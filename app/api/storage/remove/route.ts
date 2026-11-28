@@ -5,6 +5,7 @@ import {
   isStorageBucket,
   normalizeStoragePath,
   getStorageServiceClient,
+  withOrganizationPrefix,
   StorageConfigError,
 } from '@/lib/storage-server'
 
@@ -30,12 +31,13 @@ export async function POST(request: Request) {
     }
     const bucket = body.bucket
 
-    const path = normalizeStoragePath(body?.path ?? body?.url, bucket)
+    let path = normalizeStoragePath(body?.path ?? body?.url, bucket)
     if (!path) {
       throw new AdminAuthError('Caminho inválido.', 400)
     }
 
-    await authorizeStoragePath(bucket, path, 'write')
+    const ctx = await authorizeStoragePath(bucket, path, 'write')
+    path = withOrganizationPrefix(path, ctx.organizationId)
 
     const client = getStorageServiceClient()
     const { error } = await client.storage.from(bucket).remove([path])

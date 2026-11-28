@@ -6,6 +6,7 @@ import {
   isStorageBucket,
   normalizeStoragePath,
   getStorageServiceClient,
+  withOrganizationPrefix,
   StorageConfigError,
 } from '@/lib/storage-server'
 
@@ -63,7 +64,8 @@ export async function POST(request: Request) {
       path = `${Date.now()}_${randomUUID()}${safeExtension(file.name)}`
     }
 
-    await authorizeStoragePath(bucket, path, 'write')
+    const ctx = await authorizeStoragePath(bucket, path, 'write')
+    path = withOrganizationPrefix(path, ctx.organizationId)
 
     const client = getStorageServiceClient()
     const { error } = await client.storage.from(bucket).upload(path, file, {

@@ -5,6 +5,7 @@ import {
   isStorageBucket,
   normalizeStoragePath,
   getStorageServiceClient,
+  withOrganizationPrefix,
   StorageConfigError,
 } from '@/lib/storage-server'
 
@@ -33,7 +34,7 @@ export async function GET(request: Request) {
     }
     const bucket = bucketRaw
 
-    const path = normalizeStoragePath(
+    let path = normalizeStoragePath(
       url.searchParams.get('path') ?? url.searchParams.get('url'),
       bucket
     )
@@ -42,7 +43,8 @@ export async function GET(request: Request) {
       throw new AdminAuthError('Caminho inválido.', 400)
     }
 
-    await authorizeStoragePath(bucket, path, 'read')
+    const ctx = await authorizeStoragePath(bucket, path, 'read')
+    path = withOrganizationPrefix(path, ctx.organizationId)
 
     const client = getStorageServiceClient()
     const { data, error } = await client.storage

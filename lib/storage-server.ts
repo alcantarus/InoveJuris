@@ -37,6 +37,22 @@ export function getStorageServiceClient() {
   })
 }
 
+const ORG_PREFIX_RE =
+  /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\//
+
+export function hasOrganizationPrefix(path: string): boolean {
+  return ORG_PREFIX_RE.test(path)
+}
+
+export function withOrganizationPrefix(path: string, organizationId?: string | null): string {
+  if (!organizationId || !path) return path
+  return hasOrganizationPrefix(path) ? path : `${organizationId}/${path}`
+}
+
+export function stripOrganizationPrefix(path: string): string {
+  return path.replace(ORG_PREFIX_RE, '')
+}
+
 export function isValidStoragePath(path: string): boolean {
   if (!path || path.length > 500) return false
   if (path.startsWith('/') || path.endsWith('/')) return false

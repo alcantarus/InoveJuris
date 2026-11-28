@@ -1,5 +1,10 @@
 import { AdminAuthError, requireSessionContext, type SessionContext } from '@/lib/server-auth'
-import { getStorageServiceClient, type StorageBucket } from '@/lib/storage-server'
+import {
+  getStorageServiceClient,
+  hasOrganizationPrefix,
+  stripOrganizationPrefix,
+  type StorageBucket,
+} from '@/lib/storage-server'
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -42,8 +47,18 @@ export async function authorizeStoragePath(
     throw new AdminAuthError('Acesso negado.', 403)
   }
 
+  // Quando o path já traz prefixo de tenant, ele precisa ser exatamente o da
+  // sessão. Paths antigos sem prefixo continuam aceitos e são prefixados na
+  // rota antes do acesso ao Storage.
+  if (hasOrganizationPrefix(path)) {
+    const pathOrg = path.split('/')[0]
+    if (!ctx.organizationId || pathOrg !== ctx.organizationId) {
+      throw new AdminAuthError('Acesso negado.', 403)
+    }
+  }
+
   if (bucket === 'client_documents') {
-    const clientId = path.split('/')[0]
+    const clientId = stripOrganizationPrefix(path).split('/')[0]
 
     if (!UUID_RE.test(clientId)) {
       throw new AdminAuthError('Caminho de documento inválido.', 400)
