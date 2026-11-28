@@ -5,8 +5,10 @@
 > (`docs/CONVENCAO-AMBIENTES-BANCO-UNICO.md`).
 > Nenhum SQL foi executado pelo agente — você rodou tudo no SQL Editor e colou
 > os resultados.
-> **Atualizado em 27/11 após o reteste do console. Commit `fab1218` pushed;
-> deploy Vercel `success`.**
+> **Atualizado em 27/11 após o reteste do console, do fechamento parcial do
+> Teste 2 e do item `get_auth_organization()`. Commit `4ac2595` pushed
+> (`HEAD = origin/main`). Consolidação completa em
+> `docs/ROADMAP-MULTITENANT-20261127.md`.**
 
 ---
 
@@ -15,16 +17,23 @@
 - **Teste 1 = OK (reteste final)**: claim ✅ em `production` e `test`,
   `dados_isolados` ✅, `erro_console` ✅ (sem 400), `permissions` ✅
   (catálogo global).
-- **Teste 2 (configurações/backup/OAuth)** — ainda não iniciado.
+- **Teste 2 — parcial**: configurações ✅ nos dois ambientes; backup gerou ZIP
+  mas não gravou log/status; OAuth bloqueado por variáveis ausentes no Vercel.
+  Detalhes em `docs/ROADMAP-MULTITENANT-20261127.md`.
+- **`get_auth_organization()` lendo claim JWT — concluído e publicado**
+  (`4ac2595`); `VERIFY` `OK`, policy de `users` alinhada nos dois ambientes.
 - **Árvore de parcelas** aplicada só para parcelas novas (sem backfill).
 - **KPI `A Receber`** corrigido no front e no banco; 15 contratos ajustados.
 - **Estorno / desdobramento**: regra unificada (A) aplicada e testada com sucesso.
 - **UI**: modais responsivos no iPhone, status de parcela no feminino e
   digitação sem re-render da página (estorno e recebimento isolados).
 
-Último deploy: commit `fab1218` — Vercel **success** (*Deployment has
-completed*), status publicado no commit. Alias `https://inove-juris.vercel.app`.
-`HEAD = origin/main`; último deploy funcional: `fab1218`; árvore limpa.
+Último commit publicado: `4ac2595` — `feat(tenant): get_auth_organization passa
+a ler claim JWT`. **Não houve mudança de código da aplicação nesse commit**,
+apenas SQLs em `docs/`; o efeito funcional já estava no banco.
+Alias `https://inove-juris.vercel.app`. `HEAD = origin/main = 4ac2595`.
+A árvore **não está limpa**: restam, por decisão explícita, a correção parcial
+de backup e 4 SQLs de diagnóstico/Teste 2 (ver roadmap, seção 5.2).
 
 ---
 
@@ -44,6 +53,9 @@ completed*), status publicado no commit. Alias `https://inove-juris.vercel.app`.
 | `bb14550` | performance do modal de estorno | `dpl_dsGuJPCZs7BsgForDn7yDKbt7duk` |
 | `f9e95ed` | performance do modal de recebimento | `dpl_F1xX1jSZ7ZQGUHkn7hhuPJjA7Cdb` |
 | `fab1218` | remove `contractNumber` inexistente + versiona SQLs/handoffs | Vercel `success` |
+| `dcd66ae` | `docs(handoff): fecha Teste 1 apos reteste do console` | pushed |
+| `92e564e` | `docs(handoff): corrige referencia de HEAD apos push` | pushed |
+| `4ac2595` | `feat(tenant): get_auth_organization passa a ler claim JWT` | pushed; `HEAD = origin/main` |
 
 ---
 
@@ -149,9 +161,14 @@ Chrome) são ruído: não há `chrome.runtime.onMessage`/`sendResponse` no repo.
 
 ## 8. Pendências
 
-1. **Teste 2** — configurações/backup/OAuth (não iniciado).
+1. **Teste 2 — parcial**: configurações OK; backup com log/status não gravados;
+   OAuth bloqueado por `GOOGLE_CLIENT_ID`/`OUTLOOK_CLIENT_ID` no Vercel.
 2. Rodar o cenário negativo do colapso: folha com `Pago > 0` deve bloquear.
-3. Nenhuma pendência funcional na árvore, no KPI, nos modais ou no console.
+3. Corrigir `FORWARD-ESCOPO-FUNDACAO-20261126.sql` (`on conflict` desatualizado).
+4. Helpers `_rls_organization_id()` / `_rls_test_shared()` e RLS restritiva.
+5. Roadmap completo, do mais fácil ao mais demorado:
+   `docs/ROADMAP-MULTITENANT-20261127.md`.
+6. Nenhuma pendência funcional na árvore, no KPI, nos modais ou no console.
 
 ---
 
@@ -165,6 +182,11 @@ Chrome) são ruído: não há `chrome.runtime.onMessage`/`sendResponse` no repo.
 - `docs/FORWARD-DADOS-RECEIVABLE-20261127.sql`
 - `docs/VERIFY-RECEIVABLE-CONTRATO-20261127.sql`
 - `docs/FORWARD/VERIFY/ROLLBACK-REGRA-A-ESTORNO-COLAPSO-20261127.sql`
+- `docs/ROADMAP-MULTITENANT-20261127.md`
+- `docs/FORWARD-GET-AUTH-ORGANIZATION-JWT-CLAIM-20261127.sql`
+- `docs/VERIFY-GET-AUTH-ORGANIZATION-JWT-CLAIM-20261127.sql`
+- `docs/ROLLBACK-GET-AUTH-ORGANIZATION-JWT-CLAIM-20261127.sql`
+- `docs/VERIFY-USERS-POLICY-ALINHAMENTO-20261127.sql`
 - `components/contas-a-receber/ReverseInstallmentModal.tsx`
 - `components/contas-a-receber/ReceiveInstallmentModal.tsx`
 - `components/cashflow/NewTransactionModal.tsx`
@@ -182,3 +204,192 @@ Chrome) são ruído: não há `chrome.runtime.onMessage`/`sendResponse` no repo.
 - Não atualizar Supabase CLI de `2.75.0` para `v3.4.0`.
 - Não comitar/publicar sem pedido explícito.
 - Toda rotina declara/filtra/traz `environment`.
+
+---
+
+## 11. Saída às 22:14Z — estado para a próxima sessão
+
+### 11.1 Banco aplicado no fechamento
+
+- `FORWARD-ESCOPO-FUNDACAO` corrigido e **executado**: helpers com grants e
+  `tenant_test_scope` gravado. `VERIFY-ESCOPO-FUNDACAO` fechou sem divergência;
+  baseline de policies ajustado de 63 para 62.
+- `VERIFY-EXEC-SQL-GRANTS`: `anon`/`authenticated`/`public` = 0; `service_role`
+  = 1 (informativo). Passo 4 concluído.
+- `FORWARD-HELPER-ORG-ID-CAST-SEGURO` executado e verificado (`21:55:11Z`):
+  claim inválida agora retorna `NULL`, sem `22P02`.
+- `VERIFY-SEMANTICA-HELPERS-RLS` **OK** (`22:00:23Z`): semântica formalizada.
+- `FORWARD-ESCOPO-RLS-TESTE` executado: **39 policies**
+  `P0 tenant teste compartilhado` (28 `ALL` + 11 `SELECT`), `policies.total`
+  de 62 para **101**, produção inalterada, 0 linhas alteradas. `VERIFY` OK
+  às `22:08:08Z`.
+
+### 11.2 Passo 5 — chave ECC/ES256 — **adiado por decisão do usuário**
+
+Não foi executado nada. Situação:
+
+- Vercel (somente nomes, sem valores): `SUPABASE_JWT_SECRET` presente em
+  Production/Preview/Development; `SUPABASE_JWT_ROLE` só em Production;
+  `SUPABASE_JWT_PRIVATE_JWK` e `SUPABASE_JWT_KID` **ausentes**.
+- Supabase: Current ES256 `kid 83b7ae9a…`, privada não exportável; standby
+  `c73f6852-eeca-455d-9549-647afae7e493` bloqueia importação.
+- `lib/jwt.ts` já prefere ES256 quando a JWK existe; **não precisa mudar código**.
+
+Sequência: destravar standby → gerar JWK localmente → importar/promover no
+Supabase → **só depois** configurar Vercel → validar → após ~24 h remover a
+ponte HS256. Ordem crítica: sem token, as telas ficam vazias/403 (Bloco 3).
+
+Esforço: **1–1,5 h ativos**; decorrido mínimo ~1 dia por causa da estabilização
+de 24 h; se precisar de Supabase Support para destravar a standby, 1–3 dias úteis.
+Plano canônico: `docs/PLANO-ROTACAO-ECC-E-MULTITENANCY-20261123.md`.
+
+### 11.3 Storage — 500 transitório
+
+Requisição em `/clientes`:
+
+```
+GET /api/storage/signed-url?bucket=marketing&path=templates/0.23123174249657397.png&redirect=1
+→ 500 em 7763 ms
+```
+
+Log do Vercel (deploy `dpl_2wQ6pKMSRMtMbBH9ywUgZg26SBim`):
+
+```
+[storage/signed-url] Error: The connection to the database timed out
+```
+
+Causa: timeout na validação de sessão (`app_validate_session` via
+`service_role`), **antes** de gerar a URL assinada. Não é 403/400/503, e como
+`service_role`/`SECURITY DEFINER` bypassam RLS, **não foi causado pelas 39
+policies novas**. Provável falha transitória de conexão do Supabase.
+
+Nenhuma mudança de código. **Resolvido em 28/11**: o usuário repetiu a
+requisição e obteve **302 → imagem aberta normalmente**. Foi timeout
+transitório de conexão; não há pendência nem mudança de código. (URLs assinadas
+são temporárias e não devem ser coladas em documentos/chat.)
+
+### 11.4 Git — nada comitado nesta etapa
+
+- `HEAD = origin/main = 4ac2595`; não houve commit nem publicação no fechamento.
+- `git mv` já está no índice: 12 scripts movidos para `docs/legacy/` com README.
+- Modificados: `app/api/backup/generate/route.ts` (correção parcial mantida),
+  `docs/FORWARD-ESCOPO-FUNDACAO-20261126.sql`,
+  `docs/VERIFY-ESCOPO-FUNDACAO-20261126.sql`, `HANDOFF-TENANT`, `HANDOFF-NOITE`.
+- Novos: `ROADMAP-MULTITENANT`, `SEMANTICA-HELPERS-RLS`,
+  `FORWARD/VERIFY/ROLLBACK-HELPER-ORG-ID-CAST-SEGURO`,
+  `VERIFY-EXEC-SQL-GRANTS`, `VERIFY-FUNDACAO-ON-CONFLICT`,
+  `VERIFY-SEMANTICA-HELPERS-RLS`, `VERIFY-TENANT-TEST-SCOPE-ESTADO`,
+  verifies de backup/Teste 2, `docs/legacy/README.md`.
+
+### 11.5 Ordem sugerida de retomada
+
+1. ~~Repetir o GET de signed-url e confirmar se o 500 foi transitório~~ — **feito em 28/11**: 302, imagem aberta.
+2. Passo 5 (ECC), se o usuário autorizar.
+3. Passos 8/9 (auditoria com org, Storage por tenant, membership/onboarding).
+4. Passo 12 (RLS restritiva) — agora com braço `test` compartilhado já aplicado.
+5. Fechar Teste 2 (backup/OAuth) quando o usuário decidir.
+6. Comitar/publicar documentação **somente com pedido explícito**.
+
+---
+
+## 12. Fechamento da divergência A Receber e deploy final (27/11)
+
+O usuário constatou divergência entre os KPIs de **Contratos** e
+**Contas a Receber**:
+
+- Contratos: **R$ 334.601,00**
+- Contas a Receber: **R$ 320.655,80**
+- `Total Recebido` batia nas duas telas: **R$ 154.837,65**
+
+`docs/VERIFY-DIVERGENCIA-A-RECEBER-20261127.sql` (somente leitura) mostrou que
+**não havia divergência de dado**: em todas as linhas `gravado = calculado` e
+`diferenca = 0.00`. A causa era de critério:
+
+- Contratos somava `amountReceivable` de todos os não-cancelados, **incluindo
+  os contratos `Quitado`**;
+- Contas a Receber excluía `Cancelado` **e** `Quitado`.
+
+A diferença de **R$ 13.945,20** era exatamente o saldo gravado nos contratos
+`Quitado`/Pro Bono de `production` (a linha `por status → Quitado` fechou
+13.945,20, e `pro bono` também 13.945,20).
+
+**Decisão do usuário:** excluir `Quitado` das duas telas.
+
+Correção aplicada em `app/contratos/page.tsx` (`totals.receivable` agora ignora
+`cancelado` e `quitado`). Validação: `tsc` OK, `eslint` OK,
+`tsconfig.tsbuildinfo` restaurado.
+
+Commit e deploy:
+
+- **Commit:** `ca3b08c` — `fix(contratos): exclui quitados do KPI A Receber`
+- **Push:** `4ac2595..ca3b08c` → `origin/main`
+- **Deploy:** `dpl_FMyAeGN5vP2gTjVf6NroetRTnrcW` — **Ready** (build 1m23s),
+  alias `https://inove-juris.vercel.app`
+- O commit também incluiu as **12 renomeações `git mv` para `docs/legacy/`**
+  que já estavam no índice — estavam autorizadas e agora foram versionadas.
+
+Resultado final: **Contratos A Receber = R$ 320.655,80**, igual a Contas a
+Receber. Nenhum dado de negócio foi alterado; os 13.945,20 seguem gravados nos
+contratos, apenas não entram mais no KPI.
+
+A coluna “A Receber” da tabela de Contratos continua mostrando o valor gravado
+por linha — só o KPI foi alinhado. Se quiser, alinhar também a coluna (mostrar
+`—`/`0` para `Quitado`).
+
+### Estado do Git após o deploy
+
+- `HEAD = origin/main = ca3b08c`.
+- Ainda **não comitados** (por decisão de documentação):
+  `app/api/backup/generate/route.ts`, `docs/FORWARD-ESCOPO-FUNDACAO`,
+  `docs/VERIFY-ESCOPO-FUNDACAO`, `HANDOFF-TENANT`, `HANDOFF-NOITE`,
+  `ROADMAP-MULTITENANT`, `SEMANTICA-HELPERS-RLS`, novos
+  `FORWARD/VERIFY/ROLLBACK` de helpers e cast,
+  `VERIFY-DIVERGENCIA-A-RECEBER`, verifies de backup/Teste 2,
+  `docs/legacy/README.md`.
+- Nada mais foi publicado depois de `dpl_FMyAeGN5vP2gTjVf6NroetRTnrcW`.
+
+### Retomada atualizada
+
+1. ~~Conferir na tela que Contratos agora mostra **320.655,80**~~ — **conferido pelo usuário em 28/11**.
+2. ~~Repetir o GET de signed-url e confirmar se o `500` foi transitório~~ — **feito em 28/11**: 302, imagem aberta.
+3. Passo 5 (ECC) — adiado.
+4. Passos 8/9 e 12 (auditoria/Storage/membership/RLS restritiva).
+   - `docs/VERIFY-PASSO-8-ESTADO-20261128.sql` preparado em 28/11 (somente
+     leitura): mede `audit_logs`, buckets/objetos/policies de Storage e views
+     `security_invoker`. Rodado em 28/11: `audit_logs` sem org (704 linhas),
+     0 buckets públicos, 38 objetos sem prefixo de tenant, 28 sem referência;
+     o contador de views estava errado no `VERIFY` (procurava `=true`;
+     corrigido para `=on`). Usuário confirmou em 28/11 que `confissao-de-divida`
+     é de `test` e `teste01`/`contrato` são de `production`: `templates` não
+     pode usar fallback cego. `FORWARD-STORAGE-TENANT-PREFIXO` ajustado:
+     órfãos de `marketing`/`client_documents` vão para produção; órfãos de
+     `templates` abortam até mapeamento explícito. Diagnóstico focado mostrou
+     5 objetos em `templates`: `teste01`, `confissao-de-divida` (test) e
+     `Contrato` com modelo; `clients.docx` e `clients1.docx` órfãos. Usuário
+     autorizou excluir **somente esses dois**. O `DELETE` por SQL falhou com
+     `42501` por `storage.protect_delete()`; o usuário decidiu **não fazer
+     download nem backup** e seguir pela Storage API. Caminho rápido em
+     `docs/GUIA-EXCLUSAO-ORFAOS-STORAGE-20261128.md`; verificação em
+     `VERIFY-ORFAOS-STORAGE-20261128.sql`. `FORWARD/ROLLBACK-DELETE...`
+     marcados como obsoletos. **Exclusão executada em 28/11 pela Storage API**:
+     ambos retornaram `200` com `removed: true`. `VERIFY-ORFAOS-STORAGE`
+     fechou: `orfaos_restantes = 0`, `objetos_templates = 3`, **OK**.
+     `VERIFY-STORAGE-TENANT-MAPEAMENTO` reescrito para resposta única e rodado
+     às 19:08:59Z: `templates_sem_referencia = 0`, `outros_sem_referencia = 27`,
+     `buckets_publicos = 0`, **`situacao_forward = OK PARA FORWARD`**.
+     Código publicado em `f7a218e` / `dpl_DdHX8Krg3WVorn3J74teSkXSqmfm`.
+     `FORWARD-STORAGE-TENANT-PREFIXO` executado em 28/11:
+     `objetos_sem_prefixo = 0`, `backup_objetos = 36`, `buckets_publicos = 0`.
+     `VERIFY-STORAGE-TENANT-PREFIXO-RESUMO` fechou: 5 linhas com
+     `divergente = 0` e `situacao = OK` (`objetos 36`, `client_documents 0`,
+     `document_templates 3`, `birthday_templates 6`, `buckets 3`). Falta apenas
+     a validação funcional das telas.
+     - Decisão do usuário em 28/11: **excluir as 704 linhas** em vez de backfill.
+       Preparados `FORWARD/VERIFY/ROLLBACK-AUDIT-ORG-20261128.sql`, com backup
+       integral, gate de 704 e trigger preenchendo a org nas novas auditorias.
+       **Executado pelo usuário em 28/11**: `linhas_restantes = 0`,
+       `linhas_no_backup = 704`, `coluna_org = 1`, `trigger_org = 1`.
+       `VERIFY-AUDIT-ORG` fechou: `linhas_atuais = 0`, `backup_linhas = 704`,
+       `sem_org = 0`, **situacao = OK**. Auditoria agora começa vazia e toda
+       linha nova recebe `organization_id` pelo trigger. Rollback disponível.
+5. Comitar a documentação pendente somente com pedido explícito.

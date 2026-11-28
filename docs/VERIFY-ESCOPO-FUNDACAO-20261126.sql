@@ -60,7 +60,8 @@ select jsonb_pretty(jsonb_build_object(
     'helpers_existem', true,
     'tenant_test_scope_production', '{"mode":"shared"}',
     'organizations_linhas', 2,
-    'policies_total', 63,
+    -- Baseline 26/11 era 63; FORWARD-LIMPEZA-BACKUPS removeu 1 policy (62).
+    'policies_total', 62,
     'policies_com_true_literal', 0,
     'linhas_de_negocio_alteradas', 0
   )

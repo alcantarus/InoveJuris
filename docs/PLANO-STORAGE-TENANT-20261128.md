@@ -82,9 +82,14 @@ Validação local: `tsc` OK; `eslint` OK.
    por bucket. `sem_referencia` em `templates` deve ser `0`; nos outros buckets
    é informativo.
 3. **Publicar o código primeiro** (commit/deploy com pedido explícito).
-4. Rodar `FORWARD-STORAGE-TENANT-PREFIXO` no SQL Editor e colar o resultado.
-5. Rodar `VERIFY-STORAGE-TENANT-PREFIXO` — esperado `sem_prefixo = 0` em todas
-   as linhas, `buckets = 0` públicos.
+4. ~~Rodar `FORWARD-STORAGE-TENANT-PREFIXO` no SQL Editor~~ — **executado em
+   28/11**: `objetos_sem_prefixo = 0`, `backup_objetos = 36`,
+   `buckets_publicos = 0`.
+5. ~~Rodar `VERIFY-STORAGE-TENANT-PREFIXO`~~ — **concluído em 28/11**:
+   `objetos (36)`, `client_documents (0)`, `document_templates (3)`,
+   `birthday_templates (6)` e `buckets (3)` todos com `divergente = 0` e
+   `situacao = OK`. Resumo em
+   `docs/VERIFY-STORAGE-TENANT-PREFIXO-RESUMO-20261128.sql`.
 6. Validar telas: cliente (upload/abrir documento), documentos (upload/download
    de DOCX), marketing (imagem do cartão), gerador de aniversário, IA sobre
    imagem e remoção de arquivos.

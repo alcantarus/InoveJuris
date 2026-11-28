@@ -9,7 +9,8 @@
 --   helpers _rls_organization_id() e _rls_test_shared() ausentes;
 --   tenant_test_scope ausente em production/test;
 --   get_auth_organization() existe e NÃO é alterado;
---   63 policies, 0 com USING (true) real (falso positivo corrigido);
+--   63 policies no snapshot pré-tenant, 0 com USING (true) real;
+--   após a limpeza de backups em 26/11 há 62 policies (1 removida);
 --   nulos de organization_id em production impedem o braço dedicado.
 --
 -- O que muda:
@@ -22,8 +23,17 @@
 --   - nenhuma policy;
 --   - nenhuma view, RPC, storage bucket ou dado de production/test.
 --
+-- Correção 27/11: `system_settings` não tem mais a PK antiga (key, environment).
+-- A única chave é `UNIQUE NULLS NOT DISTINCT (key, environment, organization_id)`,
+-- criada em 26/11. O `ON CONFLICT` abaixo foi ajustado para essa chave e o
+-- insert passa a declarar `organization_id = null` explicitamente.
+--
+-- Preparado em 26/11 e corrigido em 27/11. O VERIFY de 27/11 mostrou
+-- `helpers = 0` e `tenant_test_scope = 0`: este forward AINDA NÃO FOI executado
+-- (ou foi revertido). A chave única de system_settings já está correta.
 -- NÃO EXECUTAR SEM AUTORIZAÇÃO EXPLÍCITA DO USUÁRIO.
--- Depois: rodar docs/VERIFY-ESCOPO-FUNDACAO-20261126.sql.
+-- Antes: docs/VERIFY-FUNDACAO-ON-CONFLICT-20261127.sql (já rodado, estrutura OK).
+-- Depois: docs/VERIFY-ESCOPO-FUNDACAO-20261126.sql.
 -- Para desfazer: docs/ROLLBACK-ESCOPO-FUNDACAO-20261126.sql.
 
 begin;
@@ -70,15 +80,22 @@ grant execute on function public._rls_test_shared() to anon, authenticated;
 
 do $$
 begin
-  insert into public.system_settings (key, value, description, category, environment)
+  insert into public.system_settings
+    (key, value, description, category, environment, organization_id)
   values (
     'tenant_test_scope',
     '{"mode":"shared"}'::jsonb,
     'Escopo da homologação: compartilhada entre organizações (leitura e escrita)',
     'tenant',
-    'production'
+    'production',
+    null
   )
-  on conflict (key, environment) do nothing;
+  -- A chave única atual é (key, environment, organization_id), com NULLS NOT
+  -- DISTINCT: organization_id nulo é tratado como igual no conflito.
+  -- Nota: o trigger trg_fill_organization_id pode preencher organization_id no
+  -- INSERT; o helper _rls_test_shared() não filtra por essa coluna, então a
+  -- linha continua canônica mesmo com organization_id preenchido.
+  on conflict (key, environment, organization_id) do nothing;
 
   if found then
     raise notice 'tenant_test_scope criado em production com mode=shared.';
