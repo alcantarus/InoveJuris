@@ -91,13 +91,13 @@ export function OrganizationSwitcher() {
   return (
     <div
       ref={ref}
-      className="fixed right-2 top-0.5 z-[1100] sm:right-4"
+      className="fixed right-0 top-0 z-[1100] h-8 w-[200px] sm:w-[300px]"
     >
       <button
         onClick={() => setOpen((v) => !v)}
         disabled={busy}
         className={cn(
-          'flex items-center gap-1.5 rounded-full border border-white/45 bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur-sm transition-colors hover:bg-white/25',
+          'flex h-8 w-full items-center justify-center gap-1.5 border-l border-white/40 bg-white/15 px-2 text-[11px] font-extrabold text-white backdrop-blur-sm transition-colors hover:bg-white/25',
           busy && 'opacity-70'
         )}
         title="Trocar empresa ativa"
@@ -112,12 +112,12 @@ export function OrganizationSwitcher() {
             )}
           />
         )}
-        <span className="max-w-[96px] truncate sm:max-w-[190px]">{active.name}</span>
+        <span className="max-w-[140px] truncate sm:max-w-[230px]">{active.name}</span>
         <ChevronDown size={12} className={cn('transition-transform', open && 'rotate-180')} />
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-[280px] rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
+        <div className="absolute right-2 top-9 w-[280px] rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
           <p className="px-2 py-1.5 text-[9px] font-extrabold uppercase tracking-widest text-slate-400">
             Empresa ativa
           </p>
