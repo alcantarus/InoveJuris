@@ -222,6 +222,48 @@ dos cards e exclusão dos 6 objetos quebrados. Rollout funcional fechado.
 Pendem apenas as ações de segurança após ~24h estabilidade (remover
 `SUPABASE_JWT_SECRET`, revogar chave antiga de Auth e rotacionar o JWK exposto).
 
+### Rotação do JWK exposto (29/11)
+
+O JWK de `f2a1c7b4-9e3d-4a6f-8b2c-5d7e9a0c1f34` teve a parte privada (`d`)
+colada no chat e foi tratado como exposto. Para rotacionar sem compartilhar
+valores:
+
+1. O usuário removeu as chaves antigas do painel (limite de 3 *Previously used*
+   impedia incluir nova chave). A tentativa de **Delete** foi bloqueada por
+   cooldown de ~30 dias; o caminho correto no painel é o `⋮` → **Move to
+   previously used**.
+2. O usuário criou uma standby pelo botão do painel, mas chaves geradas pelo
+   Supabase **não têm privada extraível** — o app precisa da privada em
+   `SUPABASE_JWT_PRIVATE_JWK`, então essa standby não servia.
+3. O agente gerou localmente uma chave EC P-256 com `kid` UUID
+   `6c2af4e9-bacc-45af-8527-138df3cd8169`, escreveu em arquivo temporário fora
+   do repo e colocou a JWK na área de transferência — nenhum valor impresso.
+4. O usuário usou **Create Standby Key → Import an existing key** e colou a JWK.
+   Depois clicou em **Rotate key**: a nova virou **Current** e `f2a1c7b4…` ficou
+   como *Previously used*.
+5. O agente atualizou `SUPABASE_JWT_PRIVATE_JWK` e `SUPABASE_JWT_KID` nos três
+   ambientes da Vercel via stdin (`--force --sensitive`) e redeployou
+   (`https://inove-juris-ka452x071-alcantarus-projects.vercel.app`, Ready).
+6. O JWKS de Auth já publicou `6c2af4e9…`. Validação no navegador: console sem
+   `[jwt] PostgREST recusou o token`, `42501`, `Invalid keyData` ou
+   `ERR_CRYPTO_INVALID_JWK`; cabeçalho do token de sessão decodificado:
+   `{"alg":"ES256","kid":"6c2af4e9-bacc-45af-8527-138df3cd8169"}`.
+
+O arquivo temporário com a JWK privada foi apagado após a validação.
+
+**Revogação da chave exposta (29/11):** o usuário revogou
+`f2a1c7b4-9e3d-4a6f-8b2c-5d7e9a0c1f34` no painel. O JWKS ainda a mostrou
+logo em seguida por causa do cache de ~10 min do discovery endpoint; a
+revogação é instantânea nos produtos Supabase (Auth, Data API, Storage), que
+não dependem desse cache. Uma segunda consulta alguns minutos depois ainda
+mostrava a chave antiga — a doc indica limpeza de cache em até ~20 min. O
+usuário confirmou login normal após a revogação, sem erros no console. Rotação
+do JWK exposto concluída e validada.
+
+**Pendente para 30/11:** remover `SUPABASE_JWT_SECRET` dos três ambientes da
+Vercel (após ~24 h de estabilidade do ES256), redeploy e repetir a validação de
+login.
+
 ```powershell
 npx vercel env add SUPABASE_JWT_PRIVATE_JWK production
 npx vercel env add SUPABASE_JWT_KID production

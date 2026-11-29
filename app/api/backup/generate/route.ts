@@ -136,55 +136,59 @@ export async function POST(request: Request) {
       }
     }
 
-    // 4.5. Log to audit_logs and update backup_status
-    let backupStatus = {
+    // 4.5. Registra a geracao. O cliente do Supabase devolve `error` no
+    // resultado (so lanca em falha de transporte), entao cada escrita precisa
+    // ser conferida explicitamente — o try/catch antigo escondia as falhas.
+    const backupStatus = {
       last_backup_date: new Date().toISOString(),
       status: 'SUCCESS',
       error_message: null
     };
+    const logWarnings: string[] = [];
+    const fileName = `backup_${appEnv}_${new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })}.zip`;
 
-    try {
-      await supabase.from('audit_logs').insert([{
-        table_name: 'backups',
-        action: 'generate',
-        performed_by: admin.userId,
-        environment: appEnv,
-        new_data: {
-          filename: `backup_${appEnv}_${new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })}.zip`,
-          generated_at: new Date().toISOString()
-        }
-      }]);
-      console.log('Backup registered in audit_logs');
-
-      await supabase.from('backup_logs').insert([{
-        user_id: admin.userId,
-        status: 'success',
-        file_name: `backup_${appEnv}_${new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })}.zip`,
-        message: 'Backup realizado com sucesso.'
-      }]);
-      console.log('Backup registered in backup_logs');
-    } catch (auditError) {
-      console.error('Error registering backup in audit_logs:', auditError);
-      // Não falhamos o backup por causa do log
-    } finally {
-      // Update backup_status in system_settings
-      console.log('Updating backup_status in system_settings:', backupStatus);
-      const { error: updateError } = await supabase
-        .from('system_settings')
-        .upsert({
-          key: 'backup_status',
-          value: JSON.stringify(backupStatus),
-          environment: appEnv,
-          organization_id: admin.organizationId
-        }, {
-          onConflict: 'key,environment,organization_id'
-        });
-      
-      if (updateError) {
-        console.error('Error updating backup_status in system_settings:', updateError);
-      } else {
-        console.log('backup_status updated in system_settings successfully');
+    const { error: auditError } = await supabase.from('audit_logs').insert([{
+      table_name: 'backups',
+      action: 'generate',
+      performed_by: admin.userId,
+      environment: appEnv,
+      new_data: {
+        filename: fileName,
+        generated_at: new Date().toISOString()
       }
+    }]);
+    if (auditError) {
+      console.error('Erro ao registrar backup em audit_logs:', auditError.message);
+      logWarnings.push('audit_logs');
+    }
+
+    // backup_logs.user_id e uuid, mas admin.userId e numerico. A coluna e
+    // anulavel: deixar sem vinculo e melhor que enviar tipo incompativel.
+    const { error: backupLogError } = await supabase.from('backup_logs').insert([{
+      status: 'success',
+      file_name: fileName,
+      message: 'Backup realizado com sucesso.'
+    }]);
+    if (backupLogError) {
+      console.error('Erro ao registrar backup em backup_logs:', backupLogError.message);
+      logWarnings.push('backup_logs');
+    }
+
+    // `value` e jsonb: enviar o objeto, nao JSON.stringify — string JSON
+    // quebrava `value ->> 'status'` usado pelo card "Ultimo Backup".
+    const { error: updateError } = await supabase
+      .from('system_settings')
+      .upsert({
+        key: 'backup_status',
+        value: backupStatus,
+        environment: appEnv,
+        organization_id: admin.organizationId ?? null
+      }, {
+        onConflict: 'key,environment,organization_id'
+      });
+    if (updateError) {
+      console.error('Erro ao atualizar backup_status:', updateError.message);
+      logWarnings.push('backup_status');
     }
 
     // 5. Return the zip file
@@ -192,7 +196,8 @@ export async function POST(request: Request) {
       status: 200,
       headers: {
         'Content-Type': 'application/zip',
-        'Content-Disposition': `attachment; filename="backup_${appEnv}_${new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })}.zip"`,
+        'Content-Disposition': `attachment; filename="${fileName}"`,
+        'x-backup-log': logWarnings.length ? `warnings: ${logWarnings.join(',')}` : 'ok',
       },
     });
 
@@ -219,11 +224,11 @@ export async function POST(request: Request) {
         .from('system_settings')
         .upsert({
           key: 'backup_status',
-          value: JSON.stringify({ 
+          value: {
             last_backup_date: new Date().toISOString(),
             status: 'FAILURE',
             error_message: error.message || 'Falha desconhecida ao gerar backup'
-          }),
+          },
           environment: appEnv,
           organization_id: admin?.organizationId ?? null
         }, {

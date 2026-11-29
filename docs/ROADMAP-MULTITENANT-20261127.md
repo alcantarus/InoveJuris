@@ -29,7 +29,7 @@
 | Teste 1 | **OK** em `production` e `test` |
 | Teste 2 — configurações | **OK** em `production` e `test` |
 | Teste 2 — backup | ZIP gerado, mas log/status não gravados; defeito diagnosticado |
-| Teste 2 — OAuth | Bloqueado por variáveis ausentes no Vercel |
+| Teste 2 — OAuth | **Adiado em 29/11 por decisão do usuário**: só será tratado junto com a nova rotina de backup (Google Drive); Outlook/Microsoft sem interesse no momento |
 | `get_auth_organization()` lendo claim JWT | **Concluído e publicado** (`4ac2595`) |
 | RLS restritiva | **Não iniciada** |
 | Helpers `_rls_organization_id()` / `_rls_test_shared()` | **Concluídos e validados** (27/11) |
@@ -49,9 +49,16 @@
   do usuário. `organization_id` enviada pelo cliente nunca é aceita.
 - `contractNumber` não existe em `contracts`; o badge cai no `#id`.
   Correção publicada em `fab1218`.
-- OAuth fica parado por decisão do usuário. Não foram recebidas credenciais.
-- Backup fica parado por decisão do usuário, que vai desenvolver rotina robusta
-  própria. A correção parcial local foi mantida no disco.
+- **Decisão do usuário em 29/11 sobre OAuth/autenticação:** não há interesse em
+  autenticação Outlook/Microsoft agora. O OAuth Google só será implementado
+  quando for desenvolvida a nova rotina de backup, para gravar no Google Drive.
+  Portanto OAuth **não faz parte do fechamento do multi-tenant** e é
+  considerado pendência futura, não bloqueio.
+- **Decisão do usuário em 29/11 sobre backup:** a rotina será reformulada para
+  gravar em múltiplos destinos — máquina/computador/notebook, celular/tablet,
+  dispositivo externo (pendrive/HD/cartão de memória) e nuvem (Google Drive).
+  O modelo atual (`/api/backup/generate` gerando ZIP no servidor) será
+  reavaliado nesse contexto. A correção parcial local foi mantida no disco.
 - Commit/publicação só com pedido explícito. O pedido foi feito e executado
   **apenas para o item 3** (`4ac2595`); nada mais foi publicado.
 
@@ -159,11 +166,13 @@ Somente leitura, OK em `production` e `test`.
 
 - `GET /api/auth/email/url?provider=google` → `500`,
   `Google Client ID not configured`.
-- Variáveis necessárias no Vercel: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
-  `OUTLOOK_CLIENT_ID`, `OUTLOOK_CLIENT_SECRET`.
+- Variáveis necessárias no Vercel (somente se/google): `GOOGLE_CLIENT_ID`,
+  `GOOGLE_CLIENT_SECRET`. `OUTLOOK_CLIENT_ID` / `OUTLOOK_CLIENT_SECRET`
+  **descartados por decisão do usuário em 29/11**.
 - Redirect URI a cadastrar:
   `https://inove-juris.vercel.app/api/auth/email/callback`.
-- Usuário não quer tratar agora; nenhuma credencial foi compartilhada.
+- Não tratar agora: OAuth Google fica acoplado à futura rotina de backup com
+  destino Google Drive. Nenhuma credencial foi compartilhada.
 
 ---
 
@@ -207,7 +216,7 @@ existem** — o forward ainda precisa ser executado, com autorização explícit
 | ~~4~~ | Revisar/fechar endpoints `exec_sql` (`/api/fix-db`, `/api/diagnose-db`, …) | 2–4 h | **crítico** | **Concluído em 27/11**: rotas removidas em 19/11 (`404` validado), grants conferidos (`anon`/`authenticated`/`public` = 0; só `service_role`), e 10 scripts `.ts` movidos para `docs/legacy/` com aviso. |
 | 5 | Chave ECC própria para assinatura do JWT | 1–1,5 h ativos (~1 dia decorrido) | médio | **Retomado em 28/11; plano operacional preparado** em `docs/PLANO-EXECUCAO-ECC-20261128.md`. JWKS confirmado: `83b7ae9a…` Current e `c73f6852…` bloqueando importação. Vercel: `SUPABASE_JWT_SECRET` nos três ambientes; `PRIVATE_JWK`/`KID` ausentes. Nada executado. |
 | ~~6~~ | Helpers `_rls_organization_id()` e `_rls_test_shared()` | 2–4 h | médio | **Concluído em 27/11**: semântica formalizada; bug do cast seguro corrigido e validado; `VERIFY-SEMANTICA-HELPERS-RLS` `OK` às 22:00:23Z. Braço `test` compartilhado (`policies=0`) segue como decisão separada. |
-| 7 | Fechar Teste 2 (backup + OAuth) | 0,5 h + backup | — | Bloqueado por decisão do usuário e por variáveis do Vercel. |
+| ~~7~~ | Fechar Teste 2 (backup + OAuth) | — | — | **Reescopado em 29/11**: backup será reformulado para múltiplos destinos (local, móvel, dispositivo externo, Google Drive); OAuth Google só entra com o Google Drive e Outlook está descartado. Fora do caminho crítico do multi-tenant. Correção parcial mantida no disco. |
 | 8 | `organization_id` em auditoria, views com `security_invoker`, Storage por tenant | 1–2 dias | médio | `audit_logs` hoje não tem org. |
 | 9 | Membership usuário ↔ organização + superadmin/break-glass por tenant | 1–2 dias | médio/alto | Hoje só existem dois “tenants”, colados ao `environment`. |
 | 10 | Onboarding de nova organização | 1 dia | médio | Depende do passo 9. |

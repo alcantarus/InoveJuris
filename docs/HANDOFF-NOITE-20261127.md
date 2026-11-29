@@ -163,6 +163,9 @@ Chrome) são ruído: não há `chrome.runtime.onMessage`/`sendResponse` no repo.
 
 1. **Teste 2 — parcial**: configurações OK; backup com log/status não gravados;
    OAuth bloqueado por `GOOGLE_CLIENT_ID`/`OUTLOOK_CLIENT_ID` no Vercel.
+   **Atualização 29/11:** usuário descartou Outlook/Microsoft e adiou o OAuth
+   Google para quando implementar a nova rotina de backup (destinos: local,
+   móvel, dispositivo externo e Google Drive). OAuth sai do caminho crítico.
 2. Rodar o cenário negativo do colapso: folha com `Pago > 0` deve bloquear.
 3. Corrigir `FORWARD-ESCOPO-FUNDACAO-20261126.sql` (`on conflict` desatualizado).
 4. Helpers `_rls_organization_id()` / `_rls_test_shared()` e RLS restritiva.
