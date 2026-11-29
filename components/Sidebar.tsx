@@ -36,6 +36,9 @@ import {
   MessageCircle,
   MapPin,
   Building2,
+  Loader2,
+  CheckCircle2,
+  AlertCircle,
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'motion/react'
 import Image from 'next/image'
@@ -45,7 +48,7 @@ import { useAuth } from '@/lib/auth'
 import { getAppEnv, getIsProduction, getEnvName, AppEnv } from '@/lib/env'
 import { supabase } from '@/lib/supabase'
 import { useState, useEffect } from 'react'
-import { Globe } from 'lucide-react'
+import { Beaker, Globe } from 'lucide-react'
 
 export function Sidebar() {
   const pathname = usePathname()
@@ -58,6 +61,24 @@ export function Sidebar() {
   const { settings } = useSettings()
   const [unreadCount, setUnreadCount] = useState(0)
   const [isSwitchingOrg, setIsSwitchingOrg] = useState(false)
+  const [orgToast, setOrgToast] = useState<{
+    kind: 'loading' | 'success' | 'error'
+    title: string
+    detail: string
+    demo: boolean
+  } | null>(() => {
+    if (typeof window === 'undefined') return null
+    try {
+      const raw = sessionStorage.getItem('inovejuris_org_switch_toast')
+      if (raw) {
+        sessionStorage.removeItem('inovejuris_org_switch_toast')
+        return JSON.parse(raw)
+      }
+    } catch {
+      // Toast é apenas informativo.
+    }
+    return null
+  })
 
   const isProduction = getIsProduction()
   const envName = getEnvName()
@@ -112,6 +133,12 @@ export function Sidebar() {
     },
   ]
 
+  useEffect(() => {
+    if (!orgToast || orgToast.kind === 'loading') return
+    const timer = setTimeout(() => setOrgToast(null), 3600)
+    return () => clearTimeout(timer)
+  }, [orgToast])
+
   const handleSwitchOrg = async (organizationId: string) => {
     if (organizationId === getSessionOrganizationId()) return
     const org = organizations.find((item) => item.id === organizationId)
@@ -120,11 +147,19 @@ export function Sidebar() {
     setIsSwitchingOrg(true)
     // A empresa define o ambiente: demonstracao -> teste, producao -> producao.
     const targetEnv: AppEnv = org.is_demo ? 'test' : 'production'
+    const envLabel = targetEnv === 'test' ? 'HOMOLOGAÇÃO' : 'PRODUÇÃO'
+
+    setOrgToast({
+      kind: 'loading',
+      title: `Alternando para ${envLabel}`,
+      detail: `Empresa: ${org.name}`,
+      demo: org.is_demo,
+    })
 
     if (targetEnv !== getAppEnv()) {
       const envResult = await switchEnvironment(targetEnv, { reload: false })
       if (!envResult.success) {
-        alert(envResult.error)
+        setOrgToast({ kind: 'error', title: 'Falha ao alternar', detail: envResult.error || 'Ambiente.', demo: org.is_demo })
         setIsSwitchingOrg(false)
         return
       }
@@ -132,10 +167,20 @@ export function Sidebar() {
 
     const result = await switchOrganization(organizationId, { reload: false })
     if (!result.success) {
-      alert(result.error)
+      setOrgToast({ kind: 'error', title: 'Falha ao alternar', detail: result.error || 'Empresa.', demo: org.is_demo })
       setIsSwitchingOrg(false)
       return
     }
+
+    sessionStorage.setItem(
+      'inovejuris_org_switch_toast',
+      JSON.stringify({
+        kind: 'success',
+        title: `Ambiente: ${envLabel}`,
+        detail: `Empresa ativa: ${org.name}`,
+        demo: org.is_demo,
+      })
+    )
     window.location.reload()
   }
 
@@ -373,14 +418,18 @@ export function Sidebar() {
                           disabled={isSwitchingOrg || ativa}
                           className={cn(
                             "flex items-center gap-2 w-full text-left px-2 py-1.5 rounded-lg transition-all text-[10px]",
-                            ativa
-                              ? "bg-indigo-600 text-white"
-                              : "bg-white text-slate-600 hover:bg-slate-50 border border-slate-200",
+                            org.is_demo
+                              ? ativa
+                                ? "bg-amber-500 text-white"
+                                : "bg-white text-slate-600 hover:bg-amber-50 border border-amber-200"
+                              : ativa
+                                ? "bg-emerald-600 text-white"
+                                : "bg-white text-slate-600 hover:bg-emerald-50 border border-emerald-200",
                             isSwitchingOrg && "opacity-60 cursor-not-allowed"
                           )}
                           title={org.name}
                         >
-                          <Building2 size={12} className="shrink-0" />
+                          {org.is_demo ? <Beaker size={12} className="shrink-0" /> : <Building2 size={12} className="shrink-0" />}
                           <span className="truncate flex-1">{org.name}</span>
                           <span className="opacity-70 shrink-0">{org.role_key}</span>
                         </button>
@@ -405,6 +454,58 @@ export function Sidebar() {
           </div>
         </div>
       </aside>
+
+      {/* Aviso temporário da troca de empresa/ambiente */}
+      <AnimatePresence>
+        {orgToast && (
+          <motion.div
+            key="org-switch-toast"
+            initial={{ opacity: 0, y: -12, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -8, scale: 0.98 }}
+            className="fixed left-1/2 top-14 z-[1200] w-[min(92vw,420px)] -translate-x-1/2"
+          >
+            <div
+              className={cn(
+                'flex items-start gap-3 rounded-xl border px-4 py-3 shadow-2xl backdrop-blur',
+                orgToast.kind === 'error'
+                  ? 'border-rose-300 bg-rose-50 text-rose-800'
+                  : orgToast.demo
+                    ? 'border-amber-300 bg-amber-50 text-amber-900'
+                    : 'border-emerald-300 bg-emerald-50 text-emerald-900'
+              )}
+            >
+              <div className="mt-0.5 shrink-0">
+                {orgToast.kind === 'loading' ? (
+                  <Loader2 size={18} className="animate-spin" />
+                ) : orgToast.kind === 'success' ? (
+                  <CheckCircle2 size={18} />
+                ) : (
+                  <AlertCircle size={18} />
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold">{orgToast.title}</p>
+                <p className="truncate text-xs opacity-80">{orgToast.detail}</p>
+                {orgToast.kind === 'loading' && (
+                  <div className="mt-2 h-1 overflow-hidden rounded-full bg-black/10">
+                    <div className="h-full w-1/3 animate-pulse rounded-full bg-current" />
+                  </div>
+                )}
+              </div>
+              {orgToast.kind !== 'loading' && (
+                <button
+                  onClick={() => setOrgToast(null)}
+                  className="text-lg leading-none opacity-60 hover:opacity-100"
+                  aria-label="Fechar aviso"
+                >
+                  ×
+                </button>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* About Modal */}
       <AnimatePresence>

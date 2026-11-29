@@ -1,17 +1,23 @@
 'use client'
 
 import React from 'react'
+import { usePathname } from 'next/navigation'
 import { AlertTriangle, ShieldCheck } from 'lucide-react'
 import { getAppEnv } from '@/lib/env'
 
 export function EnvBanner() {
   const [mounted, setMounted] = React.useState(false);
+  const pathname = usePathname();
 
   React.useEffect(() => {
     setMounted(true);
   }, []);
 
   if (!mounted) return null;
+
+  // Na tela de login o ambiente ainda nao foi escolhido: a tarja so aparece
+  // depois que o usuario seleciona a empresa e entra no painel.
+  if (pathname === '/login') return null;
 
   const env = getAppEnv();
 
