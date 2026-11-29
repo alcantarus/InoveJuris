@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InoveJuris — Opções para a barra de ambiente</title>
+<style>
+  :root{
+    --bg:#f1f5f9;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--card:#fff;
+    --green:#059669;--green-d:#047857;--amber:#d97706;--amber-d:#b45309;--indigo:#4f46e5;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;line-height:1.5}
+  header{padding:24px 30px;background:#111b38;color:#fff}
+  header h1{margin:0;font-size:21px;letter-spacing:-.4px}
+  header p{margin:6px 0 0;color:#a9b6d4;font-size:13px;max-width:920px}
+  main{padding:24px 28px 70px;max-width:1240px;margin:0 auto}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 36px rgba(15,23,42,.07);padding:18px}
+  .card h2{margin:0;font-size:16px}
+  .lead{color:var(--muted);font-size:12px;margin:5px 0 14px}
+  .tag{display:inline-block;font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;background:#eef2ff;color:#4338ca;margin-left:6px}
+  .tag.rec{background:#d1fae5;color:#065f46}
+  .stage{position:relative;height:140px;border:1px dashed #cbd5e1;border-radius:12px;overflow:hidden;background:linear-gradient(180deg,#fff,#f8fafc)}
+  .bar{position:absolute;top:0;left:0;right:0;height:38px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:800;letter-spacing:.5px}
+  .bar.prod{background:linear-gradient(90deg,var(--green-d),var(--green))}
+  .bar.homo{background:linear-gradient(90deg,var(--amber-d),var(--amber))}
+  .bar .env{display:flex;align-items:center;gap:7px}
+  .pill{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid rgba(255,255,255,.6);border-radius:999px;padding:4px 9px;color:var(--ink);font-size:10px;font-weight:800;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+  .pill .av{width:18px;height:18px;border-radius:6px;background:linear-gradient(135deg,var(--indigo),#7c3aed);color:#fff;display:grid;place-items:center;font-size:8px;font-weight:900}
+  .pill .dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
+  .pill .dot.h{background:var(--amber)}
+  .pop{position:absolute;top:44px;right:10px;width:250px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:5px;box-shadow:0 16px 36px rgba(15,23,42,.16);display:none;z-index:9}
+  .pop.open{display:block}
+  .pop button{width:100%;display:flex;align-items:center;gap:8px;border:0;background:transparent;border-radius:7px;padding:8px;text-align:left;font-size:11px;cursor:pointer;color:var(--ink)}
+  .pop button:hover{background:#f1f5f9}
+  .pop .role{margin-left:auto;color:var(--muted);font-size:10px}
+  .left{position:absolute;left:10px;top:9px;display:flex;align-items:center;gap:7px;font-size:11px;font-weight:800}
+  .right{position:absolute;right:10px;top:6px}
+  .split{display:flex;height:38px;color:#fff;font-size:11px;font-weight:800}
+  .split .seg1{display:flex;align-items:center;gap:7px;padding:0 14px;background:var(--green-d)}
+  .split .seg2{flex:1;display:flex;align-items:center;justify-content:flex-end;padding:0 10px;background:rgba(15,23,42,.22);backdrop-filter:blur(4px)}
+  .continuous{position:absolute;right:0;top:0;height:38px;display:flex;align-items:center;gap:8px;padding:0 12px;background:rgba(255,255,255,.16);border-left:1px solid rgba(255,255,255,.35);color:#fff;font-size:11px;font-weight:800;cursor:pointer}
+  .float{position:absolute;right:10px;top:44px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 9px;display:flex;align-items:center;gap:7px;font-size:10px;font-weight:800;box-shadow:0 10px 24px rgba(15,23,42,.18)}
+  .group{position:absolute;right:10px;top:6px;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:3px 4px 3px 9px;color:#fff;font-size:10px;font-weight:800}
+  .group .av{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,var(--indigo),#7c3aed);display:grid;place-items:center;font-size:9px}
+  ul{margin:12px 0 0;padding-left:18px;color:var(--muted);font-size:12px}
+  li{margin:4px 0}
+  .pro{color:var(--green);font-weight:700}.con{color:var(--amber);font-weight:700}
+  .rec{margin-top:18px;border:1px solid var(--green);background:#ecfdf5;border-radius:14px;padding:16px}
+  .rec b{color:#065f46}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;border-radius:10px;padding:11px 16px;font-size:12px;box-shadow:0 16px 40px rgba(0,0,0,.25);display:none;z-index:50}
+  .toast.show{display:block}
+</style>
+</head>
+<body>
+<header>
+  <h1>InoveJuris — Alternativas para a barra de ambiente</h1>
+  <p>A pílula <b>não precisa ficar dentro da tarja</b>. Aqui estão 5 formas de integrar ambiente + empresa no topo. Clique nos seletores para testar a troca e o aviso.</p>
+</header>
+
+<main>
+<div class="grid">
+
+  <section class="card">
+    <h2>A — Tarja completa + pílula à direita <span class="tag">atual</span></h2>
+    <p class="lead">Barra verde/âmbar em toda a largura, com a empresa em um cartão branco no extremo direito.</p>
+    <div class="stage">
+      <div class="bar prod" id="barA"><span class="env">🛡 AMBIENTE DE PRODUÇÃO</span></div>
+      <div class="right">
+        <button class="pill" onclick="togglePop('popA')"><span class="dot" id="dotA"></span><span class="av" id="avA">AA</span><span id="labelA">Alcântara Advocacia</span> ▾</button>
+        <div class="pop" id="popA">
+          <button data-k="A" data-n="Alcântara Advocacia" data-d="0" data-i="AA">Alcântara Advocacia <span class="role">admin</span></button>
+          <button data-k="A" data-n="InoveJuris Demonstração" data-d="1" data-i="ID">InoveJuris Demonstração <span class="role">viewer</span></button>
+        </div>
+      </div>
+    </div>
+    <ul><li class="pro">+ Barra e empresa muito visíveis</li><li class="con">− Pílula "flutuando" dentro da tarja</li></ul>
+  </section>
+
+  <section class="card">
+    <h2>B — Barra dividida em duas áreas <span class="tag rec">Recomendada</span></h2>
+    <p class="lead">A barra é "completada": metade esquerda mostra o ambiente; metade direita é o seletor, com divisória translúcida.</p>
+    <div class="stage">
+      <div class="split">
+        <div class="seg1" id="seg1B">🛡 AMBIENTE DE PRODUÇÃO</div>
+        <div class="seg2">
+          <button class="pill" onclick="togglePop('popB')"><span class="dot" id="dotB"></span><span class="av" id="avB">AA</span><span id="labelB">Alcântara Advocacia</span> ▾</button>
+          <div class="pop" id="popB">
+            <button data-k="B" data-n="Alcântara Advocacia" data-d="0" data-i="AA">Alcântara Advocacia <span class="role">admin</span></button>
+            <button data-k="B" data-n="InoveJuris Demonstração" data-d="1" data-i="ID">InoveJuris Demonstração <span class="role">viewer</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <ul><li class="pro">+ Parece uma barra única e contínua</li><li class="pro">+ Hierarquia clara: ambiente à esquerda, empresa à direita</li><li class="con">− Meio da barra fica vazio</li></ul>
+  </section>
+
+  <section class="card">
+    <h2>C — Barra + seletor translúcido</h2>
+    <p class="lead">Sem cartão branco: o seletor faz parte da tarja, com fundo translúcido e borda clara.</p>
+    <div class="stage">
+      <div class="bar prod" id="barC"><span class="env">🛡 AMBIENTE DE PRODUÇÃO</span></div>
+      <div class="continuous" onclick="togglePop('popC')"><span class="dot" style="background:#fff" id="dotC"></span><span id="labelC">Alcântara Advocacia</span> ▾</div>
+      <div class="pop" id="popC">
+        <button data-k="C" data-n="Alcântara Advocacia" data-d="0" data-i="AA">Alcântara Advocacia <span class="role">admin</span></button>
+        <button data-k="C" data-n="InoveJuris Demonstração" data-d="1" data-i="ID">InoveJuris Demonstração <span class="role">viewer</span></button>
+      </div>
+    </div>
+    <ul><li class="pro">+ Visual mais limpo e integrado</li><li class="pro">+ Cores do ambiente dominam</li><li class="con">− Menos contraste no texto</li></ul>
+  </section>
+
+  <section class="card">
+    <h2>D — Pílula flutuante abaixo da barra</h2>
+    <p class="lead">A tarja fica só com o ambiente; a empresa aparece em um cartão logo abaixo, com sombra.</p>
+    <div class="stage">
+      <div class="bar prod" id="barD"><span class="env">🛡 AMBIENTE DE PRODUÇÃO</span></div>
+      <div class="float" onclick="togglePop('popD')"><span class="dot" id="dotD"></span><span id="labelD">Alcântara Advocacia</span> ▾</div>
+      <div class="pop" id="popD">
+        <button data-k="D" data-n="Alcântara Advocacia" data-d="0" data-i="AA">Alcântara Advocacia <span class="role">admin</span></button>
+        <button data-k="D" data-n="InoveJuris Demonstração" data-d="1" data-i="ID">InoveJuris Demonstração <span class="role">viewer</span></button>
+      </div>
+    </div>
+    <ul><li class="pro">+ Separa e dá destaque ao seletor</li><li class="con">− Ocupa mais uma linha visual</li></ul>
+  </section>
+
+  <section class="card" style="grid-column:1/-1">
+    <h2>E — Barra com agrupamento de conta <span class="tag">Mais elegante</span></h2>
+    <p class="lead">Ambiente à esquerda; à direita, um único grupo com avatar do usuário, empresa e seta — o padrão de "menu de conta" mais conhecido.</p>
+    <div class="stage">
+      <div class="bar prod" id="barE"><span class="left">🛡 AMBIENTE DE PRODUÇÃO</span></div>
+      <div class="right">
+        <div class="group" onclick="togglePop('popE')"><span class="av">AS</span><span id="labelE">Alcântara Advocacia</span><span class="dot" style="background:#fff" id="dotE"></span> ▾</div>
+        <div class="pop" id="popE">
+          <button data-k="E" data-n="Alcântara Advocacia" data-d="0" data-i="AA">Alcântara Advocacia <span class="role">admin · produção</span></button>
+          <button data-k="E" data-n="InoveJuris Demonstração" data-d="1" data-i="ID">InoveJuris Demonstração <span class="role">viewer · homologação</span></button>
+        </div>
+      </div>
+    </div>
+    <ul><li class="pro">+ Mais bonito e familiar (padrão de apps modernos)</li><li class="pro">+ Concentra identidade e tenant em um só lugar</li><li class="con">− Exige clicar para ver o ambiente da empresa</li></ul>
+  </section>
+
+</div>
+
+<div class="rec">
+  <b>Minha sugestão: B ou E.</b> A <b>B</b> "completa" a barra — ambiente à esquerda e seletor à direita, com uma divisória sutil — e mantém tudo visível sem abrir nada. A <b>E</b> é a mais elegante e econômica: um único grupo no canto direito, com avatar, empresa e ponto colorido. Posso implementar a que você escolher mantendo o toast de troca e a ordenação (demonstração sempre por último).
+</div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  function togglePop(id){
+    document.querySelectorAll('.pop').forEach(function(p){ if(p.id!==id) p.classList.remove('open') });
+    document.getElementById(id).classList.toggle('open');
+  }
+  document.querySelectorAll('[data-k]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var k=b.getAttribute('data-k'), name=b.getAttribute('data-n'), demo=b.getAttribute('data-d')==='1', ini=b.getAttribute('data-i');
+      document.getElementById('label'+k).textContent=name;
+      var dot=document.getElementById('dot'+k); if(dot) dot.style.background=demo?'#d97706':'#059669';
+      var av=document.getElementById('av'+k); if(av) av.textContent=ini;
+      ['A','C','D','E'].forEach(function(x){
+        var bar=document.getElementById('bar'+x); if(!bar) return;
+        bar.className='bar '+(demo?'homo':'prod');
+        var env=bar.querySelector('.env')||bar.querySelector('.left');
+        if(env) env.textContent=demo?'🧪 AMBIENTE DE HOMOLOGAÇÃO':'🛡 AMBIENTE DE PRODUÇÃO';
+      });
+      var seg=document.getElementById('seg1B'); if(seg) seg.textContent=demo?'🧪 AMBIENTE DE HOMOLOGAÇÃO':'🛡 AMBIENTE DE PRODUÇÃO';
+      document.getElementById('pop'+k).classList.remove('open');
+      var t=document.getElementById('toast'); t.textContent='Ambiente: '+(demo?'HOMOLOGAÇÃO':'PRODUÇÃO')+' · '+name; t.classList.add('show');
+      setTimeout(function(){ t.classList.remove('show') }, 2800);
+    });
+  });
+</script>
+</body>
+</html>

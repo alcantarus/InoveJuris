@@ -97,8 +97,7 @@ export function OrganizationSwitcher() {
         onClick={() => setOpen((v) => !v)}
         disabled={busy}
         className={cn(
-          'flex items-center gap-1.5 rounded-full border bg-white/95 px-2.5 py-0.5 text-[11px] font-bold shadow-sm backdrop-blur transition-colors',
-          activeIsDemo ? 'border-amber-300 text-amber-800' : 'border-emerald-300 text-emerald-800',
+          'flex items-center gap-1.5 rounded-full border border-white/45 bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur-sm transition-colors hover:bg-white/25',
           busy && 'opacity-70'
         )}
         title="Trocar empresa ativa"
@@ -108,8 +107,8 @@ export function OrganizationSwitcher() {
         ) : (
           <span
             className={cn(
-              'h-2 w-2 rounded-full',
-              activeIsDemo ? 'bg-amber-500' : 'bg-emerald-600'
+              'h-2 w-2 rounded-full ring-1 ring-white/60',
+              activeIsDemo ? 'bg-amber-100' : 'bg-emerald-200'
             )}
           />
         )}
