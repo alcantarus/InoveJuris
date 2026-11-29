@@ -3,7 +3,19 @@
 import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { motion, AnimatePresence } from 'motion/react'
-import { Scale, Lock, Mail, AlertCircle, AlertTriangle, ChevronRight, CheckCircle2, Beaker, Building2, Eye, EyeOff } from 'lucide-react'
+import {
+  Scale,
+  Lock,
+  Mail,
+  AlertCircle,
+  AlertTriangle,
+  ChevronRight,
+  CheckCircle2,
+  Beaker,
+  Building2,
+  Eye,
+  EyeOff,
+} from 'lucide-react'
 import { useAuth, Organization } from '@/lib/auth'
 import { AppEnv } from '@/lib/env'
 import { cn } from '@/lib/utils'
@@ -12,11 +24,12 @@ import { Suspense } from 'react'
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-slate-50 flex items-center justify-center">Carregando...</div>}>
+    <Suspense fallback={<div className="min-h-screen bg-[#080d1a] flex items-center justify-center text-slate-300">Carregando...</div>}>
       <LoginPageContent />
     </Suspense>
   )
 }
+
 function LoginPageContent() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -24,13 +37,13 @@ function LoginPageContent() {
   const [infoMessage, setInfoMessage] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [loginStep, setLoginStep] = useState<'credentials' | 'organization'>('credentials')
-  const [showPassword, setShowPassword] = useState(false)
   const [validatedUser, setValidatedUser] = useState<any>(null)
   const [challenge, setChallenge] = useState<string>('')
   const [selectedEnv, setSelectedEnv] = useState<AppEnv>('production')
   const [organizations, setOrganizations] = useState<Organization[]>([])
   const [selectedOrgId, setSelectedOrgId] = useState('')
-  
+  const [showPassword, setShowPassword] = useState(false)
+
   const router = useRouter()
   const searchParams = useSearchParams()
   const { validateCredentials, login, switchOrganization, switchEnvironment } = useAuth()
@@ -53,17 +66,20 @@ function LoginPageContent() {
       return
     }
 
-    // Mesmo com um unico vinculo mostramos a etapa: ela define tambem o
-    // ambiente (demo -> test, producao -> production) antes de entrar.
+    // Mesmo com um único vínculo mostramos a etapa: ela define também o
+    // ambiente (demo -> test, produção -> production) antes de entrar.
     if (result.organizations && result.organizations.length > 0) {
-      setOrganizations(result.organizations)
+      const sorted = result.organizations
+        .slice()
+        .sort((a, b) => Number(a.is_demo) - Number(b.is_demo))
+      setOrganizations(sorted)
       setSelectedOrgId(
-        result.organizations.find((org) => org.is_default)?.id || result.organizations[0].id
+        sorted.find((org) => org.is_default)?.id || sorted[0].id
       )
       setLoginStep('organization')
       setIsLoading(false)
     }
-    // Senao, login() ja redirecionou para '/'.
+    // Senão, login() já redirecionou para '/'.
   }
 
   const handleOrganizationConfirm = async () => {
@@ -115,7 +131,7 @@ function LoginPageContent() {
     setIsLoading(true)
 
     const result = await validateCredentials(email, password)
-    
+
     if (result.success && result.user && result.challenge) {
       const user = result.user
       const canProd = user.canAccessProdEnv !== false
@@ -125,8 +141,6 @@ function LoginPageContent() {
       setChallenge(result.challenge)
       setPassword('')
 
-      // O ambiente é escolhido automaticamente pela empresa na etapa seguinte.
-      // Aqui só precisamos de uma sessao valida para consultar os vinculos.
       if (!canProd && !canTest) {
         setError('Você não tem permissão para acessar nenhum ambiente.')
         setIsLoading(false)
@@ -139,216 +153,247 @@ function LoginPageContent() {
         await login(user, initialEnv, result.challenge, { promptOrganization: true })
       )
     } else {
-      setError(result.error || 'Erro ao fazer login.')
+      setError(result.error || 'E-mail ou senha inválidos.')
       setIsLoading(false)
     }
   }
 
+  const benefits = [
+    'Vínculo por empresa, com cargo diferente em cada uma',
+    'Homologação unificada com permissões definidas por você',
+    'Troca de empresa com JWT re-assinado',
+    'Auditoria de acessos e alterações',
+  ]
+
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="max-w-md w-full"
+    <div className="min-h-screen bg-[#080d1a] text-slate-100 flex flex-col lg:flex-row">
+      {/* Painel de marca */}
+      <section
+        className="relative lg:w-[45%] px-8 py-10 lg:px-16 lg:py-14 flex flex-col justify-between overflow-hidden border-b lg:border-b-0 lg:border-r border-slate-800/80"
+        style={{
+          background:
+            'radial-gradient(760px 480px at 12% 0%, #243672 0%, transparent 60%), linear-gradient(160deg,#111b38,#080d1a)',
+        }}
       >
-        <div className="bg-white rounded-3xl shadow-xl overflow-hidden">
-          <div className="p-8 sm:p-10">
-            <div className="flex justify-center mb-6">
-              <div className={cn(
-                "w-16 h-16 rounded-2xl flex items-center justify-center shadow-lg transition-all duration-500",
-                loginStep === 'credentials'
-                  ? "bg-indigo-600 shadow-indigo-600/20"
-                  : "bg-emerald-600 shadow-emerald-600/20"
-              )}>
-                <Scale className="text-white" size={32} />
-              </div>
+        <div className="relative z-10">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 grid place-items-center shadow-lg shadow-indigo-900/40">
+              <Scale size={20} className="text-white" />
             </div>
-            
-            <div className="flex justify-center gap-1.5 mb-4">
-              {['credentials', 'organization'].map((step, index) => (
-                <span
-                  key={step}
-                  className={cn(
-                    "h-1.5 rounded-full transition-all duration-300",
-                    (loginStep === 'credentials' ? 0 : 1) === index
-                      ? "w-8 bg-indigo-600"
-                      : "w-4 bg-slate-200"
-                  )}
-                />
-              ))}
-            </div>
-
-            <h2 className="text-2xl font-bold text-center text-slate-900 mb-2">
-              {loginStep === 'credentials' ? 'Bem-vindo ao InoveJuris' : 'Selecione a Empresa'}
-            </h2>
-            
-            <p className="text-center text-slate-500 mb-8">
-              {loginStep === 'credentials'
-                ? 'Faça login para acessar o sistema'
-                : `Olá, ${validatedUser?.name}. Em qual empresa deseja trabalhar?`}
-            </p>
-
-            {infoMessage && (
-              <motion.div 
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-center gap-3 text-amber-700"
-              >
-                <AlertTriangle className="shrink-0" size={20} />
-                <p className="text-sm font-medium">{infoMessage}</p>
-              </motion.div>
-            )}
-
-            {error && (
-              <motion.div 
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                className="mb-6 p-4 bg-rose-50 border border-rose-200 rounded-xl flex items-center gap-3 text-rose-700"
-              >
-                <AlertCircle className="shrink-0" size={20} />
-                <p className="text-sm font-medium">{error}</p>
-              </motion.div>
-            )}
-
-            <AnimatePresence mode="wait">
-              {loginStep === 'credentials' ? (
-                <motion.form 
-                  key="step-credentials"
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 20 }}
-                  onSubmit={handleValidate} 
-                  className="space-y-5"
-                >
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1.5">
-                      E-mail
-                    </label>
-                    <div className="relative" suppressHydrationWarning>
-                      <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-                      <input
-                        type="email"
-                        required
-                        className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all"
-                        placeholder="seu@email.com"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1.5">
-                      Senha
-                    </label>
-                    <div className="relative">
-                      <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-                      <input
-                        type={showPassword ? 'text' : 'password'}
-                        required
-                        className="w-full pl-11 pr-12 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all"
-                        placeholder="••••••••"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword((v) => !v)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 transition-colors"
-                        title={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                      >
-                        {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                      </button>
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={isLoading}
-                    className="w-full py-3 px-4 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 focus:ring-4 focus:ring-indigo-500/20 transition-all disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                  >
-                    {isLoading ? 'Validando...' : (
-                      <>
-                        Continuar
-                        <ChevronRight size={18} />
-                      </>
-                    )}
-                  </button>
-                </motion.form>
-              ) : (
-                <motion.div
-                  key="step-organization"
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
-                  className="space-y-4"
-                >
-                  <div className="grid grid-cols-1 gap-3">
-                    {organizations.map((org) => {
-                      const ativa = org.id === selectedOrgId
-                      return (
-                        <button
-                          key={org.id}
-                          onClick={() => setSelectedOrgId(org.id)}
-                          className={cn(
-                            "p-4 rounded-2xl border-2 text-left transition-all flex items-center gap-4",
-                            ativa
-                              ? "border-indigo-500 bg-indigo-50 ring-2 ring-indigo-500/20"
-                              : "border-slate-100 bg-slate-50 hover:border-slate-200"
-                          )}
-                        >
-                          <div className={cn(
-                            "w-10 h-10 rounded-xl flex items-center justify-center",
-                            ativa ? "bg-indigo-600 text-white" : "bg-slate-200 text-slate-500"
-                          )}>
-                            {org.is_demo ? <Beaker size={20} /> : <Building2 size={20} />}
-                          </div>
-                          <div className="flex-1">
-                            <p className={cn("font-bold text-sm", ativa ? "text-indigo-700" : "text-slate-700")}>
-                              {org.name}
-                            </p>
-                            <p className="text-xs text-slate-500">
-                              {org.is_demo
-                                ? 'Homologação · permissões definidas por você'
-                                : 'Produção'}
-                            </p>
-                          </div>
-                          <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-slate-200 text-slate-600">
-                            {org.role_key}
-                          </span>
-                          {ativa && <CheckCircle2 className="text-indigo-600" size={20} />}
-                        </button>
-                      )
-                    })}
-                  </div>
-
-                  <div className="pt-2 flex gap-3">
-                    <button
-                      onClick={() => setLoginStep('credentials')}
-                      className="flex-1 py-3 px-4 border border-slate-200 text-slate-600 rounded-xl font-semibold hover:bg-slate-50 transition-all"
-                    >
-                      Voltar
-                    </button>
-                    <button
-                      onClick={handleOrganizationConfirm}
-                      disabled={isLoading || !selectedOrgId}
-                      className="flex-[2] py-3 px-4 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 disabled:opacity-70 transition-all flex items-center justify-center gap-2"
-                    >
-                      {isLoading ? 'Entrando...' : 'Entrar na empresa'}
-                    </button>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+            <span className="font-extrabold tracking-tight text-white text-lg">InoveJuris</span>
           </div>
-          
-          <div className="bg-slate-50 p-6 text-center border-t border-slate-100">
-            <p className="text-sm text-slate-500">
-              Acesso restrito a usuários autorizados.
-            </p>
-          </div>
+
+          <h1 className="mt-14 sm:mt-20 text-4xl sm:text-5xl font-extrabold leading-[1.1] tracking-tight">
+            Um usuário.
+            <br />
+            <span className="bg-gradient-to-r from-indigo-300 to-violet-400 bg-clip-text text-transparent">
+              Vários escritórios.
+            </span>
+          </h1>
+
+          <p className="mt-5 text-slate-300/80 max-w-md text-sm sm:text-base leading-relaxed">
+            Vínculos por empresa, cargos diferentes em cada uma e uma homologação
+            com permissões definidas por você.
+          </p>
+
+          <ul className="mt-9 space-y-3">
+            {benefits.map((item) => (
+              <li key={item} className="flex items-start gap-3 text-sm text-slate-300">
+                <span className="mt-0.5 w-5 h-5 shrink-0 rounded-md bg-emerald-500/15 text-emerald-400 grid place-items-center">
+                  <CheckCircle2 size={14} />
+                </span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
         </div>
-      </motion.div>
+
+        <p className="relative z-10 text-[11px] text-slate-500 mt-12">
+          Multi-tenant · item 4 do roadmap
+        </p>
+      </section>
+
+      {/* Card de acesso */}
+      <section
+        className="flex-1 flex items-center justify-center px-5 py-10"
+        style={{
+          background: 'radial-gradient(560px 360px at 80% 10%, #16224a 0%, transparent 65%)',
+        }}
+      >
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="w-full max-w-[480px] rounded-2xl border border-slate-700/70 bg-slate-900/85 backdrop-blur p-7 shadow-2xl"
+        >
+          <div className="mb-5 px-3 py-2 rounded-lg bg-slate-800/70 border border-slate-700/60">
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-indigo-300">
+              Etapa {loginStep === 'credentials' ? '1' : '2'} de 2 ·{' '}
+              {loginStep === 'credentials' ? 'Identidade' : 'Empresa ativa'}
+            </p>
+          </div>
+
+          <h2 className="text-2xl font-bold text-white">
+            {loginStep === 'credentials' ? 'Acessar o sistema' : 'Selecione a Empresa'}
+          </h2>
+          <p className="text-sm text-slate-400 mt-1.5 mb-6">
+            {loginStep === 'credentials'
+              ? 'Uma conta para todos os seus vínculos.'
+              : `Olá, ${validatedUser?.name}. Em qual empresa deseja trabalhar?`}
+          </p>
+
+          {infoMessage && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              className="mb-5 p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-xl flex items-center gap-3 text-amber-300"
+            >
+              <AlertTriangle className="shrink-0" size={19} />
+              <p className="text-sm font-medium">{infoMessage}</p>
+            </motion.div>
+          )}
+
+          {error && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              className="mb-5 p-3.5 bg-rose-500/10 border border-rose-500/30 rounded-xl flex items-center gap-3 text-rose-300"
+            >
+              <AlertCircle className="shrink-0" size={19} />
+              <p className="text-sm font-medium">{error}</p>
+            </motion.div>
+          )}
+
+          <AnimatePresence mode="wait">
+            {loginStep === 'credentials' ? (
+              <motion.form
+                key="step-credentials"
+                initial={{ opacity: 0, x: -16 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 16 }}
+                onSubmit={handleValidate}
+                className="space-y-5"
+              >
+                <div>
+                  <label className="block text-xs font-semibold text-slate-400 mb-1.5">E-mail</label>
+                  <div className="relative">
+                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" size={17} />
+                    <input
+                      type="email"
+                      required
+                      className="w-full pl-11 pr-4 py-3 bg-slate-950/60 border border-slate-700 rounded-xl text-slate-100 placeholder-slate-600 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none transition-all"
+                      placeholder="seu@email.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-400 mb-1.5">Senha</label>
+                  <div className="relative">
+                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" size={17} />
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      className="w-full pl-11 pr-12 py-3 bg-slate-950/60 border border-slate-700 rounded-xl text-slate-100 placeholder-slate-600 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none transition-all"
+                      placeholder="••••••••"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-500 hover:text-slate-300 transition-colors"
+                      title={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                    >
+                      {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-500 to-indigo-600 text-white font-bold hover:brightness-110 focus:ring-4 focus:ring-indigo-500/20 transition-all disabled:opacity-60 flex items-center justify-center gap-2"
+                >
+                  {isLoading ? 'Validando...' : 'Continuar'}
+                  {!isLoading && <ChevronRight size={18} />}
+                </button>
+
+                <div className="flex items-center gap-3">
+                  <span className="h-px flex-1 bg-slate-700/70" />
+                  <span className="text-[11px] text-slate-500">Sessão de 10 minutos</span>
+                  <span className="h-px flex-1 bg-slate-700/70" />
+                </div>
+              </motion.form>
+            ) : (
+              <motion.div
+                key="step-organization"
+                initial={{ opacity: 0, x: 16 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -16 }}
+                className="space-y-3"
+              >
+                {organizations.map((org) => {
+                  const ativa = org.id === selectedOrgId
+                  const demo = org.is_demo
+                  return (
+                    <button
+                      key={org.id}
+                      onClick={() => setSelectedOrgId(org.id)}
+                      className={cn(
+                        'w-full p-4 rounded-xl border text-left transition-all flex items-center gap-4',
+                        ativa
+                          ? demo
+                            ? 'border-amber-500/70 bg-amber-500/10 ring-2 ring-amber-500/20'
+                            : 'border-emerald-500/70 bg-emerald-500/10 ring-2 ring-emerald-500/20'
+                          : 'border-slate-700 bg-slate-950/40 hover:border-slate-600'
+                      )}
+                    >
+                      <div
+                        className={cn(
+                          'w-10 h-10 rounded-lg grid place-items-center shrink-0',
+                          demo
+                            ? 'bg-amber-500/15 text-amber-400'
+                            : 'bg-emerald-500/15 text-emerald-400'
+                        )}
+                      >
+                        {demo ? <Beaker size={20} /> : <Building2 size={20} />}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-bold text-sm text-white truncate">{org.name}</p>
+                        <p className="text-xs text-slate-400">
+                          {demo ? 'Homologação · ambiente de testes' : 'Produção · dados reais'}
+                        </p>
+                      </div>
+                      <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-slate-800 text-slate-300 shrink-0">
+                        {org.role_key}
+                      </span>
+                      {ativa && <CheckCircle2 className="text-indigo-400 shrink-0" size={19} />}
+                    </button>
+                  )
+                })}
+
+                <div className="pt-2 flex gap-3">
+                  <button
+                    onClick={() => setLoginStep('credentials')}
+                    className="flex-1 py-3 px-4 rounded-xl border border-slate-700 text-slate-300 font-semibold hover:bg-slate-800/60 transition-all"
+                  >
+                    Voltar
+                  </button>
+                  <button
+                    onClick={handleOrganizationConfirm}
+                    disabled={isLoading || !selectedOrgId}
+                    className="flex-[2] py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-500 to-indigo-600 text-white font-bold hover:brightness-110 transition-all disabled:opacity-60 flex items-center justify-center gap-2"
+                  >
+                    {isLoading ? 'Entrando...' : 'Entrar na empresa'}
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </motion.div>
+      </section>
     </div>
   )
 }

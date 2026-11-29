@@ -45,7 +45,7 @@ import { useAuth } from '@/lib/auth'
 import { getAppEnv, getIsProduction, getEnvName, AppEnv } from '@/lib/env'
 import { supabase } from '@/lib/supabase'
 import { useState, useEffect } from 'react'
-import { Beaker, Globe } from 'lucide-react'
+import { Globe } from 'lucide-react'
 
 export function Sidebar() {
   const pathname = usePathname()
@@ -57,7 +57,6 @@ export function Sidebar() {
   const { user, logout, switchEnvironment, organizations, switchOrganization } = useAuth()
   const { settings } = useSettings()
   const [unreadCount, setUnreadCount] = useState(0)
-  const [isSwitchingEnv, setIsSwitchingEnv] = useState(false)
   const [isSwitchingOrg, setIsSwitchingOrg] = useState(false)
 
   const isProduction = getIsProduction()
@@ -112,16 +111,6 @@ export function Sidebar() {
       tone: 'bg-sky-50 text-sky-600',
     },
   ]
-
-  const handleSwitchEnv = async (targetEnv: AppEnv) => {
-    if (targetEnv === getAppEnv()) return;
-    setIsSwitchingEnv(true);
-    const result = await switchEnvironment(targetEnv);
-    if (!result.success) {
-      alert(result.error);
-      setIsSwitchingEnv(false);
-    }
-  };
 
   const handleSwitchOrg = async (organizationId: string) => {
     if (organizationId === getSessionOrganizationId()) return
@@ -365,48 +354,6 @@ export function Sidebar() {
               </div>
             )}
             
-            {isOpen && user && (
-              <div className="px-3 mb-3">
-                <div className="p-2 bg-slate-100 rounded-xl border border-slate-200">
-                  <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-2 px-1">
-                    Trocar Ambiente
-                  </p>
-                  <div className="flex gap-1">
-                    <button
-                      onClick={() => handleSwitchEnv('production')}
-                      disabled={isSwitchingEnv || !user.canAccessProdEnv}
-                      className={cn(
-                        "flex-1 flex flex-col items-center justify-center p-1.5 rounded-lg transition-all",
-                        isProduction 
-                          ? "bg-emerald-600 text-white shadow-sm" 
-                          : "bg-white text-slate-500 hover:bg-slate-50 border border-slate-200",
-                        !user.canAccessProdEnv && "opacity-50 cursor-not-allowed grayscale"
-                      )}
-                      title="Ambiente de Produção"
-                    >
-                      <Globe size={14} />
-                      <span className="text-[8px] font-bold mt-0.5">PRODUÇÃO</span>
-                    </button>
-                    <button
-                      onClick={() => handleSwitchEnv('test')}
-                      disabled={isSwitchingEnv || !user.canAccessTestEnv}
-                      className={cn(
-                        "flex-1 flex flex-col items-center justify-center p-1.5 rounded-lg transition-all",
-                        !isProduction 
-                          ? "bg-amber-500 text-white shadow-sm" 
-                          : "bg-white text-slate-500 hover:bg-slate-50 border border-slate-200",
-                        !user.canAccessTestEnv && "opacity-50 cursor-not-allowed grayscale"
-                      )}
-                      title="Ambiente de Testes"
-                    >
-                      <Beaker size={14} />
-                      <span className="text-[8px] font-bold mt-0.5">TESTE</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
             {isOpen && organizations.length > 0 && (
               <div className="px-3 mb-3">
                 <div className="p-2 bg-slate-100 rounded-xl border border-slate-200">
@@ -414,7 +361,10 @@ export function Sidebar() {
                     Empresa ativa
                   </p>
                   <div className="flex flex-col gap-1">
-                    {organizations.map((org) => {
+                    {organizations
+                      .slice()
+                      .sort((a, b) => Number(a.is_demo) - Number(b.is_demo))
+                      .map((org) => {
                       const ativa = org.id === getSessionOrganizationId()
                       return (
                         <button
