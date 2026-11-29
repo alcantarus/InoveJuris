@@ -125,12 +125,29 @@ export function Sidebar() {
 
   const handleSwitchOrg = async (organizationId: string) => {
     if (organizationId === getSessionOrganizationId()) return
+    const org = organizations.find((item) => item.id === organizationId)
+    if (!org) return
+
     setIsSwitchingOrg(true)
-    const result = await switchOrganization(organizationId)
+    // A empresa define o ambiente: demonstracao -> teste, producao -> producao.
+    const targetEnv: AppEnv = org.is_demo ? 'test' : 'production'
+
+    if (targetEnv !== getAppEnv()) {
+      const envResult = await switchEnvironment(targetEnv, { reload: false })
+      if (!envResult.success) {
+        alert(envResult.error)
+        setIsSwitchingOrg(false)
+        return
+      }
+    }
+
+    const result = await switchOrganization(organizationId, { reload: false })
     if (!result.success) {
       alert(result.error)
       setIsSwitchingOrg(false)
+      return
     }
+    window.location.reload()
   }
 
   const fetchUnreadCount = React.useCallback(async () => {
