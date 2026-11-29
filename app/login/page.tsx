@@ -3,8 +3,8 @@
 import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { motion, AnimatePresence } from 'motion/react'
-import { Scale, Lock, Mail, AlertCircle, AlertTriangle, ChevronRight, CheckCircle2, Globe, Beaker } from 'lucide-react'
-import { useAuth } from '@/lib/auth'
+import { Scale, Lock, Mail, AlertCircle, AlertTriangle, ChevronRight, CheckCircle2, Globe, Beaker, Building2 } from 'lucide-react'
+import { useAuth, Organization } from '@/lib/auth'
 import { AppEnv } from '@/lib/env'
 import { cn } from '@/lib/utils'
 
@@ -23,14 +23,16 @@ function LoginPageContent() {
   const [error, setError] = useState('')
   const [infoMessage, setInfoMessage] = useState('')
   const [isLoading, setIsLoading] = useState(false)
-  const [loginStep, setLoginStep] = useState<'credentials' | 'environment'>('credentials')
+  const [loginStep, setLoginStep] = useState<'credentials' | 'environment' | 'organization'>('credentials')
   const [validatedUser, setValidatedUser] = useState<any>(null)
   const [challenge, setChallenge] = useState<string>('')
   const [selectedEnv, setSelectedEnv] = useState<AppEnv>('production')
+  const [organizations, setOrganizations] = useState<Organization[]>([])
+  const [selectedOrgId, setSelectedOrgId] = useState('')
   
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { validateCredentials, login } = useAuth()
+  const { validateCredentials, login, switchOrganization } = useAuth()
 
   useEffect(() => {
     if (searchParams.get('reason') === 'timeout') {
@@ -38,6 +40,40 @@ function LoginPageContent() {
       setInfoMessage('Sua sessão expirou por inatividade. Por favor, faça login novamente.')
     }
   }, [searchParams])
+
+  const finishLogin = async (result: {
+    success: boolean
+    error?: string
+    organizations?: Organization[]
+  }) => {
+    if (!result.success) {
+      setError(result.error || 'Erro ao entrar no sistema.')
+      setIsLoading(false)
+      return
+    }
+
+    if (result.organizations && result.organizations.length > 1) {
+      setOrganizations(result.organizations)
+      setSelectedOrgId(
+        result.organizations.find((org) => org.is_default)?.id || result.organizations[0].id
+      )
+      setLoginStep('organization')
+      setIsLoading(false)
+    }
+    // Senao, login() ja redirecionou para '/'.
+  }
+
+  const handleOrganizationConfirm = async () => {
+    setError('')
+    setIsLoading(true)
+    const result = await switchOrganization(selectedOrgId, { reload: false })
+    if (!result.success) {
+      setError(result.error || 'Erro ao selecionar a empresa.')
+      setIsLoading(false)
+      return
+    }
+    window.location.assign('/')
+  }
 
   const handleValidate = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -60,17 +96,13 @@ function LoginPageContent() {
         setLoginStep('environment')
         setIsLoading(false)
       } else if (canProd) {
-        const loginResult = await login(user, 'production', result.challenge)
-        if (!loginResult.success) {
-          setError(loginResult.error || 'Erro ao acessar ambiente de produção.')
-          setIsLoading(false)
-        }
+        await finishLogin(
+          await login(user, 'production', result.challenge, { promptOrganization: true })
+        )
       } else if (canTest) {
-        const loginResult = await login(user, 'test', result.challenge)
-        if (!loginResult.success) {
-          setError(loginResult.error || 'Erro ao acessar ambiente de testes.')
-          setIsLoading(false)
-        }
+        await finishLogin(
+          await login(user, 'test', result.challenge, { promptOrganization: true })
+        )
       } else {
         setError('Você não tem permissão para acessar nenhum ambiente.')
         setIsLoading(false)
@@ -84,15 +116,9 @@ function LoginPageContent() {
   const handleFinalLogin = async () => {
     setError('')
     setIsLoading(true)
-
-    const result = await login(validatedUser, selectedEnv, challenge)
-    
-    if (result.success) {
-      // router.push('/') is handled by window.location.href in auth.ts
-    } else {
-      setError(result.error || 'Erro ao selecionar ambiente.')
-      setIsLoading(false)
-    }
+    await finishLogin(
+      await login(validatedUser, selectedEnv, challenge, { promptOrganization: true })
+    )
   }
 
   return (
@@ -204,7 +230,7 @@ function LoginPageContent() {
                     )}
                   </button>
                 </motion.form>
-              ) : (
+              ) : loginStep === 'environment' ? (
                 <motion.div 
                   key="step-environment"
                   initial={{ opacity: 0, x: 20 }}
@@ -282,6 +308,69 @@ function LoginPageContent() {
                       )}
                     >
                       {isLoading ? 'Entrando...' : 'Confirmar e Entrar'}
+                    </button>
+                  </div>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="step-organization"
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -20 }}
+                  className="space-y-4"
+                >
+                  <div className="grid grid-cols-1 gap-3">
+                    {organizations.map((org) => {
+                      const ativa = org.id === selectedOrgId
+                      return (
+                        <button
+                          key={org.id}
+                          onClick={() => setSelectedOrgId(org.id)}
+                          className={cn(
+                            "p-4 rounded-2xl border-2 text-left transition-all flex items-center gap-4",
+                            ativa
+                              ? "border-indigo-500 bg-indigo-50 ring-2 ring-indigo-500/20"
+                              : "border-slate-100 bg-slate-50 hover:border-slate-200"
+                          )}
+                        >
+                          <div className={cn(
+                            "w-10 h-10 rounded-xl flex items-center justify-center",
+                            ativa ? "bg-indigo-600 text-white" : "bg-slate-200 text-slate-500"
+                          )}>
+                            {org.is_demo ? <Beaker size={20} /> : <Building2 size={20} />}
+                          </div>
+                          <div className="flex-1">
+                            <p className={cn("font-bold text-sm", ativa ? "text-indigo-700" : "text-slate-700")}>
+                              {org.name}
+                            </p>
+                            <p className="text-xs text-slate-500">
+                              {org.is_demo
+                                ? 'Homologação · permissões definidas por você'
+                                : 'Produção'}
+                            </p>
+                          </div>
+                          <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-slate-200 text-slate-600">
+                            {org.role_key}
+                          </span>
+                          {ativa && <CheckCircle2 className="text-indigo-600" size={20} />}
+                        </button>
+                      )
+                    })}
+                  </div>
+
+                  <div className="pt-2 flex gap-3">
+                    <button
+                      onClick={() => setLoginStep('environment')}
+                      className="flex-1 py-3 px-4 border border-slate-200 text-slate-600 rounded-xl font-semibold hover:bg-slate-50 transition-all"
+                    >
+                      Voltar
+                    </button>
+                    <button
+                      onClick={handleOrganizationConfirm}
+                      disabled={isLoading || !selectedOrgId}
+                      className="flex-[2] py-3 px-4 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 disabled:opacity-70 transition-all flex items-center justify-center gap-2"
+                    >
+                      {isLoading ? 'Entrando...' : 'Entrar na empresa'}
                     </button>
                   </div>
                 </motion.div>

@@ -39,6 +39,25 @@ vínculos por qualquer sessão válida.
 
 Após executar o ajuste, repetir `VERIFY-MEMBERSHIP-FUNDACAO`; esperado `OK`.
 
+## Fase A — backfill de cargos (preparado, aguardando execução)
+
+Medição feita em 29/11 (`VERIFY-ROLES-LEGADOS`): 2 vínculos, ambos
+`user_id = 2` (`alcantarus@gmail.com`):
+
+| `role_id` | Empresa | `role_key` definido |
+|---|---|---|
+| 1 | `eaf29983-…` Alcântara Advocacia (`is_demo=false`) | `admin` |
+| 104 | `cf4c416b-…` InoveJuris Demonstração (`is_demo=true`) | `viewer` |
+
+Na homologação, o acesso real virá das permissões granulares — `role_key`
+apenas identifica o vínculo. O escritório do Dr. Anderson **ainda não existe**
+no banco; entra na Fase de onboarding.
+
+Arquivos: `FORWARD-BACKFILL-ROLE-KEY-20261129.sql`,
+`VERIFY-BACKFILL-ROLE-KEY-20261129.sql`,
+`ROLLBACK-BACKFILL-ROLE-KEY-20261129.sql`. O FORWARD tem gate de 2 linhas e
+UPDATE apenas nessas; esperado `situacao = OK` no VERIFY.
+
 ## Gate pendente (0b)
 
 As policies usam `to authenticated`. `SUPABASE_JWT_ROLE = authenticated`

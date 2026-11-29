@@ -76,8 +76,9 @@ interface AuthContextValue {
   login: (
     userFromAuth: any,
     selectedEnv: AppEnv,
-    challenge: string
-  ) => Promise<{ success: boolean; error?: string }>
+    challenge: string,
+    options?: { promptOrganization?: boolean }
+  ) => Promise<{ success: boolean; error?: string; organizations?: Organization[] }>
   logout: () => Promise<void>
   refreshUser: () => Promise<void>
   impersonate: (
@@ -86,7 +87,10 @@ interface AuthContextValue {
   ) => Promise<{ success: boolean; error?: string }>
   switchEnvironment: (newEnv: AppEnv) => Promise<{ success: boolean; error?: string }>
   organizations: Organization[]
-  switchOrganization: (organizationId: string) => Promise<{ success: boolean; error?: string }>
+  switchOrganization: (
+    organizationId: string,
+    options?: { reload?: boolean }
+  ) => Promise<{ success: boolean; error?: string }>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -148,15 +152,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [organizations, setOrganizations] = useState<Organization[]>([])
 
   // A listagem de empresas é complementar: falhar aqui não invalida a sessão.
-  const loadOrganizations = useCallback(async () => {
+  const loadOrganizations = useCallback(async (): Promise<Organization[]> => {
     try {
       const data = await postAuth('my_organizations')
       if (data.success && Array.isArray(data.organizations)) {
-        setOrganizations(data.organizations as Organization[])
+        const list = data.organizations as Organization[]
+        setOrganizations(list)
+        return list
       }
     } catch {
       // Silencioso: o seletor simplesmente fica vazio.
     }
+    return []
   }, [])
 
   const refreshUser = useCallback(async () => {
@@ -255,8 +262,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = useCallback(async (
     userFromAuth: any,
     selectedEnv: AppEnv,
-    challenge: string
-  ): Promise<{ success: boolean; error?: string }> => {
+    challenge: string,
+    options?: { promptOrganization?: boolean }
+  ): Promise<{ success: boolean; error?: string; organizations?: Organization[] }> => {
     try {
       if (selectedEnv === 'production' && userFromAuth.canAccessProdEnv === false) {
         return { success: false, error: 'Você não tem permissão para acessar o Ambiente de Produção.' }
@@ -275,12 +283,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setSessionToken(data.token)
       storeAuthenticatedUser(nextUser)
       setUser(nextUser)
+
+      // Com multi-empresa, a lista so esta disponivel depois de criada a
+      // sessao. Se houver mais de um vinculo, a tela de login decide qual
+      // empresa ativar antes de entrar no painel.
+      const orgs = await loadOrganizations()
+      if (options?.promptOrganization && orgs.length > 1) {
+        return { success: true, organizations: orgs }
+      }
+
       window.location.assign('/')
       return { success: true }
     } catch (err: any) {
       return { success: false, error: err?.message || 'Erro ao conectar ao servidor de sessão.' }
     }
-  }, [])
+  }, [loadOrganizations])
 
   const logout = useCallback(async () => {
     try {
@@ -342,7 +359,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [user])
 
-  const switchOrganization = useCallback(async (organizationId: string) => {
+  const switchOrganization = useCallback(async (
+    organizationId: string,
+    options?: { reload?: boolean }
+  ) => {
     try {
       const data = await postAuth('switch_organization', { organization_id: organizationId })
       if (!data.success) {
@@ -352,7 +372,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (data.token) setSessionToken(data.token)
       localStorage.setItem(ACTIVITY_KEY, Date.now().toString())
       sessionStorage.setItem(SESSION_MARKER, '1')
-      window.location.reload()
+      // No login o caller redireciona para '/'; dentro do painel, recarrega.
+      if (options?.reload !== false) window.location.reload()
       return { success: true }
     } catch (err: any) {
       return { success: false, error: err?.message || 'Erro ao trocar de empresa.' }
