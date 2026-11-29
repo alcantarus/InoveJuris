@@ -85,7 +85,10 @@ interface AuthContextValue {
     targetUserId: number,
     selectedEnv: AppEnv
   ) => Promise<{ success: boolean; error?: string }>
-  switchEnvironment: (newEnv: AppEnv) => Promise<{ success: boolean; error?: string }>
+  switchEnvironment: (
+    newEnv: AppEnv,
+    options?: { reload?: boolean }
+  ) => Promise<{ success: boolean; error?: string }>
   organizations: Organization[]
   switchOrganization: (
     organizationId: string,
@@ -329,7 +332,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [login])
 
-  const switchEnvironment = useCallback(async (newEnv: AppEnv): Promise<{ success: boolean; error?: string }> => {
+  const switchEnvironment = useCallback(async (
+    newEnv: AppEnv,
+    options?: { reload?: boolean }
+  ): Promise<{ success: boolean; error?: string }> => {
     if (!user) return { success: false, error: 'Usuário não autenticado.' }
 
     if (newEnv === 'production' && user.canAccessProdEnv === false) {
@@ -352,7 +358,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem(ACTIVITY_KEY, Date.now().toString())
       sessionStorage.setItem(SESSION_MARKER, '1')
       setUser(updatedUser)
-      window.location.reload()
+      if (options?.reload !== false) window.location.reload()
       return { success: true }
     } catch (err: any) {
       return { success: false, error: err?.message || 'Erro ao trocar de ambiente.' }
