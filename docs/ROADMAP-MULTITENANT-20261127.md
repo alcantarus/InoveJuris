@@ -34,7 +34,7 @@
 | RLS restritiva | **Não iniciada** |
 | Helpers `_rls_organization_id()` / `_rls_test_shared()` | **Concluídos e validados** (27/11) |
 | Braço `test` compartilhado | **Aplicado em 27/11**: 39 policies `P0 tenant teste compartilhado`; `policies.total = 101`; produção inalterada |
-| Membership / onboarding por tenant | **Pendentes** |
+| Membership / onboarding por tenant | **Em execução (29/11)**: plano aprovado em `docs/PLANO-EXECUCAO-MEMBERSHIP-20261129.md`; Fase 1 preparada (FORWARD/VERIFY/ROLLBACK), aguardando execução pelo usuário |
 | Restore 100% em banco novo | **Pendente** |
 
 ---
@@ -218,7 +218,7 @@ existem** — o forward ainda precisa ser executado, com autorização explícit
 | ~~6~~ | Helpers `_rls_organization_id()` e `_rls_test_shared()` | 2–4 h | médio | **Concluído em 27/11**: semântica formalizada; bug do cast seguro corrigido e validado; `VERIFY-SEMANTICA-HELPERS-RLS` `OK` às 22:00:23Z. Braço `test` compartilhado (`policies=0`) segue como decisão separada. |
 | ~~7~~ | Fechar Teste 2 (backup + OAuth) | — | — | **Reescopado em 29/11**: backup será reformulado para múltiplos destinos (local, móvel, dispositivo externo, Google Drive); OAuth Google só entra com o Google Drive e Outlook está descartado. Fora do caminho crítico do multi-tenant. Correção parcial mantida no disco. |
 | 8 | `organization_id` em auditoria, views com `security_invoker`, Storage por tenant | 1–2 dias | médio | `audit_logs` hoje não tem org. |
-| 9 | Membership usuário ↔ organização + superadmin/break-glass por tenant | 1–2 dias | médio/alto | Hoje só existem dois “tenants”, colados ao `environment`. |
+| 9 | Membership usuário ↔ organização + superadmin/break-glass por tenant | 1–2 dias | médio/alto | **Plano aprovado em 29/11**: `docs/PLANO-EXECUCAO-MEMBERSHIP-20261129.md`. Reaproveita `user_organizations` (já existe); cargo por empresa; homologação com permissões granulares definidas pelo admin; break-glass; LGPD. Fase 1 preparada, aguardando execução no SQL Editor. |
 | 10 | Onboarding de nova organização | 1 dia | médio | Depende do passo 9. |
 | 11 | Restore 100% em banco novo + desbloqueio do standby | 4–8 h + decisão | alto | Standby `c73f6852-eeca-455d-9549-647afae7e493` bloqueia importação. |
 | 12 | RLS restritiva nas ~56 tabelas / 62 policies | 2–4 dias | **alto** | Inventário → modo observação → fatias → regressão nos dois ambientes. |

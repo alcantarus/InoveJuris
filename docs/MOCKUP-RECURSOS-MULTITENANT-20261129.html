@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InoveJuris — Novos recursos multi-tenant</title>
+<style>
+  :root{--bg:#0b1020;--side:#0e1529;--panel:#141b30;--panel2:#1b2440;--line:#2b3657;
+    --text:#e8edf7;--muted:#9aa7c4;--accent:#5b8cff;--good:#2ecc8f;--warn:#f5b83d;--bad:#ff6b6b;--chip:#253158}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;line-height:1.5;display:flex;min-height:100vh}
+  .side{width:236px;background:var(--side);border-right:1px solid var(--line);padding:18px 12px;flex-shrink:0}
+  .brand{display:flex;align-items:center;gap:9px;padding:4px 8px 18px;font-weight:800;font-size:16px}
+  .mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#5b8cff,#7c5bff);display:grid;place-items:center;font-size:12px}
+  .nav{display:flex;flex-direction:column;gap:3px}
+  .nav button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:transparent;color:var(--muted);border:0;border-radius:9px;padding:10px 11px;cursor:pointer;font-size:13px;font-weight:600}
+  .nav button:hover{background:#1a2442;color:var(--text)}
+  .nav button.active{background:#223264;color:#fff}
+  .nav small{margin-left:auto;background:var(--chip);padding:1px 6px;border-radius:999px;font-size:10px}
+  .side-foot{color:var(--muted);font-size:11px;padding:18px 10px 0;border-top:1px solid var(--line);margin-top:18px}
+  .wrap{flex:1;min-width:0}
+  .topbar{height:60px;border-bottom:1px solid var(--line);background:var(--side);display:flex;align-items:center;gap:12px;padding:0 22px;position:sticky;top:0;z-index:10}
+  .crumb{color:var(--muted);font-size:12px}
+  .orgbtn{margin-left:auto;background:#202c4d;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px 11px;cursor:pointer;font-weight:600;font-size:12px}
+  .avatar{width:32px;height:32px;border-radius:50%;background:#2f6bd8;display:grid;place-items:center;font-weight:800;font-size:12px}
+  .content{padding:22px;max-width:1180px}
+  h1{font-size:21px;margin:0 0 4px;letter-spacing:-.3px}
+  .sub{color:var(--muted);margin:0 0 18px;font-size:13px}
+  .screen{display:none}.screen.active{display:block}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:17px;margin-bottom:15px}
+  .card h2{margin:0 0 10px;font-size:16px}
+  .card h3{margin:15px 0 7px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:15px;align-items:start}
+  .three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media(max-width:980px){.two,.three{grid-template-columns:1fr}.side{display:none}}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.5px}
+  .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:var(--chip);color:#c9d6ff;white-space:nowrap}
+  .b-admin{background:rgba(91,140,255,.18);color:#9dbdff}
+  .b-lawyer{background:rgba(46,204,143,.15);color:#6ee0b0}
+  .b-assist{background:rgba(245,184,61,.15);color:#f7cd7b}
+  .b-view{background:rgba(154,167,196,.15);color:#c2cde4}
+  .b-none{background:rgba(255,107,107,.14);color:#ff9b9b}
+  .b-good{background:rgba(46,204,143,.15);color:#6ee0b0}
+  .b-warn{background:rgba(245,184,61,.15);color:#f7cd7b}
+  .note{color:var(--muted);font-size:12px;margin-top:9px}
+  .pro{color:var(--good)}.con{color:var(--warn)}
+  button.primary{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 13px;font-weight:700;cursor:pointer;font-size:12px}
+  button.ghost{background:transparent;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer;font-size:12px}
+  button.small{background:#243159;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:5px 9px;cursor:pointer;font-size:11px}
+  .kpi{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:13px}
+  .kpi span{color:var(--muted);font-size:11px;display:block}.kpi b{font-size:19px}
+  .flow{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:10px 0}
+  .step{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:11px}
+  .arrow{color:var(--accent);font-weight:800}
+  pre{background:#0d1428;border:1px solid var(--line);border-radius:9px;padding:11px;overflow:auto;font-size:11px;color:#cbd7f5;margin:7px 0}
+  ul{margin:7px 0;padding-left:17px}li{margin:4px 0}
+  .rowbox{border:1px solid var(--line);border-radius:10px;padding:12px;margin:9px 0;background:var(--panel2)}
+  .rowbox h4{margin:0 0 9px;font-size:13px}
+  label{display:block;color:var(--muted);font-size:11px;margin:9px 0 4px}
+  input,select{width:100%;background:#0d1428;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 10px;font-size:13px}
+  .toggle{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+  .toggle:last-child{border-bottom:0}
+  .modal-wrap{position:fixed;inset:0;background:rgba(4,8,18,.74);display:none;align-items:center;justify-content:center;padding:18px;z-index:50}
+  .modal-wrap.open{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:19px;width:min(520px,100%);max-height:90vh;overflow:auto}
+  .modal h3{margin:0 0 10px;font-size:17px}
+  .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+  .success{border:1px solid var(--good);background:rgba(46,204,143,.08);border-radius:11px;padding:12px;margin-top:13px;font-size:13px}
+  footer{padding:16px 22px;border-top:1px solid var(--line);color:var(--muted);font-size:11px}
+</style>
+</head>
+<body>
+
+<aside class="side">
+  <div class="brand"><div class="mark">IJ</div><span>InoveJuris</span></div>
+  <nav class="nav">
+    <button class="active" data-s="home">🏠 Visão geral</button>
+    <button data-s="orgs">🏢 Empresas</button>
+    <button data-s="members">👥 Membros</button>
+    <button data-s="demo">🧪 Homologação</button>
+    <button data-s="privacy">🔒 Privacidade / LGPD</button>
+    <button data-s="audit">📋 Auditoria</button>
+  </nav>
+  <div class="side-foot">Mockup conceitual — nada foi aplicado ao sistema.</div>
+</aside>
+
+<div class="wrap">
+  <div class="topbar">
+    <span class="crumb">Escritório Avante / <span id="crumbScreen">Visão geral</span></span>
+    <button class="orgbtn" id="orgBtn">🏢 Escritório Avante ▾</button>
+    <div class="avatar">PA</div>
+  </div>
+
+  <div class="content">
+
+    <!-- HOME -->
+    <section class="screen active" id="home">
+      <h1>Bem-vindo, Pedro</h1>
+      <p class="sub">Você administra o Escritório Avante e também tem acesso à base de demonstração.</p>
+      <div class="three">
+        <div class="kpi"><span>Contratos ativos</span><b>34</b></div>
+        <div class="kpi"><span>Membros da empresa</span><b>3</b></div>
+        <div class="kpi"><span>Acesso à homologação</span><b style="color:var(--good)">Ativo</b></div>
+      </div>
+      <div class="card" style="margin-top:15px">
+        <h2>Como o acesso funciona</h2>
+        <div class="flow">
+          <span class="step">1. Login</span><span class="arrow">→</span>
+          <span class="step">2. Suas empresas aparecem</span><span class="arrow">→</span>
+          <span class="step">3. Você escolhe uma</span><span class="arrow">→</span>
+          <span class="step">4. Cargo daquela empresa</span><span class="arrow">→</span>
+          <span class="step">5. Dados isolados por RLS</span>
+        </div>
+        <div class="two" style="margin-top:12px">
+          <div><h3>Suas empresas</h3>
+            <table><tr><td>🧪 Homologação unificada</td><td><span class="badge b-good">demo_avancado</span></td></tr>
+            <tr><td>🏢 Escritório Avante</td><td><span class="badge b-admin">admin</span></td></tr></table>
+          </div>
+          <div><h3>Equipe do escritório</h3>
+            <table><tr><td>Marta — secretária</td><td><span class="badge b-assist">assistant</span></td></tr>
+            <tr><td>Lucas — estagiário</td><td><span class="badge b-view">viewer</span></td></tr></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ORGS -->
+    <section class="screen" id="orgs">
+      <h1>Empresas</h1>
+      <p class="sub">Cada empresa é um tenant separado. Seus vínculos definem o que você pode ver em cada uma.</p>
+      <div class="two">
+        <div class="card">
+          <h2>🧪 Homologação unificada <span class="badge b-good">Compartilhada</span></h2>
+          <p class="note" style="margin-top:0">Base de demonstração usada por todos os prospectos. Dados sintéticos e descartáveis.</p>
+          <table>
+            <tr><td>Tipo</td><td><code>kind = demo</code></td></tr>
+            <tr><td>Administrador</td><td>Equipe do sistema (você não administra aqui)</td></tr>
+            <tr><td>Seu perfil</td><td><span class="badge b-good">demo_avancado</span></td></tr>
+            <tr><td>Purga de dados criados</td><td>Automática, 7 dias</td></tr>
+          </table>
+          <p class="note">Você convida pessoas da sua equipe, mas não vê outros prospectos.</p>
+        </div>
+        <div class="card">
+          <h2>🏢 Escritório Avante <span class="badge b-admin">Sua empresa</span></h2>
+          <p class="note" style="margin-top:0">Base de produção do seu escritório — dados reais, isolados dos demais clientes.</p>
+          <table>
+            <tr><td>Tipo</td><td><code>kind = producao</code></td></tr>
+            <tr><td>Você</td><td><span class="badge b-admin">admin</span></td></tr>
+            <tr><td>Membros</td><td>Pedro, Marta, Lucas</td></tr>
+            <tr><td>Dados</td><td>Somente do escritório</td></tr>
+          </table>
+          <button class="primary" data-open="invite" style="margin-top:12px">+ Convidar membro</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MEMBERS -->
+    <section class="screen" id="members">
+      <h1>Membros</h1>
+      <p class="sub">O cargo é definido por empresa. A mesma pessoa pode ter perfis diferentes na produção e na homologação.</p>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <h2 style="margin:0">Equipe — Escritório Avante</h2>
+          <button class="primary" data-open="invite">+ Convidar</button>
+        </div>
+        <table>
+          <thead><tr><th>Pessoa</th><th>Produção</th><th>Homologação</th><th></th></tr></thead>
+          <tbody>
+            <tr><td><b>Pedro Alcantara</b><br><small>pedro@avante.com.br</small></td>
+              <td><span class="badge b-admin">admin</span></td><td><span class="badge b-good">demo_avancado</span></td>
+              <td><button class="small">—</button></td></tr>
+            <tr><td><b>Marta Souza</b><br><small>marta@avante.com.br</small></td>
+              <td><span class="badge b-assist">assistant</span></td><td><span class="badge b-warn">demo_basico</span></td>
+              <td><button class="small" data-open="demoEdit">Editar demo</button></td></tr>
+            <tr><td><b>Lucas Lima</b><br><small>lucas@avante.com.br</small></td>
+              <td><span class="badge b-view">viewer</span></td><td><span class="badge b-none">sem acesso</span></td>
+              <td><button class="small" data-open="demoEdit">Editar demo</button></td></tr>
+          </tbody>
+        </table>
+        <div class="success">✅ Marta pode navegar na demonstração; Lucas não. Pedro altera isso quando quiser, sem abrir chamado.</div>
+      </div>
+    </section>
+
+    <!-- DEMO -->
+    <section class="screen" id="demo">
+      <h1>Homologação unificada</h1>
+      <p class="sub">Uma base de demonstração para todos os prospectos — com regras rígidas de isolamento e expiração.</p>
+      <div class="two">
+        <div class="card">
+          <h2>Perfis de demonstração</h2>
+          <table>
+            <tr><td><span class="badge b-none">sem acesso</span></td><td>A empresa não aparece na lista da pessoa.</td></tr>
+            <tr><td><span class="badge b-warn">demo_basico</span></td><td>Navegar e consultar. Sem criar ou excluir.</td></tr>
+            <tr><td><span class="badge b-good">demo_avancado</span></td><td>Testar quase todas as funções. Nunca admin.</td></tr>
+          </table>
+          <h3>Quem você pode ver aqui</h3>
+          <p class="note" style="margin-top:0">Apenas Pedro, Marta e Lucas — pessoas que pertencem ao Escritório Avante e foram convidadas por você. Outros prospectos são invisíveis.</p>
+        </div>
+        <div class="card">
+          <h2>Segurança da base</h2>
+          <ul>
+            <li class="pro">Dados <b>sintéticos</b> — nenhum dado real de cliente entra aqui.</li>
+            <li class="pro">Conteúdo criado por prospecto é marcado por <code>created_by</code> e <b>purgado em 7 dias</b>.</li>
+            <li class="pro">Você não pode conceder <code>admin</code> na homologação (constraint).</li>
+            <li class="pro">Toda alteração de perfil gera registro em auditoria.</li>
+            <li class="pro">RLS garante que você só veja seus próprios convidados.</li>
+          </ul>
+          <button class="ghost" data-open="invite">Convidar alguém da equipe</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRIVACY -->
+    <section class="screen" id="privacy">
+      <h1>Privacidade / LGPD</h1>
+      <p class="sub">Controles do titular dos dados, disponíveis para cada usuário em qualquer empresa.</p>
+      <div class="two">
+        <div class="card">
+          <h2>Meus consentimentos</h2>
+          <div class="toggle"><span>Termos de uso — versão 2026.11<br><small class="note">Aceite registrado em 28/11/2026</small></span><span class="badge b-good">Aceito</span></div>
+          <div class="toggle"><span>Política de privacidade<br><small class="note">Aceite registrado em 28/11/2026</small></span><span class="badge b-good">Aceito</span></div>
+          <div class="toggle"><span>Comunicações comerciais<br><small class="note">Opcional</small></span><span class="badge b-warn">Desativado</span></div>
+          <h3>Finalidade declarada</h3>
+          <p class="note" style="margin-top:0">Gestão processual, financeira e administrativa do escritório — art. 7º da LGPD.</p>
+        </div>
+        <div class="card">
+          <h2>Meus direitos (art. 18)</h2>
+          <div class="toggle"><span><b>Exportar meus dados</b><br><small class="note">Portabilidade — item V</small></span><button class="small" data-open="export">Solicitar</button></div>
+          <div class="toggle"><span><b>Ver quem acessou meus dados</b><br><small class="note">Relatório de acesso — item III</small></span><button class="small">Consultar</button></div>
+          <div class="toggle"><span><b>Solicitar exclusão</b><br><small class="note">Anonimização se houver retenção legal — item VI</small></span><button class="small">Solicitar</button></div>
+          <div class="success">Todas as solicitações ficam registradas em auditoria com data, usuário e empresa.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AUDIT -->
+    <section class="screen" id="audit">
+      <h1>Auditoria</h1>
+      <p class="sub">Registro imutável de acessos e alterações de permissão — com empresa, usuário e horário.</p>
+      <div class="card">
+        <table>
+          <thead><tr><th>Quando</th><th>Quem</th><th>Empresa</th><th>Ação</th><th>Detalhe</th></tr></thead>
+          <tbody>
+            <tr><td>29/11 07:42</td><td>Pedro</td><td>Escritório Avante</td><td><span class="badge">concessão demo</span></td><td>Marta → demo_basico</td></tr>
+            <tr><td>29/11 07:40</td><td>Pedro</td><td>Escritório Avante</td><td><span class="badge">convite</span></td><td>Lucas → viewer</td></tr>
+            <tr><td>29/11 07:38</td><td>Pedro</td><td>Escritório Avante</td><td><span class="badge">troca de empresa</span></td><td>Homologação → Avante</td></tr>
+            <tr><td>29/11 07:30</td><td>Sistema</td><td>Homologação</td><td><span class="badge b-warn">purga</span></td><td>Dados sintéticos com 7 dias</td></tr>
+            <tr><td>28/11 23:41</td><td>Marília</td><td>Escritório Beta</td><td><span class="badge b-warn">break-glass</span></td><td>Motivo: importação com erro</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<!-- MODAL CONVITE -->
+<div class="modal-wrap" id="inviteModal"><div class="modal">
+  <h3>Convidar membro</h3>
+  <div class="rowbox">
+    <h4>🏢 Produção — Escritório Avante</h4>
+    <label>Nome</label><input value="Marta Souza">
+    <label>E-mail</label><input value="marta@avante.com.br">
+    <label>Cargo na empresa</label>
+    <select><option>admin</option><option>lawyer</option><option selected>assistant</option><option>viewer</option></select>
+  </div>
+  <div class="rowbox">
+    <h4>🧪 Homologação — a critério do Pedro</h4>
+    <label>Perfil de demonstração</label>
+    <select><option value="none">Sem acesso</option><option value="basic" selected>Básico</option><option value="full">Avançado</option></select>
+    <p class="note">Só aparecem pessoas que já pertencem ao seu escritório.</p>
+  </div>
+  <div class="modal-actions"><button class="ghost" data-close>Cancelar</button><button class="primary" data-close>Salvar</button></div>
+</div></div>
+
+<!-- MODAL EDITAR DEMO -->
+<div class="modal-wrap" id="demoEditModal"><div class="modal">
+  <h3>Editar perfil na homologação</h3>
+  <p class="note" style="margin-top:0">Marta Souza — alteração vale somente na base de demonstração.</p>
+  <label>Perfil</label>
+  <select><option value="none">Sem acesso</option><option value="basic" selected>Básico — consultar</option><option value="full">Avançado — testar funções</option></select>
+  <div class="success">Ao salvar, a auditoria registra o motivo da alteração e o horário.</div>
+  <div class="modal-actions"><button class="ghost" data-close>Cancelar</button><button class="primary" data-close>Salvar</button></div>
+</div></div>
+
+<!-- MODAL EXPORTAR -->
+<div class="modal-wrap" id="exportModal"><div class="modal">
+  <h3>Exportar meus dados</h3>
+  <p class="note" style="margin-top:0">Portabilidade (LGPD, art. 18 V). O arquivo será gerado com os dados das empresas que você acessa.</p>
+  <label>Escopo</label>
+  <select><option>Escritório Avante</option><option>Todas as minhas empresas</option></select>
+  <div class="modal-actions"><button class="ghost" data-close>Cancelar</button><button class="primary" data-close>Gerar arquivo</button></div>
+</div></div>
+
+<footer>Mockup conceitual dos novos recursos — nenhuma alteração foi aplicada ao sistema.</footer>
+
+<script>
+  var titles={home:'Visão geral',orgs:'Empresas',members:'Membros',demo:'Homologação',privacy:'Privacidade / LGPD',audit:'Auditoria'};
+  document.querySelectorAll('.nav button').forEach(function(b){
+    b.addEventListener('click',function(){
+      document.querySelectorAll('.nav button').forEach(function(x){x.classList.remove('active')});
+      document.querySelectorAll('.screen').forEach(function(x){x.classList.remove('active')});
+      b.classList.add('active');
+      document.getElementById(b.dataset.s).classList.add('active');
+      document.getElementById('crumbScreen').textContent=titles[b.dataset.s];
+    });
+  });
+  document.querySelectorAll('[data-open]').forEach(function(b){
+    b.addEventListener('click',function(){document.getElementById(b.dataset.open+'Modal').classList.add('open')});
+  });
+  document.querySelectorAll('[data-close]').forEach(function(b){
+    b.addEventListener('click',function(){b.closest('.modal-wrap').classList.remove('open')});
+  });
+  document.querySelectorAll('.modal-wrap').forEach(function(m){
+    m.addEventListener('click',function(e){if(e.target===m)m.classList.remove('open')});
+  });
+</script>
+</body>
+</html>

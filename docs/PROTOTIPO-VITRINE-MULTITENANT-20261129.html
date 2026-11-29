@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InoveJuris — Protótipo vitrine: multi-tenant + LGPD</title>
+<style>
+  :root{--bg:#080d1a;--side:#0d1426;--panel:#121a2e;--panel2:#19233d;--panel3:#202c4a;
+    --line:#263252;--text:#eaf0fb;--muted:#93a1c0;--accent:#5b8cff;--good:#2ecc8f;
+    --warn:#f5b83d;--bad:#ff6b6b;--chip:#253158;--shadow:0 18px 44px rgba(0,0,0,.34)}
+  *{box-sizing:border-box}html,body{margin:0;min-height:100%}
+  body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  button,input,select{font-family:inherit}.hidden{display:none !important}svg{display:block}
+  .brand{display:flex;align-items:center;gap:12px;font-size:19px;font-weight:800;letter-spacing:-.4px}
+  .brand-mark{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,#5b8cff,#8b5cf6);display:grid;place-items:center;font-size:14px;font-weight:900;box-shadow:0 8px 24px rgba(91,140,255,.35)}
+
+  /* login */
+  #loginView{min-height:100vh;display:flex}
+  .login-left{width:45%;padding:50px 52px;display:flex;flex-direction:column;justify-content:space-between;background:radial-gradient(740px 470px at 12% 0%,#243672 0%,transparent 60%),linear-gradient(160deg,#111b38,#080d1a);border-right:1px solid var(--line)}
+  .login-hero h1{font-size:37px;line-height:1.16;margin:0 0 16px;letter-spacing:-1.2px;max-width:480px}
+  .login-hero h1 span{background:linear-gradient(90deg,#7aa5ff,#b18cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .login-hero p{color:var(--muted);font-size:15px;max-width:430px;margin:0}
+  .login-features{display:flex;flex-direction:column;gap:10px;margin-top:24px}
+  .lf{display:flex;gap:10px;align-items:center;color:#cbd7f0;font-size:13px}
+  .lf i{width:22px;height:22px;border-radius:7px;background:rgba(46,204,143,.13);color:var(--good);display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:800;flex-shrink:0}
+  .login-foot{color:#6f7d9e;font-size:11px}
+  .login-right{flex:1;display:flex;align-items:center;justify-content:center;padding:36px;background:radial-gradient(560px 360px at 80% 10%,#16224a 0%,transparent 65%)}
+  .login-card{width:min(452px,100%);background:rgba(18,26,46,.88);border:1px solid var(--line);border-radius:18px;padding:28px;box-shadow:var(--shadow);backdrop-filter:blur(8px)}
+  .login-card .step{font-size:10px;font-weight:800;letter-spacing:1.2px;color:var(--accent);text-transform:uppercase}
+  .login-card h2{font-size:22px;margin:7px 0 3px;letter-spacing:-.4px}
+  .login-card .lead{color:var(--muted);font-size:12.5px;margin:0 0 18px}
+  .field{margin-bottom:13px}.field label{display:block;color:var(--muted);font-size:11px;font-weight:600;margin-bottom:6px}
+  .field input,.field select{width:100%;background:#0c1428;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 11px;outline:none}
+  .field input:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(91,140,255,.13)}
+  .btn{width:100%;background:linear-gradient(135deg,#5b8cff,#6f7dff);color:#fff;border:0;border-radius:10px;padding:12px;font-weight:700;cursor:pointer;font-size:13px}
+  .btn:hover{filter:brightness(1.08)}.btn-ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+  .divider{display:flex;align-items:center;gap:10px;color:#6f7d9e;font-size:11px;margin:16px 0}
+  .divider:before,.divider:after{content:"";height:1px;background:var(--line);flex:1}
+  .org-choice{display:flex;align-items:center;gap:11px;border:1px solid var(--line);background:#0f1830;border-radius:11px;padding:10px 11px;margin-bottom:8px;cursor:pointer;transition:border .15s,background .15s,transform .12s}
+  .org-choice:hover{border-color:#40548d;transform:translateY(-1px)}
+  .org-choice.sel{border-color:var(--good);background:rgba(46,204,143,.08)}
+  .org-choice .ico{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-size:15px;flex-shrink:0}
+  .org-choice b{font-size:12.5px}.org-choice small{color:var(--muted);font-size:10.5px;display:block}
+  .org-choice .role{margin-left:auto;flex-shrink:0}
+  .checkline{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:12px;margin-top:12px}
+  .checkline input{width:auto;accent-color:var(--accent)}.mini-note{color:var(--muted);font-size:11px;margin-top:10px}
+
+  /* app */
+  #appView{display:flex;min-height:100vh}
+  .side{width:230px;background:var(--side);border-right:1px solid var(--line);flex-shrink:0;display:flex;flex-direction:column}
+  .side .brand{padding:19px 18px 21px;border-bottom:1px solid var(--line)}
+  .nav{padding:14px 10px;display:flex;flex-direction:column;gap:3px;flex:1}
+  .nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;color:var(--muted);border:0;border-radius:9px;padding:10px 11px;cursor:pointer;font-size:13px;font-weight:600}
+  .nav button:hover{background:#17213a;color:var(--text)}
+  .nav button.active{background:linear-gradient(90deg,rgba(91,140,255,.2),rgba(91,140,255,.06));color:#fff;box-shadow:inset 2px 0 0 var(--accent)}
+  .nav button.bloqueado{opacity:.35;cursor:not-allowed;text-decoration:line-through}
+  .side-foot{padding:14px 16px;border-top:1px solid var(--line);color:#6f7d9e;font-size:10px}
+  .main{flex:1;min-width:0}
+  .topbar{height:62px;border-bottom:1px solid var(--line);background:rgba(13,20,38,.93);display:flex;align-items:center;gap:12px;padding:0 22px;position:sticky;top:0;z-index:30;backdrop-filter:blur(9px)}
+  .crumb{color:var(--muted);font-size:12px}.crumb b{color:var(--text)}
+  .top-actions{margin-left:auto;display:flex;align-items:center;gap:10px;position:relative}
+  .iconbtn{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--muted);display:grid;place-items:center;cursor:pointer}
+  .iconbtn:hover{color:var(--text);border-color:#40548d}
+  .orgbtn{display:flex;align-items:center;gap:8px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px 10px;cursor:pointer;font-size:12px;font-weight:600}
+  .orgbtn:hover{border-color:var(--accent)}
+  .avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#3f7ae0,#7d5cf0);display:grid;place-items:center;font-size:11px;font-weight:800;cursor:pointer}
+  .orgmenu{position:absolute;right:44px;top:52px;width:330px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:7px;display:none;z-index:40;box-shadow:var(--shadow)}
+  .orgmenu.open{display:block}
+  .orgmenu .head{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.7px;padding:7px 9px}
+  .orgmenu button{display:flex;align-items:center;gap:10px;width:100%;background:transparent;border:0;color:var(--text);text-align:left;padding:9px;border-radius:8px;cursor:pointer}
+  .orgmenu button:hover{background:#263357}.orgmenu button.atual{background:rgba(91,140,255,.13)}
+  .orgmenu small{color:var(--muted);display:block;font-size:10.5px}.orgmenu .role{margin-left:auto;font-size:10px}
+  #previewBanner{display:none;align-items:center;gap:12px;background:rgba(139,92,246,.14);border-bottom:1px solid rgba(139,92,246,.4);padding:9px 22px;font-size:12px;position:sticky;top:62px;z-index:25}
+  #previewBanner.show{display:flex}
+  #glassBadge{display:none;align-items:center;gap:8px;background:rgba(245,184,61,.14);border-bottom:1px solid rgba(245,184,61,.4);padding:9px 22px;font-size:12px;position:sticky;top:62px;z-index:24}
+  #glassBadge.show{display:flex}
+  .content{padding:24px 26px 60px;max-width:1240px;margin:0 auto}
+  .pagehead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:19px;flex-wrap:wrap}
+  .pagehead h1{font-size:23px;margin:0;letter-spacing:-.5px}.pagehead p{color:var(--muted);font-size:13px;margin:5px 0 0}
+  .screen{display:none}.screen.active{display:block}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+  .card h2{margin:0 0 11px;font-size:16px;letter-spacing:-.2px}
+  .card h3{margin:15px 0 8px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}
+  @media(max-width:1050px){.grid3,.grid4{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:900px){.side{display:none}.grid2{grid-template-columns:1fr}}
+  @media(max-width:620px){.grid3,.grid4{grid-template-columns:1fr}.content{padding:18px 14px 50px}}
+  .kpi{background:linear-gradient(150deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:13px;padding:15px}
+  .kpi .lbl{color:var(--muted);font-size:11px}.kpi .val{font-size:23px;font-weight:750;margin-top:4px}.kpi .delta{font-size:11px;color:var(--good);margin-top:3px}
+  .kpi.locked{opacity:.5}.kpi.locked .val{color:var(--muted);font-size:17px}
+  .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:750;background:var(--chip);color:#c9d6ff;white-space:nowrap}
+  .b-admin{background:rgba(91,140,255,.18);color:#a5c0ff}.b-lawyer{background:rgba(46,204,143,.14);color:#6ee0b0}
+  .b-assist{background:rgba(245,184,61,.14);color:#f7cd7b}.b-view{background:rgba(154,167,196,.14);color:#c6d1e8}
+  .b-good{background:rgba(46,204,143,.14);color:#6ee0b0}.b-none{background:rgba(255,107,107,.14);color:#ff9b9b}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.6px;font-weight:700}
+  tr:last-child td{border-bottom:0}
+  .note{color:var(--muted);font-size:11.5px;margin-top:9px}.pro{color:var(--good)}
+  code{font-family:ui-monospace,Consolas,monospace;font-size:11px;background:#0d1428;border:1px solid var(--line);padding:1px 5px;border-radius:5px}
+  .btn-sm{background:var(--panel3);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:6px 10px;cursor:pointer;font-size:11px;font-weight:600}
+  .btn-sm:hover{border-color:var(--accent)}
+  .btn-pri{background:linear-gradient(135deg,#5b8cff,#6f7dff);color:#fff;border:0;border-radius:8px;padding:8px 13px;cursor:pointer;font-size:12px;font-weight:700}
+  .success{border:1px solid rgba(46,204,143,.42);background:rgba(46,204,143,.08);border-radius:10px;padding:11px 12px;font-size:12.5px;margin-top:12px}
+  .warnbox{border:1px solid rgba(245,184,61,.4);background:rgba(245,184,61,.08);border-radius:10px;padding:11px 12px;font-size:12.5px}
+  .flow{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:12px 0}
+  .step{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:11px}
+  .arrow{color:var(--accent);font-weight:800}
+  .activity{display:flex;gap:11px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .activity:last-child{border-bottom:0}
+  .activity .ic{width:30px;height:30px;border-radius:8px;background:var(--panel3);display:grid;place-items:center;font-size:13px;flex-shrink:0}
+  .activity b{font-size:12.5px}.activity small{color:var(--muted);font-size:11px;display:block}
+  .switch{width:38px;height:21px;border-radius:999px;background:#394461;position:relative;cursor:pointer;flex-shrink:0;transition:background .15s}
+  .switch:after{content:"";position:absolute;top:3px;left:3px;width:15px;height:15px;border-radius:50%;background:#fff;transition:transform .15s}
+  .switch.on{background:var(--good)}.switch.on:after{transform:translateX(17px)}
+  .modal-wrap{position:fixed;inset:0;background:rgba(4,8,18,.75);display:none;align-items:center;justify-content:center;padding:18px;z-index:80;backdrop-filter:blur(3px)}
+  .modal-wrap.open{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:20px;width:min(580px,100%);max-height:90vh;overflow:auto;box-shadow:var(--shadow)}
+  .modal h3{margin:0 0 4px;font-size:18px}.modal .lead{color:var(--muted);font-size:12px;margin:0 0 14px}
+  .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap}
+  .toast{position:fixed;bottom:24px;right:24px;background:#16233f;border:1px solid var(--good);color:var(--text);padding:12px 16px;border-radius:11px;font-size:12px;box-shadow:var(--shadow);z-index:99;display:none;max-width:360px}
+  .toast.show{display:block;animation:pop .2s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .perm-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .perm-tools input{flex:1;min-width:150px;background:#0c1428;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 10px;font-size:12px}
+  .perm-count{background:rgba(46,204,143,.13);color:#6ee0b0;border-radius:999px;padding:5px 10px;font-size:11px;font-weight:800;white-space:nowrap}
+  .perm-group{border:1px solid var(--line);border-radius:11px;padding:12px 13px;margin-bottom:10px;background:var(--panel2)}
+  .perm-group h4{margin:0 0 6px;font-size:12px;color:#a5c0ff;text-transform:uppercase;letter-spacing:.5px}
+  .perm-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(38,50,82,.65)}
+  .perm-row:last-child{border-bottom:0}.perm-row span{font-size:12.5px}.perm-row small{color:var(--muted);font-size:10.5px;display:block}
+  .empresa-card{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--panel2);display:flex;gap:12px;align-items:center;margin-bottom:10px}
+  .empresa-card .ico{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-size:18px;flex-shrink:0}
+  .empresa-card b{font-size:13px}.empresa-card small{color:var(--muted);font-size:11px;display:block}.empresa-card .right{margin-left:auto;text-align:right}
+  .guide{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+  .guide:last-child{border-bottom:0}
+  .guide .box{width:20px;height:20px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:11px;flex-shrink:0}
+  .guide.done .box{background:var(--good);border-color:var(--good);color:#062b1e}
+  .guide.done span{color:var(--muted);text-decoration:line-through}
+  .prog{height:6px;background:#253158;border-radius:999px;overflow:hidden;margin-top:10px}
+  .prog i{display:block;height:100%;background:linear-gradient(90deg,#2ecc8f,#5b8cff);width:0%;transition:width .25s}
+  .seguranca{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+  .seguranca:last-child{border-bottom:0}.seguranca .ic{width:28px;height:28px;border-radius:8px;background:rgba(46,204,143,.12);display:grid;place-items:center;flex-shrink:0}
+  .seguranca b{font-size:12.5px}.seguranca small{color:var(--muted);font-size:10.5px;display:block}
+  .cmd-item{display:flex;align-items:center;gap:10px;width:100%;background:transparent;border:0;color:var(--text);text-align:left;padding:10px;border-radius:8px;cursor:pointer}
+  .cmd-item:hover{background:#263357}.cmd-item small{margin-left:auto;color:var(--muted);font-size:10px}
+  #cmdInput{width:100%;background:#0c1428;border:1px solid var(--line);color:var(--text);border-radius:9px;padding:11px 12px;font-size:13px}
+  .kbd{background:#253158;border:1px solid var(--line);border-radius:5px;padding:2px 6px;font-size:10px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginView">
+  <section class="login-left">
+    <div class="brand"><div class="brand-mark">IJ</div><span>InoveJuris</span></div>
+    <div class="login-hero">
+      <h1>Um usuário.<br><span>Vários escritórios.</span></h1>
+      <p>Vínculos por empresa, cargos diferentes em cada uma e uma homologação cujas permissões você desenha livremente.</p>
+      <div class="login-features">
+        <div class="lf"><i>✓</i> Prévia "ver como o usuário vê"</div>
+        <div class="lf"><i>✓</i> Diff de permissões antes de salvar</div>
+        <div class="lf"><i>✓</i> Break-glass com expiração automática</div>
+        <div class="lf"><i>✓</i> LGPD: consentimento, portabilidade e auditoria</div>
+      </div>
+    </div>
+    <div class="login-foot">Protótipo vitrine — item 4 do roadmap multi-tenant</div>
+  </section>
+  <section class="login-right">
+    <div class="login-card">
+      <div id="loginStep1">
+        <div class="step">Etapa 1 de 2 · Identidade</div><h2>Acessar o sistema</h2>
+        <p class="lead">Uma conta para todos os seus vínculos.</p>
+        <div class="field"><label>E-mail</label><input id="email" type="email" value="pedro@escritorioavante.com.br"></div>
+        <div class="field"><label>Senha</label><input id="password" type="password" value="demo12345"></div>
+        <button class="btn" id="btnContinue">Continuar</button>
+        <div class="divider">Sessão de 10 minutos</div>
+      </div>
+      <div id="loginStep2" class="hidden">
+        <div class="step">Etapa 2 de 2 · Empresa ativa</div><h2>Olá, Pedro</h2>
+        <p class="lead">Escolha em qual empresa você está atuando:</p>
+        <div class="org-choice sel" data-org="avante"><div class="ico" style="background:rgba(91,140,255,.15);color:#a5c0ff">🏢</div><div><b>Escritório Avante</b><small>Produção · seu escritório</small></div><span class="badge b-admin role">admin</span></div>
+        <div class="org-choice" data-org="anderson"><div class="ico" style="background:rgba(46,204,143,.14);color:#6ee0b0">🏢</div><div><b>Escritório Dr. Anderson Alcântara</b><small>Produção · outro escritório</small></div><span class="badge b-lawyer role">lawyer</span></div>
+        <div class="org-choice" data-org="demo"><div class="ico" style="background:rgba(245,184,61,.14);color:#f7cd7b">🧪</div><div><b>Homologação Unificada</b><small>Demonstração · permissões definidas por você</small></div><span class="badge b-good role">personalizado</span></div>
+        <label class="checkline"><input type="checkbox" checked> Lembrar esta empresa como padrão</label>
+        <button class="btn" id="btnEnter" style="margin-top:14px">Entrar na empresa selecionada</button>
+        <button class="btn btn-ghost" id="btnBackLogin" style="margin-top:8px">Voltar</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- APP -->
+<div id="appView" class="hidden">
+  <aside class="side">
+    <div class="brand"><div class="brand-mark">IJ</div><span>InoveJuris</span></div>
+    <nav class="nav" id="nav">
+      <button class="active" data-screen="home">🏠 Visão geral</button>
+      <button data-screen="orgs">🏢 Minhas empresas</button>
+      <button data-screen="members">👥 Membros</button>
+      <button data-screen="demo">🧪 Homologação</button>
+      <button data-screen="privacy">🔒 Privacidade / LGPD</button>
+      <button data-screen="audit">📋 Auditoria</button>
+    </nav>
+    <div class="side-foot">Protótipo vitrine · Ctrl+K abre a paleta<br>Nenhuma alteração foi aplicada ao sistema.</div>
+  </aside>
+  <div class="main">
+    <div class="topbar">
+      <div class="crumb">InoveJuris / <b id="crumb">Visão geral</b></div>
+      <div class="top-actions">
+        <button class="iconbtn" id="cmdBtn" title="Paleta de comandos (Ctrl+K)">⌘</button>
+        <button class="iconbtn" id="glassBtn" title="Break-glass">🔓</button>
+        <button class="orgbtn" id="orgBtn">🏢 Escritório Avante ▾</button>
+        <div class="avatar" id="avatar" title="Pedro Alcantara">PA</div>
+        <div class="orgmenu" id="orgMenu"><div class="head">Trocar empresa ativa</div><div id="orgMenuItens"></div></div>
+      </div>
+    </div>
+    <div id="previewBanner"><span>👁</span><span id="previewText"></span><button class="btn-sm" id="sairPreview" style="margin-left:auto">Voltar à visão de admin</button></div>
+    <div id="glassBadge"><span>⏱</span><span id="glassText"></span><button class="btn-sm" id="encerrarGlass" style="margin-left:auto">Encerrar</button></div>
+
+    <div class="content">
+      <section class="screen active" id="home">
+        <div class="pagehead"><div><h1 id="homeTitulo">Bom dia, Pedro 👋</h1><p id="homeSub">Resumo do Escritório Avante.</p></div>
+          <button class="btn-pri" data-open="inviteModal">+ Convidar membro</button></div>
+        <div class="grid4">
+          <div class="kpi" id="kpi1"><div class="lbl">Contratos ativos</div><div class="val" id="kpiContratos">34</div><div class="delta">↑ 4 este mês</div></div>
+          <div class="kpi" id="kpi2"><div class="lbl">A receber</div><div class="val" id="kpiReceber">R$ 84.320</div><div class="delta">↑ 8,2%</div></div>
+          <div class="kpi" id="kpi3"><div class="lbl">Membros</div><div class="val" id="kpiMembros">3</div><div class="delta" id="kpiMembrosDelta">2 convidados</div></div>
+          <div class="kpi" id="kpi4"><div class="lbl">Seu cargo aqui</div><div class="val" id="kpiCargo" style="font-size:19px">admin</div><div class="delta" id="kpiCargoDelta">vínculo desta empresa</div></div>
+        </div>
+        <div class="grid2" style="margin-top:16px">
+          <div class="card"><h2>Atividade recente</h2><div id="activityList"></div></div>
+          <div class="card"><h2>Suas empresas</h2><div id="empresaResumo"></div><div class="success" id="homeSuccess"></div></div>
+        </div>
+      </section>
+
+      <section class="screen" id="orgs">
+        <div class="pagehead"><div><h1>Minhas empresas</h1><p>Mesmo usuário, vínculos e cargos diferentes — isolados por RLS.</p></div></div>
+        <div class="card"><div id="empresaCards"></div>
+          <div class="success">✅ Pedro acessa duas produções com a mesma conta. Troque no topo para ver os dados de cada escritório.</div>
+        </div>
+      </section>
+
+      <section class="screen" id="members">
+        <div class="pagehead"><div><h1>Membros</h1><p id="membersSub">Equipe da empresa ativa.</p></div><button class="btn-pri" data-open="inviteModal">+ Convidar</button></div>
+        <div class="card"><table><thead><tr><th>Pessoa</th><th>Cargo nesta empresa</th><th>Homologação</th><th style="text-align:right">Ações</th></tr></thead><tbody id="memberRows"></tbody></table>
+          <div class="success" id="membersSuccess"></div></div>
+      </section>
+
+      <section class="screen" id="demo">
+        <div class="pagehead"><div><h1>Homologação unificada</h1><p>Você desenha a experiência de cada pessoa, função por função.</p></div>
+          <button class="btn-pri" data-open="permModal">Definir acesso</button></div>
+        <div class="grid2">
+          <div>
+            <div class="card"><h2>Guia rápido — experimente o sistema</h2>
+              <div class="guide" data-g="1"><div class="box">✓</div><span>Entre na homologação pelo seletor do topo</span></div>
+              <div class="guide" data-g="2"><div class="box">✓</div><span>Abra um contrato de demonstração</span></div>
+              <div class="guide" data-g="3"><div class="box">✓</div><span>Emita um relatório de teste</span></div>
+              <div class="guide" data-g="4"><div class="box">✓</div><span>Confira como seu time vê o sistema</span></div>
+              <div class="prog"><i id="guideProg"></i></div>
+              <p class="note" id="guideText">0 de 4 etapas concluídas</p>
+            </div>
+            <div class="card"><h2>Pessoas que você gerencia</h2><div id="demoPeople"></div></div>
+          </div>
+          <div class="card"><h2>Diferenciais desta implementação</h2>
+            <ul>
+              <li class="pro"><b>Prévia real:</b> clique em "Ver como ela vê" e navegue com as permissões da pessoa.</li>
+              <li class="pro"><b>Diff antes de salvar:</b> o sistema mostra o que foi adicionado e removido.</li>
+              <li class="pro"><b>Auditoria imediata:</b> cada alteração vira um registro com antes e depois.</li>
+              <li class="pro"><b>Sem perfis prontos:</b> você decide função por função.</li>
+            </ul>
+            <div class="warnbox">Os dados da demonstração são sintéticos e purgados automaticamente em 7 dias.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" id="privacy">
+        <div class="pagehead"><div><h1>Privacidade / LGPD</h1><p>Controles do titular e postura de segurança.</p></div></div>
+        <div class="grid2">
+          <div class="card"><h2>Meus direitos — art. 18</h2>
+            <div class="activity"><div class="ic">📤</div><div><b>Exportar meus dados</b><small>Portabilidade · inciso V</small></div></div>
+            <div class="activity"><div class="ic">🔍</div><div><b>Relatório de acesso</b><small>Quem consultou meus dados · inciso III</small></div></div>
+            <div class="activity"><div class="ic">🗑️</div><div><b>Exclusão / anonimização</b><small>Inciso VI, com retenção legal</small></div></div>
+            <div class="success">Consentimentos registrados com versão e finalidade (arts. 7º e 8º).</div>
+          </div>
+          <div class="card"><h2>Postura de segurança</h2>
+            <div class="seguranca"><div class="ic">🔐</div><div><b>MFA disponível</b><small>Segundo fator para contas administrativas</small></div><span class="badge b-good">Ativo</span></div>
+            <div class="seguranca"><div class="ic">💻</div><div><b>Dispositivos confiáveis</b><small>Registro de dispositivo por sessão</small></div><span class="badge b-good">Ativo</span></div>
+            <div class="seguranca"><div class="ic">🔑</div><div><b>JWT ES256</b><small>Chave rotacionada e publicada no JWKS</small></div><span class="badge b-good">Ativo</span></div>
+            <div class="seguranca"><div class="ic">📋</div><div><b>Auditoria íntegra</b><small>Acessos, permissões e break-glass</small></div><span class="badge b-good">Ativo</span></div>
+            <div class="seguranca"><div class="ic">🧪</div><div><b>Isolamento da homologação</b><small>Dados sintéticos + purga em 7 dias</small></div><span class="badge b-good">Ativo</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" id="audit">
+        <div class="pagehead"><div><h1>Auditoria</h1><p id="auditSub">Eventos da empresa ativa.</p></div></div>
+        <div class="card"><table><thead><tr><th>Quando</th><th>Quem</th><th>Empresa</th><th>Ação</th><th>Detalhe</th></tr></thead><tbody id="auditRows"></tbody></table></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- MODAIS -->
+<div class="modal-wrap" id="inviteModal"><div class="modal">
+  <h3>Convidar membro</h3><p class="lead">Empresa: <b id="inviteOrg">Escritório Avante</b>.</p>
+  <div class="field"><label>Nome</label><input id="invName" value="Novo membro"></div>
+  <div class="field"><label>E-mail</label><input id="invEmail" value="novo@escritorio.com.br"></div>
+  <div class="field"><label>Cargo</label><select><option>admin</option><option>lawyer</option><option selected>assistant</option><option>viewer</option></select></div>
+  <div class="warnbox">Na homologação ele entra sem acesso. Você define as permissões depois.</div>
+  <div class="modal-actions"><button class="btn-sm" data-close>Cancelar</button><button class="btn-pri" data-close data-toast="Convite enviado.">Enviar convite</button></div>
+</div></div>
+
+<div class="modal-wrap" id="permModal"><div class="modal">
+  <h3>Definir acesso à homologação</h3>
+  <p class="lead">Pessoa: <b id="permPessoa">Marta Souza</b>. Sem perfis pré-definidos — você monta a experiência.</p>
+  <div class="perm-tools">
+    <input id="permSearch" type="search" placeholder="Buscar funcionalidade...">
+    <button class="btn-sm" id="permAll">Liberar todas</button>
+    <button class="btn-sm" id="permNone">Remover todas</button>
+    <span class="perm-count" id="permCount">0 de 12 liberadas</span>
+    <span class="perm-count" id="permDiff" style="background:rgba(91,140,255,.14);color:#a5c0ff">sem alterações</span>
+  </div>
+  <div class="perm-group"><h4>Navegação e consulta</h4>
+    <div class="perm-row" data-p="p1"><span>Ver dashboard<small>Visão geral e indicadores</small></span><div class="switch"></div></div>
+    <div class="perm-row" data-p="p2"><span>Consultar contratos<small>Lista e detalhes</small></span><div class="switch"></div></div>
+    <div class="perm-row" data-p="p3"><span>Consultar financeiro<small>Contas e pagamentos</small></span><div class="switch"></div></div>
+    <div class="perm-row" data-p="p4"><span>Ver relatórios<small>Relatórios prontos</small></span><div class="switch"></div></div>
+  </div>
+  <div class="perm-group"><h4>Operação</h4>
+    <div class="perm-row" data-p="p5"><span>Criar e editar contratos<small>Incluir e alterar</small></span><div class="switch"></div></div>
+    <div class="perm-row" data-p="p6"><span>Registrar pagamentos<small>Baixar e estornar</small></span><div class="switch"></div></div>
+    <div class="perm-row" data-p="p7"><span>Gerar relatórios<small>Exportar e emitir</small></span><div class="switch"></div></div>
+    <div class="perm-row" data-p="p8"><span>Enviar documentos<small>Upload de arquivos</small></span><div class="switch"></div></div>
+  </div>
+  <div class="perm-group"><h4>Administração</h4>
+    <div class="perm-row" data-p="p9"><span>Gerenciar membros<small>Convidar e alterar pessoas</small></span><div class="switch"></div></div>
+    <div class="perm-row" data-p="p10"><span>Configurações<small>Parâmetros do escritório</small></span><div class="switch"></div></div>
+    <div class="perm-row" data-p="p11"><span>Marketing<small>Cards e relacionamento</small></span><div class="switch"></div></div>
+    <div class="perm-row" data-p="p12"><span>Backup manual<small>Gerar arquivo de demonstração</small></span><div class="switch"></div></div>
+  </div>
+  <div class="warnbox">Nenhuma opção abre dados de outros prospectos — isolamento é por RLS.</div>
+  <div class="modal-actions">
+    <button class="btn-sm" data-close>Cancelar</button>
+    <button class="btn-sm" id="permPreview">👁 Ver como ela vê</button>
+    <button class="btn-pri" id="permSave" data-close data-toast="Permissões salvas.">Salvar permissões</button>
+  </div>
+</div></div>
+
+<div class="modal-wrap" id="glassModal"><div class="modal">
+  <h3>Acesso de emergência (break-glass)</h3>
+  <p class="lead">Uso restrito, com motivo obrigatório e expiração automática.</p>
+  <div class="field"><label>Empresa</label><select id="glassOrg"><option>Homologação Unificada</option><option>Escritório Dr. Anderson Alcântara</option></select></div>
+  <div class="field"><label>Motivo</label><input id="glassReason" placeholder="Ex.: incidente de importação"></div>
+  <div class="field"><label>Duração</label><select id="glassDur"><option value="5">5 minutos (demo)</option><option value="15">15 minutos</option><option value="30" selected>30 minutos</option></select></div>
+  <div class="success">O acesso é registrado em auditoria com quem solicitou, quando e por quê.</div>
+  <div class="modal-actions"><button class="btn-sm" data-close>Cancelar</button><button class="btn-pri" id="glassConfirm" data-close>Solicitar acesso</button></div>
+</div></div>
+
+<div class="modal-wrap" id="cmdModal"><div class="modal" style="width:min(540px,100%)">
+  <h3>Paleta de comandos <span class="kbd">Ctrl+K</span></h3>
+  <p class="lead">Navegue ou execute ações sem sair do teclado.</p>
+  <input id="cmdInput" placeholder="Digite para buscar...">
+  <div id="cmdList" style="margin-top:10px;max-height:340px;overflow:auto"></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  var ORGS = {
+    avante:{nome:'Escritório Avante',icon:'🏢',tipo:'producao',cargo:'admin',contratos:'34',receber:'R$ 84.320',membros:3,membroLabel:'2 convidados',
+      lista:[{nome:'Pedro Alcantara',email:'pedro@avante.com.br',cargo:'admin',demo:'personalizado · 10/12',dono:true},{nome:'Marta Souza',email:'marta@avante.com.br',cargo:'assistant',demo:'personalizado · 7/12',dono:false},{nome:'Lucas Lima',email:'lucas@avante.com.br',cargo:'viewer',demo:'sem acesso',dono:false}],
+      atividade:[['👤','Marta entrou no sistema','Escritório Avante · 07:42'],['📄','Contrato #1842 atualizado','07:21'],['💰','Pagamento baixado','Parcela 3 · 06:58']],
+      audit:[['29/11 07:42','Pedro','Escritório Avante','permissões alteradas','Marta: 4 → 7'],['29/11 07:40','Pedro','Escritório Avante','convite','Lucas → viewer'],['29/11 07:21','Marta','Escritório Avante','contrato editado','#1842']]},
+    anderson:{nome:'Escritório Dr. Anderson Alcântara',icon:'🏢',tipo:'producao',cargo:'lawyer',contratos:'58',receber:'R$ 132.700',membros:4,membroLabel:'3 outros membros',
+      lista:[{nome:'Anderson Alcântara',email:'anderson@alcantara.com.br',cargo:'admin',demo:'—',dono:true},{nome:'Pedro Alcantara',email:'pedro@avante.com.br',cargo:'lawyer',demo:'personalizado · 10/12',dono:false},{nome:'Beatriz Nunes',email:'beatriz@alcantara.com.br',cargo:'assistant',demo:'personalizado · 5/12',dono:false},{nome:'Rafael Prado',email:'rafael@alcantara.com.br',cargo:'viewer',demo:'sem acesso',dono:false}],
+      atividade:[['⚖️','Audiência agendada','Processo 2026/1183 · 08:05'],['📄','Contrato #0912 criado','07:55'],['👤','Pedro acessou o escritório','cargo lawyer · 07:38']],
+      audit:[['29/11 08:05','Anderson','Dr. Anderson Alcântara','audiência','Processo 2026/1183'],['29/11 07:55','Anderson','Dr. Anderson Alcântara','contrato criado','#0912'],['29/11 07:38','Pedro','Dr. Anderson Alcântara','troca de empresa','Avante → Anderson']]},
+    demo:{nome:'Homologação Unificada',icon:'🧪',tipo:'demo',cargo:'permissões personalizadas',contratos:'—',receber:'—',membros:4,membroLabel:'pessoas gerenciadas',
+      lista:[{nome:'Pedro Alcantara',email:'pedro@avante.com.br',cargo:'admin (Avante)',demo:'personalizado · 10/12',dono:true},{nome:'Marta Souza',email:'marta@avante.com.br',cargo:'assistant (Avante)',demo:'personalizado · 7/12',dono:false},{nome:'Beatriz Nunes',email:'beatriz@alcantara.com.br',cargo:'assistant (Anderson)',demo:'personalizado · 5/12',dono:false},{nome:'Lucas Lima',email:'lucas@avante.com.br',cargo:'viewer (Avante)',demo:'sem acesso',dono:false}],
+      atividade:[['🧪','Marta explorou relatórios','Demonstração · 07:47'],['⚙️','Permissões de Beatriz alteradas','5 permissões · 07:30'],['🧹','Purga automática executada','06:00']],
+      audit:[['29/11 07:47','Marta','Homologação','acesso','Relatórios'],['29/11 07:30','Pedro','Homologação','permissões alteradas','Beatriz: 3 → 5'],['29/11 06:00','Sistema','Homologação','purga','7 dias']]}
+  };
+
+  var PERMS = {
+    'marta@avante.com.br':['p1','p2','p3','p4','p7','p8','p11'],
+    'lucas@avante.com.br':[],
+    'beatriz@alcantara.com.br':['p1','p2','p3','p5','p11'],
+    'rafael@alcantara.com.br':[],
+    'pedro@avante.com.br':['p1','p2','p3','p4','p5','p6','p7','p8','p9','p11']
+  };
+  var NOMES = {
+    'marta@avante.com.br':'Marta Souza','lucas@avante.com.br':'Lucas Lima',
+    'beatriz@alcantara.com.br':'Beatriz Nunes','rafael@alcantara.com.br':'Rafael Prado',
+    'pedro@avante.com.br':'Pedro Alcantara'
+  };
+  var NAV_PERM = {home:'p1',orgs:'p3',members:'p5',demo:'p8',privacy:'p4',audit:'p7'};
+  var KPI_PERM = {kpi1:'p2',kpi2:'p3',kpi3:'p9',kpi4:'p1'};
+
+  var atual='avante', pessoaPerm='marta@avante.com.br', previewEmail=null;
+  var titulos={home:'Visão geral',orgs:'Minhas empresas',members:'Membros',demo:'Homologação',privacy:'Privacidade / LGPD',audit:'Auditoria'};
+  function el(id){return document.getElementById(id);}
+
+  function renderedAtual(){renderNav();renderOrgButton();renderMenu();renderHome();renderOrgs();renderMembers();renderDemo();renderAudit();renderBanner();}
+
+  function renderNav(){
+    var navs=document.querySelectorAll('#nav button');
+    for (var i=0;i<navs.length;i++){
+      var b=navs[i], need=NAV_PERM[b.dataset.screen];
+      var livre = !previewEmail || (PERMS[previewEmail]||[]).indexOf(need)>=0;
+      b.classList.toggle('bloqueado', !livre);
+      b.style.pointerEvents = livre ? 'auto' : 'none';
+    }
+    if (previewEmail){
+      var active=document.querySelector('.screen.active');
+      if (active && NAV_PERM[active.id] && (PERMS[previewEmail]||[]).indexOf(NAV_PERM[active.id])<0){
+        var first=null, navs2=document.querySelectorAll('#nav button');
+        for (var j=0;j<navs2.length;j++) if (!navs2[j].classList.contains('bloqueado')){first=navs2[j].dataset.screen;break;}
+        if (first){ document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active')}); el(first).classList.add('active');
+          for (var k=0;k<navs2.length;k++) navs2[k].classList.toggle('active', navs2[k].dataset.screen===first);
+        }
+      }
+    }
+  }
+
+  function renderBanner(){
+    var b=el('previewBanner');
+    if (previewEmail){
+      b.classList.add('show');
+      el('previewText').textContent='Modo prévia: você está vendo o sistema como '+NOMES[previewEmail]+' ('+(PERMS[previewEmail]||[]).length+' de 12 permissões). Módulos sem acesso aparecem riscados.';
+    } else b.classList.remove('show');
+  }
+
+  function renderOrgButton(){var o=ORGS[atual];el('orgBtn').textContent=o.icon+' '+o.nome+' ▾';}
+  function renderMenu(){
+    var box=el('orgMenuItens');box.innerHTML='';
+    Object.keys(ORGS).forEach(function(id){
+      var o=ORGS[id],b=document.createElement('button');
+      if(id===atual)b.className='atual';
+      b.innerHTML='<span>'+o.icon+'</span><span><b>'+o.nome+'</b><small>'+(o.tipo==='demo'?'Demonstração':'Produção')+' · '+o.cargo+'</small></span>';
+      b.addEventListener('click',function(){trocarOrg(id)});box.appendChild(b);
+    });
+  }
+
+  function renderHome(){
+    var o=ORGS[atual];
+    el('homeTitulo').textContent = previewEmail ? 'Prévia: '+NOMES[previewEmail] : 'Bom dia, Pedro 👋';
+    el('homeSub').textContent = previewEmail ? 'Visão simulada com as permissões liberadas para esta pessoa.' : 'Resumo de '+o.nome+'.';
+    el('kpiContratos').textContent=o.contratos;el('kpiReceber').textContent=o.receber;
+    el('kpiMembros').textContent=o.membros;el('kpiMembrosDelta').textContent=o.membroLabel;
+    el('kpiCargo').textContent=o.cargo;el('kpiCargoDelta').textContent=o.tipo==='demo'?'permissões sob medida':'vínculo desta empresa';
+    Object.keys(KPI_PERM).forEach(function(k){
+      var lock = previewEmail && (PERMS[previewEmail]||[]).indexOf(KPI_PERM[k])<0;
+      el(k).classList.toggle('locked',!!lock);
+      var v=el(k).querySelector('.val');
+      if (lock) v.textContent='🔒 sem acesso';
+    });
+    if (previewEmail) return;
+    var a=el('activityList');a.innerHTML='';
+    o.atividade.forEach(function(it){
+      var d=document.createElement('div');d.className='activity';
+      var ic=document.createElement('div');ic.className='ic';ic.textContent=it[0];
+      var tx=document.createElement('div');var b=document.createElement('b');b.textContent=it[1];var s=document.createElement('small');s.textContent=it[2];
+      tx.appendChild(b);tx.appendChild(s);d.appendChild(ic);d.appendChild(tx);a.appendChild(d);
+    });
+    var r=el('empresaResumo');r.innerHTML='';
+    Object.keys(ORGS).forEach(function(id){
+      var x=ORGS[id],d=document.createElement('div');d.className='empresa-card';
+      var ico=document.createElement('div');ico.className='ico';ico.textContent=x.icon;
+      var info=document.createElement('div');var bb=document.createElement('b');bb.textContent=x.nome;var sm=document.createElement('small');sm.textContent=(x.tipo==='demo'?'Demonstração':'Produção')+' · cargo: '+x.cargo;
+      info.appendChild(bb);info.appendChild(sm);
+      var right=document.createElement('div');right.className='right';var btn=document.createElement('button');btn.className='btn-sm';btn.textContent=id===atual?'Ativa':'Entrar';
+      btn.addEventListener('click',function(){trocarOrg(id)});right.appendChild(btn);
+      d.appendChild(ico);d.appendChild(info);d.appendChild(right);r.appendChild(d);
+    });
+    el('homeSuccess').textContent = atual==='demo'
+      ? '✅ Na homologação, as permissões são definidas por você para cada pessoa.'
+      : '✅ Pedro tem vínculos em duas produções. Troque de empresa no topo para ver os dados de cada escritório.';
+  }
+
+  function renderOrgs(){
+    var box=el('empresaCards');box.innerHTML='';
+    Object.keys(ORGS).forEach(function(id){
+      var o=ORGS[id],d=document.createElement('div');d.className='empresa-card';
+      var ico=document.createElement('div');ico.className='ico';ico.textContent=o.icon;
+      var info=document.createElement('div');var b=document.createElement('b');b.textContent=o.nome;var s=document.createElement('small');s.textContent=(o.tipo==='demo'?'Base compartilhada':'Produção')+' · vínculo de Pedro';info.appendChild(b);info.appendChild(s);
+      var right=document.createElement('div');right.className='right';
+      var bd=document.createElement('span');bd.className='badge '+(o.tipo==='demo'?'b-good':(o.cargo==='admin'?'b-admin':'b-lawyer'));bd.textContent=o.cargo;
+      var btn=document.createElement('button');btn.className='btn-sm';btn.style.marginLeft='8px';btn.textContent=id===atual?'Ativa':'Entrar';
+      btn.addEventListener('click',function(){trocarOrg(id)});
+      right.appendChild(bd);right.appendChild(btn);d.appendChild(ico);d.appendChild(info);d.appendChild(right);box.appendChild(d);
+    });
+  }
+
+  function renderMembers(){
+    var o=ORGS[atual];el('membersSub').textContent='Equipe de '+o.nome+'.';
+    var tb=el('memberRows');tb.innerHTML='';
+    o.lista.forEach(function(m){
+      var tr=document.createElement('tr');
+      var td1=document.createElement('td');var b=document.createElement('b');b.textContent=m.nome;var sm=document.createElement('small');sm.style.cssText='color:var(--muted);display:block';sm.textContent=m.email;td1.appendChild(b);td1.appendChild(sm);
+      var td2=document.createElement('td');var bd=document.createElement('span');bd.className='badge '+(m.cargo.indexOf('admin')>=0?'b-admin':(m.cargo.indexOf('lawyer')>=0?'b-lawyer':(m.cargo.indexOf('assistant')>=0?'b-assist':'b-view')));bd.textContent=m.cargo;td2.appendChild(bd);
+      var td3=document.createElement('td');var bd2=document.createElement('span');bd2.className='badge '+(m.demo.indexOf('sem acesso')>=0?'b-none':'b-good');bd2.textContent=m.demo;td3.appendChild(bd2);
+      var td4=document.createElement('td');td4.style.textAlign='right';
+      if(!m.dono){var btn=document.createElement('button');btn.className='btn-sm';btn.textContent='Definir acesso';btn.addEventListener('click',function(){abrirPermissoes(m.email)});td4.appendChild(btn);}else td4.textContent='—';
+      tr.appendChild(td1);tr.appendChild(td2);tr.appendChild(td3);tr.appendChild(td4);tb.appendChild(tr);
+    });
+    el('membersSuccess').textContent = atual==='anderson'
+      ? '✅ Pedro aparece aqui como lawyer — o mesmo usuário, cargo diferente em relação ao Escritório Avante.'
+      : (atual==='demo' ? '✅ Pessoas dos dois escritórios na mesma base de demonstração, com permissões distintas.'
+        : '✅ Pedro é admin aqui; no escritório do Dr. Anderson, o mesmo usuário aparece como lawyer.');
+  }
+
+  function renderDemo(){
+    var box=el('demoPeople');box.innerHTML='';
+    ['marta@avante.com.br','beatriz@alcantara.com.br','lucas@avante.com.br','rafael@alcantara.com.br'].forEach(function(email){
+      var nome=NOMES[email],origem=email.indexOf('avante')>=0?'Escritório Avante':'Dr. Anderson Alcântara',qtd=(PERMS[email]||[]).length;
+      var d=document.createElement('div');d.className='empresa-card';
+      var ico=document.createElement('div');ico.className='ico';ico.textContent='👤';
+      var info=document.createElement('div');var b=document.createElement('b');b.textContent=nome;var s=document.createElement('small');s.textContent=origem+' · '+qtd+' de 12 permissões';info.appendChild(b);info.appendChild(s);
+      var right=document.createElement('div');right.className='right';var btn=document.createElement('button');btn.className='btn-sm';btn.textContent='Definir';btn.addEventListener('click',function(){abrirPermissoes(email)});right.appendChild(btn);
+      d.appendChild(ico);d.appendChild(info);d.appendChild(right);box.appendChild(d);
+    });
+  }
+
+  function renderAudit(){
+    var o=ORGS[atual];el('auditSub').textContent='Eventos de '+o.nome+'.';
+    var tb=el('auditRows');tb.innerHTML='';
+    o.audit.forEach(function(a){
+      var tr=document.createElement('tr');
+      a.forEach(function(v,i){var td=document.createElement('td');if(i===3){var sp=document.createElement('span');sp.className='badge';sp.textContent=v;td.appendChild(sp);}else td.textContent=v;tr.appendChild(td);});
+      tb.appendChild(tr);
+    });
+  }
+
+  function trocarOrg(id){atual=id;previewEmail=null;renderedAtual();el('orgMenu').classList.remove('open');showToast('Empresa ativa: '+ORGS[id].nome+' · cargo '+ORGS[id].cargo+'.');}
+
+  function abrirPermissoes(email){
+    pessoaPerm=email;el('permPessoa').textContent=NOMES[email]+' · '+email;
+    var rows=el('permModal').querySelectorAll('.perm-row'),ativos=PERMS[email]||[];
+    for(var i=0;i<rows.length;i++){var sw=rows[i].querySelector('.switch');if(ativos.indexOf(rows[i].dataset.p)>=0)sw.classList.add('on');else sw.classList.remove('on');}
+    el('permSearch').value='';
+    var groups=el('permModal').querySelectorAll('.perm-group');
+    for(var g=0;g<groups.length;g++){groups[g].style.display='';}
+    for(var r=0;r<rows.length;r++)rows[r].style.display='';
+    el('permDiff').textContent='sem alterações';atualizarContador();el('permModal').classList.add('open');
+  }
+
+  function permAtuais(){var rows=el('permModal').querySelectorAll('.perm-row'),a=[];for(var i=0;i<rows.length;i++)if(rows[i].querySelector('.switch').classList.contains('on'))a.push(rows[i].dataset.p);return a;}
+  function atualizarContador(){
+    var rows=el('permModal').querySelectorAll('.perm-row'),on=0;
+    for(var i=0;i<rows.length;i++)if(rows[i].querySelector('.switch').classList.contains('on'))on++;
+    el('permCount').textContent=on+' de '+rows.length+' liberadas';
+    var antigos=PERMS[pessoaPerm]||[],novos=permAtuais();
+    var add=novos.filter(function(x){return antigos.indexOf(x)<0}).length;
+    var rem=antigos.filter(function(x){return novos.indexOf(x)<0}).length;
+    el('permDiff').textContent = (add||rem) ? ('+' + add + ' adicionadas · −' + rem + ' removidas') : 'sem alterações';
+  }
+
+  /* break-glass */
+  var glassTimer=null,glassRestante=0;
+  el('glassBtn').addEventListener('click',function(){el('glassModal').classList.add('open')});
+  el('glassConfirm').addEventListener('click',function(){
+    var min=parseInt(el('glassDur').value,10),motivo=el('glassReason').value.trim()||'(sem motivo)';
+    glassRestante=min*60;
+    el('glassBadge').classList.add('show');
+    if(glassTimer)clearInterval(glassTimer);
+    glassTimer=setInterval(function(){
+      glassRestante--;
+      if(glassRestante<=0){clearInterval(glassTimer);el('glassBadge').classList.remove('show');showToast('Break-glass expirado automaticamente.');return;}
+      var m=Math.floor(glassRestante/60),s=glassRestante%60;
+      el('glassText').textContent='Break-glass ativo em '+el('glassOrg').value+' · motivo: '+motivo+' · expira em '+m+'m '+String(s).padStart(2,'0')+'s';
+    },1000);
+    el('glassText').textContent='Break-glass ativo em '+el('glassOrg').value+' · motivo: '+motivo+' · expira em '+min+'m 00s';
+    ORGS.demo.audit.unshift(['29/11 agora','Pedro',el('glassOrg').value,'break-glass',motivo]);renderAudit();
+    el('glassReason').value='';showToast('Acesso de emergência iniciado e registrado em auditoria.');
+  });
+  el('encerrarGlass').addEventListener('click',function(){if(glassTimer)clearInterval(glassTimer);el('glassBadge').classList.remove('show');showToast('Break-glass encerrado.')});
+
+  /* paleta de comandos */
+  var COMANDOS=[
+    {t:'Ir para Visão geral',s:'home'},{t:'Ir para Minhas empresas',s:'orgs'},{t:'Ir para Membros',s:'members'},
+    {t:'Ir para Homologação',s:'demo'},{t:'Ir para Privacidade / LGPD',s:'privacy'},{t:'Ir para Auditoria',s:'audit'},
+    {t:'Trocar para Escritório Avante',org:'avante'},{t:'Trocar para Escritório Dr. Anderson',org:'anderson'},
+    {t:'Trocar para Homologação',org:'demo'},{t:'Solicitar break-glass',a:'glass'}
+  ];
+  function renderCmd(){
+    var term=el('cmdInput').value.toLowerCase(),box=el('cmdList');box.innerHTML='';
+    COMANDOS.forEach(function(c){
+      if(c.t.toLowerCase().indexOf(term)<0)return;
+      var b=document.createElement('button');b.className='cmd-item';b.textContent=c.t;
+      var k=document.createElement('small');k.textContent=c.s?'Tela':(c.org?'Empresa':'Ação');b.appendChild(k);
+      b.addEventListener('click',function(){
+        el('cmdModal').classList.remove('open');el('cmdInput').value='';
+        if(c.s){var navs=document.querySelectorAll('#nav button');for(var i=0;i<navs.length;i++)if(navs[i].dataset.screen===c.s){navs[i].click();break;}}
+        if(c.org)trocarOrg(c.org);
+        if(c.a)el('glassModal').classList.add('open');
+      });
+      box.appendChild(b);
+    });
+  }
+  el('cmdBtn').addEventListener('click',function(){el('cmdModal').classList.add('open');el('cmdInput').value='';renderCmd();el('cmdInput').focus()});
+  el('cmdInput').addEventListener('input',renderCmd);
+  document.addEventListener('keydown',function(e){
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();el('cmdModal').classList.add('open');el('cmdInput').value='';renderCmd();el('cmdInput').focus();}
+    if(e.key==='Escape'){document.querySelectorAll('.modal-wrap.open').forEach(function(m){m.classList.remove('open')});}
+  });
+
+  /* guia */
+  var guides=document.querySelectorAll('.guide');
+  for(var gi=0;gi<guides.length;gi++){
+    guides[gi].addEventListener('click',function(){
+      this.classList.toggle('done');
+      var done=0;guides.forEach(function(g){if(g.classList.contains('done'))done++});
+      el('guideProg').style.width=(done/guides.length*100)+'%';
+      el('guideText').textContent=done+' de '+guides.length+' etapas concluídas';
+    });
+  }
+
+  /* eventos gerais */
+  el('btnContinue').addEventListener('click',function(){if(!el('email').value.trim()){alert('Informe o e-mail.');return;}el('loginStep1').classList.add('hidden');el('loginStep2').classList.remove('hidden')});
+  el('btnBackLogin').addEventListener('click',function(){el('loginStep2').classList.add('hidden');el('loginStep1').classList.remove('hidden')});
+  var choices=document.querySelectorAll('.org-choice');
+  for(var i=0;i<choices.length;i++){choices[i].addEventListener('click',function(){for(var j=0;j<choices.length;j++)choices[j].classList.remove('sel');this.classList.add('sel');window._escolhida=this.dataset.org;});}
+  el('btnEnter').addEventListener('click',function(){atual=window._escolhida||'avante';previewEmail=null;el('loginView').classList.add('hidden');el('appView').classList.remove('hidden');renderedAtual();showToast('Sessão iniciada em '+ORGS[atual].nome+'.');window.scrollTo(0,0)});
+  var navs=document.querySelectorAll('#nav button');
+  for(var k=0;k<navs.length;k++){navs[k].addEventListener('click',function(){
+    if(this.classList.contains('bloqueado'))return;
+    for(var m=0;m<navs.length;m++)navs[m].classList.remove('active');
+    var screens=document.querySelectorAll('.screen');for(var n=0;n<screens.length;n++)screens[n].classList.remove('active');
+    this.classList.add('active');el(this.dataset.screen).classList.add('active');
+    el('crumb').textContent=titulos[this.dataset.screen];window.scrollTo(0,0);
+  });}
+  el('orgBtn').addEventListener('click',function(){el('orgMenu').classList.toggle('open')});
+  el('avatar').addEventListener('click',function(){el('appView').classList.add('hidden');el('loginView').classList.remove('hidden');el('loginStep2').classList.add('hidden');el('loginStep1').classList.remove('hidden')});
+  var openers=document.querySelectorAll('[data-open]');
+  for(var o=0;o<openers.length;o++){openers[o].addEventListener('click',function(){if(this.dataset.open==='inviteModal')el('inviteOrg').textContent=ORGS[atual].nome;el(this.dataset.open).classList.add('open')});}
+  var closers=document.querySelectorAll('[data-close]');
+  for(var c=0;c<closers.length;c++){closers[c].addEventListener('click',function(){var btn=this,msg=btn.getAttribute('data-toast');btn.closest('.modal-wrap').classList.remove('open');if(msg)showToast(msg)});}
+  var wraps=document.querySelectorAll('.modal-wrap');
+  for(var w=0;w<wraps.length;w++){wraps[w].addEventListener('click',function(e){if(e.target===this)this.classList.remove('open')});}
+  var permRows=el('permModal').querySelectorAll('.perm-row');
+  for(var p=0;p<permRows.length;p++){permRows[p].querySelector('.switch').addEventListener('click',function(){this.classList.toggle('on');atualizarContador()});}
+  el('permAll').addEventListener('click',function(){for(var i=0;i<permRows.length;i++)permRows[i].querySelector('.switch').classList.add('on');atualizarContador()});
+  el('permNone').addEventListener('click',function(){for(var i=0;i<permRows.length;i++)permRows[i].querySelector('.switch').classList.remove('on');atualizarContador()});
+  el('permSearch').addEventListener('input',function(){
+    var term=this.value.toLowerCase(),groups=el('permModal').querySelectorAll('.perm-group');
+    for(var g=0;g<groups.length;g++){var vis=0,rows=groups[g].querySelectorAll('.perm-row');for(var r=0;r<rows.length;r++){var show=rows[r].textContent.toLowerCase().indexOf(term)>=0;rows[r].style.display=show?'':'none';if(show)vis++;}groups[g].style.display=vis>0?'':'none';}
+  });
+  el('permSave').addEventListener('click',function(){
+    var lista=permAtuais(),antigos=PERMS[pessoaPerm]||[];
+    var add=lista.filter(function(x){return antigos.indexOf(x)<0}),rem=antigos.filter(function(x){return lista.indexOf(x)<0});
+    PERMS[pessoaPerm]=lista;
+    ORGS.demo.audit.unshift(['29/11 agora','Pedro','Homologação','permissões alteradas',NOMES[pessoaPerm]+': +'+add.length+' / −'+rem.length]);
+    renderDemo();renderMembers();renderHome();renderAudit();
+    showToast('Permissões salvas: +'+add.length+' adicionadas, −'+rem.length+' removidas. Auditoria registrada.');
+  });
+  el('permPreview').addEventListener('click',function(){
+    previewEmail=pessoaPerm;
+    el('permModal').classList.remove('open');
+    renderedAtual();
+    showToast('Prévia ativada: navegando como '+NOMES[previewEmail]+'.');
+  });
+  el('sairPreview').addEventListener('click',function(){previewEmail=null;renderedAtual();showToast('Voltou à visão de administrador.')});
+
+  function showToast(text){var t=el('toast');t.textContent=text;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},4200);}
+
+  renderedAtual();
+</script>
+</body>
+</html>
