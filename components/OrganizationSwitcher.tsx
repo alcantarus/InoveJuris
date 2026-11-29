@@ -91,13 +91,13 @@ export function OrganizationSwitcher() {
   return (
     <div
       ref={ref}
-      className="fixed right-3 top-12 z-[80] sm:right-5 sm:top-14"
+      className="fixed right-2 top-0.5 z-[1100] sm:right-4"
     >
       <button
         onClick={() => setOpen((v) => !v)}
         disabled={busy}
         className={cn(
-          'flex items-center gap-2 rounded-full border bg-white px-3 py-1.5 text-xs font-bold shadow-sm transition-colors',
+          'flex items-center gap-1.5 rounded-full border bg-white/95 px-2.5 py-0.5 text-[11px] font-bold shadow-sm backdrop-blur transition-colors',
           activeIsDemo ? 'border-amber-300 text-amber-800' : 'border-emerald-300 text-emerald-800',
           busy && 'opacity-70'
         )}
@@ -113,8 +113,8 @@ export function OrganizationSwitcher() {
             )}
           />
         )}
-        <span className="max-w-[150px] truncate sm:max-w-[220px]">{active.name}</span>
-        <ChevronDown size={13} className={cn('transition-transform', open && 'rotate-180')} />
+        <span className="max-w-[96px] truncate sm:max-w-[190px]">{active.name}</span>
+        <ChevronDown size={12} className={cn('transition-transform', open && 'rotate-180')} />
       </button>
 
       {open && (

@@ -173,7 +173,9 @@ function LoginPageContent() {
   ]
 
   return (
-    <div className="min-h-screen bg-[#080d1a] text-slate-100 flex flex-col lg:flex-row">
+    <div className="relative min-h-screen bg-[#080d1a] text-slate-100 flex flex-col lg:flex-row overflow-hidden">
+      <div className="pointer-events-none absolute -left-24 top-1/4 h-96 w-96 rounded-full bg-indigo-600/10 blur-3xl" />
+      <div className="pointer-events-none absolute right-1/4 -bottom-24 h-80 w-80 rounded-full bg-violet-600/10 blur-3xl" />
       {/* Painel de marca */}
       <section
         className="relative lg:w-[45%] px-8 py-10 lg:px-16 lg:py-14 flex flex-col justify-between overflow-hidden border-b lg:border-b-0 lg:border-r border-slate-800/80"
@@ -341,6 +343,44 @@ function LoginPageContent() {
                 exit={{ opacity: 0, x: -16 }}
                 className="space-y-3"
               >
+                {(() => {
+                  const org = organizations.find((item) => item.id === selectedOrgId)
+                  if (!org) return null
+                  return (
+                    <div className="mb-4 rounded-xl border border-slate-200 bg-white p-4 text-slate-900 shadow-lg">
+                      <div className="flex items-center gap-3">
+                        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-xs font-extrabold text-white shadow-md shadow-indigo-500/25">
+                          {initials(org.name)}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-extrabold">{validatedUser?.name}</p>
+                          <p className="text-xs text-slate-500">Usuário</p>
+                        </div>
+                      </div>
+                      <p className="mt-3 text-[9px] font-extrabold uppercase tracking-widest text-slate-400">
+                        Ambiente
+                      </p>
+                      <div className="mt-2 flex gap-2">
+                        <span className={cn(
+                          'rounded-lg px-3 py-1.5 text-[10px] font-extrabold',
+                          !org.is_demo ? 'bg-emerald-600 text-white' : 'border border-slate-200 bg-white text-slate-500'
+                        )}>
+                          PRODUÇÃO
+                        </span>
+                        <span className={cn(
+                          'rounded-lg px-3 py-1.5 text-[10px] font-extrabold',
+                          org.is_demo ? 'bg-amber-500 text-white' : 'border border-slate-200 bg-white text-slate-500'
+                        )}>
+                          HOMOLOGAÇÃO
+                        </span>
+                      </div>
+                      <p className="mt-3 truncate text-xs text-slate-500">
+                        {org.name} · {org.role_key}
+                      </p>
+                    </div>
+                  )
+                })()}
+
                 {organizations.map((org) => {
                   const ativa = org.id === selectedOrgId
                   const demo = org.is_demo
