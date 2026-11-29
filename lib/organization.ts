@@ -20,6 +20,15 @@ export async function resolveOrganizationId(
   environment: string,
   user: any
 ): Promise<string | null> {
+  // Em producao, a org ativa da sessao tem prioridade sobre a org padrao do
+  // usuario. Ela so e gravada por app_switch_organization, apos validar o
+  // vinculo ativo no banco — nunca e aceita do navegador.
+  // Em test, a regra compartilhada de homologacao continua prevalecendo.
+  if (environment !== 'test') {
+    const sessionOrg = normalize(user?.session_organization_id)
+    if (sessionOrg) return sessionOrg
+  }
+
   if (environment === 'test') {
     const { data, error } = await client
       .from('organizations')

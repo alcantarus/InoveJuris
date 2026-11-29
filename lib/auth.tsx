@@ -47,6 +47,14 @@ export interface User {
   sessionId?: string
 }
 
+export interface Organization {
+  id: string
+  name: string
+  is_demo: boolean
+  role_key: string
+  is_default: boolean
+}
+
 type AuthResponse = {
   success?: boolean
   valid?: boolean
@@ -55,6 +63,7 @@ type AuthResponse = {
   error?: string
   token?: string
   token_expires_at?: number
+  organizations?: any[]
 }
 
 interface AuthContextValue {
@@ -76,6 +85,8 @@ interface AuthContextValue {
     selectedEnv: AppEnv
   ) => Promise<{ success: boolean; error?: string }>
   switchEnvironment: (newEnv: AppEnv) => Promise<{ success: boolean; error?: string }>
+  organizations: Organization[]
+  switchOrganization: (organizationId: string) => Promise<{ success: boolean; error?: string }>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -134,6 +145,19 @@ function isPublicLinkRoute(pathname: string) {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
+  const [organizations, setOrganizations] = useState<Organization[]>([])
+
+  // A listagem de empresas é complementar: falhar aqui não invalida a sessão.
+  const loadOrganizations = useCallback(async () => {
+    try {
+      const data = await postAuth('my_organizations')
+      if (data.success && Array.isArray(data.organizations)) {
+        setOrganizations(data.organizations as Organization[])
+      }
+    } catch {
+      // Silencioso: o seletor simplesmente fica vazio.
+    }
+  }, [])
 
   const refreshUser = useCallback(async () => {
     try {
@@ -147,10 +171,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setSessionToken(data.token)
       localStorage.setItem(USER_KEY, JSON.stringify(nextUser))
       setUser(nextUser)
+      void loadOrganizations()
     } catch {
       // A validação de bootstrap já trata falhas de rede.
     }
-  }, [])
+  }, [loadOrganizations])
 
   useEffect(() => {
     let cancelled = false
@@ -196,7 +221,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         sessionStorage.setItem(SESSION_MARKER, '1')
         localStorage.setItem(ACTIVITY_KEY, Date.now().toString())
         setSessionToken(data.token)
-        if (!cancelled) setUser(withEnvironment(data.user, data.user.environment || 'production'))
+        if (!cancelled) {
+          setUser(withEnvironment(data.user, data.user.environment || 'production'))
+          void loadOrganizations()
+        }
       } catch {
         clearLocalSession()
         window.location.replace('/login')
@@ -207,7 +235,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     bootstrap()
     return () => { cancelled = true }
-  }, [])
+  }, [loadOrganizations])
 
   const validateCredentials = useCallback(async (
     email: string,
@@ -314,6 +342,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [user])
 
+  const switchOrganization = useCallback(async (organizationId: string) => {
+    try {
+      const data = await postAuth('switch_organization', { organization_id: organizationId })
+      if (!data.success) {
+        return { success: false, error: data.error || 'Erro ao trocar de empresa.' }
+      }
+
+      if (data.token) setSessionToken(data.token)
+      localStorage.setItem(ACTIVITY_KEY, Date.now().toString())
+      sessionStorage.setItem(SESSION_MARKER, '1')
+      window.location.reload()
+      return { success: true }
+    } catch (err: any) {
+      return { success: false, error: err?.message || 'Erro ao trocar de empresa.' }
+    }
+  }, [])
+
   const value = useMemo<AuthContextValue>(() => ({
     user,
     loading,
@@ -323,7 +368,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     refreshUser,
     impersonate,
     switchEnvironment,
-  }), [user, loading, validateCredentials, login, logout, refreshUser, impersonate, switchEnvironment])
+    organizations,
+    switchOrganization,
+  }), [user, loading, validateCredentials, login, logout, refreshUser, impersonate, switchEnvironment, organizations, switchOrganization])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

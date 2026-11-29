@@ -35,9 +35,11 @@ import {
   Check,
   MessageCircle,
   MapPin,
+  Building2,
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'motion/react'
 import Image from 'next/image'
+import { getSessionOrganizationId } from '@/lib/session-token'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/lib/auth'
 import { getAppEnv, getIsProduction, getEnvName, AppEnv } from '@/lib/env'
@@ -52,10 +54,11 @@ export function Sidebar() {
   const [isAboutOpen, setIsAboutOpen] = React.useState(false)
   const [copiedPhone, setCopiedPhone] = React.useState(false)
   const copyTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
-  const { user, logout, switchEnvironment } = useAuth()
+  const { user, logout, switchEnvironment, organizations, switchOrganization } = useAuth()
   const { settings } = useSettings()
   const [unreadCount, setUnreadCount] = useState(0)
   const [isSwitchingEnv, setIsSwitchingEnv] = useState(false)
+  const [isSwitchingOrg, setIsSwitchingOrg] = useState(false)
 
   const isProduction = getIsProduction()
   const envName = getEnvName()
@@ -119,6 +122,16 @@ export function Sidebar() {
       setIsSwitchingEnv(false);
     }
   };
+
+  const handleSwitchOrg = async (organizationId: string) => {
+    if (organizationId === getSessionOrganizationId()) return
+    setIsSwitchingOrg(true)
+    const result = await switchOrganization(organizationId)
+    if (!result.success) {
+      alert(result.error)
+      setIsSwitchingOrg(false)
+    }
+  }
 
   const fetchUnreadCount = React.useCallback(async () => {
     if (!user?.id) return
@@ -372,6 +385,40 @@ export function Sidebar() {
                       <Beaker size={14} />
                       <span className="text-[8px] font-bold mt-0.5">TESTE</span>
                     </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {isOpen && organizations.length > 0 && (
+              <div className="px-3 mb-3">
+                <div className="p-2 bg-slate-100 rounded-xl border border-slate-200">
+                  <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-2 px-1">
+                    Empresa ativa
+                  </p>
+                  <div className="flex flex-col gap-1">
+                    {organizations.map((org) => {
+                      const ativa = org.id === getSessionOrganizationId()
+                      return (
+                        <button
+                          key={org.id}
+                          onClick={() => handleSwitchOrg(org.id)}
+                          disabled={isSwitchingOrg || ativa}
+                          className={cn(
+                            "flex items-center gap-2 w-full text-left px-2 py-1.5 rounded-lg transition-all text-[10px]",
+                            ativa
+                              ? "bg-indigo-600 text-white"
+                              : "bg-white text-slate-600 hover:bg-slate-50 border border-slate-200",
+                            isSwitchingOrg && "opacity-60 cursor-not-allowed"
+                          )}
+                          title={org.name}
+                        >
+                          <Building2 size={12} className="shrink-0" />
+                          <span className="truncate flex-1">{org.name}</span>
+                          <span className="opacity-70 shrink-0">{org.role_key}</span>
+                        </button>
+                      )
+                    })}
                   </div>
                 </div>
               </div>

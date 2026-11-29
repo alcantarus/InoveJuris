@@ -23,6 +23,22 @@
 4. `ROLLBACK-MEMBERSHIP-FUNDACAO-20261129.sql` — Fase 1, desfaz só objetos
    novos e preserva o backup.
 
+## Ajuste aplicado em 29/11 (policies)
+
+`VERIFY-MEMBERSHIP-FUNDACAO` retornou `policies_ok = false` porque existia a
+policy legada **"P0 somente leitura"** em `user_organizations` (SELECT,
+`anon`/`authenticated`, `using (_rls_can_access(NULL::text))`). Sendo
+PERMISSIVE, ela fazia OR com a policy nova e permitia leitura de todos os
+vínculos por qualquer sessão válida.
+
+- Diagnóstico: `VERIFY-POLICIES-USER-ORG-20261129.sql` (somente leitura) confirmou
+  5 policies: 1 legada + 4 novas. Papel `16485` = `authenticated`.
+- Correção: `FORWARD-AJUSTE-POLICY-USER-ORG-20261129.sql` remove somente a legada,
+  com gate de 5 policies antes e 4 depois.
+- Desfazer: `ROLLBACK-AJUSTE-POLICY-USER-ORG-20261129.sql` recria a policy legada.
+
+Após executar o ajuste, repetir `VERIFY-MEMBERSHIP-FUNDACAO`; esperado `OK`.
+
 ## Gate pendente (0b)
 
 As policies usam `to authenticated`. `SUPABASE_JWT_ROLE = authenticated`

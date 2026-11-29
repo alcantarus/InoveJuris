@@ -69,7 +69,7 @@ function fail(error: string, status = 400) {
 async function getUserForSession(supabaseClient: any, sessionId: string) {
   const { data: sessionRow, error: sessionRowError } = await supabaseClient
     .from('user_sessions')
-    .select('user_id')
+    .select('user_id, organization_id')
     .eq('id', sessionId)
     .is('logout_at', null)
     .maybeSingle()
@@ -82,7 +82,10 @@ async function getUserForSession(supabaseClient: any, sessionId: string) {
     .eq('id', sessionRow.user_id)
     .maybeSingle()
 
-  return userError ? null : userRow
+  // A organizacao ativa da sessao e gravada por app_switch_organization, que
+  // valida o vinculo no banco. Viaja separada de `organization_id` (org padrao
+  // do usuario) para nao confundir as duas origens.
+  return userError ? null : { ...userRow, session_organization_id: sessionRow.organization_id }
 }
 
 /**
@@ -193,12 +196,17 @@ export async function POST(request: Request) {
       })
 
       if (error || !data?.valid) return NextResponse.json({ valid: false })
+
+      // O payload da RPC nao traz a organizacao ativa da sessao. Buscamos o
+      // usuario da sessao para assinar o JWT com a empresa corrente, mantendo
+      // o payload original apenas para o cliente.
+      const validateUser = await getUserForSession(supabase, context.sessionId)
       return NextResponse.json(
         await withSessionToken(
           { valid: true, user: data.user },
           context.sessionId,
           context.environment,
-          data.user,
+          validateUser,
           supabase
         )
       )
@@ -256,6 +264,48 @@ export async function POST(request: Request) {
       }
       const response = NextResponse.json({ success: true })
       clearAuthCookies(response)
+      return response
+    }
+
+    if (action === 'my_organizations') {
+      if (!context.sessionId) return fail('Sessão inválida.', 401)
+
+      const { data, error } = await supabase.rpc('app_my_organizations', {
+        p_session_id: context.sessionId,
+      })
+
+      if (error) return fail('Não foi possível listar suas empresas.', 500)
+      if (!data?.success) return fail(data?.error || 'Sessão inválida.', 403)
+      return NextResponse.json({ success: true, organizations: data.organizations || [] })
+    }
+
+    if (action === 'switch_organization') {
+      if (!context.sessionId) return fail('Sessão inválida.', 401)
+
+      const organizationId = typeof body.organization_id === 'string' ? body.organization_id : ''
+      const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+      if (!UUID_RE.test(organizationId)) return fail('Empresa inválida.')
+
+      const { data, error } = await supabase.rpc('app_switch_organization', {
+        p_session_id: context.sessionId,
+        p_organization_id: organizationId,
+      })
+
+      if (error) return fail('Não foi possível trocar de empresa.', 500)
+      if (!data?.success) return fail(data?.error || 'Vínculo ativo não encontrado.', 403)
+
+      // Reassina o JWT com a nova empresa ativa antes de qualquer consulta.
+      const switchUser = await getUserForSession(supabase, context.sessionId)
+      const response = NextResponse.json(
+        await withSessionToken(
+          { success: true, organization_id: data.organization_id },
+          context.sessionId,
+          context.environment,
+          switchUser,
+          supabase
+        )
+      )
+      setAuthCookies(response, context.sessionId, context.environment)
       return response
     }
 
