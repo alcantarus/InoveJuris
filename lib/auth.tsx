@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { AppEnv } from './env'
-import { setSessionToken } from './session-token'
+import { getSessionOrganizationId, setSessionToken } from './session-token'
 
 const AUTH_ENDPOINT = '/api/auth/session'
 const USER_KEY = 'inovejuris_user'
@@ -90,6 +90,7 @@ interface AuthContextValue {
     options?: { reload?: boolean }
   ) => Promise<{ success: boolean; error?: string }>
   organizations: Organization[]
+  activeOrganizationId: string | null
   switchOrganization: (
     organizationId: string,
     options?: { reload?: boolean }
@@ -119,6 +120,13 @@ function clearLocalSession() {
   localStorage.removeItem(USER_KEY)
   localStorage.removeItem(ACTIVITY_KEY)
   sessionStorage.removeItem(SESSION_MARKER)
+}
+
+// A empresa ativa e lida do JWT recem-assinado e guardada em estado do React,
+// para que a sidebar re-renderize no mesmo ciclo da troca (sem depender de
+// getSessionOrganizationId() durante o render).
+function readActiveOrganizationId() {
+  return getSessionOrganizationId()
 }
 
 function storeAuthenticatedUser(user: User) {
@@ -153,6 +161,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
   const [organizations, setOrganizations] = useState<Organization[]>([])
+  const [activeOrganizationId, setActiveOrganizationId] = useState<string | null>(null)
 
   // A listagem de empresas é complementar: falhar aqui não invalida a sessão.
   const loadOrganizations = useCallback(async (): Promise<Organization[]> => {
@@ -179,6 +188,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       const nextUser = withEnvironment(data.user, data.user.environment || 'production')
       setSessionToken(data.token)
+      setActiveOrganizationId(readActiveOrganizationId())
       localStorage.setItem(USER_KEY, JSON.stringify(nextUser))
       setUser(nextUser)
       void loadOrganizations()
@@ -231,6 +241,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         sessionStorage.setItem(SESSION_MARKER, '1')
         localStorage.setItem(ACTIVITY_KEY, Date.now().toString())
         setSessionToken(data.token)
+        setActiveOrganizationId(readActiveOrganizationId())
         if (!cancelled) {
           setUser(withEnvironment(data.user, data.user.environment || 'production'))
           void loadOrganizations()
@@ -284,6 +295,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       const nextUser = withEnvironment(data.user, selectedEnv)
       setSessionToken(data.token)
+      setActiveOrganizationId(readActiveOrganizationId())
       storeAuthenticatedUser(nextUser)
       setUser(nextUser)
 
@@ -311,6 +323,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } finally {
       clearLocalSession()
       setUser(null)
+      setActiveOrganizationId(null)
       window.location.assign('/login')
     }
   }, [])
@@ -351,7 +364,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { success: false, error: data.error || 'Erro ao trocar de ambiente.' }
       }
 
-      if (data.token) setSessionToken(data.token)
+      if (data.token) {
+        setSessionToken(data.token)
+        setActiveOrganizationId(readActiveOrganizationId())
+      }
 
       const updatedUser = withEnvironment(user, newEnv)
       localStorage.setItem(USER_KEY, JSON.stringify(updatedUser))
@@ -375,7 +391,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { success: false, error: data.error || 'Erro ao trocar de empresa.' }
       }
 
-      if (data.token) setSessionToken(data.token)
+      if (data.token) {
+        setSessionToken(data.token)
+        setActiveOrganizationId(readActiveOrganizationId())
+      }
       localStorage.setItem(ACTIVITY_KEY, Date.now().toString())
       sessionStorage.setItem(SESSION_MARKER, '1')
       // No login o caller redireciona para '/'; dentro do painel, recarrega.
@@ -396,8 +415,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     impersonate,
     switchEnvironment,
     organizations,
+    activeOrganizationId,
     switchOrganization,
-  }), [user, loading, validateCredentials, login, logout, refreshUser, impersonate, switchEnvironment, organizations, switchOrganization])
+  }), [user, loading, validateCredentials, login, logout, refreshUser, impersonate, switchEnvironment, organizations, activeOrganizationId, switchOrganization])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

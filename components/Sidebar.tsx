@@ -42,7 +42,6 @@ import {
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'motion/react'
 import Image from 'next/image'
-import { getSessionOrganizationId } from '@/lib/session-token'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/lib/auth'
 import { getAppEnv, getIsProduction, getEnvName, AppEnv } from '@/lib/env'
@@ -57,7 +56,7 @@ export function Sidebar() {
   const [isAboutOpen, setIsAboutOpen] = React.useState(false)
   const [copiedPhone, setCopiedPhone] = React.useState(false)
   const copyTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
-  const { user, logout, switchEnvironment, organizations, switchOrganization } = useAuth()
+  const { user, logout, switchEnvironment, organizations, activeOrganizationId, switchOrganization } = useAuth()
   const { settings } = useSettings()
   const [unreadCount, setUnreadCount] = useState(0)
   const [isSwitchingOrg, setIsSwitchingOrg] = useState(false)
@@ -140,7 +139,7 @@ export function Sidebar() {
   }, [orgToast])
 
   const handleSwitchOrg = async (organizationId: string) => {
-    if (organizationId === getSessionOrganizationId()) return
+    if (organizationId === activeOrganizationId) return
     const org = organizations.find((item) => item.id === organizationId)
     if (!org) return
 
@@ -410,7 +409,7 @@ export function Sidebar() {
                       .slice()
                       .sort((a, b) => Number(a.is_demo) - Number(b.is_demo))
                       .map((org) => {
-                      const ativa = org.id === getSessionOrganizationId()
+                      const ativa = org.id === activeOrganizationId
                       return (
                         <button
                           key={org.id}

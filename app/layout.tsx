@@ -1,6 +1,7 @@
 import { JetBrains_Mono, Playfair_Display, Geist } from 'next/font/google'
 import './globals.css'
 import { EnvBanner } from '@/components/EnvBanner'
+import { OrganizationSwitcher } from '@/components/OrganizationSwitcher'
 import { SessionMonitor } from '@/components/SessionMonitor'
 import { SettingsProvider } from '@/components/providers/SettingsProvider'
 import { PrivacyProvider } from '@/components/providers/PrivacyProvider'
@@ -61,6 +62,7 @@ export default async function RootLayout({
           <SettingsProvider>
             <PrivacyProvider>
               <EnvBanner />
+              <OrganizationSwitcher />
               <SessionMonitor />
               <GlobalSearch />
               <LeadsButton />

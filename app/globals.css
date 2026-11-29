@@ -244,6 +244,18 @@ html, body {
 
 /* Modo privacidade global: olhinhos individuais ficam inativos enquanto o
    switch mestre estiver ligado. O botão mestre é marcado com data-privacy-master. */
+/* Campos escuros nao herdam o amarelo do autofill do navegador. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-text-fill-color: #e2e8f0;
+  -webkit-box-shadow: 0 0 0 1000px #0b1224 inset !important;
+  box-shadow: 0 0 0 1000px #0b1224 inset !important;
+  caret-color: #e2e8f0;
+  transition: background-color 9999s ease-out 0s;
+}
+
 body[data-privacy-hidden='true'] button:not([data-privacy-master]):not([data-privacy-exempt]):has(svg.lucide-eye),
 body[data-privacy-hidden='true'] button:not([data-privacy-master]):not([data-privacy-exempt]):has(svg.lucide-eye-off) {
   opacity: 0.4;

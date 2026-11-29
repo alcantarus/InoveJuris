@@ -11,8 +11,6 @@ import {
   AlertTriangle,
   ChevronRight,
   CheckCircle2,
-  Beaker,
-  Building2,
   Eye,
   EyeOff,
 } from 'lucide-react'
@@ -156,6 +154,15 @@ function LoginPageContent() {
       setError(result.error || 'E-mail ou senha inválidos.')
       setIsLoading(false)
     }
+  }
+
+  function initials(name: string) {
+    return name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() || '')
+      .join('')
   }
 
   const benefits = [
@@ -342,34 +349,30 @@ function LoginPageContent() {
                       key={org.id}
                       onClick={() => setSelectedOrgId(org.id)}
                       className={cn(
-                        'w-full p-4 rounded-xl border text-left transition-all flex items-center gap-4',
+                        'w-full p-3.5 rounded-xl border text-left transition-all flex items-center gap-3 shadow-sm',
                         ativa
                           ? demo
-                            ? 'border-amber-500/70 bg-amber-500/10 ring-2 ring-amber-500/20'
-                            : 'border-emerald-500/70 bg-emerald-500/10 ring-2 ring-emerald-500/20'
-                          : 'border-slate-700 bg-slate-950/40 hover:border-slate-600'
+                            ? 'bg-white border-amber-400 ring-2 ring-amber-400/30'
+                            : 'bg-white border-emerald-400 ring-2 ring-emerald-400/30'
+                          : 'bg-white/90 border-slate-200 hover:border-slate-300'
                       )}
                     >
-                      <div
-                        className={cn(
-                          'w-10 h-10 rounded-lg grid place-items-center shrink-0',
-                          demo
-                            ? 'bg-amber-500/15 text-amber-400'
-                            : 'bg-emerald-500/15 text-emerald-400'
-                        )}
-                      >
-                        {demo ? <Beaker size={20} /> : <Building2 size={20} />}
+                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white grid place-items-center font-extrabold text-xs shrink-0 shadow-md shadow-indigo-500/25">
+                        {initials(org.name)}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="font-bold text-sm text-white truncate">{org.name}</p>
-                        <p className="text-xs text-slate-400">
-                          {demo ? 'Homologação · ambiente de testes' : 'Produção · dados reais'}
+                        <p className="font-extrabold text-sm text-slate-900 truncate">{org.name}</p>
+                        <p className="text-[11px] text-slate-500">
+                          {demo ? 'homologação · testes' : 'produção'} · {org.role_key}
                         </p>
                       </div>
-                      <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-slate-800 text-slate-300 shrink-0">
-                        {org.role_key}
-                      </span>
-                      {ativa && <CheckCircle2 className="text-indigo-400 shrink-0" size={19} />}
+                      <span
+                        className={cn(
+                          'h-2.5 w-2.5 rounded-full shrink-0',
+                          demo ? 'bg-amber-500' : 'bg-emerald-600'
+                        )}
+                      />
+                      {ativa && <CheckCircle2 className="text-emerald-600 shrink-0" size={18} />}
                     </button>
                   )
                 })}
