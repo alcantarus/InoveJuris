@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InoveJuris — Etapa 2: opções de seleção de empresa</title>
+<style>
+  :root{
+    --bg:#f6f8fd;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;
+    --green:#059669;--amber:#d97706;--indigo:#4f46e5;--violet:#7c3aed;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px;line-height:1.5}
+  header{padding:24px 30px;background:#111b38;color:#fff}
+  header h1{margin:0;font-size:21px;letter-spacing:-.4px}
+  header p{margin:6px 0 0;color:#a9b6d4;font-size:13px;max-width:920px}
+  main{padding:24px 28px 70px;max-width:1320px;margin:0 auto}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 36px rgba(15,23,42,.07);padding:18px}
+  .card h2{margin:0;font-size:16px}
+  .lead{color:var(--muted);font-size:12px;margin:5px 0 14px}
+  .tag{display:inline-block;font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;background:#eef2ff;color:#4338ca;margin-left:6px}
+  .tag.rec{background:#d1fae5;color:#065f46}
+  .login{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 8px 24px rgba(15,23,42,.06)}
+  .step{display:inline-block;font-size:9px;font-weight:800;letter-spacing:.15em;text-transform:uppercase;color:var(--indigo);background:#eef2ff;border-radius:7px;padding:5px 9px;margin-bottom:12px}
+  .login h3{margin:0;font-size:18px}
+  .login .sub{margin:4px 0 14px;font-size:12px;color:var(--muted)}
+  .opt{display:flex;align-items:center;gap:10px;width:100%;border:1px solid var(--line);background:#fff;border-radius:11px;padding:10px;margin-bottom:8px;text-align:left;cursor:pointer;transition:all .15s}
+  .opt.sel{border-color:var(--indigo);box-shadow:0 0 0 2px rgba(79,70,229,.15);background:#fafaff}
+  .av{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--indigo),var(--violet));color:#fff;display:grid;place-items:center;font-size:11px;font-weight:900;flex-shrink:0}
+  .info{flex:1;min-width:0}
+  .info b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .info small{display:block;color:var(--muted);font-size:10px}
+  .chip{font-size:9px;font-weight:800;padding:3px 7px;border-radius:999px;white-space:nowrap}
+  .chip.p{background:#d1fae5;color:#065f46}.chip.h{background:#fef3c7;color:#92400e}
+  .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}.dot.p{background:var(--green)}.dot.h{background:var(--amber)}
+  .bar{height:4px;width:44px;border-radius:99px;flex-shrink:0}.bar.p{background:var(--green)}.bar.h{background:var(--amber)}
+  .grp{font-size:9px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;margin:10px 0 6px}
+  .grp.p{color:var(--green)}.grp.h{color:var(--amber)}
+  .btn{margin-top:10px;width:100%;background:linear-gradient(90deg,var(--green),var(--indigo));color:#fff;border:0;border-radius:10px;padding:10px;font-weight:800;font-size:12px;cursor:pointer}
+  ul{margin:12px 0 0;padding-left:18px;color:var(--muted);font-size:12px}
+  li{margin:4px 0}
+  .pro{color:var(--green);font-weight:700}.con{color:var(--amber);font-weight:700}
+  .rec{margin-top:18px;border:1px solid var(--green);background:#ecfdf5;border-radius:14px;padding:16px}
+  .rec b{color:#065f46}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;border-radius:10px;padding:11px 16px;font-size:12px;display:none;z-index:50}
+  .toast.show{display:block}
+</style>
+</head>
+<body>
+<header>
+  <h1>Etapa 2 — como mostrar empresa e ambiente sem o cartão grande</h1>
+  <p>4 alternativas para a tela de escolha da empresa. Todas mantêm produção primeiro e demonstração sempre por último. Clique nas opções para testar.</p>
+</header>
+
+<main>
+<div class="grid">
+
+  <section class="card">
+    <h2>A — Badge discreto por empresa <span class="tag rec">Recomendada</span></h2>
+    <p class="lead">Sem cartão extra. Cada empresa já traz a cor do ambiente em um chip pequeno.</p>
+    <div class="login">
+      <span class="step">Etapa 2 de 2 · Empresa ativa</span>
+      <h3>Selecione a Empresa</h3>
+      <p class="sub">Olá, Anderson Silva. Em qual empresa deseja trabalhar?</p>
+      <button class="opt sel" onclick="pick(this,'A')"><span class="av">AA</span><span class="info"><b>Alcântara Advocacia</b><small>produção · admin</small></span><span class="chip p">PRODUÇÃO</span><span class="dot p"></span></button>
+      <button class="opt" onclick="pick(this,'A')"><span class="av">ID</span><span class="info"><b>InoveJuris Demonstração</b><small>homologação · viewer</small></span><span class="chip h">HOMOLOGAÇÃO</span><span class="dot h"></span></button>
+      <button class="btn">Entrar na empresa</button>
+    </div>
+    <ul><li class="pro">+ Cor por empresa, sem cartão adicional</li><li class="pro">+ Muito limpo e direto</li></ul>
+  </section>
+
+  <section class="card">
+    <h2>B — Faixa colorida à esquerda</h2>
+    <p class="lead">Uma barra vertical verde/âmbar marca o ambiente de cada opção.</p>
+    <div class="login">
+      <span class="step">Etapa 2 de 2 · Empresa ativa</span>
+      <h3>Selecione a Empresa</h3>
+      <p class="sub">Olá, Anderson Silva. Em qual empresa deseja trabalhar?</p>
+      <button class="opt sel" onclick="pick(this,'B')"><span class="bar p"></span><span class="av">AA</span><span class="info"><b>Alcântara Advocacia</b><small>produção · admin</small></span><span class="dot p"></span></button>
+      <button class="opt" onclick="pick(this,'B')"><span class="bar h"></span><span class="av">ID</span><span class="info"><b>InoveJuris Demonstração</b><small>homologação · viewer</small></span><span class="dot h"></span></button>
+      <button class="btn">Entrar na empresa</button>
+    </div>
+    <ul><li class="pro">+ Identificação rápida pela cor</li><li class="con">− Menos texto explicativo</li></ul>
+  </section>
+
+  <section class="card">
+    <h2>C — Agrupado por ambiente</h2>
+    <p class="lead">Duas seções: PRODUÇÃO e HOMOLOGAÇÃO. A demonstração fica no último grupo.</p>
+    <div class="login">
+      <span class="step">Etapa 2 de 2 · Empresa ativa</span>
+      <h3>Selecione a Empresa</h3>
+      <p class="sub">Olá, Anderson Silva. Em qual empresa deseja trabalhar?</p>
+      <p class="grp p">Produção</p>
+      <button class="opt sel" onclick="pick(this,'C')"><span class="av">AA</span><span class="info"><b>Alcântara Advocacia</b><small>admin</small></span><span class="dot p"></span></button>
+      <button class="opt" onclick="pick(this,'C')"><span class="av">AD</span><span class="info"><b>Dr. Anderson Alcântara</b><small>lawyer</small></span><span class="dot p"></span></button>
+      <p class="grp h">Homologação</p>
+      <button class="opt" onclick="pick(this,'C')"><span class="av">ID</span><span class="info"><b>InoveJuris Demonstração</b><small>viewer</small></span><span class="dot h"></span></button>
+      <button class="btn">Entrar na empresa</button>
+    </div>
+    <ul><li class="pro">+ Hierarquia muito clara com várias produções</li><li class="con">− Ocupa mais altura</li></ul>
+  </section>
+
+  <section class="card">
+    <h2>D — Lista minimalista</h2>
+    <p class="lead">Avatar pequeno, nome, cargo e ponto colorido — o que ocupa menos espaço.</p>
+    <div class="login">
+      <span class="step">Etapa 2 de 2 · Empresa ativa</span>
+      <h3>Selecione a Empresa</h3>
+      <p class="sub">Olá, Anderson Silva. Em qual empresa deseja trabalhar?</p>
+      <button class="opt sel" onclick="pick(this,'D')" style="padding:7px 9px"><span class="av" style="width:28px;height:28px;border-radius:8px">AA</span><span class="info"><b style="font-size:11px">Alcântara Advocacia</b></span><span style="font-size:10px;color:var(--muted)">admin</span><span class="dot p"></span></button>
+      <button class="opt" onclick="pick(this,'D')" style="padding:7px 9px"><span class="av" style="width:28px;height:28px;border-radius:8px">ID</span><span class="info"><b style="font-size:11px">InoveJuris Demonstração</b></span><span style="font-size:10px;color:var(--muted)">viewer</span><span class="dot h"></span></button>
+      <button class="btn">Entrar na empresa</button>
+    </div>
+    <ul><li class="pro">+ Compacto, ótimo no celular</li><li class="con">− Cor menos evidente</li></ul>
+  </section>
+
+</div>
+
+<div class="rec">
+  <b>Sugestão: A, com agrupamento opcional (C) se você tiver várias empresas de produção.</b>
+  A opção A remove o cartão de "AMBIENTE", mantém verde/âmbar em cada empresa e deixa a etapa 2 mais enxuta. Se o número de escritórios crescer, o agrupamento da C organiza melhor sem perder as cores.
+</div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  function pick(btn, k){
+    var card = btn.closest('.login');
+    card.querySelectorAll('.opt').forEach(function(o){ o.classList.remove('sel') });
+    btn.classList.add('sel');
+    var name = btn.querySelector('b').textContent;
+    var t=document.getElementById('toast');
+    t.textContent='Selecionada: '+name; t.classList.add('show');
+    setTimeout(function(){ t.classList.remove('show') }, 2200);
+  }
+</script>
+</body>
+</html>

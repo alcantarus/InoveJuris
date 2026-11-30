@@ -38,7 +38,7 @@ select environment,
 select environment,
        count(*) filter (where logout_at is null) as sessoes_ativas,
        count(*) filter (where logout_at is null
-                          and last_seen_at < now() - interval '10 minutes') as possivelmente_ociosas
+                          and last_seen_at < now() - interval '20 minutes') as possivelmente_ociosas
   from public.user_sessions
  group by environment
  order by environment;

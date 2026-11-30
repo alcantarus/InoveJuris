@@ -363,69 +363,59 @@ function LoginPageContent() {
                     className="space-y-3"
                   >
                     {(() => {
-                      const org = organizations.find((item) => item.id === selectedOrgId)
-                      if (!org) return null
-                      return (
-                        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                          <div className="flex items-center gap-3">
+                      const producao = organizations.filter((org) => !org.is_demo)
+                      const homologacao = organizations.filter((org) => org.is_demo)
+
+                      const renderOrg = (org: Organization) => {
+                        const ativa = org.id === selectedOrgId
+                        return (
+                          <button
+                            key={org.id}
+                            onClick={() => setSelectedOrgId(org.id)}
+                            className={cn(
+                              'flex w-full items-center gap-3 rounded-xl border p-3 text-left shadow-sm transition-all',
+                              ativa
+                                ? 'border-indigo-500 bg-indigo-50/60 ring-2 ring-indigo-500/15'
+                                : 'border-slate-200 bg-white hover:border-slate-300'
+                            )}
+                          >
                             <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-xs font-extrabold text-white shadow-md shadow-indigo-500/25">
                               {initials(org.name)}
                             </div>
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-extrabold text-slate-900">{validatedUser?.name}</p>
-                              <p className="text-xs text-slate-500">Usuário</p>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-extrabold text-slate-900">{org.name}</p>
+                              <p className="text-[11px] text-slate-500">{org.role_key}</p>
                             </div>
-                          </div>
-                          <p className="mt-3 text-[9px] font-extrabold uppercase tracking-widest text-slate-400">Ambiente</p>
-                          <div className="mt-2 flex gap-2">
                             <span className={cn(
-                              'rounded-lg px-3 py-1.5 text-[10px] font-extrabold',
-                              !org.is_demo ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-500/20' : 'border border-slate-200 bg-slate-50 text-slate-500'
-                            )}>
-                              PRODUÇÃO
-                            </span>
-                            <span className={cn(
-                              'rounded-lg px-3 py-1.5 text-[10px] font-extrabold',
-                              org.is_demo ? 'bg-amber-500 text-white shadow-sm shadow-amber-500/20' : 'border border-slate-200 bg-slate-50 text-slate-500'
-                            )}>
-                              HOMOLOGAÇÃO
-                            </span>
-                          </div>
-                          <p className="mt-3 truncate text-xs text-slate-500">{org.name} · {org.role_key}</p>
-                        </div>
+                              'h-2.5 w-2.5 shrink-0 rounded-full',
+                              org.is_demo ? 'bg-amber-500' : 'bg-emerald-600'
+                            )} />
+                            {ativa && <CheckCircle2 className="shrink-0 text-indigo-600" size={17} />}
+                          </button>
+                        )
+                      }
+
+                      return (
+                        <>
+                          {producao.length > 0 && (
+                            <>
+                              <p className="pt-1 text-[10px] font-extrabold uppercase tracking-widest text-emerald-600">
+                                Produção
+                              </p>
+                              <div className="space-y-2">{producao.map(renderOrg)}</div>
+                            </>
+                          )}
+                          {homologacao.length > 0 && (
+                            <>
+                              <p className="pt-2 text-[10px] font-extrabold uppercase tracking-widest text-amber-600">
+                                Homologação
+                              </p>
+                              <div className="space-y-2">{homologacao.map(renderOrg)}</div>
+                            </>
+                          )}
+                        </>
                       )
                     })()}
-
-                    {organizations.map((org) => {
-                      const ativa = org.id === selectedOrgId
-                      const demo = org.is_demo
-                      return (
-                        <button
-                          key={org.id}
-                          onClick={() => setSelectedOrgId(org.id)}
-                          className={cn(
-                            'flex w-full items-center gap-3 rounded-xl border p-3.5 text-left shadow-sm transition-all',
-                            ativa
-                              ? demo
-                                ? 'border-amber-400 bg-amber-50 ring-2 ring-amber-400/20'
-                                : 'border-emerald-400 bg-emerald-50 ring-2 ring-emerald-400/20'
-                              : 'border-slate-200 bg-white hover:border-slate-300'
-                          )}
-                        >
-                          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-xs font-extrabold text-white shadow-md shadow-indigo-500/25">
-                            {initials(org.name)}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-extrabold text-slate-900">{org.name}</p>
-                            <p className="text-[11px] text-slate-500">
-                              {demo ? 'homologação · testes' : 'produção'} · {org.role_key}
-                            </p>
-                          </div>
-                          <span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', demo ? 'bg-amber-500' : 'bg-emerald-600')} />
-                          {ativa && <CheckCircle2 className="shrink-0 text-emerald-600" size={18} />}
-                        </button>
-                      )
-                    })}
 
                     <div className="flex gap-3 pt-2">
                       <button

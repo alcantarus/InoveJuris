@@ -58,6 +58,60 @@ Arquivos: `FORWARD-BACKFILL-ROLE-KEY-20261129.sql`,
 `ROLLBACK-BACKFILL-ROLE-KEY-20261129.sql`. O FORWARD tem gate de 2 linhas e
 UPDATE apenas nessas; esperado `situacao = OK` no VERIFY.
 
+## Estabilidade de sessao (29/11, tarde)
+
+Investigacao concluida: a definicao viva de `_auth_session_payload` usava
+`interval '90 seconds'` (nao os 10 minutos documentados na migration antiga),
+o que derrubava sessoes quando o navegador suspentia o heartbeat em segundo
+plano. Causa provavel da desconexao precoce relatada pelo usuario.
+
+Aplicado em codigo (commit `d2306cd`, corrigido em `74a415c`):
+
+- `close_session` encerra apenas a sessao da aba (`app_logout`), nao todas as
+  sessoes do usuario — Anderson no iPhone e Fernando no PC permanecem conectados;
+  Anderson logando novamente no PC encerra a sessao antiga do iPhone pela regra
+  existente em `app_complete_login`.
+- Guard `REOPEN_GAP_MS` (2 min) removido do bootstrap — nao force mais logout
+  com base em `sessionStorage` limpo pelo sistema operacional.
+- Tolerancia do heartbeat aumentada de 90 s para **20 min** via
+  `FORWARD-SESSION-TOLERANCIA-20261129.sql`, com backup e rollback
+  (`ROLLBACK-SESSION-TOLERANCIA-20261129.sql` restaura os 90 s).
+  `VERIFY-SESSION-TOLERANCIA-20261129.sql` retornou `situacao = OK`.
+- Migration equivalente: `supabase/migrations/20261129210000_session_tolerancia.sql`.
+
+`session_timeout` medido em 29/11 (consulta 3 do VERIFY):
+
+| Ambiente | `enabled` | `seconds` | `warning_seconds` |
+|---|---:|---:|---:|
+| production (`eaf29983-…`) | true | **600 (10 min)** | **60 (1 min)** |
+| test (`cf4c416b-…`) | true | 1800 (30 min) | 300 (5 min) |
+
+O padrao do codigo (`lib/session-timeout.ts`) e 30 min / aviso 5 min. Ou seja,
+producao tem uma **configuracao mais rigorosa** — segunda causa concreta da
+sensacao de desconexao "antes do tempo": apos 9 min o aviso aparece e aos 10 min
+o logout dispara. **Decisao do usuario (29/11): opcao B** — manter o logout em 10 min e subir o
+aviso para 5 min (antes: 1 min). Arquivos preparados:
+`FORWARD-SESSION-TIMEOUT-AVISO-20261129.sql` (gate 600s/60s, backup fora da
+transacao, atualiza apenas `warning_seconds`/`warning_minutes` da org de
+producao), `VERIFY-SESSION-TIMEOUT-AVISO-20261129.sql` (esperado `OK`) e
+`ROLLBACK-SESSION-TIMEOUT-AVISO-20261129.sql`. Executados pelo usuario em
+29/11: o primeiro FORWARD falhou com SQLSTATE 55000 (system_settings sem
+REPLICA IDENTITY e publicada para UPDATE); apos adicionar
+`ALTER TABLE public.system_settings REPLICA IDENTITY FULL` ao FORWARD, a
+reexecucao funcionou. Verificacao direta confirmou o valor final em producao:
+`{"enabled":true,"minutes":10,"seconds":600,"warning_minutes":5,"warning_seconds":300}`.
+O backup `public.backup_session_timeout_20261129` tem 1 linha preservada.
+
+Sessoes ativas/ociosas medidas em 29/11 (consulta 4 do VERIFY, limiar 20 min):
+
+| Ambiente | `sessoes_ativas` | `possivelmente_ociosas` |
+|---|---:|---:|
+| production | 1 | 0 |
+| test | 1 | 1 |
+
+A sessao de teste ociosa e provavelmente abandonada (sem heartbeat ha >20 min);
+nao foi encerrada nem alterada — apenas medida. Producao esta saudavel.
+
 ## Gate pendente (0b)
 
 As policies usam `to authenticated`. `SUPABASE_JWT_ROLE = authenticated`
