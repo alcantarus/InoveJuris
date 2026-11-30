@@ -7,8 +7,11 @@
   - `MOCKUP-RECURSOS-MULTITENANT-20261129.html`
   - `PROTOTIPO-MULTIPLAS-EMPRESAS-20261129.html`
   - `PROTOTIPO-VITRINE-MULTITENANT-20261129.html`
-- **Nenhum SQL foi executado.** Nenhuma alteração de código de aplicação foi
-  feita para o item 4 ainda. Nada foi publicado.
+- **Estado final (30/11):** todo o SQL foi executado pelo usuário (com VERIFY
+  `OK` em cada lote) e todo o código foi publicado. Último commit:
+  `5fd8eaa`; último deploy: `https://inove-juris-jr8sey5kb-alcantarus-projects.vercel.app`
+  (Ready, alias `inove-juris.vercel.app` com HTTP 200).
+- **Pendente para 01/12:** testes funcionais/pgTAP (seção no fim deste arquivo).
 
 ## Arquivos prontos para execução (pelo usuário, no SQL Editor)
 
@@ -201,8 +204,8 @@ Filtragem de menu implementada em 30/11: `lib/auth.tsx` expoe
 oculta itens na homologacao conforme o mapa href -> permissao. Fora da demo
 nenhum item e ocultado. Notificacoes nao exige permissao.
 
-Pendente: testes pgTAP por tabela (membro, nao-membro, admin, anon dentro/fora
-da demo) e commit/publicacao deste lote.
+Commit/publicacao deste lote: **concluidos** em 30/11 (`5fd8eaa`, deploy
+`inove-juris-jr8sey5kb`, alias com HTTP 200). Pendente: testes pgTAP por tabela.
 
 ## Gate pendente (0b)
 
@@ -224,17 +227,24 @@ Vercel não permite lê-lo. Se estiver `anon`, trocar `to authenticated` por
 - Break-glass com motivo e expiração; consentimentos LGPD versionados;
   auditoria com `organization_id`.
 
-## Próximos passos (ordem)
+## Retomada em 01/12 — testes funcionais
 
-1. Usuário roda `VERIFY-ROLES-LEGADOS` e cola o resultado.
-2. Usuário confirma Gate 0b.
-3. Usuário roda `FORWARD` e depois `VERIFY` (esperado OK).
-4. Agente implementa Fase 3 (código): ações `my_organizations` /
-   `switch_organization` em `app/api/auth/session/route.ts`, org ativa vinda
-   da sessão em `lib/organization.ts`, seletor no login e troca na sidebar.
-   Rodar `npx tsc --noEmit` e `npx eslint` antes de commitar.
-5. Fase 2 (demo permissions + LGPD), Fase 4 (UI), Fase 5 (pgTAP).
-6. Commit/push somente com pedido explícito.
+Tudo implementado e publicado. O que falta é **validar**, não codificar:
+
+1. **Login**: credenciais → empresa (produção primeiro, demonstração por
+   último); `admin`/`lawyer`/`viewer` corretos; sem `42501`.
+2. **Troca de empresa** pela pílula no topo: verde/âmbar, JWT re-assinado,
+   toast temporário; fechar aba não derruba o outro dispositivo.
+3. **Membros da Empresa** (Configurações): listar, convidar, alterar cargo,
+   revogar; último admin protegido; auditoria com `organization_id`.
+4. **Definir acesso**: 12 funções, diff, prévia, salvar; ver o efeito no menu
+   e nos dados dentro da homologação.
+5. **pgTAP**: membro com/sem permissão, não-membro, admin e `anon`, dentro e
+   fora da demo. Escrever `supabase/tests/*_rls_test.sql` e rodar
+   `supabase test db` (o usuário roda; agente não executa SQL).
+6. Se algum teste falhar: rollback do lote correspondente (`ROLLBACK-ENDURECIMENTO-*`).
+
+Não há mais pendência de implementação do item 4 neste momento.
 
 ## Restrições operacionais (inalteradas)
 
