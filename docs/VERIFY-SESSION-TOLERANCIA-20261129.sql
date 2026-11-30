@@ -17,8 +17,9 @@ with def as (
    where oid = 'public._auth_session_payload(uuid, text)'::regprocedure
 )
 select case
-         when d like '%20 minutes%' then '20 minutos'
-         when d like '%10 minutes%' then '10 minutos'
+         when d ~* '20\s+minutes' then '20 minutos'
+         when d ~* '10\s+minutes' then '10 minutos'
+         when d ~* '90\s+seconds' then '90 segundos (original)'
          else 'nao identificado'
        end as tolerancia_heartbeat,
        d like '%12 hours%' as limite_12h_preservado

@@ -2,17 +2,17 @@
 -- Data: 29/11/2026
 -- REGRA PERMANENTE: banco unico; production/test sao valores de environment.
 -- O que muda: _auth_session_payload passa a tolerar 20 minutos sem heartbeat
---   (antes: 10). Isso cobre a suspensao do navegador em celular/tablet.
+--   (a definicao viva media 90 SEGUNDOS — confirmada em 29/11 — e a migration
+--   antiga documentava 10 minutos; ambas estavam desatualizadas).
 -- O que NAO muda: nenhuma linha de user_sessions, nenhuma policy, nenhum
 --   cookie, nenhuma regra de novo login (que continua encerrando as sessoes
 --   anteriores do MESMO usuario).
--- Antes: sessao cai apos 10 min sem last_seen_at.
+-- Antes: sessao cai apos 90 s sem last_seen_at.
 -- Depois: sessao cai apos 20 min sem last_seen_at.
 -- Para desfazer: ROLLBACK-SESSION-TOLERANCIA-20261129.sql
 -- PREPARADO, NAO EXECUTADO. Aplicar somente no SQL Editor do Supabase.
 
-begin;
-
+-- Backup fora da transacao principal: se o gate abortar, o backup permanece.
 create table if not exists public.backup_func_session_payload_20261129 as
 select oid,
        proname,
@@ -20,16 +20,20 @@ select oid,
   from pg_proc
  where oid = 'public._auth_session_payload(uuid, text)'::regprocedure;
 
+begin;
+
 do $guard$
 declare
   v_def text;
 begin
-  select definicao into v_def
-    from public.backup_func_session_payload_20261129
-   where proname = '_auth_session_payload';
+  select pg_get_functiondef(
+           'public._auth_session_payload(uuid, text)'::regprocedure
+         ) into v_def;
 
-  if v_def is null or v_def not like '%10 minutes%' then
-    raise exception 'Abortado: definicao atual nao contem a janela de 10 minutos esperada.';
+  -- So exigimos que a funcao exista e realmente use last_seen_at. A janela
+  -- pode estar em 90 segundos, 10 minutos ou 20 minutos (reexecucao).
+  if v_def is null or v_def not like '%last_seen_at%' then
+    raise exception 'Abortado: funcao _auth_session_payload nao encontrada ou nao usa last_seen_at.';
   end if;
 end
 $guard$;

@@ -1,6 +1,8 @@
 -- ROLLBACK — Item 4 / estabilidade de sessao
--- Volta a janela de tolerancia de 20 para 10 minutos.
+-- Restaura a definicao VIVA original: tolerancia de 90 segundos
+-- (confirmada por pg_get_functiondef em 29/11).
 -- Nao altera dados de user_sessions nem qualquer outra funcao.
+-- O backup em public.backup_func_session_payload_20261129 e preservado.
 
 begin;
 
@@ -33,9 +35,9 @@ begin
     return null;
   end if;
 
-  -- Heartbeat a cada 20s; tolera pausas curtas, mas derruba sessoes
-  -- restauradas depois de o navegador ter sido fechado.
-  if v_session.last_seen_at < now() - interval '10 minutes' then
+  -- Heartbeat a cada 20s; 90s de tolerancia cobrem pausas curtas no celular
+  -- sem deixar uma sessao orfa por minutos apos o fechamento da aba.
+  if v_session.last_seen_at < now() - interval '90 seconds' then
     return null;
   end if;
 
