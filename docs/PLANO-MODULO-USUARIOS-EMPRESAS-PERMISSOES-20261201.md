@@ -213,7 +213,11 @@ Na Fase 3, `user_can()` também passa a ser usado pelo RLS e pelo servidor, apos
     clique, sem assistente).
   - `1ca8a40` → (somente banco: correção de `is_demo` na RPC de vínculo).
   - `6c8baff` → `dpl_2Whf1yM1sTX4RcYGSnCiwT4VPsvj` (integração 12 chaves ×
-    CRUD). **Deploy atual.**
+    CRUD).
+  - `ed39e90` → (somente banco: correção do alias `o.is_demo` na RPC de vínculo).
+  - `41b1c47` → (pendente de deploy: ambiente derivado de vínculos ativos).
+  - `08b6c61` → `dpl_FHXJBatNaYvCQB3rBke4meyVcM5n` (gravação nos dois lados).
+    **Deploy atual.**
 - **Validação funcional da Fase 2 (em andamento):**
   - ✅ `/usuarios` (cadastro legado) continua abrindo normalmente — confirmado
     pelo usuário no ar em 01/12.
@@ -290,6 +294,8 @@ Na Fase 3, `user_can()` também passa a ser usado pelo RLS e pelo servidor, apos
     e o fluxo segue sem erro. Corrigiu-se também a explicação anterior: a RPC
     legada **não** depende da tarja ativa (linhas 224–229 do FORWARD), mas sim
     de vínculos ativos de produção do admin e do usuário (linhas 239–255).
+  - `docs/VERIFY-GRAVACAO-DUPLA-20261201.sql` criado para conferir: overrides
+    CRUD, chaves legadas, equivalência por alias, auditoria e situação final.
   - ⬜ Menu lateral mostra "Usuários & Empresas".
   - ⬜ `/organizacao` abre com as 4 abas.
 - **Pendente:** concluir a validação acima; depois Fase 3 (aplicar `user_can()`
