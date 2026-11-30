@@ -213,6 +213,11 @@ Na Fase 3, `user_can()` também passa a ser usado pelo RLS e pelo servidor, apos
     `VERIFY-COMPANY-SLUG-20261201.sql` → **situacao = OK** (slug gerado do nome).
   - ✅ Corrigido o botão "Gerenciar" da aba Pessoas: agora abre em modo edição
     (dados e vínculo preenchidos), com ação "Revogar" na aba Empresas.
+  - ✅ Corrigido "Adicionar membro": abre um **seletor de pessoas já cadastradas**
+    (com busca e filtro de quem já pertence à empresa), conforme o handoff
+    ("convite apenas de usuário já cadastrado"). Só há link
+    "Cadastrar nova pessoa" se a pessoa não existir. A pessoa escolhida entra
+    no assistente já no passo 2 (Empresa preenchida).
   - ⬜ Menu lateral mostra "Usuários & Empresas".
   - ⬜ `/organizacao` abre com as 4 abas.
 - **Pendente:** concluir a validação acima; depois Fase 3 (aplicar `user_can()`

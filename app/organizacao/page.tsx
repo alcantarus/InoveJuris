@@ -152,6 +152,8 @@ export default function OrganizacaoPage() {
   const [editingMember, setEditingMember] = useState<Member | null>(null)
 
   const [wizard, setWizard] = useState(false)
+  const [picker, setPicker] = useState(false)
+  const [pickerSearch, setPickerSearch] = useState('')
   const [step, setStep] = useState(1)
   const [form, setForm] = useState({
     personId: null as number | null,
@@ -259,6 +261,22 @@ export default function OrganizacaoPage() {
       setAllow(found.overrides.filter(o => o.allow).map(o => o.key))
     }
     setWizard(true)
+  }
+
+  const openMemberPicker = () => {
+    setPickerSearch('')
+    setPicker(true)
+  }
+
+  const chooseExistingPerson = (person: Person) => {
+    setPicker(false)
+    void openWizard(person)
+    setStep(2)
+  }
+
+  const createNewPerson = () => {
+    setPicker(false)
+    void openWizard()
   }
 
   const removeMember = async (member: Member) => {
@@ -482,7 +500,7 @@ export default function OrganizacaoPage() {
             <div className="rounded-xl border border-slate-200 bg-white">
               <div className="flex items-center justify-between border-b border-slate-100 p-4">
                 <b className="text-sm">Membros de {companies.find(c => c.id === selectedCompany)?.name || '—'}</b>
-                <button onClick={() => openWizard()} className="flex items-center gap-2 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white">
+                <button onClick={openMemberPicker} className="flex items-center gap-2 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white">
                   <Plus size={15} /> Adicionar membro
                 </button>
               </div>
@@ -536,6 +554,64 @@ export default function OrganizacaoPage() {
             <p className="mb-3 text-xs text-slate-500">{permissions.length} permissões no catálogo (legadas + CRUD).</p>
             <div className="flex flex-wrap gap-2">
               {permissions.map(p => <span key={p.slug} className="rounded-full bg-slate-100 px-3 py-1 text-xs">{p.slug}</span>)}
+            </div>
+          </div>
+        )}
+
+        {picker && (
+          <div className="fixed inset-0 z-50 flex items-start justify-center overflow-auto bg-slate-900/60 p-6">
+            <div className="w-full max-w-2xl overflow-hidden rounded-xl bg-white shadow-xl">
+              <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+                <div>
+                  <h2 className="text-lg font-semibold">Adicionar membro</h2>
+                  <p className="text-xs text-slate-500">Escolha uma pessoa já cadastrada em
+                    {' '}{companies.find(c => c.id === selectedCompany)?.name}.</p>
+                </div>
+                <button onClick={() => setPicker(false)} className="text-2xl text-slate-400">×</button>
+              </div>
+              <div className="border-b border-slate-100 p-4">
+                <div className="flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2">
+                  <Search size={16} className="text-slate-400" />
+                  <input
+                    autoFocus
+                    value={pickerSearch}
+                    onChange={e => setPickerSearch(e.target.value)}
+                    placeholder="Buscar por nome ou e-mail…"
+                    className="w-full text-sm outline-none"
+                  />
+                </div>
+              </div>
+              <div className="max-h-80 overflow-auto px-4 py-2">
+                {people
+                  .filter(p => `${p.name} ${p.email}`.toLowerCase().includes(pickerSearch.toLowerCase()))
+                  .filter(p => !members.some(m => m.user_id === p.id))
+                  .map(p => (
+                    <button
+                      key={p.id}
+                      onClick={() => chooseExistingPerson(p)}
+                      className="flex w-full items-center justify-between rounded-lg px-3 py-3 text-left hover:bg-emerald-50"
+                    >
+                      <span>
+                        <b className="text-sm">{p.name}</b>
+                        <span className="block text-xs text-slate-500">{p.email}</span>
+                      </span>
+                      <span className="flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                        Selecionar <ArrowRight size={14} />
+                      </span>
+                    </button>
+                  ))}
+                {people.filter(p => `${p.name} ${p.email}`.toLowerCase().includes(pickerSearch.toLowerCase())).filter(p => !members.some(m => m.user_id === p.id)).length === 0 && (
+                  <p className="px-3 py-6 text-center text-sm text-slate-500">
+                    Nenhuma pessoa disponível com esse filtro.
+                  </p>
+                )}
+              </div>
+              <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-6 py-4">
+                <span className="text-xs text-slate-500">A pessoa escolhida já possui login no sistema.</span>
+                <button onClick={createNewPerson} className="flex items-center gap-2 rounded-lg border border-dashed border-emerald-500 px-4 py-2 text-sm font-semibold text-emerald-700">
+                  <Plus size={15} /> Cadastrar nova pessoa
+                </button>
+              </div>
             </div>
           </div>
         )}
