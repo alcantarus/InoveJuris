@@ -267,8 +267,15 @@ Na Fase 3, `user_can()` também passa a ser usado pelo RLS e pelo servidor, apos
   - ✅ **Causa raiz final do 500 (01/12):** a RPC corrigida ainda continha
     `o.is_demo` dentro de `SELECT FROM roles`, `UPDATE` e `INSERT`, onde o alias
     `o` não existe (`42P01`). Trocar por variável `v_is_demo` capturada no
-    `SELECT FROM organizations o`. FORWARD reescrito; reexecutar FORWARD +
-    reload e rodar `DIAGNOSTICO-LINK-TODOS-20261201.sql` antes de testar a UI.
+    `SELECT FROM organizations o`. Correção executada pelo usuário em 01/12;
+    `DIAGNOSTICO-LINK-ERRO-AUTO-20261201.sql` → `success:true`, `user_id=80`,
+    `organization_id=cf4c416b…` (demo). **Vínculo direto fechado.**
+  - ✅ **Correção da coluna Ambiente (01/12):** a tela lia `canAccessProdEnv`
+    (flag global) e mostrava "Produção" para o Heitor mesmo após revogar o
+    vínculo com Alcântara (`is_active=false`). Passou a derivar o selo dos
+    **vínculos ativos**. No banco, `FORWARD-RECALC-AMBIENTE-REVOGACAO-20261201.sql`
+    cria trigger em `user_organizations` que recalcula as flags ao vincular/
+    revogar e corrige o estado atual. **Preparado, não executado.**
   - ✅ **Integração 12 chaves × CRUD:** aba "Acesso" agora busca
     `permission_aliases`, mostra para cada chave legada as chaves CRUD que ela
     acende, marca as **30 chaves CRUD sem origem legada** como "novo" e oferece

@@ -529,8 +529,8 @@ export default function OrganizacaoPage() {
 
   const filteredPeople = people.filter(p => {
     if (!`${p.name} ${p.email}`.toLowerCase().includes(search.toLowerCase())) return false
-    const prod = Boolean(p.canAccessProdEnv)
-    const demo = Boolean(p.canAccessTestEnv)
+    const prod = (p.companies || []).some(c => !c.is_demo)
+    const demo = (p.companies || []).some(c => c.is_demo) || Boolean(p.canAccessTestEnv)
     if (envFilter === 'prod') return prod
     if (envFilter === 'demo') return demo && !prod
     if (envFilter === 'none') return !prod && !demo
@@ -615,8 +615,8 @@ export default function OrganizacaoPage() {
               </thead>
               <tbody>
                 {filteredPeople.map(p => {
-                  const prod = Boolean(p.canAccessProdEnv)
-                  const demo = Boolean(p.canAccessTestEnv)
+                  const prod = (p.companies || []).some(c => !c.is_demo)
+                  const demo = (p.companies || []).some(c => c.is_demo) || Boolean(p.canAccessTestEnv)
                   return (
                     <tr key={p.id} className="border-t border-slate-100">
                       <td className="p-3 font-semibold">{p.name}</td>
