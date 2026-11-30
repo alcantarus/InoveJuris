@@ -1,5 +1,13 @@
 # Parecer — identidade no banco (JWT) para o InoveJuris
 
+> **ATUALIZAÇÃO (01/12/2026) — chave ECC:** rotação ES256 concluída e ponte
+> HS256 removida. `SUPABASE_JWT_SECRET` não existe mais na Vercel; o JWKS público
+> publica apenas a Current `6c2af4e9-bacc-45af-8527-138df3cd8169`
+> (`f2a1c7b4…`, `83b7ae9a…` e `c73f6852…` removidas). **Não há mais nada para
+> revogar.** **F4b-2c segue pendente.** Falta confirmar o `kid` do token em
+> Production/Preview/Development (sem fallback no JWKS). Detalhes:
+> `docs/PLANO-EXECUCAO-ECC-20261128.md`.
+
 > **Status: FASE A CONCLUÍDA E VALIDADA e FASE B EXECUTADA E VALIDADA em 2026-11-19.** Correção de injeção do JWT publicada em `dpl_G1MthzfBKKgh76ToAVFQ2bN5vXXf`.
 > Documento de análise escrito em 2026-11-19; a execução está registrada na seção 12.
 > A Fase B depende de autorização explícita do usuário para trocar o `role` do token.
@@ -166,8 +174,9 @@ emitido e o app segue exatamente como antes.
 **Chave de assinatura:** o painel mostra Current ES256 (`kid 83b7ae9a…`, privada não
 exportável) e a standby `c73f6852-eeca-455d-9549-647afae7e493` impediu criar outra. Para
 destravar sem parar, o código `080e042` passou a aceitar também `SUPABASE_JWT_SECRET`
-(HS256 legado, ainda verificado pelo PostgREST). Variável salva na Vercel; a migração para
-uma chave ECC própria importada ficou pendente.
+(HS256 legado, ainda verificado pelo PostgREST). **Atualização 01/12:** a migração
+para a chave ECC própria foi concluída (`kid 6c2af4e9…`) e a variável HS256
+removida da Vercel.
 
 **Deploy:** `dpl_9FZNmjmnNT3JV1GJvTE2Wg92KEfu`, alias `https://inove-juris.vercel.app`,
 `/login` 200 e `/configuracoes` 307.
@@ -208,4 +217,4 @@ navegador prova que o preflight do PostgREST o aceitou. Logs do deploy novo sem 
 - **Validação funcional (19/11):** Sidebar com Prazos/Calendário/Publicações confirmada; token da API lido só pelas claims (`HS256`, `role=authenticated`, `sub=2`, `organization_id`, `environment=production`, `exp-iat=600`); rotas de leitura (Dashboard, Clientes, Prazos, Calendário, Publicações, Configurações) abertas sem erro do app.
 - **Achado e correção (19/11):** as chamadas `/rest/v1/...` ainda enviavam `Authorization: Bearer <chave publicável>` (1 segmento) em vez do JWT (3 segmentos). O `supabase-js` preenche o Bearer antes de chamar `sessionAwareFetch`, que só injetava o token se o header estivesse ausente — a Fase B estava configurada, mas **inerte** nas consultas do app. Correção em `lib/supabase.ts`: `if (token) headers.set('Authorization', ...)`, com `apikey` intacto; `tsc`/`build` OK. Parecer: `PARECER-TOKEN-NAO-INJETADO-20261119.md`.
 - **Publicação e validação (19/11):** commit `c4d806c`, deploy `dpl_G1MthzfBKKgh76ToAVFQ2bN5vXXf` (`READY`, alias `https://inove-juris.vercel.app`). O Bearer de 53 caracteres/1 segmento passou a ser substituído por JWT de 3 segmentos com `role=authenticated` (claims lidas no navegador, sem expor o token). Sidebar e rotas OK, console sem erros; logs de runtime não retidos no plano Hobby.
-- Ainda pendente: pagamento/estorno de teste (autorização explícita), F4b-2c, troca para chave ECC própria e F3.
+- Ainda pendente: F4b-2c e F3. Pagamento/estorno de teste e troca para chave ECC própria foram concluídos (a ECC em 01/12).

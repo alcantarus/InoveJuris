@@ -1,5 +1,13 @@
 # Handoff — Tenant/Organização — 26/11/2026
 
+> **ATUALIZAÇÃO (01/12/2026) — chave ECC:** rotação ES256 concluída e ponte
+> HS256 removida. `SUPABASE_JWT_SECRET` não existe mais na Vercel; o JWKS público
+> publica apenas a Current `6c2af4e9-bacc-45af-8527-138df3cd8169`
+> (`f2a1c7b4…`, `83b7ae9a…` e `c73f6852…` removidas). **Não há mais nada para
+> revogar.** **F4b-2c segue pendente.** Falta confirmar o `kid` do token em
+> Production/Preview/Development (sem fallback no JWKS). Detalhes:
+> `docs/PLANO-EXECUCAO-ECC-20261128.md`.
+
 > Documento de retomada. Nada aqui é instrução para o SQL Editor.
 > Todo SQL deve ser executado em arquivo `docs/*.sql`, em uma única célula.
 > **Nada foi comitado** até 26/11. Atualização 27/11: o item
@@ -616,8 +624,8 @@ Rollback em `docs/ROLLBACK-ESCOPO-RLS-TESTE-20261126.sql`.
 
 ## 6.11. Saída de 27/11 — pendências imediatas
 
-- **Passo 5 (ECC/ES256):** adiado por decisão do usuário. Situação atual, tempo
-  estimado e sequência em `docs/HANDOFF-NOITE-20261127.md` §11.2.
+- ~~**Passo 5 (ECC/ES256):** adiado por decisão do usuário.~~ **Concluído em
+  01/12**; sequência em `docs/PLANO-EXECUCAO-ECC-20261128.md`.
 - **Storage 500:** `GET /api/storage/signed-url?...marketing...` retornou `500`
   em 7,7 s; log do Vercel mostrou `The connection to the database timed out`
   na validação de sessão (`service_role`), não nas policies novas. Ver §11.3 do
@@ -701,11 +709,11 @@ Contratos foi ajustado, commit `ca3b08c`, deploy
 ## 9. Pendências sem decisão formal
 
 - Tenant completo / superadmin / break-glass.
-- Chave ECC própria para assinatura do JWT.
+- ~~Chave ECC própria para assinatura do JWT.~~ **Concluído em 01/12.**
 - Multi-organização real (além de `production` + demo).
 - Fundação RLS `_rls_organization_id()` e `_rls_test_shared()`.
 - `FORWARD-ESCOPO-FUNDACAO-20261126.sql` desatualizado: `on conflict (key, environment)`.
 - ~~`get_auth_organization()` ainda lê `custom.organization_id`, não o claim JWT.~~ **Concluído em 27/11**: lê o claim JWT via `_rls_claims()`; commit `4ac2595`.
-- Standby `c73f6852-eeca-455d-9549-647afae7e493` bloqueia importação.
+- ~~Standby `c73f6852-eeca-455d-9549-647afae7e493` bloqueia importação.~~ Resolvida em 28/11.
 - Restore 100% do backup em banco novo.
 - Roadmap atualizado: `docs/ROADMAP-MULTITENANT-20261127.md`.

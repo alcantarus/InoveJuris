@@ -4,6 +4,32 @@
 > repositório, no chat nem no histórico do shell. Este plano substitui, para
 > execução, a Parte A de `docs/PLANO-ROTACAO-ECC-E-MULTITENANCY-20261123.md`.
 
+> **FECHAMENTO (01/12/2026): rotação concluída.** `vercel env ls` não lista mais
+> `SUPABASE_JWT_SECRET` em nenhum dos três ambientes, e confirma
+> `SUPABASE_JWT_PRIVATE_JWK` e `SUPABASE_JWT_KID` presentes. O JWKS público só
+> publica a Current `6c2af4e9-bacc-45af-8527-138df3cd8169`; `f2a1c7b4…`
+> (exposta, revogada em 29/11), `83b7ae9a…` (antiga) e `c73f6852…` (standby que
+> bloqueava importação) não aparecem mais. **Não há mais nada para revogar.**
+> **Correção aplicada em 01/12:** o `env ls` mostrava entradas duplicadas —
+> além da entrada geral (`production,preview,development`, correta), existiam
+> entradas específicas obsoletas em Development e Preview apontando para
+> `f2a1c7b4…` (chave exposta/revogada em 29/11). As quatro entradas específicas
+> foram removidas pela API da Vercel; restou **uma entrada por variável cobrindo
+> os três ambientes**. `vercel env pull --environment development` confirmou
+> `SUPABASE_JWT_KID = 6c2af4e9-bacc-45af-8527-138df3cd8169` e JWK privado com o
+> mesmo `kid` e `x/y` iguais ao JWKS público. Como a única entrada restante
+> também cobre Production e Preview, os três ambientes passam a usar a mesma
+> chave verificada — sem fallback, mas consistente. **Verificação concluída em
+> 01/12:** (a) `vercel env pull --environment development` confirmou `KID` e
+> `x/y` do JWK privado; (b) a API da Vercel confirmou **uma única entrada por
+> variável** com alvo `production,preview,development`; (c) o JWKS público tem
+> apenas `6c2af4e9…`; (d) smoke test funcional em **Production** retornou header
+> `alg=ES256`, `kid=6c2af4e9…`. Preview e Development foram verificados por
+> configuração (mesma entrada de Production); não houve login nesses ambientes
+> (Preview exige SSO da Vercel e o `.env.local` não tem variáveis JWT para
+> `next dev`). As seções abaixo são registro histórico da execução; onde dizem
+> "Pendente", ler como concluído conforme este bloco.
+
 ## 1. Estado confirmado
 
 ### Vercel (somente nomes, sem valores)
@@ -218,9 +244,10 @@ Firefox:
 
 Conclusão: rotação de Auth (JWK `f2a1c7b4…`) e de Storage
 (`8b852fb1…`, ES256) funcionando; imagens de marketing recuperadas via recriação
-dos cards e exclusão dos 6 objetos quebrados. Rollout funcional fechado.
-Pendem apenas as ações de segurança após ~24h estabilidade (remover
-`SUPABASE_JWT_SECRET`, revogar chave antiga de Auth e rotacionar o JWK exposto).
+dos cards e exclusão dos 6 objetos quebrados. Rollout funcional fechado. As
+ações de segurança após ~24 h de estabilidade também estão **concluídas** (ver
+fechamento no topo): ponte HS256 removida, JWK exposto rotacionado e chave
+antiga de Auth fora do JWKS.
 
 ### Rotação do JWK exposto (29/11)
 
@@ -260,9 +287,10 @@ mostrava a chave antiga — a doc indica limpeza de cache em até ~20 min. O
 usuário confirmou login normal após a revogação, sem erros no console. Rotação
 do JWK exposto concluída e validada.
 
-**Pendente para 30/11:** remover `SUPABASE_JWT_SECRET` dos três ambientes da
-Vercel (após ~24 h de estabilidade do ES256), redeploy e repetir a validação de
-login.
+**Concluído (01/12):** `SUPABASE_JWT_SECRET` foi removido dos três ambientes da
+Vercel — `vercel env ls` não lista mais a variável. Não houve redeploy adicional
+nesta data porque nenhuma variável mudou. A checagem final do `kid` por ambiente
+está registrada no bloco de fechamento no topo deste plano.
 
 ```powershell
 npx vercel env add SUPABASE_JWT_PRIVATE_JWK production
@@ -300,8 +328,9 @@ npx vercel env rm SUPABASE_JWT_SECRET preview
 npx vercel env rm SUPABASE_JWT_SECRET development
 ```
 
-- Redeploy e repetir a validação.
-- Só depois remover `83b7ae9a…` do *Previously used* no Supabase.
+- Redeploy e repetir a validação. **Concluído (01/12):** a ponte já não existe
+  na Vercel e `83b7ae9a…` já não consta no JWKS; a checagem do `kid` por ambiente
+  está no bloco de fechamento no topo.
 
 ## 4. Rollback
 

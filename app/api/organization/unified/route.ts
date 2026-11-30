@@ -1,0 +1,134 @@
+import { NextResponse } from 'next/server'
+import { getSupabaseServer } from '@/lib/supabase-server'
+import { AdminAuthError, authErrorResponse, requireSessionContext } from '@/lib/server-auth'
+
+export const runtime = 'nodejs'
+
+function fail(error: string, status = 400) {
+  return NextResponse.json({ success: false, error }, { status })
+}
+
+function asUuid(value: unknown): string | null {
+  return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+    ? value
+    : null
+}
+
+function asId(value: unknown): number | null {
+  const n = Number(value)
+  return Number.isFinite(n) && n > 0 ? n : null
+}
+
+function asKeys(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  return value.filter((k): k is string => typeof k === 'string' && k.length > 0 && k.length <= 120)
+}
+
+async function callRpc(name: string, args: Record<string, unknown>) {
+  const supabase = await getSupabaseServer()
+  const { data, error } = await supabase.rpc(name, args)
+  if (error) return { data: null, failure: fail(`Não foi possível concluir (${name}).`, 500) }
+  if (!data?.success) return { data, failure: fail(data?.error || 'Acesso negado.', 403) }
+  return { data, failure: null }
+}
+
+export async function POST(request: Request) {
+  try {
+    const context = await requireSessionContext()
+    const body = await request.json().catch(() => ({}))
+    const action = typeof body.action === 'string' ? body.action : ''
+    const sessionId = context.sessionId
+
+    if (action === 'companies') {
+      const r = await callRpc('app_unified_companies', { p_session_id: sessionId })
+      if (r.failure) return r.failure
+      return NextResponse.json({ success: true, organizations: r.data?.organizations || [] })
+    }
+
+    if (action === 'save_company') {
+      const id = body.id == null || body.id === '' ? null : asUuid(body.id)
+      if (body.id != null && body.id !== '' && !id) return fail('Empresa inválida.')
+      const name = typeof body.name === 'string' ? body.name.trim() : ''
+      if (!name) return fail('Nome da empresa é obrigatório.')
+      const r = await callRpc('app_unified_save_company', {
+        p_session_id: sessionId,
+        p_id: id,
+        p_name: name,
+        p_is_demo: Boolean(body.is_demo),
+      })
+      if (r.failure) return r.failure
+      return NextResponse.json({ success: true, id: r.data?.id })
+    }
+
+    if (action === 'profiles') {
+      const r = await callRpc('app_unified_profiles', { p_session_id: sessionId })
+      if (r.failure) return r.failure
+      return NextResponse.json({ success: true, profiles: r.data?.profiles || [] })
+    }
+
+    if (action === 'save_profile') {
+      const id = body.id == null || body.id === '' ? null : asId(body.id)
+      if (body.id != null && body.id !== '' && !id) return fail('Perfil inválido.')
+      const name = typeof body.name === 'string' ? body.name.trim() : ''
+      if (!name) return fail('Nome do perfil é obrigatório.')
+      const environment = body.environment === 'test' ? 'test' : 'production'
+      const r = await callRpc('app_unified_save_profile', {
+        p_session_id: sessionId,
+        p_id: id,
+        p_name: name,
+        p_description: typeof body.description === 'string' ? body.description.trim() : '',
+        p_environment: environment,
+        p_keys: asKeys(body.keys),
+      })
+      if (r.failure) return r.failure
+      return NextResponse.json({ success: true, id: r.data?.id })
+    }
+
+    if (action === 'access') {
+      const organizationId = asUuid(body.organization_id)
+      if (!organizationId) return fail('Empresa inválida.')
+      const r = await callRpc('app_unified_access', {
+        p_session_id: sessionId,
+        p_organization_id: organizationId,
+      })
+      if (r.failure) return r.failure
+      return NextResponse.json({ success: true, members: r.data?.members || [] })
+    }
+
+    if (action === 'set_access') {
+      const organizationId = asUuid(body.organization_id)
+      const userId = asId(body.user_id)
+      if (!organizationId || !userId) return fail('Membro ou empresa inválido.')
+      const r = await callRpc('app_unified_set_access', {
+        p_session_id: sessionId,
+        p_user_id: userId,
+        p_organization_id: organizationId,
+        p_allow: asKeys(body.allow),
+        p_deny: asKeys(body.deny),
+      })
+      if (r.failure) return r.failure
+      return NextResponse.json({ success: true, saved: r.data?.saved ?? 0 })
+    }
+
+    if (action === 'preview') {
+      const organizationId = asUuid(body.organization_id)
+      const userId = asId(body.user_id)
+      if (!organizationId || !userId) return fail('Membro ou empresa inválido.')
+      const r = await callRpc('app_unified_preview', {
+        p_session_id: sessionId,
+        p_user_id: userId,
+        p_organization_id: organizationId,
+      })
+      if (r.failure) return r.failure
+      return NextResponse.json({ success: true, keys: r.data?.keys || [] })
+    }
+
+    return fail('Ação inválida.')
+  } catch (error) {
+    const authResponse = authErrorResponse(error)
+    if (authResponse) return authResponse
+    if (error instanceof AdminAuthError) return fail(error.message, error.status)
+    console.error('[organization/unified]', error)
+    return fail('Falha ao processar a solicitação.', 500)
+  }
+}

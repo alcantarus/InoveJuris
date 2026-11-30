@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proposta — Pessoas, Empresas, Perfis e Permissões</title>
+<style>
+  :root{
+    --green:#16a34a; --green-soft:#dcfce7; --amber:#d97706; --amber-soft:#fef3c7;
+    --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --bg:#f6f8fb; --card:#fff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);font-size:14px}
+  .topbar{height:36px;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;letter-spacing:.3px}
+  .topbar .right{position:absolute;right:18px;display:flex;gap:14px;align-items:center}
+  .topbar b{font-weight:600}
+  .app{display:flex;min-height:calc(100vh - 36px)}
+  aside{width:236px;background:#0f172a;color:#cbd5e1;padding:18px 12px;flex-shrink:0}
+  aside .brand{color:#fff;font-weight:700;font-size:16px;margin:4px 10px 22px}
+  aside a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:#cbd5e1;text-decoration:none;font-size:13px;margin-bottom:2px}
+  aside a.active{background:var(--green);color:#fff}
+  aside a span{width:8px;height:8px;border-radius:2px;background:#475569;display:inline-block}
+  aside a.active span{background:#fff}
+  main{flex:1;padding:28px 34px;max-width:1200px}
+  h1{font-size:23px;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 20px;font-size:13px}
+  .tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:20px}
+  .tab{padding:10px 16px;cursor:pointer;border-bottom:2px solid transparent;color:var(--muted);font-weight:600;font-size:13px}
+  .tab.active{color:var(--green);border-color:var(--green)}
+  .btn{background:var(--green);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:600;cursor:pointer;font-size:13px}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn.amber{background:var(--amber)}
+  .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:12px}
+  .callout{background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:12px 16px;color:#1e40af;font-size:12.5px;line-height:1.6;margin-bottom:18px}
+  .callout b{color:#1e3a8a}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  td{padding:13px 12px;border-bottom:1px solid #f1f5f9;vertical-align:middle}
+  tr:last-child td{border-bottom:0}
+  .avatar{width:30px;height:30px;border-radius:50%;background:#e2e8f0;display:inline-flex;align-items:center;justify-content:center;font-weight:700;color:#475569;margin-right:9px;font-size:11px}
+  .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;margin-right:5px}
+  .b-green{background:var(--green-soft);color:#166534}
+  .b-amber{background:var(--amber-soft);color:#92400e}
+  .b-gray{background:#f1f5f9;color:#475569}
+  .link{color:#2563eb;cursor:pointer;text-decoration:none;font-weight:600;font-size:12px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+  .org{border-left:4px solid var(--green)}
+  .org.demo{border-left-color:var(--amber)}
+  .org h3{margin:0 0 6px;font-size:15px}
+  .org p{margin:4px 0;color:var(--muted);font-size:12px}
+  .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+  .profile h3{margin:0 0 4px;font-size:15px}
+  .profile p{margin:4px 0;color:var(--muted);font-size:12px}
+  .perm-group{margin-bottom:18px}
+  .perm-group h4{margin:0 0 10px;font-size:13px;color:#334155}
+  .row{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;background:#fff}
+  .row small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+  .switch{width:36px;height:20px;border-radius:999px;background:#cbd5e1;position:relative;cursor:pointer;flex-shrink:0}
+  .switch::after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:2px;left:2px;transition:.15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+  .switch.on{background:var(--green)}
+  .switch.on::after{left:18px}
+  .modal{position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:flex-start;justify-content:center;padding:34px 16px;z-index:10;overflow:auto}
+  .modal-box{background:#fff;border-radius:14px;width:min(940px,100%);box-shadow:0 20px 60px rgba(0,0,0,.25);overflow:hidden}
+  .modal-head{padding:18px 24px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  .modal-head h2{margin:0;font-size:17px}
+  .x{border:0;background:none;font-size:22px;cursor:pointer;color:var(--muted)}
+  .steps{display:flex;gap:0;padding:0 24px;border-bottom:1px solid var(--line)}
+  .step{padding:13px 18px;color:var(--muted);font-size:12px;font-weight:600;border-bottom:2px solid transparent}
+  .step.active{color:var(--green);border-color:var(--green)}
+  .step.done{color:#166534}
+  .modal-body{padding:22px 24px;max-height:60vh;overflow:auto}
+  .modal-foot{padding:14px 24px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;background:#f8fafc}
+  label.field{display:block;font-size:12px;font-weight:600;margin:12px 0 5px;color:#334155}
+  input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:13px;background:#0f172a;color:#fff;outline:none}
+  select{background:#fff;color:var(--ink)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .orgpick{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:10px;display:flex;align-items:center;gap:12px}
+  .orgpick input[type=checkbox]{width:18px;height:18px;accent-color:var(--green)}
+  .orgpick .meta{flex:1}
+  .orgpick .meta b{font-size:13px}
+  .orgpick .meta small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+  .orgpick select{width:190px;background:#fff;color:var(--ink)}
+  .preview{border:1px solid var(--line);border-radius:10px;padding:12px;background:#f8fafc}
+  .preview div{padding:6px 8px;border-radius:6px;background:#fff;margin-bottom:5px;font-size:12px;border:1px solid #e2e8f0}
+  .hint{font-size:11px;color:var(--muted);margin-top:5px}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <span>◉ AMBIENTE DE PRODUÇÃO</span>
+  <div class="right"><span>🔔</span><span><b>Administrador Alcântara</b> ▾</span></div>
+</div>
+<div class="app">
+  <aside>
+    <div class="brand">InoveJuris</div>
+    <a href="#"><span></span>Dashboard</a>
+    <a href="#"><span></span>Clientes</a>
+    <a href="#"><span></span>Processos</a>
+    <a href="#"><span></span>Contratos</a>
+    <a href="#"><span></span>Contas a Receber</a>
+    <a href="#"><span></span>Fluxo de Caixa</a>
+    <a href="#"><span></span>Prazos</a>
+    <a href="#"><span></span>Relatórios</a>
+    <a href="#" class="active"><span></span>Usuários & Empresas</a>
+    <a href="#"><span></span>Configurações</a>
+  </aside>
+  <main>
+    <div class="head">
+      <div><h1>Pessoas, empresas e permissões</h1>
+        <p class="sub">Um único lugar para cadastrar a pessoa, escolher onde ela trabalha e definir o que ela pode fazer.</p></div>
+      <button class="btn" onclick="openWizard()">+ Novo usuário</button>
+    </div>
+
+    <div class="callout">
+      <b>Como ler este módulo:</b> <b>Pessoa</b> = login e dados. <b>Empresa</b> = onde ela trabalha (a mesma pessoa pode estar em várias).
+      <b>Perfil</b> = atalho para um conjunto de permissões que você pode criar e editar. <b>Permissão</b> = o que ela pode fazer naquela empresa.
+      Não existe mais "marcar aqui e marcar ali": um formulário só.
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" onclick="tab('pessoas',this)">Pessoas</div>
+      <div class="tab" onclick="tab('empresas',this)">Empresas</div>
+      <div class="tab" onclick="tab('perfis',this)">Perfis e permissões</div>
+      <div class="tab" onclick="tab('catalogo',this)">Catálogo de permissões</div>
+    </div>
+
+    <!-- PESSOAS -->
+    <section id="tab-pessoas">
+      <div class="card">
+        <table>
+          <thead><tr><th>Pessoa</th><th>Empresas e perfis</th><th>Permissões</th><th>Status</th><th>Ações</th></tr></thead>
+          <tbody>
+            <tr><td><span class="avatar">MA</span><b>Marina Alves</b><br><small style="color:#64748b">marina@alcantara.com</small></td>
+              <td><span class="badge b-green">Alcântara Advocacia · Administrador</span><br><span class="badge b-amber">InoveJuris Demo · Estagiário</span></td>
+              <td><span class="badge b-gray">Perfil + 8 permissoes</span></td><td><span class="badge b-green">Ativo</span></td>
+              <td><span class="link" onclick="openWizard()">Editar</span></td></tr>
+            <tr><td><span class="avatar">MC</span><b>Marcos Costa</b><br><small style="color:#64748b">marcos@gmail.com</small></td>
+              <td><span class="badge b-amber">InoveJuris Demo · Advogado</span></td>
+              <td><span class="badge b-gray">6 permissoes</span></td><td><span class="badge b-green">Ativo</span></td>
+              <td><span class="link" onclick="openWizard()">Editar</span></td></tr>
+            <tr><td><span class="avatar">PE</span><b>Pedro Esteves</b><br><small style="color:#64748b">pedro@avante.com</small></td>
+              <td><span class="badge b-green">Escritório Avante · Administrador</span><br><span class="badge b-green">Dr. Anderson · Advogado</span></td>
+              <td><span class="badge b-gray">Por empresa</span></td><td><span class="badge b-green">Ativo</span></td>
+              <td><span class="link" onclick="openWizard()">Editar</span></td></tr>
+            <tr><td><span class="avatar">JO</span><b>Joana Oliveira</b><br><small style="color:#64748b">joana@alcantara.com</small></td>
+              <td><span class="badge b-gray">Sem empresa</span></td><td>—</td><td><span class="badge b-amber">Convidar</span></td>
+              <td><span class="link" onclick="openWizard()">Vincular</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">O selo "Sem empresa" aparece para quem foi cadastrado mas ainda não foi vinculado — o sistema te avisa.</p>
+    </section>
+
+    <!-- EMPRESAS -->
+    <section id="tab-empresas" hidden>
+      <div class="callout">Cada empresa tem seus próprios membros e permissões. Clique em <b>Gerenciar</b> para abrir o mesmo assistente já com a empresa selecionada.</div>
+      <div class="grid">
+        <div class="card org"><h3>Alcântara Advocacia</h3><p><span class="badge b-green">Produção</span></p><p>5 membros · 3 perfis</p>
+          <div class="chips"><span class="badge b-gray">Marina · Admin</span><span class="badge b-gray">Pedro · Admin</span></div>
+          <p style="margin-top:14px"><span class="link" onclick="openWizard()">Gerenciar membros →</span></p></div>
+        <div class="card org demo"><h3>InoveJuris Demonstração</h3><p><span class="badge b-amber">Homologação</span></p><p>3 membros · permissões por pessoa</p>
+          <div class="chips"><span class="badge b-gray">Marina · Estagiário</span><span class="badge b-gray">Marcos · Advogado</span></div>
+          <p style="margin-top:14px"><span class="link" onclick="openWizard()">Gerenciar membros →</span></p></div>
+        <div class="card org"><h3>Escritório Avante</h3><p><span class="badge b-green">Produção</span></p><p>2 membros · 2 perfis</p>
+          <div class="chips"><span class="badge b-gray">Pedro · Admin</span></div>
+          <p style="margin-top:14px"><span class="link" onclick="openWizard()">Gerenciar membros →</span></p></div>
+        <div class="card org" style="border-left-color:#94a3b8;opacity:.75"><h3>Dr. Anderson Alcântara</h3><p><span class="badge b-gray">A criar</span></p><p>0 membros</p>
+          <p style="margin-top:14px"><span class="link">+ Criar empresa</span></p></div>
+      </div>
+    </section>
+
+    <!-- PERFIS -->
+    <section id="tab-perfis" hidden>
+      <div class="callout">Perfil é um <b>atalho</b>: um nome para um conjunto de permissões. Você pode criar quantos precisar (Coordenador, Contador, Estagiário de Marketing…). Alterar um perfil altera todos que o usam — mas você sempre pode ajustar uma pessoa individualmente.</div>
+      <div class="head"><div class="sub" style="margin:0">Perfis existentes — clique para editar as permissões que já vêm marcadas.</div>
+        <button class="btn ghost" onclick="alert('Abre editor de perfil: nome + descrição + lista de permissões')">+ Criar perfil</button></div>
+      <div class="grid">
+        <div class="card profile"><h3>Administrador</h3><p>Acesso total ao sistema</p><p><b>12</b> permissoes · 3 pessoas</p><p style="margin-top:12px"><span class="link">Editar permissoes</span></p></div>
+        <div class="card profile"><h3>Advogado</h3><p>Clientes, processos e contratos</p><p><b>7</b> permissoes · 4 pessoas</p><p style="margin-top:12px"><span class="link">Editar permissoes</span></p></div>
+        <div class="card profile"><h3>Estagiário</h3><p>Consulta limitada</p><p><b>4</b> permissoes · 2 pessoas</p><p style="margin-top:12px"><span class="link">Editar permissoes</span></p></div>
+        <div class="card profile"><h3>Secretária</h3><p>Agenda e indicadores</p><p><b>5</b> permissoes · 1 pessoa</p><p style="margin-top:12px"><span class="link">Editar permissoes</span></p></div>
+        <div class="card profile" style="border-style:dashed"><h3>+ Novo perfil</h3><p>Surgiu uma nova necessidade no escritório? Crie um perfil com as permissões certas.</p></div>
+      </div>
+    </section>
+
+    <!-- CATALOGO -->
+    <section id="tab-catalogo" hidden>
+      <div class="callout">Este é o <b>catálogo único</b>. As antigas "flags" da tela de usuários e as 12 chaves da homologação passam a ser uma coisa só, com os mesmos nomes em qualquer empresa. É o fim da confusão "marquei aqui e não apareceu ali".</div>
+      <div class="card">
+        <div class="perm-group"><h4>Navegação e consulta</h4>
+          <div class="row"><div><b>Ver dashboard</b><small>p1 · visão inicial</small></div><div class="switch on"></div></div>
+          <div class="row"><div><b>Consultar contratos</b><small>p2 · clientes, processos, contratos, prazos, calendário, produtos</small></div><div class="switch on"></div></div>
+          <div class="row"><div><b>Consultar financeiro</b><small>p3 · contas a receber e fluxo de caixa</small></div><div class="switch"></div></div>
+          <div class="row"><div><b>Ver relatórios</b><small>p4 · publicações, indicadores e relatórios</small></div><div class="switch on"></div></div>
+        </div>
+        <div class="perm-group"><h4>Operação</h4>
+          <div class="row"><div><b>Criar e editar contratos</b><small>p5</small></div><div class="switch"></div></div>
+          <div class="row"><div><b>Registrar pagamentos</b><small>p6</small></div><div class="switch"></div></div>
+          <div class="row"><div><b>Gerar relatórios</b><small>p7</small></div><div class="switch"></div></div>
+          <div class="row"><div><b>Enviar documentos</b><small>p8 · módulo documentos</small></div><div class="switch on"></div></div>
+        </div>
+        <div class="perm-group"><h4>Administração</h4>
+          <div class="row"><div><b>Gerenciar membros</b><small>p9 · usuários</small></div><div class="switch"></div></div>
+          <div class="row"><div><b>Configurações</b><small>p10 · auditoria e configurações</small></div><div class="switch"></div></div>
+          <div class="row"><div><b>Marketing</b><small>p11 · leads</small></div><div class="switch"></div></div>
+          <div class="row"><div><b>Backup manual</b><small>p12</small></div><div class="switch"></div></div>
+        </div>
+        <p class="hint">Na proposta, o que hoje são 22 flags espalhadas vira este catálogo único, usado por produção e homologação.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- WIZARD -->
+<div class="modal" id="wizard" hidden>
+  <div class="modal-box">
+    <div class="modal-head"><h2 id="wizTitle">Novo usuário</h2><button class="x" onclick="closeWizard()">×</button></div>
+    <div class="steps">
+      <div class="step active" id="s1">1 · Pessoa</div>
+      <div class="step" id="s2">2 · Empresas e perfis</div>
+      <div class="step" id="s3">3 · Permissões</div>
+    </div>
+    <div class="modal-body">
+      <div id="w1">
+        <div class="callout"><b>Passo 1:</b> quem é essa pessoa. Isso cria o login — ainda não dá acesso a nenhuma empresa.</div>
+        <div class="two"><div><label class="field">Nome completo</label><input value="Marina Alves"></div>
+          <div><label class="field">E-mail (login)</label><input value="marina@alcantara.com"></div></div>
+        <div class="two"><div><label class="field">Senha</label><input value="••••••••••" type="password"></div>
+          <div><label class="field">Validade do acesso</label><input value="Nunca expira" disabled></div></div>
+      </div>
+      <div id="w2" hidden>
+        <div class="callout"><b>Passo 2:</b> escolha uma ou mais empresas e o perfil em cada uma. A mesma pessoa pode ser administradora em uma e estagiária em outra.</div>
+        <div class="orgpick"><input type="checkbox" checked><div class="meta"><b>Alcântara Advocacia</b><small>Produção · eaf29983-…</small></div>
+          <select><option>Administrador</option><option>Advogado</option><option>Estagiário</option><option>Secretária</option></select></div>
+        <div class="orgpick"><input type="checkbox" checked><div class="meta"><b>InoveJuris Demonstração</b><small>Homologação · cf4c416b-…</small></div>
+          <select><option>Estagiário</option><option>Administrador</option><option>Advogado</option></select></div>
+        <div class="orgpick"><input type="checkbox"><div class="meta"><b>Escritório Avante</b><small>Produção</small></div>
+          <select disabled><option>Escolha um perfil</option></select></div>
+        <p class="link">+ Vincular outra empresa</p>
+      </div>
+      <div id="w3" hidden>
+        <div class="callout"><b>Passo 3:</b> ajuste as permissões para <b>InoveJuris Demonstração</b>. O perfil já vem com algumas marcadas — você pode mudar aqui sem afetar as outras pessoas.</div>
+        <div class="two">
+          <div class="card" style="padding:12px">
+            <b style="font-size:12px">Permissões</b>
+            <div class="row" style="margin-top:8px"><div><b>Ver dashboard</b><small>p1</small></div><div class="switch on" onclick="flip(this)"></div></div>
+            <div class="row"><div><b>Consultar contratos</b><small>p2</small></div><div class="switch on" onclick="flip(this)"></div></div>
+            <div class="row"><div><b>Consultar financeiro</b><small>p3</small></div><div class="switch" onclick="flip(this)"></div></div>
+            <div class="row"><div><b>Enviar documentos</b><small>p8</small></div><div class="switch on" onclick="flip(this)"></div></div>
+          </div>
+          <div><b style="font-size:12px">Prévia do menu para Marina</b>
+            <div class="preview" style="margin-top:8px">
+              <div>Dashboard</div><div>Clientes</div><div>Processos</div><div>Contratos</div>
+              <div>Prazos</div><div>Calendário</div><div>Documentos</div><div>Notificações</div>
+            </div>
+            <p class="hint">Os itens cinza (financeiro, relatórios) não aparecem porque as permissões correspondentes estão desligadas.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="hint" id="wizHint">Etapa 1 de 3 · dados ainda não salvos</span>
+      <div><button class="btn ghost" onclick="prevStep()">Voltar</button>
+        <button class="btn" id="nextBtn" onclick="nextStep()">Continuar →</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+function tab(name, el){
+  document.querySelectorAll('section[id^="tab-"]').forEach(s=>s.hidden=true);
+  document.getElementById('tab-'+name).hidden=false;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+}
+function flip(el){el.classList.toggle('on')}
+let step=1;
+function openWizard(){step=1;render();document.getElementById('wizard').hidden=false}
+function closeWizard(){document.getElementById('wizard').hidden=true}
+function render(){
+  for(let i=1;i<=3;i++){
+    document.getElementById('w'+i).hidden = (i!==step);
+    const s=document.getElementById('s'+i);
+    s.className='step'+(i===step?' active':(i<step?' done':''));
+  }
+  document.getElementById('wizHint').textContent='Etapa '+step+' de 3 · dados ainda não salvos';
+  document.getElementById('nextBtn').textContent = step===3?'Salvar tudo ✓':'Continuar →';
+}
+function nextStep(){
+  if(step<3){step++;render()}
+  else{closeWizard();alert('Pronto: pessoa criada + vínculos gravados + permissões aplicadas.\nNada mais precisa ser feito em outra tela.')}
+}
+function prevStep(){if(step>1){step--;render()}}
+document.getElementById('wizard').addEventListener('click',e=>{if(e.target.id==='wizard')closeWizard()});
+</script>
+</body>
+</html>

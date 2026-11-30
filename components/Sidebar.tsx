@@ -165,6 +165,7 @@ export function Sidebar() {
     '/relatorios': 'p4',
     '/auditoria': 'p10',
     '/usuarios': 'p9',
+    '/organizacao': 'p9',
     '/configuracoes': 'p10',
   }
   const inDemo = organizations.some((org) => org.id === activeOrganizationId && org.is_demo)
@@ -187,7 +188,7 @@ export function Sidebar() {
     { name: 'Gestão de Leads', href: '/leads', icon: MessageSquare, show: user?.canAccessLeads, group: 'Operacional' },
     { name: 'Relatórios', href: '/relatorios', icon: FileText, show: user?.canAccessReports, group: 'Relatórios' },
     { name: 'Auditoria', href: '/auditoria', icon: ShieldCheck, show: user?.canAccessAudit, group: 'Administrativo' },
-    { name: 'Usuários', href: '/usuarios', icon: Users, show: user?.canAccessUsers, group: 'Administrativo' },
+    { name: 'Usuários & Empresas', href: '/organizacao', icon: Users, show: user?.canAccessUsers, group: 'Administrativo' },
     { name: 'Configurações', href: '/configuracoes', icon: Settings, show: user?.canAccessSettings, group: 'Administrativo' },
   ].filter((item) => {
     if (!item.show) return false

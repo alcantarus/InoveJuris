@@ -1,5 +1,13 @@
 # Handoff final — 24/11/2026 (Contratos + performance)
 
+> **ATUALIZAÇÃO (01/12/2026) — chave ECC:** rotação ES256 concluída e ponte
+> HS256 removida. `SUPABASE_JWT_SECRET` não existe mais na Vercel; o JWKS público
+> publica apenas a Current `6c2af4e9-bacc-45af-8527-138df3cd8169`
+> (`f2a1c7b4…`, `83b7ae9a…` e `c73f6852…` removidas). **Não há mais nada para
+> revogar.** **F4b-2c segue pendente.** Falta confirmar o `kid` do token em
+> Production/Preview/Development (sem fallback no JWKS). Detalhes:
+> `docs/PLANO-EXECUCAO-ECC-20261128.md`.
+
 > Documento de retomada, criado ao final da sessão. Tudo o que foi feito em
 > 24/11/2026 está aqui resumido; os detalhes e as evidências brutas estão nos
 > arquivos referenciados. `main`/`origin/main` em `7c345cd`.
@@ -197,8 +205,8 @@ Outras pendências **preexistentes** (fora do escopo desta rodada), registradas 
 
 - F4b-2c: remover policies `USING (true)` depende da identidade completa; sozinha
   derrubaria acesso a clientes, prazos, publicações, contratos e financeiro.
-- Chave ECC própria: standby `c73f6852-eeca-455d-9549-647afae7e493` precisa ser
-  marcada como `previously_used`/revogada antes da importação.
+- ~~Chave ECC própria: standby `c73f6852…` precisa ser revogada antes da
+  importação.~~ **Concluído em 01/12.**
 - `organization_id`/multitenancy: adiado, plano em
   `docs/PLANO-ROTACAO-ECC-E-MULTITENANCY-20261123.md`.
 

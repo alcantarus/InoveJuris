@@ -1,5 +1,13 @@
 # Modelo de Escopo de Ambiente — produção dedicada por cliente + homologação compartilhada
 
+> **ATUALIZAÇÃO (01/12/2026) — chave ECC:** rotação ES256 concluída e ponte
+> HS256 removida. `SUPABASE_JWT_SECRET` não existe mais na Vercel; o JWKS público
+> publica apenas a Current `6c2af4e9-bacc-45af-8527-138df3cd8169`
+> (`f2a1c7b4…`, `83b7ae9a…` e `c73f6852…` removidas). **Não há mais nada para
+> revogar.** **F4b-2c segue pendente.** Falta confirmar o `kid` do token em
+> Production/Preview/Development (sem fallback no JWKS). Detalhes:
+> `docs/PLANO-EXECUCAO-ECC-20261128.md`.
+
 > **Documento de desenho. Somente proposta; nada foi executado nem alterado no banco.**
 > Emitido em: **26/11/2026**.
 > Status: aguardando o resultado de `docs/DIAGNOSTICO-TENANT-20261126.sql`.
@@ -203,7 +211,7 @@ Executado pelo usuário às **14:41:01 UTC**, PG **17.6**, banco único, `produc
 4. Auditoria/backup: manter 180 dias globalmente ou retenção por contrato.
 5. White-label: adiar, leve ou completo.
 6. Legado: tenant padrão + backfill somente se a medição mostrar nulos em produção.
-7. F4b-2c / chave ECC própria: HS256 continua como ponte; standby `c73f6852-eeca-455d-9549-647afae7e493` bloqueia importação.
+7. F4b-2c / chave ECC própria: F4b-2c segue pendente; a chave ECC própria foi **concluída em 01/12** (ES256 `kid 6c2af4e9…`, ponte HS256 removida, standby resolvida).
 8. `user_organizations`: a tabela já existe e **não será recriada**. Colunas: `id`, `user_id`, `organization_id`, `role_id`, `created_at`. Medição de 26/11: 2 linhas, ambas do `user_id=2` — vínculo com `Alcântara Advocacia` (`role_id=1`) e com `InoveJuris Demonstração` (`role_id=104`). Ou seja, **multi-membership já existe nos dados**, mas ainda não é propagado para a sessão/JWT. Decidir se ela será a fonte oficial de membership (recomendado) ou se virará `organization_members`.
 
 ---

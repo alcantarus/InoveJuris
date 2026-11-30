@@ -1,5 +1,13 @@
 # Handoff — consolidação de 27/11/2026
 
+> **ATUALIZAÇÃO (01/12/2026) — chave ECC:** rotação ES256 concluída e ponte
+> HS256 removida. `SUPABASE_JWT_SECRET` não existe mais na Vercel; o JWKS público
+> publica apenas a Current `6c2af4e9-bacc-45af-8527-138df3cd8169`
+> (`f2a1c7b4…`, `83b7ae9a…` e `c73f6852…` removidas). **Não há mais nada para
+> revogar.** **F4b-2c segue pendente.** Falta confirmar o `kid` do token em
+> Production/Preview/Development (sem fallback no JWKS). Detalhes:
+> `docs/PLANO-EXECUCAO-ECC-20261128.md`.
+
 > **Regra permanente:** existe **um único banco**; `production` e `test` são
 > valores de `environment`, não databases separados
 > (`docs/CONVENCAO-AMBIENTES-BANCO-UNICO.md`).
@@ -227,7 +235,7 @@ Chrome) são ruído: não há `chrome.runtime.onMessage`/`sendResponse` no repo.
   de 62 para **101**, produção inalterada, 0 linhas alteradas. `VERIFY` OK
   às `22:08:08Z`.
 
-### 11.2 Passo 5 — chave ECC/ES256 — **adiado por decisão do usuário**
+### 11.2 Passo 5 — chave ECC/ES256 — **adiado em 27/11, concluído em 01/12**
 
 Não foi executado nada. Situação:
 
@@ -287,7 +295,7 @@ são temporárias e não devem ser coladas em documentos/chat.)
 ### 11.5 Ordem sugerida de retomada
 
 1. ~~Repetir o GET de signed-url e confirmar se o 500 foi transitório~~ — **feito em 28/11**: 302, imagem aberta.
-2. Passo 5 (ECC), se o usuário autorizar.
+2. ~~Passo 5 (ECC), se o usuário autorizar.~~ **Concluído em 01/12.**
 3. Passos 8/9 (auditoria com org, Storage por tenant, membership/onboarding).
 4. Passo 12 (RLS restritiva) — agora com braço `test` compartilhado já aplicado.
 5. Fechar Teste 2 (backup/OAuth) quando o usuário decidir.
@@ -355,7 +363,7 @@ por linha — só o KPI foi alinhado. Se quiser, alinhar também a coluna (mostr
 
 1. ~~Conferir na tela que Contratos agora mostra **320.655,80**~~ — **conferido pelo usuário em 28/11**.
 2. ~~Repetir o GET de signed-url e confirmar se o `500` foi transitório~~ — **feito em 28/11**: 302, imagem aberta.
-3. Passo 5 (ECC) — adiado.
+3. ~~Passo 5 (ECC) — adiado.~~ **Concluído em 01/12** (`docs/PLANO-EXECUCAO-ECC-20261128.md`).
 4. Passos 8/9 e 12 (auditoria/Storage/membership/RLS restritiva).
    - `docs/VERIFY-PASSO-8-ESTADO-20261128.sql` preparado em 28/11 (somente
      leitura): mede `audit_logs`, buckets/objetos/policies de Storage e views

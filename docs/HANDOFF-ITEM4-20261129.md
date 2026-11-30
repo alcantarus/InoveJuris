@@ -13,6 +13,32 @@
   (Ready, alias `inove-juris.vercel.app` com HTTP 200).
 - **Pendente para 01/12:** testes funcionais/pgTAP (seção no fim deste arquivo).
 
+## Fechamento da frente de chaves ECC (01/12)
+
+Rotação ES256 encerrada: `vercel env ls` nao lista mais `SUPABASE_JWT_SECRET` em
+nenhum dos tres ambientes e confirma `SUPABASE_JWT_PRIVATE_JWK` e
+`SUPABASE_JWT_KID` presentes. O JWKS publico
+(`https://jhlxzqsgmudkbjkynqdl.supabase.co/auth/v1/.well-known/jwks.json`)
+publica apenas a Current `6c2af4e9-bacc-45af-8527-138df3cd8169`; `f2a1c7b4...`
+(exposta, revogada em 29/11), `83b7ae9a...` (antiga) e `c73f6852...` (standby que
+bloqueava importacao) nao aparecem mais. **Nao ha mais nada para revogar.**
+
+Correcao aplicada em 01/12: `env ls` mostrava entradas duplicadas para
+`PRIVATE_JWK`/`KID` — alem da entrada geral correta, havia entradas especificas
+em Development e Preview com a chave antiga `f2a1c7b4...`. As quatro entradas
+obsoletas foram removidas pela API da Vercel; restou uma entrada por variavel
+cobrindo os tres ambientes. `vercel env pull --environment development` confirmou
+`SUPABASE_JWT_KID = 6c2af4e9-bacc-45af-8527-138df3cd8169` e JWK privado com o
+mesmo `kid` e `x/y` iguais ao JWKS publico. Como a entrada unica cobre Production
+e Preview, os tres ambientes usam a mesma chave verificada. Verificacao concluida
+em 01/12: `env pull` em Development (KID e x/y do JWK), API da Vercel (uma unica
+entrada por variavel com alvo `production,preview,development`), JWKS publico
+(apenas `6c2af4e9...`) e smoke test funcional em **Production** com header
+`alg=ES256`, `kid=6c2af4e9...`. Preview e Development ficaram verificados por
+configuracao — nao houve login nesses ambientes (Preview exige SSO da Vercel e o
+`.env.local` nao tem variaveis JWT para `next dev`). Detalhes em
+`docs/PLANO-EXECUCAO-ECC-20261128.md`.
+
 ## Arquivos prontos para execução (pelo usuário, no SQL Editor)
 
 1. `VERIFY-ROLES-LEGADOS-20261129.sql` — Fase 0, somente leitura. Mede os 2
@@ -207,12 +233,46 @@ nenhum item e ocultado. Notificacoes nao exige permissao.
 Commit/publicacao deste lote: **concluidos** em 30/11 (`5fd8eaa`, deploy
 `inove-juris-jr8sey5kb`, alias com HTTP 200). Pendente: testes pgTAP por tabela.
 
-## Gate pendente (0b)
+## Remocao da ponte HS256 (01/12)
 
-As policies usam `to authenticated`. `SUPABASE_JWT_ROLE = authenticated`
-confirmado em **Development**. Em **Production** o valor é secreto e o CLI da
-Vercel não permite lê-lo. Se estiver `anon`, trocar `to authenticated` por
-`to anon` no FORWARD antes de executar.
+Apos >24h de estabilidade do ES256 e com o JWKS publico contendo apenas a
+chave `6c2af4e9-bacc-45af-8527-138df3cd8169`, o usuario autorizou e o agente
+removeu `SUPABASE_JWT_SECRET` dos tres ambientes da Vercel com
+`npx vercel env remove SUPABASE_JWT_SECRET --confirm-name SUPABASE_JWT_SECRET`.
+`npx vercel env ls` confirmou que a variavel nao existe mais; permanecem apenas
+`SUPABASE_JWT_PRIVATE_JWK` e `SUPABASE_JWT_KID`.
+
+Redeploy de producao: `https://inove-juris-3xj77e7ux-alcantarus-projects.vercel.app`
+(Ready). O aviso do CLI ("remover a variavel nao revoga a credencial") se
+aplica ao segredo no provedor Supabase — a variavel de ambiente foi removida.
+Validacao de login pelo usuario ainda pendente nesta data.
+
+## Correcao do convite de membro (01/12)
+
+Bug encontrado no teste funcional: `app_org_invite_member` fazia INSERT em
+`user_organizations` sem `role_id` (NOT NULL) e falhava com SQLSTATE 23502,
+devolvendo 500 "Nao foi possivel convidar o membro". O VERIFY original so
+checava existencia das funcoes — por isso passou com OK.
+
+Corrigido por `FORWARD-CORRECAO-CONVITE-20261201.sql`: a RPC agora resolve
+`role_id` pelo catalogo `roles` + `environment` da sessao
+(admin->Administrador, lawyer->Advogado com fallback Estagiario em test,
+assistant/viewer->Estagiario). Backup da definicao antiga em
+`public.backup_app_org_invite_member_20261201`. `VERIFY-CORRECAO-CONVITE-20261201.sql`
+rodado pelo usuario em 01/12: **situacao = OK**. Rollback disponivel em
+`ROLLBACK-CORRECAO-CONVITE-20261201.sql`. As outras 3 RPCs de gestao apenas
+fazem UPDATE e nao tinham o bug.
+
+## Gate 0b — fechado em 01/12
+
+As policies usam `to authenticated`. **Development:** `SUPABASE_JWT_ROLE =
+authenticated` (lido por `vercel env pull`, variável do tipo Config).
+**Production:** a variável é Secret e não pode ser lida pelo CLI, mas o gate foi
+respondido pela via funcional — decodificando localmente o payload do token
+emitido por `/api/auth/session` em produção: `alg=ES256`, `kid=6c2af4e9...`,
+`role=authenticated`, `environment=production`, `sub=2`, `valid=true`. Portanto
+**não é necessário** trocar `to authenticated` por `to anon` no FORWARD. Segredo
+algum foi impresso ou colado no chat.
 
 ## Decisões consolidadas
 

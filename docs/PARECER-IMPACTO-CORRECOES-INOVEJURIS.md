@@ -1,5 +1,13 @@
 # InoveJuris — Parecer técnico de impacto das correções de segurança
 
+> **ATUALIZAÇÃO (01/12/2026) — chave ECC:** rotação ES256 concluída e ponte
+> HS256 removida. `SUPABASE_JWT_SECRET` não existe mais na Vercel; o JWKS público
+> publica apenas a Current `6c2af4e9-bacc-45af-8527-138df3cd8169`
+> (`f2a1c7b4…`, `83b7ae9a…` e `c73f6852…` removidas). **Não há mais nada para
+> revogar.** **F4b-2c segue pendente.** Falta confirmar o `kid` do token em
+> Production/Preview/Development (sem fallback no JWKS). Detalhes:
+> `docs/PLANO-EXECUCAO-ECC-20261128.md`.
+
 > **Documento de decisão. Somente leitura.**  
 > Emitido em: **2026-11-18**.  
 > Branch: `trabalho-com-claude` · HEAD de referência: `f89ba67`.  
@@ -1437,7 +1445,7 @@ Comparação entre **JWT próprio** e **BFF**, com números medidos no código, 
 - **Regressão corrigida em 19/11:** `forward_f4b2a_token_payload.sql` reescreveu `_auth_user_payload` e removeu o `or is_superadmin` introduzido pela Camada A, ocultando Prazos, Calendário e Publicações. Não foi efeito da Fase B: o payload vem de `app_validate_session`, no servidor, sem o token do navegador. Correção aplicada (`forward_corrige_payload_superadmin.sql`) e conferida: `organizacao_preservada=true`, `or_superadmin_restaurado=true`, `ocorrencias_or_superadmin=22`. Parecer e rollback em `C:\InoveTecnologia\InoveJuris-Backups\FASE0-20261119\`.
 - **Validação funcional (19/11) e achado:** Sidebar e rotas OK, token da API com `role=authenticated` lido só pelas claims. Porém as chamadas REST ainda enviavam a chave publicável como Bearer (1 segmento): o `supabase-js` preenche o header antes do `sessionAwareFetch`, que só injetava se ausente. Fase B **configurada, mas inerte**. Correção aplicada em `lib/supabase.ts` (`if (token) headers.set('Authorization', ...)`, `apikey` intacto), `tsc`/`build` OK; parecer `PARECER-TOKEN-NAO-INJETADO-20261119.md`. Publicada em `dpl_G1MthzfBKKgh76ToAVFQ2bN5vXXf` (commit `c4d806c`) e validada no navegador: Bearer de 3 segmentos com `role=authenticated`, console sem erros; logs de runtime não retidos no plano Hobby. Rollback: restaurar `if (!headers.has('Authorization'))`.
 - **2c** (dropar as policies `true`) **não pode ser feito sozinho** — exige a validação funcional da Fase B e a aplicação de policies em lotes, com rollback por lote.
-- Chave ECC própria pendente: a standby `c73f6852-eeca-455d-9549-647afae7e493` bloqueia a importação e precisa ser marcada como `previously_used`/revogada.
+- Chave ECC própria: **concluída em 01/12** — standby `c73f6852…` resolvida, ponte HS256 removida e JWKS com apenas a Current `6c2af4e9…`.
 
 ## 17.8 Retenção de logs — concluída
 
@@ -1449,7 +1457,7 @@ Comparação entre **JWT próprio** e **BFF**, com números medidos no código, 
 
 1. **Validação funcional da Fase B — concluída:** confirmadas as claims `role=authenticated`, `sub=2`, `organization_id`, `environment=production`, `exp-iat=600` (sem expor o token), as rotas no navegador e o retorno de Prazos, Calendário e Publicações na Sidebar. **Achado corrigido:** o JWT não era injetado nas chamadas REST; correção de uma linha em `lib/supabase.ts` publicada em `dpl_G1MthzfBKKgh76ToAVFQ2bN5vXXf` e validada — o Bearer de 53 caracteres/1 segmento passou a ser substituído por JWT de 3 segmentos. Console sem erros; logs de runtime não retidos no plano Hobby. Resta: uma operação de pagamento/estorno, com autorização explícita.
 2. **F4b-2c:** somente depois da validação acima; aplicar policies em lotes de 5 tabelas com rollback por lote.
-3. **Chave ECC própria:** resolver a standby `c73f6852-eeca-455d-9549-647afae7e493` e importar JWK privado, substituindo `SUPABASE_JWT_SECRET`.
+3. ~~**Chave ECC própria:** resolver a standby e importar JWK privado, substituindo `SUPABASE_JWT_SECRET`.~~ **Concluído em 01/12.**
 4. **F3** (~17 funções `http*` de `supabase_admin`): aguarda o chamado no Supabase Support (`F3-20261118\SUPPORT-REQUEST.md`).
 
 **Concluído:** o merge de `9ebe9a3`/`e910740`/`080e042` e da documentação em `main`/`trabalho-com-claude` foi enviado em `484291f`.

@@ -1,0 +1,678 @@
+'use client'
+
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import DashboardLayout from '../dashboard-layout'
+import { ModuleHeader } from '@/components/ModuleHeader'
+import {
+  ArrowLeft, ArrowRight, Building2, Check, Eye, KeyRound, Pencil,
+  Plus, Search, ShieldCheck, Users, X,
+} from 'lucide-react'
+import { toast } from 'sonner'
+import { supabase, isSupabaseConfigured } from '@/lib/supabase'
+import { useAuth } from '@/lib/auth'
+import { getAppEnv } from '@/lib/env'
+
+type Company = { id: string; name: string; is_demo: boolean; members?: number }
+type Profile = { id: number; name: string; description: string; environment: string; keys: string[] }
+type Member = {
+  user_id: number
+  name: string
+  email: string
+  role_key: string
+  profile: string | null
+  role_id: number | null
+  keys: string[]
+  overrides: Array<{ key: string; allow: boolean }>
+}
+type Person = { id: number; name: string; email: string; role_name?: string }
+type Permission = { slug: string; description: string }
+
+type Tab = 'pessoas' | 'empresas' | 'perfis' | 'catalogo'
+
+const MODULES = [
+  { label: 'Dashboard', prefix: 'dashboard', actions: [['Visualizar', 'dashboard.read']] },
+  { label: 'Clientes', prefix: 'clients', actions: [['Visualizar', 'clients.read'], ['Cadastrar', 'clients.create'], ['Editar', 'clients.update'], ['Excluir', 'clients.delete']] },
+  { label: 'Advogados', prefix: 'lawyers', actions: [['Visualizar', 'lawyers.read'], ['Cadastrar', 'lawyers.create'], ['Editar', 'lawyers.update'], ['Excluir', 'lawyers.delete']] },
+  { label: 'Processos', prefix: 'processes', actions: [['Visualizar', 'processes.read'], ['Cadastrar', 'processes.create'], ['Editar', 'processes.update'], ['Excluir', 'processes.delete']] },
+  { label: 'Contratos', prefix: 'contracts', actions: [['Visualizar', 'contracts.read'], ['Cadastrar', 'contracts.create'], ['Editar', 'contracts.update'], ['Excluir', 'contracts.delete']] },
+  { label: 'Contas a Receber', prefix: 'receivables', actions: [['Visualizar', 'receivables.read'], ['Cadastrar', 'receivables.create'], ['Editar', 'receivables.update']] },
+  { label: 'Fluxo de Caixa', prefix: 'cashflow', actions: [['Visualizar', 'cashflow.read']] },
+  { label: 'Prazos', prefix: 'prazos', actions: [['Visualizar', 'prazos.read'], ['Cadastrar', 'prazos.create'], ['Editar', 'prazos.update']] },
+  { label: 'Calendário', prefix: 'calendario', actions: [['Visualizar', 'calendario.read'], ['Cadastrar', 'calendario.create'], ['Editar', 'calendario.update']] },
+  { label: 'Publicações', prefix: 'publicacoes', actions: [['Visualizar', 'publicacoes.read'], ['Cadastrar', 'publicacoes.create'], ['Editar', 'publicacoes.update']] },
+  { label: 'Documentos', prefix: 'documents', actions: [['Visualizar', 'documents.read'], ['Enviar', 'documents.create'], ['Editar', 'documents.update'], ['Excluir', 'documents.delete']] },
+  { label: 'Gestão de Leads', prefix: 'leads', actions: [['Visualizar', 'leads.read'], ['Cadastrar', 'leads.create'], ['Editar', 'leads.update']] },
+  { label: 'Relatórios', prefix: 'reports', actions: [['Visualizar', 'reports.read'], ['Gerar', 'reports.create']] },
+  { label: 'Usuários', prefix: 'users', actions: [['Visualizar', 'users.read'], ['Cadastrar', 'users.create'], ['Editar', 'users.update'], ['Excluir', 'users.delete']] },
+  { label: 'Configurações', prefix: 'settings', actions: [['Visualizar', 'settings.read'], ['Alterar', 'settings.update']] },
+  { label: 'Auditoria', prefix: 'audit', actions: [['Visualizar', 'audit.read']] },
+] as const
+
+const MENU_KEYS: Array<{ label: string; key: string }> = [
+  { label: 'Dashboard', key: 'dashboard.read' },
+  { label: 'Clientes', key: 'clients.read' },
+  { label: 'Advogados', key: 'lawyers.read' },
+  { label: 'Processos', key: 'processes.read' },
+  { label: 'Contratos', key: 'contracts.read' },
+  { label: 'Contas a Receber', key: 'receivables.read' },
+  { label: 'Fluxo de Caixa', key: 'cashflow.read' },
+  { label: 'Prazos', key: 'prazos.read' },
+  { label: 'Calendário', key: 'calendario.read' },
+  { label: 'Publicações', key: 'publicacoes.read' },
+  { label: 'Documentos', key: 'documents.read' },
+  { label: 'Gestão de Leads', key: 'leads.read' },
+  { label: 'Relatórios', key: 'reports.read' },
+  { label: 'Usuários', key: 'users.read' },
+  { label: 'Configurações', key: 'settings.read' },
+  { label: 'Auditoria', key: 'audit.read' },
+]
+
+const PERSONAS: Array<{ label: string; profile: string; keys: string[] }> = [
+  {
+    label: 'Estagiário José', profile: 'Estagiário',
+    keys: ['dashboard.read', 'clients.read', 'clients.create', 'clients.update', 'contracts.read', 'contracts.create', 'contracts.update', 'processes.read', 'prazos.read', 'calendario.read', 'documents.read'],
+  },
+  {
+    label: 'Secretária Maria', profile: 'Secretária',
+    keys: ['dashboard.read', 'clients.read', 'clients.update', 'prazos.read', 'prazos.update', 'calendario.read', 'calendario.update', 'indicators.read', 'documents.read'],
+  },
+  {
+    label: 'Advogado José', profile: 'Advogado',
+    keys: ['dashboard.read', 'clients.read', 'clients.create', 'clients.update', 'lawyers.read', 'lawyers.create', 'lawyers.update', 'processes.read', 'processes.create', 'processes.update', 'contracts.read', 'contracts.create', 'contracts.update', 'receivables.read', 'cashflow.read', 'prazos.read', 'prazos.create', 'prazos.update', 'calendario.read', 'calendario.create', 'calendario.update', 'publicacoes.read', 'documents.read', 'documents.create', 'documents.update', 'indicators.read', 'reports.read'],
+  },
+  {
+    label: 'Anderson · tudo', profile: 'Administrador',
+    keys: (MODULES.flatMap(m => m.actions.map(a => a[1])) as string[]).concat(['indicators.read', 'members.manage', 'backup.create', 'doc_generation.create']),
+  },
+]
+
+const FLAG_MAP: Record<string, string> = {
+  'dashboard.read': 'canAccessDashboard',
+  'clients.read': 'canAccessClients',
+  'lawyers.read': 'canAccessLawyers',
+  'processes.read': 'canAccessProcesses',
+  'prazos.read': 'canAccessPrazos',
+  'calendario.read': 'canAccessCalendario',
+  'publicacoes.read': 'canAccessPublicacoes',
+  'contracts.read': 'canAccessContracts',
+  'receivables.read': 'canAccessReceivables',
+  'cashflow.read': 'canAccessCashFlow',
+  'products.read': 'canAccessProducts',
+  'indicators.read': 'canAccessIndicators',
+  'reports.read': 'canAccessReports',
+  'users.read': 'canAccessUsers',
+  'settings.read': 'canAccessSettings',
+  'audit.read': 'canAccessAudit',
+  'documents.read': 'canAccessDocuments',
+  'doc_templates.read': 'canAccessDocTemplates',
+  'doc_generation.create': 'canAccessDocGeneration',
+  'leads.read': 'canAccessLeads',
+}
+
+const roleKeyFor = (profile: string) => {
+  const n = profile.toLowerCase()
+  if (n.includes('administrador')) return 'admin'
+  if (n.includes('advogado')) return 'lawyer'
+  if (n.includes('estagi')) return 'assistant'
+  return 'viewer'
+}
+
+async function postJson(url: string, body: Record<string, unknown>) {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(data?.error || 'Falha na operação.')
+  return data
+}
+
+const unified = (action: string, payload: Record<string, unknown> = {}) =>
+  postJson('/api/organization/unified', { action, ...payload })
+
+const membersApi = (action: string, payload: Record<string, unknown> = {}) =>
+  postJson('/api/organization/members', { action, ...payload })
+
+const authAction = (action: string, payload: Record<string, unknown> = {}) =>
+  postJson('/api/auth/session', { action, ...payload })
+
+export default function OrganizacaoPage() {
+  const { user } = useAuth()
+  const [tab, setTab] = useState<Tab>('pessoas')
+  const [people, setPeople] = useState<Person[]>([])
+  const [companies, setCompanies] = useState<Company[]>([])
+  const [profiles, setProfiles] = useState<Profile[]>([])
+  const [permissions, setPermissions] = useState<Permission[]>([])
+  const [search, setSearch] = useState('')
+  const [loading, setLoading] = useState(true)
+
+  const [selectedCompany, setSelectedCompany] = useState('')
+  const [members, setMembers] = useState<Member[]>([])
+  const [editingMember, setEditingMember] = useState<Member | null>(null)
+
+  const [wizard, setWizard] = useState(false)
+  const [step, setStep] = useState(1)
+  const [form, setForm] = useState({
+    personId: null as number | null,
+    name: '', email: '', password: '',
+    companyId: '', companyMode: 'existing' as 'existing' | 'new',
+    newCompanyName: '', newCompanyDemo: false,
+    profileId: null as number | null, profileMode: 'existing' as 'existing' | 'new',
+    newProfileName: '', newProfileDescription: '',
+  })
+  const [allow, setAllow] = useState<string[]>([])
+  const [deny, setDeny] = useState<string[]>([])
+  const [saving, setSaving] = useState(false)
+
+  const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
+    setForm(prev => ({ ...prev, [key]: value }))
+
+  const load = useCallback(async () => {
+    if (!isSupabaseConfigured) { setLoading(false); return }
+    setLoading(true)
+    try {
+      const [peopleRes, companiesRes, profilesRes, permissionsRes] = await Promise.all([
+        supabase.from('users').select('id, name, email').order('name'),
+        unified('companies'),
+        unified('profiles'),
+        supabase.from('permissions').select('slug, description').order('slug'),
+      ])
+      if (peopleRes.error) throw peopleRes.error
+      setPeople((peopleRes.data || []) as Person[])
+      setCompanies(companiesRes.organizations || [])
+      setProfiles(profilesRes.profiles || [])
+      setPermissions((permissionsRes.data || []) as Permission[])
+      if (!selectedCompany && companiesRes.organizations?.length) {
+        setSelectedCompany(companiesRes.organizations[0].id)
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Erro ao carregar dados.')
+    } finally {
+      setLoading(false)
+    }
+  }, [selectedCompany])
+
+  useEffect(() => { void load() }, [user?.id, load])
+
+  const loadMembers = useCallback(async (organizationId: string) => {
+    if (!organizationId) { setMembers([]); return }
+    try {
+      const res = await unified('access', { organization_id: organizationId })
+      setMembers(res.members || [])
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Erro ao carregar membros.')
+    }
+  }, [])
+
+  useEffect(() => { if (tab === 'empresas') void loadMembers(selectedCompany) }, [tab, selectedCompany, loadMembers])
+
+  const effectiveKeys = useMemo(() => {
+    const base = new Set<string>()
+    if (form.profileId) {
+      const p = profiles.find(x => x.id === form.profileId)
+      p?.keys.forEach(k => base.add(k))
+    }
+    deny.forEach(k => base.delete(k))
+    allow.forEach(k => base.add(k))
+    return Array.from(base)
+  }, [form.profileId, profiles, allow, deny])
+
+  const openWizard = (member?: Member) => {
+    setEditingMember(member || null)
+    setStep(1)
+    setAllow([])
+    setDeny([])
+    const profile = member?.profile
+      ? profiles.find(p => p.name === member.profile)
+      : undefined
+    setForm({
+      personId: member?.user_id || null,
+      name: member?.name || '',
+      email: member?.email || '',
+      password: '',
+      companyId: selectedCompany || companies[0]?.id || '',
+      companyMode: 'existing',
+      newCompanyName: '', newCompanyDemo: false,
+      profileId: profile?.id || profiles[0]?.id || null,
+      profileMode: 'existing',
+      newProfileName: '', newProfileDescription: '',
+    })
+    if (member) {
+      setDeny(member.overrides.filter(o => !o.allow).map(o => o.key))
+      setAllow(member.overrides.filter(o => o.allow).map(o => o.key))
+    }
+    setWizard(true)
+  }
+
+  const toggleKey = (key: string, kind: 'allow' | 'deny') => {
+    if (kind === 'allow') {
+      setDeny(prev => prev.filter(k => k !== key))
+      setAllow(prev => prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key])
+    } else {
+      setAllow(prev => prev.filter(k => k !== key))
+      setDeny(prev => prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key])
+    }
+  }
+
+  const applyPersona = (persona: typeof PERSONAS[number]) => {
+    const p = profiles.find(x => x.name.toLowerCase() === persona.profile.toLowerCase())
+    if (p) set('profileId', p.id)
+    setAllow([])
+    setDeny([])
+    const base = new Set(effectiveKeys)
+    PERSONAS.find(x => x.label === persona.label)?.keys.forEach(k => base.add(k))
+    const profile = profiles.find(x => x.id === form.profileId)
+    profile?.keys.forEach(k => base.delete(k))
+    setAllow(Array.from(base))
+  }
+
+  const saveAll = async () => {
+    setSaving(true)
+    try {
+      if (!form.name.trim() || !form.email.trim()) throw new Error('Nome e e-mail são obrigatórios.')
+      if (!form.personId && !form.password) throw new Error('Senha é obrigatória para novo usuário.')
+
+      const environment = getAppEnv()
+      const flags: Record<string, boolean> = {}
+      Object.values(FLAG_MAP).forEach(flag => { flags[flag] = false })
+      effectiveKeys.forEach(k => { const flag = FLAG_MAP[k]; if (flag) flags[flag] = true })
+      flags.canAccessProdEnv = environment !== 'test'
+      flags.canAccessTestEnv = environment === 'test'
+
+      const personRes = await authAction('admin_save_user', {
+        payload: {
+          id: form.personId || undefined,
+          name: form.name.trim(),
+          email: form.email.trim(),
+          password: form.password || undefined,
+          environment,
+          ...flags,
+          is_superadmin: false,
+          expiration_date: null,
+        },
+      })
+      const userId = Number(personRes.user?.id)
+      if (!Number.isFinite(userId)) throw new Error('Não foi possível identificar o usuário salvo.')
+
+      let organizationId = form.companyId
+      if (form.companyMode === 'new') {
+        if (!form.newCompanyName.trim()) throw new Error('Informe o nome da nova empresa.')
+        const created = await unified('save_company', {
+          name: form.newCompanyName.trim(),
+          is_demo: form.newCompanyDemo,
+        })
+        organizationId = String(created.id)
+        await load()
+      }
+      if (!organizationId) throw new Error('Selecione uma empresa.')
+
+      let profileName = profiles.find(p => p.id === form.profileId)?.name || 'Viewer'
+      if (form.profileMode === 'new') {
+        if (!form.newProfileName.trim()) throw new Error('Informe o nome do novo perfil.')
+        await unified('save_profile', {
+          name: form.newProfileName.trim(),
+          description: form.newProfileDescription.trim(),
+          environment,
+          keys: effectiveKeys,
+        })
+        profileName = form.newProfileName.trim()
+        await load()
+      }
+
+      if (!editingMember) {
+        await membersApi('invite', {
+          email: form.email.trim(),
+          role: roleKeyFor(profileName),
+        })
+      }
+
+      await unified('set_access', {
+        user_id: userId,
+        organization_id: organizationId,
+        allow,
+        deny,
+      })
+
+      toast.success('Pessoa, empresa, perfil e permissões salvos em uma única operação.')
+      setWizard(false)
+      await load()
+      await loadMembers(organizationId)
+      setSelectedCompany(organizationId)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Não foi possível salvar.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const filteredPeople = people.filter(p =>
+    `${p.name} ${p.email}`.toLowerCase().includes(search.toLowerCase()))
+
+  return (
+    <DashboardLayout>
+      <div className="p-6 space-y-5">
+        <ModuleHeader
+          title="Usuários & Empresas"
+          description="Cadastro, empresa, perfil e permissões CRUD em um único fluxo."
+          icon={Users}
+        />
+
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+          <b>Um módulo só.</b> Crie a pessoa, escolha ou crie a empresa, escolha ou crie o perfil e ajuste
+          as permissões <b>módulo × CRUD</b> — com prévia do menu antes de salvar.
+          <span className="block text-xs mt-1 text-emerald-700">
+            O cadastro legado continua em <a className="underline" href="/usuarios">/usuarios</a> durante a transição.
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200">
+          {([
+            ['pessoas', 'Pessoas', Users],
+            ['empresas', 'Empresas', Building2],
+            ['perfis', 'Perfis', ShieldCheck],
+            ['catalogo', 'Catálogo de permissões', KeyRound],
+          ] as const).map(([id, label, Icon]) => (
+            <button
+              key={id}
+              onClick={() => setTab(id)}
+              className={`flex items-center gap-2 px-4 py-2 text-sm font-semibold border-b-2 ${
+                tab === id ? 'border-emerald-600 text-emerald-700' : 'border-transparent text-slate-500'
+              }`}
+            >
+              <Icon size={15} /> {label}
+            </button>
+          ))}
+          <button
+            onClick={() => openWizard()}
+            className="ml-auto flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
+          >
+            <Plus size={16} /> Novo usuário
+          </button>
+        </div>
+
+        {loading && <div className="text-sm text-slate-500">Carregando…</div>}
+
+        {tab === 'pessoas' && !loading && (
+          <div className="rounded-xl border border-slate-200 bg-white">
+            <div className="flex items-center gap-2 border-b border-slate-100 p-3">
+              <Search size={16} className="text-slate-400" />
+              <input
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                placeholder="Buscar pessoa…"
+                className="w-full text-sm outline-none"
+              />
+            </div>
+            <table className="w-full text-sm">
+              <thead className="text-[11px] uppercase tracking-wide text-slate-500">
+                <tr><th className="p-3 text-left">Pessoa</th><th className="p-3 text-left">E-mail</th><th className="p-3 text-left">Ações</th></tr>
+              </thead>
+              <tbody>
+                {filteredPeople.map(p => (
+                  <tr key={p.id} className="border-t border-slate-100">
+                    <td className="p-3 font-semibold">{p.name}</td>
+                    <td className="p-3 text-slate-600">{p.email}</td>
+                    <td className="p-3">
+                      <button onClick={() => openWizard()} className="flex items-center gap-1 text-emerald-700 font-semibold">
+                        <Pencil size={14} /> Gerenciar
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {tab === 'empresas' && !loading && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap gap-2">
+              {companies.map(c => (
+                <button
+                  key={c.id}
+                  onClick={() => setSelectedCompany(c.id)}
+                  className={`rounded-lg border px-4 py-2 text-sm font-semibold ${
+                    selectedCompany === c.id ? 'border-emerald-500 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-white'
+                  }`}
+                >
+                  {c.name} <span className="text-xs text-slate-500">({c.members ?? 0})</span>
+                </button>
+              ))}
+              <button onClick={() => openWizard()} className="rounded-lg border border-dashed border-slate-300 px-4 py-2 text-sm text-slate-500">
+                + Nova empresa
+              </button>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white">
+              <div className="flex items-center justify-between border-b border-slate-100 p-4">
+                <b className="text-sm">Membros de {companies.find(c => c.id === selectedCompany)?.name || '—'}</b>
+                <button onClick={() => openWizard()} className="flex items-center gap-2 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white">
+                  <Plus size={15} /> Adicionar membro
+                </button>
+              </div>
+              <table className="w-full text-sm">
+                <thead className="text-[11px] uppercase tracking-wide text-slate-500">
+                  <tr><th className="p-3 text-left">Pessoa</th><th className="p-3 text-left">Perfil</th><th className="p-3 text-left">Permissões</th><th className="p-3 text-left">Ações</th></tr>
+                </thead>
+                <tbody>
+                  {members.map(m => (
+                    <tr key={m.user_id} className="border-t border-slate-100">
+                      <td className="p-3"><b>{m.name}</b><span className="block text-xs text-slate-500">{m.email}</span></td>
+                      <td className="p-3">{m.profile || m.role_key}</td>
+                      <td className="p-3 text-xs text-slate-600">{m.keys.length} chaves · {m.overrides.length} exceções</td>
+                      <td className="p-3">
+                        <button onClick={() => openWizard(m)} className="flex items-center gap-1 text-emerald-700 font-semibold">
+                          <Pencil size={14} /> Editar
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                  {members.length === 0 && <tr><td colSpan={4} className="p-6 text-center text-slate-500">Nenhum membro nesta empresa.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {tab === 'perfis' && !loading && (
+          <div className="grid gap-3 md:grid-cols-3">
+            {profiles.map(p => (
+              <div key={p.id} className="rounded-xl border border-slate-200 bg-white p-4">
+                <b className="text-sm">{p.name}</b>
+                <p className="mt-1 text-xs text-slate-500">{p.description || '—'}</p>
+                <p className="mt-2 text-xs text-slate-600">{p.keys.length} permissões · {p.environment}</p>
+                <button
+                  onClick={() => { setTab('pessoas'); set('profileMode', 'new'); set('newProfileName', `${p.name} — cópia`); openWizard() }}
+                  className="mt-3 text-xs font-semibold text-emerald-700"
+                >
+                  Usar como molde →
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {tab === 'catalogo' && !loading && (
+          <div className="rounded-xl border border-slate-200 bg-white p-4">
+            <p className="mb-3 text-xs text-slate-500">{permissions.length} permissões no catálogo (legadas + CRUD).</p>
+            <div className="flex flex-wrap gap-2">
+              {permissions.map(p => <span key={p.slug} className="rounded-full bg-slate-100 px-3 py-1 text-xs">{p.slug}</span>)}
+            </div>
+          </div>
+        )}
+
+        {wizard && (
+          <div className="fixed inset-0 z-50 flex items-start justify-center overflow-auto bg-slate-900/60 p-6">
+            <div className="w-full max-w-4xl overflow-hidden rounded-xl bg-white shadow-xl">
+              <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+                <h2 className="text-lg font-semibold">Novo usuário — assistente</h2>
+                <button onClick={() => setWizard(false)} className="text-2xl text-slate-400">×</button>
+              </div>
+              <div className="flex border-b border-slate-200 bg-slate-50">
+                {['Pessoa', 'Empresa', 'Perfil', 'Permissões', 'Revisão'].map((label, i) => (
+                  <div key={label} className={`flex-1 border-b-2 px-3 py-3 text-center text-xs font-semibold ${
+                    step === i + 1 ? 'border-emerald-600 text-emerald-700 bg-white' : step > i + 1 ? 'border-emerald-300 text-emerald-700' : 'border-transparent text-slate-400'
+                  }`}>{i + 1} · {label}</div>
+                ))}
+              </div>
+
+              <div className="max-h-[60vh] overflow-auto px-6 py-5">
+                {step === 1 && (
+                  <div className="space-y-3">
+                    <p className="text-sm text-slate-600">Identidade da pessoa. Isso cria o login — ainda não dá acesso a nenhuma empresa.</p>
+                    <div className="grid gap-3 md:grid-cols-2">
+                      <label className="text-xs font-semibold text-slate-600">Nome completo
+                        <input className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={form.name} onChange={e => set('name', e.target.value)} />
+                      </label>
+                      <label className="text-xs font-semibold text-slate-600">E-mail (login)
+                        <input className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={form.email} onChange={e => set('email', e.target.value)} />
+                      </label>
+                      <label className="text-xs font-semibold text-slate-600">Senha {form.personId ? '(em branco = manter)' : ''}
+                        <input type="password" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={form.password} onChange={e => set('password', e.target.value)} />
+                      </label>
+                    </div>
+                  </div>
+                )}
+
+                {step === 2 && (
+                  <div className="space-y-3">
+                    <p className="text-sm text-slate-600">Escolha uma empresa existente ou crie uma nova aqui mesmo.</p>
+                    <div className="flex gap-3">
+                      <button onClick={() => set('companyMode', 'existing')} className={`rounded-lg border px-4 py-2 text-sm ${form.companyMode === 'existing' ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200'}`}>Empresa existente</button>
+                      <button onClick={() => set('companyMode', 'new')} className={`rounded-lg border px-4 py-2 text-sm ${form.companyMode === 'new' ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200'}`}>+ Criar empresa</button>
+                    </div>
+                    {form.companyMode === 'existing' ? (
+                      <select className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={form.companyId} onChange={e => set('companyId', e.target.value)}>
+                        {companies.map(c => <option key={c.id} value={c.id}>{c.name}{c.is_demo ? ' (homologação)' : ''}</option>)}
+                      </select>
+                    ) : (
+                      <div className="grid gap-3 md:grid-cols-2">
+                        <label className="text-xs font-semibold text-slate-600">Nome da empresa
+                          <input className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={form.newCompanyName} onChange={e => set('newCompanyName', e.target.value)} />
+                        </label>
+                        <label className="flex items-end gap-2 pb-2 text-sm">
+                          <input type="checkbox" checked={form.newCompanyDemo} onChange={e => set('newCompanyDemo', e.target.checked)} />
+                          É homologação (demonstração)
+                        </label>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {step === 3 && (
+                  <div className="space-y-3">
+                    <p className="text-sm text-slate-600">Perfil é um atalho para um conjunto de permissões. Escolha um existente ou crie um novo.</p>
+                    <div className="flex gap-3">
+                      <button onClick={() => set('profileMode', 'existing')} className={`rounded-lg border px-4 py-2 text-sm ${form.profileMode === 'existing' ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200'}`}>Perfil existente</button>
+                      <button onClick={() => set('profileMode', 'new')} className={`rounded-lg border px-4 py-2 text-sm ${form.profileMode === 'new' ? 'border-violet-500 bg-violet-50' : 'border-slate-200'}`}>+ Criar perfil</button>
+                    </div>
+                    {form.profileMode === 'existing' ? (
+                      <select className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={form.profileId ?? ''} onChange={e => set('profileId', Number(e.target.value))}>
+                        {profiles.map(p => <option key={p.id} value={p.id}>{p.name} ({p.keys.length} permissões)</option>)}
+                      </select>
+                    ) : (
+                      <div className="grid gap-3 md:grid-cols-2">
+                        <label className="text-xs font-semibold text-slate-600">Nome do perfil
+                          <input className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={form.newProfileName} onChange={e => set('newProfileName', e.target.value)} placeholder="Ex.: Coordenador" />
+                        </label>
+                        <label className="text-xs font-semibold text-slate-600">Descrição
+                          <input className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={form.newProfileDescription} onChange={e => set('newProfileDescription', e.target.value)} />
+                        </label>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {step === 4 && (
+                  <div className="space-y-3">
+                    <p className="text-sm text-slate-600">Matriz <b>módulo × CRUD</b>. Clique para alternar: verde = permitido, azul = exceção concedida, vermelho = exceção negada.</p>
+                    <div className="flex flex-wrap gap-2">
+                      {PERSONAS.map(p => (
+                        <button key={p.label} onClick={() => applyPersona(p)} className="rounded-full border border-slate-300 px-3 py-1 text-xs font-semibold hover:border-violet-500">
+                          {p.label}
+                        </button>
+                      ))}
+                    </div>
+                    <table className="w-full text-xs">
+                      <thead className="text-[10px] uppercase text-slate-500">
+                        <tr><th className="p-2 text-left">Módulo</th>{['Visualizar', 'Cadastrar', 'Editar', 'Excluir'].map(a => <th key={a} className="p-2">{a}</th>)}</tr>
+                      </thead>
+                      <tbody>
+                        {MODULES.map(m => (
+                          <tr key={m.prefix} className="border-t border-slate-100">
+                            <td className="p-2 font-semibold">{m.label}</td>
+                            {[0, 1, 2, 3].map(i => {
+                              const entry = m.actions[i]
+                              if (!entry) return <td key={i} className="p-2 text-center text-slate-300">—</td>
+                              const key = entry[1]
+                              const positive = effectiveKeys.includes(key)
+                              const granted = allow.includes(key)
+                              const denied = deny.includes(key)
+                              return (
+                                <td key={i} className="p-2 text-center">
+                                  <button
+                                    onClick={() => toggleKey(key, 'allow')}
+                                    onContextMenu={e => { e.preventDefault(); toggleKey(key, 'deny') }}
+                                    title="Clique: conceder/remover · botão direito: negar"
+                                    className={`inline-flex h-6 w-6 items-center justify-center rounded text-white ${
+                                      denied ? 'bg-red-600' : granted ? 'bg-blue-600' : positive ? 'bg-emerald-600' : 'bg-slate-200 text-slate-400'
+                                    }`}
+                                  >{denied ? <X size={13} /> : (granted || positive) ? <Check size={13} /> : '·'}</button>
+                                </td>
+                              )
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    <p className="text-[11px] text-slate-500">Botão direito nega explicitamente (bloqueia mesmo se o perfil permitir).</p>
+                  </div>
+                )}
+
+                {step === 5 && (
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4">
+                      <h3 className="text-sm font-semibold text-emerald-900">✓ Resumo</h3>
+                      <div className="mt-2 space-y-1 text-xs text-emerald-900">
+                        <p><b>Pessoa:</b> {form.name} · {form.email}</p>
+                        <p><b>Empresa:</b> {form.companyMode === 'new' ? form.newCompanyName : companies.find(c => c.id === form.companyId)?.name}</p>
+                        <p><b>Perfil:</b> {form.profileMode === 'new' ? form.newProfileName : profiles.find(p => p.id === form.profileId)?.name}</p>
+                        <p><b>Permissões:</b> {effectiveKeys.length} chaves · {allow.length} exceções concedidas · {deny.length} negadas</p>
+                      </div>
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-slate-600">👁 Prévia do menu</p>
+                      <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                        {MENU_KEYS.filter(m => effectiveKeys.includes(m.key)).map(m => (
+                          <div key={m.key} className="mb-1 rounded bg-white px-3 py-1.5 text-xs shadow-sm">{m.label}</div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-6 py-4">
+                <span className="text-xs text-slate-500">Etapa {step} de 5</span>
+                <div className="flex gap-2">
+                  <button onClick={() => setStep(s => Math.max(1, s - 1))} className="flex items-center gap-1 rounded-lg border border-slate-300 px-4 py-2 text-sm">
+                    <ArrowLeft size={15} /> Voltar
+                  </button>
+                  {step < 5 ? (
+                    <button onClick={() => setStep(s => Math.min(5, s + 1))} className="flex items-center gap-1 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white">
+                      Continuar <ArrowRight size={15} />
+                    </button>
+                  ) : (
+                    <button onClick={() => void saveAll()} disabled={saving} className="flex items-center gap-1 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                      <Eye size={15} /> {saving ? 'Salvando…' : 'Salvar tudo ✓'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </DashboardLayout>
+  )
+}

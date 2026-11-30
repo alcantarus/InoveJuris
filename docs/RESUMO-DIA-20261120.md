@@ -1,5 +1,13 @@
 # InoveJuris — Fechamento do dia 2026-11-20
 
+> **ATUALIZAÇÃO (01/12/2026) — chave ECC:** rotação ES256 concluída e ponte
+> HS256 removida. `SUPABASE_JWT_SECRET` não existe mais na Vercel; o JWKS público
+> publica apenas a Current `6c2af4e9-bacc-45af-8527-138df3cd8169`
+> (`f2a1c7b4…`, `83b7ae9a…` e `c73f6852…` removidas). **Não há mais nada para
+> revogar.** **F4b-2c segue pendente.** Falta confirmar o `kid` do token em
+> Production/Preview/Development (sem fallback no JWKS). Detalhes:
+> `docs/PLANO-EXECUCAO-ECC-20261128.md`.
+
 > Documento consolidado de tudo que foi entregue, validado e deixado pendente nesta data.
 > Para continuidade, use este arquivo junto com `docs/STATUS-INOVEJURIS.md` e
 > `docs/HANDOFF-PENDENCIAS-20261120.md`.
@@ -110,9 +118,9 @@
 > Observação operacional: o navegador integrado perde a sessão e redireciona para `/login`; credenciais não são manuseadas no chat. As validações foram feitas pelo usuário em seu navegador.
 
 ### Segurança — adiadas por decisão explícita do usuário
-- **Ao pedir continuidade, apresentar uma única decisão:** autorizar ou não a retomada de F4b-2c/chave ECC própria. Nada de autenticação/banco sem essa autorização.
+- **Ao pedir continuidade, apresentar uma única decisão:** autorizar ou não a retomada de F4b-2c. A chave ECC própria foi concluída em 01/12. Nada de banco sem essa autorização.
 - **F4b-2c** — dropar as policies `USING (true)`; depende de identidade completa.
-- **Chave ECC própria (ES256)** — standby `c73f6852-eeca-455d-9549-647afae7e493` precisa ser marcada como `previously_used`/revogada.
+- **Chave ECC própria (ES256)** — **concluída em 01/12**: standby resolvida, ponte HS256 removida.
 - **F3** — ~17 funções `http*`/`urlencode` pertencem a `supabase_admin`; `postgres` não consegue revogar; depende de chamado ao Supabase Support. Pacote em `C:\InoveTecnologia\InoveJuris-Backups\F3-20261118\SUPPORT-REQUEST.md`.
 - ~~**Teste de pagamento/estorno** — efeito financeiro real, somente com autorização explícita.~~ **Concluído com sucesso em 2026-11-20** pelo usuário; agente não executou pagamento. Regra de autorização segue valendo para o futuro.
 - Detalhes completos: `docs/HANDOFF-PENDENCIAS-20261120.md`.
@@ -153,4 +161,4 @@ Nenhuma mudança de banco foi feita nas entregas 2.3 e 2.4.
 - `C:\InoveTecnologia\InoveJuris-Backups\PERF-AUDIT-20261120\PARECER-AUDITORIA-DIGITACAO-20261120.md` — parecer mestre da auditoria (Fases 1 a 4).
 - `C:\InoveTecnologia\InoveJuris-Backups\` — pareceres, originais, SQLs de forward/rollback e evidências (pastas `PERF-20261120`, `PERF-AUDIT-20261120`, `PERF-AUDIT-FASE1-20261120` a `PERF-AUDIT-FASE4-20261120`, `DASHBOARD-20261120`, `ENV-20261120`, `ORDEM-20261120`, `FASE0-20261119`, `F3-20261118` e outras).
 
-**Encerramento:** tudo salvo e versionado em 2026-11-20. Validações visuais, auditoria de digitação (Fases 1 a 4) e teste financeiro ponta a ponta foram **concluídos e confirmados pelo usuário no mesmo dia** — todas as entregas do dia estão fechadas. Resta apenas a decisão sobre F4b-2c/chave ECC própria, que deve ser apresentada como **uma única pergunta** quando o usuário pedir continuidade; nada de autenticação/banco deve ser iniciado antes dela.
+**Encerramento:** tudo salvo e versionado em 2026-11-20. Validações visuais, auditoria de digitação (Fases 1 a 4) e teste financeiro ponta a ponta foram **concluídos e confirmados pelo usuário no mesmo dia** — todas as entregas do dia estão fechadas. Resta apenas a decisão sobre F4b-2c; a chave ECC própria foi concluída em 01/12.

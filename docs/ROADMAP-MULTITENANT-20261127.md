@@ -1,5 +1,13 @@
 # Roadmap Tenant / Multi-tenant — consolidação em 27/11/2026
 
+> **ATUALIZAÇÃO (01/12/2026) — chave ECC:** rotação ES256 concluída e ponte
+> HS256 removida. `SUPABASE_JWT_SECRET` não existe mais na Vercel; o JWKS público
+> publica apenas a Current `6c2af4e9-bacc-45af-8527-138df3cd8169`
+> (`f2a1c7b4…`, `83b7ae9a…` e `c73f6852…` removidas). **Não há mais nada para
+> revogar.** **F4b-2c segue pendente.** Falta confirmar o `kid` do token em
+> Production/Preview/Development (sem fallback no JWKS). Detalhes:
+> `docs/PLANO-EXECUCAO-ECC-20261128.md`.
+
 > Documento de retomada. **Não é instrução para o SQL Editor.**
 > Todo SQL é executado pelo usuário, em arquivo `docs/*.sql`, em uma única
 > célula. O agente não executa `UPDATE`/`DELETE` no Supabase.
@@ -214,13 +222,13 @@ existem** — o forward ainda precisa ser executado, com autorização explícit
 | ~~2~~ | Corrigir `FORWARD-ESCOPO-FUNDACAO-20261126.sql` | 15 min | baixo | **Concluído em 27/11**: `on conflict (key, environment, organization_id)` + `organization_id = null`; forward executado pelo usuário; `VERIFY-ESCOPO-FUNDACAO` confirmou helpers, grants e `tenant_test_scope`. Ajustado o baseline de policies de 63 para 62 (1 removida pela limpeza de backups). |
 | 3 | Cenário negativo do colapso | 1 h | baixo | SQL do candidato já existe; falta baseline e teste em `test`. |
 | ~~4~~ | Revisar/fechar endpoints `exec_sql` (`/api/fix-db`, `/api/diagnose-db`, …) | 2–4 h | **crítico** | **Concluído em 27/11**: rotas removidas em 19/11 (`404` validado), grants conferidos (`anon`/`authenticated`/`public` = 0; só `service_role`), e 10 scripts `.ts` movidos para `docs/legacy/` com aviso. |
-| 5 | Chave ECC própria para assinatura do JWT | 1–1,5 h ativos (~1 dia decorrido) | médio | **Retomado em 28/11; plano operacional preparado** em `docs/PLANO-EXECUCAO-ECC-20261128.md`. JWKS confirmado: `83b7ae9a…` Current e `c73f6852…` bloqueando importação. Vercel: `SUPABASE_JWT_SECRET` nos três ambientes; `PRIVATE_JWK`/`KID` ausentes. Nada executado. |
+| 5 | Chave ECC própria para assinatura do JWT | — | concluído | **Concluído em 01/12**: ES256 com `kid 6c2af4e9…`, ponte HS256 removida, JWKS com uma única chave. Falta confirmar o `kid` nos três ambientes. Ver `docs/PLANO-EXECUCAO-ECC-20261128.md`. |
 | ~~6~~ | Helpers `_rls_organization_id()` e `_rls_test_shared()` | 2–4 h | médio | **Concluído em 27/11**: semântica formalizada; bug do cast seguro corrigido e validado; `VERIFY-SEMANTICA-HELPERS-RLS` `OK` às 22:00:23Z. Braço `test` compartilhado (`policies=0`) segue como decisão separada. |
 | ~~7~~ | Fechar Teste 2 (backup + OAuth) | — | — | **Reescopado em 29/11**: backup será reformulado para múltiplos destinos (local, móvel, dispositivo externo, Google Drive); OAuth Google só entra com o Google Drive e Outlook está descartado. Fora do caminho crítico do multi-tenant. Correção parcial mantida no disco. |
 | 8 | `organization_id` em auditoria, views com `security_invoker`, Storage por tenant | 1–2 dias | médio | `audit_logs` hoje não tem org. |
 | 9 | Membership usuário ↔ organização + superadmin/break-glass por tenant | 1–2 dias | médio/alto | **Plano aprovado em 29/11**: `docs/PLANO-EXECUCAO-MEMBERSHIP-20261129.md`. Reaproveita `user_organizations` (já existe); cargo por empresa; homologação com permissões granulares definidas pelo admin; break-glass; LGPD. Fase 1 preparada, aguardando execução no SQL Editor. |
 | 10 | Onboarding de nova organização | 1 dia | médio | Depende do passo 9. |
-| 11 | Restore 100% em banco novo + desbloqueio do standby | 4–8 h + decisão | alto | Standby `c73f6852-eeca-455d-9549-647afae7e493` bloqueia importação. |
+| 11 | Restore 100% em banco novo + desbloqueio do standby | 4–8 h + decisão | alto | Restore ainda pendente. O desbloqueio do standby `c73f6852…` foi resolvido em 28/11 (concluído em 01/12). |
 | 12 | RLS restritiva nas ~56 tabelas / 62 policies | 2–4 dias | **alto** | Inventário → modo observação → fatias → regressão nos dois ambientes. |
 | 13 | Multi-tenant real para locação | 1–2 semanas | alto | Soma dos anteriores + pen test + portais + config por tenant. |
 

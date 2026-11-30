@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proposta — Permissões CRUD por perfil e por pessoa</title>
+<style>
+  :root{--green:#16a34a;--green-soft:#dcfce7;--amber:#d97706;--amber-soft:#fef3c7;--blue:#2563eb;--blue-soft:#dbeafe;--red:#dc2626;--red-soft:#fee2e2;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--bg:#f6f8fb;--card:#fff}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);font-size:14px}
+  .topbar{height:36px;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;letter-spacing:.3px}
+  .app{display:flex;min-height:calc(100vh - 36px)}
+  aside{width:220px;background:#0f172a;color:#cbd5e1;padding:18px 12px;flex-shrink:0}
+  aside .brand{color:#fff;font-weight:700;font-size:16px;margin:4px 10px 22px}
+  aside a{display:block;padding:9px 12px;border-radius:8px;color:#cbd5e1;text-decoration:none;font-size:13px;margin-bottom:2px;cursor:pointer}
+  aside a.active{background:var(--green);color:#fff;font-weight:600}
+  main{flex:1;padding:26px 32px;max-width:1240px}
+  h1{font-size:22px;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 18px;font-size:13px}
+  .callout{background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:12px 16px;color:#1e40af;font-size:12.5px;line-height:1.65;margin-bottom:18px}
+  .callout b{color:#1e3a8a}
+  .callout.warn{background:#fffbeb;border-color:#fde68a;color:#92400e}
+  .callout.warn b{color:#78350f}
+  .tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:18px;flex-wrap:wrap}
+  .tab{padding:9px 14px;cursor:pointer;border-bottom:2px solid transparent;color:var(--muted);font-weight:600;font-size:12.5px}
+  .tab.active{color:var(--green);border-color:var(--green)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:0 1px 2px rgba(15,23,42,.04);margin-bottom:14px}
+  .head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .btn{background:var(--green);color:#fff;border:0;border-radius:8px;padding:9px 14px;font-weight:600;cursor:pointer;font-size:12.5px}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn.blue{background:var(--blue)}
+  .btn.red{background:var(--red)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  table{border-collapse:collapse;width:100%;font-size:12.5px}
+  th{color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;padding:9px 8px;border-bottom:1px solid var(--line);text-align:center}
+  th:first-child,td:first-child{text-align:left;padding-left:4px}
+  td{padding:9px 8px;border-bottom:1px solid #f1f5f9;text-align:center}
+  tr:last-child td{border-bottom:0}
+  .mod{font-weight:600;font-size:12.5px}
+  .mod small{display:block;color:var(--muted);font-weight:400;font-size:10.5px}
+  .box{width:20px;height:20px;border:1.5px solid #cbd5e1;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700}
+  .box.yes{background:var(--green);border-color:var(--green)}
+  .box.no{background:#f8fafc;color:#cbd5e1}
+  .box.over{background:var(--blue);border-color:var(--blue)}
+  .box.deny{background:var(--red);border-color:var(--red)}
+  .legend{display:flex;gap:16px;font-size:11.5px;color:var(--muted);margin-top:12px;flex-wrap:wrap}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px}
+  .profile-pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .pill{padding:8px 13px;border:1px solid var(--line);border-radius:999px;cursor:pointer;font-size:12.5px;font-weight:600;background:#fff}
+  .pill.active{background:var(--green);color:#fff;border-color:var(--green)}
+  .personas{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+  .persona{border-left:4px solid var(--green)}
+  .persona.demo{border-left-color:var(--amber)}
+  .persona h3{margin:0 0 6px;font-size:14px}
+  .persona p{margin:4px 0;color:var(--muted);font-size:11.5px;line-height:1.5}
+  .badge{display:inline-block;padding:3px 8px;border-radius:999px;font-size:10.5px;font-weight:600;margin:2px 3px 2px 0}
+  .b-green{background:var(--green-soft);color:#166534}.b-amber{background:var(--amber-soft);color:#92400e}.b-blue{background:var(--blue-soft);color:#1e40af}.b-red{background:var(--red-soft);color:#991b1b}.b-gray{background:#f1f5f9;color:#475569}
+  .simbar{display:flex;gap:8px;align-items:center;background:#fffbeb;border-bottom:1px solid #fde68a;padding:10px 14px;font-size:12px;color:#92400e;border-radius:10px 10px 0 0}
+  .simbody{border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;background:#fff;padding:16px}
+  .toolbar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .tool{padding:8px 12px;border-radius:7px;font-size:12px;font-weight:600;border:1px solid var(--line)}
+  .tool.on{background:var(--green);color:#fff;border-color:var(--green)}
+  .tool.off{background:#f8fafc;color:#94a3b8;cursor:not-allowed}
+  .tool.off::after{content:" 🔒";font-size:10px}
+  .rowline{padding:9px 12px;border:1px solid var(--line);border-radius:7px;margin-bottom:6px;display:flex;justify-content:space-between;font-size:12.5px}
+  .mini{padding:5px 9px;border-radius:5px;font-size:10.5px;font-weight:600}
+  .mini.on{background:var(--green-soft);color:#166534}.mini.off{background:#f1f5f9;color:#94a3b8}
+  .toast{background:var(--red-soft);color:#991b1b;border-radius:8px;padding:10px 13px;font-size:12px;margin-top:12px}
+  .req{border:1px solid var(--line);border-radius:9px;padding:13px;margin-bottom:9px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+  .req b{font-size:12.5px}.req small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+  .timeline-item{border-left:2px solid var(--line);padding:0 0 14px 16px;margin-left:6px;position:relative;font-size:12px}
+  .timeline-item::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--green);position:absolute;left:-5px;top:3px}
+  .timeline-item small{display:block;color:var(--muted);font-size:10.5px}
+  .hint{font-size:11px;color:var(--muted);margin-top:8px}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="topbar">◉ AMBIENTE DE PRODUÇÃO</div>
+<div class="app">
+  <aside>
+    <div class="brand">InoveJuris</div>
+    <a href="#">Dashboard</a><a href="#">Clientes</a><a href="#">Processos</a><a href="#">Contratos</a>
+    <a href="#" class="active">Usuários & Empresas</a><a href="#">Configurações</a>
+    <div style="margin-top:26px;padding:10px 12px;border:1px solid #334155;border-radius:8px;font-size:11px;color:#94a3b8;line-height:1.6">
+      Protótipo de proposta.<br>Clique nos cartões e abas.
+    </div>
+  </aside>
+  <main>
+    <div class="head"><div><h1>Permissões CRUD — o "melhor dos mundos"</h1>
+      <p class="sub">Perfil define o padrão. A pessoa pode ter exceções. Tudo vale por empresa. E você vê o efeito antes de salvar.</p></div></div>
+
+    <div class="callout warn">
+      <b>O que é CRUD:</b> <b>C</b>reate (cadastrar) · <b>R</b>ead (visualizar) · <b>U</b>pdate (editar/alterar) · <b>D</b>elete (excluir).
+      Hoje as 12 chaves agrupam ações ("consultar contratos" + "criar/editar contratos") e por isso não conseguem expressar o que você quer.
+      A proposta troca isso por uma matriz <b>módulo × ação</b>, reaproveitando as tabelas que o sistema já tem: <code>permissions</code>, <code>roles</code> e <code>role_permissions</code>.
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" onclick="go('matriz',this)">1 · Matriz do perfil</div>
+      <div class="tab" onclick="go('pessoa',this)">2 · Exceções por pessoa</div>
+      <div class="tab" onclick="go('previa',this)">3 · Ver como ele vê</div>
+      <div class="tab" onclick="go('solicita',this)">4 · Ideia extra: solicitação</div>
+      <div class="tab" onclick="go('auditoria',this)">5 · Ideia extra: auditoria</div>
+      <div class="tab" onclick="go('empresa',this)">6 · Ideia extra: por empresa</div>
+    </div>
+
+    <!-- 1 MATRIZ -->
+    <section id="v-matriz">
+      <div class="callout">Escolha um perfil e veja a matriz. <b>Estagiário José</b>: cadastra e edita clientes, mas não exclui. <b>Secretária Maria</b>: vê e edita, mas não cadastra nem exclui. <b>Advogado José</b>: cadastra e edita, não exclui. <b>Anderson</b>: tudo.</div>
+      <div class="profile-pills">
+        <div class="pill active" onclick="perfil(this,'estagiario')">Estagiário · José</div>
+        <div class="pill" onclick="perfil(this,'secretaria')">Secretária · Maria</div>
+        <div class="pill" onclick="perfil(this,'advogado')">Advogado · José</div>
+        <div class="pill" onclick="perfil(this,'admin')">Administrador · Anderson</div>
+      </div>
+      <div class="card">
+        <div class="head"><div><b id="nomePerfil">Perfil: Estagiário</b><div class="hint" id="descPerfil">Acesso limitado — pode cadastrar e editar, nunca excluir.</div></div>
+          <button class="btn ghost">+ Criar novo perfil</button></div>
+        <table>
+          <thead><tr><th>Módulo</th><th>Visualizar (R)</th><th>Cadastrar (C)</th><th>Editar (U)</th><th>Excluir (D)</th></tr></thead>
+          <tbody id="matrizBody"></tbody>
+        </table>
+        <div class="legend">
+          <span><i style="background:var(--green)"></i>Permitido</span>
+          <span><i style="background:#f8fafc;border:1px solid #cbd5e1"></i>Não permitido</span>
+          <span>Regra: marcar C/U/D automaticamente liga Visualizar — ninguém edita o que não vê.</span>
+        </div>
+        <p class="hint">Ao salvar, as 22 flags antigas deixam de ser a fonte de verdade e passam a ser derivadas desta matriz (migração com backup).</p>
+      </div>
+    </section>
+
+    <!-- 2 PESSOA -->
+    <section id="v-pessoa" hidden>
+      <div class="callout">O perfil é o <b>padrão</b>. Aqui você ajusta <b>só aquela pessoa</b>, sem mudar o perfil para todo mundo. Um clique em "Restaurar perfil" apaga as exceções.</div>
+      <div class="card">
+        <div class="head"><div><b>José Ferreira</b><div class="hint">Perfil: Estagiário · Empresa: InoveJuris Demonstração · 2 exceções</div></div>
+          <div><button class="btn ghost" onclick="location.reload()">Restaurar perfil</button> <button class="btn">Salvar exceções</button></div></div>
+        <table>
+          <thead><tr><th>Módulo</th><th>Visualizar</th><th>Cadastrar</th><th>Editar</th><th>Excluir</th></tr></thead>
+          <tbody>
+            <tr><td class="mod">Clientes<small>Perfil: V · C · U</small></td>
+              <td><span class="box yes">✓</span></td><td><span class="box yes">✓</span></td>
+              <td><span class="box yes">✓</span></td><td><span class="box over" title="Exceção adicionada">✓</span></td></tr>
+            <tr><td class="mod">Contratos<small>Perfil: V</small></td>
+              <td><span class="box yes">✓</span></td><td><span class="box deny" title="Exceção negada">×</span></td>
+              <td><span class="box yes">✓</span></td><td><span class="box no">·</span></td></tr>
+            <tr><td class="mod">Documentos<small>Perfil: V</small></td>
+              <td><span class="box yes">✓</span></td><td><span class="box no">·</span></td>
+              <td><span class="box no">·</span></td><td><span class="box no">·</span></td></tr>
+          </tbody>
+        </table>
+        <div class="legend">
+          <span><i style="background:var(--green)"></i>Do perfil</span>
+          <span><i style="background:var(--blue)"></i>Exceção concedida</span>
+          <span><i style="background:var(--red)"></i>Exceção negada (bloqueia mesmo se o perfil permitir)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 PREVIA -->
+    <section id="v-previa" hidden>
+      <div class="callout">Este é o recurso que mais ajuda no dia a dia: você "<b>entra na pele</b>" do usuário e vê exatamente quais botões aparecem — antes de salvar.</div>
+      <div class="simbar">👁 Você está vendo como <b>Estagiário José</b> · InoveJuris Demonstração &nbsp; <button class="btn ghost" style="padding:5px 10px">Voltar</button></div>
+      <div class="simbody">
+        <div class="head"><div><b style="font-size:15px">Clientes</b><div class="hint">38 clientes cadastrados</div></div></div>
+        <div class="toolbar">
+          <span class="tool on">+ Novo cliente</span>
+          <span class="tool on">✎ Editar</span>
+          <span class="tool off">🗑 Excluir</span>
+        </div>
+        <div class="rowline"><span>Maria Silva <small style="color:#64748b"> · 113.456.789-00</small></span><span><span class="mini on">Editar</span> <span class="mini off">Excluir</span></span></div>
+        <div class="rowline"><span>Escritório Avante <small style="color:#64748b"> · 22.333.444/0001-00</small></span><span><span class="mini on">Editar</span> <span class="mini off">Excluir</span></span></div>
+        <div class="toast">🔒 Você tentou excluir. Este usuário tem permissão para cadastrar e editar clientes, mas não para excluir. Peça ao administrador.</div>
+        <p class="hint">Na prática: o botão "Excluir" nem aparece na tela real. Aqui ele aparece cinza só para você entender o que foi bloqueado.</p>
+      </div>
+    </section>
+
+    <!-- 4 SOLICITACAO -->
+    <section id="v-solicita" hidden>
+      <div class="callout">Ideia extra: em vez de o usuário pedir por e-mail/e-mail, ele <b>solicita a permissão dentro do sistema</b>. Você aprova com um clique e tudo fica auditado.</div>
+      <div class="card">
+        <div class="head"><b>Permissões solicitadas</b><span class="badge b-amber">3 pendentes</span></div>
+        <div class="req"><div><b>José Ferreira</b> pediu <span class="badge b-blue">Clientes · Excluir</span><small>Justificativa: "preciso limpar cadastros duplicados do levantamento". · 01/12 10:42</small></div>
+          <div><button class="btn blue">Aprovar</button> <button class="btn ghost">Negar</button></div></div>
+        <div class="req"><div><b>Maria Souza</b> pediu <span class="badge b-blue">Clientes · Cadastrar</span><small>Justificativa: "novos contatos da campanha". · 30/11 16:10</small></div>
+          <div><button class="btn blue">Aprovar</button> <button class="btn ghost">Negar</button></div></div>
+        <p class="hint">Ao aprovar, a exceção é gravada com validade opcional (ex.: "até 31/12") — expira sozinha.</p>
+      </div>
+    </section>
+
+    <!-- 5 AUDITORIA -->
+    <section id="v-auditoria" hidden>
+      <div class="callout">Ideia extra: toda mudança de permissão aparece numa linha do tempo com <b>quem</b>, <b>o quê</b>, <b>quando</b> e <b>por quê</b>. Isso ajuda quando alguém diz "antes eu conseguia".</div>
+      <div class="card">
+        <div class="timeline-item"><b>Marina alterou o perfil Estagiário</b><small>01/12 14:32 · Clientes.Excluir desligado · motivo: "padronização"</small></div>
+        <div class="timeline-item"><b>Marina concedeu exceção a José</b><small>01/12 11:05 · Contratos.Editar ligado · empresa: InoveJuris Demonstração</small></div>
+        <div class="timeline-item"><b>Anderson aprovou solicitação de Maria</b><small>30/11 17:20 · Clientes.Cadastrar · expira em 31/12</small></div>
+        <div class="timeline-item"><b>Perfil "Coordenador" criado</b><small>29/11 09:15 · 9 permissões selecionadas</small></div>
+      </div>
+    </section>
+
+    <!-- 6 EMPRESA -->
+    <section id="v-empresa" hidden>
+      <div class="callout">Ideia extra: a mesma pessoa pode ter conjuntos diferentes em cada empresa. Aqui o Pedro é admin no Avante e só consulta no escritório do Dr. Anderson — sem precisar de dois cadastros.</div>
+      <div class="personas">
+        <div class="card persona"><h3>Escritório Avante</h3><p><span class="badge b-green">Produção</span></p>
+          <p><b>Pedro</b> · Administrador</p><span class="badge b-green">Ver</span><span class="badge b-green">Cadastrar</span><span class="badge b-green">Editar</span><span class="badge b-green">Excluir</span></div>
+        <div class="card persona demo"><h3>Dr. Anderson Alcântara</h3><p><span class="badge b-amber">Homologação</span></p>
+          <p><b>Pedro</b> · Advogado (exceção)</p><span class="badge b-green">Ver</span><span class="badge b-gray">Cadastrar</span><span class="badge b-gray">Editar</span><span class="badge b-gray">Excluir</span></div>
+      </div>
+      <p class="hint">É o que o multi-tenant exige: identidade é uma, permissão é por vínculo.</p>
+    </section>
+  </main>
+</div>
+
+<script>
+const MODELOS={
+  estagiario:{nome:'Estagiário',desc:'Acesso limitado — cadastra e edita clientes/contratos, nunca exclui.',
+    dados:{Clientes:[1,1,1,0],Contratos:[1,1,1,0],'Contas a Receber':[1,0,0,0],Documentos:[1,0,0,0],Relatórios:[1,0,0,0]}},
+  secretaria:{nome:'Secretária',desc:'Vê e edita Clientes, mas não cadastra nem exclui.',
+    dados:{Clientes:[1,0,1,0],Contratos:[1,0,0,0],'Contas a Receber':[1,0,0,0],Documentos:[1,0,0,0],Relatórios:[1,0,0,0]}},
+  advogado:{nome:'Advogado',desc:'Cadastra, edita e altera — mas não exclui.',
+    dados:{Clientes:[1,1,1,0],Contratos:[1,1,1,0],'Contas a Receber':[1,0,0,0],Documentos:[1,1,1,0],Relatórios:[1,0,0,0]}},
+  admin:{nome:'Administrador · Anderson',desc:'Acesso total: cadastrar, editar e excluir.',
+    dados:{Clientes:[1,1,1,1],Contratos:[1,1,1,1],'Contas a Receber':[1,1,1,1],Documentos:[1,1,1,1],Relatórios:[1,1,1,1]}}
+};
+function go(id,el){
+  document.querySelectorAll('section[id^="v-"]').forEach(s=>s.hidden=true);
+  document.getElementById('v-'+id).hidden=false;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+}
+function perfil(el,key){
+  document.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  const m=MODELOS[key];
+  document.getElementById('nomePerfil').textContent='Perfil: '+m.nome;
+  document.getElementById('descPerfil').textContent=m.desc;
+  const tb=document.getElementById('matrizBody');tb.innerHTML='';
+  for(const [mod,vals] of Object.entries(m.dados)){
+    const tr=document.createElement('tr');
+    tr.innerHTML='<td class="mod">'+mod+'<small>módulo</small></td>'+vals.map(v=>'<td><span class="box '+(v?'yes':'no')+'">'+(v?'✓':'·')+'</span></td>').join('');
+    tb.appendChild(tr);
+  }
+}
+perfil(document.querySelector('.pill'),'estagiario');
+</script>
+</body>
+</html>

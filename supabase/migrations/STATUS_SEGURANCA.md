@@ -1,5 +1,13 @@
 # Status de segurança — registrado em 23/11/2026
 
+> **ATUALIZAÇÃO (01/12/2026) — chave ECC:** rotação ES256 concluída e ponte
+> HS256 removida. `SUPABASE_JWT_SECRET` não existe mais na Vercel; o JWKS público
+> publica apenas a Current `6c2af4e9-bacc-45af-8527-138df3cd8169`
+> (`f2a1c7b4…`, `83b7ae9a…` e `c73f6852…` removidas). **Não há mais nada para
+> revogar.** **F4b-2c segue pendente.** Falta confirmar o `kid` do token em
+> Production/Preview/Development (sem fallback no JWKS). Detalhes:
+> `docs/PLANO-EXECUCAO-ECC-20261128.md`.
+
 Todas as validações abaixo foram **confirmadas pelo usuário**. Não repetir solicitações
 já marcadas como OK.
 
@@ -20,9 +28,9 @@ já marcadas como OK.
   `p2/01_http_sem_public.sql` como `supabase_admin`. Verificação: **0** funções
   `http_*` executáveis por `anon`; `postgres_executa=true`; sync DJEN em `test`
   retornou 1 publicação, sem `42501`.
-- **Futuros (adiados em 23/11/2026):** rotação da chave ECC/ES256 e
-  `organization_id` / multitenancy real. Plano completo em
-  `docs/PLANO-ROTACAO-ECC-E-MULTITENANCY-20261123.md`.
+- **Futuros (adiados em 23/11/2026):** ~~rotação da chave ECC/ES256~~ —
+  **concluída em 01/12**; `organization_id` / multitenancy real segue pendente.
+  Plano completo em `docs/PLANO-ROTACAO-ECC-E-MULTITENANCY-20261123.md`.
 - Deploy: `https://inove-juris.vercel.app` · Supabase ref `jhlxzqsgmudkbjkynqdl`.
 
 ## Bloco 3 — concluído
@@ -168,12 +176,12 @@ SQL dos lotes 00 a 15 aplicado no SQL Editor e verificado.
 
 - Bloco 3 (100%), P1 e P2 lotes 01, 02 e 03 aplicados e verificados.
 - Restam apenas itens fora do self-service / futuros:
-  - Rotação da chave ECC/ES256.
+  - ~~Rotação da chave ECC/ES256.~~ **Concluída em 01/12.**
   - `organization_id` / multitenancy real.
 
 ## Próximos itens (P2)
 
 - Adiados com plano documentado em
   `docs/PLANO-ROTACAO-ECC-E-MULTITENANCY-20261123.md`:
-  - Rotação da chave ECC/ES256.
+  - ~~Rotação da chave ECC/ES256.~~ **Concluída em 01/12.**
   - `organization_id` / multitenancy real.

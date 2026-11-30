@@ -1,5 +1,13 @@
 # Bloco 3 — substituição das policies permissivas (preparado, NÃO executado)
 
+> **ATUALIZAÇÃO (01/12/2026) — chave ECC:** rotação ES256 concluída e ponte
+> HS256 removida. `SUPABASE_JWT_SECRET` não existe mais na Vercel; o JWKS público
+> publica apenas a Current `6c2af4e9-bacc-45af-8527-138df3cd8169`
+> (`f2a1c7b4…`, `83b7ae9a…` e `c73f6852…` removidas). **Não há mais nada para
+> revogar.** **F4b-2c segue pendente.** Falta confirmar o `kid` do token em
+> Production/Preview/Development (sem fallback no JWKS). Detalhes:
+> `docs/PLANO-EXECUCAO-ECC-20261128.md`.
+
 ## Status
 
 - Todo o SQL desta pasta foi **preparado pelo agente e não executado**.
@@ -124,6 +132,6 @@ Depois de estabilizar, reaplique apenas o lote que falhou — não toda a sequê
 ## Fora de escopo (P1/P2)
 
 - Revogar `SELECT/INSERT/UPDATE/DELETE` de `anon` e trocar `role` para `authenticated`.
-- Rotação da chave ECC própria (ES256) e importação da standby bloqueada.
+- ~~Rotação da chave ECC própria (ES256) e importação da standby bloqueada.~~ **Concluído em 01/12.**
 - Revogação das 17 funções `http` (chamado no Supabase Support).
 - `organization_id` / multitenancy real.

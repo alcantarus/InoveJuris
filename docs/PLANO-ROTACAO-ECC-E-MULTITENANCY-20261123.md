@@ -1,5 +1,14 @@
 # Plano adiado — rotação ECC/ES256 e multitenancy (23/11/2026)
 
+> **ATUALIZAÇÃO (01/12/2026):** a Parte A deste plano foi **executada** pelo
+> plano operacional `docs/PLANO-EXECUCAO-ECC-20261128.md`. A rotação ES256 está
+> concluída e a ponte HS256 removida: `SUPABASE_JWT_SECRET` não existe mais na
+> Vercel e o JWKS público publica apenas a Current
+> `6c2af4e9-bacc-45af-8527-138df3cd8169` (`f2a1c7b4…`, `83b7ae9a…` e
+> `c73f6852…` removidas). **Não há mais nada para revogar.** Falta confirmar o
+> `kid` do token em Production/Preview/Development (sem fallback no JWKS).
+> A Parte B (multitenancy) e o F4b-2c seguem em aberto.
+
 > **Status: ADIADO.** Nada deste plano foi executado em código, banco, Vercel ou Supabase.
 > Registrado logo após o fechamento do P2 (lotes 01–03 + onboarding), com `main` em
 > `68a8765`. Requer autorização explícita antes de qualquer ação.

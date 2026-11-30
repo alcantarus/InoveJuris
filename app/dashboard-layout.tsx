@@ -26,6 +26,7 @@ const PERMISSION_MAP: Record<string, keyof User> = {
   '/relatorios': 'canAccessReports',
   '/auditoria': 'canAccessAudit',
   '/usuarios': 'canAccessUsers',
+  '/organizacao': 'canAccessUsers',
   '/configuracoes': 'canAccessSettings',
 }
 
