@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
 import {
-  ArrowLeft, ArrowRight, Building2, Check, Eye, KeyRound, Pencil,
+  ArrowLeft, ArrowRight, Building2, Check, Eye, HelpCircle, KeyRound, Pencil,
   Plus, Search, ShieldCheck, Users, X,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -312,6 +312,13 @@ export default function OrganizacaoPage() {
       }
     }
 
+    // Flags reais da pessoa. Ao abrir pela aba Empresas o alvo é um Member,
+    // que não carrega as flags; sem esta busca o formulário cairia no default
+    // `true` e tentaria "conceder" produção/homologação sem ninguém pedir.
+    const personInfo = found
+      ? people.find(p => p.id === found?.user_id)
+      : (target && 'id' in target ? (target as Person) : undefined)
+
     setEditingMember(found || null)
     setEditingCompanyId(found ? foundCompanyId : '')
     setForm({
@@ -319,8 +326,8 @@ export default function OrganizacaoPage() {
       name: found?.name || (target && 'name' in target ? (target as Person).name : '') || '',
       email: found?.email || (target && 'email' in target ? (target as Person).email : '') || '',
       password: '',
-      prodEnv: (target as Person)?.canAccessProdEnv ?? true,
-      demoEnv: (target as Person)?.canAccessTestEnv ?? true,
+      prodEnv: personInfo?.canAccessProdEnv ?? true,
+      demoEnv: personInfo?.canAccessTestEnv ?? true,
       companyId: foundCompanyId,
       companyMode: 'existing',
       newCompanyName: '', newCompanyDemo: false,
@@ -1120,14 +1127,15 @@ export default function OrganizacaoPage() {
 
                 {step === 4 && (
                   <div className="space-y-3">
-                    <p className="text-sm text-slate-600">Matriz <b>módulo × CRUD</b>. Clique para alternar: verde = permitido, azul = exceção concedida, vermelho = exceção negada.</p>
-                    <div className="flex flex-wrap gap-2">
-                      {PERSONAS.map(p => (
-                        <button key={p.label} onClick={() => applyPersona(p)} className="rounded-full border border-slate-300 px-3 py-1 text-xs font-semibold hover:border-violet-500">
-                          {p.label}
-                        </button>
-                      ))}
-                    </div>
+                    <p className="text-sm text-slate-600 flex items-center gap-2">
+                      Matriz <b>módulo × CRUD</b>. Clique para alternar:
+                      <span
+                        className="text-slate-400 cursor-help"
+                        title="Verde = permitido (vem do perfil)· Azul = exceção concedida (clique)· Vermelho = exceção negada (botão direito)· Cinza = sem permissão. O vermelho bloqueia mesmo se o perfil permitir."
+                      >
+                        <HelpCircle size={14} />
+                      </span>
+                    </p>
                     <table className="w-full text-xs">
                       <thead className="text-[10px] uppercase text-slate-500">
                         <tr><th className="p-2 text-left">Módulo</th>{['Visualizar', 'Cadastrar', 'Editar', 'Excluir'].map(a => <th key={a} className="p-2">{a}</th>)}</tr>
