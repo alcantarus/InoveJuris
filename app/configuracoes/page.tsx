@@ -19,7 +19,8 @@ import {
   Server,
   Target,
   Megaphone,
-  Lock
+  Lock,
+  Building2
 } from 'lucide-react';
 
 import { SettingsSkeleton } from '@/components/settings/SettingsSkeleton';
@@ -39,6 +40,7 @@ const SystemTab = lazy(() => import('@/components/settings/SystemTab').then(m =>
 const GoalsTab = lazy(() => import('@/components/settings/GoalsTab').then(m => ({ default: m.GoalsTab })));
 const MarketingTab = lazy(() => import('@/components/settings/MarketingTab').then(m => ({ default: m.MarketingTab })));
 const TrustedDevicesTab = lazy(() => import('@/components/settings/TrustedDevicesTab').then(m => ({ default: m.TrustedDevicesTab })));
+const OrganizationsTab = lazy(() => import('@/components/settings/OrganizationsTab').then(m => ({ default: m.OrganizationsTab })));
 
 const tabs = [
   { id: 'general', name: 'Geral', icon: Settings, component: GeneralTab },
@@ -46,6 +48,7 @@ const tabs = [
   { id: 'goals', name: 'Metas & Objetivos', icon: Target, component: GoalsTab },
   { id: 'marketing', name: 'Marketing & Relacionamento', icon: Megaphone, component: MarketingTab },
   { id: 'profiles', name: 'Perfis e Permissões', icon: Shield, component: ProfilesTab },
+  { id: 'organizations', name: 'Empresas', icon: Building2, component: OrganizationsTab },
   { id: 'data', name: 'Gestão de Dados & Backup', icon: Database, component: DataBackupTab },
   { id: 'security', name: 'Segurança & Acessos', icon: Lock, component: SecurityAccessTab },
   { id: 'trusted_devices', name: 'Dispositivos Confiáveis', icon: Shield, component: TrustedDevicesTab },

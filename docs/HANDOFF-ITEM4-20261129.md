@@ -112,6 +112,26 @@ Sessoes ativas/ociosas medidas em 29/11 (consulta 4 do VERIFY, limiar 20 min):
 A sessao de teste ociosa e provavelmente abandonada (sem heartbeat ha >20 min);
 nao foi encerrada nem alterada — apenas medida. Producao esta saudavel.
 
+## Fase C — gestao de membros (preparado, aguardando execucao)
+
+Menu decidido: entrada **"Empresas"** dentro de **Configurações**.
+
+Arquivos: `FORWARD/VERIFY/ROLLBACK-MEMBERSHIP-GESTAO-20261129.sql`.
+Criam 4 RPCs (`app_org_members`, `app_org_invite_member`,
+`app_org_update_member_role`, `app_org_remove_member`), todas com:
+
+- org ativa lida de `user_sessions`, nunca do cliente;
+- permissao restrita a admin da empresa ou superadmin;
+- ultimo admin nao pode ser rebaixado nem removido;
+- `audit_logs` com `organization_id`, ambiente da sessao, cargo anterior e novo;
+- revogacao marca `is_active = false` (nao apaga a linha).
+
+Decisoes adotadas: convite apenas de usuario ja cadastrado; protecao do ultimo
+admin. A tela global `/usuarios` permanece inalterada. Executado pelo usuario em
+29/11: primeiro FORWARD falhou com `v_env` nao declarado em `app_org_members`
+(efeito de um replaceAll); apos corrigir a selecao daquela RPC, a reexecucao
+funcionou e o VERIFY retornou `situacao = OK`.
+
 ## Gate pendente (0b)
 
 As policies usam `to authenticated`. `SUPABASE_JWT_ROLE = authenticated`

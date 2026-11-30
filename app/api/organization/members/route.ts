@@ -1,0 +1,87 @@
+import { NextResponse } from 'next/server'
+import { getSupabaseServer } from '@/lib/supabase-server'
+import { AdminAuthError, authErrorResponse, requireSessionContext } from '@/lib/server-auth'
+
+export const runtime = 'nodejs'
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const ROLES = ['admin', 'lawyer', 'assistant', 'viewer']
+
+function fail(error: string, status = 400) {
+  return NextResponse.json({ success: false, error }, { status })
+}
+
+export async function POST(request: Request) {
+  try {
+    const context = await requireSessionContext()
+    const body = await request.json().catch(() => ({}))
+    const action = typeof body.action === 'string' ? body.action : ''
+    const supabase = await getSupabaseServer()
+
+    if (action === 'list') {
+      const { data, error } = await supabase.rpc('app_org_members', {
+        p_session_id: context.sessionId,
+      })
+      if (error) return fail('Não foi possível listar os membros.', 500)
+      if (!data?.success) return fail(data?.error || 'Acesso negado.', 403)
+      return NextResponse.json({
+        success: true,
+        organization_id: data.organization_id,
+        members: data.members || [],
+      })
+    }
+
+    if (action === 'invite') {
+      const email = typeof body.email === 'string' ? body.email.trim() : ''
+      const role = typeof body.role === 'string' ? body.role.trim() : ''
+      if (!email || !ROLES.includes(role)) return fail('E-mail ou cargo inválido.')
+
+      const { data, error } = await supabase.rpc('app_org_invite_member', {
+        p_session_id: context.sessionId,
+        p_email: email,
+        p_role_key: role,
+      })
+      if (error) return fail('Não foi possível convidar o membro.', 500)
+      if (!data?.success) return fail(data?.error || 'Não foi possível convidar.', 403)
+      return NextResponse.json({ success: true, user_id: data.user_id, role_key: data.role_key })
+    }
+
+    if (action === 'update_role') {
+      const userId = Number(body.user_id)
+      const role = typeof body.role === 'string' ? body.role.trim() : ''
+      if (!Number.isFinite(userId) || userId <= 0 || !ROLES.includes(role)) {
+        return fail('Membro ou cargo inválido.')
+      }
+
+      const { data, error } = await supabase.rpc('app_org_update_member_role', {
+        p_session_id: context.sessionId,
+        p_user_id: userId,
+        p_role_key: role,
+      })
+      if (error) return fail('Não foi possível alterar o cargo.', 500)
+      if (!data?.success) return fail(data?.error || 'Não foi possível alterar o cargo.', 403)
+      return NextResponse.json({ success: true, role_key: data.role_key })
+    }
+
+    if (action === 'remove') {
+      const userId = Number(body.user_id)
+      if (!Number.isFinite(userId) || userId <= 0) return fail('Membro inválido.')
+
+      const { data, error } = await supabase.rpc('app_org_remove_member', {
+        p_session_id: context.sessionId,
+        p_user_id: userId,
+      })
+      if (error) return fail('Não foi possível revogar o vínculo.', 500)
+      if (!data?.success) return fail(data?.error || 'Não foi possível revogar.', 403)
+      return NextResponse.json({ success: true })
+    }
+
+    return fail('Ação inválida.')
+  } catch (error) {
+    const authResponse = authErrorResponse(error)
+    if (authResponse) return authResponse
+    if (error instanceof AdminAuthError) return fail(error.message, error.status)
+    console.error('[organization/members]', error)
+    return fail('Falha ao processar a solicitação.', 500)
+  }
+}
