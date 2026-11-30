@@ -162,6 +162,48 @@ aplicacao efetiva das permissoes nas policies de todos os modulos e uma etapa
 de endurecimento posterior — nao se deve afirmar que as permissoes ja bloqueiam
 funcionalidades em toda a aplicacao.
 
+## Endurecimento — lote 1 de leitura (preparado em 30/11)
+
+Inventario de policies medido em 30/11 (~101 policies, tabelas com `P0 sessao`
+e `P0 tenant teste compartilhado`). Abordagem: **policies AS RESTRICTIVE**,
+combinadas com as existentes por AND — nao reescrevem nem removem as P0.
+
+Arquivos: `FORWARD/ROLLBACK-ENDURECIMENTO-HELPER-20261130.sql` (cria
+`public._rls_demo_allowed(text)`: true fora da demo, para links publicos e para
+superadmin; dentro da demo consulta `private.user_demo_permission`) e
+`FORWARD/VERIFY/ROLLBACK-ENDURECIMENTO-LEITURA-20261130.sql` (SELECT restritivo
+em contracts/installments/clients -> p2 e financial_transactions/
+bank_accounts/payments -> p3).
+
+Lote 1 executado pelo usuario em 30/11: VERIFY `situacao = OK`, com
+`restritivas_ok`, `p0_preservadas` e `todas_restritivas` todos `true`.
+
+Lote 2 preparado: `FORWARD/VERIFY/ROLLBACK-ENDURECIMENTO-ESCRITA-20261130.sql`
+adiciona 15 policies restritivas (INSERT/UPDATE/DELETE) em contracts,
+installments e clients (p5) e payments/financial_transactions (p6). UPDATE tem
+`using` e `with check`. Aguardando execucao.
+
+Lote 2 executado pelo usuario em 30/11: VERIFY `situacao = OK`
+(`quorum_ok`, `todas_restritivas`, `update_com_check`, `leitura_ok`).
+
+Lote 3 preparado: `FORWARD/VERIFY/ROLLBACK-ENDURECIMENTO-ADMIN-20261130.sql`
+adiciona 28 policies restritivas: client_documents (p8 escrita),
+user_organizations (p9 leitura/escrita), system_settings (p10 escrita apenas —
+leitura livre para nao quebrar o bootstrap), birthday_templates/
+birthday_messages/marketing_logs/leads (p11 leitura/escrita) e backup_logs
+(p12 leitura/insercao). Aguardando execucao.
+
+Lote 3 executado pelo usuario em 30/11: VERIFY `situacao = OK` com todos os
+checks `true` (p8..p12, lotes 1 e 2 preservados).
+
+Filtragem de menu implementada em 30/11: `lib/auth.tsx` expoe
+`demoPermissions` (carregada via `app_my_demo_permissions`) e `Sidebar.tsx`
+oculta itens na homologacao conforme o mapa href -> permissao. Fora da demo
+nenhum item e ocultado. Notificacoes nao exige permissao.
+
+Pendente: testes pgTAP por tabela (membro, nao-membro, admin, anon dentro/fora
+da demo) e commit/publicacao deste lote.
+
 ## Gate pendente (0b)
 
 As policies usam `to authenticated`. `SUPABASE_JWT_ROLE = authenticated`

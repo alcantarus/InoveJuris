@@ -87,6 +87,7 @@ interface AuthContextValue {
   ) => Promise<{ success: boolean; error?: string }>
   organizations: Organization[]
   activeOrganizationId: string | null
+  demoPermissions: string[]
   switchOrganization: (
     organizationId: string,
     options?: { reload?: boolean }
@@ -158,6 +159,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true)
   const [organizations, setOrganizations] = useState<Organization[]>([])
   const [activeOrganizationId, setActiveOrganizationId] = useState<string | null>(null)
+  const [demoPermissions, setDemoPermissions] = useState<string[]>([])
 
   // A listagem de empresas é complementar: falhar aqui não invalida a sessão.
   const loadOrganizations = useCallback(async (): Promise<Organization[]> => {
@@ -174,6 +176,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return []
   }, [])
 
+  // Permissoes da homologacao: complementar, nao invalida a sessao se falhar.
+  const loadDemoPermissions = useCallback(async () => {
+    try {
+      const response = await fetch('/api/organization/demo-permissions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'my' }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (data.success && Array.isArray(data.permissions)) {
+        setDemoPermissions(data.permissions as string[])
+      }
+    } catch {
+      setDemoPermissions([])
+    }
+  }, [])
+
   const refreshUser = useCallback(async () => {
     try {
       const data = await postAuth('validate')
@@ -188,10 +207,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem(USER_KEY, JSON.stringify(nextUser))
       setUser(nextUser)
       void loadOrganizations()
+      void loadDemoPermissions()
     } catch {
       // A validação de bootstrap já trata falhas de rede.
     }
-  }, [loadOrganizations])
+  }, [loadOrganizations, loadDemoPermissions])
 
   useEffect(() => {
     let cancelled = false
@@ -234,6 +254,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!cancelled) {
           setUser(withEnvironment(data.user, data.user.environment || 'production'))
           void loadOrganizations()
+      void loadDemoPermissions()
         }
       } catch {
         clearLocalSession()
@@ -245,7 +266,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     bootstrap()
     return () => { cancelled = true }
-  }, [loadOrganizations])
+  }, [loadOrganizations, loadDemoPermissions])
 
   const validateCredentials = useCallback(async (
     email: string,
@@ -292,6 +313,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // sessao. Se houver mais de um vinculo, a tela de login decide qual
       // empresa ativar antes de entrar no painel.
       const orgs = await loadOrganizations()
+      await loadDemoPermissions()
       if (options?.promptOrganization && orgs.length > 1) {
         return { success: true, organizations: orgs }
       }
@@ -301,7 +323,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch (err: any) {
       return { success: false, error: err?.message || 'Erro ao conectar ao servidor de sessão.' }
     }
-  }, [loadOrganizations])
+  }, [loadOrganizations, loadDemoPermissions])
 
   const logout = useCallback(async () => {
     try {
@@ -383,6 +405,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (data.token) {
         setSessionToken(data.token)
         setActiveOrganizationId(readActiveOrganizationId())
+        await loadDemoPermissions()
       }
       localStorage.setItem(ACTIVITY_KEY, Date.now().toString())
       sessionStorage.setItem(SESSION_MARKER, '1')
@@ -392,7 +415,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch (err: any) {
       return { success: false, error: err?.message || 'Erro ao trocar de empresa.' }
     }
-  }, [])
+  }, [loadDemoPermissions])
 
   const value = useMemo<AuthContextValue>(() => ({
     user,
@@ -405,8 +428,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     switchEnvironment,
     organizations,
     activeOrganizationId,
+    demoPermissions,
     switchOrganization,
-  }), [user, loading, validateCredentials, login, logout, refreshUser, impersonate, switchEnvironment, organizations, activeOrganizationId, switchOrganization])
+  }), [user, loading, validateCredentials, login, logout, refreshUser, impersonate, switchEnvironment, organizations, activeOrganizationId, demoPermissions, switchOrganization])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

@@ -52,7 +52,7 @@ export function Sidebar() {
   const [isAboutOpen, setIsAboutOpen] = React.useState(false)
   const [copiedPhone, setCopiedPhone] = React.useState(false)
   const copyTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
-  const { user, logout } = useAuth()
+  const { user, logout, demoPermissions, organizations, activeOrganizationId } = useAuth()
   const { settings } = useSettings()
   const [unreadCount, setUnreadCount] = useState(0)
 
@@ -146,6 +146,29 @@ export function Sidebar() {
     }
   }, [user, fetchUnreadCount])
 
+  // Na homologacao o menu reflete as permissoes concedidas. Fora dela, nada muda.
+  const DEMO_MENU_PERMISSION: Record<string, string> = {
+    '/': 'p1',
+    '/clientes': 'p2',
+    '/advogados': 'p2',
+    '/processos': 'p2',
+    '/documentos': 'p8',
+    '/contratos': 'p2',
+    '/contas-a-receber': 'p3',
+    '/fluxo-caixa': 'p3',
+    '/prazos': 'p2',
+    '/calendario': 'p2',
+    '/publicacoes': 'p4',
+    '/produtos': 'p2',
+    '/indicadores': 'p4',
+    '/leads': 'p11',
+    '/relatorios': 'p4',
+    '/auditoria': 'p10',
+    '/usuarios': 'p9',
+    '/configuracoes': 'p10',
+  }
+  const inDemo = organizations.some((org) => org.id === activeOrganizationId && org.is_demo)
+
   const navItems = [
     { name: 'Dashboard', href: '/', icon: LayoutDashboard, show: user?.canAccessDashboard, group: 'Gestão Jurídica' },
     { name: 'Clientes', href: '/clientes', icon: Users, show: user?.canAccessClients, group: 'Gestão Jurídica' },
@@ -166,7 +189,12 @@ export function Sidebar() {
     { name: 'Auditoria', href: '/auditoria', icon: ShieldCheck, show: user?.canAccessAudit, group: 'Administrativo' },
     { name: 'Usuários', href: '/usuarios', icon: Users, show: user?.canAccessUsers, group: 'Administrativo' },
     { name: 'Configurações', href: '/configuracoes', icon: Settings, show: user?.canAccessSettings, group: 'Administrativo' },
-  ].filter(item => item.show)
+  ].filter((item) => {
+    if (!item.show) return false
+    if (!inDemo) return true
+    const permission = DEMO_MENU_PERMISSION[item.href]
+    return !permission || demoPermissions.includes(permission)
+  })
 
   const groupedNavItems = navItems.reduce((acc, item) => {
     if (!acc[item.group]) acc[item.group] = [];
