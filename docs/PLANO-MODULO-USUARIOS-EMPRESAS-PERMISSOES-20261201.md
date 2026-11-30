@@ -207,7 +207,8 @@ Na Fase 3, `user_can()` também passa a ser usado pelo RLS e pelo servidor, apos
     pessoa já cadastrada).
   - `7e13eb4` → `dpl_VyBAm3iGnd7i5teaLHpFEqHEHmug` (aba Membros da Empresa
     removida de Configurações; aba Acesso 12 chaves em /organizacao).
-    **Deploy atual.**
+  - `10d0703` → `dpl_Ce7RaKGM47ioTLjeS61cscyrbYUt` (visibilidade de ambiente,
+    filtro e trava automática de Produção). **Deploy atual.**
 - **Validação funcional da Fase 2 (em andamento):**
   - ✅ `/usuarios` (cadastro legado) continua abrindo normalmente — confirmado
     pelo usuário no ar em 01/12.
@@ -238,8 +239,15 @@ Na Fase 3, `user_can()` também passa a ser usado pelo RLS e pelo servidor, apos
   - **Trava no backend — decisão do usuário em 01/12: aplicar.**
     `FORWARD-TRAVA-AMBIENTE-DEMO-20261201.sql` cria trigger que força
     `canAccessProdEnv=false` para usuários com vínculo **só** em empresa demo
-    (exceto superadmins). `VERIFY`/`ROLLBACK` prontos. Aguardando execução
-    pelo usuário no SQL Editor.
+    (exceto superadmins). Executado pelo usuário no SQL Editor em 01/12;
+    `VERIFY-TRAVA-AMBIENTE-DEMO-20261201.sql` → **situacao = OK**.
+    `ROLLBACK-TRAVA-AMBIENTE-DEMO-20261201.sql` disponível.
+  - ✅ **Vínculo direto:** "Adicionar membro" → "Selecionar" agora vincula a
+    pessoa à empresa escolhida em **um clique**, sem abrir o assistente. Perfil
+    e permissões ficam para "Gerenciar". `FORWARD/VERIFY/ROLLBACK-VINCULO-DIRETO-20261201.sql`
+    cria `app_unified_link_member` (resolve `role_id`, reativa vínculo inativo,
+    auditoria `member_linked`). Executado pelo usuário no SQL Editor em 01/12;
+    `VERIFY-VINCULO-DIRETO-20261201.sql` → **situacao = OK**.
   - ⬜ Menu lateral mostra "Usuários & Empresas".
   - ⬜ `/organizacao` abre com as 4 abas.
 - **Pendente:** concluir a validação acima; depois Fase 3 (aplicar `user_can()`

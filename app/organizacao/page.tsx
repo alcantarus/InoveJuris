@@ -349,10 +349,20 @@ export default function OrganizacaoPage() {
     setPicker(true)
   }
 
-  const chooseExistingPerson = (person: Person) => {
-    setPicker(false)
-    void openWizard(person)
-    setStep(2)
+  const chooseExistingPerson = async (person: Person) => {
+    if (!selectedCompany) { toast.error('Selecione uma empresa primeiro.'); return }
+    try {
+      const res = await unified('link_member', {
+        user_id: person.id,
+        organization_id: selectedCompany,
+      })
+      toast.success(`${person.name} vinculado(a) à empresa. Ajuste perfil e permissões em "Gerenciar".`)
+      setPicker(false)
+      await loadMembers(selectedCompany)
+      await load()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Não foi possível vincular.')
+    }
   }
 
   const createNewPerson = () => {
@@ -775,7 +785,7 @@ export default function OrganizacaoPage() {
                   .map(p => (
                     <button
                       key={p.id}
-                      onClick={() => chooseExistingPerson(p)}
+                      onClick={() => void chooseExistingPerson(p)}
                       className="flex w-full items-center justify-between rounded-lg px-3 py-3 text-left hover:bg-emerald-50"
                     >
                       <span>
@@ -794,7 +804,7 @@ export default function OrganizacaoPage() {
                 )}
               </div>
               <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-6 py-4">
-                <span className="text-xs text-slate-500">A pessoa escolhida já possui login no sistema.</span>
+                <span className="text-xs text-slate-500">Um clique vincula a pessoa à empresa. Perfil e permissões podem ser ajustados depois em Gerenciar.</span>
                 <button onClick={createNewPerson} className="flex items-center gap-2 rounded-lg border border-dashed border-emerald-500 px-4 py-2 text-sm font-semibold text-emerald-700">
                   <Plus size={15} /> Cadastrar nova pessoa
                 </button>

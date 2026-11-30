@@ -84,6 +84,19 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, id: r.data?.id })
     }
 
+    if (action === 'link_member') {
+      const organizationId = asUuid(body.organization_id)
+      const userId = asId(body.user_id)
+      if (!organizationId || !userId) return fail('Pessoa ou empresa inválida.')
+      const r = await callRpc('app_unified_link_member', {
+        p_session_id: sessionId,
+        p_user_id: userId,
+        p_organization_id: organizationId,
+      })
+      if (r.failure) return r.failure
+      return NextResponse.json({ success: true, user_id: r.data?.user_id, organization_id: r.data?.organization_id })
+    }
+
     if (action === 'access') {
       const organizationId = asUuid(body.organization_id)
       if (!organizationId) return fail('Empresa inválida.')
