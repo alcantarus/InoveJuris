@@ -31,6 +31,7 @@ type Person = {
   role_name?: string
   canAccessProdEnv?: boolean
   canAccessTestEnv?: boolean
+  expiration_date?: string | null
   companies?: Array<{ id: string; name: string; is_demo: boolean }>
 }
 type Permission = { slug: string; description: string }
@@ -193,6 +194,7 @@ export default function OrganizacaoPage() {
     newCompanyName: '', newCompanyDemo: false,
     profileId: null as number | null, profileMode: 'existing' as 'existing' | 'new',
     newProfileName: '', newProfileDescription: '',
+    expiration_date: '', neverExpires: true,
   })
   const [allow, setAllow] = useState<string[]>([])
   const [deny, setDeny] = useState<string[]>([])
@@ -206,7 +208,7 @@ export default function OrganizacaoPage() {
     if (!options?.silent) setLoading(true)
     try {
       const [peopleRes, companiesRes, profilesRes, permissionsRes, aliasesRes, linksRes] = await Promise.all([
-        supabase.from('users').select('id, name, email, "canAccessProdEnv", "canAccessTestEnv"').order('name'),
+        supabase.from('users').select('id, name, email, "canAccessProdEnv", "canAccessTestEnv", expiration_date').order('name'),
         unified('companies'),
         unified('profiles'),
         supabase.from('permissions').select('slug, description').order('slug'),
@@ -336,6 +338,9 @@ export default function OrganizacaoPage() {
       profileId: found ? (found.role_id ?? null) : (profiles[0]?.id ?? null),
       profileMode: 'existing',
       newProfileName: '', newProfileDescription: '',
+      // Data de expiracao de acesso (restaurada): vazio/null = nunca expira.
+      expiration_date: personInfo?.expiration_date ? String(personInfo.expiration_date).slice(0, 10) : '',
+      neverExpires: !personInfo?.expiration_date,
     })
     if (found) {
       setDeny(found.overrides.filter(o => !o.allow).map(o => o.key))
@@ -546,7 +551,8 @@ export default function OrganizacaoPage() {
           environment,
           ...flags,
           is_superadmin: false,
-          expiration_date: null,
+          // Restaurado: nunca expira = null; data = bloqueia login apos a data.
+          expiration_date: form.neverExpires ? null : (form.expiration_date || null),
         },
       })
       const userId = Number(personRes.user?.id)
@@ -1026,6 +1032,25 @@ export default function OrganizacaoPage() {
                       <label className="text-xs font-semibold text-slate-600">Senha {form.personId ? '(em branco = manter)' : ''}
                         <input type="password" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={form.password} onChange={e => set('password', e.target.value)} />
                       </label>
+                    </div>
+                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                        <label className="text-xs font-semibold text-slate-600">Data de Expiração de Acesso</label>
+                        <label className="flex items-center gap-2 cursor-pointer">
+                          <input type="checkbox" checked={form.neverExpires} onChange={e => set('neverExpires', e.target.checked)} />
+                          <span className="text-xs font-medium text-slate-500">Nunca expira</span>
+                        </label>
+                      </div>
+                      <input
+                        type="date"
+                        disabled={form.neverExpires}
+                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white disabled:bg-slate-50 disabled:text-slate-400"
+                        value={form.expiration_date || ''}
+                        onChange={e => set('expiration_date', e.target.value)}
+                      />
+                      {!form.neverExpires && (
+                        <p className="mt-1 text-xs text-slate-400">Após esta data, o usuário não conseguirá mais fazer login.</p>
+                      )}
                     </div>
                   </div>
                 )}
