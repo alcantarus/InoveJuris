@@ -19,7 +19,7 @@ with demo as (
   select id from public.organizations where is_demo order by created_at limit 1
 ),
 pares as (
-  select dp.id as dp_id, dp.user_id, dp.permission_key as legado, a.new_slug
+  select dp.user_id, dp.permission_key as legado, a.new_slug
   from public.demo_permissions dp
   join public.permission_aliases a on a.legacy_slug = dp.permission_key
 )
