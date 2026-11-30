@@ -132,6 +132,36 @@ admin. A tela global `/usuarios` permanece inalterada. Executado pelo usuario em
 (efeito de um replaceAll); apos corrigir a selecao daquela RPC, a reexecucao
 funcionou e o VERIFY retornou `situacao = OK`.
 
+## Fase D — permissoes granulares da homologacao (preparado)
+
+Arquivos `FORWARD/VERIFY/ROLLBACK-DEMO-PERMISSIONS-20261129.sql`.
+
+- Tabela `demo_permissions(user_id, organization_id, permission_key, granted_by,
+  granted_at)` com PK composta e catalogo fixo p1..p12 (12 funcoes nos grupos
+  Navegacao/Operacao/Administracao). Sem perfis pre-definidos.
+- Helper `private.user_demo_permission(text)` para uso futuro nas policies de
+  dominio (a aplicacao efetiva nas telas sera uma etapa de endurecimento).
+- RPCs: `app_demo_targets` (alvos que o admin pode gerenciar — apenas usuarios
+  de suas empresas de producao), `app_my_demo_permissions` e
+  `app_set_demo_permissions` (substitui o conjunto e grava diff em auditoria).
+- Regra de ouro: admin so altera permissoes da propria equipe; nunca ve outros
+  prospectos; a homologacao e sempre a unica organizacao `is_demo = true`.
+
+Executado pelo usuario em 29/11: primeiro VERIFY deu `FALHA` apenas em
+`tabela_ok` porque o check esperava 6 colunas e a tabela tem 5 — corrigido o
+VERIFY; reexecucao retornou `situacao = OK` com todos os checks `true`.
+
+UI implementada em 30/11: rota `app/api/organization/demo-permissions/route.ts`
+e modal "Definir acesso" em `components/settings/OrganizationsTab.tsx` com 12
+switches em 3 grupos, busca, contador, diff em tempo real ("+X / −Y"), acoes
+"Liberar/Remover todas" e previa "Ver como ele ve". O menu e o titulo da aba
+foram renomeados para **Membros da Empresa** (antes "Empresas").
+
+Observacao: o helper `private.user_demo_permission()` esta criado, mas a
+aplicacao efetiva das permissoes nas policies de todos os modulos e uma etapa
+de endurecimento posterior — nao se deve afirmar que as permissoes ja bloqueiam
+funcionalidades em toda a aplicacao.
+
 ## Gate pendente (0b)
 
 As policies usam `to authenticated`. `SUPABASE_JWT_ROLE = authenticated`

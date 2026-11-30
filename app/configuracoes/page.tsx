@@ -48,7 +48,7 @@ const tabs = [
   { id: 'goals', name: 'Metas & Objetivos', icon: Target, component: GoalsTab },
   { id: 'marketing', name: 'Marketing & Relacionamento', icon: Megaphone, component: MarketingTab },
   { id: 'profiles', name: 'Perfis e Permissões', icon: Shield, component: ProfilesTab },
-  { id: 'organizations', name: 'Empresas', icon: Building2, component: OrganizationsTab },
+  { id: 'organizations', name: 'Membros da Empresa', icon: Building2, component: OrganizationsTab },
   { id: 'data', name: 'Gestão de Dados & Backup', icon: Database, component: DataBackupTab },
   { id: 'security', name: 'Segurança & Acessos', icon: Lock, component: SecurityAccessTab },
   { id: 'trusted_devices', name: 'Dispositivos Confiáveis', icon: Shield, component: TrustedDevicesTab },

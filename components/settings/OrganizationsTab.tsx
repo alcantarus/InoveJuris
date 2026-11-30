@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Users, Plus, Pencil, Ban, ShieldCheck, AlertCircle, Loader2 } from 'lucide-react'
+import { Users, Plus, Pencil, Ban, ShieldCheck, AlertCircle, Loader2, Search, Eye, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 type Member = {
@@ -22,6 +22,40 @@ const ROLES = [
 
 const roleLabel = (role: string) => ROLES.find((r) => r.value === role)?.label || role
 
+const PERMISSION_GROUPS = [
+  {
+    label: 'Navegação e consulta',
+    items: [
+      { key: 'p1', label: 'Ver dashboard' },
+      { key: 'p2', label: 'Consultar contratos' },
+      { key: 'p3', label: 'Consultar financeiro' },
+      { key: 'p4', label: 'Ver relatórios' },
+    ],
+  },
+  {
+    label: 'Operação',
+    items: [
+      { key: 'p5', label: 'Criar e editar contratos' },
+      { key: 'p6', label: 'Registrar pagamentos' },
+      { key: 'p7', label: 'Gerar relatórios' },
+      { key: 'p8', label: 'Enviar documentos' },
+    ],
+  },
+  {
+    label: 'Administração',
+    items: [
+      { key: 'p9', label: 'Gerenciar membros' },
+      { key: 'p10', label: 'Configurações' },
+      { key: 'p11', label: 'Marketing' },
+      { key: 'p12', label: 'Backup manual' },
+    ],
+  },
+]
+
+const ALL_PERMISSION_KEYS = PERMISSION_GROUPS.flatMap((group) => group.items.map((item) => item.key))
+const permissionLabel = (key: string) =>
+  PERMISSION_GROUPS.flatMap((group) => group.items).find((item) => item.key === key)?.label || key
+
 export function OrganizationsTab() {
   const [members, setMembers] = useState<Member[]>([])
   const [loading, setLoading] = useState(true)
@@ -33,6 +67,12 @@ export function OrganizationsTab() {
   const [editMember, setEditMember] = useState<Member | null>(null)
   const [editRole, setEditRole] = useState('viewer')
   const [busy, setBusy] = useState(false)
+  const [permTarget, setPermTarget] = useState<Member | null>(null)
+  const [permKeys, setPermKeys] = useState<string[]>([])
+  const [permInitial, setPermInitial] = useState<string[]>([])
+  const [permSearch, setPermSearch] = useState('')
+  const [permBusy, setPermBusy] = useState(false)
+  const [permPreview, setPermPreview] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -86,6 +126,78 @@ export function OrganizationsTab() {
     }
   }
 
+  async function openPermissions(member: Member) {
+    setError('')
+    setPermBusy(true)
+    setPermTarget(member)
+    setPermSearch('')
+    setPermPreview(false)
+    try {
+      const response = await fetch('/api/organization/demo-permissions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'targets' }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok || !data.success) {
+        setError(data.error || 'Não foi possível carregar as permissões.')
+        return
+      }
+      const target = (data.targets || []).find(
+        (item: { user_id: number }) => item.user_id === member.user_id
+      )
+      const keys: string[] = target?.permissions || []
+      setPermKeys(keys)
+      setPermInitial([...keys])
+    } catch {
+      setError('Falha de comunicação com o servidor.')
+    } finally {
+      setPermBusy(false)
+    }
+  }
+
+  function togglePermission(key: string) {
+    setPermKeys((current) =>
+      current.includes(key) ? current.filter((k) => k !== key) : [...current, key]
+    )
+  }
+
+  const addedPermissions = permKeys.filter((key) => !permInitial.includes(key))
+  const removedPermissions = permInitial.filter((key) => !permKeys.includes(key))
+
+  async function savePermissions() {
+    if (!permTarget) return
+    setPermBusy(true)
+    setError('')
+    try {
+      const response = await fetch('/api/organization/demo-permissions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'set',
+          user_id: permTarget.user_id,
+          keys: permKeys,
+        }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok || !data.success) {
+        setError(data.error || 'Não foi possível salvar as permissões.')
+        return
+      }
+      const added = (data.added || []).length
+      const removed = (data.removed || []).length
+      setNotice(
+        `Permissões de ${permTarget.name} salvas: +${added} liberadas, −${removed} removidas.`
+      )
+      setPermInitial([...permKeys])
+      setPermTarget(null)
+    } catch {
+      setError('Falha de comunicação com o servidor.')
+    } finally {
+      setPermBusy(false)
+    }
+  }
+
   async function handleInvite(event: React.FormEvent) {
     event.preventDefault()
     const ok = await runAction(
@@ -122,7 +234,7 @@ export function OrganizationsTab() {
             <div className="rounded-lg bg-indigo-100 p-2 text-indigo-600">
               <Users size={24} />
             </div>
-            <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">Empresas</h1>
+            <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">Membros da Empresa</h1>
           </div>
           <p className="mt-2 text-sm text-slate-600">
             Membros da empresa ativa. Cargos e permissões são definidos por empresa.
@@ -200,7 +312,7 @@ export function OrganizationsTab() {
                       <Pencil size={13} /> Cargo
                     </button>
                     <button
-                      onClick={() => setNotice('Permissões de homologação: implementação na próxima fase.')}
+                      onClick={() => void openPermissions(member)}
                       className="rounded-md border border-amber-200 px-2.5 py-1.5 text-xs font-semibold text-amber-700 hover:bg-amber-50"
                     >
                       Definir acesso
@@ -304,6 +416,151 @@ export function OrganizationsTab() {
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {permTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="border-b border-slate-200 p-6">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900">Definir acesso à homologação</h2>
+                  <p className="mt-1 text-sm text-slate-500">
+                    {permTarget.name} · {permTarget.email}. Escolha função por função — não há perfis prontos.
+                  </p>
+                </div>
+                <button
+                  onClick={() => setPermTarget(null)}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+                  aria-label="Fechar"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <div className="relative min-w-[180px] flex-1">
+                  <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    value={permSearch}
+                    onChange={(e) => setPermSearch(e.target.value)}
+                    placeholder="Buscar funcionalidade..."
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm outline-none focus:border-indigo-500"
+                  />
+                </div>
+                <button
+                  onClick={() => setPermKeys([...ALL_PERMISSION_KEYS])}
+                  className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                >
+                  Liberar todas
+                </button>
+                <button
+                  onClick={() => setPermKeys([])}
+                  className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                >
+                  Remover todas
+                </button>
+                <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-extrabold text-emerald-700">
+                  {permKeys.length} de 12 liberadas
+                </span>
+                <span className="rounded-full bg-indigo-100 px-2.5 py-1 text-[11px] font-extrabold text-indigo-700">
+                  +{addedPermissions.length} adicionadas · −{removedPermissions.length} removidas
+                </span>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6">
+              {PERMISSION_GROUPS.map((group) => {
+                const items = group.items.filter((item) =>
+                  item.label.toLowerCase().includes(permSearch.toLowerCase())
+                )
+                if (items.length === 0) return null
+                return (
+                  <div key={group.label} className="mb-6">
+                    <h3 className="mb-2 text-[11px] font-extrabold uppercase tracking-widest text-indigo-600">
+                      {group.label}
+                    </h3>
+                    <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+                      {items.map((item) => {
+                        const enabled = permKeys.includes(item.key)
+                        return (
+                          <div key={item.key} className="flex items-center justify-between gap-4 px-4 py-3">
+                            <span className="text-sm text-slate-700">{item.label}</span>
+                            <button
+                              type="button"
+                              onClick={() => togglePermission(item.key)}
+                              className={cn(
+                                'relative h-6 w-11 shrink-0 rounded-full transition-colors',
+                                enabled ? 'bg-emerald-600' : 'bg-slate-300'
+                              )}
+                              aria-label={enabled ? `Desativar ${item.label}` : `Ativar ${item.label}`}
+                            >
+                              <span className={cn(
+                                'absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all',
+                                enabled ? 'left-[22px]' : 'left-0.5'
+                              )} />
+                            </button>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )
+              })}
+
+              {permPreview && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+                  <p className="flex items-center gap-2 text-sm font-bold text-amber-800">
+                    <Eye size={16} /> Prévia — como {permTarget.name} verá a homologação
+                  </p>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <p className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">
+                        Funcionalidades liberadas
+                      </p>
+                      <ul className="mt-1 space-y-1 text-xs text-slate-700">
+                        {permKeys.length === 0 && <li>Nenhuma</li>}
+                        {permKeys.map((key) => <li key={key}>✓ {permissionLabel(key)}</li>)}
+                      </ul>
+                    </div>
+                    <div>
+                      <p className="text-[11px] font-extrabold uppercase tracking-wider text-rose-700">
+                        Funcionalidades ocultas
+                      </p>
+                      <ul className="mt-1 space-y-1 text-xs text-slate-700">
+                        {ALL_PERMISSION_KEYS.filter((key) => !permKeys.includes(key)).map((key) => (
+                          <li key={key}>✕ {permissionLabel(key)}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap justify-end gap-3 border-t border-slate-200 p-6">
+              <button
+                onClick={() => setPermPreview((v) => !v)}
+                className="mr-auto flex items-center gap-2 rounded-lg border border-amber-200 px-3 py-2.5 text-sm font-semibold text-amber-700 hover:bg-amber-50"
+              >
+                <Eye size={16} /> {permPreview ? 'Ocultar prévia' : 'Ver como ele vê'}
+              </button>
+              <button
+                onClick={() => setPermTarget(null)}
+                className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={() => void savePermissions()}
+                disabled={permBusy}
+                className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-60"
+              >
+                {permBusy ? 'Salvando...' : 'Salvar permissões'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
