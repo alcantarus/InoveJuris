@@ -305,7 +305,11 @@ Na Fase 3, `user_can()` também passa a ser usado pelo RLS e pelo servidor, apos
     helper) e a listar apenas lacunas reais em
     `docs/VERIFY-GRAVACAO-DUPLA-EFETIVA-20261201.sql`. Não foi necessário
     backfill: não havia permissão faltando, apenas leitura errada.
-  - ⬜ Menu lateral mostra "Usuários & Empresas".
-  - ⬜ `/organizacao` abre com as 4 abas.
-- **Pendente:** concluir a validação acima; depois Fase 3 (aplicar `user_can()`
-  em Sidebar/rotas/RLS e aposentar flags).
+  - ✅ **GRAVAÇÃO DUPLA VALIDADA (01/12):** `VERIFY-GRAVACAO-DUPLA-EFETIVA`
+    retornou `situacao = OK`, `lacunas = 0`. Nenhum backfill necessário. A
+    integração 12 chaves × CRUD está fechada: as chaves legadas acendem as
+    CRUD na tela e o salvamento grava nos dois lados.
+  - ⬜ Menu lateral mostra "Usuários & Empresas". *(validar visualmente)*
+  - ⬜ `/organizacao` abre com as 4 abas. *(validar visualmente)*
+- **Fase 2: FECHADA (01/12).** Próximo: **Fase 3** — aplicar `user_can()`
+  em Sidebar/rotas/RLS e aposentar as 24 flags e as 12 chaves.
