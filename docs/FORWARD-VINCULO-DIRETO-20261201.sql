@@ -46,7 +46,9 @@ begin
   v_super := coalesce((v_payload->>'is_superadmin')::boolean,false);
   v_caller := (v_payload->>'id')::bigint;
 
-  select o.id, o.environment into v_org, v_env
+  select o.id,
+         case when coalesce(o.is_demo,false) then 'test' else 'production' end
+    into v_org, v_env
     from public.organizations o
    where o.id = p_organization_id;
 

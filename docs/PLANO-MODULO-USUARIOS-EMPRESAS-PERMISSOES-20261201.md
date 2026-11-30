@@ -208,7 +208,9 @@ Na Fase 3, `user_can()` também passa a ser usado pelo RLS e pelo servidor, apos
   - `7e13eb4` → `dpl_VyBAm3iGnd7i5teaLHpFEqHEHmug` (aba Membros da Empresa
     removida de Configurações; aba Acesso 12 chaves em /organizacao).
   - `10d0703` → `dpl_Ce7RaKGM47ioTLjeS61cscyrbYUt` (visibilidade de ambiente,
-    filtro e trava automática de Produção). **Deploy atual.**
+    filtro e trava automática de Produção).
+  - `154a83d` → `dpl_JC4SWsHS3kuAJ6PzeGrpcxEVoZt5` (vínculo de membro com um
+    clique, sem assistente). **Deploy atual.**
 - **Validação funcional da Fase 2 (em andamento):**
   - ✅ `/usuarios` (cadastro legado) continua abrindo normalmente — confirmado
     pelo usuário no ar em 01/12.
@@ -248,6 +250,10 @@ Na Fase 3, `user_can()` também passa a ser usado pelo RLS e pelo servidor, apos
     cria `app_unified_link_member` (resolve `role_id`, reativa vínculo inativo,
     auditoria `member_linked`). Executado pelo usuário no SQL Editor em 01/12;
     `VERIFY-VINCULO-DIRETO-20261201.sql` → **situacao = OK**.
+  - ✅ **Correção do vínculo em homologação:** a RPC lia `o.environment`, que
+    não existe em `organizations` (`42703`). Reescrita para derivar o ambiente
+    de `is_demo` (`true → test`, `false → production`). FORWARD reexecutado;
+    `VERIFY-VINCULO-DIRETO-AMBIENTE-20261201.sql` → **situacao = OK**.
   - ⬜ Menu lateral mostra "Usuários & Empresas".
   - ⬜ `/organizacao` abre com as 4 abas.
 - **Pendente:** concluir a validação acima; depois Fase 3 (aplicar `user_can()`
