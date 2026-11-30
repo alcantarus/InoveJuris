@@ -204,7 +204,10 @@ Na Fase 3, `user_can()` também passa a ser usado pelo RLS e pelo servidor, apos
   - `1c06ae7` → `dpl_7VxhkdKt9uWYMSbU5LWbM8E275RW` (Gerenciar em modo edição
     + slug de empresa).
   - `dab72e7` → `dpl_JAC56XyFJe1sD43HywYBAo7cZCdE` (Adicionar membro escolhe
-    pessoa já cadastrada). **Deploy atual.**
+    pessoa já cadastrada).
+  - `7e13eb4` → `dpl_VyBAm3iGnd7i5teaLHpFEqHEHmug` (aba Membros da Empresa
+    removida de Configurações; aba Acesso 12 chaves em /organizacao).
+    **Deploy atual.**
 - **Validação funcional da Fase 2 (em andamento):**
   - ✅ `/usuarios` (cadastro legado) continua abrindo normalmente — confirmado
     pelo usuário no ar em 01/12.
@@ -226,6 +229,17 @@ Na Fase 3, `user_can()` também passa a ser usado pelo RLS e pelo servidor, apos
   - ✅ Aba "Acesso (12 chaves)" adicionada em `/organizacao`, reaproveitando
     `/api/organization/demo-permissions`, para não perder o "Definir acesso"
     da homologação até a Fase 3.
+  - ✅ **Visibilidade de ambiente:** aba Pessoas agora mostra selos de
+    Ambiente (🟢 Produção / 🟡 Homologação) e as empresas de cada pessoa, com
+    filtro "Somente Homologação". Assistente exige ao menos um ambiente e
+    desliga "Produção" automaticamente quando a empresa escolhida é demo.
+  - Medição (`VERIFY-AMBIENTE-USUARIOS`): 6 usuários — 3 podem entrar em
+    produção (1 só produção, 2 ambos), 3 somente homologação.
+  - **Trava no backend — decisão do usuário em 01/12: aplicar.**
+    `FORWARD-TRAVA-AMBIENTE-DEMO-20261201.sql` cria trigger que força
+    `canAccessProdEnv=false` para usuários com vínculo **só** em empresa demo
+    (exceto superadmins). `VERIFY`/`ROLLBACK` prontos. Aguardando execução
+    pelo usuário no SQL Editor.
   - ⬜ Menu lateral mostra "Usuários & Empresas".
   - ⬜ `/organizacao` abre com as 4 abas.
 - **Pendente:** concluir a validação acima; depois Fase 3 (aplicar `user_can()`

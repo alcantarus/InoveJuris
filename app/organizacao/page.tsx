@@ -24,7 +24,15 @@ type Member = {
   keys: string[]
   overrides: Array<{ key: string; allow: boolean }>
 }
-type Person = { id: number; name: string; email: string; role_name?: string }
+type Person = {
+  id: number
+  name: string
+  email: string
+  role_name?: string
+  canAccessProdEnv?: boolean
+  canAccessTestEnv?: boolean
+  companies?: Array<{ id: string; name: string; is_demo: boolean }>
+}
 type Permission = { slug: string; description: string }
 
 type Tab = 'pessoas' | 'empresas' | 'perfis' | 'catalogo' | 'acesso'
@@ -152,6 +160,7 @@ export default function OrganizacaoPage() {
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [permissions, setPermissions] = useState<Permission[]>([])
   const [search, setSearch] = useState('')
+  const [envFilter, setEnvFilter] = useState<'all' | 'prod' | 'demo' | 'none'>('all')
   const [loading, setLoading] = useState(true)
 
   const [selectedCompany, setSelectedCompany] = useState('')
@@ -171,6 +180,7 @@ export default function OrganizacaoPage() {
   const [form, setForm] = useState({
     personId: null as number | null,
     name: '', email: '', password: '',
+    prodEnv: true, demoEnv: true,
     companyId: '', companyMode: 'existing' as 'existing' | 'new',
     newCompanyName: '', newCompanyDemo: false,
     profileId: null as number | null, profileMode: 'existing' as 'existing' | 'new',
@@ -188,13 +198,27 @@ export default function OrganizacaoPage() {
     setLoading(true)
     try {
       const [peopleRes, companiesRes, profilesRes, permissionsRes] = await Promise.all([
-        supabase.from('users').select('id, name, email').order('name'),
+        supabase.from('users').select('id, name, email, "canAccessProdEnv", "canAccessTestEnv"').order('name'),
         unified('companies'),
         unified('profiles'),
         supabase.from('permissions').select('slug, description').order('slug'),
       ])
       if (peopleRes.error) throw peopleRes.error
-      setPeople((peopleRes.data || []) as Person[])
+      const basePeople = (peopleRes.data || []) as Person[]
+      const list = (companiesRes.organizations || []) as Company[]
+      const withCompanies = await Promise.all(basePeople.map(async p => {
+        const linked: Array<{ id: string; name: string; is_demo: boolean }> = []
+        for (const c of list) {
+          try {
+            const res = await unified('access', { organization_id: c.id })
+            if ((res.members || []).some((m: Member) => m.user_id === p.id)) {
+              linked.push({ id: c.id, name: c.name, is_demo: Boolean(c.is_demo) })
+            }
+          } catch { /* empresa sem acesso para este admin */ }
+        }
+        return { ...p, companies: linked }
+      }))
+      setPeople(withCompanies)
       setCompanies(companiesRes.organizations || [])
       setProfiles(profilesRes.profiles || [])
       setPermissions((permissionsRes.data || []) as Permission[])
@@ -262,6 +286,8 @@ export default function OrganizacaoPage() {
       name: found?.name || (target && 'name' in target ? (target as Person).name : '') || '',
       email: found?.email || (target && 'email' in target ? (target as Person).email : '') || '',
       password: '',
+      prodEnv: (target as Person)?.canAccessProdEnv ?? true,
+      demoEnv: (target as Person)?.canAccessTestEnv ?? true,
       companyId: found ? selectedCompany || companies[0]?.id || '' : selectedCompany || companies[0]?.id || '',
       companyMode: 'existing',
       newCompanyName: '', newCompanyDemo: false,
@@ -381,8 +407,14 @@ export default function OrganizacaoPage() {
       const flags: Record<string, boolean> = {}
       Object.values(FLAG_MAP).forEach(flag => { flags[flag] = false })
       effectiveKeys.forEach(k => { const flag = FLAG_MAP[k]; if (flag) flags[flag] = true })
-      flags.canAccessProdEnv = environment !== 'test'
-      flags.canAccessTestEnv = environment === 'test'
+      const chosenCompany = companies.find(c => c.id === form.companyId)
+      const restricted = Boolean(chosenCompany?.is_demo) || form.newCompanyDemo
+      flags.canAccessProdEnv = restricted ? false : form.prodEnv
+      flags.canAccessTestEnv = form.demoEnv || restricted
+
+      if (!flags.canAccessProdEnv && !flags.canAccessTestEnv) {
+        throw new Error('Selecione ao menos um ambiente de acesso para a pessoa.')
+      }
 
       const personRes = await authAction('admin_save_user', {
         payload: {
@@ -455,8 +487,15 @@ export default function OrganizacaoPage() {
     }
   }
 
-  const filteredPeople = people.filter(p =>
-    `${p.name} ${p.email}`.toLowerCase().includes(search.toLowerCase()))
+  const filteredPeople = people.filter(p => {
+    if (!`${p.name} ${p.email}`.toLowerCase().includes(search.toLowerCase())) return false
+    const prod = Boolean(p.canAccessProdEnv)
+    const demo = Boolean(p.canAccessTestEnv)
+    if (envFilter === 'prod') return prod
+    if (envFilter === 'demo') return demo && !prod
+    if (envFilter === 'none') return !prod && !demo
+    return true
+  })
 
   return (
     <DashboardLayout>
@@ -513,23 +552,56 @@ export default function OrganizacaoPage() {
                 placeholder="Buscar pessoa…"
                 className="w-full text-sm outline-none"
               />
+              <select
+                value={envFilter}
+                onChange={e => setEnvFilter(e.target.value as typeof envFilter)}
+                className="ml-2 rounded-lg border border-slate-300 px-2 py-1 text-xs"
+              >
+                <option value="all">Todos os ambientes</option>
+                <option value="prod">Pode entrar em Produção</option>
+                <option value="demo">Somente Homologação</option>
+                <option value="none">Sem acesso a ambiente</option>
+              </select>
             </div>
             <table className="w-full text-sm">
               <thead className="text-[11px] uppercase tracking-wide text-slate-500">
-                <tr><th className="p-3 text-left">Pessoa</th><th className="p-3 text-left">E-mail</th><th className="p-3 text-left">Ações</th></tr>
+                <tr>
+                  <th className="p-3 text-left">Pessoa</th>
+                  <th className="p-3 text-left">E-mail</th>
+                  <th className="p-3 text-left">Ambiente</th>
+                  <th className="p-3 text-left">Empresas</th>
+                  <th className="p-3 text-left">Ações</th>
+                </tr>
               </thead>
               <tbody>
-                {filteredPeople.map(p => (
-                  <tr key={p.id} className="border-t border-slate-100">
-                    <td className="p-3 font-semibold">{p.name}</td>
-                    <td className="p-3 text-slate-600">{p.email}</td>
-                    <td className="p-3">
-                      <button onClick={() => void openWizard(p)} className="flex items-center gap-1 text-emerald-700 font-semibold">
-                        <Pencil size={14} /> Gerenciar
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {filteredPeople.map(p => {
+                  const prod = Boolean(p.canAccessProdEnv)
+                  const demo = Boolean(p.canAccessTestEnv)
+                  return (
+                    <tr key={p.id} className="border-t border-slate-100">
+                      <td className="p-3 font-semibold">{p.name}</td>
+                      <td className="p-3 text-slate-600">{p.email}</td>
+                      <td className="p-3">
+                        {prod && <span className="mr-1 rounded-full bg-emerald-100 px-2 py-1 text-[11px] font-semibold text-emerald-800">● Produção</span>}
+                        {demo && <span className="mr-1 rounded-full bg-amber-100 px-2 py-1 text-[11px] font-semibold text-amber-800">● Homologação</span>}
+                        {!prod && !demo && <span className="rounded-full bg-slate-100 px-2 py-1 text-[11px] text-slate-500">Sem acesso</span>}
+                      </td>
+                      <td className="p-3 text-xs text-slate-600">
+                        {(p.companies || []).length === 0 && <span className="text-slate-400">Sem vínculo</span>}
+                        {(p.companies || []).map(c => (
+                          <span key={c.id} className={`mr-1 inline-block rounded-full px-2 py-1 text-[11px] ${c.is_demo ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-800'}`}>
+                            {c.name}
+                          </span>
+                        ))}
+                      </td>
+                      <td className="p-3">
+                        <button onClick={() => void openWizard(p)} className="flex items-center gap-1 text-emerald-700 font-semibold">
+                          <Pencil size={14} /> Gerenciar
+                        </button>
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>
@@ -775,7 +847,38 @@ export default function OrganizacaoPage() {
                       <select className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={form.companyId} onChange={e => set('companyId', e.target.value)}>
                         {companies.map(c => <option key={c.id} value={c.id}>{c.name}{c.is_demo ? ' (homologação)' : ''}</option>)}
                       </select>
-                    ) : (
+                    ) : null}
+                    {form.companyMode === 'existing' && (() => {
+                      const chosen = companies.find(c => c.id === form.companyId)
+                      const shouldRestrict = Boolean(chosen?.is_demo) || form.newCompanyDemo
+                      return (
+                        <div className={`mt-3 rounded-lg border p-3 text-xs ${shouldRestrict ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-slate-200 bg-slate-50 text-slate-600'}`}>
+                          <label className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={shouldRestrict ? false : form.prodEnv}
+                              disabled={shouldRestrict}
+                              onChange={e => set('prodEnv', e.target.checked)}
+                            />
+                            Pode entrar em <b>Produção</b>
+                          </label>
+                          <label className="mt-2 flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked
+                              disabled
+                            />
+                            Pode entrar em <b>Homologação</b>
+                          </label>
+                          {shouldRestrict && (
+                            <p className="mt-2 font-semibold">
+                              Empresa de homologação: o acesso à base de produção foi bloqueado automaticamente.
+                            </p>
+                          )}
+                        </div>
+                      )
+                    })()}
+                    {form.companyMode === 'new' && (
                       <div className="grid gap-3 md:grid-cols-2">
                         <label className="text-xs font-semibold text-slate-600">Nome da empresa
                           <input className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={form.newCompanyName} onChange={e => set('newCompanyName', e.target.value)} />
