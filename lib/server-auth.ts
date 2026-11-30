@@ -2,6 +2,7 @@ import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 import { createServiceRoleClient } from '@/lib/supabase-service'
 import { resolveOrganizationId } from '@/lib/organization'
+import { PERMISSION_FLAG } from '@/lib/permissions'
 
 export class AdminAuthError extends Error {
   status: number
@@ -62,6 +63,48 @@ export async function requireSessionContext(): Promise<SessionContext> {
 }
 
 /**
+ * Responde "esta sessao pode executar esta chave CRUD?" no servidor.
+ *
+ * - Producao: usa as flags `canAccess*` (comportamento atual, ate a Fase 3D).
+ * - Homologacao: usa o CRUD efetivo da empresa ativa (user_can_for).
+ *
+ * Fail-closed, com UMA excecao deliberada: se a funcao `user_can_for` ainda
+ * nao existe (SQL da Fase 3 nao aplicado, ou rollback), cai nas flags. Sem
+ * isso, um deploy anterior ao SQL bloquearia configuracoes/backup na
+ * homologacao — o oposto do comportamento anterior.
+ */
+export async function serverCan(ctx: SessionContext, slug: string): Promise<boolean> {
+  if (ctx.user?.is_superadmin === true) return true
+
+  const flagAllows = () => {
+    const flag = PERMISSION_FLAG[slug]
+    return flag ? ctx.user?.[flag] === true : false
+  }
+
+  if (ctx.environment !== 'test') return flagAllows()
+
+  if (!ctx.organizationId) return false
+
+  const client = createServiceRoleClient()
+  const { data, error } = await client.rpc('user_can_for', {
+    p_user_id: ctx.userId,
+    p_organization_id: ctx.organizationId,
+    p_slug: slug,
+  })
+
+  if (error) {
+    // PGRST202 / 42883 = funcao ausente no schema cache (SQL nao aplicado).
+    if (/PGRST202|does not exist|could not find the function/i.test(error.message)) {
+      console.warn('[server-auth] user_can_for ausente; usando flags (Fase 3 pendente).')
+      return flagAllows()
+    }
+    console.error('[server-auth] user_can_for falhou:', error.message)
+    return false
+  }
+  return data === true
+}
+
+/**
  * Valida a sessao e exige exatamente a permissao administrativa pedida.
  *
  * canAccessUsers NAO e atalho para settings/audit: gerenciar usuarios nao
@@ -72,15 +115,9 @@ export async function requireAdminContext(
   permission: 'settings' | 'audit' = 'settings'
 ): Promise<AdminContext> {
   const ctx = await requireSessionContext()
-  const user = ctx.user
+  const slug = permission === 'audit' ? 'audit.read' : 'settings.read'
 
-  const allowed =
-    user.is_superadmin === true ||
-    (permission === 'audit'
-      ? user.canAccessAudit === true
-      : user.canAccessSettings === true)
-
-  if (!allowed) {
+  if (!(await serverCan(ctx, slug))) {
     throw new AdminAuthError('Acesso negado.', 403)
   }
 

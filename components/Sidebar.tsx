@@ -3,6 +3,7 @@
 import React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { MENU_PERMISSION } from '@/lib/permissions'
 import { useSettings } from '@/components/providers/SettingsProvider'
 import { 
   LayoutDashboard, 
@@ -52,7 +53,7 @@ export function Sidebar() {
   const [isAboutOpen, setIsAboutOpen] = React.useState(false)
   const [copiedPhone, setCopiedPhone] = React.useState(false)
   const copyTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
-  const { user, logout, demoPermissions, organizations, activeOrganizationId } = useAuth()
+  const { user, logout, demoPermissions, permissionsReady, demoMode, can } = useAuth()
   const { settings } = useSettings()
   const [unreadCount, setUnreadCount] = useState(0)
 
@@ -147,7 +148,9 @@ export function Sidebar() {
   }, [user, fetchUnreadCount])
 
   // Na homologacao o menu reflete as permissoes concedidas. Fora dela, nada muda.
-  const DEMO_MENU_PERMISSION: Record<string, string> = {
+  // Fase 3: homologacao usa CRUD (`can`). As 12 chaves ficam apenas como
+  // fallback enquanto o CRUD nao carrega (evita piscar o menu).
+  const LEGACY_DEMO_PERMISSION: Record<string, string> = {
     '/': 'p1',
     '/clientes': 'p2',
     '/advogados': 'p2',
@@ -168,7 +171,7 @@ export function Sidebar() {
     '/organizacao': 'p9',
     '/configuracoes': 'p10',
   }
-  const inDemo = organizations.some((org) => org.id === activeOrganizationId && org.is_demo)
+  const inDemo = demoMode
 
   const navItems = [
     { name: 'Dashboard', href: '/', icon: LayoutDashboard, show: user?.canAccessDashboard, group: 'Gestão Jurídica' },
@@ -191,9 +194,18 @@ export function Sidebar() {
     { name: 'Usuários & Empresas', href: '/organizacao', icon: Users, show: user?.canAccessUsers, group: 'Administrativo' },
     { name: 'Configurações', href: '/configuracoes', icon: Settings, show: user?.canAccessSettings, group: 'Administrativo' },
   ].filter((item) => {
+    // Producao: comportamento original, flag global por item.
+    if (!inDemo) return Boolean(item.show)
+
+    // Homologacao com CRUD carregado: a flag global NAO gateia mais o menu.
+    if (permissionsReady) {
+      const slug = MENU_PERMISSION[item.href]
+      return !slug || can(slug)
+    }
+
+    // Fallback (CRUD ainda carregando): regra antiga, flag E chave.
     if (!item.show) return false
-    if (!inDemo) return true
-    const permission = DEMO_MENU_PERMISSION[item.href]
+    const permission = LEGACY_DEMO_PERMISSION[item.href]
     return !permission || demoPermissions.includes(permission)
   })
 

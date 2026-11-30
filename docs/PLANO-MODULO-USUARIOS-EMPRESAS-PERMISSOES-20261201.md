@@ -15,7 +15,7 @@ Hoje existem **três mecanismos** que decidem acesso e dois cadastros que parece
 
 | Mecanismo | Onde vive | Escopo |
 |---|---|---|
-| Flags `canAccess*` (**24** — medido em 01/12) | colunas em `users` | Global, qualquer empresa |
+| Flags `canAccess*` (**24 colunas** no banco; `canAccessFinance` é o nome antigo de `receivables.read`) | colunas em `users` | Global, qualquer empresa |
 | Perfil RBAC (`roles`, `user_roles`, `role_permissions`) | tabelas legadas | Catálogo de perfis, hoje só molde para as flags |
 | Chaves `p1..p12` (`demo_permissions`) | tabela própria | Por pessoa, só na homologação |
 
@@ -311,5 +311,43 @@ Na Fase 3, `user_can()` também passa a ser usado pelo RLS e pelo servidor, apos
     CRUD na tela e o salvamento grava nos dois lados.
   - ⬜ Menu lateral mostra "Usuários & Empresas". *(validar visualmente)*
   - ⬜ `/organizacao` abre com as 4 abas. *(validar visualmente)*
-- **Fase 2: FECHADA (01/12).** Próximo: **Fase 3** — aplicar `user_can()`
-  em Sidebar/rotas/RLS e aposentar as 24 flags e as 12 chaves.
+- **Fase 2: FECHADA (01/12).**
+
+### Fase 3 — PREPARADA em 01/12 (aguardando execução do usuário)
+
+**Princípio:** a troca é só na **homologação**. Produção continua lendo as flags
+`canAccess*` (dual-read) até a Fase 3D.
+
+**Descoberta que reduziu o risco:** a RLS da homologação **já** usa somente
+`demo_permissions` (`private.user_demo_permission`). Quem usava *flag E chave*
+era o **Sidebar** — por isso itens apareciam marcados e não apareciam no menu.
+Trocar o menu para CRUD **alinha a UI à RLS**; não amplia acesso a dados.
+
+**Arquivos (executar SQL nesta ordem):**
+
+| # | Arquivo | O que faz |
+|---|---|---|
+| 1 | `VERIFY-FASE3-MEDICAO-20261201.sql` | Somente leitura: flags, divergências demo, produção, policies. |
+| 2 | `FORWARD-FASE3-HELPERS-20261201.sql` | `user_can_for`, `user_permissions_for`, `app_my_permissions`, `app_unified_replace_access`. |
+| 3 | `FORWARD-FASE3-BACKFILL-DEMO-20261201.sql` | Efetivo demo := aliases de `p1..p12` (com backup integral). |
+| 4 | `FORWARD-FASE3-RLS-DEMO-20261201.sql` | Troca o corpo de `_rls_demo_allowed`; **nenhuma policy** muda. |
+| 5 | `VERIFY-FASE3-20261201.sql` | Gate: divergência demo = 0, backups, helper CRUD, produção intacta. |
+
+**Rollback (ordem inversa):** `ROLLBACK-FASE3-RLS-DEMO` →
+`ROLLBACK-FASE3-BACKFILL` → `ROLLBACK-FASE3-HELPERS`.
+
+**Código (este commit, sem deploy até aprovação):**
+- `lib/permissions.ts` — mapa rota→CRUD e flag→CRUD.
+- `lib/auth.tsx` — `permissions`, `permissionsReady`, `can()`; demo usa CRUD,
+  produção usa flags.
+- `components/Sidebar.tsx` — na demo, `can()` decide o item (flag deixa de
+  gatear o menu); fallback legado só enquanto o CRUD carrega.
+- `lib/server-auth.ts` — `serverCan()` + `requireAdminContext` usam CRUD na demo.
+- `app/api/organization/permissions/route.ts` — `app_my_permissions`.
+- `app/api/organization/unified/route.ts` — ação `replace_access`.
+- `app/organizacao/page.tsx` — "Salvar acesso" usa `replace_access`
+  (desmarcar chave agora remove o acesso de verdade).
+
+**Fase 3D (depois do dual-read, não incluída):** trocar produção para CRUD,
+policies granulares por ação (`clients.update` sem `clients.delete` no RLS) e
+marcar flags/`demo_permissions` como `deprecated` (sem `DROP`).

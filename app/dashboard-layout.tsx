@@ -3,50 +3,37 @@
 import React, { useEffect, useState, useMemo } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { Sidebar } from '@/components/Sidebar'
-import { useAuth, User } from '@/lib/auth'
+import { useAuth } from '@/lib/auth'
+import { MENU_PERMISSION } from '@/lib/permissions'
 import { ShieldAlert } from 'lucide-react'
 
 import { GPSNotificationChecker } from '@/components/GPSNotificationChecker'
 import { GlobalPrivacyToggle } from '@/components/GlobalPrivacyToggle'
-
-const PERMISSION_MAP: Record<string, keyof User> = {
-  '/': 'canAccessDashboard',
-  '/clientes': 'canAccessClients',
-  '/advogados': 'canAccessLawyers',
-  '/processos': 'canAccessProcesses',
-  '/documentos': 'canAccessDocuments',
-  '/contratos': 'canAccessContracts',
-  '/contas-a-receber': 'canAccessReceivables',
-  '/fluxo-caixa': 'canAccessCashFlow',
-  '/produtos': 'canAccessProducts',
-  '/indicadores': 'canAccessIndicators',
-  '/prazos': 'canAccessPrazos',
-  '/calendario': 'canAccessCalendario',
-  '/publicacoes': 'canAccessPublicacoes',
-  '/relatorios': 'canAccessReports',
-  '/auditoria': 'canAccessAudit',
-  '/usuarios': 'canAccessUsers',
-  '/organizacao': 'canAccessUsers',
-  '/configuracoes': 'canAccessSettings',
-}
 
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
-  const { user, loading } = useAuth()
+  const { user, loading, can, permissionsReady, demoMode } = useAuth()
   const router = useRouter()
   const pathname = usePathname()
 
+  const inDemo = demoMode
+
   const hasPermission = useMemo(() => {
     if (!user) return null
-    const requiredPermission = PERMISSION_MAP[pathname] || Object.entries(PERMISSION_MAP).find(([path]) => pathname.startsWith(path) && path !== '/')?.[1]
-    if (requiredPermission && user[requiredPermission as keyof User] !== true) {
-      return false
-    }
-    return true
-  }, [user, pathname])
+    const slug =
+      MENU_PERMISSION[pathname] ||
+      Object.entries(MENU_PERMISSION).find(
+        ([path]) => path !== '/' && pathname.startsWith(path)
+      )?.[1]
+    if (!slug) return true
+    // Homologacao: o CRUD decide. Enquanto a lista carrega, nao bloqueia
+    // (evita "Acesso Negado" piscando por causa da flag antiga).
+    if (inDemo && !permissionsReady) return true
+    return can(slug)
+  }, [user, pathname, can, inDemo, permissionsReady])
 
   useEffect(() => {
     if (!loading && !user) {

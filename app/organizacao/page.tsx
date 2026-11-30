@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
 import {
@@ -166,6 +166,12 @@ export default function OrganizacaoPage() {
   const [selectedCompany, setSelectedCompany] = useState('')
   const [members, setMembers] = useState<Member[]>([])
   const [editingMember, setEditingMember] = useState<Member | null>(null)
+  // Empresa de origem do vínculo em edição. Fixa ao abrir; não depende do
+  // estado `selectedCompany`, que pode mudar enquanto o assistente está aberto.
+  const [editingCompanyId, setEditingCompanyId] = useState('')
+
+  // Cache por empresa: trocar de aba/empresa nao refaz a RPC de membros.
+  const membersCache = useRef(new Map<string, Member[]>())
 
   const [legacyTargets, setLegacyTargets] = useState<Array<{ user_id: number; name: string; email: string; permissions: string[] }>>([])
   const [legacyUserId, setLegacyUserId] = useState<number | null>(null)
@@ -195,54 +201,75 @@ export default function OrganizacaoPage() {
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
     setForm(prev => ({ ...prev, [key]: value }))
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (options?: { silent?: boolean }) => {
     if (!isSupabaseConfigured) { setLoading(false); return }
-    setLoading(true)
+    if (!options?.silent) setLoading(true)
     try {
-      const [peopleRes, companiesRes, profilesRes, permissionsRes, aliasesRes] = await Promise.all([
+      const [peopleRes, companiesRes, profilesRes, permissionsRes, aliasesRes, linksRes] = await Promise.all([
         supabase.from('users').select('id, name, email, "canAccessProdEnv", "canAccessTestEnv"').order('name'),
         unified('companies'),
         unified('profiles'),
         supabase.from('permissions').select('slug, description').order('slug'),
         supabase.from('permission_aliases').select('legacy_slug, new_slug').order('legacy_slug'),
+        // Uma chamada devolve pessoa -> empresas. Se a RPC ainda nao existe
+        // (SQL nao aplicado), cai no fallback abaixo sem quebrar a tela.
+        unified('people_companies').catch(() => null),
       ])
       if (peopleRes.error) throw peopleRes.error
       setAliases((aliasesRes.data || []) as typeof aliases)
       const basePeople = (peopleRes.data || []) as Person[]
       const list = (companiesRes.organizations || []) as Company[]
-      const withCompanies = await Promise.all(basePeople.map(async p => {
-        const linked: Array<{ id: string; name: string; is_demo: boolean }> = []
-        for (const c of list) {
-          try {
-            const res = await unified('access', { organization_id: c.id })
-            if ((res.members || []).some((m: Member) => m.user_id === p.id)) {
-              linked.push({ id: c.id, name: c.name, is_demo: Boolean(c.is_demo) })
-            }
-          } catch { /* empresa sem acesso para este admin */ }
+
+      // Agrupa os vinculos por pessoa. Fallback: UMA chamada por empresa
+      // (antes era uma por pessoa x empresa, em serie).
+      const byUser = new Map<number, Array<{ id: string; name: string; is_demo: boolean }>>()
+      if (linksRes && Array.isArray(linksRes.links)) {
+        for (const row of linksRes.links as Array<{ user_id: number; companies?: Person['companies'] }>) {
+          byUser.set(Number(row.user_id), row.companies || [])
         }
-        return { ...p, companies: linked }
-      }))
+      } else if (list.length) {
+        const accessByCompany = await Promise.all(
+          list.map(c => unified('access', { organization_id: c.id }).catch(() => null))
+        )
+        list.forEach((c, index) => {
+          const rows = (accessByCompany[index]?.members || []) as Member[]
+          for (const m of rows) {
+            const current = byUser.get(m.user_id) || []
+            current.push({ id: c.id, name: c.name, is_demo: Boolean(c.is_demo) })
+            byUser.set(m.user_id, current)
+          }
+        })
+      }
+
+      const withCompanies = basePeople.map(p => ({ ...p, companies: byUser.get(p.id) || [] }))
       setPeople(withCompanies)
-      setCompanies(companiesRes.organizations || [])
+      setCompanies(list)
       setProfiles(profilesRes.profiles || [])
       setPermissions((permissionsRes.data || []) as Permission[])
-      if (!selectedCompany && companiesRes.organizations?.length) {
-        setSelectedCompany(companiesRes.organizations[0].id)
-      }
+      setSelectedCompany(prev => {
+        if (prev && list.some(c => c.id === prev)) return prev
+        return list[0]?.id || ''
+      })
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Erro ao carregar dados.')
     } finally {
       setLoading(false)
     }
-  }, [selectedCompany])
+  }, [])
 
   useEffect(() => { void load() }, [user?.id, load])
 
-  const loadMembers = useCallback(async (organizationId: string) => {
+  const loadMembers = useCallback(async (organizationId: string, options?: { force?: boolean }) => {
     if (!organizationId) { setMembers([]); return }
+    if (!options?.force) {
+      const cached = membersCache.current.get(organizationId)
+      if (cached) { setMembers(cached); return }
+    }
     try {
       const res = await unified('access', { organization_id: organizationId })
-      setMembers(res.members || [])
+      const rows = (res.members || []) as Member[]
+      membersCache.current.set(organizationId, rows)
+      setMembers(rows)
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Erro ao carregar membros.')
     }
@@ -267,6 +294,10 @@ export default function OrganizacaoPage() {
     setAllow([])
     setDeny([])
     let found: Member | undefined
+    // Empresa do vínculo: para um Member é a empresa aberta; para uma Person,
+    // é a empresa onde ela foi encontrada (setSelectedCompany é assíncrono,
+    // então não pode ser lido depois dentro do mesmo fluxo).
+    let foundCompanyId = selectedCompany || companies[0]?.id || ''
 
     if (target && 'user_id' in target) {
       found = target
@@ -276,15 +307,13 @@ export default function OrganizacaoPage() {
         try {
           const res = await unified('access', { organization_id: company.id })
           const hit = (res.members || []).find((m: Member) => m.user_id === person.id)
-          if (hit) { found = hit; setSelectedCompany(company.id); break }
+          if (hit) { found = hit; foundCompanyId = company.id; break }
         } catch { /* empresa sem acesso: tenta a proxima */ }
       }
     }
 
-    const profile = found?.profile
-      ? profiles.find(p => p.name === found?.profile)
-      : undefined
     setEditingMember(found || null)
+    setEditingCompanyId(found ? foundCompanyId : '')
     setForm({
       personId: found?.user_id || (target && 'id' in target ? (target as Person).id : null),
       name: found?.name || (target && 'name' in target ? (target as Person).name : '') || '',
@@ -292,16 +321,19 @@ export default function OrganizacaoPage() {
       password: '',
       prodEnv: (target as Person)?.canAccessProdEnv ?? true,
       demoEnv: (target as Person)?.canAccessTestEnv ?? true,
-      companyId: found ? selectedCompany || companies[0]?.id || '' : selectedCompany || companies[0]?.id || '',
+      companyId: foundCompanyId,
       companyMode: 'existing',
       newCompanyName: '', newCompanyDemo: false,
-      profileId: profile?.id || profiles[0]?.id || null,
+      // Em edição, o perfil atual vem do próprio vínculo (role_id), não do
+      // primeiro perfil da lista — que poderia promover a pessoa sem querer.
+      profileId: found ? (found.role_id ?? null) : (profiles[0]?.id ?? null),
       profileMode: 'existing',
       newProfileName: '', newProfileDescription: '',
     })
     if (found) {
       setDeny(found.overrides.filter(o => !o.allow).map(o => o.key))
       setAllow(found.overrides.filter(o => o.allow).map(o => o.key))
+      if (foundCompanyId && foundCompanyId !== selectedCompany) setSelectedCompany(foundCompanyId)
     }
     setWizard(true)
   }
@@ -361,19 +393,34 @@ export default function OrganizacaoPage() {
     setLegacyBusy(true)
     try {
       // 1) Fonte de verdade: grava as equivalencias CRUD na empresa de homologacao.
-      //    Funciona para cliente que so existe na demo (a RPC legada exigiria
-      //    vinculo de producao).
+      //    Usa replace_access (semantica de SUBSTITUICAO): desmarcar uma chave
+      //    agora realmente remove o acesso, inclusive o que vinha do perfil.
+      //    Funciona para cliente que so existe na demo.
       const demo = companies.find(c => c.is_demo) || companies[0]
       if (!demo) throw new Error('Empresa de homologação não encontrada.')
-      const crudSet = new Set(legacyCrudKeys)
-      const allow = Array.from(crudSet)
-      const deny: string[] = []
-      await unified('set_access', {
-        user_id: legacyUserId,
-        organization_id: demo.id,
-        allow,
-        deny,
-      })
+      const allow = Array.from(new Set(legacyCrudKeys))
+      try {
+        await unified('replace_access', {
+          user_id: legacyUserId,
+          organization_id: demo.id,
+          allow,
+        })
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : ''
+        // RPC ausente (SQL da Fase 3 ainda nao aplicado ou rollback): usa a
+        // gravacao aditiva antiga. Nesse modo desmarcar uma chave do perfil
+        // nao a remove — por isso o aviso abaixo.
+        if (!/app_unified_replace_access|PGRST202|does not exist|could not find the function/i.test(msg)) {
+          throw err
+        }
+        await unified('set_access', {
+          user_id: legacyUserId,
+          organization_id: demo.id,
+          allow,
+          deny: [],
+        })
+        toast.message('Modo compatível: a remoção de chaves herdadas do perfil exige o SQL da Fase 3.')
+      }
 
       // 2) Compatibilidade: grava as 12 chaves legadas quando a RPC aceitar.
       //    Se negar (ex.: usuario sem vinculo de producao), nao aborta: o
@@ -389,6 +436,8 @@ export default function OrganizacaoPage() {
       }
 
       toast.success(`Acesso salvo: ${allow.length} ações CRUD · 12 chaves ${legado}.`)
+      // O efetivo mudou: descarta o cache de membros para a proxima leitura.
+      membersCache.current.clear()
       await loadLegacyTargets()
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Não foi possível salvar.')
@@ -411,8 +460,9 @@ export default function OrganizacaoPage() {
       })
       toast.success(`${person.name} vinculado(a) à empresa. Ajuste perfil e permissões em "Gerenciar".`)
       setPicker(false)
-      await loadMembers(selectedCompany)
-      await load()
+      membersCache.current.delete(selectedCompany)
+      await loadMembers(selectedCompany, { force: true })
+      await load({ silent: true })
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Não foi possível vincular.')
     }
@@ -428,8 +478,9 @@ export default function OrganizacaoPage() {
     try {
       await membersApi('remove', { user_id: member.user_id })
       toast.success('Vínculo revogado.')
-      await loadMembers(selectedCompany)
-      await load()
+      membersCache.current.delete(selectedCompany)
+      await loadMembers(selectedCompany, { force: true })
+      await load({ silent: true })
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Não foi possível revogar.')
     }
@@ -462,15 +513,15 @@ export default function OrganizacaoPage() {
     try {
       if (!form.name.trim() || !form.email.trim()) throw new Error('Nome e e-mail são obrigatórios.')
       if (!form.personId && !form.password) throw new Error('Senha é obrigatória para novo usuário.')
-      if (editingMember && form.companyId !== selectedCompany) {
-        throw new Error('Para mover a pessoa para outra empresa, use a aba Empresas.')
-      }
 
       const environment = getAppEnv()
       const flags: Record<string, boolean> = {}
       Object.values(FLAG_MAP).forEach(flag => { flags[flag] = false })
       effectiveKeys.forEach(k => { const flag = FLAG_MAP[k]; if (flag) flags[flag] = true })
-      const chosenCompany = companies.find(c => c.id === form.companyId)
+      // Em edição a empresa é a de origem do vínculo, fixada ao abrir o
+      // assistente — não o `selectedCompany` ao vivo.
+      const targetCompanyId = editingMember ? (editingCompanyId || form.companyId) : form.companyId
+      const chosenCompany = companies.find(c => c.id === targetCompanyId)
       const restricted = Boolean(chosenCompany?.is_demo) || form.newCompanyDemo
       flags.canAccessProdEnv = restricted ? false : form.prodEnv
       flags.canAccessTestEnv = form.demoEnv || restricted
@@ -494,32 +545,35 @@ export default function OrganizacaoPage() {
       const userId = Number(personRes.user?.id)
       if (!Number.isFinite(userId)) throw new Error('Não foi possível identificar o usuário salvo.')
 
-      let organizationId = form.companyId
-      if (form.companyMode === 'new') {
+      let organizationId = targetCompanyId
+      if (!editingMember && form.companyMode === 'new') {
         if (!form.newCompanyName.trim()) throw new Error('Informe o nome da nova empresa.')
         const created = await unified('save_company', {
           name: form.newCompanyName.trim(),
           is_demo: form.newCompanyDemo,
         })
         organizationId = String(created.id)
-        await load()
+        await load({ silent: true })
       }
       if (!organizationId) throw new Error('Selecione uma empresa.')
 
+      let profileId = form.profileId
       let profileName = profiles.find(p => p.id === form.profileId)?.name || 'Viewer'
       if (form.profileMode === 'new') {
         if (!form.newProfileName.trim()) throw new Error('Informe o nome do novo perfil.')
-        await unified('save_profile', {
+        const created = await unified('save_profile', {
           name: form.newProfileName.trim(),
           description: form.newProfileDescription.trim(),
           environment,
           keys: effectiveKeys,
         })
+        profileId = Number(created.id) || null
         profileName = form.newProfileName.trim()
-        await load()
+        await load({ silent: true })
       }
 
-      if (!editingMember || form.companyId !== selectedCompany) {
+      // Só cria vínculo quando a pessoa ainda não é membro ativa desta empresa.
+      if (!editingMember) {
         try {
           await membersApi('invite', {
             email: form.email.trim(),
@@ -528,6 +582,24 @@ export default function OrganizacaoPage() {
         } catch (err) {
           const msg = err instanceof Error ? err.message : ''
           if (!msg.includes('já é membro')) throw err
+        }
+      }
+
+      // Aplica o perfil escolhido ao vínculo (role_id + role_key). Sem esta
+      // chamada, "Editar → mudar perfil → Salvar" não persistia nada.
+      if (profileId && (!editingMember || profileId !== editingMember.role_id)) {
+        try {
+          await unified('set_member_profile', {
+            user_id: userId,
+            organization_id: organizationId,
+            role_id: profileId,
+          })
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : ''
+          if (!/app_unified_set_member_profile|PGRST202|does not exist|could not find the function/i.test(msg)) {
+            throw err
+          }
+          throw new Error('A alteração de perfil exige o SQL FORWARD-PERFIL-VINCULO-20261201.sql (ainda não aplicado).')
         }
       }
 
@@ -540,8 +612,9 @@ export default function OrganizacaoPage() {
 
       toast.success('Pessoa, empresa, perfil e permissões salvos em uma única operação.')
       setWizard(false)
-      await load()
-      await loadMembers(organizationId)
+      membersCache.current.delete(organizationId)
+      await load({ silent: true })
+      await loadMembers(organizationId, { force: true })
       setSelectedCompany(organizationId)
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Não foi possível salvar.')
@@ -953,15 +1026,29 @@ export default function OrganizacaoPage() {
                 {step === 2 && (
                   <div className="space-y-3">
                     <p className="text-sm text-slate-600">Escolha uma empresa existente ou crie uma nova aqui mesmo.</p>
-                    <div className="flex gap-3">
-                      <button onClick={() => set('companyMode', 'existing')} className={`rounded-lg border px-4 py-2 text-sm ${form.companyMode === 'existing' ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200'}`}>Empresa existente</button>
-                      <button onClick={() => set('companyMode', 'new')} className={`rounded-lg border px-4 py-2 text-sm ${form.companyMode === 'new' ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200'}`}>+ Criar empresa</button>
-                    </div>
-                    {form.companyMode === 'existing' ? (
-                      <select className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={form.companyId} onChange={e => set('companyId', e.target.value)}>
-                        {companies.map(c => <option key={c.id} value={c.id}>{c.name}{c.is_demo ? ' (homologação)' : ''}</option>)}
-                      </select>
-                    ) : null}
+                    {editingMember ? (
+                      <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                        <p className="text-xs font-semibold text-slate-500">Empresa do vínculo</p>
+                        <p className="text-sm font-semibold">
+                          {companies.find(c => c.id === (editingCompanyId || form.companyId))?.name || '—'}
+                        </p>
+                        <p className="mt-1 text-xs text-slate-500">
+                          Para mover a pessoa de empresa, revogue o vínculo aqui e adicione-a na outra empresa.
+                        </p>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="flex gap-3">
+                          <button onClick={() => set('companyMode', 'existing')} className={`rounded-lg border px-4 py-2 text-sm ${form.companyMode === 'existing' ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200'}`}>Empresa existente</button>
+                          <button onClick={() => set('companyMode', 'new')} className={`rounded-lg border px-4 py-2 text-sm ${form.companyMode === 'new' ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200'}`}>+ Criar empresa</button>
+                        </div>
+                        {form.companyMode === 'existing' ? (
+                          <select className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={form.companyId} onChange={e => set('companyId', e.target.value)}>
+                            {companies.map(c => <option key={c.id} value={c.id}>{c.name}{c.is_demo ? ' (homologação)' : ''}</option>)}
+                          </select>
+                        ) : null}
+                      </>
+                    )}
                     {form.companyMode === 'existing' && (() => {
                       const chosen = companies.find(c => c.id === form.companyId)
                       const shouldRestrict = Boolean(chosen?.is_demo) || form.newCompanyDemo
@@ -1014,7 +1101,8 @@ export default function OrganizacaoPage() {
                       <button onClick={() => set('profileMode', 'new')} className={`rounded-lg border px-4 py-2 text-sm ${form.profileMode === 'new' ? 'border-violet-500 bg-violet-50' : 'border-slate-200'}`}>+ Criar perfil</button>
                     </div>
                     {form.profileMode === 'existing' ? (
-                      <select className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={form.profileId ?? ''} onChange={e => set('profileId', Number(e.target.value))}>
+                      <select className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={form.profileId ?? ''} onChange={e => set('profileId', e.target.value ? Number(e.target.value) : null)}>
+                        {form.profileId == null && <option value="">— selecione um perfil —</option>}
                         {profiles.map(p => <option key={p.id} value={p.id}>{p.name} ({p.keys.length} permissões)</option>)}
                       </select>
                     ) : (

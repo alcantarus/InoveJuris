@@ -60,6 +60,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, id: r.data?.id })
     }
 
+    if (action === 'people_companies') {
+      const r = await callRpc('app_unified_people_companies', { p_session_id: sessionId })
+      if (r.failure) return r.failure
+      return NextResponse.json({ success: true, links: r.data?.links || [] })
+    }
+
     if (action === 'profiles') {
       const r = await callRpc('app_unified_profiles', { p_session_id: sessionId })
       if (r.failure) return r.failure
@@ -108,6 +114,26 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, members: r.data?.members || [] })
     }
 
+    if (action === 'set_member_profile') {
+      const organizationId = asUuid(body.organization_id)
+      const userId = asId(body.user_id)
+      const roleId = asId(body.role_id)
+      if (!organizationId || !userId || !roleId) return fail('Pessoa, empresa ou perfil inválido.')
+      const r = await callRpc('app_unified_set_member_profile', {
+        p_session_id: sessionId,
+        p_user_id: userId,
+        p_organization_id: organizationId,
+        p_role_id: roleId,
+      })
+      if (r.failure) return r.failure
+      return NextResponse.json({
+        success: true,
+        role_id: r.data?.role_id,
+        role_key: r.data?.role_key,
+        profile: r.data?.profile,
+      })
+    }
+
     if (action === 'set_access') {
       const organizationId = asUuid(body.organization_id)
       const userId = asId(body.user_id)
@@ -121,6 +147,20 @@ export async function POST(request: Request) {
       })
       if (r.failure) return r.failure
       return NextResponse.json({ success: true, saved: r.data?.saved ?? 0 })
+    }
+
+    if (action === 'replace_access') {
+      const organizationId = asUuid(body.organization_id)
+      const userId = asId(body.user_id)
+      if (!organizationId || !userId) return fail('Membro ou empresa inválido.')
+      const r = await callRpc('app_unified_replace_access', {
+        p_session_id: sessionId,
+        p_user_id: userId,
+        p_organization_id: organizationId,
+        p_allow: asKeys(body.allow),
+      })
+      if (r.failure) return r.failure
+      return NextResponse.json({ success: true, saved: r.data?.saved ?? 0, allow: r.data?.allow ?? [] })
     }
 
     if (action === 'preview') {

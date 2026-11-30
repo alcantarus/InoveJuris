@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { AppEnv } from './env'
 import { getSessionOrganizationId, setSessionToken } from './session-token'
+import { canFromFlags } from './permissions'
 
 const AUTH_ENDPOINT = '/api/auth/session'
 const USER_KEY = 'inovejuris_user'
@@ -88,6 +89,22 @@ interface AuthContextValue {
   organizations: Organization[]
   activeOrganizationId: string | null
   demoPermissions: string[]
+  /**
+   * Chaves CRUD efetivas na empresa ativa. Na homologação é a fonte de
+   * verdade; em produção fica vazio e `can()` cai nas flags.
+   */
+  permissions: string[]
+  permissionsReady: boolean
+  /**
+   * true quando a empresa ativa e a homologacao. Antes do payload chegar,
+   * cai na lista de empresas; depois, no `is_demo` devolvido pelo servidor.
+   */
+  demoMode: boolean
+  /**
+   * Responde "posso acessar este módulo?".
+   * Homologação -> CRUD; produção -> flag `canAccess*` (até a Fase 3D).
+   */
+  can: (slug?: string | null) => boolean
   switchOrganization: (
     organizationId: string,
     options?: { reload?: boolean }
@@ -160,6 +177,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [organizations, setOrganizations] = useState<Organization[]>([])
   const [activeOrganizationId, setActiveOrganizationId] = useState<string | null>(null)
   const [demoPermissions, setDemoPermissions] = useState<string[]>([])
+  const [permissions, setPermissions] = useState<string[]>([])
+  const [permissionsReady, setPermissionsReady] = useState(false)
+  const [permissionsDemo, setPermissionsDemo] = useState(false)
 
   // A listagem de empresas é complementar: falhar aqui não invalida a sessão.
   const loadOrganizations = useCallback(async (): Promise<Organization[]> => {
@@ -193,6 +213,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
+  // Chaves CRUD efetivas da empresa ativa (fonte de verdade na homologacao).
+  // Em caso de falha, permissionsReady continua false e o menu usa o legado.
+  const loadPermissions = useCallback(async () => {
+    try {
+      const response = await fetch('/api/organization/permissions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'my' }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (data.success && Array.isArray(data.permissions)) {
+        setPermissions(data.permissions as string[])
+        setPermissionsDemo(data.is_demo === true)
+        setPermissionsReady(true)
+      }
+    } catch {
+      // silencioso: cai no legado (flags + 12 chaves)
+    }
+  }, [])
+
   const refreshUser = useCallback(async () => {
     try {
       const data = await postAuth('validate')
@@ -208,10 +248,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(nextUser)
       void loadOrganizations()
       void loadDemoPermissions()
+      void loadPermissions()
     } catch {
       // A validação de bootstrap já trata falhas de rede.
     }
-  }, [loadOrganizations, loadDemoPermissions])
+  }, [loadOrganizations, loadDemoPermissions, loadPermissions])
 
   useEffect(() => {
     let cancelled = false
@@ -254,7 +295,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!cancelled) {
           setUser(withEnvironment(data.user, data.user.environment || 'production'))
           void loadOrganizations()
-      void loadDemoPermissions()
+          void loadDemoPermissions()
+          void loadPermissions()
         }
       } catch {
         clearLocalSession()
@@ -266,7 +308,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     bootstrap()
     return () => { cancelled = true }
-  }, [loadOrganizations, loadDemoPermissions])
+  }, [loadOrganizations, loadDemoPermissions, loadPermissions])
 
   const validateCredentials = useCallback(async (
     email: string,
@@ -314,6 +356,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // empresa ativar antes de entrar no painel.
       const orgs = await loadOrganizations()
       await loadDemoPermissions()
+      await loadPermissions()
       if (options?.promptOrganization && orgs.length > 1) {
         return { success: true, organizations: orgs }
       }
@@ -323,7 +366,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch (err: any) {
       return { success: false, error: err?.message || 'Erro ao conectar ao servidor de sessão.' }
     }
-  }, [loadOrganizations, loadDemoPermissions])
+  }, [loadOrganizations, loadDemoPermissions, loadPermissions])
 
   const logout = useCallback(async () => {
     try {
@@ -385,12 +428,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem(ACTIVITY_KEY, Date.now().toString())
       sessionStorage.setItem(SESSION_MARKER, '1')
       setUser(updatedUser)
+      await loadPermissions()
       if (options?.reload !== false) window.location.reload()
       return { success: true }
     } catch (err: any) {
       return { success: false, error: err?.message || 'Erro ao trocar de ambiente.' }
     }
-  }, [user])
+  }, [user, loadPermissions])
 
   const switchOrganization = useCallback(async (
     organizationId: string,
@@ -406,6 +450,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setSessionToken(data.token)
         setActiveOrganizationId(readActiveOrganizationId())
         await loadDemoPermissions()
+        await loadPermissions()
       }
       localStorage.setItem(ACTIVITY_KEY, Date.now().toString())
       sessionStorage.setItem(SESSION_MARKER, '1')
@@ -415,7 +460,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch (err: any) {
       return { success: false, error: err?.message || 'Erro ao trocar de empresa.' }
     }
-  }, [loadDemoPermissions])
+  }, [loadDemoPermissions, loadPermissions])
+
+  // Empresa ativa e a demo? Define qual fonte de verdade usar no menu.
+  // Antes do payload de permissoes, usa a lista de empresas; depois, o
+  // `is_demo` que o servidor devolveu (nao depende da ordem das requisicoes).
+  const demoMode = permissionsReady
+    ? permissionsDemo
+    : organizations.some((org) => org.id === activeOrganizationId && org.is_demo)
+
+  const can = useCallback(
+    (slug?: string | null) => {
+      if (!slug) return true
+      if (user?.is_superadmin === true) return true
+      // Na homologacao o CRUD e a verdade (se ja carregou).
+      if (demoMode && permissionsReady) return permissions.includes(slug)
+      // Producao (ou falha ao carregar): flags antigas, comportamento intacto.
+      return canFromFlags(user as unknown as Record<string, unknown>, slug)
+    },
+    [user, demoMode, permissions, permissionsReady]
+  )
 
   const value = useMemo<AuthContextValue>(() => ({
     user,
@@ -429,8 +493,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     organizations,
     activeOrganizationId,
     demoPermissions,
+    permissions,
+    permissionsReady,
+    demoMode,
+    can,
     switchOrganization,
-  }), [user, loading, validateCredentials, login, logout, refreshUser, impersonate, switchEnvironment, organizations, activeOrganizationId, demoPermissions, switchOrganization])
+  }), [user, loading, validateCredentials, login, logout, refreshUser, impersonate, switchEnvironment, organizations, activeOrganizationId, demoPermissions, permissions, permissionsReady, demoMode, can, switchOrganization])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
