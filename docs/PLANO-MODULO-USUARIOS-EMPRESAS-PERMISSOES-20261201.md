@@ -296,6 +296,15 @@ Na Fase 3, `user_can()` também passa a ser usado pelo RLS e pelo servidor, apos
     de vínculos ativos de produção do admin e do usuário (linhas 239–255).
   - `docs/VERIFY-GRAVACAO-DUPLA-20261201.sql` criado para conferir: overrides
     CRUD, chaves legadas, equivalência por alias, auditoria e situação final.
+  - ✅ **Critério do VERIFY corrigido (01/12):** o primeiro critério exigia
+    linha em `user_permission_overrides` para cada chave legada e acusava
+    `FALHA` para Administrador e Anderson Alcântara. Diagnóstico: ambos são
+    superadmin / perfil Administrador — `user_can()` resolve
+    **superadmin → role_permissions → overrides**, então o acesso existe sem
+    override. O critério passou a medir **acesso efetivo** (mesma ordem do
+    helper) e a listar apenas lacunas reais em
+    `docs/VERIFY-GRAVACAO-DUPLA-EFETIVA-20261201.sql`. Não foi necessário
+    backfill: não havia permissão faltando, apenas leitura errada.
   - ⬜ Menu lateral mostra "Usuários & Empresas".
   - ⬜ `/organizacao` abre com as 4 abas.
 - **Pendente:** concluir a validação acima; depois Fase 3 (aplicar `user_can()`

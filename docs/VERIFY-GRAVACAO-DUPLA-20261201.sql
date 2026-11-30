@@ -53,19 +53,41 @@ where a.action in ('access_overrides_saved','demo_permissions_changed','access_o
 order by a.performed_at desc
 limit 30;
 
--- 6) Situacao: cada usuario com chave legada tem override CRUD correspondente?
---    (Usuarios sem chave legada nao entram na conta — o CRUD pode vir do assistente.)
-with consistencia as (
-  select m.user_id, m.legado,
-         count(a.new_slug) as esperadas,
-         count(ov.permission_slug) filter (where ov.allow) as gravadas
-  from public.demo_permissions m
-  left join public.permission_aliases a on a.legacy_slug=m.permission_key
-  left join public.user_permission_overrides ov
-         on ov.permission_slug=a.new_slug and ov.user_id=m.user_id and ov.allow
-  group by m.user_id, m.legado
+-- 6) Situacao: acesso EFETIVO ao CRUD equivalente de cada chave legada.
+--    Mesma ordem de public.user_can(): superadmin -> perfil -> override.
+--    Nao basta "ter override": Administrador/superadmin acessa pelo perfil,
+--    e isso e o desenho correto (nao e falha).
+--    Ver tambem VERIFY-GRAVACAO-DUPLA-EFETIVA-20261201.sql (quadro detalhado).
+with demo as (
+  select id from public.organizations where is_demo order by created_at limit 1
+),
+pares as (
+  select dp.user_id, dp.permission_key as legado, a.new_slug
+  from public.demo_permissions dp
+  join public.permission_aliases a on a.legacy_slug = dp.permission_key
+),
+lacunas as (
+  select p.user_id, p.legado, p.new_slug
+  from pares p
+  join public.users u on u.id = p.user_id
+  where not coalesce(u.is_superadmin,false)
+    and not exists (
+      select 1 from public.user_organizations uo
+        join public.role_permissions rp on rp.role_id = uo.role_id
+        join public.permissions perm on perm.id = rp.permission_id
+       where uo.user_id = p.user_id
+         and uo.organization_id = (select id from demo)
+         and uo.is_active
+         and perm.slug = p.new_slug
+    )
+    and not exists (
+      select 1 from public.user_permission_overrides o
+       where o.user_id = p.user_id
+         and o.organization_id = (select id from demo)
+         and o.permission_slug = p.new_slug
+         and o.allow
+         and (o.expires_at is null or o.expires_at > now())
+    )
 )
-select case
-  when not exists (select 1 from consistencia where esperadas > 0 and gravadas = 0)
-  then 'OK' else 'FALHA'
-end as situacao;
+select case when not exists (select 1 from lacunas) then 'OK' else 'FALHA' end as situacao,
+       (select count(*) from lacunas) as lacunas;
