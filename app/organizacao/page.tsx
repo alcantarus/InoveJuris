@@ -218,31 +218,59 @@ export default function OrganizacaoPage() {
     return Array.from(base)
   }, [form.profileId, profiles, allow, deny])
 
-  const openWizard = (member?: Member) => {
-    setEditingMember(member || null)
+  const openWizard = async (target?: Person | Member) => {
+    setEditingMember(null)
     setStep(1)
     setAllow([])
     setDeny([])
-    const profile = member?.profile
-      ? profiles.find(p => p.name === member.profile)
+    let found: Member | undefined
+
+    if (target && 'user_id' in target) {
+      found = target
+    } else if (target) {
+      const person = target as Person
+      for (const company of companies) {
+        try {
+          const res = await unified('access', { organization_id: company.id })
+          const hit = (res.members || []).find((m: Member) => m.user_id === person.id)
+          if (hit) { found = hit; setSelectedCompany(company.id); break }
+        } catch { /* empresa sem acesso: tenta a proxima */ }
+      }
+    }
+
+    const profile = found?.profile
+      ? profiles.find(p => p.name === found?.profile)
       : undefined
+    setEditingMember(found || null)
     setForm({
-      personId: member?.user_id || null,
-      name: member?.name || '',
-      email: member?.email || '',
+      personId: found?.user_id || (target && 'id' in target ? (target as Person).id : null),
+      name: found?.name || (target && 'name' in target ? (target as Person).name : '') || '',
+      email: found?.email || (target && 'email' in target ? (target as Person).email : '') || '',
       password: '',
-      companyId: selectedCompany || companies[0]?.id || '',
+      companyId: found ? selectedCompany || companies[0]?.id || '' : selectedCompany || companies[0]?.id || '',
       companyMode: 'existing',
       newCompanyName: '', newCompanyDemo: false,
       profileId: profile?.id || profiles[0]?.id || null,
       profileMode: 'existing',
       newProfileName: '', newProfileDescription: '',
     })
-    if (member) {
-      setDeny(member.overrides.filter(o => !o.allow).map(o => o.key))
-      setAllow(member.overrides.filter(o => o.allow).map(o => o.key))
+    if (found) {
+      setDeny(found.overrides.filter(o => !o.allow).map(o => o.key))
+      setAllow(found.overrides.filter(o => o.allow).map(o => o.key))
     }
     setWizard(true)
+  }
+
+  const removeMember = async (member: Member) => {
+    if (!window.confirm(`Revogar o vínculo de ${member.name} com esta empresa? A pessoa continua cadastrada no sistema.`)) return
+    try {
+      await membersApi('remove', { user_id: member.user_id })
+      toast.success('Vínculo revogado.')
+      await loadMembers(selectedCompany)
+      await load()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Não foi possível revogar.')
+    }
   }
 
   const toggleKey = (key: string, kind: 'allow' | 'deny') => {
@@ -272,6 +300,9 @@ export default function OrganizacaoPage() {
     try {
       if (!form.name.trim() || !form.email.trim()) throw new Error('Nome e e-mail são obrigatórios.')
       if (!form.personId && !form.password) throw new Error('Senha é obrigatória para novo usuário.')
+      if (editingMember && form.companyId !== selectedCompany) {
+        throw new Error('Para mover a pessoa para outra empresa, use a aba Empresas.')
+      }
 
       const environment = getAppEnv()
       const flags: Record<string, boolean> = {}
@@ -320,11 +351,16 @@ export default function OrganizacaoPage() {
         await load()
       }
 
-      if (!editingMember) {
-        await membersApi('invite', {
-          email: form.email.trim(),
-          role: roleKeyFor(profileName),
-        })
+      if (!editingMember || form.companyId !== selectedCompany) {
+        try {
+          await membersApi('invite', {
+            email: form.email.trim(),
+            role: roleKeyFor(profileName),
+          })
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : ''
+          if (!msg.includes('já é membro')) throw err
+        }
       }
 
       await unified('set_access', {
@@ -414,7 +450,7 @@ export default function OrganizacaoPage() {
                     <td className="p-3 font-semibold">{p.name}</td>
                     <td className="p-3 text-slate-600">{p.email}</td>
                     <td className="p-3">
-                      <button onClick={() => openWizard()} className="flex items-center gap-1 text-emerald-700 font-semibold">
+                      <button onClick={() => void openWizard(p)} className="flex items-center gap-1 text-emerald-700 font-semibold">
                         <Pencil size={14} /> Gerenciar
                       </button>
                     </td>
@@ -460,9 +496,12 @@ export default function OrganizacaoPage() {
                       <td className="p-3"><b>{m.name}</b><span className="block text-xs text-slate-500">{m.email}</span></td>
                       <td className="p-3">{m.profile || m.role_key}</td>
                       <td className="p-3 text-xs text-slate-600">{m.keys.length} chaves · {m.overrides.length} exceções</td>
-                      <td className="p-3">
-                        <button onClick={() => openWizard(m)} className="flex items-center gap-1 text-emerald-700 font-semibold">
+                      <td className="p-3 flex items-center gap-3">
+                        <button onClick={() => void openWizard(m)} className="flex items-center gap-1 text-emerald-700 font-semibold">
                           <Pencil size={14} /> Editar
+                        </button>
+                        <button onClick={() => void removeMember(m)} className="flex items-center gap-1 text-red-600 font-semibold">
+                          <X size={14} /> Revogar
                         </button>
                       </td>
                     </tr>
@@ -505,7 +544,7 @@ export default function OrganizacaoPage() {
           <div className="fixed inset-0 z-50 flex items-start justify-center overflow-auto bg-slate-900/60 p-6">
             <div className="w-full max-w-4xl overflow-hidden rounded-xl bg-white shadow-xl">
               <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-                <h2 className="text-lg font-semibold">Novo usuário — assistente</h2>
+                <h2 className="text-lg font-semibold">{editingMember ? `Gerenciar ${editingMember.name}` : 'Novo usuário — assistente'}</h2>
                 <button onClick={() => setWizard(false)} className="text-2xl text-slate-400">×</button>
               </div>
               <div className="flex border-b border-slate-200 bg-slate-50">
@@ -653,7 +692,7 @@ export default function OrganizacaoPage() {
               </div>
 
               <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-6 py-4">
-                <span className="text-xs text-slate-500">Etapa {step} de 5</span>
+                <span className="text-xs text-slate-500">{editingMember ? 'Editando vínculo' : 'Novo usuário'} · Etapa {step} de 5</span>
                 <div className="flex gap-2">
                   <button onClick={() => setStep(s => Math.max(1, s - 1))} className="flex items-center gap-1 rounded-lg border border-slate-300 px-4 py-2 text-sm">
                     <ArrowLeft size={15} /> Voltar

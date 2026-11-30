@@ -199,5 +199,21 @@ Na Fase 3, `user_can()` também passa a ser usado pelo RLS e pelo servidor, apos
 - Menu: `Sidebar.tsx` e `app/dashboard-layout.tsx` apontam "Usuários & Empresas"
   para `/organizacao`; `/usuarios` permanece acessível por URL na transição.
 - `npx tsc --noEmit` OK; lint sem avisos.
-- **Pendente:** deploy e validação funcional da Fase 2; depois Fase 3 (aplicar
-  `user_can()` em Sidebar/rotas/RLS e aposentar flags).
+- **Deploy da Fase 2 concluído em 01/12:** commit `2aec245`, push para
+  `origin/main`, deploy `dpl_Duq8yXER3AK355prHgz3kPwWJXxw` **READY**, alias
+  `https://inove-juris.vercel.app`.
+- **Validação funcional da Fase 2 (em andamento):**
+  - ✅ `/usuarios` (cadastro legado) continua abrindo normalmente — confirmado
+    pelo usuário no ar em 01/12.
+  - ✅ Assistente de 5 passos usado no ar: usuário **Heitor** cadastrado;
+    `VERIFY-FASE2-USUARIO-HEITOR-20261201.sql` retornou **situacao = OK**
+    (pessoa, vínculo com `role_id`, perfil, exceções e auditoria gravados).
+  - ✅ `organizations` tem coluna `slug` (text NOT NULL); **não** tem `cnpj`
+    nem `city`. `FORWARD-COMPANY-SLUG-20261201.sql` executado e
+    `VERIFY-COMPANY-SLUG-20261201.sql` → **situacao = OK** (slug gerado do nome).
+  - ✅ Corrigido o botão "Gerenciar" da aba Pessoas: agora abre em modo edição
+    (dados e vínculo preenchidos), com ação "Revogar" na aba Empresas.
+  - ⬜ Menu lateral mostra "Usuários & Empresas".
+  - ⬜ `/organizacao` abre com as 4 abas.
+- **Pendente:** concluir a validação acima; depois Fase 3 (aplicar `user_can()`
+  em Sidebar/rotas/RLS e aposentar flags).
