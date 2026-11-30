@@ -254,6 +254,12 @@ Na Fase 3, `user_can()` também passa a ser usado pelo RLS e pelo servidor, apos
     não existe em `organizations` (`42703`). Reescrita para derivar o ambiente
     de `is_demo` (`true → test`, `false → production`). FORWARD reexecutado;
     `VERIFY-VINCULO-DIRETO-AMBIENTE-20261201.sql` → **situacao = OK**.
+  - ✅ **Integração 12 chaves × CRUD:** aba "Acesso" agora busca
+    `permission_aliases`, mostra para cada chave legada as chaves CRUD que ela
+    acende, marca as **30 chaves CRUD sem origem legada** como "novo" e oferece
+    sincronização nos dois sentidos. Medição: `VERIFY-ALIASES-COMPLETUDE`
+    confirmou 30 chaves exclusivas do CRUD (C/U/D que as 12 chaves não
+    expressavam). Fonte de verdade continua sendo `user_can()` na Fase 3.
   - ⬜ Menu lateral mostra "Usuários & Empresas".
   - ⬜ `/organizacao` abre com as 4 abas.
 - **Pendente:** concluir a validação acima; depois Fase 3 (aplicar `user_can()`

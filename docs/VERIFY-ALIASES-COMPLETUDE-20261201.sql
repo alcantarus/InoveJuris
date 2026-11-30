@@ -4,7 +4,7 @@ select a.legacy_slug, count(*) as qtd_crud,
 from public.permission_aliases a
 where a.legacy_slug like 'p%'
 group by a.legacy_slug
-order by a.legacy_slug::int;
+order by substring(a.legacy_slug from 2)::int;
 
 -- Chaves CRUD que NAO tem origem em nenhuma chave legada
 select p.slug

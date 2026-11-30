@@ -171,7 +171,9 @@ export default function OrganizacaoPage() {
   const [legacyUserId, setLegacyUserId] = useState<number | null>(null)
   const [legacyKeys, setLegacyKeys] = useState<string[]>([])
   const [legacyInitial, setLegacyInitial] = useState<string[]>([])
+  const [legacyCrudKeys, setLegacyCrudKeys] = useState<string[]>([])
   const [legacyBusy, setLegacyBusy] = useState(false)
+  const [aliases, setAliases] = useState<Array<{ legacy_slug: string; new_slug: string }>>([])
 
   const [wizard, setWizard] = useState(false)
   const [picker, setPicker] = useState(false)
@@ -197,13 +199,15 @@ export default function OrganizacaoPage() {
     if (!isSupabaseConfigured) { setLoading(false); return }
     setLoading(true)
     try {
-      const [peopleRes, companiesRes, profilesRes, permissionsRes] = await Promise.all([
+      const [peopleRes, companiesRes, profilesRes, permissionsRes, aliasesRes] = await Promise.all([
         supabase.from('users').select('id, name, email, "canAccessProdEnv", "canAccessTestEnv"').order('name'),
         unified('companies'),
         unified('profiles'),
         supabase.from('permissions').select('slug, description').order('slug'),
+        supabase.from('permission_aliases').select('legacy_slug, new_slug').order('legacy_slug'),
       ])
       if (peopleRes.error) throw peopleRes.error
+      setAliases((aliasesRes.data || []) as typeof aliases)
       const basePeople = (peopleRes.data || []) as Person[]
       const list = (companiesRes.organizations || []) as Company[]
       const withCompanies = await Promise.all(basePeople.map(async p => {
@@ -302,6 +306,12 @@ export default function OrganizacaoPage() {
     setWizard(true)
   }
 
+  const crudFromLegacy = useCallback((keys: string[]) => {
+    const out = new Set<string>()
+    keys.forEach(k => aliases.filter(a => a.legacy_slug === k).forEach(a => out.add(a.new_slug)))
+    return out
+  }, [aliases])
+
   const loadLegacyTargets = useCallback(async () => {
     setLegacyBusy(true)
     try {
@@ -312,19 +322,39 @@ export default function OrganizacaoPage() {
         setLegacyUserId(targets[0].user_id)
         setLegacyKeys(targets[0].permissions || [])
         setLegacyInitial(targets[0].permissions || [])
+        setLegacyCrudKeys(Array.from(crudFromLegacy(targets[0].permissions || [])))
       } else if (legacyUserId != null) {
         const t = targets.find(x => x.user_id === legacyUserId)
         setLegacyKeys(t?.permissions || [])
         setLegacyInitial(t?.permissions || [])
+        setLegacyCrudKeys(Array.from(crudFromLegacy(t?.permissions || [])))
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Erro ao carregar o acesso legado.')
     } finally {
       setLegacyBusy(false)
     }
-  }, [legacyUserId])
+  }, [legacyUserId, crudFromLegacy])
 
   useEffect(() => { if (tab === 'acesso') void loadLegacyTargets() }, [tab, loadLegacyTargets])
+
+  const legacyFromCrud = (keys: string[]) => {
+    const active = new Set(keys)
+    return LEGACY_KEYS.filter(([key]) => {
+      const mapped = aliases.filter(a => a.legacy_slug === key).map(a => a.new_slug)
+      return mapped.length > 0 && mapped.every(k => active.has(k))
+    }).map(([key]) => key)
+  }
+
+  const toggleLegacyKey = (key: string) => {
+    const next = legacyKeys.includes(key)
+      ? legacyKeys.filter(k => k !== key)
+      : [...legacyKeys, key]
+    setLegacyKeys(next)
+    setLegacyCrudKeys(Array.from(crudFromLegacy(next)))
+  }
+
+  const syncFromCrud = (keys: string[]) => setLegacyKeys(legacyFromCrud(keys))
 
   const saveLegacy = async () => {
     if (legacyUserId == null) return
@@ -714,6 +744,7 @@ export default function OrganizacaoPage() {
                     const t = legacyTargets.find(x => x.user_id === id)
                     setLegacyKeys(t?.permissions || [])
                     setLegacyInitial(t?.permissions || [])
+                    setLegacyCrudKeys(Array.from(crudFromLegacy(t?.permissions || [])))
                   }}
                 >
                   {legacyTargets.map(t => <option key={t.user_id} value={t.user_id}>{t.name} · {t.email}</option>)}
@@ -751,6 +782,56 @@ export default function OrganizacaoPage() {
               <p className="mt-3 text-[11px] text-slate-500">
                 Azul = será concedida · Vermelho = será removida. As mudanças só valem após &ldquo;Salvar acesso&rdquo;.
               </p>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-white p-4">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <b className="text-sm">Equivalência CRUD</b>
+                  <p className="text-[11px] text-slate-500">
+                    Cada chave legada acende as ações correspondentes. Chaves sem origem (30) são exclusivas do CRUD.
+                  </p>
+                </div>
+                <button
+                  onClick={() => syncFromCrud(legacyCrudKeys)}
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-600"
+                >
+                  ↔ Sincronizar legado ← CRUD
+                </button>
+              </div>
+              <div className="mt-3 grid gap-2 md:grid-cols-2">
+                {Array.from(new Set(aliases.flatMap(a => [a.legacy_slug]))).map(legacy => {
+                  const on = legacyKeys.includes(legacy)
+                  const mapped = aliases.filter(a => a.legacy_slug === legacy).map(a => a.new_slug)
+                  return (
+                    <div key={legacy} className={`rounded-lg border p-2 text-xs ${on ? 'border-emerald-300 bg-emerald-50' : 'border-slate-200'}`}>
+                      <button onClick={() => toggleLegacyKey(legacy)} className="flex w-full items-center justify-between font-semibold">
+                        <span>{LEGACY_KEYS.find(([k]) => k === legacy)?.[1]} <span className="text-slate-400">({legacy})</span></span>
+                        <span className={`inline-flex h-5 w-5 items-center justify-center rounded text-white ${on ? 'bg-emerald-600' : 'bg-slate-200'}`}>
+                          {on ? <Check size={12} /> : '·'}
+                        </span>
+                      </button>
+                      <p className="mt-1 text-[10px] text-slate-500">{mapped.join(' · ')}</p>
+                    </div>
+                  )
+                })}
+              </div>
+              <div className="mt-4 border-t border-slate-100 pt-3">
+                <b className="text-xs">Ações CRUD sem origem legada</b>
+                <div className="mt-2 flex flex-wrap gap-1">
+                  {Array.from(new Set(aliases.map(a => a.new_slug)))
+                    .filter(k => !aliases.some(a => a.new_slug === k && a.legacy_slug.startsWith('p')))
+                    .map(k => (
+                      <span key={k} className="rounded-full bg-violet-50 px-2 py-1 text-[10px] text-violet-700">novo · {k}</span>
+                    ))}
+                  {permissions
+                    .filter(p => (p.slug.includes('.create') || p.slug.includes('.update') || p.slug.includes('.delete'))
+                      && !aliases.some(a => a.new_slug === p.slug))
+                    .map(p => (
+                      <span key={p.slug} className="rounded-full bg-violet-50 px-2 py-1 text-[10px] text-violet-700">novo · {p.slug}</span>
+                    ))}
+                </div>
+              </div>
             </div>
           </div>
         )}
