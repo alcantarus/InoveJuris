@@ -102,7 +102,7 @@ export function SessionMonitor() {
       }
     };
 
-    // Heartbeat a cada 20s: o servidor tolera 90s sem sinal antes de expirar.
+    // Heartbeat a cada 20s: o servidor tolera 20 min sem sinal antes de expirar.
     const interval = setInterval(sendHeartbeat, 20 * 1000);
 
     // Send initial heartbeat after 5 seconds
@@ -121,7 +121,7 @@ export function SessionMonitor() {
   // usuário navega para outra página do sistema, troca de app, bloqueia a tela
   // ou abre o teclado. Nesses casos o aviso NÃO deve ser enviado, senão
   // `app_logout_all_user_sessions` encerra a sessão em todos os dispositivos.
-  // Para esses cenários vale a tolerância de 90 s do servidor.
+  // Para esses cenários vale a tolerância de 20 min do servidor.
   useEffect(() => {
     if (isLoginPage || !user) return;
 

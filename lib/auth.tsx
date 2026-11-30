@@ -8,10 +8,6 @@ const AUTH_ENDPOINT = '/api/auth/session'
 const USER_KEY = 'inovejuris_user'
 const ACTIVITY_KEY = 'session_last_activity'
 const SESSION_MARKER = 'inovejuris_browser_session_open'
-// Uma aba recém-aberta dentro da mesma sessão do navegador pode não ter o
-// marker; 2 minutos evitam que uma sessão restaurada após fechar o navegador
-// volte automaticamente, sem atrapalhar a troca normal de abas.
-const REOPEN_GAP_MS = 2 * 60 * 1000
 
 export interface User {
   id: number
@@ -227,17 +223,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return
         }
 
-        const lastActivity = Number(localStorage.getItem(ACTIVITY_KEY) || 0)
-        const hasBrowserMarker = sessionStorage.getItem(SESSION_MARKER) === '1'
-        const gap = Date.now() - lastActivity
-
-        if (!hasBrowserMarker && gap > REOPEN_GAP_MS) {
-          await postAuth('logout').catch(() => undefined)
-          clearLocalSession()
-          window.location.replace('/login?reason=session')
-          return
-        }
-
+        // A validade da sessao e decidida pelo servidor (_auth_session_payload).
+        // Nao forcamos logout no cliente com base em sessionStorage: em iOS/
+        // Android o navegador limpa esse storage ao suspender o app, o que
+        // encerrava sessoes ainda validas no banco.
         sessionStorage.setItem(SESSION_MARKER, '1')
         localStorage.setItem(ACTIVITY_KEY, Date.now().toString())
         setSessionToken(data.token)

@@ -212,11 +212,12 @@ export async function POST(request: Request) {
       )
     }
 
-    // Aviso enviado no fechamento da aba/janela (sendBeacon). Encerra todas
-    // as sessões ativas do usuário, inclusive as de outros dispositivos.
+    // Aviso enviado no fechamento da aba/janela (sendBeacon). Encerra somente
+    // a sessão desta aba — outros dispositivos do mesmo usuário permanecem
+    // conectados. "Sair de todos os dispositivos" é uma ação explícita.
     if (action === 'close_session') {
       if (context.sessionId) {
-        await supabase.rpc('app_logout_all_user_sessions', { p_session_id: context.sessionId })
+        await supabase.rpc('app_logout', { p_session_id: context.sessionId })
       }
       const response = NextResponse.json({ success: true })
       clearAuthCookies(response)
