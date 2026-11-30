@@ -210,7 +210,10 @@ Na Fase 3, `user_can()` também passa a ser usado pelo RLS e pelo servidor, apos
   - `10d0703` → `dpl_Ce7RaKGM47ioTLjeS61cscyrbYUt` (visibilidade de ambiente,
     filtro e trava automática de Produção).
   - `154a83d` → `dpl_JC4SWsHS3kuAJ6PzeGrpcxEVoZt5` (vínculo de membro com um
-    clique, sem assistente). **Deploy atual.**
+    clique, sem assistente).
+  - `1ca8a40` → (somente banco: correção de `is_demo` na RPC de vínculo).
+  - `6c8baff` → `dpl_2Whf1yM1sTX4RcYGSnCiwT4VPsvj` (integração 12 chaves ×
+    CRUD). **Deploy atual.**
 - **Validação funcional da Fase 2 (em andamento):**
   - ✅ `/usuarios` (cadastro legado) continua abrindo normalmente — confirmado
     pelo usuário no ar em 01/12.
@@ -254,6 +257,18 @@ Na Fase 3, `user_can()` também passa a ser usado pelo RLS e pelo servidor, apos
     não existe em `organizations` (`42703`). Reescrita para derivar o ambiente
     de `is_demo` (`true → test`, `false → production`). FORWARD reexecutado;
     `VERIFY-VINCULO-DIRETO-AMBIENTE-20261201.sql` → **situacao = OK**.
+  - ✅ **Incidente 01/12 (resolvido):** novo 500 em `app_unified_link_member`
+    com `404` via REST. Diagnóstico mostrou que a função estava **ausente** no
+    banco de produção (só os aliases existiam). Reexecutado
+    `FORWARD-VINCULO-DIRETO-20261201.sql` + `FORWARD-RELOAD-SCHEMA-LINK-20261201.sql`
+    (`NOTIFY pgrst, 'reload schema'`); VERIFY final → **situacao = OK**.
+    Lição: após `create/replace` de RPC, sempre rodar o reload e conferir a
+    função com uma consulta que mostre a assinatura, não só um VERIFY booleano.
+  - ✅ **Causa raiz final do 500 (01/12):** a RPC corrigida ainda continha
+    `o.is_demo` dentro de `SELECT FROM roles`, `UPDATE` e `INSERT`, onde o alias
+    `o` não existe (`42P01`). Trocar por variável `v_is_demo` capturada no
+    `SELECT FROM organizations o`. FORWARD reescrito; reexecutar FORWARD +
+    reload e rodar `DIAGNOSTICO-LINK-TODOS-20261201.sql` antes de testar a UI.
   - ✅ **Integração 12 chaves × CRUD:** aba "Acesso" agora busca
     `permission_aliases`, mostra para cada chave legada as chaves CRUD que ela
     acende, marca as **30 chaves CRUD sem origem legada** como "novo" e oferece

@@ -35,6 +35,7 @@ declare
   v_caller bigint;
   v_org uuid;
   v_env text;
+  v_is_demo boolean := false;
   v_role_id bigint;
   v_existe boolean;
 begin
@@ -47,8 +48,9 @@ begin
   v_caller := (v_payload->>'id')::bigint;
 
   select o.id,
-         case when coalesce(o.is_demo,false) then 'test' else 'production' end
-    into v_org, v_env
+         case when coalesce(o.is_demo,false) then 'test' else 'production' end,
+         coalesce(o.is_demo,false)
+    into v_org, v_env, v_is_demo
     from public.organizations o
    where o.id = p_organization_id;
 
@@ -71,7 +73,7 @@ begin
   select id into v_role_id
     from public.roles
    where environment = v_env
-     and lower(name) = lower(case when coalesce(o.is_demo,false) then 'Estagiário' else 'Advogado' end)
+     and lower(name) = lower(case when v_is_demo then 'Estagiário' else 'Advogado' end)
    order by case when organization_id = v_org then 0 else 1 end
    limit 1;
 
@@ -94,7 +96,7 @@ begin
   if v_existe then
     update public.user_organizations
        set is_active=true, role_id=v_role_id,
-           role_key=coalesce(role_key, case when coalesce(o.is_demo,false) then 'viewer' else 'lawyer' end),
+           role_key=coalesce(role_key, case when v_is_demo then 'viewer' else 'lawyer' end),
            invited_by=v_caller
      where user_id=p_user_id and organization_id=v_org and is_active=false;
 
@@ -106,7 +108,7 @@ begin
       (user_id, organization_id, role_id, role_key, is_active, invited_by)
     values (
       p_user_id, v_org, v_role_id,
-      case when coalesce(o.is_demo,false) then 'viewer' else 'lawyer' end,
+      case when v_is_demo then 'viewer' else 'lawyer' end,
       true, v_caller
     );
   end if;
