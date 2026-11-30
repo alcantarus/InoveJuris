@@ -27,7 +27,14 @@ type Member = {
 type Person = { id: number; name: string; email: string; role_name?: string }
 type Permission = { slug: string; description: string }
 
-type Tab = 'pessoas' | 'empresas' | 'perfis' | 'catalogo'
+type Tab = 'pessoas' | 'empresas' | 'perfis' | 'catalogo' | 'acesso'
+
+const LEGACY_KEYS = [
+  ['p1', 'Ver dashboard'], ['p2', 'Consultar contratos'], ['p3', 'Consultar financeiro'],
+  ['p4', 'Ver relatórios'], ['p5', 'Criar e editar contratos'], ['p6', 'Registrar pagamentos'],
+  ['p7', 'Gerar relatórios'], ['p8', 'Enviar documentos'], ['p9', 'Gerenciar membros'],
+  ['p10', 'Configurações'], ['p11', 'Marketing'], ['p12', 'Backup manual'],
+] as const
 
 const MODULES = [
   { label: 'Dashboard', prefix: 'dashboard', actions: [['Visualizar', 'dashboard.read']] },
@@ -151,6 +158,12 @@ export default function OrganizacaoPage() {
   const [members, setMembers] = useState<Member[]>([])
   const [editingMember, setEditingMember] = useState<Member | null>(null)
 
+  const [legacyTargets, setLegacyTargets] = useState<Array<{ user_id: number; name: string; email: string; permissions: string[] }>>([])
+  const [legacyUserId, setLegacyUserId] = useState<number | null>(null)
+  const [legacyKeys, setLegacyKeys] = useState<string[]>([])
+  const [legacyInitial, setLegacyInitial] = useState<string[]>([])
+  const [legacyBusy, setLegacyBusy] = useState(false)
+
   const [wizard, setWizard] = useState(false)
   const [picker, setPicker] = useState(false)
   const [pickerSearch, setPickerSearch] = useState('')
@@ -261,6 +274,48 @@ export default function OrganizacaoPage() {
       setAllow(found.overrides.filter(o => o.allow).map(o => o.key))
     }
     setWizard(true)
+  }
+
+  const loadLegacyTargets = useCallback(async () => {
+    setLegacyBusy(true)
+    try {
+      const res = await postJson('/api/organization/demo-permissions', { action: 'targets' })
+      const targets = (res.targets || []) as typeof legacyTargets
+      setLegacyTargets(targets)
+      if (legacyUserId == null && targets.length) {
+        setLegacyUserId(targets[0].user_id)
+        setLegacyKeys(targets[0].permissions || [])
+        setLegacyInitial(targets[0].permissions || [])
+      } else if (legacyUserId != null) {
+        const t = targets.find(x => x.user_id === legacyUserId)
+        setLegacyKeys(t?.permissions || [])
+        setLegacyInitial(t?.permissions || [])
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Erro ao carregar o acesso legado.')
+    } finally {
+      setLegacyBusy(false)
+    }
+  }, [legacyUserId])
+
+  useEffect(() => { if (tab === 'acesso') void loadLegacyTargets() }, [tab, loadLegacyTargets])
+
+  const saveLegacy = async () => {
+    if (legacyUserId == null) return
+    setLegacyBusy(true)
+    try {
+      const res = await postJson('/api/organization/demo-permissions', {
+        action: 'set', user_id: legacyUserId, keys: legacyKeys,
+      })
+      const added = (res.added || []).length
+      const removed = (res.removed || []).length
+      toast.success(`Acesso salvo: +${added} / −${removed}.`)
+      await loadLegacyTargets()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Não foi possível salvar.')
+    } finally {
+      setLegacyBusy(false)
+    }
   }
 
   const openMemberPicker = () => {
@@ -426,6 +481,7 @@ export default function OrganizacaoPage() {
             ['empresas', 'Empresas', Building2],
             ['perfis', 'Perfis', ShieldCheck],
             ['catalogo', 'Catálogo de permissões', KeyRound],
+            ['acesso', 'Acesso (12 chaves)', ShieldCheck],
           ] as const).map(([id, label, Icon]) => (
             <button
               key={id}
@@ -554,6 +610,65 @@ export default function OrganizacaoPage() {
             <p className="mb-3 text-xs text-slate-500">{permissions.length} permissões no catálogo (legadas + CRUD).</p>
             <div className="flex flex-wrap gap-2">
               {permissions.map(p => <span key={p.slug} className="rounded-full bg-slate-100 px-3 py-1 text-xs">{p.slug}</span>)}
+            </div>
+          </div>
+        )}
+
+        {tab === 'acesso' && !loading && (
+          <div className="space-y-3">
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              As 12 chaves valem <b>somente na homologação</b> e são o mecanismo anterior ao catálogo CRUD.
+              Elas continuam aqui para você não perder o &ldquo;Definir acesso&rdquo; enquanto a Fase 3 não é concluída.
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white p-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="text-xs font-semibold text-slate-600">Pessoa</label>
+                <select
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  value={legacyUserId ?? ''}
+                  onChange={e => {
+                    const id = Number(e.target.value)
+                    setLegacyUserId(id)
+                    const t = legacyTargets.find(x => x.user_id === id)
+                    setLegacyKeys(t?.permissions || [])
+                    setLegacyInitial(t?.permissions || [])
+                  }}
+                >
+                  {legacyTargets.map(t => <option key={t.user_id} value={t.user_id}>{t.name} · {t.email}</option>)}
+                </select>
+                {legacyBusy && <span className="text-xs text-slate-500">Carregando…</span>}
+                <button
+                  onClick={() => void saveLegacy()}
+                  disabled={legacyBusy || legacyUserId == null}
+                  className="ml-auto rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                >
+                  Salvar acesso
+                </button>
+              </div>
+              <div className="mt-4 grid gap-2 md:grid-cols-3">
+                {LEGACY_KEYS.map(([key, label]) => {
+                  const on = legacyKeys.includes(key)
+                  const added = on && !legacyInitial.includes(key)
+                  const removed = !on && legacyInitial.includes(key)
+                  return (
+                    <button
+                      key={key}
+                      onClick={() => setLegacyKeys(prev => on ? prev.filter(k => k !== key) : [...prev, key])}
+                      className={`flex items-center justify-between rounded-lg border px-3 py-2 text-left text-xs ${
+                        added ? 'border-blue-400 bg-blue-50' : removed ? 'border-red-400 bg-red-50' : on ? 'border-emerald-300 bg-emerald-50' : 'border-slate-200'
+                      }`}
+                    >
+                      <span><b>{label}</b><span className="block text-[10px] text-slate-500">{key}</span></span>
+                      <span className={`inline-flex h-5 w-5 items-center justify-center rounded text-white ${on ? 'bg-emerald-600' : 'bg-slate-200'}`}>
+                        {on ? <Check size={12} /> : '·'}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+              <p className="mt-3 text-[11px] text-slate-500">
+                Azul = será concedida · Vermelho = será removida. As mudanças só valem após &ldquo;Salvar acesso&rdquo;.
+              </p>
             </div>
           </div>
         )}

@@ -199,9 +199,12 @@ Na Fase 3, `user_can()` também passa a ser usado pelo RLS e pelo servidor, apos
 - Menu: `Sidebar.tsx` e `app/dashboard-layout.tsx` apontam "Usuários & Empresas"
   para `/organizacao`; `/usuarios` permanece acessível por URL na transição.
 - `npx tsc --noEmit` OK; lint sem avisos.
-- **Deploy da Fase 2 concluído em 01/12:** commit `2aec245`, push para
-  `origin/main`, deploy `dpl_Duq8yXER3AK355prHgz3kPwWJXxw` **READY**, alias
-  `https://inove-juris.vercel.app`.
+- **Deploys da Fase 2 em 01/12** (alias `https://inove-juris.vercel.app`):
+  - `2aec245` → `dpl_Duq8yXER3AK355prHgz3kPwWJXxw` (página unificada).
+  - `1c06ae7` → `dpl_7VxhkdKt9uWYMSbU5LWbM8E275RW` (Gerenciar em modo edição
+    + slug de empresa).
+  - `dab72e7` → `dpl_JAC56XyFJe1sD43HywYBAo7cZCdE` (Adicionar membro escolhe
+    pessoa já cadastrada). **Deploy atual.**
 - **Validação funcional da Fase 2 (em andamento):**
   - ✅ `/usuarios` (cadastro legado) continua abrindo normalmente — confirmado
     pelo usuário no ar em 01/12.
@@ -218,6 +221,11 @@ Na Fase 3, `user_can()` também passa a ser usado pelo RLS e pelo servidor, apos
     ("convite apenas de usuário já cadastrado"). Só há link
     "Cadastrar nova pessoa" se a pessoa não existir. A pessoa escolhida entra
     no assistente já no passo 2 (Empresa preenchida).
+  - ✅ Aba "Membros da Empresa" **removida de Configurações** (import, lazy e
+    entrada do array `tabs` removidos — sem link, sem redirecionamento).
+  - ✅ Aba "Acesso (12 chaves)" adicionada em `/organizacao`, reaproveitando
+    `/api/organization/demo-permissions`, para não perder o "Definir acesso"
+    da homologação até a Fase 3.
   - ⬜ Menu lateral mostra "Usuários & Empresas".
   - ⬜ `/organizacao` abre com as 4 abas.
 - **Pendente:** concluir a validação acima; depois Fase 3 (aplicar `user_can()`
