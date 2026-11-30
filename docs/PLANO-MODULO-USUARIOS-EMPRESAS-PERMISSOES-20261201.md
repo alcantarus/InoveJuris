@@ -282,6 +282,14 @@ Na Fase 3, `user_can()` também passa a ser usado pelo RLS e pelo servidor, apos
     sincronização nos dois sentidos. Medição: `VERIFY-ALIASES-COMPLETUDE`
     confirmou 30 chaves exclusivas do CRUD (C/U/D que as 12 chaves não
     expressavam). Fonte de verdade continua sendo `user_can()` na Fase 3.
+  - ✅ **Gravação nos dois lados (01/12):** `saveLegacy()` agora grava primeiro
+    as equivalências CRUD em `user_permission_overrides` via `unified('set_access')`
+    na empresa demo — funciona para cliente **só da homologação** — e depois
+    tenta `app_set_demo_permissions` para manter as 12 chaves legadas. Se a RPC
+    legada negar (exige vínculo de produção), o acesso efetivo já está gravado
+    e o fluxo segue sem erro. Corrigiu-se também a explicação anterior: a RPC
+    legada **não** depende da tarja ativa (linhas 224–229 do FORWARD), mas sim
+    de vínculos ativos de produção do admin e do usuário (linhas 239–255).
   - ⬜ Menu lateral mostra "Usuários & Empresas".
   - ⬜ `/organizacao` abre com as 4 abas.
 - **Pendente:** concluir a validação acima; depois Fase 3 (aplicar `user_can()`

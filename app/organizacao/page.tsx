@@ -360,12 +360,35 @@ export default function OrganizacaoPage() {
     if (legacyUserId == null) return
     setLegacyBusy(true)
     try {
-      const res = await postJson('/api/organization/demo-permissions', {
-        action: 'set', user_id: legacyUserId, keys: legacyKeys,
+      // 1) Fonte de verdade: grava as equivalencias CRUD na empresa de homologacao.
+      //    Funciona para cliente que so existe na demo (a RPC legada exigiria
+      //    vinculo de producao).
+      const demo = companies.find(c => c.is_demo) || companies[0]
+      if (!demo) throw new Error('Empresa de homologação não encontrada.')
+      const crudSet = new Set(legacyCrudKeys)
+      const allow = Array.from(crudSet)
+      const deny: string[] = []
+      await unified('set_access', {
+        user_id: legacyUserId,
+        organization_id: demo.id,
+        allow,
+        deny,
       })
-      const added = (res.added || []).length
-      const removed = (res.removed || []).length
-      toast.success(`Acesso salvo: +${added} / −${removed}.`)
+
+      // 2) Compatibilidade: grava as 12 chaves legadas quando a RPC aceitar.
+      //    Se negar (ex.: usuario sem vinculo de producao), nao aborta: o
+      //    acesso efetivo ja esta gravado no passo 1.
+      let legado = 'ignorado (sem vínculo de produção)'
+      try {
+        const res = await postJson('/api/organization/demo-permissions', {
+          action: 'set', user_id: legacyUserId, keys: legacyKeys,
+        })
+        legado = `+${(res.added || []).length} / −${(res.removed || []).length}`
+      } catch {
+        /* regra antiga nao se aplica a este usuario */
+      }
+
+      toast.success(`Acesso salvo: ${allow.length} ações CRUD · 12 chaves ${legado}.`)
       await loadLegacyTargets()
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Não foi possível salvar.')
