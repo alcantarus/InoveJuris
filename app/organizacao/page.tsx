@@ -200,6 +200,13 @@ export default function OrganizacaoPage() {
   const [deny, setDeny] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
 
+  // Cadastro/edição standalone de escritório (sem criar pessoa).
+  const [officeOpen, setOfficeOpen] = useState(false)
+  const [officeEditingId, setOfficeEditingId] = useState('')
+  const [officeName, setOfficeName] = useState('')
+  const [officeDemo, setOfficeDemo] = useState(false)
+  const [officeSaving, setOfficeSaving] = useState(false)
+
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
     setForm(prev => ({ ...prev, [key]: value }))
 
@@ -348,6 +355,41 @@ export default function OrganizacaoPage() {
       if (foundCompanyId && foundCompanyId !== selectedCompany) setSelectedCompany(foundCompanyId)
     }
     setWizard(true)
+  }
+
+  const openOfficeForm = (company?: Company) => {
+    setOfficeEditingId(company?.id || '')
+    setOfficeName(company?.name || '')
+    setOfficeDemo(Boolean(company?.is_demo))
+    setOfficeOpen(true)
+  }
+
+  const saveOffice = async () => {
+    const name = officeName.trim()
+    if (!name) {
+      toast.error('Informe o nome do escritório.')
+      return
+    }
+    setOfficeSaving(true)
+    try {
+      const res = await unified('save_company', {
+        id: officeEditingId || undefined,
+        name,
+        is_demo: officeDemo,
+      })
+      const savedId = String(res.id || officeEditingId)
+      toast.success(officeEditingId ? 'Escritório atualizado.' : 'Escritório criado.')
+      setOfficeOpen(false)
+      await load({ silent: true })
+      if (savedId) {
+        setSelectedCompany(savedId)
+        setTab('empresas')
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Não foi possível salvar o escritório.')
+    } finally {
+      setOfficeSaving(false)
+    }
   }
 
   const crudFromLegacy = useCallback((keys: string[]) => {
@@ -684,10 +726,10 @@ export default function OrganizacaoPage() {
             ))}
           </div>
           <button
-            onClick={() => openWizard()}
+            onClick={() => (tab === 'empresas' ? openOfficeForm() : openWizard())}
             className="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 sm:w-auto sm:self-start lg:ml-auto lg:self-auto"
           >
-            <Plus size={16} /> Novo usuário
+            <Plus size={16} /> {tab === 'empresas' ? 'Novo escritório' : 'Novo usuário'}
           </button>
         </div>
 
@@ -810,19 +852,35 @@ export default function OrganizacaoPage() {
                     selectedCompany === c.id ? 'border-emerald-500 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-white'
                   }`}
                 >
-                  {c.name} <span className="text-xs text-slate-500">({c.members ?? 0})</span>
+                  {c.name}{' '}
+                  <span className={`ml-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${c.is_demo ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
+                    {c.is_demo ? 'Homologação' : 'Produção'}
+                  </span>{' '}
+                  <span className="text-xs text-slate-500">({c.members ?? 0})</span>
                 </button>
               ))}
-              <button onClick={() => openWizard()} className="max-w-full rounded-lg border border-dashed border-slate-300 px-3 py-2 text-sm text-slate-500 sm:px-4">
+              <button onClick={() => openOfficeForm()} className="max-w-full rounded-lg border border-dashed border-slate-300 px-3 py-2 text-sm text-slate-500 sm:px-4">
                 + Novo escritório
               </button>
             </div>
             <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
               <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <b className="min-w-0 break-words text-sm">Membros de {companies.find(c => c.id === selectedCompany)?.name || '—'}</b>
-                <button onClick={openMemberPicker} className="flex w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white sm:w-auto">
-                  <Plus size={15} /> Adicionar membro
-                </button>
+                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+                  <button
+                    onClick={() => {
+                      const company = companies.find(c => c.id === selectedCompany)
+                      if (company) openOfficeForm(company)
+                    }}
+                    disabled={!selectedCompany}
+                    className="flex w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50 sm:w-auto"
+                  >
+                    <Pencil size={15} /> Editar escritório
+                  </button>
+                  <button onClick={openMemberPicker} className="flex w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white sm:w-auto">
+                    <Plus size={15} /> Adicionar membro
+                  </button>
+                </div>
               </div>
 
               <div className="hidden overflow-x-auto md:block">
@@ -1069,6 +1127,61 @@ export default function OrganizacaoPage() {
                 <span className="text-xs text-slate-500">Um clique vincula a pessoa ao escritório. Perfil e permissões podem ser ajustados depois em Gerenciar.</span>
                 <button onClick={createNewPerson} className="flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-dashed border-emerald-500 px-4 py-2 text-sm font-semibold text-emerald-700">
                   <Plus size={15} /> Cadastrar nova pessoa
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {officeOpen && (
+          <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/60 p-2 sm:p-6">
+            <div className="my-auto w-full max-w-lg overflow-hidden rounded-xl bg-white shadow-xl">
+              <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-6">
+                <div className="min-w-0">
+                  <h2 className="break-words text-base font-semibold sm:text-lg">
+                    {officeEditingId ? 'Editar escritório' : 'Novo escritório'}
+                  </h2>
+                  <p className="break-words text-xs text-slate-500">
+                    {officeEditingId
+                      ? 'Altere o nome ou o ambiente deste escritório. Não cria usuário nem vínculo.'
+                      : 'Cadastre o escritório sozinho. Depois você adiciona as pessoas em Membros.'}
+                  </p>
+                </div>
+                <button onClick={() => setOfficeOpen(false)} className="shrink-0 text-2xl leading-none text-slate-400">×</button>
+              </div>
+              <div className="space-y-4 px-4 py-4 sm:px-6">
+                <label className="block text-xs font-semibold text-slate-600">Nome do escritório
+                  <input
+                    autoFocus
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    value={officeName}
+                    onChange={e => setOfficeName(e.target.value)}
+                    placeholder="Ex.: Alcântara Advocacia"
+                  />
+                </label>
+                <div className={`rounded-lg border p-3 text-xs ${officeDemo ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-slate-200 bg-slate-50 text-slate-600'}`}>
+                  <label className="flex items-center gap-2 text-sm font-semibold">
+                    <input type="checkbox" checked={officeDemo} onChange={e => setOfficeDemo(e.target.checked)} />
+                    É homologação (demonstração)
+                  </label>
+                  <p className="mt-2">
+                    {officeDemo
+                      ? 'Escritório de homologação: os vínculos ficam restritos ao ambiente de teste.'
+                      : 'Escritório de produção: pode receber vínculos de produção.'}
+                  </p>
+                  {officeEditingId && (
+                    <p className="mt-2 font-semibold">
+                      Alterar o ambiente de um escritório já existente afeta o selo de ambiente exibido para as pessoas vinculadas.
+                    </p>
+                  )}
+                </div>
+              </div>
+              <div className="flex flex-col gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-6 sm:py-4">
+                <button onClick={() => setOfficeOpen(false)} className="w-full rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 sm:w-auto">
+                  Cancelar
+                </button>
+                <button onClick={() => void saveOffice()} disabled={officeSaving} className="w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 sm:w-auto">
+                  {officeSaving ? 'Salvando…' : officeEditingId ? 'Salvar alterações' : 'Criar escritório'}
                 </button>
               </div>
             </div>

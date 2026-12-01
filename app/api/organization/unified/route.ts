@@ -47,9 +47,9 @@ export async function POST(request: Request) {
 
     if (action === 'save_company') {
       const id = body.id == null || body.id === '' ? null : asUuid(body.id)
-      if (body.id != null && body.id !== '' && !id) return fail('Empresa inválida.')
+      if (body.id != null && body.id !== '' && !id) return fail('Escritório inválido.')
       const name = typeof body.name === 'string' ? body.name.trim() : ''
-      if (!name) return fail('Nome da empresa é obrigatório.')
+      if (!name) return fail('Nome do escritório é obrigatório.')
       const r = await callRpc('app_unified_save_company', {
         p_session_id: sessionId,
         p_id: id,
@@ -93,7 +93,7 @@ export async function POST(request: Request) {
     if (action === 'link_member') {
       const organizationId = asUuid(body.organization_id)
       const userId = asId(body.user_id)
-      if (!organizationId || !userId) return fail('Pessoa ou empresa inválida.')
+      if (!organizationId || !userId) return fail('Pessoa ou escritório inválido.')
       const r = await callRpc('app_unified_link_member', {
         p_session_id: sessionId,
         p_user_id: userId,
@@ -105,7 +105,7 @@ export async function POST(request: Request) {
 
     if (action === 'access') {
       const organizationId = asUuid(body.organization_id)
-      if (!organizationId) return fail('Empresa inválida.')
+      if (!organizationId) return fail('Escritório inválido.')
       const r = await callRpc('app_unified_access', {
         p_session_id: sessionId,
         p_organization_id: organizationId,
@@ -118,7 +118,7 @@ export async function POST(request: Request) {
       const organizationId = asUuid(body.organization_id)
       const userId = asId(body.user_id)
       const roleId = asId(body.role_id)
-      if (!organizationId || !userId || !roleId) return fail('Pessoa, empresa ou perfil inválido.')
+      if (!organizationId || !userId || !roleId) return fail('Pessoa, escritório ou perfil inválido.')
       const r = await callRpc('app_unified_set_member_profile', {
         p_session_id: sessionId,
         p_user_id: userId,
@@ -137,7 +137,7 @@ export async function POST(request: Request) {
     if (action === 'set_access') {
       const organizationId = asUuid(body.organization_id)
       const userId = asId(body.user_id)
-      if (!organizationId || !userId) return fail('Membro ou empresa inválido.')
+      if (!organizationId || !userId) return fail('Membro ou escritório inválido.')
       const r = await callRpc('app_unified_set_access', {
         p_session_id: sessionId,
         p_user_id: userId,
@@ -152,7 +152,7 @@ export async function POST(request: Request) {
     if (action === 'replace_access') {
       const organizationId = asUuid(body.organization_id)
       const userId = asId(body.user_id)
-      if (!organizationId || !userId) return fail('Membro ou empresa inválido.')
+      if (!organizationId || !userId) return fail('Membro ou escritório inválido.')
       const r = await callRpc('app_unified_replace_access', {
         p_session_id: sessionId,
         p_user_id: userId,
@@ -166,7 +166,7 @@ export async function POST(request: Request) {
     if (action === 'preview') {
       const organizationId = asUuid(body.organization_id)
       const userId = asId(body.user_id)
-      if (!organizationId || !userId) return fail('Membro ou empresa inválido.')
+      if (!organizationId || !userId) return fail('Membro ou escritório inválido.')
       const r = await callRpc('app_unified_preview', {
         p_session_id: sessionId,
         p_user_id: userId,
