@@ -48,7 +48,11 @@ async function tokenAcceptedByPostgrest(token: string): Promise<boolean> {
   }
 
   try {
-    const response = await fetch(`${url}/rest/v1/system_settings?select=key&limit=1`, {
+    // `system_settings` deixou de ser legivel por anon/authenticated em
+    // 01/12/2026 (segredo SMTP/tokens OAuth). O preflight usa o catalogo
+    // global `organizations`, que continua legivel; o que importa aqui e o
+    // PostgREST aceitar a assinatura/claims do token, nao as linhas.
+    const response = await fetch(`${url}/rest/v1/organizations?select=id&limit=1`, {
       headers: { apikey: key, Authorization: `Bearer ${token}` },
       cache: 'no-store',
     })

@@ -4,6 +4,7 @@ import { useState, useEffect, type ReactNode } from 'react';
 import { Card } from '../ui/Card';
 import { Switch } from '../ui/Switch';
 import { Mail, Webhook, Key, Copy, CheckCircle2, AlertCircle } from 'lucide-react';
+import { toast } from 'sonner';
 import { useSettings } from '@/components/providers/SettingsProvider';
 
 // Fonte única das linhas da matriz, usada pela tabela desktop e pelos cards mobile.
@@ -22,25 +23,58 @@ const NotificationCardField = ({ label, children }: { label: string; children: R
 
 export function IntegrationsApiTab() {
   const { settings, updateSetting } = useSettings();
+  // A senha nunca vem do servidor. O campo comeca vazio e, em branco,
+  // significa "manter a senha ja salva".
   const [smtp, setSmtp] = useState({
     host: settings.smtp_config?.host || '',
     port: settings.smtp_config?.port?.toString() || '587',
     user: settings.smtp_config?.user || '',
-    pass: settings.smtp_config?.password || settings.smtp_config?.pass || ''
+    pass: ''
   });
   const [showSuccess, setShowSuccess] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isTesting, setIsTesting] = useState(false);
 
   useEffect(() => {
     if (settings.smtp_config) {
-      setSmtp({
+      setSmtp((prev) => ({
         host: settings.smtp_config.host || '',
         port: settings.smtp_config.port?.toString() || '587',
         user: settings.smtp_config.user || '',
-        pass: settings.smtp_config.password || settings.smtp_config.pass || ''
-      });
+        // Mantem o que o usuario digitou; nao reidrata segredo.
+        pass: prev.pass
+      }));
     }
   }, [settings.smtp_config]);
+
+  const handleTestSmtp = async () => {
+    setIsTesting(true);
+    try {
+      const response = await fetch('/api/settings/smtp/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          host: smtp.host,
+          port: parseInt(smtp.port, 10),
+          user: smtp.user,
+          // Em branco: o servidor usa a senha ja salva.
+          password: smtp.pass,
+        }),
+      });
+
+      const payload = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        throw new Error(payload?.error || `Falha ao testar SMTP (${response.status}).`);
+      }
+
+      toast.success('Conexão SMTP estabelecida com sucesso!');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Erro ao testar conexão.');
+    } finally {
+      setIsTesting(false);
+    }
+  };
 
   const handleSaveSmtp = async () => {
     setIsSaving(true);
@@ -50,8 +84,10 @@ export function IntegrationsApiTab() {
         host: smtp.host,
         port: parseInt(smtp.port, 10),
         user: smtp.user,
-        password: smtp.pass
+        // Em branco = preservar a senha que ja esta no servidor.
+        password: smtp.pass.trim()
       });
+      setSmtp((prev) => ({ ...prev, pass: '' }));
       setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 3000);
     } catch (error) {
@@ -108,16 +144,27 @@ export function IntegrationsApiTab() {
                 type="password" 
                 id="smtp-pass" 
                 className="mt-1 block w-full sm:text-sm border-slate-300 rounded-md py-2 px-3 border focus:ring-indigo-500 focus:border-indigo-500 bg-white" 
-                placeholder="••••••••" 
+                placeholder={settings.smtp_config?.has_password ? 'Senha salva — deixe em branco para manter' : 'Informe a senha'}
                 value={smtp.pass}
                 onChange={(e) => setSmtp({ ...smtp, pass: e.target.value })}
+                autoComplete="new-password"
               />
+              {settings.smtp_config?.has_password && (
+                <p className="mt-1 text-xs text-slate-500">
+                  Ja existe uma senha salva no servidor. Preencha apenas para troca-la.
+                </p>
+              )}
             </div>
           </div>
           <div className="pt-4 flex items-center justify-between border-t border-slate-100">
-            <button className="px-4 py-2 text-sm font-medium text-indigo-600 bg-indigo-50 rounded-md hover:bg-indigo-100 transition-colors flex items-center">
+            <button
+              type="button"
+              onClick={handleTestSmtp}
+              disabled={isTesting}
+              className="px-4 py-2 text-sm font-medium text-indigo-600 bg-indigo-50 rounded-md hover:bg-indigo-100 transition-colors flex items-center disabled:opacity-50"
+            >
               <Mail className="h-4 w-4 mr-2" />
-              Enviar E-mail de Teste
+              {isTesting ? 'Testando...' : 'Testar Conexão SMTP'}
             </button>
             <div className="flex items-center gap-3">
               {showSuccess && (

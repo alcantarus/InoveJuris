@@ -31,11 +31,14 @@ export function DataBackupTab() {
     fetchDbStatus();
   }, []);
   
+  // A senha SMTP nao existe no navegador: o servidor devolve apenas
+  // `has_password`. Qualquer gravacao feita aqui preserva o segredo salvo
+  // quando o campo de senha vai vazio (ver /api/settings/update).
   const smtpConfig = settings.smtp_config || {
     host: '',
     port: 587,
     user: '',
-    password: '',
+    has_password: false,
     secure: false,
     from_email: '',
   };

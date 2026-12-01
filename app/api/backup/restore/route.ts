@@ -3,56 +3,12 @@ import { NextResponse } from 'next/server';
 import AdmZip from 'adm-zip';
 import { authErrorResponse, requireSuperadminContext } from '@/lib/server-auth';
 import { createServiceRoleClient, ServiceRoleConfigError } from '@/lib/supabase-service';
+import { RESTORE_ALLOWED_TABLES, RESTORE_ORDER } from '@/lib/backup-tables';
 
 /**
  * Restore so aceita tabelas de dados de dominio. Identidade, permissoes,
  * configuracao e auditoria nunca sao sobrescritas por upload de backup.
- * A ordem tambem e a allowlist: uma unica fonte de verdade.
  */
-const RESTORE_ORDER = [
-  'law_areas',
-  'lawyers',
-  'diseases',
-  'products',
-  'product_diseases',
-  'indicators',
-  'clients',
-  'client_tags',
-  'client_relationships',
-  'client_interactions',
-  'client_documents',
-  'contracts',
-  'contract_diseases',
-  'installments',
-  'installment_history',
-  'payments',
-  'commission_payments',
-  'bank_accounts',
-  'financial_categories',
-  'financial_transactions',
-  'processes',
-  'process_deadlines',
-  'process_deadline_history',
-  'process_sync_log',
-  'publications',
-  'publication_sync_log',
-  'document_templates',
-  'template_variables',
-  'tasks',
-  'task_history',
-  'kanban_boards',
-  'kanban_columns',
-  'leads',
-  'notifications',
-  'birthday_templates',
-  'birthday_messages',
-  'marketing_logs',
-  'sales',
-  'financial_records',
-];
-
-const RESTORE_ALLOWED = new Set(RESTORE_ORDER);
-
 const BLOCKED_TABLES = new Set([
   'users',
   'user_sessions',
@@ -82,9 +38,109 @@ type SkippedEntry = {
   reason: string;
 };
 
+type Manifest = {
+  environment?: string;
+  organization_id?: string | null;
+  generated_at?: string;
+};
+
 function tableNameFromEntry(name: string): string | null {
   if (!/^[A-Za-z0-9_]+\.json$/i.test(name)) return null;
   return name.slice(0, -'.json'.length);
+}
+
+function readManifest(zip: AdmZip): Manifest | null {
+  const entry = zip.getEntry('_manifest.json');
+  if (!entry) return null;
+
+  try {
+    const parsed = JSON.parse(entry.getData().toString('utf8'));
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    return parsed as Manifest;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Confere se as linhas pertencem ao ambiente/organizacao do restore antes de
+ * gravar. Qualquer linha cruzada invalida a tabela inteira: nao fazemos upsert
+ * parcial de um lote suspeito.
+ */
+function normalizeRows(
+  rows: unknown[],
+  environment: string,
+  organizationId: string | null
+): { rows?: Record<string, unknown>[]; error?: string; addedEnvironment: boolean; addedOrganization: boolean } {
+  const objects = rows.filter(
+    (row): row is Record<string, unknown> => row !== null && typeof row === 'object' && !Array.isArray(row)
+  );
+
+  if (objects.length !== rows.length) {
+    return {
+      error: 'Contem linhas que nao sao objetos JSON.',
+      addedEnvironment: false,
+      addedOrganization: false,
+    };
+  }
+
+  const hasEnvironment = objects.some((row) => 'environment' in row);
+  const hasOrganization = objects.some((row) => 'organization_id' in row);
+
+  if (hasEnvironment) {
+    const divergentes = objects.filter(
+      (row) => row.environment != null && row.environment !== environment
+    ).length;
+
+    if (divergentes > 0) {
+      return {
+        error: `${divergentes} linha(s) de outro ambiente. Esperado "${environment}".`,
+        addedEnvironment: false,
+        addedOrganization: false,
+      };
+    }
+  }
+
+  if (hasOrganization) {
+    if (!organizationId) {
+      // Sem organizacao ativa na sessao nao da para provar que o lote e do
+      // mesmo tenant. Recusar e mais seguro que gravar no escuro.
+      const comOrganizacao = objects.filter((row) => row.organization_id != null).length;
+
+      if (comOrganizacao > 0) {
+        return {
+          error: `${comOrganizacao} linha(s) com organization_id, mas a sessao nao tem organizacao ativa.`,
+          addedEnvironment: false,
+          addedOrganization: false,
+        };
+      }
+    } else {
+      const divergentes = objects.filter(
+        (row) => row.organization_id != null && row.organization_id !== organizationId
+      ).length;
+
+      if (divergentes > 0) {
+        return {
+          error: `${divergentes} linha(s) de outra organizacao. Restore cruzado bloqueado.`,
+          addedEnvironment: false,
+          addedOrganization: false,
+        };
+      }
+    }
+  }
+
+  const normalized = objects.map((row) => {
+    const copy = { ...row };
+    if (hasEnvironment) copy.environment = environment;
+    if (hasOrganization && organizationId) copy.organization_id = organizationId;
+    return copy;
+  });
+
+  return {
+    rows: normalized,
+    addedEnvironment: hasEnvironment,
+    addedOrganization: hasOrganization && Boolean(organizationId),
+  };
 }
 
 export async function POST(request: Request) {
@@ -102,15 +158,42 @@ export async function POST(request: Request) {
     const fileHash = createHash('sha256').update(buffer).digest('hex');
     const zip = new AdmZip(buffer);
 
+    // Um ZIP com manifesto de outro ambiente/organizacao e recusado antes de
+    // qualquer escrita. Backups antigos (sem manifesto) seguem para a
+    // validacao linha a linha.
+    const manifest = readManifest(zip);
+    if (manifest?.environment && manifest.environment !== admin.environment) {
+      return NextResponse.json(
+        {
+          error: `Backup do ambiente "${manifest.environment}" nao pode ser restaurado em "${admin.environment}".`,
+        },
+        { status: 409 }
+      );
+    }
+    if (manifest?.organization_id) {
+      if (!admin.organizationId || manifest.organization_id !== admin.organizationId) {
+        return NextResponse.json(
+          { error: 'Backup de outra organizacao. Restore cruzado bloqueado.' },
+          { status: 409 }
+        );
+      }
+    }
+
     // Restore grava com service_role: falha explicita se a chave nao estiver
     // configurada, sem cair para anon e mascarar o problema.
     const supabase = createServiceRoleClient();
 
-    const entries = zip.getEntries()
-      .filter((entry) => !entry.isDirectory && !entry.name.endsWith('_error.json') && tableNameFromEntry(entry.name))
+    const entries = zip
+      .getEntries()
+      .filter(
+        (entry) =>
+          !entry.isDirectory &&
+          !entry.name.endsWith('_error.json') &&
+          tableNameFromEntry(entry.name)
+      )
       .sort((a, b) => {
-        const indexA = RESTORE_ORDER.indexOf(tableNameFromEntry(a.name)!);
-        const indexB = RESTORE_ORDER.indexOf(tableNameFromEntry(b.name)!);
+        const indexA = RESTORE_ORDER.indexOf(tableNameFromEntry(a.name) as any);
+        const indexB = RESTORE_ORDER.indexOf(tableNameFromEntry(b.name) as any);
         return (indexA === -1 ? 999 : indexA) - (indexB === -1 ? 999 : indexB);
       });
 
@@ -128,7 +211,7 @@ export async function POST(request: Request) {
         continue;
       }
 
-      if (!RESTORE_ALLOWED.has(tableName)) {
+      if (!RESTORE_ALLOWED_TABLES.has(tableName)) {
         skipped.push({
           table: tableName,
           reason: 'Fora da allowlist de restauracao.',
@@ -143,18 +226,37 @@ export async function POST(request: Request) {
           results.push({
             table: tableName,
             status: 'skipped',
-            message: 'No data or invalid format',
+            message: 'Sem linhas para restaurar.',
           });
           continue;
         }
 
-        const { error } = await supabase.from(tableName).upsert(data);
+        const normalized = normalizeRows(
+          data,
+          admin.environment,
+          admin.organizationId
+        );
+
+        if (normalized.error || !normalized.rows) {
+          results.push({
+            table: tableName,
+            status: 'error',
+            message: normalized.error ?? 'Lote invalido.',
+          });
+          continue;
+        }
+
+        const { error } = await supabase.from(tableName).upsert(normalized.rows);
 
         if (error) {
           console.error(`Error restoring ${tableName}:`, error);
           results.push({ table: tableName, status: 'error', message: error.message });
         } else {
-          results.push({ table: tableName, status: 'success', count: data.length });
+          results.push({
+            table: tableName,
+            status: 'success',
+            count: normalized.rows.length,
+          });
         }
       } catch (e: any) {
         console.error(`Error parsing ${tableName}:`, e);
@@ -165,20 +267,24 @@ export async function POST(request: Request) {
     // Toda restauracao precisa deixar rastro, mesmo quando alguns itens falham.
     let auditLogged = false;
     try {
-      const { error: auditError } = await supabase.from('audit_logs').insert([{
-        table_name: 'backups',
-        action: 'restore',
-        performed_by: admin.userId,
-        environment: admin.environment,
-        new_data: {
-          file_name: file.name,
-          sha256: fileHash,
-          session_id: admin.sessionId,
-          restored: results.filter((item) => item.status === 'success').length,
-          failed: results.filter((item) => item.status === 'error').length,
-          skipped: skipped.length,
+      const { error: auditError } = await supabase.from('audit_logs').insert([
+        {
+          table_name: 'backups',
+          action: 'restore',
+          performed_by: admin.userId,
+          environment: admin.environment,
+          new_data: {
+            file_name: file.name,
+            sha256: fileHash,
+            session_id: admin.sessionId,
+            manifest_environment: manifest?.environment ?? null,
+            manifest_organization_id: manifest?.organization_id ?? null,
+            restored: results.filter((item) => item.status === 'success').length,
+            failed: results.filter((item) => item.status === 'error').length,
+            skipped: skipped.length,
+          },
         },
-      }]);
+      ]);
 
       if (auditError) throw auditError;
       auditLogged = true;
@@ -187,12 +293,13 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({
-      message: 'Importação concluída',
+      message: 'Importacao concluida',
+      environment: admin.environment,
+      organization_id: admin.organizationId,
       results,
       skipped,
       audit: auditLogged ? 'registered' : 'failed',
     });
-
   } catch (error: any) {
     const unauthorized = authErrorResponse(error);
     if (unauthorized) return unauthorized;
@@ -200,12 +307,15 @@ export async function POST(request: Request) {
     if (error instanceof ServiceRoleConfigError) {
       console.error('Restore Error:', error.message);
       return NextResponse.json(
-        { error: 'Servidor sem configuração de service role.' },
+        { error: 'Servidor sem configuracao de service role.' },
         { status: 503 }
       );
     }
 
     console.error('Restore Error:', error);
-    return NextResponse.json({ error: error.message || 'Falha na importação' }, { status: 500 });
+    return NextResponse.json(
+      { error: error.message || 'Falha na importacao' },
+      { status: 500 }
+    );
   }
 }

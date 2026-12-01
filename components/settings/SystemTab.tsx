@@ -453,7 +453,10 @@ BEGIN
   LOOP
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
     
-    IF t != 'users' THEN
+    -- system_settings guarda senha SMTP e tokens OAuth. Nao criar policy
+    -- permissiva: a leitura/escrita passa pelas rotas de servidor com
+    -- service_role (docs/FORWARD-SYSTEM-SETTINGS-SECRETS-20261201.sql).
+    IF t NOT IN ('users', 'system_settings') THEN
       EXECUTE format('DROP POLICY IF EXISTS "Allow all access to %I" ON %I', t, t);
       EXECUTE format('CREATE POLICY "Allow all access to %I" ON %I FOR ALL USING (true) WITH CHECK (true)', t, t);
     END IF;
@@ -519,15 +522,18 @@ CREATE TABLE IF NOT EXISTS system_settings (
 -- Enable RLS
 ALTER TABLE system_settings ENABLE ROW LEVEL SECURITY;
 
--- Policies
-DO $body$
-BEGIN
-  DROP POLICY IF EXISTS "Everyone can read settings" ON system_settings;
-  CREATE POLICY "Everyone can read settings" ON system_settings FOR SELECT USING (true);
-  
-  DROP POLICY IF EXISTS "Authenticated users can update settings" ON system_settings;
-  CREATE POLICY "Authenticated users can update settings" ON system_settings FOR ALL USING (true) WITH CHECK (true);
-END $body$;
+-- IMPORTANTE: nao crie policy permissiva em system_settings.
+-- A tabela guarda a senha SMTP (smtp_config) e os tokens OAuth
+-- (email_oauth_*). O navegador nunca le a tabela: usa GET /api/settings,
+-- que devolve apenas has_password. O servidor acessa com service_role,
+-- que ignora RLS.
+DROP POLICY IF EXISTS "Allow all access to system_settings" ON system_settings;
+DROP POLICY IF EXISTS "Everyone can read settings" ON system_settings;
+DROP POLICY IF EXISTS "Authenticated users can update settings" ON system_settings;
+REVOKE SELECT ON system_settings FROM PUBLIC;
+REVOKE SELECT ON system_settings FROM anon;
+REVOKE SELECT ON system_settings FROM authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON system_settings TO service_role;
 
 -- Default Data
 INSERT INTO system_settings (key, value, description, category, environment)
@@ -751,21 +757,25 @@ export function SystemTab() {
   };
 
   const checkTableExistence = async (tableName: string) => {
+    // `system_settings` nao tem mais SELECT para anon/authenticated. Verificar
+    // pelo navegador daria falso negativo; /api/db/status le com service_role.
+    if (tableName === 'system_settings') {
+      try {
+        const response = await fetch('/api/db/status', { cache: 'no-store' });
+        if (!response.ok) return false;
+        const data = await response.json();
+        return Boolean(data?.isConnected);
+      } catch {
+        return false;
+      }
+    }
+
     const { error } = await supabase.from(tableName).select('id').limit(1);
     // If error code is 42P01 (undefined_table), table is missing.
     // However, supabase-js might return a generic error or different code depending on RLS.
     // A reliable way is to check if we get data or a specific error.
     if (error && error.code === '42P01') {
       return false;
-    }
-    // For system_settings, the primary key is (key, environment), so 'id' might not exist if I didn't add it.
-    // Wait, I defined PK as (key, environment). I didn't add 'id'.
-    // So select('id') will fail with column not found, not table not found.
-    // I should select '*' or 'key'.
-    if (tableName === 'system_settings') {
-       const { error: err2 } = await supabase.from(tableName).select('key').limit(1);
-       if (err2 && err2.code === '42P01') return false;
-       return true;
     }
     return true;
   };

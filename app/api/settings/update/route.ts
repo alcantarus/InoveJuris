@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { authErrorResponse, requireAdminContext } from '@/lib/server-auth'
+import { authErrorResponse, requireAdminContext, type AdminContext } from '@/lib/server-auth'
 import { createServiceRoleClient, ServiceRoleConfigError } from '@/lib/supabase-service'
 
 export const dynamic = 'force-dynamic'
@@ -16,6 +16,87 @@ function isWritableKey(key: string): boolean {
   if (!KEY_PATTERN.test(key)) return false
   if (RESERVED_KEYS.has(key)) return false
   return !RESERVED_PREFIXES.some((prefix) => key.startsWith(prefix))
+}
+
+type Supabase = ReturnType<typeof createServiceRoleClient>
+
+/**
+ * So guarda os campos conhecidos da smtp_config. `has_password` e `pass` sao
+ * artefatos de UI/legado e nunca viram coluna.
+ */
+function sanitizeSmtp(value: unknown): Record<string, unknown> {
+  const input =
+    value !== null && typeof value === 'object' && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : {}
+
+  const out: Record<string, unknown> = {}
+
+  if (typeof input.host === 'string') out.host = input.host.trim()
+  if (typeof input.user === 'string') out.user = input.user.trim()
+  if (typeof input.from_email === 'string') out.from_email = input.from_email.trim()
+  if (typeof input.secure === 'boolean') out.secure = input.secure
+
+  const port = Number(input.port)
+  if (Number.isFinite(port) && port > 0 && port < 65536) out.port = Math.trunc(port)
+
+  // Senha em branco significa "manter a atual"; nunca sobrescreve com vazio.
+  if (typeof input.password === 'string' && input.password.trim() !== '') {
+    out.password = input.password
+  }
+
+  return out
+}
+
+/**
+ * Reaproveita a senha ja salva quando o navegador nao mandou uma nova. O
+ * cliente nunca recebe o segredo, entao nao tem como reenvia-lo.
+ */
+async function preserveStoredPassword(
+  supabase: Supabase,
+  admin: AdminContext,
+  smtp: Record<string, unknown>
+): Promise<Record<string, unknown>> {
+  if (typeof smtp.password === 'string' && smtp.password !== '') return smtp
+
+  let query = supabase
+    .from('system_settings')
+    .select('value')
+    .eq('key', 'smtp_config')
+    .eq('environment', admin.environment)
+
+  if (admin.organizationId) {
+    query = query.eq('organization_id', admin.organizationId)
+  } else {
+    // Sem tenant resolvido, preserva apenas a senha da configuracao global;
+    // nunca reutiliza o segredo de outra organizacao.
+    query = query.is('organization_id', null)
+  }
+
+  const { data, error } = await query
+    .order('updated_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  if (error) {
+    console.warn('[settings/update] Nao foi possivel ler smtp_config antiga:', error.message)
+    return smtp
+  }
+
+  const stored = data?.value
+  if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return smtp
+
+  const previous = stored as Record<string, unknown>
+  const password =
+    typeof previous.password === 'string'
+      ? previous.password
+      : typeof previous.pass === 'string'
+        ? previous.pass
+        : ''
+
+  if (password !== '') smtp.password = password
+
+  return smtp
 }
 
 export async function POST(request: Request) {
@@ -45,12 +126,17 @@ export async function POST(request: Request) {
     // environment e updated_by vem da sessao validada, nunca do corpo.
     const supabase = createServiceRoleClient()
 
+    const value =
+      key === 'smtp_config'
+        ? await preserveStoredPassword(supabase, admin, sanitizeSmtp(body.value))
+        : body.value
+
     const { data, error } = await supabase
       .from('system_settings')
       .upsert(
         {
           key,
-          value: body.value,
+          value,
           environment: admin.environment,
           organization_id: admin.organizationId,
           updated_at: new Date().toISOString(),

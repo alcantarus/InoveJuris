@@ -4,6 +4,13 @@
 **Status:** Documentado para retomar depois; nada deste documento está sendo executado agora.  
 **Contexto:** resposta honesta à pergunta "ficou algum passo esquecido lá atrás" + "Passo 8 + Passo 9 + Passo 10 seria tudo isso?"
 
+> **Atualização 01/12/2026:** as cinco pendências operacionais de
+> `system_settings`/segredo SMTP/`backup_logs`/backup/`exec_sql` foram
+> corrigidas no código e têm SQL preparado (não executado). Ver
+> `docs/DOC-CORRECAO-5-PENDENCIAS-20261201.md`. As pendências de produto
+> (cadastro standalone de empresa, Passos 8–13, multi-destino/Google Drive)
+> continuam em aberto.
+
 ---
 
 ## Resumo executivo
@@ -84,7 +91,7 @@ O novo módulo `/organizacao` ("Usuários & Empresas") tem **camada de banco/API
 ### Pendentes
 | Passo | Nome | Estado |
 |-------|------|--------|
-| **8** | `organization_id` em auditoria, views `security_invoker`, Storage por tenant | Não iniciado plenamente. `audit_logs` sem `organization_id`; views sem `security_invoker`; Storage não por tenant. |
+| **8** | `organization_id` em auditoria, views `security_invoker`, Storage por tenant | **SQL preparado, não comprovado executado.** Há `docs/FORWARD-AUDIT-ORG-EXCLUSAO-20261128.sql`, `docs/VERIFY-PASSO-8-ESTADO-20261128.sql`, `docs/FORWARD-STORAGE-TENANT-PREFIXO-20261128.sql`, rollbacks e verifies. Os FORWARDs dizem `PREPARADO, NÃO EXECUTADO`. Não sei o estado final da instância; precisa rodar `VERIFY-PASSO-8-ESTADO`. Roadmap original diz `audit_logs` sem `organization_id`. `security_invoker` aparece em views específicas, não em todas. Storage tenant prefix não comprovado. |
 | **9** | Membership usuário↔organização + superadmin/break-glass por tenant | **Parcial.** `user_organizations`, `role_id`, `role_key`, `is_active`, `app_my_organizations`, `app_unified_link_member`, `app_unified_set_member_profile`, Fase 1. Não fechado break-glass/LGPD/por tenant. |
 | **10** | Onboarding de nova organização | Não implementado. Depende do **9**. `app/setup` existe, não é onboarding completo por tenant. |
 | **11** | Restore 100% em banco novo + desbloqueio standby | Pendente. |
@@ -92,19 +99,21 @@ O novo módulo `/organizacao` ("Usuários & Empresas") tem **camada de banco/API
 | **13** | Multi-tenant real para locação | Pendente. Somente depois de 8–12 + pen test + portais + config por tenant. |
 
 ### Ainda pendente (outros pontos registrados)
+- **Passo 8 SQL próprio preparado:** `FORWARD-AUDIT-ORG-EXCLUSAO`, `FORWARD-STORAGE-TENANT-PREFIXO`, `VERIFY-PASSO-8-ESTADO`, rollbacks; não comprovado executado no banco; `audit_logs.organization_id` / `security_invoker` / Storage tenant precisam VERIFY
 - **Fase 3** módulo unificado preparada, não executada no banco
 - **Fase 3D** CRUD produção + RLS granular + `deprecated`, não incluída
 - Produção continua dual-read `canAccess*` até 3D
 - `app_switch_environment` / `app_complete_login` comparam flag crua; trigger `trg_enforce_superadmin_env` mitiga superadmin, mas não conserta flags de não-superadmin
 - `FORWARD-RECALC-AMBIENTE-REVOGACAO-20261201.sql` preparado, não executado
 - `FORWARD-TRAVA-AMBIENTE-DEMO-20261201.sql` aplicado; triggers com `trg_enforce_superadmin_env` interação verificada
-- `system_settings` `anon_select=false` + RLS `_rls_session_valid` / `_rls_can_access` — possível `42501` no `SettingsProvider`; não alterado agora; **não foi removido; não foi corrigido sem autorização**
-- `smtp_config` pode conter segredo em `system_settings`; cuidado com `GRANT SELECT TO anon`
-- backup reformulado multi-destinos + OAuth Google Drive futuro; `app/api/backup/generate` correção parcial não commitada/publicada na origem anterior
-- restauração `app/api/backup/generate/route.ts`, `backup_logs` gravação, `backup_status` — pendente
+- `system_settings` `anon_select=false` + RLS `_rls_session_valid` / `_rls_can_access` — **corrigido no código**: `SettingsProvider` lê `GET /api/settings` com `service_role`; `FORWARD-SYSTEM-SETTINGS-SECRETS-20261201.sql` revoga `SELECT` de `anon`/`authenticated` e mantém `service_role`. SQL preparado, não executado.
+- `smtp_config` pode conter segredo em `system_settings` — **corrigido**: o navegador recebe só `has_password`; teste/salvamento leem o segredo no servidor; TLS seguro por padrão.
+- backup reformulado multi-destinos + OAuth Google Drive futuro — **parcial**: geração com lista fixa, manifesto, `environment`/`organization_id` e e-mail opcional pelo servidor. Multi-destino/Google Drive continua pendente de arquitetura e credenciais.
+- restauração `app/api/backup/generate/route.ts`, `backup_logs` gravação, `backup_status` — **corrigido no código** com fallback para colunas antigas; `FORWARD/VERIFY/ROLLBACK-BACKUP-LOGS-TENANT-20261201.sql` preparados, não executados.
 - Outlook descartado; OAuth Google só com Google Drive
 - `organization_id` em `audit_logs`; `environment` em todas as rotas; RLS restritiva
 - `security_invoker` views; Storage por tenant
+- `local-agent.js` / `local-agent-1.js` ainda na raiz e ainda leem `system_settings`: precisam de `SUPABASE_SERVICE_ROLE_KEY` após o fechamento do `SELECT` para `anon`. Migrar ou aposentar.
 
 ---
 

@@ -387,11 +387,15 @@ BEGIN
     -- Ensure RLS is enabled
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
     
-    -- Drop old policies to avoid conflicts
-    EXECUTE format('DROP POLICY IF EXISTS "Allow all access to %I" ON %I', t, t);
-    
-    -- Create permissive policy (logical isolation handled by app)
-    EXECUTE format('CREATE POLICY "Allow all access to %I" ON %I FOR ALL USING (true) WITH CHECK (true)', t, t);
+    -- system_settings guarda segredo (SMTP/tokens OAuth): nao criar policy
+    -- permissiva. A leitura/escrita passa pelas rotas de servidor.
+    IF t <> 'system_settings' THEN
+      -- Drop old policies to avoid conflicts
+      EXECUTE format('DROP POLICY IF EXISTS "Allow all access to %I" ON %I', t, t);
+      
+      -- Create permissive policy (logical isolation handled by app)
+      EXECUTE format('CREATE POLICY "Allow all access to %I" ON %I FOR ALL USING (true) WITH CHECK (true)', t, t);
+    END IF;
   END LOOP;
 
   -- Fix specific RLS for user_sessions that might have been overridden by audit_hardening.sql
@@ -571,11 +575,23 @@ BEGIN
   LOOP
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
     
-    IF t != 'users' THEN
+    -- system_settings guarda senha SMTP e tokens OAuth: nao criar policy
+    -- permissiva. A leitura/escrita passa pelas rotas de servidor com
+    -- service_role (docs/FORWARD-SYSTEM-SETTINGS-SECRETS-20261201.sql).
+    IF t NOT IN ('users', 'system_settings') THEN
       EXECUTE format('DROP POLICY IF EXISTS "Allow all access to %I" ON %I', t, t);
       EXECUTE format('CREATE POLICY "Allow all access to %I" ON %I FOR ALL USING (true) WITH CHECK (true)', t, t);
     END IF;
   END LOOP;
+
+  -- system_settings fica somente no servidor (service_role ignora RLS).
+  EXECUTE 'DROP POLICY IF EXISTS "Allow all access to system_settings" ON system_settings';
+  EXECUTE 'DROP POLICY IF EXISTS "Everyone can read settings" ON system_settings';
+  EXECUTE 'DROP POLICY IF EXISTS "Authenticated users can update settings" ON system_settings';
+  EXECUTE 'REVOKE SELECT ON system_settings FROM PUBLIC';
+  EXECUTE 'REVOKE SELECT ON system_settings FROM anon';
+  EXECUTE 'REVOKE SELECT ON system_settings FROM authenticated';
+  EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON system_settings TO service_role';
   
   -- Specific policies for users table
   EXECUTE 'DROP POLICY IF EXISTS "Allow all access to users" ON users';
@@ -1311,7 +1327,10 @@ export default function SetupPage() {
   const [verifying, setVerifying] = useState(false);
   const handleVerifyIntegrity = async () => {
     setVerifying(true);
-    const tables = ['users', 'clients', 'indicators', 'law_areas', 'products', 'contracts', 'installments', 'processes', 'bank_accounts', 'financial_categories', 'financial_transactions', 'audit_logs', 'system_settings', 'user_sessions'];
+    // `system_settings` sai desta checagem: ela nao tem SELECT para
+    // anon/authenticated (segredo SMTP/tokens OAuth). A leitura e feita pelo
+    // servidor em /api/settings e /api/db/status.
+    const tables = ['users', 'clients', 'indicators', 'law_areas', 'products', 'contracts', 'installments', 'processes', 'bank_accounts', 'financial_categories', 'financial_transactions', 'audit_logs', 'user_sessions'];
     const results = [];
     
     for (const table of tables) {

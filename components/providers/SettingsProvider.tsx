@@ -35,8 +35,11 @@ interface SystemSettings {
     host: string;
     port: number;
     user: string;
-    password?: string;
-    pass?: string;
+    /**
+     * A senha nunca chega ao navegador. `has_password` apenas indica se ja
+     * existe um segredo salvo no servidor.
+     */
+    has_password?: boolean;
     secure?: boolean;
     from_email?: string;
   };
@@ -61,7 +64,7 @@ const defaultSettings: SystemSettings = {
     win_rate_target: 80, 
     lead_time_target: 45 
   },
-  smtp_config: { host: '', port: 587, user: '', password: '', secure: false, from_email: '' },
+  smtp_config: { host: '', port: 587, user: '', has_password: false, secure: false, from_email: '' },
   webhooks: [],
   last_backup_date: null,
   office_logo: ''
@@ -85,45 +88,52 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const loadSettings = useCallback(async () => {
     try {
-      // The supabase client proxy automatically adds .eq('environment', APP_ENV)
-      const { data, error } = await supabase
-        .from('system_settings')
-        .select('key, value');
+      // A leitura passa pelo servidor. `system_settings` nao tem mais SELECT
+      // para anon/authenticated: a rota usa service_role, filtra o ambiente
+      // pelo cookie e remove segredos (senha SMTP, tokens OAuth).
+      const response = await fetch('/api/settings', {
+        cache: 'no-store',
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' },
+      });
 
-      if (error) {
-        console.error('Error fetching settings:', error);
+      const isJson = response.headers.get('content-type')?.includes('application/json') ?? false;
+      const payload: any = isJson ? await response.json().catch(() => null) : null;
+
+      if (!response.ok || !payload?.settings) {
+        console.error('Error fetching settings:', payload ?? response.status);
         return;
       }
 
-      if (data) {
-        const newSettings = { ...defaultSettings };
-        data.forEach((item: any) => {
-          let value = item.value;
-          // Handle case where value might be stored as a string in a TEXT column
-          if (typeof value === 'string' && (value.startsWith('{') || value.startsWith('['))) {
-            try {
-              value = JSON.parse(value);
-            } catch (e) {
-              // Not JSON, keep as string
-            }
-          }
-          newSettings[item.key as keyof SystemSettings] = value;
+      const newSettings = { ...defaultSettings };
 
-          // session_timeout é normalizado: aceita o formato novo (segundos) e
-          // o antigo (minutos), clampa 30 s–1800 s e evita NaN/valores vazios.
-          if (item.key === 'session_timeout') {
-            const config = normalizeSessionTimeout(value);
-            newSettings.session_timeout = {
-              enabled: config.enabled,
-              seconds: config.seconds,
-              warning_seconds: config.warningSeconds,
-              minutes: Number((config.seconds / 60).toFixed(3)),
-              warning_minutes: Number((config.warningSeconds / 60).toFixed(3)),
-            };
+      Object.entries(payload.settings as Record<string, any>).forEach(([key, rawValue]) => {
+        let value = rawValue;
+        // Compatibilidade: valores antigos podem estar como string JSON.
+        if (typeof value === 'string' && (value.startsWith('{') || value.startsWith('['))) {
+          try {
+            value = JSON.parse(value);
+          } catch (e) {
+            // Not JSON, keep as string
           }
-        });
-        setSettings(newSettings);
-      }
+        }
+        (newSettings as any)[key] = value;
+
+        // session_timeout é normalizado: aceita o formato novo (segundos) e
+        // o antigo (minutos), clampa 30 s–1800 s e evita NaN/valores vazios.
+        if (key === 'session_timeout') {
+          const config = normalizeSessionTimeout(value);
+          newSettings.session_timeout = {
+            enabled: config.enabled,
+            seconds: config.seconds,
+            warning_seconds: config.warningSeconds,
+            minutes: Number((config.seconds / 60).toFixed(3)),
+            warning_minutes: Number((config.warningSeconds / 60).toFixed(3)),
+          };
+        }
+      });
+
+      setSettings(newSettings);
     } catch (err) {
       console.error('Error in fetchSettings:', err);
     } finally {
@@ -206,6 +216,12 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         // Revert optimistic update by fetching from server
         fetchSettings(true);
         throw new Error(payload?.error || `Falha ao salvar a configuração ${key} (${response.status}).`);
+      }
+
+      // O estado otimista pode conter a senha digitada; recarrega para voltar
+      // ao formato mascarado (`has_password`) devolvido pelo servidor.
+      if (key === 'smtp_config') {
+        await fetchSettings(true);
       }
     } catch (err) {
       console.error(`Error in updateSetting for ${key}:`, err);
