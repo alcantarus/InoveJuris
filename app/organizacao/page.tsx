@@ -663,8 +663,8 @@ export default function OrganizacaoPage() {
           </span>
         </div>
 
-        <div className="flex flex-col gap-3 border-b border-slate-200 pb-2 sm:flex-row sm:items-center sm:gap-2">
-          <div className="-mx-1 flex w-full min-w-0 gap-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex flex-col gap-2 border-b border-slate-200 pb-2 lg:flex-row lg:items-center lg:gap-2">
+          <div className="-mx-1 flex flex-wrap items-center gap-x-1 gap-y-1 px-1 lg:min-w-0 lg:flex-1 lg:flex-nowrap lg:overflow-x-auto lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden">
             {([
               ['pessoas', 'Pessoas', Users],
               ['empresas', 'Escritórios', Building2],
@@ -675,7 +675,7 @@ export default function OrganizacaoPage() {
               <button
                 key={id}
                 onClick={() => setTab(id)}
-                className={`flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-semibold ${
+                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 py-2 text-[13px] font-semibold sm:px-3 sm:text-sm ${
                   tab === id ? 'border-emerald-600 text-emerald-700' : 'border-transparent text-slate-500'
                 }`}
               >
@@ -685,7 +685,7 @@ export default function OrganizacaoPage() {
           </div>
           <button
             onClick={() => openWizard()}
-            className="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 sm:ml-auto sm:w-auto"
+            className="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 sm:w-auto sm:self-start lg:ml-auto lg:self-auto"
           >
             <Plus size={16} /> Novo usuário
           </button>
