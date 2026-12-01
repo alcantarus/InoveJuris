@@ -205,6 +205,9 @@ export default function OrganizacaoPage() {
   const [officeEditingId, setOfficeEditingId] = useState('')
   const [officeName, setOfficeName] = useState('')
   const [officeDemo, setOfficeDemo] = useState(false)
+  const [officeDocumento, setOfficeDocumento] = useState('')
+  const [officeCidade, setOfficeCidade] = useState('')
+  const [officeUf, setOfficeUf] = useState('')
   const [officeSaving, setOfficeSaving] = useState(false)
 
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
@@ -361,6 +364,9 @@ export default function OrganizacaoPage() {
     setOfficeEditingId(company?.id || '')
     setOfficeName(company?.name || '')
     setOfficeDemo(Boolean(company?.is_demo))
+    setOfficeDocumento((company as any)?.documento || '')
+    setOfficeCidade((company as any)?.cidade || '')
+    setOfficeUf((company as any)?.uf || '')
     setOfficeOpen(true)
   }
 
@@ -376,6 +382,9 @@ export default function OrganizacaoPage() {
         id: officeEditingId || undefined,
         name,
         is_demo: officeDemo,
+        documento: officeDocumento.trim() || undefined,
+        cidade: officeCidade.trim() || undefined,
+        uf: officeUf.trim() || undefined,
       })
       const savedId = String(res.id || officeEditingId)
       toast.success(officeEditingId ? 'Escritório atualizado.' : 'Escritório criado.')
@@ -1157,6 +1166,33 @@ export default function OrganizacaoPage() {
                     value={officeName}
                     onChange={e => setOfficeName(e.target.value)}
                     placeholder="Ex.: Alcântara Advocacia"
+                  />
+                </label>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <label className="block text-xs font-semibold text-slate-600 sm:col-span-1">CPF / CNPJ
+                    <input
+                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      value={officeDocumento}
+                      onChange={e => setOfficeDocumento(e.target.value)}
+                      placeholder="CPF ou CNPJ"
+                    />
+                  </label>
+                  <label className="block text-xs font-semibold text-slate-600 sm:col-span-2">Cidade
+                    <input
+                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      value={officeCidade}
+                      onChange={e => setOfficeCidade(e.target.value)}
+                      placeholder="Ex.: São Paulo"
+                    />
+                  </label>
+                </div>
+                <label className="block text-xs font-semibold text-slate-600">UF
+                  <input
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm sm:w-24"
+                    value={officeUf}
+                    onChange={e => setOfficeUf(e.target.value.toUpperCase().slice(0, 2))}
+                    placeholder="SP"
+                    maxLength={2}
                   />
                 </label>
                 <div className={`rounded-lg border p-3 text-xs ${officeDemo ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-slate-200 bg-slate-50 text-slate-600'}`}>

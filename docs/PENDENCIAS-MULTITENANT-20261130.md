@@ -81,8 +81,8 @@ O novo módulo `/organizacao` ("Usuários & Empresas") tem **camada de banco/API
 2. Tela **própria de editar empresa** (nome, homologação/produção) usando `save_company` **com `id`** — ✅ **RESOLVIDO** (R1): `openOfficeForm(company)` + `saveOffice()` enviam `id` → `p_id` → UPDATE.
 3. `app_unified_save_company` já aceita `p_id`; **não exposto na UI** — ✅ **RESOLVIDO** (R1): a UI chama `save_company` com `id` (editar) ou sem (criar).
 4. `+ Nova empresa` → `openWizard()` em vez de abrir só empresa — ✅ **RESOLVIDO POR REDECISÃO** (R1): o botão na aba Escritórios agora abre `openOfficeForm()` (fluxo só-de-empresa); o wizard continua para criar pessoa+empresa.
-5. `CNPJ` / `cidade` empresa (need medir colunas reais) — ❌ **PENDENTE** (medir colunas reais antes de implementar).
-6. `app_unified_save_company` só `name` + `is_demo` → falta gravar slug/outros campos — ⚠️ **PARCIAL**: RPC grava `name`+`slug`+`is_demo`; UI não envia slug (RPC deriva). Falta design/outros campos (CNPJ/cidade).
+5. `CNPJ` / `cidade` empresa — ✅ **RESOLVIDO**: colunas `documento` (CPF/CNPJ), `cidade` e `uf` adicionadas à tabela `organizations`; RPC `app_unified_save_company` e UI actualizadas e testadas.
+6. `app_unified_save_company` só `name` + `is_demo` → falta gravar slug/outros campos — ✅ **RESOLVIDO**: RPC grava `name`+`slug`+`is_demo`+`documento`+`cidade`+`uf`; função `normalize_slug` + trigger `trg_fill_slug_on_organization` geram o slug automaticamente; testado.
 
 ---
 

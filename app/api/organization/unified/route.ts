@@ -55,6 +55,9 @@ export async function POST(request: Request) {
         p_id: id,
         p_name: name,
         p_is_demo: Boolean(body.is_demo),
+        p_documento: typeof body.documento === 'string' ? body.documento.trim() : null,
+        p_cidade: typeof body.cidade === 'string' ? body.cidade.trim() : null,
+        p_uf: typeof body.uf === 'string' ? body.uf.trim() : null,
       })
       if (r.failure) return r.failure
       return NextResponse.json({ success: true, id: r.data?.id })
