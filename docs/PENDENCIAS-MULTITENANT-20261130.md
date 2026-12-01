@@ -104,7 +104,7 @@ O novo módulo `/organizacao` ("Usuários & Empresas") tem **camada de banco/API
 - **Fase 3D** CRUD produção + RLS granular + `deprecated`, não incluída
 - Produção continua dual-read `canAccess*` até 3D
 - `app_switch_environment` / `app_complete_login` comparam flag crua; trigger `trg_enforce_superadmin_env` mitiga superadmin, mas não conserta flags de não-superadmin
-- `FORWARD-RECALC-AMBIENTE-REVOGACAO-20261201.sql` preparado, não executado
+- `FORWARD-RECALC-AMBIENTE-REVOGACAO-20261201.sql` executado e verificado (trigger `trg_recalc_environment` ativo em `public.user_organizations`; VERIFY `OK`; Heitor: `canAccessProdEnv` = false + apenas vínculo demo ativo)
 - `FORWARD-TRAVA-AMBIENTE-DEMO-20261201.sql` aplicado; triggers com `trg_enforce_superadmin_env` interação verificada
 - `system_settings` `anon_select=false` + RLS `_rls_session_valid` / `_rls_can_access` — **corrigido no código**: `SettingsProvider` lê `GET /api/settings` com `service_role`; `FORWARD-SYSTEM-SETTINGS-SECRETS-20261201.sql` revoga `SELECT` de `anon`/`authenticated` e mantém `service_role`. SQL preparado, não executado.
 - `smtp_config` pode conter segredo em `system_settings` — **corrigido**: o navegador recebe só `has_password`; teste/salvamento leem o segredo no servidor; TLS seguro por padrão.
@@ -113,7 +113,8 @@ O novo módulo `/organizacao` ("Usuários & Empresas") tem **camada de banco/API
 - Outlook descartado; OAuth Google só com Google Drive
 - `organization_id` em `audit_logs`; `environment` em todas as rotas; RLS restritiva
 - `security_invoker` views; Storage por tenant
-- `local-agent.js` / `local-agent-1.js` ainda na raiz e ainda leem `system_settings`: precisam de `SUPABASE_SERVICE_ROLE_KEY` após o fechamento do `SELECT` para `anon`. Migrar ou aposentar.
+- ~~`local-agent.js` / `local-agent-1.js` ainda na raiz e ainda leem `system_settings`~~ — **resolvido em 01/12/2026 (R2)**: `local-agent.js` migrado para `SUPABASE_SERVICE_ROLE_KEY` (sem fallback anon), com escopo por `environment`/`organization_id` e `onConflict` de 3 colunas; a duplicata `local-agent-1.js` foi movida para `docs/legacy/`. Ver `docs/LOCAL-AGENT-BACKUP.md`.
+- ~~Confirmar o `kid` ECC do token em Production, Preview e Development~~ — **confirmado em 01/12/2026 (R3)**: `SUPABASE_JWT_KID` e `SUPABASE_JWT_PRIVATE_JWK` têm uma única entrada cada, com alvo `production,preview,development` (sem override); o JWKS publica apenas `6c2af4e9…`; Production já emitiu header `kid=6c2af4e9…`; `SUPABASE_JWT_SECRET` ausente. Detalhes em `docs/PLANO-EXECUCAO-ECC-20261128.md`.
 
 ---
 

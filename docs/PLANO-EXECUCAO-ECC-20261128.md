@@ -30,6 +30,21 @@
 > `next dev`). As seções abaixo são registro histórico da execução; onde dizem
 > "Pendente", ler como concluído conforme este bloco.
 
+> **Reconfirmação de 01/12/2026 (R3 — pré-requisito do F4b-2c):** a API da
+> Vercel confirma **uma única entrada** para `SUPABASE_JWT_KID` (id
+> `aeKOa88OY2d8FpFW`) e para `SUPABASE_JWT_PRIVATE_JWK`, ambas com alvo
+> `production,preview,development` — **sem override por ambiente**. As duas são
+> do tipo `sensitive`: o CLI grava `[SENSITIVE]` e a API devolve `value` vazio,
+> então o valor não pode ser lido de volta. A confirmação é indireta e
+> suficiente: (a) o JWKS do projeto único (`jhlxzqsgmudkbjkynqdl`) publica
+> **apenas** `6c2af4e9-bacc-45af-8527-138df3cd8169` (ES256/P-256); (b) o smoke
+> test de Production (01/12) emitiu header `alg=ES256`, `kid=6c2af4e9…`; (c)
+> como a mesma entrada cobre os três ambientes e o app usa o mesmo projeto
+> Supabase para production e test, Preview e Development herdam o mesmo `kid`;
+> (d) `SUPABASE_JWT_SECRET` tem **0 entradas** nos três ambientes. Status:
+> **confirmado por configuração + runtime de Production**; não houve login em
+> Preview/Development.
+
 ## 1. Estado confirmado
 
 ### Vercel (somente nomes, sem valores)

@@ -80,6 +80,25 @@
     arquivos alterados. Os dois `FORWARD` de segurança foram aplicados pelo
     usuário e conferidos; nada commitado/publicado.
 
+### Confirmação do `kid` ECC (R3, pré-requisito do F4b-2c)
+16. **Vercel** — `SUPABASE_JWT_KID` e `SUPABASE_JWT_PRIVATE_JWK` têm uma única
+    entrada cada, com alvo `production,preview,development` (tipo `sensitive`,
+    sem override por ambiente); `SUPABASE_JWT_SECRET` tem 0 entradas. **JWKS**
+    publica apenas `6c2af4e9-bacc-45af-8527-138df3cd8169` (ES256/P-256);
+    Production já emitiu header `kid=6c2af4e9…`. Preview/Development herdam a
+    mesma entrada. Detalhes em `docs/PLANO-EXECUCAO-ECC-20261128.md`.
+
+### Recálculo de ambiente após revogação (R6) — executado e verificado
+17. **`FORWARD-RECALC-AMBIENTE-REVOGACAO-20261201.sql`** aplicado em 01/12/2026 e
+    verificado (`VERIFY-RECALC-AMBIENTE-20261201.sql` → `OK`):
+    - Trigger `trg_recalc_environment` ativo em `public.user_organizations`;
+    - Função `public._recalc_user_environment(bigint)` criada;
+    - Tabela `public.backup_recalc_ambiente_20261201` com linhas;
+    - Heitor: `canAccessProdEnv = false` + apenas vínculo demo ativo
+      (`vinculos_producao=0`, `vinculos_demo=1`).
+    - Interação confirmada com `trg_enforce_demo_environment` (FORWARD-TRAVA-AMBIENTE-DEMO-2026121.sql, aplicado): os dois triggers coexistem sem conflito (tabelas distintas).
+
+
 ## 📋 Plano de Padronização UI/UX + Permissões (Esboço)
 
 Fases resumidas (não executadas ainda, para retomada futura):
@@ -115,8 +134,9 @@ Fases resumidas (não executadas ainda, para retomada futura):
    - Fases subsequentes conforme cronograma.
 7. **Multitenant roadmap 8‑13** — decidir próximo passo (provavelmente passos de UI de seletor de ambiente/tenant).
 8. **CRUD permissions** — retomar Fase 3D quando as duas anterioridades acima estiverem concluídas.
-9. **Decidir** arquitetura de multi-destino/Google Drive e o destino do
-   `local-agent*.js` (precisa de service role ou aposentadoria).
+9. **Decidir** arquitetura de multi-destino/Google Drive (pendência E5).
+   ~~Destino do `local-agent*.js`~~ — resolvido em 01/12/2026 (R2):
+   `local-agent.js` migrado para service role; duplicata em `docs/legacy/`.
 
 ## 🛠 Como Retomar
 

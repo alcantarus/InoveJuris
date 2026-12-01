@@ -29,14 +29,15 @@ movidos também os scripts que ainda criavam/chamavam `exec_sql` e os dois
 - `run_sql.js`, `run_sql-1.js` (chamavam `exec_sql`)
 - `supabase_migrations.sql`, `supabase_migrations-1.sql` (migrações antigas;
   **recriam policies permissivas em `system_settings`** — não executar)
+- `local-agent-1.js` (duplicata idêntica do `local-agent.js`; movida em
+  01/12/2026. O agente vivo é `local-agent.js`, na raiz — ver
+  `docs/LOCAL-AGENT-BACKUP.md`)
 
 Histórico preservado com `git mv`.
 
-## Ainda na raiz (tratar como legado)
+## Fora do legado
 
-- `local-agent.js`, `local-agent-1.js`: agendador local de backup. Leem
-  `system_settings` e devem rodar com `SUPABASE_SERVICE_ROLE_KEY`, nunca com a
-  chave anon, porque a leitura de `system_settings` foi fechada para
-  `anon`/`authenticated` em 01/12/2026. Não foram movidos para não quebrar
-  quem ainda os executa; a recomendação é migrar o agendamento para uma rota
-  de servidor ou aposentá-los.
+- `local-agent.js`: agendador local de backup, **ativo e mantido na raiz**.
+  Foi migrado para `SUPABASE_SERVICE_ROLE_KEY` (sem fallback anon) em
+  01/12/2026, porque a leitura de `system_settings` foi fechada para
+  `anon`/`authenticated`. Documentação em `docs/LOCAL-AGENT-BACKUP.md`.

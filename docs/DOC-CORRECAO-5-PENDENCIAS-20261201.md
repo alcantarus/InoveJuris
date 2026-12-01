@@ -210,12 +210,15 @@ tenant/ambiente/autor de verdade.
 - `exec service_role = 1` — `INFO` (uso exclusivo do servidor).
 - Nenhum endpoint em `app/` expõe `exec_sql`.
 
-### Pendência registrada
-`local-agent.js` / `local-agent-1.js` continuam na raiz. Eles leem
-`system_settings` e **precisam** rodar com `SUPABASE_SERVICE_ROLE_KEY`; com a
-chave `anon` deixarão de funcionar após o FORWARD de `system_settings`.
-Recomendação: migrar o agendamento para uma rota de servidor ou aposentar os
-scripts.
+### Resolvido em 01/12/2026 (R2)
+`local-agent.js` foi migrado para `SUPABASE_SERVICE_ROLE_KEY` (sem fallback
+para a chave anon), passou a ler todas as regras de `backup_schedules` e a
+gravar `backup_status` no mesmo `environment`/`organization_id` da regra
+(`onConflict: 'key,environment,organization_id'`). A duplicata
+`local-agent-1.js` foi movida para `docs/legacy/`. Ver
+`docs/LOCAL-AGENT-BACKUP.md`. O que ainda falta é a decisão de médio prazo:
+substituir o agendador local por backup multi-destino no servidor
+(pendência E5).
 
 ---
 
@@ -278,5 +281,6 @@ Executado em 01/12/2026:
 2. Testar: abrir configurações, salvar SMTP sem senha (preserva), testar SMTP,
    gerar backup e conferir o manifesto/`backup_logs`/`backup_status`.
 3. Decidir arquitetura de multi-destino/Google Drive antes de implementar.
-4. Avaliar aposentadoria do `local-agent*.js`.
+4. ~~Avaliar aposentadoria do `local-agent*.js`.~~ Resolvido: `local-agent.js`
+   migrado para service role; duplicata em `docs/legacy/`.
 5. Commit/push somente com pedido explícito.
