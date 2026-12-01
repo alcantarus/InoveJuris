@@ -75,12 +75,14 @@ O novo módulo `/organizacao` ("Usuários & Empresas") tem **camada de banco/API
 
 ## B) Pendência específica de cadastro de empresa no novo módulo
 
-1. Tela **própria de cadastrar empresa** (sem criar usuário)
-2. Tela **própria de editar empresa** (nome, homologação/produção) usando `save_company` **com `id`**
-3. `app_unified_save_company` já aceita `p_id`; **não exposto na UI**
-4. `+ Nova empresa` → `openWizard()` em vez de abrir só empresa
-5. `CNPJ` / `cidade` empresa (need medir colunas reais)
-6. `app_unified_save_company` só `name` + `is_demo`
+**Reanálise 01/12/2026 (pós-R6):** a frente foi reaberta para conferência e **já estava resolvida** no commit R1 (`3cb758f` — `feat(organizacao): cadastro e edicao standalone de escritorio`, já publicado).
+
+1. Tela **própria de cadastrar empresa** (sem criar usuário) — ✅ **RESOLVIDO** (R1): `openOfficeForm()` + modal "Novo escritório" + `saveOffice()` criam via `save_company` sem pessoa.
+2. Tela **própria de editar empresa** (nome, homologação/produção) usando `save_company` **com `id`** — ✅ **RESOLVIDO** (R1): `openOfficeForm(company)` + `saveOffice()` enviam `id` → `p_id` → UPDATE.
+3. `app_unified_save_company` já aceita `p_id`; **não exposto na UI** — ✅ **RESOLVIDO** (R1): a UI chama `save_company` com `id` (editar) ou sem (criar).
+4. `+ Nova empresa` → `openWizard()` em vez de abrir só empresa — ✅ **RESOLVIDO POR REDECISÃO** (R1): o botão na aba Escritórios agora abre `openOfficeForm()` (fluxo só-de-empresa); o wizard continua para criar pessoa+empresa.
+5. `CNPJ` / `cidade` empresa (need medir colunas reais) — ❌ **PENDENTE** (medir colunas reais antes de implementar).
+6. `app_unified_save_company` só `name` + `is_demo` → falta gravar slug/outros campos — ⚠️ **PARCIAL**: RPC grava `name`+`slug`+`is_demo`; UI não envia slug (RPC deriva). Falta design/outros campos (CNPJ/cidade).
 
 ---
 
