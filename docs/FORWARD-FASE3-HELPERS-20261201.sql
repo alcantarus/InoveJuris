@@ -180,6 +180,36 @@ as $$
    where a.legacy_slug = lower(btrim(coalesce(p_legacy, '')));
 $$;
 
+-- Backup de definicoes que podem ja existir (rollback seguro)
+create table if not exists public.backup_fase3_helpers_defs_20261201 (
+  id bigserial primary key,
+  capturado_em timestamptz not null default now(),
+  proname text not null,
+  identity_args text not null,
+  definicao text not null
+);
+
+do $bkp_defs$
+declare r record;
+begin
+  for r in
+    select p.proname, pg_get_function_identity_arguments(p.oid) as args,
+           pg_get_functiondef(p.oid) as def
+      from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+     where n.nspname='public'
+       and p.proname in ('app_my_permissions','app_unified_replace_access')
+  loop
+    if not exists (
+      select 1 from public.backup_fase3_helpers_defs_20261201 b
+       where b.proname=r.proname and b.identity_args=r.args
+    ) then
+      insert into public.backup_fase3_helpers_defs_20261201(proname, identity_args, definicao)
+      values (r.proname, r.args, r.def);
+    end if;
+  end loop;
+end
+$bkp_defs$;
+
 -- 5) Payload de permissoes da sessao (menu, prévia, rota)
 create or replace function public.app_my_permissions(p_session_id uuid)
 returns jsonb

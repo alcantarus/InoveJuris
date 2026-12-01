@@ -65,12 +65,26 @@ export async function authorizeStoragePath(
     }
 
     const client = getStorageServiceClient()
-    const { data, error } = await client
+    let q = client
       .from('clients')
       .select('id')
       .eq('id', clientId)
       .eq('environment', ctx.environment)
       .limit(1)
+    if (ctx.organizationId) q = q.eq('organization_id', ctx.organizationId)
+    let { data, error } = await q
+
+    // 9.5: fallback defensivo se a coluna organization_id nao existir no schema.
+    if (error && ctx.organizationId && /organization_id/i.test(error.message || '')) {
+      const retry = await client
+        .from('clients')
+        .select('id')
+        .eq('id', clientId)
+        .eq('environment', ctx.environment)
+        .limit(1)
+      data = retry.data
+      error = retry.error
+    }
 
     if (error || !data || data.length === 0) {
       throw new AdminAuthError('Cliente não encontrado neste ambiente.', 404)

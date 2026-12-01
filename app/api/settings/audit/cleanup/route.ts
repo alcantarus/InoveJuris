@@ -32,12 +32,14 @@ export async function POST(request: Request) {
     const end = new Date(endDate);
     end.setHours(23, 59, 59, 999);
 
-    const { error, count } = await supabase
+    let deleteQuery = supabase
       .from('audit_logs')
       .delete({ count: 'exact' })
       .eq('environment', appEnv)
       .gte('performed_at', start.toISOString())
       .lte('performed_at', end.toISOString());
+    if (admin.organizationId) deleteQuery = deleteQuery.eq('organization_id', admin.organizationId);
+    const { error, count } = await deleteQuery;
 
     if (error) {
       console.error('Error deleting audit logs:', error);

@@ -1,37 +1,48 @@
 import { NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase';
+import { getSupabaseServer } from '@/lib/supabase-server';
 import { authErrorResponse, requireSessionContext } from '@/lib/server-auth';
-import { formatDate, formatDateTime } from '@/lib/utils';
+import { formatDateTime } from '@/lib/utils';
 
 export async function GET() {
   try {
-    await requireSessionContext();
+    const ctx = await requireSessionContext();
+    const supabase = await getSupabaseServer();
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    // 1. Buscar prazos próximos (ex: 7 dias) que ainda não foram alertados
-    const { data: deadlines, error } = await supabase
+    // 9.5: escopo por tenant/env; service_role bypassa RLS.
+    let deadlinesQuery = supabase
       .from('process_deadlines')
       .select('*, processes(number, client)')
       .eq('alert_sent', false)
-      .lte('deadline_date', new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]);
+      .lte(
+        'deadline_date',
+        new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+      );
+    if (ctx.organizationId) deadlinesQuery = deadlinesQuery.eq('organization_id', ctx.organizationId);
+
+    const { data: deadlines, error } = await deadlinesQuery;
 
     if (error) throw error;
 
-    // 2. Criar notificações e marcar como alertado
     for (const d of deadlines || []) {
-      const clientName = d.processes.client || 'Cliente não informado';
+      const clientName = d.processes?.client || 'Cliente não informado';
       const deadlineDate = formatDateTime(d.deadline_date);
-      await supabase.from('notifications').insert([{
+      const notification: Record<string, unknown> = {
         title: 'Prazo Próximo',
-        message: `O prazo "${d.description}" do processo ${d.processes.number} do cliente ${clientName} vence em ${deadlineDate}.`,
+        message: `O prazo "${d.description}" do processo ${d.processes?.number} do cliente ${clientName} vence em ${deadlineDate}.`,
         type: 'warning',
-        user_id: null, // Ajustar conforme necessidade de notificar um usuário específico
-        read: false
-      }]);
+        user_id: null,
+        read: false,
+      };
+      if (ctx.organizationId) notification.organization_id = ctx.organizationId;
 
-      await supabase.from('process_deadlines').update({ alert_sent: true }).eq('id', d.id);
+      await supabase.from('notifications').insert([notification]);
+
+      let updateQuery = supabase.from('process_deadlines').update({ alert_sent: true }).eq('id', d.id);
+      if (ctx.organizationId) updateQuery = updateQuery.eq('organization_id', ctx.organizationId);
+      await updateQuery;
     }
 
     return NextResponse.json({ success: true, count: deadlines?.length || 0 });

@@ -5,7 +5,7 @@ import {
   type DjenSyncFilters,
 } from '@/lib/djen'
 import { createServiceRoleClient, ServiceRoleConfigError } from '@/lib/supabase-service'
-import { authErrorResponse, requireSessionContext } from '@/lib/server-auth'
+import { authErrorResponse, requireSessionContext, serverCan } from '@/lib/server-auth'
 
 interface SelectedLawyer {
   id: number
@@ -63,6 +63,9 @@ export async function POST(req: Request) {
   try {
     const ctx = await requireSessionContext()
     environment = ctx.environment
+    if (!(await serverCan(ctx, 'publicacoes.read'))) {
+      return NextResponse.json({ success: false, error: 'Acesso negado.' }, { status: 403 })
+    }
 
     const body = await req.json()
     const startDate = String(body.startDate || '').trim()
@@ -103,12 +106,14 @@ export async function POST(req: Request) {
 
     const client = createServiceRoleClient()
 
-    const { data: lawyerRows, error: lawyerError } = await client
+    let lawyersQuery = client
       .from('lawyers')
       .select('id, name, oab_number, uf_oab, environment')
       .eq('environment', environment)
       .in('id', lawyerIds)
       .limit(200)
+    if (ctx.organizationId) lawyersQuery = lawyersQuery.eq('organization_id', ctx.organizationId)
+    const { data: lawyerRows, error: lawyerError } = await lawyersQuery
 
     if (lawyerError) {
       throw new Error(`Não foi possível consultar os advogados cadastrados: ${lawyerError.message}`)
@@ -161,6 +166,7 @@ export async function POST(req: Request) {
       process_number: commonFilters.processNumber || null,
       lawyer_oabs: lawyerOabs,
       environment,
+      ...(ctx.organizationId ? { organization_id: ctx.organizationId } : {}),
     }).select('id').single()
     logId = logInsert.data?.id != null ? Number(logInsert.data.id) : null
 
@@ -209,11 +215,13 @@ export async function POST(req: Request) {
       await sleep(400)
     }
 
-    const { data: processRows, error: processError } = await client
+    let processesQuery = client
       .from('processes')
       .select('id, number')
       .eq('environment', environment)
       .limit(10000)
+    if (ctx.organizationId) processesQuery = processesQuery.eq('organization_id', ctx.organizationId)
+    const { data: processRows, error: processError } = await processesQuery
 
     if (processError) throw new Error(`Não foi possível consultar os processos: ${processError.message}`)
 
@@ -227,12 +235,14 @@ export async function POST(req: Request) {
 
     const existingById = new Map<string, number>()
     for (const group of chunk(normalized.map(item => item.external_id), 200)) {
-      const { data, error } = await client
+      let existingQuery = client
         .from('publications')
         .select('id, external_id')
         .eq('environment', environment)
         .eq('source', 'DJEN')
         .in('external_id', group)
+      if (ctx.organizationId) existingQuery = existingQuery.eq('organization_id', ctx.organizationId)
+      const { data, error } = await existingQuery
 
       if (error) throw error
       ;(data || []).forEach((row: any) => {
@@ -254,7 +264,7 @@ export async function POST(req: Request) {
       // Upsert em lotes pela chave única (source, external_id, environment).
       // Só campos de fonte entram no payload: status, decisão, responsável,
       // leitura, prazo e importância permanecem sob controle humano.
-      toUpsert.push({
+      const row: Record<string, unknown> = {
         source: 'DJEN',
         external_id: item.external_id,
         environment,
@@ -275,7 +285,9 @@ export async function POST(req: Request) {
         raw_payload: item.raw_payload,
         synced_at: item.synced_at,
         updated_at: now,
-      })
+      }
+      if (ctx.organizationId) row.organization_id = ctx.organizationId
+      toUpsert.push(row)
     })
 
     for (const group of chunk(toUpsert, 200)) {

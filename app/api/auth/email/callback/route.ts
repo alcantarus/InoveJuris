@@ -1,33 +1,58 @@
 import { NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
 import { createServiceRoleClient, ServiceRoleConfigError } from '@/lib/supabase-service';
+import { authErrorResponse, requireAdminContext } from '@/lib/server-auth';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const code = searchParams.get('code');
-  const state = searchParams.get('state'); // 'google' or 'outlook'
+  const state = searchParams.get('state');
   const error = searchParams.get('error');
 
-  if (error) {
-    return new NextResponse(`<html><body><script>window.opener.postMessage({ type: 'OAUTH_ERROR', error: '${error}' }, '*'); window.close();</script></body></html>`, {
-      headers: { 'Content-Type': 'text/html' },
-    });
-  }
+  const htmlError = (msg: string) =>
+    new NextResponse(
+      `<html><body><script>window.opener?.postMessage({ type: 'OAUTH_ERROR', error: ${JSON.stringify(msg)} }, '*'); window.close();</script><p>${msg}</p></body></html>`,
+      { headers: { 'Content-Type': 'text/html' } }
+    );
 
-  if (!code || !state) {
-    return new NextResponse(`<html><body><script>window.opener.postMessage({ type: 'OAUTH_ERROR', error: 'Missing code or state' }, '*'); window.close();</script></body></html>`, {
-      headers: { 'Content-Type': 'text/html' },
-    });
-  }
-
-  const redirectUri = `${new URL(request.url).origin}/api/auth/email/callback`;
-  let tokenData: any = {};
-  let userEmail = '';
+  if (error) return htmlError(error);
+  if (!code || !state) return htmlError('Missing code or state');
 
   try {
-    if (state === 'google') {
+    const admin = await requireAdminContext('settings');
+    const cookieStore = await cookies();
+    const expectedState = cookieStore.get('oauth_email_state')?.value;
+    const ctxRaw = cookieStore.get('oauth_email_ctx')?.value;
+
+    // 9.5: valida state ligado à sessão/tenant para reduzir CSRF.
+    if (!expectedState || !ctxRaw || state !== expectedState) {
+      return htmlError('Estado OAuth inválido ou expirado.');
+    }
+
+    let oauthCtx: { provider?: string; organizationId?: string | null; environment?: string } = {};
+    try { oauthCtx = JSON.parse(ctxRaw); } catch { return htmlError('Contexto OAuth inválido.'); }
+
+    const provider = state.split(':')[1] || oauthCtx.provider;
+    if (provider !== 'google' && provider !== 'outlook') return htmlError('Provider inválido.');
+    if (oauthCtx.provider !== provider) return htmlError('Provider inconsistente.');
+
+    const environment = oauthCtx.environment === 'test' ? 'test' : 'production';
+    const organizationId = typeof oauthCtx.organizationId === 'string' ? oauthCtx.organizationId : null;
+    if (admin.environment !== environment) return htmlError('Ambiente da sessão mudou. Tente novamente.');
+    if ((admin.organizationId || null) !== (organizationId || null)) {
+      return htmlError('Organização da sessão mudou. Tente novamente.');
+    }
+
+    cookieStore.delete('oauth_email_state');
+    cookieStore.delete('oauth_email_ctx');
+
+    const redirectUri = `${new URL(request.url).origin}/api/auth/email/callback`;
+    let tokenData: any = {};
+    let userEmail = '';
+
+    if (provider === 'google') {
       const clientId = process.env.GOOGLE_CLIENT_ID;
       const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-
       if (!clientId || !clientSecret) throw new Error('Google credentials missing');
 
       const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
@@ -41,25 +66,17 @@ export async function GET(request: Request) {
           grant_type: 'authorization_code',
         }),
       });
-
-      if (!tokenResponse.ok) {
-        const err = await tokenResponse.text();
-        throw new Error(`Google token error: ${err}`);
-      }
-
+      if (!tokenResponse.ok) throw new Error(`Google token error: ${await tokenResponse.text()}`);
       tokenData = await tokenResponse.json();
 
-      // Get user info
       const userResponse = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
         headers: { Authorization: `Bearer ${tokenData.access_token}` },
       });
       const userData = await userResponse.json();
       userEmail = userData.email;
-
-    } else if (state === 'outlook') {
+    } else {
       const clientId = process.env.OUTLOOK_CLIENT_ID;
       const clientSecret = process.env.OUTLOOK_CLIENT_SECRET;
-
       if (!clientId || !clientSecret) throw new Error('Outlook credentials missing');
 
       const tokenResponse = await fetch('https://login.microsoftonline.com/common/oauth2/v2.0/token', {
@@ -73,15 +90,9 @@ export async function GET(request: Request) {
           grant_type: 'authorization_code',
         }),
       });
-
-      if (!tokenResponse.ok) {
-        const err = await tokenResponse.text();
-        throw new Error(`Outlook token error: ${err}`);
-      }
-
+      if (!tokenResponse.ok) throw new Error(`Outlook token error: ${await tokenResponse.text()}`);
       tokenData = await tokenResponse.json();
 
-      // Get user info
       const userResponse = await fetch('https://graph.microsoft.com/v1.0/me', {
         headers: { Authorization: `Bearer ${tokenData.access_token}` },
       });
@@ -89,59 +100,35 @@ export async function GET(request: Request) {
       userEmail = userData.mail || userData.userPrincipalName;
     }
 
-    // Store tokens in system_settings. Service role e obrigatoria: gravar
-    // tokens OAuth com a chave anon silenciosamente nao e aceitavel.
     const supabase = createServiceRoleClient();
-    
-    // We store separate settings for each provider
-    const settingKey = `email_oauth_${state}`; // email_oauth_google or email_oauth_outlook
-    
-    // Store tokens securely (ideally encrypted, but for now plaintext as per constraints)
+    const settingKey = `email_oauth_${provider}`;
+
     await supabase.from('system_settings').upsert({
       key: settingKey,
       value: {
-        provider: state,
+        provider,
         email: userEmail,
         access_token: tokenData.access_token,
         refresh_token: tokenData.refresh_token,
         expiry_date: Date.now() + (tokenData.expires_in * 1000),
-        connected_at: new Date().toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' }).replace(' ', 'T') + '.000Z',
+        connected_at: new Date().toISOString(),
       },
       category: 'integration',
-      description: `OAuth2 tokens for ${state} email integration`,
-      environment: 'production', // configuracao global: sem tenant, sem organization_id
-      organization_id: null,
-      updated_at: new Date().toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' }).replace(' ', 'T') + '.000Z',
+      description: `OAuth2 tokens for ${provider} email integration`,
+      environment,
+      organization_id: organizationId,
+      updated_at: new Date().toISOString(),
     }, { onConflict: 'key,environment,organization_id' });
 
-    // Also update the main smtp_config to use this provider if desired?
-    // Or just let the user select it. For now, we just store the connection.
-
-    return new NextResponse(`
-      <html>
-        <body>
-          <script>
-            if (window.opener) {
-              window.opener.postMessage({ type: 'OAUTH_SUCCESS', provider: '${state}', email: '${userEmail}' }, '*');
-              window.close();
-            } else {
-              document.body.innerHTML = 'Authentication successful! You can close this window.';
-            }
-          </script>
-          <p>Authentication successful. Closing...</p>
-        </body>
-      </html>
-    `, {
-      headers: { 'Content-Type': 'text/html' },
-    });
-
+    return new NextResponse(
+      `<html><body><script>if(window.opener){window.opener.postMessage({ type: 'OAUTH_SUCCESS', provider: ${JSON.stringify(provider)}, email: ${JSON.stringify(userEmail)} }, '*'); window.close();} else { document.body.innerHTML='Authentication successful! You can close this window.'; }</script><p>Authentication successful. Closing...</p></body></html>`,
+      { headers: { 'Content-Type': 'text/html' } }
+    );
   } catch (err: any) {
+    const unauthorized = authErrorResponse(err);
+    if (unauthorized) return htmlError('Sessão inválida. Faça login e tente novamente.');
+    if (err instanceof ServiceRoleConfigError) return htmlError('Servidor sem configuração de service role.');
     console.error('OAuth Callback Error:', err);
-    const message = err instanceof ServiceRoleConfigError
-      ? 'Servidor sem configuração de service role.'
-      : err.message;
-    return new NextResponse(`<html><body><script>window.opener.postMessage({ type: 'OAUTH_ERROR', error: '${message}' }, '*'); window.close();</script></body></html>`, {
-      headers: { 'Content-Type': 'text/html' },
-    });
+    return htmlError(err?.message || 'Erro no callback OAuth.');
   }
 }

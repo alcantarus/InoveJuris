@@ -14,9 +14,10 @@ export function buildPublicationUpsert(
   item: NormalizedPublication,
   environment: string,
   processId: number | null,
-  now: string
+  now: string,
+  organizationId?: string | null
 ) {
-  return {
+  const row: Record<string, unknown> = {
     source: 'DJEN',
     external_id: item.external_id,
     environment,
@@ -38,6 +39,8 @@ export function buildPublicationUpsert(
     synced_at: item.synced_at,
     updated_at: now,
   }
+  if (organizationId) row.organization_id = organizationId
+  return row
 }
 
 export async function upsertPublications(
@@ -45,9 +48,10 @@ export async function upsertPublications(
   items: NormalizedPublication[],
   environment: string,
   processId: number | null,
-  now: string
+  now: string,
+  organizationId?: string | null
 ): Promise<void> {
-  const payload = items.map((item) => buildPublicationUpsert(item, environment, processId, now))
+  const payload = items.map((item) => buildPublicationUpsert(item, environment, processId, now, organizationId))
   for (const group of chunk(payload, 200)) {
     const { error } = await client
       .from('publications')

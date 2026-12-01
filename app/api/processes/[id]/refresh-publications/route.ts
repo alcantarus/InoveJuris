@@ -2,7 +2,7 @@ import { NextResponse, after } from 'next/server'
 import { fetchDjenCommunications, normalizeDjenItem, type NormalizedPublication } from '@/lib/djen'
 import { chunk, upsertPublications } from '@/lib/publications-sync'
 import { createServiceRoleClient, ServiceRoleConfigError } from '@/lib/supabase-service'
-import { requireSessionContext } from '@/lib/server-auth'
+import { requireSessionContext, serverCan } from '@/lib/server-auth'
 
 function isoDate(date: Date): string {
   return date.toISOString().slice(0, 10)
@@ -22,6 +22,9 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
   try {
     const ctx = await requireSessionContext()
     environment = ctx.environment
+    if (!(await serverCan(ctx, 'processes.read'))) {
+      return NextResponse.json({ error: 'Acesso negado.' }, { status: 403 })
+    }
 
     const { id } = await context.params
     const processId = Number(id)
@@ -40,16 +43,21 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
 
     const client = createServiceRoleClient()
 
-    const { data: processRow, error: processError } = await client
+    // 9.5: service_role bypassa RLS; valida ownership do tenant.
+    let processQuery = client
       .from('processes')
-      .select('id, number')
+      .select('id, number, organization_id')
       .eq('id', processId)
       .eq('environment', environment)
-      .maybeSingle()
+    if (ctx.organizationId) processQuery = processQuery.eq('organization_id', ctx.organizationId)
+    const { data: processRow, error: processError } = await processQuery.maybeSingle()
 
     if (processError) throw processError
     if (!processRow) {
       return NextResponse.json({ error: 'Processo não encontrado neste ambiente.' }, { status: 404 })
+    }
+    if (ctx.organizationId && processRow.organization_id && processRow.organization_id !== ctx.organizationId) {
+      return NextResponse.json({ error: 'Acesso negado.' }, { status: 403 })
     }
 
     const digits = String(processRow.number || '').replace(/\D/g, '')
@@ -71,6 +79,7 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
         date_end: isoDate(endDate),
         process_number: digits,
         environment,
+        ...(ctx.organizationId ? { organization_id: ctx.organizationId } : {}),
       })
       .select('id')
       .single()
@@ -99,12 +108,14 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
 
     const existingById = new Set<string>()
     for (const group of chunk(normalized.map((item) => item.external_id), 200)) {
-      const { data, error } = await client
+      let existingQuery = client
         .from('publications')
         .select('external_id')
         .eq('environment', environment)
         .eq('source', 'DJEN')
         .in('external_id', group)
+      if (ctx.organizationId) existingQuery = existingQuery.eq('organization_id', ctx.organizationId)
+      const { data, error } = await existingQuery
 
       if (error) throw error
       ;(data || []).forEach((row: any) => existingById.add(String(row.external_id)))
@@ -114,7 +125,7 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
     const updated = normalized.length - inserted
     const now = new Date().toISOString()
 
-    await upsertPublications(client, normalized, environment, processId, now)
+    await upsertPublications(client, normalized, environment, processId, now, ctx.organizationId)
 
     const lastDjenAt = normalized
       .map((item) => item.publication_date)

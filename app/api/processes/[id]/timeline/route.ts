@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createServiceRoleClient, ServiceRoleConfigError } from '@/lib/supabase-service'
-import { requireSessionContext } from '@/lib/server-auth'
+import { requireSessionContext, serverCan } from '@/lib/server-auth'
 import { buildProcessTimeline } from '@/lib/process-timeline'
 
 function errorMessage(error: unknown): string {
@@ -11,6 +11,9 @@ function errorMessage(error: unknown): string {
 export async function GET(_req: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const ctx = await requireSessionContext()
+    if (!(await serverCan(ctx, 'processes.read'))) {
+      return NextResponse.json({ error: 'Acesso negado.' }, { status: 403 })
+    }
     const { id } = await context.params
     const processId = Number(id)
 
@@ -20,16 +23,21 @@ export async function GET(_req: Request, context: { params: Promise<{ id: string
 
     const client = createServiceRoleClient()
 
-    const { data: processRow, error: processError } = await client
+    // 9.5: service_role bypassa RLS; valida ownership do tenant.
+    let processQuery = client
       .from('processes')
-      .select('id, number, history, last_update')
+      .select('id, number, history, last_update, organization_id')
       .eq('id', processId)
       .eq('environment', ctx.environment)
-      .maybeSingle()
+    if (ctx.organizationId) processQuery = processQuery.eq('organization_id', ctx.organizationId)
+    const { data: processRow, error: processError } = await processQuery.maybeSingle()
 
     if (processError) throw processError
     if (!processRow) {
       return NextResponse.json({ error: 'Processo não encontrado neste ambiente.' }, { status: 404 })
+    }
+    if (ctx.organizationId && processRow.organization_id && processRow.organization_id !== ctx.organizationId) {
+      return NextResponse.json({ error: 'Acesso negado.' }, { status: 403 })
     }
 
     const digits = String(processRow.number || '').replace(/\D/g, '')
@@ -38,6 +46,7 @@ export async function GET(_req: Request, context: { params: Promise<{ id: string
       .from('publications')
       .select('id, external_id, process_id, process_number, court, unit, publication_date, communication_number, chamber, content, link, document_type, communication_type, suggested_days, deadline_id, status, created_at')
       .eq('environment', ctx.environment)
+    if (ctx.organizationId) publicationsQuery = publicationsQuery.eq('organization_id', ctx.organizationId)
 
     if (digits.length === 20) {
       publicationsQuery = publicationsQuery.or(`process_id.eq.${processId},process_number.eq.${digits}`)
@@ -51,21 +60,24 @@ export async function GET(_req: Request, context: { params: Promise<{ id: string
 
     if (publicationsError) throw publicationsError
 
-    const { data: deadlines, error: deadlinesError } = await client
+    let deadlinesQuery = client
       .from('process_deadlines')
       .select('id, process_id, deadline_date, description, status')
       .eq('environment', ctx.environment)
       .eq('process_id', processId)
+    if (ctx.organizationId) deadlinesQuery = deadlinesQuery.eq('organization_id', ctx.organizationId)
+    const { data: deadlines, error: deadlinesError } = await deadlinesQuery
       .order('deadline_date', { ascending: true })
 
     if (deadlinesError) throw deadlinesError
 
-    const { data: syncLog, error: syncLogError } = await client
+    let syncLogQuery = client
       .from('process_sync_log')
       .select('sync_status, last_sync, error_message')
       .eq('process_id', processId)
       .eq('environment', ctx.environment)
-      .maybeSingle()
+    if (ctx.organizationId) syncLogQuery = syncLogQuery.eq('organization_id', ctx.organizationId)
+    const { data: syncLog, error: syncLogError } = await syncLogQuery.maybeSingle()
 
     if (syncLogError) throw syncLogError
 

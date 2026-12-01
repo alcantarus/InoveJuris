@@ -1,52 +1,80 @@
 import { NextResponse } from 'next/server';
+import { randomBytes } from 'node:crypto';
+import { cookies } from 'next/headers';
+import { authErrorResponse, requireAdminContext } from '@/lib/server-auth';
 
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const provider = searchParams.get('provider');
-  const redirectUri = `${new URL(request.url).origin}/api/auth/email/callback`;
+  try {
+    const admin = await requireAdminContext('settings');
+    const { searchParams } = new URL(request.url);
+    const provider = searchParams.get('provider');
+    const redirectUri = `${new URL(request.url).origin}/api/auth/email/callback`;
 
-  if (!provider) {
-    return NextResponse.json({ error: 'Provider is required' }, { status: 400 });
-  }
-
-  let authUrl = '';
-
-  if (provider === 'google') {
-    const clientId = process.env.GOOGLE_CLIENT_ID;
-    if (!clientId) {
-      return NextResponse.json({ error: 'Google Client ID not configured' }, { status: 500 });
-    }
-    
-    const params = new URLSearchParams({
-      client_id: clientId,
-      redirect_uri: redirectUri,
-      response_type: 'code',
-      scope: 'https://mail.google.com/ email profile',
-      access_type: 'offline',
-      prompt: 'consent', // Force refresh token
-      state: 'google',
-    });
-    
-    authUrl = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
-  } else if (provider === 'outlook') {
-    const clientId = process.env.OUTLOOK_CLIENT_ID;
-    if (!clientId) {
-      return NextResponse.json({ error: 'Outlook Client ID not configured' }, { status: 500 });
+    if (provider !== 'google' && provider !== 'outlook') {
+      return NextResponse.json({ error: 'Provider inválido.' }, { status: 400 });
     }
 
-    const params = new URLSearchParams({
-      client_id: clientId,
-      redirect_uri: redirectUri,
-      response_type: 'code',
-      scope: 'https://outlook.office.com/SMTP.Send offline_access user.read',
-      state: 'outlook',
+    // 9.5: state ligado à sessão/tenant para reduzir CSRF no callback.
+    const nonce = randomBytes(16).toString('hex');
+    const state = `${nonce}:${provider}`;
+    const cookieStore = await cookies();
+    cookieStore.set('oauth_email_state', state, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 10 * 60,
+    });
+    cookieStore.set('oauth_email_ctx', JSON.stringify({
+      provider,
+      organizationId: admin.organizationId,
+      environment: admin.environment,
+      userId: admin.userId,
+    }), {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 10 * 60,
     });
 
-    // Use the common endpoint for multi-tenant or personal accounts
-    authUrl = `https://login.microsoftonline.com/common/oauth2/v2.0/authorize?${params.toString()}`;
-  } else {
-    return NextResponse.json({ error: 'Invalid provider' }, { status: 400 });
-  }
+    let authUrl = '';
 
-  return NextResponse.json({ url: authUrl });
+    if (provider === 'google') {
+      const clientId = process.env.GOOGLE_CLIENT_ID;
+      if (!clientId) {
+        return NextResponse.json({ error: 'Google Client ID não configurado.' }, { status: 500 });
+      }
+      const params = new URLSearchParams({
+        client_id: clientId,
+        redirect_uri: redirectUri,
+        response_type: 'code',
+        scope: 'https://mail.google.com/ email profile',
+        access_type: 'offline',
+        prompt: 'consent',
+        state,
+      });
+      authUrl = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
+    } else {
+      const clientId = process.env.OUTLOOK_CLIENT_ID;
+      if (!clientId) {
+        return NextResponse.json({ error: 'Outlook Client ID não configurado.' }, { status: 500 });
+      }
+      const params = new URLSearchParams({
+        client_id: clientId,
+        redirect_uri: redirectUri,
+        response_type: 'code',
+        scope: 'https://outlook.office.com/SMTP.Send offline_access user.read',
+        state,
+      });
+      authUrl = `https://login.microsoftonline.com/common/oauth2/v2.0/authorize?${params.toString()}`;
+    }
+
+    return NextResponse.json({ url: authUrl });
+  } catch (error) {
+    const unauthorized = authErrorResponse(error);
+    if (unauthorized) return unauthorized;
+    console.error('[auth/email/url]', error);
+    return NextResponse.json({ error: 'Falha ao iniciar OAuth.' }, { status: 500 });
+  }
 }
