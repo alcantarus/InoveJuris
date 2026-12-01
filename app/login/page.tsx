@@ -156,7 +156,11 @@ function LoginPageContent() {
         await login(user, initialEnv, result.challenge, { promptOrganization: true })
       )
     } else {
-      setError(result.error || 'E-mail ou senha inválidos.')
+      setError(
+        result.code === 'account_expired'
+          ? 'Usuário com data de acesso expirada.'
+          : (result.error || 'E-mail ou senha inválidos.')
+      )
       setIsLoading(false)
     }
   }

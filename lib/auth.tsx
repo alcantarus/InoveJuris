@@ -58,6 +58,7 @@ type AuthResponse = {
   user?: any
   challenge?: string
   error?: string
+  code?: string
   token?: string
   token_expires_at?: number
   organizations?: any[]
@@ -69,7 +70,7 @@ interface AuthContextValue {
   validateCredentials: (
     email: string,
     password: string
-  ) => Promise<{ success: boolean; user?: any; challenge?: string; error?: string }>
+  ) => Promise<{ success: boolean; user?: any; challenge?: string; error?: string; code?: string }>
   login: (
     userFromAuth: any,
     selectedEnv: AppEnv,
@@ -113,6 +114,17 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
+export class AuthRequestError extends Error {
+  code?: string
+  status?: number
+  constructor(message: string, code?: string, status?: number) {
+    super(message)
+    this.name = 'AuthRequestError'
+    this.code = code
+    this.status = status
+  }
+}
+
 async function postAuth(action: string, payload: Record<string, unknown> = {}): Promise<AuthResponse> {
   const response = await fetch(AUTH_ENDPOINT, {
     method: 'POST',
@@ -123,7 +135,11 @@ async function postAuth(action: string, payload: Record<string, unknown> = {}): 
   const data = await response.json().catch(() => ({}))
 
   if (!response.ok) {
-    throw new Error(data?.error || 'Falha de comunicação com o servidor de autenticação.')
+    throw new AuthRequestError(
+      data?.error || 'Falha de comunicação com o servidor de autenticação.',
+      typeof data?.code === 'string' ? data.code : undefined,
+      response.status
+    )
   }
 
   return data
@@ -313,15 +329,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const validateCredentials = useCallback(async (
     email: string,
     password: string
-  ): Promise<{ success: boolean; user?: any; challenge?: string; error?: string }> => {
+  ): Promise<{ success: boolean; user?: any; challenge?: string; error?: string; code?: string }> => {
     try {
       const data = await postAuth('authenticate', { email, password })
       if (!data.success || !data.user || !data.challenge) {
-        return { success: false, error: data.error || 'E-mail ou senha inválidos.' }
+        return { success: false, error: data.error || 'E-mail ou senha inválidos.', code: data.code }
       }
       return { success: true, user: data.user, challenge: data.challenge }
     } catch (err: any) {
-      return { success: false, error: err?.message || 'Não foi possível validar as credenciais.' }
+      return { success: false, error: err?.message || 'Não foi possível validar as credenciais.', code: err?.code }
     }
   }, [])
 

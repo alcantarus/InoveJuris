@@ -62,8 +62,8 @@ function clearAuthCookies(response: NextResponse) {
   response.cookies.set('app_env', '', { ...options, maxAge: 0 })
 }
 
-function fail(error: string, status = 400) {
-  return NextResponse.json({ success: false, error }, { status })
+function fail(error: string, status = 400, code?: string) {
+  return NextResponse.json({ success: false, error, ...(code ? { code } : {}) }, { status })
 }
 
 async function getUserForSession(supabaseClient: any, sessionId: string) {
@@ -146,7 +146,7 @@ export async function POST(request: Request) {
       })
 
       if (error) return fail('Não foi possível validar as credenciais.', 500)
-      if (!data?.success) return fail(data?.error || 'E-mail ou senha inválidos.', 401)
+      if (!data?.success) return fail(data?.error || 'E-mail ou senha inválidos.', 401, typeof data?.code === 'string' ? data.code : undefined)
 
       return NextResponse.json({
         success: true,
