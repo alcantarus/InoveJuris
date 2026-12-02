@@ -1,4 +1,4 @@
-import { AdminAuthError, requireSessionContext, type SessionContext } from '@/lib/server-auth'
+import { AdminAuthError, requireSessionContext, serverCan, type SessionContext } from '@/lib/server-auth'
 import {
   getStorageServiceClient,
   hasOrganizationPrefix,
@@ -8,10 +8,16 @@ import {
 
 const CLIENT_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/
 
-function hasBucketPermission(
+type StorageMode = 'read' | 'write' | 'delete'
+
+/**
+ * Produção: comportamento atual por flags de módulo (intocado até o Lote 3).
+ * A checagem por CRUD só vale em homologação.
+ */
+function flagAllows(
   user: Record<string, any>,
   bucket: StorageBucket,
-  mode: 'read' | 'write'
+  mode: StorageMode
 ): boolean {
   if (user.is_superadmin === true) return true
 
@@ -30,6 +36,39 @@ function hasBucketPermission(
   }
 }
 
+async function hasBucketPermission(
+  ctx: SessionContext,
+  bucket: StorageBucket,
+  mode: StorageMode
+): Promise<boolean> {
+  if (ctx.user.is_superadmin === true) return true
+
+  // Produção continua exatamente como antes (flags), até o Lote 3.
+  if (ctx.environment !== 'test') return flagAllows(ctx.user, bucket, mode)
+
+  // Homologação: CRUD efetivo da empresa ativa (mesma fonte das policies).
+  switch (bucket) {
+    case 'client_documents':
+      if (mode === 'read') return serverCan(ctx, 'documents.read')
+      if (mode === 'delete') return serverCan(ctx, 'documents.delete')
+      return serverCan(ctx, 'documents.create')
+    case 'templates':
+      if (mode === 'read') {
+        return (
+          (await serverCan(ctx, 'documents.read')) ||
+          (await serverCan(ctx, 'doc_templates.read')) ||
+          (await serverCan(ctx, 'doc_generation.create'))
+        )
+      }
+      if (mode === 'delete') return serverCan(ctx, 'documents.delete')
+      return serverCan(ctx, 'documents.create')
+    case 'marketing':
+      return serverCan(ctx, mode === 'read' ? 'settings.read' : 'settings.update')
+    default:
+      return false
+  }
+}
+
 /**
  * Valida a sessao e a permissao do modulo antes de qualquer operacao de storage.
  * Para documentos de cliente, exige que o primeiro segmento do caminho seja um
@@ -38,11 +77,11 @@ function hasBucketPermission(
 export async function authorizeStoragePath(
   bucket: StorageBucket,
   path: string,
-  mode: 'read' | 'write'
+  mode: StorageMode
 ): Promise<SessionContext> {
   const ctx = await requireSessionContext()
 
-  if (!hasBucketPermission(ctx.user, bucket, mode)) {
+  if (!(await hasBucketPermission(ctx, bucket, mode))) {
     throw new AdminAuthError('Acesso negado.', 403)
   }
 

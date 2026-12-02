@@ -36,7 +36,7 @@ export async function POST(request: Request) {
       throw new AdminAuthError('Caminho inválido.', 400)
     }
 
-    const ctx = await authorizeStoragePath(bucket, path, 'write')
+    const ctx = await authorizeStoragePath(bucket, path, 'delete')
     path = withOrganizationPrefix(path, ctx.organizationId)
 
     const client = getStorageServiceClient()

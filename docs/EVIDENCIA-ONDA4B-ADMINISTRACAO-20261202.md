@@ -4,9 +4,9 @@
 
 Onda 4B da Fase 3D/Frente 5: guards de UI (`useCan`/`BtnAcao`), `serverCan` nas rotas de API e Lote 2 RLS piloto em `test` para **Administração**: `/usuarios`, `/configuracoes`, `/auditoria` e `/organizacao`.
 
-> **Status desta entrega:** código e SQL **aplicados**. Código sem commit/deploy; SQL executado pelo usuário em 02/12/2026 com VERIFY `situacao=OK` (10/10 policies restritivas, `backup_rows=10`). Produção continua nas flags `canAccess*` até o Lote 3.
+> **Status desta entrega:** código **publicado** (`bc7fc11`, correções em `dc1d62a`) e SQL **aplicado e verificado** em 02/12/2026 (`situacao=OK`, 10/10 policies restritivas, `backup_rows=10`). Teste negativo de API validado em Homologação (`admin_save_user` → **403**). Produção continua nas flags `canAccess*` até o Lote 3.
 
-## Código (preparado, sem commit/deploy)
+## Código (publicado)
 
 | Arquivo | Entrega |
 |---|---|
@@ -43,7 +43,7 @@ Onda 4B da Fase 3D/Frente 5: guards de UI (`useCan`/`BtnAcao`), `serverCan` nas 
 - **Gap de servidor:** `admin_save_user`/`admin_delete_user` passam por `/api/auth/session` e a RPC `_auth_require_admin` validava somente a flag `canAccessUsers`. Assim, quem tem o módulo Usuários poderia gravar por chamada direta, ignorando as chaves `users.create/update/delete` e a UI desabilitada.
 - **Correção:** a rota agora chama `serverCan` antes da RPC (`users.create` para novo, `users.update` para edição, `users.delete` para exclusão). Em produção a ponte `ADMIN_WRITE_FLAG` (`users.* → canAccessUsers`) preserva o comportamento atual; em `test` vale o CRUD da empresa ativa.
 - **Validação:** `npx tsc --noEmit` exit 0; `npm run build` exit 0 (20/20 páginas).
-- **Pendente:** retestar com o Heitor — chamada direta de `admin_save_user`/`admin_delete_user` deve retornar **403**.
+- **Validado em 02/12 (Homologação):** com `users.create/update/delete` removidas do Heitor, `/api/organization/permissions` retornou `env=test`, `users=["users.read"]` e a chamada direta a `admin_save_user` respondeu **403** `Acesso negado.` Nenhum usuário foi criado.
 
 ## SQL aplicado e verificado (02/12/2026)
 
@@ -78,7 +78,7 @@ Onda 4B da Fase 3D/Frente 5: guards de UI (`useCan`/`BtnAcao`), `serverCan` nas 
 4. **Negativo — perfil com `settings.read` e sem `settings.update`:** a tela abre, mas salvar configuração, testar SMTP e gerar backup devem responder 403; botões guardados devem ficar desabilitados.
 5. **Restore:** somente superadmin deve conseguir iniciar “Restauração”; os demais veem o botão desabilitado.
 6. **Produção:** confirmar que uma operação em `environment='production'` continua funcionando pelas flags (o SQL 4B não deve restringir produção).
-7. **API de usuários:** com perfil que tem o módulo mas não `users.create/update/delete`, chamada direta a `POST /api/auth/session` (`admin_save_user`/`admin_delete_user`) deve responder **403**.
+7. **API de usuários:** com perfil que tem o módulo mas não `users.create/update/delete`, chamada direta a `POST /api/auth/session` (`admin_save_user`/`admin_delete_user`) deve responder **403**. ✅ **Validado em Homologação:** `admin_save_user` → **403**.
 
 ## Publicação (02/12/2026)
 
@@ -96,7 +96,8 @@ Onda 4B da Fase 3D/Frente 5: guards de UI (`useCan`/`BtnAcao`), `serverCan` nas 
 - **Correção 1:** `permission_aliases` entrou nas tabelas globais do Proxy (`lib/supabase.ts`). O Proxy não injeta mais `environment=eq.production` numa tabela sem essa coluna — fecha o `400` que quebrava o carregamento do `/organizacao`.
 - **Correção 2:** `saveAll` (`app/organizacao/page.tsx`) calcula `removedAllow` (overrides `allow` iniciais que saíram da seleção) e reenvia em `deny` ao `set_access`. Como o RPC apaga os overrides das chaves enviadas, desmarcar agora persiste. Chaves concedidas pelo perfil não são negadas (acesso herdado preservado).
 - **Validação local:** `npx tsc --noEmit` sem erros e `npm run build` concluído (20/20 páginas).
-- **Pendente:** repetir em Homologação o teste negativo (`admin_save_user` → 403) depois de desmarcar `users.create/update/delete` do Heitor.
+- **Validação manual em Homologação (02/12):** após desmarcar `users.create/update/delete` do Heitor e salvar, `/api/organization/permissions` retornou `env="test"`, `is_demo=true`, `users=["users.read"]`. A chamada direta `admin_save_user` retornou **403** (`Forbidden`) com `{ success: false, error: "Acesso negado." }`, sem criar usuário. O guard bloqueia antes da RPC.
+- **Observação de UI:** as chaves removidas passam a aparecer **vermelhas** (override `allow=false`), não cinzas. É negação explícita persistida pelo `set_access`; o acesso está corretamente bloqueado. Para devolver acesso, clicar na célula vermelha (volta a azul/`allow=true`).
 
 ## Riscos / pendências
 

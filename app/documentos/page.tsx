@@ -7,7 +7,6 @@ import { FileText, Upload, X, Save, Download, ShieldAlert, BookOpen, Trash2, Sea
 import PizZip from 'pizzip'
 import Docxtemplater from 'docxtemplater'
 import { supabase } from '@/lib/supabase'
-import { useAuth } from '@/lib/auth'
 import { VariablesDictionary } from '@/components/documents/VariablesDictionary'
 import { removeAccents, normalizeSearchText } from '@/lib/utils'
 import {
@@ -18,6 +17,7 @@ import {
 } from '@/lib/storage-client'
 import { motion, AnimatePresence } from 'motion/react'
 import { BtnAcao } from '@/components/BtnAcao'
+import { useCan } from '@/lib/use-permission'
 
 // Função de Limpeza de Tags (String-based State Machine)
 const cleanDuplicateTags = (xmlContent: string): string => {
@@ -50,20 +50,24 @@ const cleanDuplicateTags = (xmlContent: string): string => {
 }
 
 export default function DocumentosPage() {
-  const { user } = useAuth()
+  const canGenerate = useCan('doc_generation.create')
+  const canManageTemplates = useCan('doc_templates.read')
+  const canCreateTemplate = useCan('documents.create')
+  const canSeeTemplates = canManageTemplates || canCreateTemplate
   const [activeTab, setActiveTab] = useState<'gestao' | 'geracao'>('geracao')
   const hasSetInitialTab = useRef(false)
   const [isDictionaryOpen, setIsDictionaryOpen] = useState(false)
   const [showRepairTool, setShowRepairTool] = useState(false)
+  const shownTab = canGenerate ? activeTab : 'gestao'
 
   useEffect(() => {
-    if (user && !hasSetInitialTab.current) {
-      if (!user.canAccessDocGeneration && user.canAccessDocTemplates) {
+    if (!hasSetInitialTab.current) {
+      if (!canGenerate && canSeeTemplates) {
         setTimeout(() => setActiveTab('gestao'), 0)
       }
       hasSetInitialTab.current = true
     }
-  }, [user])
+  }, [canGenerate, canSeeTemplates])
   const [file, setFile] = useState<File | null>(null)
   const [tags, setTags] = useState<string[]>([])
   const [mapping, setMapping] = useState<Record<string, string>>({})
@@ -604,25 +608,25 @@ export default function DocumentosPage() {
           description="Crie, gerencie e automatize seus documentos jurídicos."
         />
         <div className="flex gap-2 bg-slate-100 p-1 rounded-xl w-fit">
-          {user?.canAccessDocGeneration && (
+          {canGenerate && (
             <button 
               onClick={() => setActiveTab('geracao')}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${activeTab === 'geracao' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-600'}`}
+              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${shownTab === 'geracao' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-600'}`}
             >
               Geração de Documentos
             </button>
           )}
-          {user?.canAccessDocTemplates && (
+          {canSeeTemplates && (
             <button 
               onClick={() => setActiveTab('gestao')}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${activeTab === 'gestao' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-600'}`}
+              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${shownTab === 'gestao' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-600'}`}
             >
               Gestão de Modelos
             </button>
           )}
         </div>
 
-        {!user?.canAccessDocGeneration && !user?.canAccessDocTemplates ? (
+        {!canGenerate && !canSeeTemplates ? (
           <div className="bg-white p-12 rounded-2xl border border-slate-200 shadow-sm text-center">
             <div className="bg-rose-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
               <ShieldAlert className="text-rose-500" size={32} />
@@ -630,7 +634,7 @@ export default function DocumentosPage() {
             <h2 className="text-xl font-bold text-slate-900">Acesso Restrito</h2>
             <p className="text-slate-500 mt-2">Você não tem permissão para acessar as funcionalidades deste módulo.</p>
           </div>
-        ) : activeTab === 'gestao' ? (
+        ) : shownTab === 'gestao' ? (
           <div className="space-y-6">
             {/* Repair Tool Collapsible */}
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -690,6 +694,7 @@ export default function DocumentosPage() {
                 </AnimatePresence>
             </div>
 
+            {canCreateTemplate ? (
             <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-xl font-bold text-slate-900">Upload de Modelo</h2>
@@ -772,6 +777,11 @@ export default function DocumentosPage() {
                 )}
               </div>
             </div>
+            ) : (
+              <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-6 text-sm text-slate-500">
+                Você pode consultar os modelos salvos, mas não tem permissão para enviar novos modelos.
+              </div>
+            )}
 
             {file && (
               <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
@@ -1133,7 +1143,8 @@ export default function DocumentosPage() {
                 </div>
 
                 <div className="pt-6 border-t border-slate-800">
-                  <button 
+                  <BtnAcao
+                    slug="doc_generation.create"
                     onClick={handleGenerate}
                     disabled={isGenerating || !selectedTemplateId || !selectedClientId}
                     className="w-full py-4 bg-indigo-500 hover:bg-indigo-400 text-white rounded-xl font-bold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg shadow-indigo-500/25"
@@ -1149,7 +1160,7 @@ export default function DocumentosPage() {
                         <ArrowRight size={20} />
                       </>
                     )}
-                  </button>
+                  </BtnAcao>
                   {(!selectedTemplateId || !selectedClientId) && (
                     <p className="text-center text-xs text-slate-500 mt-4">
                       Complete os passos ao lado para liberar a geração.

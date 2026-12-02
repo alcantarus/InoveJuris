@@ -7,28 +7,30 @@
 
 ## Ponto de parada (retomar aqui)
 
-> **Checkpoint de 02/12/2026 (à noite) — Onda 4A concluída; Onda 4B (Administração) com código entregue e SQL preparado aguardando execução.**
-> Produção continua em flags `canAccess*` até o **Lote 3 (switch)**. Lotes 2 piloto RLS aplicados em `test` (financeiro/cashflow + **4A: leads/products/diseases/indicators**, VERIFY 4A `OK, 22 policies, backup_rows=17`). **4B:** aplicado em `test` (users/system_settings/audit_logs), VERIFY `OK, 10 policies, backup_rows=10`.
-> **Retomar por:** executar `FORWARD/VERIFY` do Lote 2 4B em `test` e validar o checklist manual; depois validação formal das Ondas 2/3/4 e Lote 3 (switch).
+> **Checkpoint de 02/12/2026 (à noite) — Ondas 4A/4B concluídas; Onda 5 (Documentos/3B) com código preparado e SQL aplicado em `test`.**
+> Produção continua em flags `canAccess*` até o **Lote 3 (switch)**. Lotes 2 piloto RLS aplicados em `test` (financeiro/cashflow + **4A: leads/products/diseases/indicators**, VERIFY 4A `OK, 22 policies, backup_rows=17`; **4B:** users/system_settings/audit_logs, VERIFY `OK, 10 policies, backup_rows=10`; **Onda 5/Documentos:** document_templates/template_variables/client_documents, VERIFY `OK, 12 policies, backup_rows=9`).
+> **Retomar por:** autorizar commit/push/deploy do código da Onda 5 e validar em Homologação (modelos/documentos/storage + perfil sem `documents.read`). O checklist manual restante da 4B segue postergado pelo usuário.
 > Checkpoint detalhado: `docs/CHECKPOINT-20261202.md`. Evidências: `docs/EVIDENCIA-ONDA4B-ADMINISTRACAO-20261202.md`, `docs/EVIDENCIA-FASE3D-LOTE1B-OVERRIDES-20261202.md`, `docs/EVIDENCIA-FASE3D-LOTE1C-20261202.md`, `docs/EVIDENCIA-ONDA1-CLIENTES-CONTRATOS-PROCESSOS-20261202.md`, `docs/EVIDENCIA-ONDA2-FINANCEIRO-20261202.md`.
 > **Correção de UI (02/12):** aba Perfis com badge **Produção**/**Homologação** + filtro pelo ambiente ativo e toggle “Mostrar homologação”. **Correção SQL (02/12 à noite):** Lote 2 4A FORWARD reescrito (sem `WITH CHECK` em DELETE) e aplicado; VERIFY `situacao=OK, policies=22, backup_rows=17`.
 
 **Último estado confirmado (02/12/2026 — à noite):**
 - **Banco (02/12 à noite):** Lote 2 4A (piloto RLS) aplicado em `test` — FORWARD reescrito (corrigido `WITH CHECK` em DELETE) executado; `VERIFY-FASE3D-LOTE2-PILOTO-RLS-4A-TEST-20261202.sql` retornou **`situacao=OK, policies=22, backup_rows=17`**. Escopo: `leads`, `products`, `product_diseases`, `law_areas`, `diseases`, `indicators`, `indicator_tokens`. Produção intocada (flags até Lote 3).
 - **Código (02/12 à noite):** `npx tsc --noEmit` **exit 0** (após completar guards 4A: leads, produtos, doencas, indicadores, relatorios + `lib/permissions.ts` `/doencas→products.read`). Nenhum deploy/commit desta etapa.
-- **Onda 4B (02/12 à noite):** código entregue — `ADMIN_WRITE_FLAG`, `requireSuperadmin`, guards UI em `/usuarios`, `/configuracoes`, `/organizacao`, `/auditoria` e `serverCan` em `/api/organization/*`, `/api/settings/update`, `/api/settings/smtp/test`, `/api/backup/generate` e `/api/auth/session` (`admin_save_user`/`admin_delete_user`). **SQL Lote 2 4B aplicado e verificado em `test`**: `users`, `system_settings`, `audit_logs` — **10 policies restritivas, `situacao=OK`, `backup_rows=10`**. `organizations` ficou fora: catálogo global sem coluna `environment`. `tsc` e `build` exit 0. **Publicado em `main` no commit `bc7fc11`; deploy Vercel success.** Correções em `dc1d62a` (deploy success): `permission_aliases` fora do filtro de ambiente do Proxy e remoção efetiva de overrides `allow` no `saveAll`. Evidência: `docs/EVIDENCIA-ONDA4B-ADMINISTRACAO-20261202.md`.
+- **Onda 4B (02/12 à noite):** código entregue — `ADMIN_WRITE_FLAG`, `requireSuperadmin`, guards UI em `/usuarios`, `/configuracoes`, `/organizacao`, `/auditoria` e `serverCan` em `/api/organization/*`, `/api/settings/update`, `/api/settings/smtp/test`, `/api/backup/generate` e `/api/auth/session` (`admin_save_user`/`admin_delete_user`). **SQL Lote 2 4B aplicado e verificado em `test`**: `users`, `system_settings`, `audit_logs` — **10 policies restritivas, `situacao=OK`, `backup_rows=10`**. `organizations` ficou fora: catálogo global sem coluna `environment`. `tsc` e `build` exit 0. **Publicado em `main` no commit `bc7fc11`; deploy Vercel success.** Correções em `dc1d62a` (deploy success): `permission_aliases` fora do filtro de ambiente do Proxy e remoção efetiva de overrides `allow` no `saveAll`. **Teste negativo validado em Homologação:** `users=["users.read"]` e `admin_save_user` → **403**. Evidência: `docs/EVIDENCIA-ONDA4B-ADMINISTRACAO-20261202.md`.
 - **Onda 1 (02/12) — Clientes/Contratos/Processos:** concluída e validada. Evidência: `docs/EVIDENCIA-ONDA1-CLIENTES-CONTRATOS-PROCESSOS-20261202.md`.
 - **Onda 2 (02/12) — Financeiro:** `useCan/BtnAcao` em contas a receber e fluxo de caixa; cashflow CRUD granular criado (`cashflow.create/update/delete`); L2 piloto test aplicado em `installments/payments` (`OK 6/6`) e `financial_transactions/bank_accounts/financial_categories` (`OK 12/12`); fixes D demo p5/p6 aplicados; hotfix `fin_tx insert` para aceitar `receivables.create/update` aplicado (`OK`). Código deployado (`791b1a0`,`0fd4c17`,`b25ba5c`). Validação parcial: Heitor bloqueado em escrita cashflow; recebimento OK após hotfix. Evidência: `docs/EVIDENCIA-ONDA2-FINANCEIRO-20261202.md`.
-- **Onda 3 (03A/03B parcial, 02/12):** guards UI em Prazos/Calendário/Publicações e pontos principais de Documentos; modais prazo guardados; Lote 2 3A (process_deadlines/publications) aplicado em `test` (`OK 6/6, backup_rows=5`); deploy `3bc57df` (Vercel success). 3B Documentos adiado para completar depois.
+- **Onda 3 (03A/03B, 02/12):** 3A concluída — guards UI em Prazos/Calendário/Publicações e modais; Lote 2 3A (`process_deadlines/publications`) aplicado em `test` (`OK 6/6, backup_rows=5`); deploy `3bc57df` (Vercel success). **3B foi fechada pela Onda 5.**
+- **Onda 5 (Documentos/3B, 02/12 à noite):** guards `useCan` em `/documentos` (`doc_generation.create`, `doc_templates.read`, `documents.create`), upload gated, “Gerar Documento” via `BtnAcao`; storage `read/write/delete` com `serverCan` em `test` e flags em produção; ponte `documents.* → canAccessDocuments`; **SQL Lote 2 Onda 5 aplicado em `test`** (`document_templates`, `template_variables`, `client_documents`, **12 policies restritivas**, VERIFY `OK, backup_rows=9`). `tsc`/`build` exit 0. **Código ainda não commitado/deployado; validação manual em Homologação pendente.**
 - **Matriz de produção (1B + 1C):** Administrador 78 (19r/16c/14u/6d); Advogado 41 (14r/8c/7u/0d); Estagiário 26 (10r/2c/3u/0d); Secretária 13 (5r/0c/3u/0d); Financeiro 8 (4r/0c/0u/0d).
 - **UI (02/12):** aba Perfis de `/organizacao` com badge **Produção**/**Homologação**, filtro pelo ambiente ativo e toggle “Mostrar homologação”; seletor do assistente rotulado por ambiente (`Estagiário · Produção (26)`). `tsc`/`build` OK.
 - **Docs desta sessão:** este checkpoint, as evidências dos lotes e os SQLs FORWARD/VERIFY/ROLLBACK foram commitados/pushados em `main` no commit do checkpoint (ver `git log -1 --oneline`).
 
 **Próxima ação recomendada (ordem):**
-1. **Executar o SQL 4B em `test`** (`docs/FORWARD-FASE3D-LOTE2-RLS-4B-ADMIN-TEST-20261202.sql`), rodar o `VERIFY` e validar o checklist manual da Onda 4B.
-2. **Validação formal** das Ondas 2/3/4/4B (evidências/docs pendentes) antes do Lote 3.
-3. **Lote 3 (após cobertura suficiente):** switch do `serverCan`/`can()` para CRUD em produção (fail-closed), com shadow/dual-read antes.
-4. **Pendências:** validação formal pós-deploy das Ondas 2/3/4; `/processos` branco em Production; testes 3.2 superadmin; `GOOGLE_CLIENT_ID` Vercel; MIME bucket `templates`; rotacionar senha pooler; "Novo Título" decidir fluxo avulso ou remover.
+1. **Onda 5 (prioridade atual):** autorizar commit/push/deploy do código e validar em Homologação — listar/salvar/excluir modelo (`documents.create/delete`), gerar documento (`doc_generation.create`), upload/URL assinada de `client_documents` (`documents.*`); perfil sem `documents.read` deve receber lista vazia/403 e storage 403. Depois registrar a evidência da Onda 5.
+2. **Checklist manual restante da Onda 4B** (postergado): positivo superadmin, perfil sem `users.read`, `settings` leitura vs escrita, restore e confirmação de produção intocada.
+3. **Validação formal** das Ondas 2/3/4/4B (evidências/docs pendentes) antes do Lote 3.
+4. **Lote 3 (após cobertura suficiente):** switch do `serverCan`/`can()` para CRUD em produção (fail-closed), com shadow/dual-read antes.
+5. **Pendências:** validação formal pós-deploy das Ondas 2/3/4; `/processos` branco em Production; testes 3.2 superadmin; `GOOGLE_CLIENT_ID` Vercel; MIME bucket `templates`; rotacionar senha pooler; "Novo Título" decidir fluxo avulso ou remover.
 
 **Bloqueios/cautelas ativas:** `getSupabaseServer` **exige** `ctx` com `environment` explícito e **não injeta org** quando `organizationId` não é informado; **produção ainda lê as flags `canAccess*` até o Lote 3** (os lotes 1B/1C preparam os dados, não mudam o runtime); RLS DB contínua (não remover P0, policies novas AS RESTRICTIVE); **senha antiga do pooler segue válida e deve ser rotacionada** (ver `docs/RUNBOOK-ROTACAO-SENHA-POOLER-20261202.md`); `GOOGLE_CLIENT_ID` ausente na Vercel; bucket `templates` restringe MIME (validar intenção); `mockup-inovejuris-permissoes.html` continua untracked/fora de commit até confirmação explícita; **não versionar `tsconfig.tsbuildinfo` gerado por build**.
 
@@ -174,17 +176,17 @@
 
 ## Frente 5 — UI/UX de Permissões (Fases 0‑8)
 
-**Status:** ⏳ Parcial (Ondas 1, 2 e 4A concluídas; Onda 4B com código entregue e SQL preparado; demais módulos pendentes).
+**Status:** ⏳ Parcial (Ondas 1, 2, 3A, 4A, 4B e 5/3B com código entregue; 5 com SQL aplicado em `test`; demais módulos pendentes).
 
 - **Base (02/12):** `lib/use-permission.ts` (`useCan`, `useCanAny`) e `components/BtnAcao.tsx` (fail-closed; `mode='disable'|'hide'`).
 - **Onda 1 (Clientes/Contratos/Processos):** concluída/validada. Evidência: `docs/EVIDENCIA-ONDA1-CLIENTES-CONTRATOS-PROCESSOS-20261202.md`.
 - **Onda 2 (Financeiro):** contas a receber + fluxo de caixa guardados; cashflow CRUD granular criado; L2/fixes aplicados; hotfix fin_tx insert para receivables aplicado. Evidência: `docs/EVIDENCIA-ONDA2-FINANCEIRO-20261202.md`.
 - **Pendente:** expandir para demais módulos; "Novo Título" sem fluxo; desacoplamento Contas a Receber × contracts.read; switch Lote 3.
 
-### Onda 3 (03A/03B parcial — entregue em 02/12)
-- **Status:** ⏳ **Parcial** (3A concluída: guards Prazos/Calendário/Publicações + modais; Lote 2 3A test OK `6/6, backup_rows=5`; deploy `3bc57df`). 3B (Documentos) adiado.
+### Onda 3 (03A concluída; 03B fechada pela Onda 5)
+- **Status:** ✅ **3A concluída** (guards Prazos/Calendário/Publicações + modais; Lote 2 3A test OK `6/6, backup_rows=5`; deploy `3bc57df`). **3B (Documentos) concluída pela Onda 5** (código entregue, SQL aplicado; commit/deploy e validação manual pendentes).
 - **3A:** `BtnAcao` em Prazos (Novo/Salvar/Editar/Excluir), Calendário, Publicações (`publicacoes.create`); modais `DeadlineEditModal`/`DeleteDeadlineModal` guardados; SQL Lote 2 3A (`process_deadlines`, `publications`) aplicado/VERIFY OK.
-- **3B:** guards em Documentos (Salvar/Excluir Modelo `documents.create/delete`) entregues; mapeamento/guards internos, `serverCan`, Lote 2/storage para `document_templates`, `template_variables`, `client_documents` (sensível) **pendentes**.
+- **3B (Onda 5):** guards `useCan` no módulo Documentos, upload/gestão de modelos por permissão, storage `read/write/delete` com `serverCan` em `test`, Lote 2 RLS em `document_templates`/`template_variables`/`client_documents` **aplicado e verificado** (`OK, 12 policies, backup_rows=9`). Evidência: `docs/EVIDENCIA-ONDA5-DOCUMENTOS-20261202.md`.
 
 ### Onda 4A (Módulos menores — concluída em 02/12 à noite)
 - **Status:** ✅ **Concluída** (guards UI + Lote 2 4A aplicado/VERIFY OK; docs ponto de parada atualizado).
@@ -196,8 +198,8 @@
   - **Rota:** `/doencas` → `products.read` (gap de mapping corrigido em `lib/permissions.ts`).
 - **Banco (02/12 à noite):** Lote 2 4A aplicado em `test`; VERIFY `OK, policies=22, backup_rows=17`. Tabelas: `leads`, `products`, `product_diseases`, `law_areas`, `diseases`, `indicators`, `indicator_tokens`.
 
-### Onda 4B (Administração — código entregue em 02/12 à noite; SQL preparado)
-- **Status:** ⏳ **Código entregue; SQL pronto para execução em `test`.** Não commitado/deployado; RLS 4B não aplicada.
+### Onda 4B (Administração — concluída em 02/12)
+- **Status:** ✅ **Concluída** (código publicado em `bc7fc11`; correções em `dc1d62a`; SQL 4B aplicado/VERIFY OK; teste negativo 403 validado). Checklist manual restante postergado.
 - **Entregas:**
   - `ADMIN_WRITE_FLAG` em `lib/permissions.ts` (ponte de produção até o Lote 3) e `serverCan` usando `canFromFlags`.
   - `BtnAcao` com `requireSuperadmin`; guards em `/usuarios` (`users.*`), `/organizacao` (`members.manage`), `/configuracoes` (abas + `settings.update`/`audit.read`/superadmin).
@@ -206,7 +208,7 @@
 - **SQL aplicado e verificado:** `docs/FORWARD-FASE3D-LOTE2-RLS-4B-ADMIN-TEST-20261202.sql`, `docs/VERIFY-...`, `docs/ROLLBACK-...`. Cobertura: `users`, `system_settings`, `audit_logs` (**10 policies restritivas** em `test`; VERIFY `OK, backup_rows=10`; produção intocada). `organizations` fora do 4B (catálogo global sem `environment`).
 - **Evidência/checklist:** `docs/EVIDENCIA-ONDA4B-ADMINISTRACAO-20261202.md`.
 
-**Pendente (próximo):** executar o SQL 4B em `test`, validar o checklist manual e depois iniciar o Lote 3 (switch de produção).
+**Pendente (próximo):** Onda 5 — autorizar commit/push/deploy e validar em Homologação; checklist manual restante da 4B postergado; depois Lote 3 (switch de produção).
 
 ---
 
