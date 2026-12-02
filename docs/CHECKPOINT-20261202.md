@@ -1,16 +1,14 @@
-# Checkpoint — 02/12/2026 (Fase 3D até o Lote 1C)
+# Checkpoint — 02/12/2026 (Fase 3D/Onda 1)
 
 > **Objetivo deste arquivo:** permitir retomar exatamente de onde paramos.
 > **Fonte de verdade:** `docs/ESTADO-ATUAL-20261201.md` (seção “Ponto de parada”).
-> **Commit deste checkpoint:** ver `git log -1 --oneline` na `main` (mensagem `docs(3d): checkpoint ...`).
 
 ## 1. Onde paramos
 
-- **Fase 3D concluída até o Lote 1C:** Lotes **0, 1A, 1B, 1B-OVERRIDES e 1C** executados e verificados em 02/12.
-- **Produção ainda não mudou de runtime:** `serverCan` continua lendo as flags `canAccess*` enquanto o ambiente não é `test`. O **switch** é o **Lote 3**.
-- **SQL:** o trabalho dos lotes foi 100% SQL + documentação, sem alteração de código de runtime.
-- **UI:** em 02/12 houve também uma correção pontual na aba Perfis de `/organizacao` (badges de ambiente + filtro/toggle), validada com `tsc`/`build` e deployada.
-- **Decisão pendente para retomar:** **Frente 5 (UI `useCan`/`BtnAcao`)** ou **Lote 2 (RLS restritiva)**.
+- **Fase 3D até Lote 1C:** 0, 1A, 1B, 1B-OVERRIDES, 1C executados e verificados em 02/12.
+- **Onda 1 (Clientes/Contratos/Processos) concluída em 02/12:** `useCan/BtnAcao` + guardas UI + `serverCan(process-consultation)` + Lote 2 piloto RLS em `test` + fix D demo escrita p5×CRUD novo. Código deployado (`bb34335`, `00c5297`). Etapa 6 validada: positivo admin/superadmin OK, Heitor edit OK após fix, negativo homologação OK.
+- **Produção ainda não mudou de runtime:** `serverCan` continua lendo flags `canAccess*` fora de `test`. O **switch** é o **Lote 3**. Lote 2 piloto RLS está escopado a `environment='test'`.
+- **Decisão pendente para retomar:** ampliar **Frente 5** para outros módulos, ampliar **Lote 2** para outras tabelas em `test`, ou preparar **Lote 3** (switch prod CRUD com shadow/dual-read).
 
 ## 2. Evidências dos lotes desta rodada
 
@@ -75,8 +73,8 @@ Detalhes completos:
 
 | Item | Situação |
 |---|---|
-| **Frente 5** (`useCan`/`BtnAcao` + `serverCan` nas rotas) | ⬜ Não iniciada. `useCan`/`BtnAcao` não existem; `/contratos` e `/processos` não checam permissão. |
-| **Lote 2 — RLS restritiva** | ⬜ Não iniciado. 38 tabelas só-permissivas; pilotar por `clients`/`contracts`/`processes`. |
+| **Frente 5** (`useCan`/`BtnAcao` + `serverCan` nas rotas) | ⏳ Parcial. Onda 1 OK em Clientes/Contratos/Processos; demais módulos pendentes. |
+| **Lote 2 — RLS restritiva** | ⏳ Parcial. Piloto `test` OK em `clients`/`contracts`/`processes` (12 policies) + fix D demo escrita p5×CRUD (6 policies). Demais tabelas/produção pendentes. |
 | **Lote 3 — switch do servidor** | ⬜ Produção continua em flags. |
 | **Lote 6 — UI restante / Lote 7 — depreciação** | ⬜ Não iniciados. |
 | **2.3 onboarding** | ⛔ Depende de 2.2/3D. |
@@ -95,13 +93,14 @@ Detalhes completos:
 
 ## 6. Como retomar
 
-1. Ler `docs/ESTADO-ATUAL-20261201.md` (topo: “Ponto de parada”).
+1. Ler `docs/ESTADO-ATUAL-20261201.md` (topo: “Ponto de parada”) e `docs/EVIDENCIA-ONDA1-CLIENTES-CONTRATOS-PROCESSOS-20261202.md`.
 2. Conferir `git status --short` e `git log -1 --oneline` (deve estar limpo, exceto `mockup...`).
-3. Escolher a próxima frente:
-   - **Opção A (recomendada) — Frente 5:** mapear Clientes/Contratos/Processos, criar `useCan`/`BtnAcao`, ligar `serverCan` nas rotas e validar na demo com CRUD.
-   - **Opção B — Lote 2:** rodar medição read-only das 38 tabelas, depois piloto de policies `AS RESTRICTIVE` em `clients`/`contracts`/`processes`.
-4. Depois: **Lote 3 (switch)** → Lote 6 (UI restante) → Lote 7 (depreciação).
-5. Commit/push/deploy somente com pedido explícito (este checkpoint foi autorizado).
+3. Escolher próxima onda:
+   - **Opção A — Frente 5 ampliar:** aplicar `useCan/BtnAcao/serverCan` nos próximos módulos (Financeiro, Agenda, Documentos, Publicações...).
+   - **Opção B — Lote 2 ampliar:** piloto RLS restritiva em mais tabelas em `test`, seguindo o padrão L2 (com cuidado com policies legadas D demo).
+   - **Opção C — Lote 3 preparar:** shadow/dual-read e switch de produção de flags para CRUD (fail-closed), só após cobertura.
+4. Depois: Lote 6 (UI restante) → Lote 7 (depreciação).
+5. Commit/push/deploy somente com pedido explícito.
 
 ## 7. Arquivos deste checkpoint
 
@@ -112,10 +111,15 @@ Detalhes completos:
 - `VERIFY-FASE3D-MEDICAO-20261201.sql`
 - `VERIFY-FASE3D-LOTE1A-20261202.sql`
 - `FORWARD/VERIFY/ROLLBACK-SEGURANCA-SUPERADMIN-MEMBRO-20261202.sql` (VERIFY `OK`)
+- `FORWARD/VERIFY/ROLLBACK-FASE3D-LOTE2-PILOTO-RLS-TEST-20261202.sql` (VERIFY `OK, 12/12, escopadas_test=12`)
+- `FORWARD/VERIFY/ROLLBACK-FASE3D-LOTE2-FIX-DEMO-ESCRITA-CRUD-20261202.sql` (VERIFY `OK, 6/6, com_user_can=6`)
 
 **Código:**
 - `app/organizacao/page.tsx` (badges de ambiente + filtro/toggle de perfis; guarda UI superadmin).
 - `app/api/organization/members/route.ts` (defesa em profundidade remove/update_role para alvo superadmin).
+- `lib/use-permission.ts`, `components/BtnAcao.tsx` (base Frente 5).
+- Guardas UI: `app/clientes/page.tsx`, `app/clientes/[id]/page.tsx`, `app/contratos/page.tsx`, `app/processos/page.tsx`, `app/processos/[id]/page.tsx`, `components/processos/ProcessTable.tsx`, `components/processos/BentoProcessGrid.tsx`.
+- `app/api/process-consultation/route.ts` (`serverCan(processes.read)`).
 
 **Documentos:**
 - `docs/ESTADO-ATUAL-20261201.md`
@@ -124,6 +128,7 @@ Detalhes completos:
 - `docs/EVIDENCIA-FASE3D-LOTE1B-OVERRIDES-20261202.md`
 - `docs/EVIDENCIA-FASE3D-LOTE1C-20261202.md`
 - `docs/EVIDENCIA-SEGURANCA-SUPERADMIN-MEMBRO-20261202.md`
+- `docs/EVIDENCIA-ONDA1-CLIENTES-CONTRATOS-PROCESSOS-20261202.md`
 
 ## 8. Rollbacks disponíveis
 
@@ -133,8 +138,10 @@ Detalhes completos:
 | 1B-OVERRIDES | `ROLLBACK-FASE3D-LOTE1B-OVERRIDES-20261202.sql` |
 | 1C | `ROLLBACK-FASE3D-LOTE1C-PROCESSOS-20261202.sql` |
 | Segurança superadmin | `ROLLBACK-SEGURANCA-SUPERADMIN-MEMBRO-20261202.sql` |
+| Lote 2 piloto RLS test | `ROLLBACK-FASE3D-LOTE2-PILOTO-RLS-TEST-20261202.sql` |
+| Fix D demo escrita × CRUD | `ROLLBACK-FASE3D-LOTE2-FIX-DEMO-ESCRITA-CRUD-20261202.sql` |
 
-Todos removem/restauram **somente** o que o respectivo FORWARD alterou (o de segurança e o 1B-OVERRIDES restauram definições de funções pelo backup).
+Todos removem/restauram **somente** o que o respectivo FORWARD alterou.
 
 ## 9. Cautelas permanentes
 
