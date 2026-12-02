@@ -8,6 +8,11 @@ function errorMessage(error: unknown): string {
   return String(error)
 }
 
+function isMissingOrganizationIdColumn(error: any): boolean {
+  const message = String(error?.message || error || '')
+  return /organization_id/i.test(message) && (/42703/.test(message) || /column .*organization_id.* does not exist/i.test(message) || /Could not find the 'organization_id' column/i.test(message))
+}
+
 export async function GET(_req: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const ctx = await requireSessionContext()
@@ -30,7 +35,17 @@ export async function GET(_req: Request, context: { params: Promise<{ id: string
       .eq('id', processId)
       .eq('environment', ctx.environment)
     if (ctx.organizationId) processQuery = processQuery.eq('organization_id', ctx.organizationId)
-    const { data: processRow, error: processError } = await processQuery.maybeSingle()
+    let { data: processRow, error: processError } = await processQuery.maybeSingle()
+    if (processError && ctx.organizationId && isMissingOrganizationIdColumn(processError)) {
+      const retry = await client
+        .from('processes')
+        .select('id, number, history, last_update')
+        .eq('id', processId)
+        .eq('environment', ctx.environment)
+        .maybeSingle()
+      processRow = retry.data as any
+      processError = retry.error as any
+    }
 
     if (processError) throw processError
     if (!processRow) {
@@ -42,21 +57,22 @@ export async function GET(_req: Request, context: { params: Promise<{ id: string
 
     const digits = String(processRow.number || '').replace(/\D/g, '')
 
-    let publicationsQuery = client
-      .from('publications')
-      .select('id, external_id, process_id, process_number, court, unit, publication_date, communication_number, chamber, content, link, document_type, communication_type, suggested_days, deadline_id, status, created_at')
-      .eq('environment', ctx.environment)
-    if (ctx.organizationId) publicationsQuery = publicationsQuery.eq('organization_id', ctx.organizationId)
-
-    if (digits.length === 20) {
-      publicationsQuery = publicationsQuery.or(`process_id.eq.${processId},process_number.eq.${digits}`)
-    } else {
-      publicationsQuery = publicationsQuery.eq('process_id', processId)
+    const buildPublicationsQuery = (withOrg: boolean) => {
+      let q = client
+        .from('publications')
+        .select('id, external_id, process_id, process_number, court, unit, publication_date, communication_number, chamber, content, link, document_type, communication_type, suggested_days, deadline_id, status, created_at')
+        .eq('environment', ctx.environment)
+      if (withOrg && ctx.organizationId) q = q.eq('organization_id', ctx.organizationId)
+      if (digits.length === 20) q = q.or(`process_id.eq.${processId},process_number.eq.${digits}`)
+      else q = q.eq('process_id', processId)
+      return q.order('publication_date', { ascending: false }).limit(300)
     }
-
-    const { data: publications, error: publicationsError } = await publicationsQuery
-      .order('publication_date', { ascending: false })
-      .limit(300)
+    let { data: publications, error: publicationsError } = await buildPublicationsQuery(true)
+    if (publicationsError && ctx.organizationId && isMissingOrganizationIdColumn(publicationsError)) {
+      const retry = await buildPublicationsQuery(false)
+      publications = retry.data as any
+      publicationsError = retry.error as any
+    }
 
     if (publicationsError) throw publicationsError
 
@@ -66,8 +82,18 @@ export async function GET(_req: Request, context: { params: Promise<{ id: string
       .eq('environment', ctx.environment)
       .eq('process_id', processId)
     if (ctx.organizationId) deadlinesQuery = deadlinesQuery.eq('organization_id', ctx.organizationId)
-    const { data: deadlines, error: deadlinesError } = await deadlinesQuery
+    let { data: deadlines, error: deadlinesError } = await deadlinesQuery
       .order('deadline_date', { ascending: true })
+    if (deadlinesError && ctx.organizationId && isMissingOrganizationIdColumn(deadlinesError)) {
+      const retry = await client
+        .from('process_deadlines')
+        .select('id, process_id, deadline_date, description, status')
+        .eq('environment', ctx.environment)
+        .eq('process_id', processId)
+        .order('deadline_date', { ascending: true })
+      deadlines = retry.data as any
+      deadlinesError = retry.error as any
+    }
 
     if (deadlinesError) throw deadlinesError
 
@@ -77,7 +103,17 @@ export async function GET(_req: Request, context: { params: Promise<{ id: string
       .eq('process_id', processId)
       .eq('environment', ctx.environment)
     if (ctx.organizationId) syncLogQuery = syncLogQuery.eq('organization_id', ctx.organizationId)
-    const { data: syncLog, error: syncLogError } = await syncLogQuery.maybeSingle()
+    let { data: syncLog, error: syncLogError } = await syncLogQuery.maybeSingle()
+    if (syncLogError && ctx.organizationId && isMissingOrganizationIdColumn(syncLogError)) {
+      const retry = await client
+        .from('process_sync_log')
+        .select('sync_status, last_sync, error_message')
+        .eq('process_id', processId)
+        .eq('environment', ctx.environment)
+        .maybeSingle()
+      syncLog = retry.data as any
+      syncLogError = retry.error as any
+    }
 
     if (syncLogError) throw syncLogError
 

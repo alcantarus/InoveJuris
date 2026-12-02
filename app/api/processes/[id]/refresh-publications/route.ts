@@ -13,6 +13,11 @@ function errorMessage(error: unknown): string {
   return String(error)
 }
 
+function isMissingOrganizationIdColumn(error: any): boolean {
+  const message = String(error?.message || error || '')
+  return /organization_id/i.test(message) && (/42703/.test(message) || /column .*organization_id.* does not exist/i.test(message) || /Could not find the 'organization_id' column/i.test(message))
+}
+
 export async function POST(req: Request, context: { params: Promise<{ id: string }> }) {
   const startedAt = new Date().toISOString()
   let logId: number | null = null
@@ -50,7 +55,17 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
       .eq('id', processId)
       .eq('environment', environment)
     if (ctx.organizationId) processQuery = processQuery.eq('organization_id', ctx.organizationId)
-    const { data: processRow, error: processError } = await processQuery.maybeSingle()
+    let { data: processRow, error: processError } = await processQuery.maybeSingle()
+    if (processError && ctx.organizationId && isMissingOrganizationIdColumn(processError)) {
+      const retry = await client
+        .from('processes')
+        .select('id, number')
+        .eq('id', processId)
+        .eq('environment', environment)
+        .maybeSingle()
+      processRow = retry.data as any
+      processError = retry.error as any
+    }
 
     if (processError) throw processError
     if (!processRow) {
@@ -70,19 +85,24 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
       )
     }
 
-    const logInsert = await client
+    const logPayload: Record<string, unknown> = {
+      sync_status: 'Pendente',
+      started_at: startedAt,
+      date_start: isoDate(startDate),
+      date_end: isoDate(endDate),
+      process_number: digits,
+      environment,
+      ...(ctx.organizationId ? { organization_id: ctx.organizationId } : {}),
+    }
+    let logInsert = await client
       .from('publication_sync_log')
-      .insert({
-        sync_status: 'Pendente',
-        started_at: startedAt,
-        date_start: isoDate(startDate),
-        date_end: isoDate(endDate),
-        process_number: digits,
-        environment,
-        ...(ctx.organizationId ? { organization_id: ctx.organizationId } : {}),
-      })
+      .insert(logPayload)
       .select('id')
       .single()
+    if (logInsert.error && ctx.organizationId && isMissingOrganizationIdColumn(logInsert.error)) {
+      const { organization_id: _org, ...fallbackPayload } = logPayload
+      logInsert = await client.from('publication_sync_log').insert(fallbackPayload).select('id').single()
+    }
 
     logId = logInsert.data?.id != null ? Number(logInsert.data.id) : null
 
@@ -115,7 +135,17 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
         .eq('source', 'DJEN')
         .in('external_id', group)
       if (ctx.organizationId) existingQuery = existingQuery.eq('organization_id', ctx.organizationId)
-      const { data, error } = await existingQuery
+      let { data, error } = await existingQuery
+      if (error && ctx.organizationId && isMissingOrganizationIdColumn(error)) {
+        const retry = await client
+          .from('publications')
+          .select('external_id')
+          .eq('environment', environment)
+          .eq('source', 'DJEN')
+          .in('external_id', group)
+        data = retry.data as any
+        error = retry.error as any
+      }
 
       if (error) throw error
       ;(data || []).forEach((row: any) => existingById.add(String(row.external_id)))

@@ -43,6 +43,11 @@ export function buildPublicationUpsert(
   return row
 }
 
+function isMissingOrganizationIdColumn(error: any): boolean {
+  const message = String(error?.message || error || '')
+  return /organization_id/i.test(message) && (/42703/.test(message) || /column .*organization_id.* does not exist/i.test(message) || /Could not find the 'organization_id' column/i.test(message))
+}
+
 export async function upsertPublications(
   client: any,
   items: NormalizedPublication[],
@@ -56,6 +61,20 @@ export async function upsertPublications(
     const { error } = await client
       .from('publications')
       .upsert(group, { onConflict: 'source,external_id,environment' })
-    if (error) throw error
+    if (error) {
+      // 9.5 fallback defensivo: tabelas legadas sem organization_id.
+      if (organizationId && isMissingOrganizationIdColumn(error)) {
+        const fallbackGroup = group.map((row) => {
+          const { organization_id: _org, ...rest } = row as Record<string, unknown>
+          return rest
+        })
+        const { error: retryError } = await client
+          .from('publications')
+          .upsert(fallbackGroup, { onConflict: 'source,external_id,environment' })
+        if (retryError) throw retryError
+        continue
+      }
+      throw error
+    }
   }
 }

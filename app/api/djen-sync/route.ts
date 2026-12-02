@@ -40,6 +40,11 @@ function chunk<T>(values: T[], size: number): T[][] {
   return result
 }
 
+function isMissingOrganizationIdColumn(error: any): boolean {
+  const message = String(error?.message || error || '')
+  return /organization_id/i.test(message) && (/42703/.test(message) || /column .*organization_id.* does not exist/i.test(message) || /Could not find the 'organization_id' column/i.test(message))
+}
+
 /** Retentativa curta e limitada; se o 429 persistir, a mensagem orienta aguardar ~1 minuto. */
 async function fetchWithRetry(filters: DjenSyncFilters) {
   const waits = [0, 2000, 5000]
@@ -113,7 +118,17 @@ export async function POST(req: Request) {
       .in('id', lawyerIds)
       .limit(200)
     if (ctx.organizationId) lawyersQuery = lawyersQuery.eq('organization_id', ctx.organizationId)
-    const { data: lawyerRows, error: lawyerError } = await lawyersQuery
+    let { data: lawyerRows, error: lawyerError } = await lawyersQuery
+    if (lawyerError && ctx.organizationId && isMissingOrganizationIdColumn(lawyerError)) {
+      const retry = await client
+        .from('lawyers')
+        .select('id, name, oab_number, uf_oab, environment')
+        .eq('environment', environment)
+        .in('id', lawyerIds)
+        .limit(200)
+      lawyerRows = retry.data as any
+      lawyerError = retry.error as any
+    }
 
     if (lawyerError) {
       throw new Error(`Não foi possível consultar os advogados cadastrados: ${lawyerError.message}`)
@@ -157,7 +172,7 @@ export async function POST(req: Request) {
     const lawyerOabs = validLawyers.map(lawyer => `${lawyer.oab_number}/${lawyer.uf_oab}`).join(', ')
 
     // Registro da tentativa. Não impede a sincronização se a tabela de log não existir.
-    const logInsert = await client.from('publication_sync_log').insert({
+    const logPayload: Record<string, unknown> = {
       sync_status: 'Pendente',
       started_at: startedAt,
       date_start: startDate,
@@ -167,7 +182,12 @@ export async function POST(req: Request) {
       lawyer_oabs: lawyerOabs,
       environment,
       ...(ctx.organizationId ? { organization_id: ctx.organizationId } : {}),
-    }).select('id').single()
+    }
+    let logInsert = await client.from('publication_sync_log').insert(logPayload).select('id').single()
+    if (logInsert.error && ctx.organizationId && isMissingOrganizationIdColumn(logInsert.error)) {
+      const { organization_id: _org, ...fallbackPayload } = logPayload
+      logInsert = await client.from('publication_sync_log').insert(fallbackPayload).select('id').single()
+    }
     logId = logInsert.data?.id != null ? Number(logInsert.data.id) : null
 
     const seenExternalIds = new Set<string>()
@@ -221,7 +241,16 @@ export async function POST(req: Request) {
       .eq('environment', environment)
       .limit(10000)
     if (ctx.organizationId) processesQuery = processesQuery.eq('organization_id', ctx.organizationId)
-    const { data: processRows, error: processError } = await processesQuery
+    let { data: processRows, error: processError } = await processesQuery
+    if (processError && ctx.organizationId && isMissingOrganizationIdColumn(processError)) {
+      const retry = await client
+        .from('processes')
+        .select('id, number')
+        .eq('environment', environment)
+        .limit(10000)
+      processRows = retry.data as any
+      processError = retry.error as any
+    }
 
     if (processError) throw new Error(`Não foi possível consultar os processos: ${processError.message}`)
 
@@ -242,7 +271,17 @@ export async function POST(req: Request) {
         .eq('source', 'DJEN')
         .in('external_id', group)
       if (ctx.organizationId) existingQuery = existingQuery.eq('organization_id', ctx.organizationId)
-      const { data, error } = await existingQuery
+      let { data, error } = await existingQuery
+      if (error && ctx.organizationId && isMissingOrganizationIdColumn(error)) {
+        const retry = await client
+          .from('publications')
+          .select('id, external_id')
+          .eq('environment', environment)
+          .eq('source', 'DJEN')
+          .in('external_id', group)
+        data = retry.data as any
+        error = retry.error as any
+      }
 
       if (error) throw error
       ;(data || []).forEach((row: any) => {
@@ -294,7 +333,20 @@ export async function POST(req: Request) {
       const { error } = await client
         .from('publications')
         .upsert(group, { onConflict: 'source,external_id,environment' })
-      if (error) throw error
+      if (error) {
+        if (ctx.organizationId && isMissingOrganizationIdColumn(error)) {
+          const fallbackGroup = group.map((row) => {
+            const { organization_id: _org, ...rest } = row as Record<string, unknown>
+            return rest
+          })
+          const { error: retryError } = await client
+            .from('publications')
+            .upsert(fallbackGroup, { onConflict: 'source,external_id,environment' })
+          if (retryError) throw retryError
+          continue
+        }
+        throw error
+      }
     }
 
     const result = {
