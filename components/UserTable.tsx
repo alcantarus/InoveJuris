@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { Edit2, Trash2, Check, X, LogIn, ShieldAlert } from 'lucide-react';
 import { User, useAuth } from '@/lib/auth';
+import { useCan } from '@/lib/use-permission';
 import { formatDate } from '@/lib/utils';
 
 interface UserTableProps {
@@ -20,25 +21,25 @@ const PermissionBadge = ({ hasPermission, label }: { hasPermission: boolean, lab
 
 export const UserTable: React.FC<UserTableProps> = ({ users, onEdit, onDelete, onImpersonate }) => {
   const { user: currentUser } = useAuth();
-  
+  const hasUpdate = useCan('users.update');
+  const hasDelete = useCan('users.delete');
+
   const canEditUser = (targetUser: User) => {
-    if (!currentUser) return false;
+    if (!currentUser || !hasUpdate) return false;
     if (currentUser.is_superadmin) return true;
     if (targetUser.is_superadmin) return false;
     return true;
   };
 
   const canDeleteUser = (targetUser: User) => {
-    if (!currentUser) return false;
+    if (!currentUser || !hasDelete) return false;
     // Cannot delete self
     if (targetUser.id === currentUser.id) return false;
     // Cannot delete superadmins if not superadmin
     if (targetUser.is_superadmin && !currentUser.is_superadmin) return false;
     // Specific protection for "Administrador" and "Anderson Alcântara Silva"
     if (targetUser.name === 'Administrador' || targetUser.name === 'Anderson Alcântara Silva') return false;
-    
-    // Check if user has permission to delete users
-    return currentUser.is_superadmin || currentUser.canAccessUsers;
+    return true;
   };
 
   return (

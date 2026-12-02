@@ -5,6 +5,7 @@ import { Card } from '../ui/Card';
 import { Switch } from '../ui/Switch';
 import { Shield, Smartphone, Monitor, Trash2, AlertTriangle, Key, Clock, CheckCircle2 } from 'lucide-react';
 import { useSettings } from '@/components/providers/SettingsProvider';
+import { BtnAcao } from '@/components/BtnAcao';
 import {
   SESSION_TIMEOUT_MIN_SECONDS,
   SESSION_TIMEOUT_MAX_SECONDS,
@@ -210,13 +211,14 @@ export function SecurityAccessTab() {
                 Salvo com sucesso!
               </span>
             )}
-            <button
+            <BtnAcao
+              slug="settings.update"
               onClick={handleSavePolicies}
               disabled={isSaving}
               className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSaving ? 'Salvando...' : 'Salvar Políticas'}
-            </button>
+            </BtnAcao>
           </div>
         </div>
       </Card>

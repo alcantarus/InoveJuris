@@ -16,6 +16,7 @@ import { User, useAuth } from '@/lib/auth'
 import { getAppEnv } from '@/lib/env'
 import { removeAccents } from '@/lib/utils'
 import { UserTable } from '@/components/UserTable'
+import { BtnAcao } from '@/components/BtnAcao'
 
 async function authAction(action: string, payload: Record<string, unknown> = {}) {
   const response = await fetch('/api/auth/session', {
@@ -372,13 +373,14 @@ export default function UsuariosPage() {
           title="Usuários" 
           description="Gerencie os acessos e permissões do sistema."
         />
-        <button 
+        <BtnAcao
+          slug="users.create"
           onClick={() => handleOpenModal()}
           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-sm"
         >
           <Plus size={20} />
           Novo Usuário
-        </button>
+        </BtnAcao>
 
         {!isSupabaseConfigured && (
           <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-center gap-3 text-amber-800">
@@ -626,12 +628,13 @@ export default function UsuariosPage() {
               >
                 Cancelar
               </button>
-              <button 
+              <BtnAcao
                 type="submit"
+                slug={editingUser ? 'users.update' : 'users.create'}
                 className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition-colors shadow-sm"
               >
                 {editingUser ? 'Salvar Alterações' : 'Cadastrar Usuário'}
-              </button>
+              </BtnAcao>
             </div>
           </form>
         </Modal>

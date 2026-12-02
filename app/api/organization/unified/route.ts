@@ -1,8 +1,29 @@
 import { NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase-server'
-import { AdminAuthError, authErrorResponse, requireSessionContext } from '@/lib/server-auth'
+import {
+  AdminAuthError,
+  authErrorResponse,
+  requireSessionContext,
+  serverCan,
+} from '@/lib/server-auth'
 
 export const runtime = 'nodejs'
+
+const READ_ACTIONS = new Set([
+  'companies',
+  'people_companies',
+  'profiles',
+  'access',
+  'preview',
+])
+const WRITE_ACTIONS = new Set([
+  'save_company',
+  'save_profile',
+  'link_member',
+  'set_member_profile',
+  'set_access',
+  'replace_access',
+])
 
 function fail(error: string, status = 400) {
   return NextResponse.json({ success: false, error }, { status })
@@ -38,6 +59,15 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => ({}))
     const action = typeof body.action === 'string' ? body.action : ''
     const sessionId = context.sessionId
+
+    if (!READ_ACTIONS.has(action) && !WRITE_ACTIONS.has(action)) {
+      return fail('Ação inválida.')
+    }
+
+    const requiredSlug = WRITE_ACTIONS.has(action) ? 'members.manage' : 'users.read'
+    if (!(await serverCan(context, requiredSlug))) {
+      return fail('Acesso negado.', 403)
+    }
 
     if (action === 'companies') {
       const r = await callRpc('app_unified_companies', { p_session_id: sessionId }, context)

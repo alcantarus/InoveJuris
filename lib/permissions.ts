@@ -71,6 +71,23 @@ export const PERMISSION_FLAG: Record<string, string> = Object.entries(FLAG_PERMI
   {} as Record<string, string>
 )
 
+/**
+ * Escrita administrativa -> flag de modulo (ponte ate o Lote 3 da Fase 3D).
+ *
+ * Em producao o RBAC ainda e coarse: quem tem acesso ao modulo administra.
+ * Sem esta ponte, `users.create`/`members.manage`/`settings.update` nao teriam
+ * flag e o servidor passaria a negar tudo (fail-closed) antes do switch.
+ * Na homologacao o CRUD granular continua sendo a fonte de verdade.
+ */
+export const ADMIN_WRITE_FLAG: Record<string, string> = {
+  'users.create': 'canAccessUsers',
+  'users.update': 'canAccessUsers',
+  'users.delete': 'canAccessUsers',
+  'members.manage': 'canAccessUsers',
+  'settings.update': 'canAccessSettings',
+  'backup.create': 'canAccessSettings',
+}
+
 /** Avalia a permissão pelas flags antigas (produção). */
 export function canFromFlags(
   user: Record<string, unknown> | null | undefined,
@@ -78,6 +95,6 @@ export function canFromFlags(
 ): boolean {
   if (!user) return false
   if (user.is_superadmin === true) return true
-  const flag = PERMISSION_FLAG[slug]
+  const flag = PERMISSION_FLAG[slug] ?? ADMIN_WRITE_FLAG[slug]
   return flag ? user[flag] === true : false
 }

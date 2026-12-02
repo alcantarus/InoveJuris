@@ -6,6 +6,7 @@ import { Switch } from '../ui/Switch';
 import { Mail, Save, Loader2, Play, Database, HardDrive, CheckCircle, Clock, AlertTriangle } from 'lucide-react';
 import { useSettings } from '../providers/SettingsProvider';
 import { useAuth } from '@/lib/auth';
+import { BtnAcao } from '@/components/BtnAcao';
 import { toast } from 'sonner';
 import { motion } from 'motion/react';
 
@@ -211,8 +212,8 @@ export function DataBackupTab() {
           <div className="sm:col-span-6 pt-6">
             <div className="flex justify-between items-center mb-4">
               <h4 className="text-sm font-medium text-slate-900">Regras de Agendamento</h4>
-              <button
-                type="button"
+              <BtnAcao
+                slug="settings.update"
                 onClick={() => {
                   const currentSchedules = settings.backup_schedules || [];
                   updateSetting('backup_schedules', [...currentSchedules, { id: Date.now(), days: [], time: '02:00' }]);
@@ -220,7 +221,7 @@ export function DataBackupTab() {
                 className="text-sm text-indigo-600 hover:text-indigo-800 font-medium"
               >
                 + Adicionar Regra
-              </button>
+              </BtnAcao>
             </div>
             
             <div className="space-y-4">
@@ -228,7 +229,8 @@ export function DataBackupTab() {
                 <div key={schedule.id} className="p-4 bg-slate-50 rounded-lg border border-slate-200 space-y-3">
                   <div className="flex justify-between items-center">
                     <label className="block text-xs font-semibold text-slate-500 uppercase">Regra {index + 1}</label>
-                    <button
+                    <BtnAcao
+                      slug="settings.update"
                       onClick={() => {
                         const currentSchedules = settings.backup_schedules || [];
                         updateSetting('backup_schedules', currentSchedules.filter((s: any) => s.id !== schedule.id));
@@ -236,7 +238,7 @@ export function DataBackupTab() {
                       className="text-red-500 hover:text-red-700 text-xs"
                     >
                       Remover
-                    </button>
+                    </BtnAcao>
                   </div>
                   
                   <div className="flex flex-wrap gap-2">
@@ -244,9 +246,9 @@ export function DataBackupTab() {
                       const dayIndex = dIndex.toString();
                       const isSelected = (schedule.days || []).includes(dayIndex);
                       return (
-                        <button
+                        <BtnAcao
+                          slug="settings.update"
                           key={dia}
-                          type="button"
                           onClick={() => {
                             const currentSchedules = settings.backup_schedules || [];
                             const newSchedules = currentSchedules.map((s: any) => {
@@ -265,7 +267,7 @@ export function DataBackupTab() {
                           }`}
                         >
                           {dia}
-                        </button>
+                        </BtnAcao>
                       );
                     })}
                   </div>
@@ -287,7 +289,8 @@ export function DataBackupTab() {
             </div>
           </div>
           <div className="sm:col-span-6 flex items-center justify-end pt-4 border-t border-slate-100">
-            <button
+            <BtnAcao
+              slug="settings.update"
               onClick={async () => {
                 setLoading(true);
                 try {
@@ -314,7 +317,7 @@ export function DataBackupTab() {
                   Salvar Configurações
                 </>
               )}
-            </button>
+            </BtnAcao>
           </div>
         </div>
       </Card>

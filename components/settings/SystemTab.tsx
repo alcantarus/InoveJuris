@@ -5,6 +5,7 @@ import { Copy, CheckCircle2, AlertTriangle, Database, Save, RotateCcw, Server, S
 import { supabase, getSupabaseConfig } from '@/lib/supabase';
 import { getAppEnv } from '@/lib/env';
 import { toast } from 'sonner';
+import { BtnAcao } from '@/components/BtnAcao';
 
 const SQL_SCRIPT = `-- 1. Users Table (RBAC)
 CREATE TABLE IF NOT EXISTS users (
@@ -946,14 +947,14 @@ export function SystemTab() {
               </p>
             </div>
             <div className="mt-5">
-              <button
-                type="button"
+              <BtnAcao
+                slug="settings.update"
                 onClick={handleConfigureDatabase}
                 className="inline-flex items-center rounded-md bg-emerald-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
               >
                 {copySuccess ? <CheckCircle2 className="mr-2 h-4 w-4" /> : <Copy className="mr-2 h-4 w-4" />}
                 {copySuccess ? 'Script Copiado!' : 'Configurar Banco de Dados (Abrir Supabase)'}
-              </button>
+              </BtnAcao>
               <p className="mt-2 text-xs text-slate-400">
                 Isso copiará o script SQL e abrirá o editor do Supabase. Cole e execute o script lá.
               </p>
@@ -1170,8 +1171,8 @@ export function SystemTab() {
             </div>
 
             <div className="mt-5">
-              <button
-                type="button"
+              <BtnAcao
+                slug="audit.read"
                 onClick={handleCleanAudit}
                 disabled={cleaningAudit || !auditStartDate || !auditEndDate}
                 className="inline-flex items-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-red-600 shadow-sm ring-1 ring-inset ring-red-300 hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -1187,7 +1188,7 @@ export function SystemTab() {
                     Excluir Logs no Período
                   </>
                 )}
-              </button>
+              </BtnAcao>
             </div>
           </div>
         </div>
@@ -1243,22 +1244,22 @@ export function SystemTab() {
             </div>
 
             <div className="mt-5 flex items-center gap-3">
-              <button
-                type="button"
+              <BtnAcao
+                requireSuperadmin
                 onClick={saveSupabaseConfig}
                 className="inline-flex items-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
               >
                 <Save className="mr-2 h-4 w-4" />
                 Salvar Configuração
-              </button>
-              <button
-                type="button"
+              </BtnAcao>
+              <BtnAcao
+                requireSuperadmin
                 onClick={restoreDefaultSupabaseConfig}
                 className="inline-flex items-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 hover:bg-slate-50"
               >
                 <RotateCcw className="mr-2 h-4 w-4" />
                 Restaurar Padrão
-              </button>
+              </BtnAcao>
               {saveStatus === 'success' && (
                 <span className="text-sm text-emerald-600 font-medium animate-fade-in">Salvo com sucesso! Recarregando...</span>
               )}

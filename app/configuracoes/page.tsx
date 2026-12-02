@@ -58,7 +58,7 @@ const tabs = [
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { user, loading } = useAuth();
+  const { user, loading, can, demoMode, permissionsReady } = useAuth();
   const [activeTab, setActiveTab] = useState(tabs[0].id);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -70,7 +70,10 @@ export default function SettingsPage() {
     );
   }
 
-  if (!user?.is_superadmin && !user?.canAccessSettings) {
+  // Na homologacao o CRUD decide; enquanto carrega, nao bloqueia por flag antiga.
+  const allowed = can('settings.read') || (demoMode && !permissionsReady);
+
+  if (!allowed) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen gap-4">
         <Shield className="h-16 w-16 text-slate-300" />

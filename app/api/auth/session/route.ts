@@ -5,6 +5,7 @@ import { UAParser } from 'ua-parser-js'
 import { AppEnv } from '@/lib/env'
 import { signSessionToken } from '@/lib/jwt'
 import { resolveOrganizationId } from '@/lib/organization'
+import { requireSessionContext, serverCan, authErrorResponse } from '@/lib/server-auth'
 
 const isEnv = (value: unknown): value is AppEnv => value === 'production' || value === 'test'
 
@@ -35,6 +36,21 @@ async function getAuthContext() {
   const cookieEnv = cookieStore.get('app_env')?.value
   const environment: AppEnv = isEnv(cookieEnv) ? cookieEnv : 'production'
   return { sessionId, environment }
+}
+
+/**
+ * Autoriza uma acao administrativa pela chave CRUD, sem confiar apenas na
+ * flag `canAccessUsers`. Em producao a ponte ADMIN_WRITE_FLAG mantem o
+ * comportamento por modulo; em homologacao vale o CRUD da empresa ativa.
+ */
+async function authorizeAction(slug: string): Promise<NextResponse | null> {
+  try {
+    const ctx = await requireSessionContext()
+    if (!(await serverCan(ctx, slug))) return fail('Acesso negado.', 403)
+    return null
+  } catch (error) {
+    return authErrorResponse(error) ?? fail('Erro interno de autenticação.', 500)
+  }
 }
 
 function setAuthCookies(response: NextResponse, sessionId: string, environment: AppEnv) {
@@ -342,9 +358,13 @@ export async function POST(request: Request) {
     if (action === 'admin_save_user') {
       if (!context.sessionId) return fail('Sessão inválida.', 401)
 
+      const payload = body.payload && typeof body.payload === 'object' ? body.payload : {}
+      const denied = await authorizeAction(payload.id ? 'users.update' : 'users.create')
+      if (denied) return denied
+
       const { data, error } = await supabase.rpc('app_admin_save_user', {
         p_session_id: context.sessionId,
-        p_payload: body.payload || {},
+        p_payload: payload,
       })
 
       if (error) return fail('Acesso negado ou dados inválidos.', 403)
@@ -354,6 +374,9 @@ export async function POST(request: Request) {
 
     if (action === 'admin_delete_user') {
       if (!context.sessionId) return fail('Sessão inválida.', 401)
+
+      const denied = await authorizeAction('users.delete')
+      if (denied) return denied
 
       const { data, error } = await supabase.rpc('app_admin_delete_user', {
         p_session_id: context.sessionId,

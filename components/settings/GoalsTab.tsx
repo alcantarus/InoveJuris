@@ -5,6 +5,7 @@ import { Card } from '../ui/Card';
 import { Target, TrendingUp, Clock, CheckCircle2, Save, Zap } from 'lucide-react';
 import { useSettings } from '@/components/providers/SettingsProvider';
 import { toast } from 'sonner';
+import { BtnAcao } from '@/components/BtnAcao';
 
 export function GoalsTab() {
   const { settings, updateSetting } = useSettings();
@@ -165,7 +166,8 @@ export function GoalsTab() {
             Metas salvas!
           </span>
         )}
-        <button 
+        <BtnAcao
+          slug="settings.update"
           onClick={handleSave}
           disabled={isSaving}
           className="flex items-center px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium shadow-sm disabled:opacity-50 disabled:cursor-not-allowed gap-2"
@@ -181,7 +183,7 @@ export function GoalsTab() {
               Salvar Metas
             </>
           )}
-        </button>
+        </BtnAcao>
       </div>
     </div>
   );

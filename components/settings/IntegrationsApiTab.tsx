@@ -6,6 +6,7 @@ import { Switch } from '../ui/Switch';
 import { Mail, Webhook, Key, Copy, CheckCircle2, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { useSettings } from '@/components/providers/SettingsProvider';
+import { BtnAcao } from '@/components/BtnAcao';
 
 // Fonte única das linhas da matriz, usada pela tabela desktop e pelos cards mobile.
 const notificationEvents = [
@@ -157,7 +158,8 @@ export function IntegrationsApiTab() {
             </div>
           </div>
           <div className="pt-4 flex items-center justify-between border-t border-slate-100">
-            <button
+            <BtnAcao
+              slug="settings.update"
               type="button"
               onClick={handleTestSmtp}
               disabled={isTesting}
@@ -165,7 +167,7 @@ export function IntegrationsApiTab() {
             >
               <Mail className="h-4 w-4 mr-2" />
               {isTesting ? 'Testando...' : 'Testar Conexão SMTP'}
-            </button>
+            </BtnAcao>
             <div className="flex items-center gap-3">
               {showSuccess && (
                 <span className="flex items-center text-sm text-emerald-600 animate-in fade-in slide-in-from-right-2">
@@ -173,13 +175,14 @@ export function IntegrationsApiTab() {
                   Salvo!
                 </span>
               )}
-              <button 
+              <BtnAcao
+                slug="settings.update"
                 onClick={handleSaveSmtp}
                 disabled={isSaving}
                 className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 transition-colors disabled:opacity-50"
               >
                 {isSaving ? 'Salvando...' : 'Salvar Configurações'}
-              </button>
+              </BtnAcao>
             </div>
           </div>
         </div>

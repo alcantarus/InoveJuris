@@ -1,7 +1,12 @@
 import { NextResponse } from 'next/server'
 import archiver from 'archiver'
 import { createServiceRoleClient, ServiceRoleConfigError } from '@/lib/supabase-service'
-import { authErrorResponse, requireAdminContext, AdminContext } from '@/lib/server-auth'
+import {
+  authErrorResponse,
+  requireAdminContext,
+  serverCan,
+  AdminContext,
+} from '@/lib/server-auth'
 import { BACKUP_TABLES, TABLES_WITHOUT_ENVIRONMENT } from '@/lib/backup-tables'
 import { createSmtpTransport, loadSmtpConfig } from '@/lib/smtp-config'
 
@@ -143,6 +148,10 @@ export async function POST(request: Request) {
 
   try {
     admin = await requireAdminContext('settings')
+
+    if (!(await serverCan(admin, 'backup.create'))) {
+      return NextResponse.json({ error: 'Acesso negado.' }, { status: 403 })
+    }
 
     const body = await request.json().catch(() => null)
     const sendEmail = body?.sendEmail === true

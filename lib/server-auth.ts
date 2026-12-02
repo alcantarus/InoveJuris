@@ -2,7 +2,7 @@ import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 import { createServiceRoleClient } from '@/lib/supabase-service'
 import { resolveOrganizationId } from '@/lib/organization'
-import { PERMISSION_FLAG } from '@/lib/permissions'
+import { canFromFlags } from '@/lib/permissions'
 import type { AppEnv } from '@/lib/env'
 
 export class AdminAuthError extends Error {
@@ -78,10 +78,7 @@ export async function requireSessionContext(): Promise<SessionContext> {
 export async function serverCan(ctx: SessionContext, slug: string): Promise<boolean> {
   if (ctx.user?.is_superadmin === true) return true
 
-  const flagAllows = () => {
-    const flag = PERMISSION_FLAG[slug]
-    return flag ? ctx.user?.[flag] === true : false
-  }
+  const flagAllows = () => canFromFlags(ctx.user, slug)
 
   if (ctx.environment !== 'test') return flagAllows()
 

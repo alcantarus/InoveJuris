@@ -1,11 +1,17 @@
 import { NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase-server'
-import { AdminAuthError, authErrorResponse, requireSessionContext } from '@/lib/server-auth'
+import {
+  AdminAuthError,
+  authErrorResponse,
+  requireSessionContext,
+  serverCan,
+} from '@/lib/server-auth'
 
 export const runtime = 'nodejs'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const ROLES = ['admin', 'lawyer', 'assistant', 'viewer']
+const WRITE_ACTIONS = new Set(['invite', 'update_role', 'remove'])
 
 function fail(error: string, status = 400) {
   return NextResponse.json({ success: false, error }, { status })
@@ -17,6 +23,15 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => ({}))
     const action = typeof body.action === 'string' ? body.action : ''
     const supabase = await getSupabaseServer(context)
+
+    if (!['list', 'invite', 'update_role', 'remove'].includes(action)) {
+      return fail('Ação inválida.')
+    }
+
+    const requiredSlug = WRITE_ACTIONS.has(action) ? 'members.manage' : 'users.read'
+    if (!(await serverCan(context, requiredSlug))) {
+      return fail('Acesso negado.', 403)
+    }
 
     if (action === 'list') {
       const { data, error } = await supabase.rpc('app_org_members', {

@@ -11,6 +11,7 @@ import { toast } from 'sonner'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/lib/auth'
 import { getAppEnv } from '@/lib/env'
+import { BtnAcao } from '@/components/BtnAcao'
 
 type Company = { id: string; name: string; is_demo: boolean; members?: number }
 type Profile = { id: number; name: string; description: string; environment: string; keys: string[] }
@@ -768,12 +769,13 @@ export default function OrganizacaoPage() {
               </button>
             ))}
           </div>
-          <button
+          <BtnAcao
+            slug="members.manage"
             onClick={() => (tab === 'empresas' ? openOfficeForm() : openWizard())}
             className="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 sm:w-auto sm:self-start lg:ml-auto lg:self-auto"
           >
             <Plus size={16} /> {tab === 'empresas' ? 'Novo escritório' : 'Novo usuário'}
-          </button>
+          </BtnAcao>
         </div>
 
         {loading && <div className="text-sm text-slate-500">Carregando…</div>}
@@ -902,15 +904,16 @@ export default function OrganizacaoPage() {
                   <span className="text-xs text-slate-500">({c.members ?? 0})</span>
                 </button>
               ))}
-              <button onClick={() => openOfficeForm()} className="max-w-full rounded-lg border border-dashed border-slate-300 px-3 py-2 text-sm text-slate-500 sm:px-4">
+              <BtnAcao slug="members.manage" onClick={() => openOfficeForm()} className="max-w-full rounded-lg border border-dashed border-slate-300 px-3 py-2 text-sm text-slate-500 sm:px-4">
                 + Novo escritório
-              </button>
+              </BtnAcao>
             </div>
             <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
               <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <b className="min-w-0 break-words text-sm">Membros de {companies.find(c => c.id === selectedCompany)?.name || '—'}</b>
                 <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-                  <button
+                  <BtnAcao
+                    slug="members.manage"
                     onClick={() => {
                       const company = companies.find(c => c.id === selectedCompany)
                       if (company) openOfficeForm(company)
@@ -919,10 +922,10 @@ export default function OrganizacaoPage() {
                     className="flex w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50 sm:w-auto"
                   >
                     <Pencil size={15} /> Editar escritório
-                  </button>
-                  <button onClick={openMemberPicker} className="flex w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white sm:w-auto">
+                  </BtnAcao>
+                  <BtnAcao slug="members.manage" onClick={openMemberPicker} className="flex w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white sm:w-auto">
                     <Plus size={15} /> Adicionar membro
-                  </button>
+                  </BtnAcao>
                 </div>
               </div>
 
@@ -943,12 +946,12 @@ export default function OrganizacaoPage() {
                               <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">Superadmin</span>
                             ) : (
                               <>
-                                <button onClick={() => void openWizard(m)} className="flex items-center gap-1 whitespace-nowrap font-semibold text-emerald-700">
+                                <BtnAcao slug="members.manage" onClick={() => void openWizard(m)} className="flex items-center gap-1 whitespace-nowrap font-semibold text-emerald-700">
                                   <Pencil size={14} /> Editar
-                                </button>
-                                <button onClick={() => void removeMember(m)} className="flex items-center gap-1 whitespace-nowrap font-semibold text-red-600">
+                                </BtnAcao>
+                                <BtnAcao slug="members.manage" onClick={() => void removeMember(m)} className="flex items-center gap-1 whitespace-nowrap font-semibold text-red-600">
                                   <X size={14} /> Revogar
-                                </button>
+                                </BtnAcao>
                               </>
                             )}
                           </div>
@@ -974,12 +977,12 @@ export default function OrganizacaoPage() {
                         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">Superadmin</span>
                       ) : (
                         <>
-                          <button onClick={() => void openWizard(m)} className="flex items-center gap-1 whitespace-nowrap text-sm font-semibold text-emerald-700">
+                          <BtnAcao slug="members.manage" onClick={() => void openWizard(m)} className="flex items-center gap-1 whitespace-nowrap text-sm font-semibold text-emerald-700">
                             <Pencil size={14} /> Editar
-                          </button>
-                          <button onClick={() => void removeMember(m)} className="flex items-center gap-1 whitespace-nowrap text-sm font-semibold text-red-600">
+                          </BtnAcao>
+                          <BtnAcao slug="members.manage" onClick={() => void removeMember(m)} className="flex items-center gap-1 whitespace-nowrap text-sm font-semibold text-red-600">
                             <X size={14} /> Revogar
-                          </button>
+                          </BtnAcao>
                         </>
                       )}
                     </div>
@@ -1023,12 +1026,13 @@ export default function OrganizacaoPage() {
                       {ENV_LABEL[p.environment] ?? p.environment}
                     </span>
                   </p>
-                  <button
+                  <BtnAcao
+                    slug="members.manage"
                     onClick={() => { setTab('pessoas'); set('profileMode', 'new'); set('newProfileName', `${p.name} — cópia`); openWizard() }}
                     className="mt-3 text-xs font-semibold text-emerald-700"
                   >
                     Usar como molde →
-                  </button>
+                  </BtnAcao>
                 </div>
               ))}
               {visibleProfiles.length === 0 && (
@@ -1073,13 +1077,14 @@ export default function OrganizacaoPage() {
                   {legacyTargets.map(t => <option key={t.user_id} value={t.user_id}>{t.name} · {t.email}</option>)}
                 </select>
                 {legacyBusy && <span className="text-xs text-slate-500">Carregando…</span>}
-                <button
+                <BtnAcao
+                  slug="members.manage"
                   onClick={() => void saveLegacy()}
                   disabled={legacyBusy || legacyUserId == null}
                   className="w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 sm:ml-auto sm:w-auto"
                 >
                   Salvar acesso
-                </button>
+                </BtnAcao>
               </div>
               <div className="mt-4 grid gap-2 md:grid-cols-3">
                 {LEGACY_KEYS.map(([key, label]) => {
@@ -1187,7 +1192,8 @@ export default function OrganizacaoPage() {
                   .filter(p => `${p.name} ${p.email}`.toLowerCase().includes(pickerSearch.toLowerCase()))
                   .filter(p => !members.some(m => m.user_id === p.id))
                   .map(p => (
-                    <button
+                    <BtnAcao
+                      slug="members.manage"
                       key={p.id}
                       onClick={() => void chooseExistingPerson(p)}
                       className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-3 text-left hover:bg-emerald-50"
@@ -1199,7 +1205,7 @@ export default function OrganizacaoPage() {
                       <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-emerald-700">
                         Selecionar <ArrowRight size={14} />
                       </span>
-                    </button>
+                    </BtnAcao>
                   ))}
                 {people.filter(p => `${p.name} ${p.email}`.toLowerCase().includes(pickerSearch.toLowerCase())).filter(p => !members.some(m => m.user_id === p.id)).length === 0 && (
                   <p className="px-3 py-6 text-center text-sm text-slate-500">
@@ -1209,9 +1215,9 @@ export default function OrganizacaoPage() {
               </div>
               <div className="flex flex-col gap-3 border-t border-slate-200 bg-slate-50 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                 <span className="text-xs text-slate-500">Um clique vincula a pessoa ao escritório. Perfil e permissões podem ser ajustados depois em Gerenciar.</span>
-                <button onClick={createNewPerson} className="flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-dashed border-emerald-500 px-4 py-2 text-sm font-semibold text-emerald-700">
+                <BtnAcao slug="members.manage" onClick={createNewPerson} className="flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-dashed border-emerald-500 px-4 py-2 text-sm font-semibold text-emerald-700">
                   <Plus size={15} /> Cadastrar nova pessoa
-                </button>
+                </BtnAcao>
               </div>
             </div>
           </div>
@@ -1291,9 +1297,9 @@ export default function OrganizacaoPage() {
                 <button onClick={() => setOfficeOpen(false)} className="w-full rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 sm:w-auto">
                   Cancelar
                 </button>
-                <button onClick={() => void saveOffice()} disabled={officeSaving} className="w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 sm:w-auto">
+                <BtnAcao slug="members.manage" onClick={() => void saveOffice()} disabled={officeSaving} className="w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 sm:w-auto">
                   {officeSaving ? 'Salvando…' : officeEditingId ? 'Salvar alterações' : 'Criar escritório'}
-                </button>
+                </BtnAcao>
               </div>
             </div>
           </div>
@@ -1533,9 +1539,9 @@ export default function OrganizacaoPage() {
                       Continuar <ArrowRight size={15} />
                     </button>
                   ) : (
-                    <button onClick={() => void saveAll()} disabled={saving} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50 sm:flex-none sm:px-4">
+                    <BtnAcao slug="members.manage" onClick={() => void saveAll()} disabled={saving} className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50 sm:flex-none sm:px-4">
                       <Eye size={15} /> {saving ? 'Salvando…' : 'Salvar tudo ✓'}
-                    </button>
+                    </BtnAcao>
                   )}
                 </div>
               </div>

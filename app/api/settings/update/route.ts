@@ -1,5 +1,10 @@
 import { NextResponse } from 'next/server'
-import { authErrorResponse, requireAdminContext, type AdminContext } from '@/lib/server-auth'
+import {
+  authErrorResponse,
+  requireAdminContext,
+  serverCan,
+  type AdminContext,
+} from '@/lib/server-auth'
 import { createServiceRoleClient, ServiceRoleConfigError } from '@/lib/supabase-service'
 
 export const dynamic = 'force-dynamic'
@@ -103,6 +108,10 @@ export async function POST(request: Request) {
   try {
     // Autorizacao no servidor: nao confia no cliente nem em cookies crus.
     const admin = await requireAdminContext('settings')
+
+    if (!(await serverCan(admin, 'settings.update'))) {
+      return NextResponse.json({ error: 'Acesso negado.' }, { status: 403 })
+    }
 
     const parsed: unknown = await request.json().catch(() => null)
     const body =

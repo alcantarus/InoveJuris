@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { authErrorResponse, requireAdminContext } from '@/lib/server-auth'
+import { authErrorResponse, requireAdminContext, serverCan } from '@/lib/server-auth'
 import { createServiceRoleClient, ServiceRoleConfigError } from '@/lib/supabase-service'
 import {
   createSmtpTransport,
@@ -21,6 +21,10 @@ function text(value: unknown): string {
 export async function POST(request: Request) {
   try {
     const admin = await requireAdminContext('settings')
+
+    if (!(await serverCan(admin, 'settings.update'))) {
+      return NextResponse.json({ error: 'Acesso negado.' }, { status: 403 })
+    }
 
     const parsed: unknown = await request.json().catch(() => null)
     const body =

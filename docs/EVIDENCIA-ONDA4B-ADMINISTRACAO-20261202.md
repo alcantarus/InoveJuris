@@ -1,0 +1,90 @@
+# Evidência — Onda 4B Administração (02/12/2026)
+
+## Escopo
+
+Onda 4B da Fase 3D/Frente 5: guards de UI (`useCan`/`BtnAcao`), `serverCan` nas rotas de API e Lote 2 RLS piloto em `test` para **Administração**: `/usuarios`, `/configuracoes`, `/auditoria` e `/organizacao`.
+
+> **Status desta entrega:** código e SQL **aplicados**. Código sem commit/deploy; SQL executado pelo usuário em 02/12/2026 com VERIFY `situacao=OK` (10/10 policies restritivas, `backup_rows=10`). Produção continua nas flags `canAccess*` até o Lote 3.
+
+## Código (preparado, sem commit/deploy)
+
+| Arquivo | Entrega |
+|---|---|
+| `lib/permissions.ts` | `ADMIN_WRITE_FLAG` (ponte de produção até o Lote 3): `users.create/update/delete`, `members.manage` → `canAccessUsers`; `settings.update`, `backup.create` → `canAccessSettings`. `canFromFlags` consulta `PERMISSION_FLAG` e depois `ADMIN_WRITE_FLAG`. |
+| `lib/server-auth.ts` | `serverCan` usa `canFromFlags`; em `test` consulta `user_can_for` com fallback para flags se a função ainda não existir. |
+| `components/BtnAcao.tsx` | Nova prop `requireSuperadmin` (RBAC/restore) + `deniedTitle` padrão. |
+| `app/usuarios/page.tsx` | “Novo Usuário” (`users.create`); submit (`users.update`/`users.create`). |
+| `components/UserTable.tsx` | Editar (`users.update`) e Excluir (`users.delete`) via `useCan`. |
+| `app/organizacao/page.tsx` | Ações de escrita (`members.manage`): novo escritório/usuário, editar escritório, adicionar/editar/revogar membro, usar como molde, salvar acesso, selecionar/cadastrar pessoa, salvar escritório e salvar tudo. |
+| `app/configuracoes/page.tsx` | Guarda da página por `can('settings.read')` (fallback de carregamento na homologação). |
+| `components/settings/GeneralTab.tsx` | Salvar (`settings.update`). |
+| `components/settings/AppearanceTab.tsx` | Salvar (`settings.update`). |
+| `components/settings/GoalsTab.tsx` | Salvar (`settings.update`). |
+| `components/settings/SecurityAccessTab.tsx` | Salvar (`settings.update`). |
+| `components/settings/IntegrationsApiTab.tsx` | Salvar/Testar SMTP (`settings.update`). |
+| `components/settings/DataBackupTab.tsx` | Salvar agendamento, adicionar/remover regra e alternar dias (`settings.update`). |
+| `components/settings/ProfilesTab.tsx` | Novo Perfil, toggle de permissão, Editar, Excluir e Salvar Perfil (`requireSuperadmin`). |
+| `components/settings/DataImportTab.tsx` | “Iniciar Restauração” (`requireSuperadmin`). |
+| `components/settings/SystemTab.tsx` | Configurar banco (`settings.update`); limpeza de auditoria (`audit.read`); salvar/restaurar conexão Supabase (`requireSuperadmin`). |
+| `components/settings/LogoUpload.tsx` | Upload/remoção da logomarca (`settings.update`). |
+| `app/api/organization/unified/route.ts` | Leitura (`companies`, `people_companies`, `profiles`, `access`, `preview`) exige `users.read`; escrita (`save_company`, `save_profile`, `link_member`, `set_member_profile`, `set_access`, `replace_access`) exige `members.manage`. |
+| `app/api/organization/members/route.ts` | `list` exige `users.read`; `invite`/`update_role`/`remove` exigem `members.manage`. |
+| `app/api/organization/demo-permissions/route.ts` | `targets`/`set` exigem `members.manage`; `my` segue livre para o próprio usuário. |
+| `app/api/settings/update/route.ts` | Escrita de configuração exige `settings.update`. |
+| `app/api/settings/smtp/test/route.ts` | Teste SMTP exige `settings.update`. |
+| `app/api/backup/generate/route.ts` | Geração de backup exige `backup.create`. |
+| `app/api/auth/session/route.ts` | `admin_save_user` exige `users.create` (novo) ou `users.update` (edição); `admin_delete_user` exige `users.delete`. Fecha o bypass da UI via flag `canAccessUsers`. |
+
+**Validação local:** `npx tsc --noEmit` exit 0; `npm run build` exit 0 (20/20 páginas).
+
+## Achado na validação manual (02/12) — corrigido
+
+- **Heitor (demo) com módulo Usuários habilitado:** matriz mostra apenas leitura; em `/usuarios`, “Novo Usuário”/“Editar”/“Excluir” aparecem **desabilitados** (UI OK).
+- **Gap de servidor:** `admin_save_user`/`admin_delete_user` passam por `/api/auth/session` e a RPC `_auth_require_admin` validava somente a flag `canAccessUsers`. Assim, quem tem o módulo Usuários poderia gravar por chamada direta, ignorando as chaves `users.create/update/delete` e a UI desabilitada.
+- **Correção:** a rota agora chama `serverCan` antes da RPC (`users.create` para novo, `users.update` para edição, `users.delete` para exclusão). Em produção a ponte `ADMIN_WRITE_FLAG` (`users.* → canAccessUsers`) preserva o comportamento atual; em `test` vale o CRUD da empresa ativa.
+- **Validação:** `npx tsc --noEmit` exit 0; `npm run build` exit 0 (20/20 páginas).
+- **Pendente:** retestar com o Heitor — chamada direta de `admin_save_user`/`admin_delete_user` deve retornar **403**.
+
+## SQL aplicado e verificado (02/12/2026)
+
+- `docs/FORWARD-FASE3D-LOTE2-RLS-4B-ADMIN-TEST-20261202.sql`
+- `docs/VERIFY-FASE3D-LOTE2-RLS-4B-ADMIN-TEST-20261202.sql`
+- `docs/ROLLBACK-FASE3D-LOTE2-RLS-4B-ADMIN-TEST-20261202.sql`
+
+### Cobertura (10 policies `AS RESTRICTIVE`, escopo `environment='test'`)
+
+| Tabela | SELECT | INSERT | UPDATE | DELETE |
+|---|---|---|---|---|
+| `users` | `users.read` | `users.create` | `users.update` | `users.delete` |
+| `system_settings` | `settings.read` | `settings.update` | `settings.update` | `settings.update` |
+| `audit_logs` | `audit.read` | intocado | intocado | `audit.read` |
+
+- **`organizations` ficou fora do 4B:** é catálogo global e **não possui coluna `environment`** (erro 42703 confirmado em 26/11 e em 02/12). Cercá-la por ambiente afetaria produção; entra no Lote 3 junto com o switch.
+- Backup em `public.backup_fase3d_lote2_rls_4b_test_20261202`.
+- Guard aborta reaplicação se as policies já existirem.
+- Produção intocada: predicado `coalesce(environment,'production') <> 'test'` libera linhas de produção sem exigir CRUD.
+
+### Resultado do VERIFY (obtido)
+
+`situacao=OK`, `policies_encontradas=10`, `restritivas=10`, `escopadas_test=10`, `backup_rows=10`.
+
+> Primeira tentativa (02/12) falhou com `42703 column "environment" does not exist` por incluir `organizations`; a transação foi revertida por inteiro (`backup_existe=null`, 0 policies do 4B). O lote foi corrigido para 10 policies e reexecutado com sucesso.
+
+## Checklist de validação manual (após executar o FORWARD)
+
+1. **Positivo — superadmin:** abrir `/usuarios`, criar/editar/excluir usuário; abrir `/configuracoes`, salvar Geral/Aparência/Metras, testar SMTP; abrir `/organizacao`, criar escritório/membro; abrir `/auditoria` e limpar um período de teste.
+2. **Negativo — perfil sem `users.read`:** `/usuarios` deve negar acesso; chamadas diretas a `/api/organization/members` (`list`) devem responder 403.
+3. **Negativo — perfil com `users.read` e sem `members.manage`:** consegue listar membros, mas `invite`/`update_role`/`remove` devem responder 403.
+4. **Negativo — perfil com `settings.read` e sem `settings.update`:** a tela abre, mas salvar configuração, testar SMTP e gerar backup devem responder 403; botões guardados devem ficar desabilitados.
+5. **Restore:** somente superadmin deve conseguir iniciar “Restauração”; os demais veem o botão desabilitado.
+6. **Produção:** confirmar que uma operação em `environment='production'` continua funcionando pelas flags (o SQL 4B não deve restringir produção).
+7. **API de usuários:** com perfil que tem o módulo mas não `users.create/update/delete`, chamada direta a `POST /api/auth/session` (`admin_save_user`/`admin_delete_user`) deve responder **403**.
+
+## Riscos / pendências
+
+- **SQL aplicado:** o piloto RLS 4B em `test` foi executado e verificado (`situacao=OK`, 10 policies, `backup_rows=10`).
+- **`organizations` sem cobertura RLS neste lote:** a tabela é global; a escrita em `/organizacao` segue protegida apenas pela rota (`serverCan('members.manage')`) até o Lote 3.
+- **Execução de 02/12 falhou e nada foi aplicado:** o FORWARD original incluía `organizations` e abortou com `42703 column "environment" does not exist`; como rodava em `begin/commit`, a transação foi revertida por inteiro.
+- **Leitura de identidade (`users` SELECT):** em `test`, usuários sem `users.read` deixam de ler a tabela `users` diretamente. Joins de nome em módulos como `/processos`, `/contratos`, `/advogados` e `/prazos` podem exibir relação vazia para perfis sem `users.read`. Validar no checklist; se houver regressão aceitável, ajustar a policy de SELECT ou migrar esses nomes para RPC de servidor.
+- **Produção:** nenhuma mudança de runtime; flags `canAccess*` até o Lote 3.
+- **Commit/deploy:** não realizados; aguardando pedido explícito.

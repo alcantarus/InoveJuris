@@ -8,6 +8,8 @@ type BtnAcaoProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   slug?: string | null
   /** Se informado, basta ter uma das chaves. */
   anyOf?: Array<string | null | undefined>
+  /** Exige superadministrador (independente da chave). */
+  requireSuperadmin?: boolean
   /** "disable" desabilita e mostra title; "hide" remove do DOM. */
   mode?: 'disable' | 'hide'
   /** Mensagem quando sem permissão. */
@@ -21,8 +23,11 @@ type BtnAcaoProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 export function BtnAcao({
   slug,
   anyOf,
+  requireSuperadmin = false,
   mode = 'disable',
-  deniedTitle = 'Sem permissão para esta ação',
+  deniedTitle = requireSuperadmin
+    ? 'Apenas superadministradores podem executar esta ação'
+    : 'Sem permissão para esta ação',
   children,
   disabled,
   title,
@@ -30,8 +35,12 @@ export function BtnAcao({
   type = 'button',
   ...rest
 }: BtnAcaoProps) {
-  const { can } = useAuth()
-  const allowed = anyOf && anyOf.length > 0 ? anyOf.some((s) => can(s)) : can(slug)
+  const { can, user } = useAuth()
+  const allowed = requireSuperadmin
+    ? user?.is_superadmin === true
+    : anyOf && anyOf.length > 0
+      ? anyOf.some((s) => can(s))
+      : can(slug)
 
   if (!allowed && mode === 'hide') return null
 

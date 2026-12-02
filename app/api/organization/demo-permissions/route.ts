@@ -1,10 +1,16 @@
 import { NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase-server'
-import { AdminAuthError, authErrorResponse, requireSessionContext } from '@/lib/server-auth'
+import {
+  AdminAuthError,
+  authErrorResponse,
+  requireSessionContext,
+  serverCan,
+} from '@/lib/server-auth'
 
 export const runtime = 'nodejs'
 
 const KEYS = ['p1','p2','p3','p4','p5','p6','p7','p8','p9','p10','p11','p12']
+const ACTIONS = new Set(['targets', 'my', 'set'])
 
 function fail(error: string, status = 400) {
   return NextResponse.json({ success: false, error }, { status })
@@ -16,6 +22,16 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => ({}))
     const action = typeof body.action === 'string' ? body.action : ''
     const supabase = await getSupabaseServer(context)
+
+    if (!ACTIONS.has(action)) {
+      return fail('Ação inválida.')
+    }
+
+    // "my" le apenas as permissoes do proprio usuario; as demais gerenciam
+    // acessos de terceiros e exigem members.manage.
+    if (action !== 'my' && !(await serverCan(context, 'members.manage'))) {
+      return fail('Acesso negado.', 403)
+    }
 
     if (action === 'targets') {
       const { data, error } = await supabase.rpc('app_demo_targets', {

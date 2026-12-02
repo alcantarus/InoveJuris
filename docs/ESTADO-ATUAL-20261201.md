@@ -7,15 +7,16 @@
 
 ## Ponto de parada (retomar aqui)
 
-> **Checkpoint de 02/12/2026 (à noite) — Onda 4A (Módulos menores) concluída; Lote 2 4A (piloto RLS) aplicado e VERIFY OK.**
-> Produção continua em flags `canAccess*` até o **Lote 3 (switch)**. Lotes 2 piloto RLS aplicados em `test` (financeiro/cashflow + **4A: leads/products/diseases/indicators**, VERIFY 4A `OK, 22 policies, backup_rows=17`).
-> **Retomar por:** validação formal (evidências) das Ondas 2/3/4, depois **Onda 4B (Administração)** ou decisão do “Novo Título”.
-> Checkpoint detalhado: `docs/CHECKPOINT-20261202.md`. Evidências: `docs/EVIDENCIA-FASE3D-LOTE1B-OVERRIDES-20261202.md`, `docs/EVIDENCIA-FASE3D-LOTE1C-20261202.md`, `docs/EVIDENCIA-ONDA1-CLIENTES-CONTRATOS-PROCESSOS-20261202.md`, `docs/EVIDENCIA-ONDA2-FINANCEIRO-20261202.md`.
+> **Checkpoint de 02/12/2026 (à noite) — Onda 4A concluída; Onda 4B (Administração) com código entregue e SQL preparado aguardando execução.**
+> Produção continua em flags `canAccess*` até o **Lote 3 (switch)**. Lotes 2 piloto RLS aplicados em `test` (financeiro/cashflow + **4A: leads/products/diseases/indicators**, VERIFY 4A `OK, 22 policies, backup_rows=17`). **4B:** aplicado em `test` (users/system_settings/audit_logs), VERIFY `OK, 10 policies, backup_rows=10`.
+> **Retomar por:** executar `FORWARD/VERIFY` do Lote 2 4B em `test` e validar o checklist manual; depois validação formal das Ondas 2/3/4 e Lote 3 (switch).
+> Checkpoint detalhado: `docs/CHECKPOINT-20261202.md`. Evidências: `docs/EVIDENCIA-ONDA4B-ADMINISTRACAO-20261202.md`, `docs/EVIDENCIA-FASE3D-LOTE1B-OVERRIDES-20261202.md`, `docs/EVIDENCIA-FASE3D-LOTE1C-20261202.md`, `docs/EVIDENCIA-ONDA1-CLIENTES-CONTRATOS-PROCESSOS-20261202.md`, `docs/EVIDENCIA-ONDA2-FINANCEIRO-20261202.md`.
 > **Correção de UI (02/12):** aba Perfis com badge **Produção**/**Homologação** + filtro pelo ambiente ativo e toggle “Mostrar homologação”. **Correção SQL (02/12 à noite):** Lote 2 4A FORWARD reescrito (sem `WITH CHECK` em DELETE) e aplicado; VERIFY `situacao=OK, policies=22, backup_rows=17`.
 
 **Último estado confirmado (02/12/2026 — à noite):**
 - **Banco (02/12 à noite):** Lote 2 4A (piloto RLS) aplicado em `test` — FORWARD reescrito (corrigido `WITH CHECK` em DELETE) executado; `VERIFY-FASE3D-LOTE2-PILOTO-RLS-4A-TEST-20261202.sql` retornou **`situacao=OK, policies=22, backup_rows=17`**. Escopo: `leads`, `products`, `product_diseases`, `law_areas`, `diseases`, `indicators`, `indicator_tokens`. Produção intocada (flags até Lote 3).
 - **Código (02/12 à noite):** `npx tsc --noEmit` **exit 0** (após completar guards 4A: leads, produtos, doencas, indicadores, relatorios + `lib/permissions.ts` `/doencas→products.read`). Nenhum deploy/commit desta etapa.
+- **Onda 4B (02/12 à noite):** código entregue — `ADMIN_WRITE_FLAG`, `requireSuperadmin`, guards UI em `/usuarios`, `/configuracoes`, `/organizacao`, `/auditoria` e `serverCan` em `/api/organization/*`, `/api/settings/update`, `/api/settings/smtp/test`, `/api/backup/generate` e `/api/auth/session` (`admin_save_user`/`admin_delete_user`). **SQL Lote 2 4B aplicado e verificado em `test`**: `users`, `system_settings`, `audit_logs` — **10 policies restritivas, `situacao=OK`, `backup_rows=10`**. `organizations` ficou fora: catálogo global sem coluna `environment`. `tsc` e `build` exit 0. Evidência: `docs/EVIDENCIA-ONDA4B-ADMINISTRACAO-20261202.md`.
 - **Onda 1 (02/12) — Clientes/Contratos/Processos:** concluída e validada. Evidência: `docs/EVIDENCIA-ONDA1-CLIENTES-CONTRATOS-PROCESSOS-20261202.md`.
 - **Onda 2 (02/12) — Financeiro:** `useCan/BtnAcao` em contas a receber e fluxo de caixa; cashflow CRUD granular criado (`cashflow.create/update/delete`); L2 piloto test aplicado em `installments/payments` (`OK 6/6`) e `financial_transactions/bank_accounts/financial_categories` (`OK 12/12`); fixes D demo p5/p6 aplicados; hotfix `fin_tx insert` para aceitar `receivables.create/update` aplicado (`OK`). Código deployado (`791b1a0`,`0fd4c17`,`b25ba5c`). Validação parcial: Heitor bloqueado em escrita cashflow; recebimento OK após hotfix. Evidência: `docs/EVIDENCIA-ONDA2-FINANCEIRO-20261202.md`.
 - **Onda 3 (03A/03B parcial, 02/12):** guards UI em Prazos/Calendário/Publicações e pontos principais de Documentos; modais prazo guardados; Lote 2 3A (process_deadlines/publications) aplicado em `test` (`OK 6/6, backup_rows=5`); deploy `3bc57df` (Vercel success). 3B Documentos adiado para completar depois.
@@ -24,8 +25,8 @@
 - **Docs desta sessão:** este checkpoint, as evidências dos lotes e os SQLs FORWARD/VERIFY/ROLLBACK foram commitados/pushados em `main` no commit do checkpoint (ver `git log -1 --oneline`).
 
 **Próxima ação recomendada (ordem):**
-1. **Fechar formalmente** as Ondas 2/3/4 (evidências/docs pendentes) e avançar para **Onda 4B — Administração** (`usuarios`, `configuracoes`, `auditoria`, `organizacao`).
-2. **Onda 4B (próxima):** Administração — superadmin guards, RLS Lote 2 4B em `test`.
+1. **Executar o SQL 4B em `test`** (`docs/FORWARD-FASE3D-LOTE2-RLS-4B-ADMIN-TEST-20261202.sql`), rodar o `VERIFY` e validar o checklist manual da Onda 4B.
+2. **Validação formal** das Ondas 2/3/4/4B (evidências/docs pendentes) antes do Lote 3.
 3. **Lote 3 (após cobertura suficiente):** switch do `serverCan`/`can()` para CRUD em produção (fail-closed), com shadow/dual-read antes.
 4. **Pendências:** validação formal pós-deploy das Ondas 2/3/4; `/processos` branco em Production; testes 3.2 superadmin; `GOOGLE_CLIENT_ID` Vercel; MIME bucket `templates`; rotacionar senha pooler; "Novo Título" decidir fluxo avulso ou remover.
 
@@ -50,7 +51,7 @@
 | **Frente 2** | Roadmap Multi‑tenant: Passos 8‑13 + Fases 3/3D | ⏳ **Parcial** (2.1 OK; 2.2 9.1-9.5 SQLs aplicados, 9.5 A1-A5 + fallback + colunas org sync/publicações/VERIFY OK, `tsc`/`build` OK, **E2E 9.5 validado em 02/12**; 2.7 Fase 3 aplicada na demo com VERIFY OK; 2.8 Fase 3D **até o Lote 1C concluído** — plano em `docs/EXPLICACAO-FASE3-E-FASE3D-20261201.md`) |
 | **Frente 3** | Segurança / SQL preparado e executado | ✅ **100% concluída** |
 | **Frente 4** | Login / Mensagem de Expiração de Acesso | ✅ **100% concluída e testada** |
-| **Frente 5** | UI/UX de Permissões (Fases 0‑8) | ⏳ **Parcial** (Onda 1 Clientes/Contratos/Processos; Onda 2 Financeiro/cashflow; Onda 3 parcial 3A/3B; **Onda 4A concluída** — ver abaixo; demais módulos/Administração pendentes) |
+| **Frente 5** | UI/UX de Permissões (Fases 0‑8) | ⏳ **Parcial** (Onda 1 Clientes/Contratos/Processos; Onda 2 Financeiro/cashflow; Onda 3 parcial 3A/3B; **Onda 4A concluída**; **Onda 4B código entregue/SQL preparado** — ver abaixo; demais módulos pendentes) |
 | **Frente 6** | Multitenancy consolidada (RLS, helpers) | ⏳ **Parcial** (helpers OK, RLS restritiva pendente, A5 código entregue e E2E 9.5 validado) |
 | **Frente 7** | Backup / Destinos múltiplos (Google Drive) | ⏳ **Pendente** (adiado) |
 | **Frente 8** | Testes funcionais em produção | ✅ **E2E 9.5 validado** (positivo + negativo, commit `db7d1cb`); ressalvas externas: `GOOGLE_CLIENT_ID`, DataJud 429 e MIME do bucket `templates` |
@@ -87,7 +88,7 @@
 | 2.5 | Passo 12 — RLS restritiva (~56 tabelas) | ⏳ Não iniciada | Aplicar policies `AS RESTRICTIVE` em lotes. |
 | 2.6 | Passo 13 — Multi‑tenant real para locação | ⏳ Bloqueado | Só depois de 8‑12 + pen test. |
 | 2.7 | Fase 3 — Módulo unificado (RCs) | ✅ **Aplicada na demo (VERIFY OK); validação funcional visual pendente** | HELPERS/BACKFILL/RLS-DEMO aplicados; `VERIFY-FASE3` final `situacao=OK`, `membros_divergentes=0`, `excecao_correcao_20261201.ativa=true`. Correção demo aplicada: Demonstração/Júllya/Heitor = 28 slugs; Marcos snapshot 70 mantido. Produção intocada. Detalhes em `docs/EXPLICACAO-FASE3-E-FASE3D-20261201.md`. |
-| 2.8 | Fase 3D — CRUD produção + RLS granular + deprecated | ⏳ **Lotes 0-1C concluídos** | `VERIFY-FASE3D-MEDICAO` `OK`; `VERIFY-FASE3D-LOTE1A` `OK_SEM_MEMBROS_PROD`; `FORWARD/VERIFY-FASE3D-LOTE1B` `OK`, `regressoes_total=0`, `adicionadas_total=27`; `FORWARD/VERIFY-FASE3D-LOTE1B-OVERRIDES` `OK`, `orfaos_producao_restantes=0`, `funcoes_ok=3`; `FORWARD/VERIFY-FASE3D-LOTE1C` `OK`, `adicionadas_total=1`, `total_keys=26`. Próximos: Lote 2 (RLS restritiva), Lote 3 (switch), Frente 5. Plano em `docs/EXPLICACAO-FASE3-E-FASE3D-20261201.md`. |
+| 2.8 | Fase 3D — CRUD produção + RLS granular + deprecated | ⏳ **Lotes 0-1C concluídos** | `VERIFY-FASE3D-MEDICAO` `OK`; `VERIFY-FASE3D-LOTE1A` `OK_SEM_MEMBROS_PROD`; `FORWARD/VERIFY-FASE3D-LOTE1B` `OK`, `regressoes_total=0`, `adicionadas_total=27`; `FORWARD/VERIFY-FASE3D-LOTE1B-OVERRIDES` `OK`, `orfaos_producao_restantes=0`, `funcoes_ok=3`; `FORWARD/VERIFY-FASE3D-LOTE1C` `OK`, `adicionadas_total=1`, `total_keys=26`. Lote 2 4A aplicado em `test` (VERIFY `OK, 22 policies`); Lote 2 4B aplicado em `test` (VERIFY `OK, 10 policies, backup_rows=10`); `organizations` adiada para o Lote 3 (catálogo global sem `environment`). Próximos: checklist manual da 4B, Lote 3 (switch), validação formal. Plano em `docs/EXPLICACAO-FASE3-E-FASE3D-20261201.md`. |
 
 ### Passo 9 detalhado
 
@@ -173,7 +174,7 @@
 
 ## Frente 5 — UI/UX de Permissões (Fases 0‑8)
 
-**Status:** ⏳ Parcial (Onda 1 + Onda 2 concluídas; demais módulos pendentes).
+**Status:** ⏳ Parcial (Ondas 1, 2 e 4A concluídas; Onda 4B com código entregue e SQL preparado; demais módulos pendentes).
 
 - **Base (02/12):** `lib/use-permission.ts` (`useCan`, `useCanAny`) e `components/BtnAcao.tsx` (fail-closed; `mode='disable'|'hide'`).
 - **Onda 1 (Clientes/Contratos/Processos):** concluída/validada. Evidência: `docs/EVIDENCIA-ONDA1-CLIENTES-CONTRATOS-PROCESSOS-20261202.md`.
@@ -195,7 +196,17 @@
   - **Rota:** `/doencas` → `products.read` (gap de mapping corrigido em `lib/permissions.ts`).
 - **Banco (02/12 à noite):** Lote 2 4A aplicado em `test`; VERIFY `OK, policies=22, backup_rows=17`. Tabelas: `leads`, `products`, `product_diseases`, `law_areas`, `diseases`, `indicators`, `indicator_tokens`.
 
-**Pendente (próximo):** **Onda 4B — Administração** (`usuarios`, `configuracoes`, `auditoria`, `organizacao`) com superadmin guards/RLS.
+### Onda 4B (Administração — código entregue em 02/12 à noite; SQL preparado)
+- **Status:** ⏳ **Código entregue; SQL pronto para execução em `test`.** Não commitado/deployado; RLS 4B não aplicada.
+- **Entregas:**
+  - `ADMIN_WRITE_FLAG` em `lib/permissions.ts` (ponte de produção até o Lote 3) e `serverCan` usando `canFromFlags`.
+  - `BtnAcao` com `requireSuperadmin`; guards em `/usuarios` (`users.*`), `/organizacao` (`members.manage`), `/configuracoes` (abas + `settings.update`/`audit.read`/superadmin).
+  - `serverCan` em `/api/organization/unified`, `/api/organization/members`, `/api/organization/demo-permissions`, `/api/settings/update`, `/api/settings/smtp/test` e `/api/backup/generate`.
+  - `tsc` e `build` exit 0.
+- **SQL aplicado e verificado:** `docs/FORWARD-FASE3D-LOTE2-RLS-4B-ADMIN-TEST-20261202.sql`, `docs/VERIFY-...`, `docs/ROLLBACK-...`. Cobertura: `users`, `system_settings`, `audit_logs` (**10 policies restritivas** em `test`; VERIFY `OK, backup_rows=10`; produção intocada). `organizations` fora do 4B (catálogo global sem `environment`).
+- **Evidência/checklist:** `docs/EVIDENCIA-ONDA4B-ADMINISTRACAO-20261202.md`.
+
+**Pendente (próximo):** executar o SQL 4B em `test`, validar o checklist manual e depois iniciar o Lote 3 (switch de produção).
 
 ---
 

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Card } from '../ui/Card';
 import { Shield, Plus, Save, Trash2, Check, X, Loader2, Info } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
+import { BtnAcao } from '@/components/BtnAcao';
 
 interface Permission {
   id: string;
@@ -166,7 +167,8 @@ export function ProfilesTab() {
           <h2 className="text-xl font-bold text-slate-900">Perfis e Permissões</h2>
           <p className="text-sm text-slate-500">Defina o que cada perfil de usuário pode acessar no sistema.</p>
         </div>
-        <button 
+        <BtnAcao
+          requireSuperadmin
           onClick={() => {
             setEditingRole({ id: '', name: '', description: '', permissions: [] });
             setIsModalOpen(true);
@@ -175,7 +177,7 @@ export function ProfilesTab() {
         >
           <Plus size={18} />
           Novo Perfil
-        </button>
+        </BtnAcao>
       </div>
 
       <div className="grid grid-cols-1 gap-6">
@@ -192,7 +194,8 @@ export function ProfilesTab() {
                   const isProcessing = saving === role.id;
 
                   return (
-                    <button
+                    <BtnAcao
+                      requireSuperadmin
                       key={perm.id}
                       onClick={() => handleTogglePermission(role.id, perm.slug, hasPerm)}
                       disabled={isProcessing || role.name === 'Administrador'}
@@ -210,7 +213,7 @@ export function ProfilesTab() {
                         <span className="text-[10px] opacity-60 font-mono">{perm.slug}</span>
                       </div>
                       {hasPerm ? <Check size={16} className="text-indigo-600" /> : <X size={16} className="text-slate-300" />}
-                    </button>
+                    </BtnAcao>
                   );
                 })}
               </div>
@@ -218,7 +221,8 @@ export function ProfilesTab() {
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
                 {role.name !== 'Administrador' && (
                   <>
-                    <button 
+                    <BtnAcao 
+                      requireSuperadmin
                       onClick={() => {
                         setEditingRole(role);
                         setIsModalOpen(true);
@@ -226,13 +230,14 @@ export function ProfilesTab() {
                       className="text-sm text-indigo-600 hover:text-indigo-800 font-medium"
                     >
                       Editar Nome/Descrição
-                    </button>
-                    <button 
+                    </BtnAcao>
+                    <BtnAcao 
+                      requireSuperadmin
                       onClick={() => handleDeleteRole(role.id)}
                       className="text-sm text-rose-600 hover:text-rose-800 font-medium"
                     >
                       Excluir Perfil
-                    </button>
+                    </BtnAcao>
                   </>
                 )}
                 {role.name === 'Administrador' && (
@@ -289,12 +294,13 @@ export function ProfilesTab() {
                 >
                   Cancelar
                 </button>
-                <button 
+                <BtnAcao 
+                  requireSuperadmin
                   type="submit"
                   className="px-6 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 shadow-sm"
                 >
                   Salvar Perfil
-                </button>
+                </BtnAcao>
               </div>
             </form>
           </div>

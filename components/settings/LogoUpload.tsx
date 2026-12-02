@@ -4,15 +4,23 @@ import React, { useState } from 'react';
 import { Upload, X, Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import { useSettings } from '@/components/providers/SettingsProvider';
+import { useCan } from '@/lib/use-permission';
+import { BtnAcao } from '@/components/BtnAcao';
 import { toast } from 'sonner';
 
 export function LogoUpload() {
   const { settings, updateSetting } = useSettings();
+  const canUpdate = useCan('settings.update');
   const [isUploading, setIsUploading] = useState(false);
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
+    if (!canUpdate) {
+      toast.error('Sem permissão para alterar a logomarca.');
+      event.target.value = '';
+      return;
+    }
 
     if (!file.type.startsWith('image/')) {
       toast.error('Por favor, selecione um arquivo de imagem.');
@@ -50,21 +58,27 @@ export function LogoUpload() {
               className="w-full h-full object-contain" 
               referrerPolicy="no-referrer"
             />
-            <button
+            <BtnAcao
+              slug="settings.update"
               onClick={() => updateSetting('office_logo', '')}
               className="absolute top-1 right-1 p-1 bg-rose-500 text-white rounded-full hover:bg-rose-600"
             >
               <X size={12} />
-            </button>
+            </BtnAcao>
           </div>
         ) : (
           <div className="w-24 h-24 border-2 border-dashed border-slate-300 rounded-lg flex items-center justify-center text-slate-400">
             <Upload size={24} />
           </div>
         )}
-        <label className="cursor-pointer px-4 py-2 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 text-sm font-medium text-slate-700">
+        <label
+          className={`px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 ${
+            canUpdate ? 'cursor-pointer hover:bg-slate-50' : 'cursor-not-allowed opacity-50'
+          }`}
+          title={canUpdate ? undefined : 'Sem permissão para esta ação'}
+        >
           {isUploading ? <Loader2 className="animate-spin" size={16} /> : 'Alterar Logomarca'}
-          <input type="file" className="hidden" accept="image/*" onChange={handleFileChange} />
+          <input type="file" className="hidden" accept="image/*" onChange={handleFileChange} disabled={!canUpdate} />
         </label>
       </div>
     </div>
