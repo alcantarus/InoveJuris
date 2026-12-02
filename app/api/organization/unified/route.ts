@@ -24,8 +24,8 @@ function asKeys(value: unknown): string[] {
   return value.filter((k): k is string => typeof k === 'string' && k.length > 0 && k.length <= 120)
 }
 
-async function callRpc(name: string, args: Record<string, unknown>) {
-  const supabase = await getSupabaseServer()
+async function callRpc(name: string, args: Record<string, unknown>, ctx: { environment: string; organizationId: string | null }) {
+  const supabase = await getSupabaseServer(ctx)
   const { data, error } = await supabase.rpc(name, args)
   if (error) return { data: null, failure: fail(`Não foi possível concluir (${name}).`, 500) }
   if (!data?.success) return { data, failure: fail(data?.error || 'Acesso negado.', 403) }
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
     const sessionId = context.sessionId
 
     if (action === 'companies') {
-      const r = await callRpc('app_unified_companies', { p_session_id: sessionId })
+      const r = await callRpc('app_unified_companies', { p_session_id: sessionId }, context)
       if (r.failure) return r.failure
       return NextResponse.json({ success: true, organizations: r.data?.organizations || [] })
     }
@@ -58,19 +58,19 @@ export async function POST(request: Request) {
         p_documento: typeof body.documento === 'string' ? body.documento.trim() : null,
         p_cidade: typeof body.cidade === 'string' ? body.cidade.trim() : null,
         p_uf: typeof body.uf === 'string' ? body.uf.trim() : null,
-      })
+      }, context)
       if (r.failure) return r.failure
       return NextResponse.json({ success: true, id: r.data?.id })
     }
 
     if (action === 'people_companies') {
-      const r = await callRpc('app_unified_people_companies', { p_session_id: sessionId })
+      const r = await callRpc('app_unified_people_companies', { p_session_id: sessionId }, context)
       if (r.failure) return r.failure
       return NextResponse.json({ success: true, links: r.data?.links || [] })
     }
 
     if (action === 'profiles') {
-      const r = await callRpc('app_unified_profiles', { p_session_id: sessionId })
+      const r = await callRpc('app_unified_profiles', { p_session_id: sessionId }, context)
       if (r.failure) return r.failure
       return NextResponse.json({ success: true, profiles: r.data?.profiles || [] })
     }
@@ -88,7 +88,7 @@ export async function POST(request: Request) {
         p_description: typeof body.description === 'string' ? body.description.trim() : '',
         p_environment: environment,
         p_keys: asKeys(body.keys),
-      })
+      }, context)
       if (r.failure) return r.failure
       return NextResponse.json({ success: true, id: r.data?.id })
     }
@@ -101,7 +101,7 @@ export async function POST(request: Request) {
         p_session_id: sessionId,
         p_user_id: userId,
         p_organization_id: organizationId,
-      })
+      }, context)
       if (r.failure) return r.failure
       return NextResponse.json({ success: true, user_id: r.data?.user_id, organization_id: r.data?.organization_id })
     }
@@ -112,7 +112,7 @@ export async function POST(request: Request) {
       const r = await callRpc('app_unified_access', {
         p_session_id: sessionId,
         p_organization_id: organizationId,
-      })
+      }, context)
       if (r.failure) return r.failure
       return NextResponse.json({ success: true, members: r.data?.members || [] })
     }
@@ -127,7 +127,7 @@ export async function POST(request: Request) {
         p_user_id: userId,
         p_organization_id: organizationId,
         p_role_id: roleId,
-      })
+      }, context)
       if (r.failure) return r.failure
       return NextResponse.json({
         success: true,
@@ -147,7 +147,7 @@ export async function POST(request: Request) {
         p_organization_id: organizationId,
         p_allow: asKeys(body.allow),
         p_deny: asKeys(body.deny),
-      })
+      }, context)
       if (r.failure) return r.failure
       return NextResponse.json({ success: true, saved: r.data?.saved ?? 0 })
     }
@@ -161,7 +161,7 @@ export async function POST(request: Request) {
         p_user_id: userId,
         p_organization_id: organizationId,
         p_allow: asKeys(body.allow),
-      })
+      }, context)
       if (r.failure) return r.failure
       return NextResponse.json({ success: true, saved: r.data?.saved ?? 0, allow: r.data?.allow ?? [] })
     }
@@ -174,7 +174,7 @@ export async function POST(request: Request) {
         p_session_id: sessionId,
         p_user_id: userId,
         p_organization_id: organizationId,
-      })
+      }, context)
       if (r.failure) return r.failure
       return NextResponse.json({ success: true, keys: r.data?.keys || [] })
     }

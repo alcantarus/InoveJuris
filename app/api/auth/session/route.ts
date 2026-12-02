@@ -128,8 +128,8 @@ export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => ({}))
     const action = typeof body.action === 'string' ? body.action : ''
-    const supabase = await getSupabaseServer()
     const context = await getAuthContext()
+    const supabase = await getSupabaseServer({ environment: context.environment })
     const ip = getIp(request)
     const userAgent = getReadableUserAgent(request, body.userAgent)
 

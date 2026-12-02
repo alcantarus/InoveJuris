@@ -20,7 +20,7 @@ export async function POST(request: Request) {
 
     if (action !== 'my') return fail('Ação inválida.')
 
-    const supabase = await getSupabaseServer()
+    const supabase = await getSupabaseServer(context)
     const { data, error } = await supabase.rpc('app_my_permissions', {
       p_session_id: context.sessionId,
     })

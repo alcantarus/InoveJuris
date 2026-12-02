@@ -7,15 +7,19 @@
 
 ## Ponto de parada (retomar aqui)
 
-**Último estado confirmado:** migration estrutural `FORWARD-ORG-COLUNAS-SYNC-PUBLICACOES-20261201.sql` aplicada pelo usuário no SQL Editor; `VERIFY-ORG-COLUNAS-SYNC-PUBLICACOES-20261201.sql` retornou **`situacao=OK`** (organization_id presente nas 3 tabelas, 0 nulos, P0 preservada, R/W restritivas, índices org/env, grants corretos, `process_sync_log.organization_id NOT NULL`).
+**Último estado confirmado (01/12/2026):**
+- **Banco:** `FORWARD-ORG-COLUNAS-SYNC-PUBLICACOES-20261201.sql` aplicado pelo usuário; `VERIFY-ORG-COLUNAS-SYNC-PUBLICACOES-20261201.sql` retornou **`situacao=OK`** (3 tabelas com `organization_id`, 0 nulos, P0 preservada, R/W restritivas, índices org/env, grants corretos, `process_sync_log.organization_id NOT NULL`).
+- **Código:** 9.5 A1-A4 + fallback defensivo + **A5** (`getSupabaseServer(ctx)` com injeção de `organization_id` em tabelas tenant-scoped) + **hardening check-deadlines** (`serverCan(ctx,'prazos.read')`).
+- **Validação estática:** `npx tsc --noEmit` **exit 0**; `npm run build` **exit 0** (Next 15.5.29, 20/20 páginas, sem erro).
+- **Entrega desta sessão:** A5 + hardening check-deadlines + docs, commitada/pushada em `main` (hash no “Histórico de Commits Relevantes”).
 
 **Próxima ação recomendada (ordem):**
-1. **Validar runtime/E2E 9.5** no ambiente deployado: sync processo, timeline, refresh publicações, DJEN sync, check-deadlines, OAuth email, upload/remove/signed-url storage.
-2. **Confirmar deploy** do commit que inclui fallback defensivo 9.5 (este commit de documentação+fallback).
-3. **A5 hardening**: planejar injeção/contrato de `organization_id` em `lib/supabase-server.ts` (risco de regressão futuro; mitigado hoje por filtros explícitos).
-4. **Frentes pendentes por prioridade**: 2.8 Fase 3D, 2.3 onboarding, 2.5 RLS restritiva ampla (~56 tabelas), 2.4 restore, 2.6 multi-tenant locação; Frente 5 UI/UX permissões em paralelo; Frente 7 backup multi-destino adiada.
+1. **Validar runtime/E2E 9.5** no ambiente deployado: sync processo, timeline, refresh publicações, DJEN sync, check-deadlines, OAuth email, upload/remove/signed-url storage. Em especial: `check-deadlines` deve retornar **403** para usuário sem acesso a Prazos e funcionar para quem tem.
+2. **Confirmar deploy** no painel Vercel do commit desta entrega (o push em `main` dispara a integração GitHub↔Vercel; CLI `vercel` não está no PATH).
+3. **Frentes pendentes por prioridade**: 2.8 Fase 3D, 2.3 onboarding, 2.5 RLS restritiva ampla (~56 tabelas), 2.4 restore, 2.6 multi-tenant locação; Frente 5 UI/UX permissões em paralelo; Frente 7 backup multi-destino adiada.
+4. **Hardening futuro A5**: tornar `ctx` obrigatório em `getSupabaseServer` (hoje opcional para compatibilidade) e/ou regra de revisão/lint para impedir chamadas sem org em rotas tenant-scoped.
 
-**Bloqueios/cautelas ativas:** A5 não aplicado; validação E2E pendente; RLS DB contínua (não remover P0, policies novas AS RESTRICTIVE). `mockup-inovejuris-permissoes.html` continua untracked/fora de commit até confirmação explícita.
+**Bloqueios/cautelas ativas:** validação E2E pendente; `getSupabaseServer()` sem `ctx` continua compatível e **não injeta org** (código legado/novo precisa passar `ctx`); A5 ainda não foi exercitado em runtime; RLS DB contínua (não remover P0, policies novas AS RESTRICTIVE); `mockup-inovejuris-permissoes.html` continua untracked/fora de commit até confirmação explícita.
 
 ---
 
@@ -23,7 +27,7 @@
 
 1. Consultar este arquivo (seções por frente e tabela resumo).
 2. Para status de banco, rodar o `VERIFY-*.sql` correspondente no SQL Editor (agente não executa SQL) e comparar `situacao/resultado`.
-3. Para status de código, conferir `git status`, `git log -1 --oneline` e arquivos em “Alterações recentes”.
+3. Para status de código, conferir `git status`, `git log -1 --oneline` e arquivos em “Entrega desta sessão”.
 4. Não marcar como feito sem evidência: resultado de VERIFY, teste manual descrito, ou commit/deploy confirmado.
 
 ---
@@ -33,13 +37,13 @@
 | Frente | Descrição | Status |
 |--------|-----------|--------|
 | **Frente 1** | Cadastro/Edição de Empresa Standalone (`/organizacao`) | ✅ **100% concluída e testada** |
-| **Frente 2** | Roadmap Multi‑tenant: Passos 8‑13 + Fases 3/3D | ⏳ **Parcial** (2.1 OK; 2.2 9.1-9.5 SQLs aplicados, 9.5 código corrigido + fallback defensivo + colunas org sync/publicações aplicadas/VERIFY OK, falta E2E; 2.7 Fase 3 aplicada com correção demo) |
+| **Frente 2** | Roadmap Multi‑tenant: Passos 8‑13 + Fases 3/3D | ⏳ **Parcial** (2.1 OK; 2.2 9.1-9.5 SQLs aplicados, 9.5 A1-A5 + fallback + colunas org sync/publicações/VERIFY OK, `tsc`/`build` OK, falta E2E; 2.7 Fase 3 aplicada com correção demo) |
 | **Frente 3** | Segurança / SQL preparado e executado | ✅ **100% concluída** |
 | **Frente 4** | Login / Mensagem de Expiração de Acesso | ✅ **100% concluída e testada** |
 | **Frente 5** | UI/UX de Permissões (Fases 0‑8) | ⏳ **Pendente** |
-| **Frente 6** | Multitenancy consolidada (RLS, helpers) | ⏳ **Parcial** (helpers OK, RLS restritiva pendente, A5 hardening pendente) |
+| **Frente 6** | Multitenancy consolidada (RLS, helpers) | ⏳ **Parcial** (helpers OK, RLS restritiva pendente, A5 código entregue mas E2E pendente) |
 | **Frente 7** | Backup / Destinos múltiplos (Google Drive) | ⏳ **Pendente** (adiado) |
-| **Frente 8** | Testes funcionais em produção | ⏳ **Pendente** (validar E2E 9.5) |
+| **Frente 8** | Testes funcionais em produção | ⏳ **Pendente** (build/tsc OK; validar E2E 9.5) |
 | **Frente 9** | Pendências operacionais / documentais | ⏳ **Pendente** |
 | **Frente 10** | Decisões pendentes do usuário | ⏳ **Pendente** |
 
@@ -67,7 +71,7 @@
 | Item | Descrição | Status | Evidência / Próximo passo |
 |------|-----------|--------|---------------------------|
 | 2.1 | Passo 8 — `organization_id` em auditoria, views `security_invoker`, Storage por tenant | ✅ **Já realizada** | `VERIFY-PASSO-8-ESTADO` `situacao=OK`, `sem_org=0`, `audit_tem_org=1`, `buckets_publicos=0`, `views_sem_security_invoker=0`. Não reexecutar `FORWARD-AUDIT-ORG-EXCLUSAO` (guard 704 vs 316). |
-| 2.2 | Passo 9 — Membership + break‑glass/LGPD por tenant | ⚠️ **Parcial (SQL aplicado; código 9.5 corrigido+fallback; falta E2E)** | Ver “Passo 9 detalhado”. |
+| 2.2 | Passo 9 — Membership + break‑glass/LGPD por tenant | ⚠️ **Parcial (SQL aplicado; 9.5 A1-A5 + fallback; build/tsc OK; falta E2E)** | Ver “Passo 9 detalhado”. |
 | 2.3 | Passo 10 — Onboarding de nova organização | ⏳ Bloqueado por 2.2 | Criar wizard de onboarding. |
 | 2.4 | Passo 11 — Restore 100% em banco novo | ⏳ Pendente | Depende de medições futuras. |
 | 2.5 | Passo 12 — RLS restritiva (~56 tabelas) | ⏳ Não iniciada | Aplicar policies `AS RESTRICTIVE` em lotes. |
@@ -82,7 +86,7 @@
 | 9.1/9.2 Membership/policies/fundação/unificado/demo | ✅ Confirmado | `VERIFY-POLICIES-USER-ORG`: 8 policies `user_organizations` (4 members/admins + 4 `D demo membros *` AS RESTRICTIVE, `_rls_demo_allowed('p9')`). `VERIFY-ROLES-LEGADOS`: `role_id_null=0, role_key_null=0, role_key_invalido=0, usuarios_ativos_sem_membership=0, membership_org_invalida=0, membership_user_invalido=0, pode_backfill_role_key=false`. `VERIFY-MEMBERSHIP-GESTAO`: `situacao=OK`, `app_unified_link_member/set_member_profile/set_access/replace_access=true`, 8 policies, integridade OK. `VERIFY-DEMO-PERMISSIONS`: `situacao=OK`, `D demo membros *` em `user_organizations` OK. |
 | 9.3 Break-glass por tenant | ✅ SQL aplicado/confirmado | `FORWARD-BREAK-GLASS-20261201.sql` aplicado pelo usuário. `VERIFY-BREAK-GLASS-20261201.sql`: `situacao=OK`. |
 | 9.4 LGPD por tenant | ✅ SQL aplicado/confirmado | `FORWARD-LGPD-20261201.sql` aplicado pelo usuário. `VERIFY-LGPD-20261201.sql`: `situacao=OK`. |
-| 9.5 Validação server-side | ⚠️ Código corrigido + fallback defensivo; falta E2E | Auditoria realizada. Correções A1-A4 aplicadas. Fallback defensivo aplicado para ausência de `organization_id` em `publications/process_sync_log/publication_sync_log`. Migration estrutural `FORWARD-ORG-COLUNAS-SYNC-PUBLICACOES-20261201.sql` aplicada e `VERIFY... situacao=OK`. Falta `npm run build` e testes manuais dos fluxos alterados. |
+| 9.5 Validação server-side | ⚠️ Código corrigido + A5 + fallback; build/tsc OK; falta E2E | Auditoria realizada. A1-A4 aplicadas. **A5 aplicado**: `getSupabaseServer(ctx)` injeta org em tabelas tenant-scoped; callsites atualizados. Hardening `check-deadlines` com `serverCan(ctx,'prazos.read')`. Fallback defensivo para ausência de `organization_id` em `publications/process_sync_log/publication_sync_log`. Migration estrutural aplicada e `VERIFY... situacao=OK`. `npx tsc --noEmit` e `npm run build` exit 0. Falta apenas teste manual/E2E dos fluxos alterados. |
 
 ### Fase 3 detalhado
 
@@ -129,7 +133,7 @@
 | Helpers `_rls_*` | ✅ | Confirmados em fases anteriores. |
 | Braço test compartilhado | ✅ | 27/11, 39 policies P0. |
 | RLS restritiva ampla (Passo 12) | ⏳ | Pendente. |
-| A5 hardening `supabase-server` org injection | ⏳ | Não aplicado; risco de regressão futuro, mitigação atual por filtros explícitos nas rotas corrigidas. |
+| A5 hardening `supabase-server` org injection | ⚠️ Código (build/tsc OK; E2E pendente) | `getSupabaseServer(ctx?)` aceita `environment/organizationId`, injeta org em tabelas não-globais e mantém denylist explícita; callsites atualizados; `tsc` + `build` exit 0. Chamada sem `ctx` segue compatível, mas **sem injeção de org** — hardening futuro: tornar `ctx` obrigatório. E2E runtime pendente. |
 
 ---
 
@@ -141,7 +145,7 @@
 
 ## Frente 8 — Testes funcionais em produção
 
-⏳ Pendente. Prioridade: validar build/typecheck e fluxos alterados 9.5 (sync processo, timeline, refresh publicações, DJEN sync, check-deadlines, OAuth email, upload/download/remove storage).
+⏳ Pendente. **Build/typecheck já OK** (`tsc` e `npm run build` exit 0). Falta validar em runtime os fluxos 9.5: sync processo, timeline, refresh publicações, DJEN sync, check-deadlines, OAuth email, upload/download/remove storage.
 
 ---
 
@@ -156,7 +160,7 @@
 | Item | Status |
 |------|--------|
 | Destino do `mockup-inovejuris-permissoes.html` | ⏳ Pendente (arquivo untracked; manter fora do commit) |
-| Commit/push/deploy das alterações atuais | ✅ Solicitado pelo usuário nesta sessão |
+| Commit/push/deploy das alterações atuais | ✅ Solicitado e executado nesta sessão (commit/push em `main`; deploy via integração Vercel) |
 
 ---
 
@@ -165,13 +169,14 @@
 | Achado | Correção aplicada | Arquivos | Status |
 |--------|-------------------|----------|--------|
 | A1 Processo/DJEN service_role sem org/perm | `serverCan` + validação ownership `processes.organization_id` + filtros org; `publications-sync` aceita `organizationId` | `app/api/process-sync/route.ts`, `app/api/processes/[id]/timeline/route.ts`, `app/api/processes/[id]/refresh-publications/route.ts`, `app/api/djen-sync/route.ts`, `lib/publications-sync.ts` | ✅ Código |
-| A2 check-deadlines anon global | `getSupabaseServer` + `requireSessionContext` + escopo env/org | `app/api/check-deadlines/route.ts` | ✅ Código |
+| A2 check-deadlines anon global | `getSupabaseServer(ctx)` + `requireSessionContext` + `serverCan(ctx,'prazos.read')` + escopo env/org | `app/api/check-deadlines/route.ts` | ✅ Código |
 | A3 OAuth callback sem state/sessão/tenant | state nonce + cookies httpOnly + `requireAdminContext`; grava em org/env da sessão | `app/api/auth/email/url/route.ts`, `app/api/auth/email/callback/route.ts` | ✅ Código |
 | A4 Storage client_documents sem org | Filtro `organization_id` com fallback defensivo | `lib/storage-policy.ts` | ✅ Código |
+| A5 Client service-role sem org | `getSupabaseServer(ctx?)` com `environment/organizationId`; injeta `organization_id` em `select/update/delete/insert/upsert` de tabelas não-globais; denylist explícita; callsites passam contexto | `lib/supabase-server.ts`, `app/api/auth/session/route.ts`, `app/api/check-deadlines/route.ts`, `app/api/organization/unified/route.ts`, `app/api/organization/members/route.ts`, `app/api/organization/permissions/route.ts`, `app/api/organization/demo-permissions/route.ts` | ✅ Código (E2E pendente) |
 | Hardening extra | cleanup audit_logs filtra por org | `app/api/settings/audit/cleanup/route.ts` | ✅ Código |
 | Fallback defensivo colunas org ausentes | Retry sem `organization_id` quando erro indicar coluna ausente (mantém env/ownership) | `lib/publications-sync.ts`, `app/api/process-sync/route.ts`, `app/api/processes/[id]/timeline/route.ts`, `app/api/processes/[id]/refresh-publications/route.ts`, `app/api/djen-sync/route.ts` | ✅ Código (defesa; DB agora tem colunas) |
 
-**Validação:** `npx tsc --noEmit` passou (exit 0) após correções e após fallback defensivo. E2E manual pendente.
+**Validação:** `npx tsc --noEmit` **exit 0** e `npm run build` **exit 0** (01/12/2026) após A1-A5 + fallback + hardening check-deadlines. E2E manual/runtime pendente.
 
 ---
 
@@ -225,6 +230,8 @@
 
 | Commit | Descrição |
 |--------|-----------|
+| _(esta entrega)_ | `hardening(9.5): A5 org injection + check-deadlines permission` (pushado main) |
+| `24573f9` | `docs/hardening(9.5): fallback org ausente, medicao e forward/verify org colunas sync-publicacoes` (pushado main) |
 | `be4ad70` | `hardening(9.5): escopo org/permissao em rotas service-role e OAuth email` (pushado main) |
 | `79c957e` | `feat(organizacao): CPF/CNPJ + cidade + UF + slug automatico; docs estado atual` |
 | `7c4eb60` | `feat(auth): propaga code do app_authenticate e mostra conta expirada no login` |
@@ -232,11 +239,31 @@
 
 ---
 
-## Alterações locais (antes do commit solicitado)
+## Entrega desta sessão (commit/push)
 
-- Código fallback defensivo 9.5: `app/api/djen-sync/route.ts`, `app/api/process-sync/route.ts`, `app/api/processes/[id]/refresh-publications/route.ts`, `app/api/processes/[id]/timeline/route.ts`, `lib/publications-sync.ts`.
-- Docs: `docs/ESTADO-ATUAL-20261201.md` e novos FORWARD/VERIFY/ROLLBACK/MEDIÇÃO de org colunas sync/publicações.
-- **Não incluir no commit**: `mockup-inovejuris-permissoes.html` (untracked, decisão pendente), `tsconfig.tsbuildinfo` (artefato local).
+- **A5 hardening**: `lib/supabase-server.ts` (`getSupabaseServer(ctx?)` com `environment/organizationId`, injeção de org e denylist) e callsites `app/api/auth/session/route.ts`, `app/api/check-deadlines/route.ts`, `app/api/organization/unified/route.ts`, `app/api/organization/members/route.ts`, `app/api/organization/permissions/route.ts`, `app/api/organization/demo-permissions/route.ts`.
+- **Hardening check-deadlines**: `serverCan(ctx,'prazos.read')` (403 sem acesso a Prazos; superadmin continua com bypass; produção usa `canAccessPrazos`, homologação usa `prazos.read`).
+- **Docs**: `docs/ESTADO-ATUAL-20261201.md`.
+- **Validação**: `npx tsc --noEmit` exit 0; `npm run build` exit 0 (Next 15.5.29, 20/20 páginas).
+- **Fora do commit**: `mockup-inovejuris-permissoes.html` (untracked, decisão pendente), `tsconfig.tsbuildinfo` (artefato local).
+- **Deploy**: push em `main`; confirmar no painel Vercel (CLI `vercel` não está no PATH).
+
+---
+
+## Se retomar daqui (checklist rápido)
+
+1. Ler “Ponto de parada” acima.
+2. Confirmar `git log -1 --oneline` e `git status --short` (deve estar limpo exceto `mockup`/`tsbuildinfo`).
+3. Rodar o E2E 9.5 no ambiente Vercel READY:
+   - `POST /api/process-sync` (com/sem `processes.update`);
+   - `GET /api/processes/[id]/timeline`;
+   - `POST /api/processes/[id]/refresh-publications`;
+   - `POST /api/djen-sync` (com/sem `publicacoes.read`);
+   - `GET /api/check-deadlines` (com/sem `prazos.read` → 200/403);
+   - OAuth email (`/api/auth/email/url` + callback; state inválido deve falhar);
+   - storage upload/signed-url/remove.
+4. Se E2E OK: marcar 9.5/Frente 8 e seguir para **2.8 Fase 3D**.
+5. Se A5 causar erro de coluna/org em runtime: capturar payload/log e ajustar callsite ou adicionar exceção justificada em `NO_ORG_INJECTION_TABLES`.
 
 ---
 
@@ -249,4 +276,4 @@
 
 ---
 
-*Última atualização: 01/12/2026 (sessão: 9.5 corrigido+revalidado, fallback defensivo aplicado, medição org colunas sync/publicações, FORWARD aplicado e VERIFY OK; E2E pendente; A5 pendente).*
+*Última atualização: 01/12/2026 (sessão: 9.5 A1-A5 + fallback + hardening check-deadlines; `tsc` e `npm run build` exit 0; FORWARD/VERIFY org colunas OK; commit/push desta entrega; E2E runtime e confirmação Vercel pendentes).*

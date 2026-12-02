@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     const context = await requireSessionContext()
     const body = await request.json().catch(() => ({}))
     const action = typeof body.action === 'string' ? body.action : ''
-    const supabase = await getSupabaseServer()
+    const supabase = await getSupabaseServer(context)
 
     if (action === 'targets') {
       const { data, error } = await supabase.rpc('app_demo_targets', {

@@ -4,98 +4,129 @@ import { getServiceRoleKey } from './supabase-service'
 import { cookies } from 'next/headers'
 import { AppEnv } from './env'
 
-export const getSupabaseServer = async () => {
-  const cookieStore = await cookies();
-  const currentEnv = (cookieStore.get('app_env')?.value as AppEnv) || 'production';
-  
-  const client = createClient(defaultUrlProd, getServiceRoleKey());
-  
-  // Export a Proxy that intercepts queries to enforce Logical Isolation
+export type SupabaseServerContext = {
+  environment?: string
+  organizationId?: string | null
+}
+
+const GLOBAL_TABLES = new Set([
+  'users',
+  'user_sessions',
+  'geo_cache',
+  'organizations',
+  'permissions',
+  'client_onboarding_tokens',
+])
+
+// Tabelas sem organization_id (ou com tratamento especial). Evita erro de coluna inexistente
+// ao injetar org automaticamente. Manter pequena e documentada; preferir adicionar coluna org.
+const NO_ORG_INJECTION_TABLES = new Set<string>([
+  // adicionar apenas exceções comprovadas
+])
+
+export const getSupabaseServer = async (ctx?: SupabaseServerContext) => {
+  const cookieStore = await cookies()
+  const cookieEnv = (cookieStore.get('app_env')?.value as AppEnv) || 'production'
+  const currentEnv = (ctx?.environment as AppEnv) || cookieEnv
+  const currentOrgId = typeof ctx?.organizationId === 'string' && ctx.organizationId ? ctx.organizationId : null
+
+  const client = createClient(defaultUrlProd, getServiceRoleKey())
+
+  // Proxy que intercepta queries para isolamento lógico.
+  // A5: quando organizationId é fornecido, injeta filtro/injeção de org em tabelas tenant-scoped.
   return new Proxy({} as any, {
-    get: (target, prop) => {
+    get: (_target, prop) => {
       if (prop === 'from') {
         return (table: string) => {
           const queryBuilder = client.from(table)
-          
-          // The following tables are global or handle isolation differently:
-          // 'users' is shared across environments
-          // 'user_sessions' is global to track all logins
-          // 'geo_cache' is a global IP cache
-          // 'organizations' e 'permissions' são catálogo global: não filtrar
-          // por ambiente (app_get_rbac() já lê permissions sem filtro).
-          // 'client_onboarding_tokens' must be accessible globally for the onboarding flow
-          if (
-            table === 'users' || 
-            table === 'user_sessions' || 
-            table === 'geo_cache' ||
-            table === 'organizations' ||
-            table === 'permissions' ||
-            table === 'client_onboarding_tokens'
-          ) {
+
+          if (GLOBAL_TABLES.has(table)) {
             return queryBuilder
           }
 
-          // For all other tables, we intercept the methods to inject the environment filter
+          const injectOrg = currentOrgId && !NO_ORG_INJECTION_TABLES.has(table)
+
           return new Proxy(queryBuilder, {
             get: (qbTarget: any, qbProp) => {
               if (qbProp === 'select') {
                 return (...args: any[]) => {
-                  return qbTarget.select(...args).eq('environment', currentEnv)
+                  let q = qbTarget.select(...args).eq('environment', currentEnv)
+                  if (injectOrg) q = q.eq('organization_id', currentOrgId)
+                  return q
                 }
               }
               if (qbProp === 'update') {
                 return (...args: any[]) => {
-                  return qbTarget.update(...args).eq('environment', currentEnv)
+                  let q = qbTarget.update(...args).eq('environment', currentEnv)
+                  if (injectOrg) q = q.eq('organization_id', currentOrgId)
+                  return q
                 }
               }
               if (qbProp === 'delete') {
                 return (...args: any[]) => {
-                  return qbTarget.delete(...args).eq('environment', currentEnv)
+                  let q = qbTarget.delete(...args).eq('environment', currentEnv)
+                  if (injectOrg) q = q.eq('organization_id', currentOrgId)
+                  return q
                 }
               }
               if (qbProp === 'insert') {
                 return (data: any, ...args: any[]) => {
-                  let newData = data;
+                  let newData = data
                   if (Array.isArray(data)) {
-                    newData = data.map(item => ({ ...item, environment: currentEnv }))
+                    newData = data.map((item) => ({
+                      ...item,
+                      environment: item?.environment ?? currentEnv,
+                      ...(injectOrg && item?.organization_id == null ? { organization_id: currentOrgId } : {}),
+                    }))
                   } else {
-                    newData = { ...data, environment: currentEnv }
+                    newData = {
+                      ...data,
+                      environment: data?.environment ?? currentEnv,
+                      ...(injectOrg && data?.organization_id == null ? { organization_id: currentOrgId } : {}),
+                    }
                   }
                   return qbTarget.insert(newData, ...args)
                 }
               }
               if (qbProp === 'upsert') {
                 return (data: any, ...args: any[]) => {
-                  let newData = data;
+                  let newData = data
                   if (Array.isArray(data)) {
-                    newData = data.map(item => ({ ...item, environment: currentEnv }))
+                    newData = data.map((item) => ({
+                      ...item,
+                      environment: item?.environment ?? currentEnv,
+                      ...(injectOrg && item?.organization_id == null ? { organization_id: currentOrgId } : {}),
+                    }))
                   } else {
-                    newData = { ...data, environment: currentEnv }
+                    newData = {
+                      ...data,
+                      environment: data?.environment ?? currentEnv,
+                      ...(injectOrg && data?.organization_id == null ? { organization_id: currentOrgId } : {}),
+                    }
                   }
                   return qbTarget.upsert(newData, ...args)
                 }
               }
-              
+
               const value = Reflect.get(qbTarget, qbProp)
               if (typeof value === 'function') {
                 return value.bind(qbTarget)
               }
               return value
-            }
+            },
           })
         }
       }
-      
-      // RPC calls should not be intercepted by the environment filter
+
       if (prop === 'rpc') {
         return client.rpc.bind(client)
       }
-      
+
       const value = Reflect.get(client, prop)
       if (typeof value === 'function') {
         return value.bind(client)
       }
       return value
-    }
+    },
   })
 }

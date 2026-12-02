@@ -1,12 +1,21 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseServer } from '@/lib/supabase-server';
-import { authErrorResponse, requireSessionContext } from '@/lib/server-auth';
+import { authErrorResponse, requireSessionContext, serverCan } from '@/lib/server-auth';
 import { formatDateTime } from '@/lib/utils';
 
 export async function GET() {
   try {
     const ctx = await requireSessionContext();
-    const supabase = await getSupabaseServer();
+
+    // 9.5 hardening: a checagem gera notificacoes e marca alert_sent, mas o
+    // dominio e prazos. Usa prazos.read (flag canAccessPrazos em producao;
+    // prazos.read na homologacao). prazos.update nao tem flag de producao
+    // ate a Fase 3D, o que bloquearia todos exceto superadmin.
+    if (!(await serverCan(ctx, 'prazos.read'))) {
+      return NextResponse.json({ success: false, error: 'Acesso negado.' }, { status: 403 });
+    }
+
+    const supabase = await getSupabaseServer(ctx);
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
