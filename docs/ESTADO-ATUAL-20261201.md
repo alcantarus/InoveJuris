@@ -230,7 +230,7 @@
 
 | Commit | Descrição |
 |--------|-----------|
-| _(esta entrega)_ | `hardening(9.5): A5 org injection + check-deadlines permission` (pushado main) |
+| `413da49` | `hardening(9.5): A5 injecao de organization_id + permissao check-deadlines` (pushado main) |
 | `24573f9` | `docs/hardening(9.5): fallback org ausente, medicao e forward/verify org colunas sync-publicacoes` (pushado main) |
 | `be4ad70` | `hardening(9.5): escopo org/permissao em rotas service-role e OAuth email` (pushado main) |
 | `79c957e` | `feat(organizacao): CPF/CNPJ + cidade + UF + slug automatico; docs estado atual` |
