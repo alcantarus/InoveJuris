@@ -800,10 +800,14 @@ export default function ContasAReceberPage() {
           />
         </div>
         <div className="flex gap-2">
-          <button className="w-full sm:w-auto px-4 py-2 bg-indigo-600 text-white rounded-xl text-sm font-medium hover:bg-indigo-700 transition flex items-center justify-center gap-2">
+          <BtnAcao
+            slug="receivables.create"
+            type="button"
+            className="w-full sm:w-auto px-4 py-2 bg-indigo-600 text-white rounded-xl text-sm font-medium hover:bg-indigo-700 transition flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
             <Plus size={20} />
             Novo Título
-          </button>
+          </BtnAcao>
         </div>
 
         {/* Summary Cards */}
