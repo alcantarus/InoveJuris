@@ -357,13 +357,12 @@ O agente **não executa SQL**; prepara os arquivos e o usuário roda no SQL Edit
   granulares, nem código sem o branch de ambiente.
 - **Frente 5 (UI por ação):** pendente; `useCan`/`BtnAcao` ainda não existem no repo.
   É complementar à 3D, não opcional para fechar o caso Heitor.
-- **E2E 9.5:** ainda é a validação runtime pendente do que já foi entregue.
+- **E2E 9.5:** ✅ validado em 02/12 (positivo com superadmin e negativo com Heitor → 403); correções `check-deadlines`/`storage-policy` deployadas em `db7d1cb`.
 
 Sequência recomendada:
 
-1. Fechar **E2E 9.5** (valida o que já está no ar).
-2. **Frente 5** mínima em Clientes/Contratos (para o usuário não ver botão que vai dar 403).
-3. **3D Lote 0** (medição read-only de produção), depois backfill e shadow.
+1. **Frente 5** mínima em Clientes/Contratos (para o usuário não ver botão que vai dar 403).
+2. **3D Lote 0** (medição read-only de produção), depois backfill e shadow.
 
 Primeiro artefato seguro da 3D: `VERIFY-FASE3D-MEDICAO-20261201.sql` — só leitura,
 sem alterar nada. Ele responde: quantos usuários/empresas de produção existem, quais

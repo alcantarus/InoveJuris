@@ -96,7 +96,7 @@ O novo módulo `/organizacao` ("Usuários & Empresas") tem **camada de banco/API
 | Passo | Nome | Estado |
 |-------|------|--------|
 | **8** | `organization_id` em auditoria, views `security_invoker`, Storage por tenant | ✅ **Concluído e verificado.** `VERIFY-PASSO-8-ESTADO` retornou `situacao=OK`, `sem_org=0`, `audit_tem_org=1`, `buckets_publicos=0`, `views_sem_security_invoker=0`. Não reexecutar `FORWARD-AUDIT-ORG-EXCLUSAO` (guard 704 vs 316). |
-| **9** | Membership usuário↔organização + superadmin/break-glass por tenant | **Parcial.** 9.1-9.4 aplicados/verificados; 9.5 código A1-A5 + fallback com `tsc`/`build` OK. E2E 9.5 positivo executado em 02/12: timeline/refresh/DJEN/storage OK; 2 bugs de runtime (`check-deadlines` 500, `client_documents` 400) corrigidos no working tree, **pendentes de commit/deploy**; falta E2E negativo (403 read-only). |
+| **9** | Membership usuário↔organização + superadmin/break-glass por tenant | **Parcial.** 9.1-9.4 aplicados/verificados; 9.5 código A1-A5 + fallback com `tsc`/`build` OK. E2E 9.5 positivo + negativo executado em 02/12: timeline/refresh/DJEN/storage OK; 2 bugs de runtime (`check-deadlines` 500, `client_documents` 400) corrigidos e deployados em `db7d1cb`; Heitor sem `prazos.read` → **403**. |
 | **10** | Onboarding de nova organização | Não implementado. Depende do **9**. `app/setup` existe, não é onboarding completo por tenant. |
 | **11** | Restore 100% em banco novo + desbloqueio standby | Pendente. |
 | **12** | RLS restritiva ~56 tabelas / 62 policies | Não iniciada plenamente. Braço `test` + restritivas parciais. **`AS RESTRICTIVE`, sem remover P0.** |
