@@ -59,7 +59,7 @@ const MODULES = [
   { label: 'Processos', prefix: 'processes', actions: [['Visualizar', 'processes.read'], ['Cadastrar', 'processes.create'], ['Editar', 'processes.update'], ['Excluir', 'processes.delete']] },
   { label: 'Contratos', prefix: 'contracts', actions: [['Visualizar', 'contracts.read'], ['Cadastrar', 'contracts.create'], ['Editar', 'contracts.update'], ['Excluir', 'contracts.delete']] },
   { label: 'Contas a Receber', prefix: 'receivables', actions: [['Visualizar', 'receivables.read'], ['Cadastrar', 'receivables.create'], ['Editar', 'receivables.update']] },
-  { label: 'Fluxo de Caixa', prefix: 'cashflow', actions: [['Visualizar', 'cashflow.read']] },
+  { label: 'Fluxo de Caixa', prefix: 'cashflow', actions: [['Visualizar', 'cashflow.read'], ['Cadastrar', 'cashflow.create'], ['Editar', 'cashflow.update'], ['Excluir', 'cashflow.delete']] },
   { label: 'Prazos', prefix: 'prazos', actions: [['Visualizar', 'prazos.read'], ['Cadastrar', 'prazos.create'], ['Editar', 'prazos.update']] },
   { label: 'Calendário', prefix: 'calendario', actions: [['Visualizar', 'calendario.read'], ['Cadastrar', 'calendario.create'], ['Editar', 'calendario.update']] },
   { label: 'Publicações', prefix: 'publicacoes', actions: [['Visualizar', 'publicacoes.read'], ['Cadastrar', 'publicacoes.create'], ['Editar', 'publicacoes.update']] },

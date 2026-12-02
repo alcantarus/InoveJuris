@@ -263,7 +263,7 @@ export default function ContasBancariasPage() {
             </div>
           </div>
           <BtnAcao
-            slug="cashflow.read"
+            slug="cashflow.create"
             type="button"
             onClick={() => handleOpenModal()}
             className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
@@ -297,7 +297,7 @@ export default function ContasBancariasPage() {
                 </div>
                 <div className="flex items-center gap-1 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                   <BtnAcao
-                    slug="cashflow.read"
+                    slug="cashflow.update"
                     type="button"
                     onClick={() => handleOpenModal(account)}
                     className="p-2 text-slate-600 md:text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 bg-slate-50 md:bg-transparent rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
@@ -306,7 +306,7 @@ export default function ContasBancariasPage() {
                     <Edit2 size={16} />
                   </BtnAcao>
                   <BtnAcao
-                    slug="cashflow.read"
+                    slug="cashflow.delete"
                     type="button"
                     onClick={() => handleDelete(account.id)}
                     className="p-2 text-slate-600 md:text-slate-400 hover:text-rose-600 hover:bg-rose-50 bg-slate-50 md:bg-transparent rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
@@ -430,7 +430,7 @@ export default function ContasBancariasPage() {
                 Cancelar
               </button>
               <BtnAcao
-                slug="cashflow.read"
+                slug={editingAccount ? 'cashflow.update' : 'cashflow.create'}
                 type="submit"
                 className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
               >

@@ -106,13 +106,13 @@ const TransactionActions = ({
 
   return (
     <div className={cn("flex items-center gap-2 sm:gap-2.5", className)}>
-      <BtnAcao slug="cashflow.read" type="button" onClick={() => onEdit(transaction)} className={cn(buttonClass, "hover:text-indigo-600 hover:bg-indigo-50 disabled:opacity-40 disabled:cursor-not-allowed")} title="Editar descrição" aria-label="Editar descrição">
+      <BtnAcao slug="cashflow.update" type="button" onClick={() => onEdit(transaction)} className={cn(buttonClass, "hover:text-indigo-600 hover:bg-indigo-50 disabled:opacity-40 disabled:cursor-not-allowed")} title="Editar descrição" aria-label="Editar descrição">
         <Pencil size={16} />
       </BtnAcao>
-      <BtnAcao slug="cashflow.read" type="button" onClick={() => onReclassify(transaction)} className={cn(buttonClass, "hover:text-indigo-600 hover:bg-indigo-50 disabled:opacity-40 disabled:cursor-not-allowed")} title="Reclassificar conta/categoria" aria-label="Reclassificar conta/categoria">
+      <BtnAcao slug="cashflow.update" type="button" onClick={() => onReclassify(transaction)} className={cn(buttonClass, "hover:text-indigo-600 hover:bg-indigo-50 disabled:opacity-40 disabled:cursor-not-allowed")} title="Reclassificar conta/categoria" aria-label="Reclassificar conta/categoria">
         <RefreshCw size={16} />
       </BtnAcao>
-      <BtnAcao slug="cashflow.read" type="button" onClick={() => onDelete(transaction)} className={cn(buttonClass, "hover:text-rose-600 hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed")} title="Excluir movimentação" aria-label="Excluir movimentação">
+      <BtnAcao slug="cashflow.delete" type="button" onClick={() => onDelete(transaction)} className={cn(buttonClass, "hover:text-rose-600 hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed")} title="Excluir movimentação" aria-label="Excluir movimentação">
         <Trash2 size={16} />
       </BtnAcao>
     </div>
@@ -637,7 +637,7 @@ export default function MovimentacoesPage() {
               <span className="sm:hidden lg:inline">Exportar</span>
             </button>
             <BtnAcao
-              slug="cashflow.read"
+              slug="cashflow.create"
               type="button"
               onClick={() => setIsModalOpen(true)}
               className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-sm w-full sm:w-auto disabled:opacity-40 disabled:cursor-not-allowed"
@@ -793,7 +793,7 @@ export default function MovimentacoesPage() {
                 Cancelar
               </button>
               <BtnAcao
-                slug="cashflow.read"
+                slug="cashflow.create"
                 type="button"
                 onClick={() => { if (pendingSubmitData) executeTransaction(pendingSubmitData) }}
                 className="flex-1 px-4 py-2.5 bg-rose-600 text-white rounded-xl font-semibold hover:bg-rose-700 transition-colors shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
@@ -858,7 +858,7 @@ export default function MovimentacoesPage() {
                 Cancelar
               </button>
               <BtnAcao
-                slug="cashflow.read"
+                slug="cashflow.update"
                 type="submit"
                 className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
               >
@@ -898,7 +898,7 @@ export default function MovimentacoesPage() {
                 Cancelar
               </button>
               <BtnAcao
-                slug="cashflow.read"
+                slug="cashflow.update"
                 type="submit"
                 className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
               >
