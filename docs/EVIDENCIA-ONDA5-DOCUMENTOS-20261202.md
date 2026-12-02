@@ -4,9 +4,9 @@
 
 Onda 5 da Fase 3D/Frente 5: fechar a **3B (Documentos)** — guards de UI (`useCan`/`BtnAcao`), autorização de storage no servidor (`serverCan`) e Lote 2 RLS piloto em `test` para **`document_templates`, `template_variables` e `client_documents`**.
 
-> **Status desta entrega:** **SQL aplicado e verificado** em 02/12/2026 (`situacao=OK`, 12/12 policies restritivas, `escopadas_test=12`, `backup_rows=9`). **Código preparado, porém ainda não commitado/deployado**; validação manual em Homologação pendente. Produção continua nas flags `canAccess*` até o Lote 3.
+> **Status desta entrega:** **SQL aplicado e verificado** em 02/12/2026 (`situacao=OK`, 12/12 policies restritivas, `escopadas_test=12`, `backup_rows=9`). **Código publicado** no commit `c42d151` (push em `main`; deploy Vercel success). Validação manual em Homologação pendente. Produção continua nas flags `canAccess*` até o Lote 3.
 
-## Código (local, não commitado)
+## Código (publicado)
 
 | Arquivo | Entrega |
 |---|---|
@@ -62,9 +62,16 @@ Onda 5 da Fase 3D/Frente 5: fechar a **3B (Documentos)** — guards de UI (`useC
 6. **Negativo — sem `documents.delete`:** botão de excluir modelo desabilitado; `POST /api/storage/remove` deve responder 403.
 7. **Produção:** confirmar que operações em `environment='production'` continuam funcionando pelas flags `canAccess*` (o SQL não deve restringir produção).
 
+## Publicação (02/12/2026)
+
+- **Commit:** `c42d151` — `feat(fase3d): onda 5 documentos com guards e rls test` (11 arquivos).
+- **Push:** `origin/main` (`54cb3df..c42d151`).
+- **Deploy Vercel:** automático pelo push em `main`; GitHub Deployment `8234767991` (`Production`) com estado **success** — “Deployment has completed”.
+- **Produção:** `https://inove-juris.vercel.app` respondendo (tela de login).
+- **Não versionados:** `mockup-inovejuris-permissoes.html` (untracked) e `tsconfig.tsbuildinfo` (artefato de build).
+
 ## Pendências / riscos
 
-- **Commit/push/deploy** do código da Onda 5 (aguardando autorização explícita).
 - **Validação manual em Homologação** (itens acima), incluindo o perfil sem `documents.*`.
 - **Produção:** continua nas flags `canAccess*` (sem SQL de produção). A ponte `documents.* → canAccessDocuments` reativa os botões do módulo Documentos; como o storage de modelos ainda exige `canAccessDocTemplates` e o de documentos de cliente exige `canAccessClients`, um perfil com `canAccessDocuments` sem a flag específica verá o botão, mas o servidor responderá **403** (fail-closed). Revisar no Lote 3.
 - **Policies legadas p8:** se `D demo documentos %` existirem, ficam `AND`adas com as novas; validar no teste manual um perfil com `documents.create` sem `documents.read`.

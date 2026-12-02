@@ -7,10 +7,10 @@
 
 ## Ponto de parada (retomar aqui)
 
-> **Checkpoint de 02/12/2026 (à noite) — Ondas 4A/4B concluídas; Onda 5 (Documentos/3B) com código preparado e SQL aplicado em `test`.**
+> **Checkpoint de 02/12/2026 (à noite) — Ondas 4A/4B concluídas; Onda 5 (Documentos/3B) publicada (`c42d151`) com SQL aplicado em `test`.**
 > Produção continua em flags `canAccess*` até o **Lote 3 (switch)**. Lotes 2 piloto RLS aplicados em `test` (financeiro/cashflow + **4A: leads/products/diseases/indicators**, VERIFY 4A `OK, 22 policies, backup_rows=17`; **4B:** users/system_settings/audit_logs, VERIFY `OK, 10 policies, backup_rows=10`; **Onda 5/Documentos:** document_templates/template_variables/client_documents, VERIFY `OK, 12 policies, backup_rows=9`).
-> **Retomar por:** autorizar commit/push/deploy do código da Onda 5 e validar em Homologação (modelos/documentos/storage + perfil sem `documents.read`). O checklist manual restante da 4B segue postergado pelo usuário.
-> Checkpoint detalhado: `docs/CHECKPOINT-20261202.md`. Evidências: `docs/EVIDENCIA-ONDA4B-ADMINISTRACAO-20261202.md`, `docs/EVIDENCIA-FASE3D-LOTE1B-OVERRIDES-20261202.md`, `docs/EVIDENCIA-FASE3D-LOTE1C-20261202.md`, `docs/EVIDENCIA-ONDA1-CLIENTES-CONTRATOS-PROCESSOS-20261202.md`, `docs/EVIDENCIA-ONDA2-FINANCEIRO-20261202.md`.
+> **Retomar por:** validar a Onda 5 em Homologação (modelos/documentos/storage + perfil sem `documents.read`). O checklist manual restante da 4B segue postergado pelo usuário.
+> Checkpoint detalhado: `docs/CHECKPOINT-20261202.md`. Evidências: `docs/EVIDENCIA-ONDA5-DOCUMENTOS-20261202.md`, `docs/EVIDENCIA-ONDA4B-ADMINISTRACAO-20261202.md`, `docs/EVIDENCIA-FASE3D-LOTE1B-OVERRIDES-20261202.md`, `docs/EVIDENCIA-FASE3D-LOTE1C-20261202.md`, `docs/EVIDENCIA-ONDA1-CLIENTES-CONTRATOS-PROCESSOS-20261202.md`, `docs/EVIDENCIA-ONDA2-FINANCEIRO-20261202.md`.
 > **Correção de UI (02/12):** aba Perfis com badge **Produção**/**Homologação** + filtro pelo ambiente ativo e toggle “Mostrar homologação”. **Correção SQL (02/12 à noite):** Lote 2 4A FORWARD reescrito (sem `WITH CHECK` em DELETE) e aplicado; VERIFY `situacao=OK, policies=22, backup_rows=17`.
 
 **Último estado confirmado (02/12/2026 — à noite):**
@@ -20,13 +20,13 @@
 - **Onda 1 (02/12) — Clientes/Contratos/Processos:** concluída e validada. Evidência: `docs/EVIDENCIA-ONDA1-CLIENTES-CONTRATOS-PROCESSOS-20261202.md`.
 - **Onda 2 (02/12) — Financeiro:** `useCan/BtnAcao` em contas a receber e fluxo de caixa; cashflow CRUD granular criado (`cashflow.create/update/delete`); L2 piloto test aplicado em `installments/payments` (`OK 6/6`) e `financial_transactions/bank_accounts/financial_categories` (`OK 12/12`); fixes D demo p5/p6 aplicados; hotfix `fin_tx insert` para aceitar `receivables.create/update` aplicado (`OK`). Código deployado (`791b1a0`,`0fd4c17`,`b25ba5c`). Validação parcial: Heitor bloqueado em escrita cashflow; recebimento OK após hotfix. Evidência: `docs/EVIDENCIA-ONDA2-FINANCEIRO-20261202.md`.
 - **Onda 3 (03A/03B, 02/12):** 3A concluída — guards UI em Prazos/Calendário/Publicações e modais; Lote 2 3A (`process_deadlines/publications`) aplicado em `test` (`OK 6/6, backup_rows=5`); deploy `3bc57df` (Vercel success). **3B foi fechada pela Onda 5.**
-- **Onda 5 (Documentos/3B, 02/12 à noite):** guards `useCan` em `/documentos` (`doc_generation.create`, `doc_templates.read`, `documents.create`), upload gated, “Gerar Documento” via `BtnAcao`; storage `read/write/delete` com `serverCan` em `test` e flags em produção; ponte `documents.* → canAccessDocuments`; **SQL Lote 2 Onda 5 aplicado em `test`** (`document_templates`, `template_variables`, `client_documents`, **12 policies restritivas**, VERIFY `OK, backup_rows=9`). `tsc`/`build` exit 0. **Código ainda não commitado/deployado; validação manual em Homologação pendente.**
+- **Onda 5 (Documentos/3B, 02/12 à noite):** guards `useCan` em `/documentos` (`doc_generation.create`, `doc_templates.read`, `documents.create`), upload gated, “Gerar Documento” via `BtnAcao`; storage `read/write/delete` com `serverCan` em `test` e flags em produção; ponte `documents.* → canAccessDocuments`; **SQL Lote 2 Onda 5 aplicado em `test`** (`document_templates`, `template_variables`, `client_documents`, **12 policies restritivas**, VERIFY `OK, backup_rows=9`). `tsc`/`build` exit 0. **Publicada em `main` no commit `c42d151`; deploy Vercel success (Deployment 8234767991, Production).** Validação manual em Homologação pendente. Evidência: `docs/EVIDENCIA-ONDA5-DOCUMENTOS-20261202.md`.
 - **Matriz de produção (1B + 1C):** Administrador 78 (19r/16c/14u/6d); Advogado 41 (14r/8c/7u/0d); Estagiário 26 (10r/2c/3u/0d); Secretária 13 (5r/0c/3u/0d); Financeiro 8 (4r/0c/0u/0d).
 - **UI (02/12):** aba Perfis de `/organizacao` com badge **Produção**/**Homologação**, filtro pelo ambiente ativo e toggle “Mostrar homologação”; seletor do assistente rotulado por ambiente (`Estagiário · Produção (26)`). `tsc`/`build` OK.
 - **Docs desta sessão:** este checkpoint, as evidências dos lotes e os SQLs FORWARD/VERIFY/ROLLBACK foram commitados/pushados em `main` no commit do checkpoint (ver `git log -1 --oneline`).
 
 **Próxima ação recomendada (ordem):**
-1. **Onda 5 (prioridade atual):** autorizar commit/push/deploy do código e validar em Homologação — listar/salvar/excluir modelo (`documents.create/delete`), gerar documento (`doc_generation.create`), upload/URL assinada de `client_documents` (`documents.*`); perfil sem `documents.read` deve receber lista vazia/403 e storage 403. Depois registrar a evidência da Onda 5.
+1. **Onda 5 (prioridade atual):** validar em Homologação — listar/salvar/excluir modelo (`documents.create/delete`), gerar documento (`doc_generation.create`), upload/URL assinada de `client_documents` (`documents.*`); perfil sem `documents.read` deve receber lista vazia/403 e storage 403. Código já publicado (`c42d151`, deploy success). Registrar o resultado na evidência da Onda 5.
 2. **Checklist manual restante da Onda 4B** (postergado): positivo superadmin, perfil sem `users.read`, `settings` leitura vs escrita, restore e confirmação de produção intocada.
 3. **Validação formal** das Ondas 2/3/4/4B (evidências/docs pendentes) antes do Lote 3.
 4. **Lote 3 (após cobertura suficiente):** switch do `serverCan`/`can()` para CRUD em produção (fail-closed), com shadow/dual-read antes.
@@ -176,7 +176,7 @@
 
 ## Frente 5 — UI/UX de Permissões (Fases 0‑8)
 
-**Status:** ⏳ Parcial (Ondas 1, 2, 3A, 4A, 4B e 5/3B com código entregue; 5 com SQL aplicado em `test`; demais módulos pendentes).
+**Status:** ⏳ Parcial (Ondas 1, 2, 3A, 4A, 4B e 5/3B com código publicado; 5 com SQL aplicado em `test`; validação manual da 5 e demais módulos pendentes).
 
 - **Base (02/12):** `lib/use-permission.ts` (`useCan`, `useCanAny`) e `components/BtnAcao.tsx` (fail-closed; `mode='disable'|'hide'`).
 - **Onda 1 (Clientes/Contratos/Processos):** concluída/validada. Evidência: `docs/EVIDENCIA-ONDA1-CLIENTES-CONTRATOS-PROCESSOS-20261202.md`.
@@ -184,7 +184,7 @@
 - **Pendente:** expandir para demais módulos; "Novo Título" sem fluxo; desacoplamento Contas a Receber × contracts.read; switch Lote 3.
 
 ### Onda 3 (03A concluída; 03B fechada pela Onda 5)
-- **Status:** ✅ **3A concluída** (guards Prazos/Calendário/Publicações + modais; Lote 2 3A test OK `6/6, backup_rows=5`; deploy `3bc57df`). **3B (Documentos) concluída pela Onda 5** (código entregue, SQL aplicado; commit/deploy e validação manual pendentes).
+- **Status:** ✅ **3A concluída** (guards Prazos/Calendário/Publicações + modais; Lote 2 3A test OK `6/6, backup_rows=5`; deploy `3bc57df`). **3B (Documentos) concluída pela Onda 5** (código publicado em `c42d151`; SQL aplicado; validação manual pendente).
 - **3A:** `BtnAcao` em Prazos (Novo/Salvar/Editar/Excluir), Calendário, Publicações (`publicacoes.create`); modais `DeadlineEditModal`/`DeleteDeadlineModal` guardados; SQL Lote 2 3A (`process_deadlines`, `publications`) aplicado/VERIFY OK.
 - **3B (Onda 5):** guards `useCan` no módulo Documentos, upload/gestão de modelos por permissão, storage `read/write/delete` com `serverCan` em `test`, Lote 2 RLS em `document_templates`/`template_variables`/`client_documents` **aplicado e verificado** (`OK, 12 policies, backup_rows=9`). Evidência: `docs/EVIDENCIA-ONDA5-DOCUMENTOS-20261202.md`.
 
@@ -208,7 +208,7 @@
 - **SQL aplicado e verificado:** `docs/FORWARD-FASE3D-LOTE2-RLS-4B-ADMIN-TEST-20261202.sql`, `docs/VERIFY-...`, `docs/ROLLBACK-...`. Cobertura: `users`, `system_settings`, `audit_logs` (**10 policies restritivas** em `test`; VERIFY `OK, backup_rows=10`; produção intocada). `organizations` fora do 4B (catálogo global sem `environment`).
 - **Evidência/checklist:** `docs/EVIDENCIA-ONDA4B-ADMINISTRACAO-20261202.md`.
 
-**Pendente (próximo):** Onda 5 — autorizar commit/push/deploy e validar em Homologação; checklist manual restante da 4B postergado; depois Lote 3 (switch de produção).
+**Pendente (próximo):** Onda 5 — validar em Homologação (código já publicado em `c42d151`); checklist manual restante da 4B postergado; depois Lote 3 (switch de produção).
 
 ---
 
