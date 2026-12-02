@@ -6,9 +6,10 @@
 ## 1. Onde paramos
 
 - **Fase 3D até Lote 1C:** 0, 1A, 1B, 1B-OVERRIDES, 1C executados e verificados em 02/12.
-- **Onda 1 (Clientes/Contratos/Processos) concluída em 02/12:** `useCan/BtnAcao` + guardas UI + `serverCan(process-consultation)` + Lote 2 piloto RLS em `test` + fix D demo escrita p5×CRUD novo. Código deployado (`bb34335`, `00c5297`). Etapa 6 validada: positivo admin/superadmin OK, Heitor edit OK após fix, negativo homologação OK.
-- **Produção ainda não mudou de runtime:** `serverCan` continua lendo flags `canAccess*` fora de `test`. O **switch** é o **Lote 3**. Lote 2 piloto RLS está escopado a `environment='test'`.
-- **Decisão pendente para retomar:** ampliar **Frente 5** para outros módulos, ampliar **Lote 2** para outras tabelas em `test`, ou preparar **Lote 3** (switch prod CRUD com shadow/dual-read).
+- **Onda 1 (Clientes/Contratos/Processos):** concluída e validada. Evidência: `docs/EVIDENCIA-ONDA1-CLIENTES-CONTRATOS-PROCESSOS-20261202.md`.
+- **Onda 2 (Financeiro):** código deployado (`791b1a0`,`0fd4c17`,`b25ba5c`); SQLs aplicados (L2 financeiro, fix demo p5/p6, cashflow keys, L2 cashflow, fix p6 fin_tx, hotfix fin_tx insert para receivables). Validação parcial: Heitor bloqueado em escrita cashflow; recebimento OK após hotfix. Evidência: `docs/EVIDENCIA-ONDA2-FINANCEIRO-20261202.md`.
+- **Produção ainda não mudou de runtime:** flags `canAccess*` até Lote 3. Lote 2 piloto RLS escopado a `test`.
+- **Próximo:** fechar docs/validação formal Onda 2 e iniciar **Onda 3** (Agenda/Prazos/Publicações ou Documentos).
 
 ## 2. Evidências dos lotes desta rodada
 
@@ -73,8 +74,8 @@ Detalhes completos:
 
 | Item | Situação |
 |---|---|
-| **Frente 5** (`useCan`/`BtnAcao` + `serverCan` nas rotas) | ⏳ Parcial. Onda 1 OK em Clientes/Contratos/Processos; demais módulos pendentes. |
-| **Lote 2 — RLS restritiva** | ⏳ Parcial. Piloto `test` OK em `clients`/`contracts`/`processes` (12 policies) + fix D demo escrita p5×CRUD (6 policies). Demais tabelas/produção pendentes. |
+| **Frente 5** (`useCan`/`BtnAcao` + `serverCan` nas rotas) | ⏳ Parcial. Onda 1 e Onda 2 (Financeiro/cashflow) OK; demais módulos pendentes. |
+| **Lote 2 — RLS restritiva** | ⏳ Parcial. Piloto `test` em clients/contracts/processes/installments/payments/financial_transactions/bank_accounts/financial_categories; fixes D demo p5/p6 aplicados. Demais tabelas/produção pendentes. |
 | **Lote 3 — switch do servidor** | ⬜ Produção continua em flags. |
 | **Lote 6 — UI restante / Lote 7 — depreciação** | ⬜ Não iniciados. |
 | **2.3 onboarding** | ⛔ Depende de 2.2/3D. |
@@ -93,13 +94,10 @@ Detalhes completos:
 
 ## 6. Como retomar
 
-1. Ler `docs/ESTADO-ATUAL-20261201.md` (topo: “Ponto de parada”) e `docs/EVIDENCIA-ONDA1-CLIENTES-CONTRATOS-PROCESSOS-20261202.md`.
+1. Ler `docs/ESTADO-ATUAL-20261201.md` (topo: “Ponto de parada”), `docs/EVIDENCIA-ONDA1-CLIENTES-CONTRATOS-PROCESSOS-20261202.md` e `docs/EVIDENCIA-ONDA2-FINANCEIRO-20261202.md`.
 2. Conferir `git status --short` e `git log -1 --oneline` (deve estar limpo, exceto `mockup...`).
-3. Escolher próxima onda:
-   - **Opção A — Frente 5 ampliar:** aplicar `useCan/BtnAcao/serverCan` nos próximos módulos (Financeiro, Agenda, Documentos, Publicações...).
-   - **Opção B — Lote 2 ampliar:** piloto RLS restritiva em mais tabelas em `test`, seguindo o padrão L2 (com cuidado com policies legadas D demo).
-   - **Opção C — Lote 3 preparar:** shadow/dual-read e switch de produção de flags para CRUD (fail-closed), só após cobertura.
-4. Depois: Lote 6 (UI restante) → Lote 7 (depreciação).
+3. Iniciar **Onda 3**: Agenda/Prazos/Publicações ou Documentos, mesmo padrão (mapa → `useCan/BtnAcao` → `serverCan` → L2 test → validação).
+4. Depois: mais ondas, Lote 3 (switch prod CRUD), Lote 6/7.
 5. Commit/push/deploy somente com pedido explícito.
 
 ## 7. Arquivos deste checkpoint
@@ -129,6 +127,13 @@ Detalhes completos:
 - `docs/EVIDENCIA-FASE3D-LOTE1C-20261202.md`
 - `docs/EVIDENCIA-SEGURANCA-SUPERADMIN-MEMBRO-20261202.md`
 - `docs/EVIDENCIA-ONDA1-CLIENTES-CONTRATOS-PROCESSOS-20261202.md`
+- `docs/EVIDENCIA-ONDA2-FINANCEIRO-20261202.md`
+- `docs/FORWARD/VERIFY/ROLLBACK-FASE3D-LOTE2-PILOTO-RLS-FINANCEIRO-TEST-20261202.sql`
+- `docs/FORWARD/VERIFY/ROLLBACK-FASE3D-LOTE2-FIX-DEMO-ESCRITA-FINANCEIRO-CRUD-20261202.sql`
+- `docs/FORWARD/VERIFY/ROLLBACK-CASHFLOW-CRUD-KEYS-20261202.sql`
+- `docs/FORWARD/VERIFY/ROLLBACK-FASE3D-LOTE2-FIX-DEMO-ESCRITA-FINANCEIRO-P6-CRUD-20261202.sql`
+- `docs/FORWARD/VERIFY/ROLLBACK-FASE3D-LOTE2-PILOTO-RLS-CASHFLOW-TEST-20261202.sql`
+- `docs/FORWARD/VERIFY/ROLLBACK-FIX-FIN-TX-RECEIVABLES-20261202.sql`
 
 ## 8. Rollbacks disponíveis
 
