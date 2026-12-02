@@ -4,8 +4,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
 import {
-  ArrowLeft, ArrowRight, Building2, Check, Eye, HelpCircle, KeyRound, Pencil,
-  Plus, Search, ShieldCheck, Users, X,
+  AlertTriangle, ArrowLeft, ArrowRight, Building2, Check, Eye, HelpCircle, KeyRound, Pencil,
+  Plus, Search, Shield, ShieldCheck, Users, X,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
@@ -38,7 +38,7 @@ type Person = {
 }
 type Permission = { slug: string; description: string }
 
-type Tab = 'pessoas' | 'empresas' | 'perfis' | 'catalogo' | 'acesso'
+type Tab = 'pessoas' | 'empresas' | 'perfis' | 'central' | 'catalogo' | 'acesso'
 
 const ENV_LABEL: Record<string, string> = { production: 'Produção', test: 'Homologação' }
 const envBadgeClass = (env: string) =>
@@ -65,6 +65,8 @@ const MODULES = [
   { label: 'Calendário', prefix: 'calendario', actions: [['Visualizar', 'calendario.read'], ['Cadastrar', 'calendario.create'], ['Editar', 'calendario.update']] },
   { label: 'Publicações', prefix: 'publicacoes', actions: [['Visualizar', 'publicacoes.read'], ['Cadastrar', 'publicacoes.create'], ['Editar', 'publicacoes.update']] },
   { label: 'Documentos', prefix: 'documents', actions: [['Visualizar', 'documents.read'], ['Enviar', 'documents.create'], ['Editar', 'documents.update'], ['Excluir', 'documents.delete']] },
+  { label: 'Modelos de Documentos', prefix: 'doc_templates', actions: [['Visualizar', 'doc_templates.read']] },
+  { label: 'Geração de Documentos', prefix: 'doc_generation', actions: [['Gerar', 'doc_generation.create']] },
   { label: 'Gestão de Leads', prefix: 'leads', actions: [['Visualizar', 'leads.read'], ['Cadastrar', 'leads.create'], ['Editar', 'leads.update']] },
   { label: 'Relatórios', prefix: 'reports', actions: [['Visualizar', 'reports.read'], ['Gerar', 'reports.create']] },
   { label: 'Usuários', prefix: 'users', actions: [['Visualizar', 'users.read'], ['Cadastrar', 'users.create'], ['Editar', 'users.update'], ['Excluir', 'users.delete']] },
@@ -91,6 +93,39 @@ const MENU_KEYS: Array<{ label: string; key: string }> = [
   { label: 'Auditoria', key: 'audit.read' },
 ]
 
+type SimpleLevel = 'none' | 'read' | 'operate' | 'manage'
+const SIMPLE_PACKAGES: Array<{ id: string; label: string; description: string; prefixes: string[]; extraKeys?: string[] }> = [
+  { id: 'atendimento', label: 'Atendimento e Casos', description: 'Clientes, leads, contratos, processos e advogados.', prefixes: ['clients', 'leads', 'contracts', 'processes', 'lawyers'] },
+  { id: 'agenda', label: 'Agenda e Prazos', description: 'Prazos, calendário e publicações.', prefixes: ['prazos', 'calendario', 'publicacoes'] },
+  { id: 'documentos', label: 'Documentos', description: 'Documentos, modelos e geração.', prefixes: ['documents', 'doc_templates', 'doc_generation'] },
+  { id: 'financeiro', label: 'Financeiro', description: 'Contas a receber e fluxo de caixa.', prefixes: ['receivables', 'cashflow'] },
+  { id: 'relatorios', label: 'Relatórios e Indicadores', description: 'Relatórios e indicadores.', prefixes: ['reports'], extraKeys: ['indicators.read'] },
+  { id: 'admin', label: 'Administração', description: 'Usuários, configurações, auditoria, membros e backup.', prefixes: ['users', 'settings', 'audit'], extraKeys: ['members.manage', 'backup.create'] },
+]
+
+type CovState = 'ok' | 'warn' | 'bad' | 'na'
+type CovCell = { ui: CovState; api: CovState; rls: CovState; test: CovState }
+const COVERAGE: Record<string, { owner: string; note: string; actions: Partial<Record<'read'|'create'|'update'|'delete', CovCell>> }> = {
+  clients:      { owner: 'Onda 1', note: 'Completo em test; prod segue flags até Lote 3.', actions: { read:{ui:'ok',api:'ok',rls:'ok',test:'ok'}, create:{ui:'ok',api:'ok',rls:'ok',test:'ok'}, update:{ui:'ok',api:'ok',rls:'ok',test:'ok'}, delete:{ui:'ok',api:'ok',rls:'ok',test:'ok'} } },
+  contracts:    { owner: 'Onda 1', note: 'Completo em test; prod segue flags até Lote 3.', actions: { read:{ui:'ok',api:'ok',rls:'ok',test:'ok'}, create:{ui:'ok',api:'ok',rls:'ok',test:'ok'}, update:{ui:'ok',api:'ok',rls:'ok',test:'ok'}, delete:{ui:'ok',api:'ok',rls:'ok',test:'ok'} } },
+  processes:    { owner: 'Onda 1', note: 'Completo em test; prod segue flags até Lote 3.', actions: { read:{ui:'ok',api:'ok',rls:'ok',test:'ok'}, create:{ui:'ok',api:'ok',rls:'ok',test:'ok'}, update:{ui:'ok',api:'ok',rls:'ok',test:'ok'}, delete:{ui:'ok',api:'ok',rls:'ok',test:'ok'} } },
+  receivables:  { owner: 'Onda 2', note: 'Fluxo financeiro coberto; validação formal pendente.', actions: { read:{ui:'ok',api:'ok',rls:'ok',test:'warn'}, create:{ui:'ok',api:'ok',rls:'ok',test:'warn'}, update:{ui:'ok',api:'ok',rls:'ok',test:'warn'} } },
+  cashflow:     { owner: 'Onda 2', note: 'Coberto em test; validar casos finais.', actions: { read:{ui:'ok',api:'ok',rls:'ok',test:'warn'}, create:{ui:'ok',api:'ok',rls:'ok',test:'warn'}, update:{ui:'ok',api:'ok',rls:'ok',test:'warn'}, delete:{ui:'ok',api:'ok',rls:'ok',test:'warn'} } },
+  prazos:       { owner: '3A', note: 'Aplicado em test.', actions: { read:{ui:'ok',api:'ok',rls:'ok',test:'warn'}, create:{ui:'ok',api:'ok',rls:'ok',test:'warn'}, update:{ui:'ok',api:'ok',rls:'ok',test:'warn'} } },
+  calendario:   { owner: '3A', note: 'Aplicado em test.', actions: { read:{ui:'ok',api:'ok',rls:'ok',test:'warn'}, create:{ui:'ok',api:'ok',rls:'ok',test:'warn'}, update:{ui:'ok',api:'ok',rls:'ok',test:'warn'} } },
+  publicacoes:  { owner: '3A', note: 'Aplicado em test.', actions: { read:{ui:'ok',api:'ok',rls:'ok',test:'warn'}, create:{ui:'ok',api:'ok',rls:'ok',test:'warn'}, update:{ui:'ok',api:'ok',rls:'ok',test:'warn'} } },
+  documents:    { owner: 'Onda 5', note: 'Publicado; validar manual em Homologação.', actions: { read:{ui:'ok',api:'ok',rls:'ok',test:'warn'}, create:{ui:'ok',api:'ok',rls:'ok',test:'warn'}, update:{ui:'ok',api:'warn',rls:'ok',test:'warn'}, delete:{ui:'ok',api:'ok',rls:'ok',test:'warn'} } },
+  doc_templates:{ owner: 'Onda 5', note: 'Lido por documents.read/doc_templates.read/doc_generation.create.', actions: { read:{ui:'ok',api:'ok',rls:'ok',test:'warn'} } },
+  doc_generation:{ owner: 'Onda 5', note: 'Geração protegida por doc_generation.create.', actions: { create:{ui:'ok',api:'ok',rls:'na',test:'warn'} } },
+  leads:        { owner: '4A', note: 'Aplicado em test (VERIFY OK).', actions: { read:{ui:'ok',api:'ok',rls:'ok',test:'warn'}, create:{ui:'ok',api:'ok',rls:'ok',test:'warn'}, update:{ui:'ok',api:'ok',rls:'ok',test:'warn'} } },
+  users:        { owner: '4B', note: 'Aplicado em test; teste negativo validado.', actions: { read:{ui:'ok',api:'ok',rls:'ok',test:'ok'}, create:{ui:'ok',api:'ok',rls:'ok',test:'ok'}, update:{ui:'ok',api:'ok',rls:'ok',test:'ok'}, delete:{ui:'ok',api:'ok',rls:'ok',test:'ok'} } },
+  settings:     { owner: '4B', note: 'Aplicado em test.', actions: { read:{ui:'ok',api:'ok',rls:'ok',test:'warn'}, update:{ui:'ok',api:'ok',rls:'ok',test:'warn'} } },
+  audit:        { owner: '4B', note: 'Leitura em test protegida por RLS.', actions: { read:{ui:'ok',api:'ok',rls:'ok',test:'warn'} } },
+  reports:      { owner: '4A/5', note: 'Cobertura parcial; validar formalmente.', actions: { read:{ui:'ok',api:'warn',rls:'warn',test:'warn'}, create:{ui:'ok',api:'warn',rls:'warn',test:'warn'} } },
+  lawyers:      { owner: 'base', note: 'Mapeado; revisar cobertura RLS/prod.', actions: { read:{ui:'ok',api:'warn',rls:'warn',test:'warn'}, create:{ui:'ok',api:'warn',rls:'warn',test:'warn'}, update:{ui:'ok',api:'warn',rls:'warn',test:'warn'}, delete:{ui:'ok',api:'warn',rls:'warn',test:'warn'} } },
+  dashboard:    { owner: 'base', note: 'Leitura; sem CRUD completo.', actions: { read:{ui:'ok',api:'na',rls:'na',test:'warn'} } },
+}
+
 const PERSONAS: Array<{ label: string; profile: string; keys: string[] }> = [
   {
     label: 'Estagiário José', profile: 'Estagiário',
@@ -106,7 +141,7 @@ const PERSONAS: Array<{ label: string; profile: string; keys: string[] }> = [
   },
   {
     label: 'Anderson · tudo', profile: 'Administrador',
-    keys: (MODULES.flatMap(m => m.actions.map(a => a[1])) as string[]).concat(['indicators.read', 'members.manage', 'backup.create', 'doc_generation.create']),
+    keys: (MODULES.flatMap(m => m.actions.map(a => a[1])) as string[]).concat(['indicators.read', 'members.manage', 'backup.create']),
   },
 ]
 
@@ -209,7 +244,16 @@ export default function OrganizacaoPage() {
   })
   const [allow, setAllow] = useState<string[]>([])
   const [deny, setDeny] = useState<string[]>([])
+  const allowRef = useRef<string[]>([])
+  const denyRef = useRef<string[]>([])
+  allowRef.current = allow
+  denyRef.current = deny
+  const [permMode, setPermMode] = useState<'simple' | 'advanced'>('simple')
   const [saving, setSaving] = useState(false)
+  const [centralResource, setCentralResource] = useState<string>('documents')
+  const [impactPrefix, setImpactPrefix] = useState<string>('documents')
+  const [impactAction, setImpactAction] = useState<'read'|'create'|'update'|'delete'>('delete')
+  const [impactProfileId, setImpactProfileId] = useState<number | null>(null)
 
   // Cadastro/edição standalone de escritório (sem criar pessoa).
   const [officeOpen, setOfficeOpen] = useState(false)
@@ -333,11 +377,195 @@ export default function OrganizacaoPage() {
     [profiles, form.profileId]
   )
 
+  const baseKeys = useMemo(() => new Set(selectedProfile?.keys || []), [selectedProfile])
+
+  const consistencyWarnings = useMemo(() => {
+    const warnings: Array<{ id: string; text: string; fixLabel?: string; fix?: () => void }> = []
+    const has = (k: string) => effectiveKeys.includes(k)
+    if (has('documents.create') && !has('documents.read')) {
+      warnings.push({
+        id: 'doc-create-no-read',
+        text: 'Documentos: "Enviar" está permitido, mas "Visualizar" está sem acesso. O usuário pode não conseguir listar/abrir o fluxo completo.',
+        fixLabel: 'Permitir Visualizar',
+        fix: () => cycleKey('documents.read', 'allow'),
+      })
+    }
+    if ((has('documents.read') || has('documents.create')) && !has('doc_templates.read') && !has('doc_generation.create')) {
+      warnings.push({
+        id: 'doc-no-template-gen',
+        text: 'Documentos: sem "Modelos de Documentos (Visualizar)" e sem "Geração de Documentos (Gerar)". O usuário pode acessar o módulo, mas não a gestão de modelos nem a geração.',
+        fixLabel: 'Liberar Modelos + Geração',
+        fix: () => { cycleKey('doc_templates.read', 'allow'); cycleKey('doc_generation.create', 'allow') },
+      })
+    }
+    if (has('clients.delete') && !has('clients.read')) {
+      warnings.push({ id: 'clients-del-no-read', text: 'Clientes: "Excluir" sem "Visualizar" é uma combinação incomum.', fixLabel: 'Permitir Visualizar', fix: () => cycleKey('clients.read', 'allow') })
+    }
+    if ((has('cashflow.create') || has('cashflow.update') || has('cashflow.delete')) && !has('cashflow.read')) {
+      warnings.push({ id: 'cashflow-write-no-read', text: 'Fluxo de Caixa: há permissão de escrita sem Visualizar.', fixLabel: 'Permitir Visualizar', fix: () => cycleKey('cashflow.read', 'allow') })
+    }
+    return warnings
+  }, [effectiveKeys])
+
+  const humanSummary = useMemo(() => {
+    const has = (k: string) => effectiveKeys.includes(k)
+    const canOperate = (p: string) => has(`${p}.read`) || has(`${p}.create`) || has(`${p}.update`) || has(`${p}.delete`)
+    const groups: Array<{ tone: 'ok' | 'warn' | 'no'; title: string; text: string }> = []
+    if (canOperate('clients') || canOperate('contracts') || canOperate('processes')) {
+      const parts: string[] = []
+      if (has('clients.read')) parts.push('visualizar clientes')
+      if (has('clients.create') || has('clients.update')) parts.push('cadastrar/editar clientes')
+      if (has('processes.read')) parts.push('acompanhar processos')
+      if (has('contracts.read')) parts.push('consultar contratos')
+      groups.push({ tone: 'ok', title: 'Pode operar', text: parts.join(', ') || 'Acesso operacional básico.' })
+    }
+    if (has('documents.read') || has('documents.create') || has('doc_templates.read') || has('doc_generation.create')) {
+      const parts: string[] = []
+      if (has('documents.read')) parts.push('visualizar documentos')
+      if (has('documents.create')) parts.push('enviar')
+      if (has('doc_templates.read')) parts.push('gerir modelos')
+      if (has('doc_generation.create')) parts.push('gerar documentos')
+      if (!has('documents.delete')) parts.push('sem excluir')
+      groups.push({ tone: parts.includes('sem excluir') || !has('doc_templates.read') ? 'warn' : 'ok', title: 'Documentos', text: parts.join(', ') + '.' })
+    }
+    const no: string[] = []
+    if (!canOperate('cashflow') && !canOperate('receivables')) no.push('financeiro')
+    if (!has('users.read')) no.push('usuários')
+    if (!has('settings.update')) no.push('configurações sensíveis')
+    if (no.length) groups.push({ tone: 'no', title: 'Não pode', text: 'Sem acesso a ' + no.join(', ') + '.' })
+    return groups
+  }, [effectiveKeys])
+
+  const cycleKey = (key: string, force?: 'allow' | 'deny' | 'clear') => {
+    const curAllow = allowRef.current
+    const curDeny = denyRef.current
+    const isAllow = curAllow.includes(key)
+    const isDeny = curDeny.includes(key)
+    const inBase = baseKeys.has(key)
+    const effective = (inBase || isAllow) && !isDeny
+
+    if (force === 'allow') { setDeny(p => p.filter(k => k !== key)); setAllow(p => p.includes(key) ? p : [...p, key]); return }
+    if (force === 'deny') { setAllow(p => p.filter(k => k !== key)); setDeny(p => p.includes(key) ? p : [...p, key]); return }
+    if (force === 'clear') { setAllow(p => p.filter(k => k !== key)); setDeny(p => p.filter(k => k !== key)); return }
+
+    // Ciclo explícito: efetivo/permitido -> negar -> limpar (volta ao base/off) -> permitir
+    if (effective) {
+      setAllow(p => p.filter(k => k !== key))
+      setDeny(p => p.includes(key) ? p : [...p, key])
+    } else if (isDeny) {
+      setDeny(p => p.filter(k => k !== key))
+      setAllow(p => p.filter(k => k !== key))
+    } else {
+      setDeny(p => p.filter(k => k !== key))
+      setAllow(p => p.includes(key) ? p : [...p, key])
+    }
+  }
+
+  const applyPresetKeys = (keys: string[]) => {
+    const target = new Set(keys)
+    const base = baseKeys
+    const nextAllow: string[] = []
+    const nextDeny: string[] = []
+    // Para cada chave conhecida no catálogo de módulos, computa override necessário
+    MODULES.forEach(m => m.actions.forEach(([, k]) => {
+      const want = target.has(k)
+      const inBase = base.has(k)
+      if (want && !inBase) nextAllow.push(k)
+      if (!want && inBase) nextDeny.push(k)
+    }))
+    // Também considera chaves extras fora de MODULES (indicadores, members.manage etc.)
+    keys.forEach(k => { if (!base.has(k) && !MODULES.some(m => m.actions.some(([, ak]) => ak === k))) nextAllow.push(k) })
+    setAllow(Array.from(new Set(nextAllow)))
+    setDeny(Array.from(new Set(nextDeny)))
+  }
+
+  const packageKeys = (pkg: typeof SIMPLE_PACKAGES[number]) => {
+    const keys: string[] = MODULES.filter(m => pkg.prefixes.includes(m.prefix)).flatMap(m => m.actions.map(([, k]) => k as string))
+    ;(pkg.extraKeys || []).forEach(k => keys.push(k))
+    return Array.from(new Set(keys))
+  }
+
+  const packageLevel = (pkg: typeof SIMPLE_PACKAGES[number]): SimpleLevel => {
+    const keys = packageKeys(pkg)
+    if (keys.length === 0) return 'none'
+    const eff = new Set(effectiveKeys)
+    const hasAny = keys.some(k => eff.has(k))
+    if (!hasAny) return 'none'
+    const all = keys.every(k => eff.has(k))
+    if (all) return 'manage'
+    const readKeys = keys.filter(k => k.endsWith('.read'))
+    const opKeys = keys.filter(k => k.endsWith('.read') || k.endsWith('.create') || k.endsWith('.update'))
+    const hasAllOp = opKeys.length > 0 && opKeys.every(k => eff.has(k)) && !keys.some(k => k.endsWith('.delete') && eff.has(k))
+    if (hasAllOp) return 'operate'
+    const hasAllRead = readKeys.length > 0 && readKeys.every(k => eff.has(k)) && !keys.some(k => (k.endsWith('.create') || k.endsWith('.update') || k.endsWith('.delete')) && eff.has(k))
+    if (hasAllRead) return 'read'
+    // estado misto: aproxima para o nível mais próximo
+    const count = keys.filter(k => eff.has(k)).length
+    if (count >= keys.length * 0.75) return 'manage'
+    if (count >= keys.length * 0.45) return 'operate'
+    return 'read'
+  }
+
+  const applyPackageLevel = (pkg: typeof SIMPLE_PACKAGES[number], level: SimpleLevel) => {
+    const keys = packageKeys(pkg)
+    const want = new Set<string>()
+    keys.forEach(k => {
+      if (level === 'none') return
+      if (level === 'manage') { want.add(k); return }
+      if (level === 'read') { if (k.endsWith('.read')) want.add(k); return }
+      if (level === 'operate') { if (!k.endsWith('.delete')) want.add(k); return }
+    })
+    const base = baseKeys
+    const nextAllow = allowRef.current.filter(k => !keys.includes(k))
+    const nextDeny = denyRef.current.filter(k => !keys.includes(k))
+    keys.forEach(k => {
+      const shouldHave = want.has(k)
+      const inBase = base.has(k)
+      if (shouldHave && !inBase) nextAllow.push(k)
+      if (!shouldHave && inBase) nextDeny.push(k)
+    })
+    setAllow(Array.from(new Set(nextAllow)))
+    setDeny(Array.from(new Set(nextDeny)))
+  }
+
+  const moduleEffect = (m: typeof MODULES[number]) => {
+    const states = m.actions.map(([label, key]) => {
+      const inBase = baseKeys.has(key)
+      const granted = allow.includes(key)
+      const denied = deny.includes(key)
+      const effective = (inBase || granted) && !denied
+      return { label, key, effective, denied, granted, inBase }
+    })
+    const eff = states.filter(s => s.effective)
+    const denied = states.filter(s => s.denied)
+    if (eff.length === 0) {
+      if (denied.length > 0) return `Acesso bloqueado${denied.length < states.length ? ' (negação explícita)' : ''}.`
+      return 'Sem acesso a este módulo.'
+    }
+    const labels = eff.map(s => s.label.toLowerCase())
+    const all = eff.length === states.length
+    let text = ''
+    if (all) text = `Pode ${labels.join(', ')}.`
+    else text = `Pode ${labels.join(', ')}.`
+    const missing = states.filter(s => !s.effective).map(s => s.label.toLowerCase())
+    if (!all && missing.length) text += ` Sem ${missing.join(', ')}.`
+    if (denied.some(s => s.inBase)) text += ' Há negação explícita sobre permissão do perfil.'
+    if (m.prefix === 'documents' && eff.some(s => s.key === 'documents.create') && !effectiveKeys.includes('documents.read')) {
+      text += ' Atenção: enviar sem visualizar pode limitar o fluxo.'
+    }
+    if (m.prefix === 'doc_templates' && !eff.some(s => s.key === 'doc_templates.read')) text = 'Não vê a aba de gestão de modelos.'
+    if (m.prefix === 'doc_templates' && eff.some(s => s.key === 'doc_templates.read')) text = 'Pode ver e usar a gestão de modelos.'
+    if (m.prefix === 'doc_generation' && !eff.some(s => s.key === 'doc_generation.create')) text = 'Não pode gerar documentos.'
+    if (m.prefix === 'doc_generation' && eff.some(s => s.key === 'doc_generation.create')) text = 'Pode gerar documentos.'
+    return text
+  }
+
   const openWizard = async (target?: Person | Member) => {
     setEditingMember(null)
     setStep(1)
     setAllow([])
     setDeny([])
+    setPermMode('simple')
     let found: Member | undefined
     // Empresa do vínculo: para um Member é a empresa aberta; para uma Person,
     // é a empresa onde ela foi encontrada (setSelectedCompany é assíncrono,
@@ -595,15 +823,25 @@ export default function OrganizacaoPage() {
   }
 
   const applyPersona = (persona: typeof PERSONAS[number]) => {
-    const p = profiles.find(x => x.name.toLowerCase() === persona.profile.toLowerCase())
-    if (p) set('profileId', p.id)
-    setAllow([])
-    setDeny([])
-    const base = new Set(effectiveKeys)
-    PERSONAS.find(x => x.label === persona.label)?.keys.forEach(k => base.add(k))
-    const profile = profiles.find(x => x.id === form.profileId)
-    profile?.keys.forEach(k => base.delete(k))
-    setAllow(Array.from(base))
+    const company = companies.find(c => c.id === form.companyId)
+    const companyEnv = form.companyMode === 'new' ? (form.newCompanyDemo ? 'test' : 'production') : (company?.is_demo ? 'test' : 'production')
+    const match = profiles.find(p => p.name.toLowerCase() === persona.profile.toLowerCase() && p.environment === companyEnv)
+      || profiles.find(p => p.name.toLowerCase() === persona.profile.toLowerCase())
+    if (match) {
+      set('profileId', match.id)
+      set('profileMode', 'existing')
+      setAllow([])
+      setDeny([])
+      // Se o perfil não tiver exatamente as chaves do preset, aplica diferença como overrides
+      const base = new Set(match.keys || [])
+      const target = new Set(persona.keys)
+      const nextAllow = persona.keys.filter(k => !base.has(k))
+      const nextDeny = (match.keys || []).filter(k => !target.has(k))
+      setAllow(Array.from(new Set(nextAllow)))
+      setDeny(Array.from(new Set(nextDeny)))
+      return
+    }
+    applyPresetKeys(persona.keys)
   }
 
   const saveAll = async () => {
@@ -771,6 +1009,7 @@ export default function OrganizacaoPage() {
               ['pessoas', 'Pessoas', Users],
               ['empresas', 'Escritórios', Building2],
               ['perfis', 'Perfis', ShieldCheck],
+              ['central', 'Central CRUD', Shield],
               ['catalogo', 'Catálogo', KeyRound],
               ['acesso', 'Acesso (12 chaves)', ShieldCheck],
             ] as const).map(([id, label, Icon]) => (
@@ -1059,6 +1298,176 @@ export default function OrganizacaoPage() {
             </div>
           </div>
         )}
+
+        {tab === 'central' && !loading && (() => {
+          const covStateClass = (s: CovState) => s === 'ok' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : s === 'warn' ? 'bg-amber-50 text-amber-700 border-amber-200' : s === 'bad' ? 'bg-red-50 text-red-700 border-red-200' : 'bg-slate-50 text-slate-400 border-slate-200'
+          const covIcon = (s: CovState) => s === 'ok' ? '✓' : s === 'warn' ? '!' : s === 'bad' ? '×' : '—'
+          const allActions = MODULES.flatMap(m => m.actions.map(a => ({ prefix: m.prefix, action: (a[1].split('.')[1] || 'read') as 'read'|'create'|'update'|'delete' })))
+          const total = allActions.length
+          const countLayer = (layer: 'ui'|'api'|'rls'|'test') => allActions.filter(a => (COVERAGE[a.prefix]?.actions?.[a.action]?.[layer] || 'warn') === 'ok').length
+          const pct = (n: number) => total ? Math.round((n / total) * 100) : 0
+          const blind = allActions.filter(a => {
+            const c = COVERAGE[a.prefix]?.actions?.[a.action]
+            return !c || c.ui === 'bad' || c.api === 'bad' || c.rls === 'bad'
+          }).length
+          const selected = MODULES.find(m => m.prefix === centralResource) || MODULES[0]
+          const selectedCov = COVERAGE[selected.prefix]
+          const impactProfile = profiles.find(p => p.id === (impactProfileId ?? profiles[0]?.id)) || profiles[0]
+          const impactKey = `${impactPrefix}.${impactAction}`
+          const affectedMembers = members.filter(m => m.role_id === impactProfile?.id)
+          const hasImpactKey = impactProfile?.keys?.includes(impactKey)
+          return (
+            <div className="space-y-5">
+              <div className="grid grid-cols-2 gap-3 xl:grid-cols-6">
+                <div className="rounded-2xl border border-slate-200 bg-white p-4"><div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Módulos</div><div className="mt-1 text-2xl font-black">{MODULES.length}</div><div className="text-xs text-slate-500">mapeados na matriz</div></div>
+                <div className="rounded-2xl border border-slate-200 bg-white p-4"><div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Ações CRUD</div><div className="mt-1 text-2xl font-black">{total}</div><div className="text-xs text-slate-500">permissões de ação</div></div>
+                <div className="rounded-2xl border border-slate-200 bg-white p-4"><div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Cobertura UI</div><div className="mt-1 text-2xl font-black">{pct(countLayer('ui'))}%</div><div className="mt-2 h-1.5 rounded-full bg-slate-100"><div className="h-1.5 rounded-full bg-emerald-500" style={{ width: `${pct(countLayer('ui'))}%` }} /></div></div>
+                <div className="rounded-2xl border border-slate-200 bg-white p-4"><div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Cobertura API</div><div className="mt-1 text-2xl font-black">{pct(countLayer('api'))}%</div><div className="mt-2 h-1.5 rounded-full bg-slate-100"><div className="h-1.5 rounded-full bg-blue-500" style={{ width: `${pct(countLayer('api'))}%` }} /></div></div>
+                <div className="rounded-2xl border border-slate-200 bg-white p-4"><div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">RLS/Test</div><div className="mt-1 text-2xl font-black">{pct(countLayer('rls'))}%</div><div className="text-xs text-slate-500">teste {pct(countLayer('test'))}%</div></div>
+                <div className="rounded-2xl border border-slate-200 bg-white p-4"><div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Pontos cegos</div><div className="mt-1 text-2xl font-black text-red-600">{blind}</div><div className="text-xs text-red-500">revisar cobertura</div></div>
+              </div>
+
+              <div className="grid gap-5 xl:grid-cols-[1.65fr,1fr]">
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                  <div className="border-b border-slate-100 p-4">
+                    <h3 className="font-bold text-slate-900">Matriz de cobertura por módulo</h3>
+                    <p className="text-sm text-slate-500">Cada célula mostra o estado da ação. Legenda: UI/API/RLS/Teste resumidos por cor.</p>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[920px] text-sm">
+                      <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
+                        <tr>
+                          <th className="px-4 py-3 text-left">Módulo / recurso</th>
+                          <th className="px-3 py-3 text-center">Ler</th>
+                          <th className="px-3 py-3 text-center">Criar</th>
+                          <th className="px-3 py-3 text-center">Editar</th>
+                          <th className="px-3 py-3 text-center">Excluir</th>
+                          <th className="px-3 py-3 text-left">Cobertura</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {MODULES.map(m => {
+                          const cov = COVERAGE[m.prefix]
+                          const get = (action: 'read'|'create'|'update'|'delete') => cov?.actions?.[action]
+                          const actionCell = (action: 'read'|'create'|'update'|'delete') => {
+                            const has = m.actions.some(([, k]) => k.endsWith(`.${action}`))
+                            if (!has) return <td className="px-3 py-3 text-center"><span className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border text-xs font-bold ${covStateClass('na')}`}>—</span></td>
+                            const c = get(action)
+                            const worst = !c ? 'warn' : (['ui','api','rls','test'] as const).some(l => c[l] === 'bad') ? 'bad' : (['ui','api','rls','test'] as const).some(l => c[l] === 'warn') ? 'warn' : 'ok'
+                            return (
+                              <td className="px-3 py-3 text-center">
+                                <div className={`mx-auto inline-flex h-8 w-8 items-center justify-center rounded-lg border text-xs font-bold ${covStateClass(worst)}`}>{covIcon(worst)}</div>
+                                <div className="mt-1 text-[10px] text-slate-400">{c ? `${c.ui}/${c.api}/${c.rls}/${c.test}`.replaceAll('ok','✓').replaceAll('warn','!').replaceAll('bad','×').replaceAll('na','—') : '! ! ! !'}</div>
+                              </td>
+                            )
+                          }
+                          const all = (['read','create','update','delete'] as const).filter(a => m.actions.some(([,k]) => k.endsWith(`.${a}`)))
+                          const worstOverall = all.some(a => { const c = get(a); return c && (c.ui==='bad'||c.api==='bad'||c.rls==='bad'||c.test==='bad') }) ? 'bad' : all.some(a => { const c = get(a); return !c || c.ui==='warn'||c.api==='warn'||c.rls==='warn'||c.test==='warn' }) ? 'warn' : 'ok'
+                          return (
+                            <tr key={m.prefix} className={`cursor-pointer hover:bg-slate-50 ${centralResource===m.prefix?'bg-emerald-50/30':''}`} onClick={() => setCentralResource(m.prefix)}>
+                              <td className="px-4 py-3"><div className="font-semibold text-slate-900">{m.label}</div><div className="text-xs text-slate-400">{m.prefix}.* · {cov?.owner || 'base'}</div></td>
+                              {actionCell('read')}
+                              {actionCell('create')}
+                              {actionCell('update')}
+                              {actionCell('delete')}
+                              <td className="px-3 py-3"><span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${worstOverall==='ok'?'bg-emerald-50 text-emerald-700':worstOverall==='warn'?'bg-amber-50 text-amber-700':'bg-red-50 text-red-700'}`}>{worstOverall==='ok'?'Completo':worstOverall==='warn'?'Parcial / validar':'Risco'}</span></td>
+                            </tr>
+                          )
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div className="flex flex-wrap gap-2 border-t border-slate-100 p-4 text-xs">
+                    <span className={`rounded-full border px-2.5 py-1 ${covStateClass('ok')}`}>✓ coberto</span>
+                    <span className={`rounded-full border px-2.5 py-1 ${covStateClass('warn')}`}>! parcial/validar</span>
+                    <span className={`rounded-full border px-2.5 py-1 ${covStateClass('bad')}`}>× risco</span>
+                    <span className={`rounded-full border px-2.5 py-1 ${covStateClass('na')}`}>— n/a</span>
+                    <span className="self-center text-slate-400">Sublegenda na célula: UI / API / RLS / Teste</span>
+                  </div>
+                </div>
+
+                <div className="space-y-5">
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                    <div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Recurso selecionado</div>
+                    <h3 className="mt-1 text-lg font-bold text-slate-900">{selected.label}</h3>
+                    <p className="text-sm text-slate-500">{selected.prefix}.* · {selectedCov?.owner || 'base'}</p>
+                    <p className="mt-3 text-sm text-slate-600">{selectedCov?.note || 'Sem nota de cobertura cadastrada.'}</p>
+                    <div className="mt-4 space-y-2">
+                      {selected.actions.map(([label, key]) => {
+                        const action = key.split('.')[1] as 'read'|'create'|'update'|'delete'
+                        const c = selectedCov?.actions?.[action]
+                        const worst = !c ? 'warn' : (['ui','api','rls','test'] as const).some(l => c[l] === 'bad') ? 'bad' : (['ui','api','rls','test'] as const).some(l => c[l] === 'warn') ? 'warn' : 'ok'
+                        return (
+                          <div key={key} className="flex items-center justify-between rounded-xl border border-slate-200 p-3">
+                            <div>
+                              <div className="text-sm font-semibold">{label}</div>
+                              <div className="text-xs text-slate-400">{key}</div>
+                            </div>
+                            <span className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${covStateClass(worst)}`}>{worst==='ok'?'Coberto':worst==='warn'?'Validar':'Risco'}</span>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="rounded-2xl bg-slate-950 p-5 text-slate-100">
+                    <div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Simulador de impacto</div>
+                    <h3 className="mt-1 text-lg font-bold">Se eu alterar essa permissão...</h3>
+                    <div className="mt-4 grid gap-2">
+                      <select className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm" value={impactProfile?.id ?? ''} onChange={e => setImpactProfileId(Number(e.target.value))}>
+                        {profiles.map(p => <option key={p.id} value={p.id} className="text-slate-900">{p.name} · {ENV_LABEL[p.environment] ?? p.environment}</option>)}
+                      </select>
+                      <div className="grid grid-cols-2 gap-2">
+                        <select className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm" value={impactPrefix} onChange={e => setImpactPrefix(e.target.value)}>
+                          {MODULES.map(m => <option key={m.prefix} value={m.prefix} className="text-slate-900">{m.label}</option>)}
+                        </select>
+                        <select className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm" value={impactAction} onChange={e => setImpactAction(e.target.value as any)}>
+                          {['read','create','update','delete'].map(a => <option key={a} value={a} className="text-slate-900">{a}</option>)}
+                        </select>
+                      </div>
+                    </div>
+                    <div className="mt-4 rounded-xl border border-white/10 bg-white/5 p-3 text-sm">
+                      <div className="text-slate-400 text-xs">Mudança simulada</div>
+                      <div className="mt-1 font-semibold">{hasImpactKey ? 'Remover' : 'Adicionar'} <span className="text-amber-300">{impactKey}</span> no perfil <span className="text-emerald-300">{impactProfile?.name || '—'}</span></div>
+                    </div>
+                    <div className="mt-4 space-y-2 text-sm">
+                      <div className="flex justify-between"><span className="text-slate-300">Membros afetados (empresa selecionada)</span><b>{affectedMembers.length}</b></div>
+                      <div className="flex justify-between"><span className="text-slate-300">Chaves efetivas no perfil</span><b>{impactProfile?.keys?.length || 0}</b></div>
+                      <div className="flex justify-between"><span className="text-slate-300">Estado atual</span><b className={hasImpactKey ? 'text-emerald-300' : 'text-slate-400'}>{hasImpactKey ? 'Permitido' : 'Não permitido'}</b></div>
+                    </div>
+                    <div className={`mt-4 rounded-xl p-3 text-xs ${hasImpactKey ? 'bg-amber-500/10 border border-amber-400/20 text-amber-200' : 'bg-emerald-500/10 border border-emerald-400/20 text-emerald-200'}`}>
+                      {hasImpactKey ? 'Remover essa chave pode ocultar botões, bloquear rotas/API e, em test, ser negada por RLS onde já aplicada.' : 'Adicionar essa chave pode expor ações de UI e liberar chamadas de API/RLS, conforme cobertura do módulo.'}
+                    </div>
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                    <div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Comparação rápida de perfis</div>
+                    <div className="mt-3 overflow-x-auto">
+                      <table className="w-full min-w-[320px] text-xs">
+                        <thead className="text-[10px] uppercase text-slate-400"><tr><th className="py-2 text-left">Módulo</th>{profiles.slice(0,3).map(p => <th key={p.id} className="py-2">{p.name.slice(0,6)}.</th>)}</tr></thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {MODULES.slice(0,8).map(m => (
+                            <tr key={m.prefix}>
+                              <td className="py-2 font-medium text-slate-700">{m.label}</td>
+                              {profiles.slice(0,3).map(p => {
+                                const keys = m.actions.map(([,k]) => k)
+                                const has = keys.filter(k => p.keys.includes(k)).length
+                                const all = has === keys.length && keys.length > 0
+                                const any = has > 0
+                                return <td key={p.id} className="py-2 text-center"><span className={`inline-flex h-7 w-7 items-center justify-center rounded-lg border font-bold ${all ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : any ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-50 text-slate-400 border-slate-200'}`}>{all ? 'F' : any ? 'P' : '·'}</span></td>
+                              })}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <div className="mt-2 text-[11px] text-slate-400">F = todas as ações do módulo · P = parcial · · = sem acesso</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )
+        })()}
 
         {tab === 'catalogo' && !loading && (
           <div className="rounded-xl border border-slate-200 bg-white p-4">
@@ -1444,100 +1853,244 @@ export default function OrganizacaoPage() {
                 )}
 
                 {step === 3 && (
-                  <div className="space-y-3">
-                    <p className="text-sm text-slate-600">Perfil é um atalho para um conjunto de permissões. Escolha um existente ou crie um novo.</p>
-                    <div className="flex flex-wrap gap-2">
-                      <button onClick={() => set('profileMode', 'existing')} className={`flex-1 rounded-lg border px-3 py-2 text-sm sm:flex-none sm:px-4 ${form.profileMode === 'existing' ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200'}`}>Perfil existente</button>
-                      <button onClick={() => set('profileMode', 'new')} className={`flex-1 rounded-lg border px-3 py-2 text-sm sm:flex-none sm:px-4 ${form.profileMode === 'new' ? 'border-violet-500 bg-violet-50' : 'border-slate-200'}`}>+ Criar perfil</button>
+                  <div className="space-y-4">
+                    <div>
+                      <p className="text-sm text-slate-600">Comece por um perfil recomendado e ajuste só o necessário. O perfil base define o padrão; na próxima etapa você aplica exceções.</p>
+                      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                        {PERSONAS.map(persona => {
+                          const company = companies.find(c => c.id === form.companyId)
+                          const companyEnv = form.companyMode === 'new' ? (form.newCompanyDemo ? 'test' : 'production') : (company?.is_demo ? 'test' : 'production')
+                          const match = profiles.find(p => p.name.toLowerCase() === persona.profile.toLowerCase() && p.environment === companyEnv)
+                            || profiles.find(p => p.name.toLowerCase() === persona.profile.toLowerCase())
+                          const active = Boolean(match && form.profileId === match.id && allow.length === 0 && deny.length === 0)
+                          return (
+                            <button
+                              key={persona.label}
+                              type="button"
+                              onClick={() => applyPersona(persona)}
+                              className={`rounded-xl border p-3 text-left transition ${active ? 'border-emerald-300 bg-emerald-50 ring-2 ring-emerald-500/20' : 'border-slate-200 bg-white hover:border-slate-300'}`}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-sm font-bold text-slate-900">{persona.profile}</span>
+                                <span className={`text-[11px] font-semibold ${active ? 'text-emerald-700' : 'text-slate-400'}`}>{active ? 'Aplicado' : 'Aplicar'}</span>
+                              </div>
+                              <p className="mt-1 text-xs text-slate-500">{persona.label}</p>
+                              <div className="mt-2 flex flex-wrap gap-1">
+                                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">{persona.keys.length} chaves</span>
+                                {match && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">{ENV_LABEL[match.environment] ?? match.environment}</span>}
+                              </div>
+                            </button>
+                          )
+                        })}
+                      </div>
                     </div>
-                    {form.profileMode === 'existing' ? (
-                      <select className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={form.profileId ?? ''} onChange={e => set('profileId', e.target.value ? Number(e.target.value) : null)}>
-                        {form.profileId == null && <option value="">— selecione um perfil —</option>}
-                        {profileOptions.map(p => <option key={p.id} value={p.id}>{p.name} · {ENV_LABEL[p.environment] ?? p.environment} ({p.keys.length} permissões)</option>)}
-                      </select>
-                    ) : (
-                      <div className="grid gap-3 md:grid-cols-2">
-                        <label className="text-xs font-semibold text-slate-600">Nome do perfil
-                          <input className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={form.newProfileName} onChange={e => set('newProfileName', e.target.value)} placeholder="Ex.: Coordenador" />
-                        </label>
-                        <label className="text-xs font-semibold text-slate-600">Descrição
-                          <input className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={form.newProfileDescription} onChange={e => set('newProfileDescription', e.target.value)} />
-                        </label>
+
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                      <div className="flex flex-wrap gap-2">
+                        <button onClick={() => set('profileMode', 'existing')} className={`flex-1 rounded-lg border px-3 py-2 text-sm sm:flex-none sm:px-4 ${form.profileMode === 'existing' ? 'border-emerald-500 bg-white' : 'border-slate-200 bg-slate-50'}`}>Perfil existente</button>
+                        <button onClick={() => set('profileMode', 'new')} className={`flex-1 rounded-lg border px-3 py-2 text-sm sm:flex-none sm:px-4 ${form.profileMode === 'new' ? 'border-violet-500 bg-white' : 'border-slate-200 bg-slate-50'}`}>+ Criar perfil</button>
+                      </div>
+                      <div className="mt-3">
+                        {form.profileMode === 'existing' ? (
+                          <select className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={form.profileId ?? ''} onChange={e => { set('profileId', e.target.value ? Number(e.target.value) : null); setAllow([]); setDeny([]) }}>
+                            {form.profileId == null && <option value="">— selecione um perfil —</option>}
+                            {profileOptions.map(p => <option key={p.id} value={p.id}>{p.name} · {ENV_LABEL[p.environment] ?? p.environment} ({p.keys.length} permissões)</option>)}
+                          </select>
+                        ) : (
+                          <div className="grid gap-3 md:grid-cols-2">
+                            <label className="text-xs font-semibold text-slate-600">Nome do perfil
+                              <input className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={form.newProfileName} onChange={e => set('newProfileName', e.target.value)} placeholder="Ex.: Coordenador" />
+                            </label>
+                            <label className="text-xs font-semibold text-slate-600">Descrição
+                              <input className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={form.newProfileDescription} onChange={e => set('newProfileDescription', e.target.value)} />
+                            </label>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {step === 4 && (
+                  <div className="space-y-4">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <p className="text-sm text-slate-600">Defina o acesso por pacote no modo simples, ou ajuste ação por ação no modo avançado.</p>
+                        <p className="text-xs text-slate-500">Perfil base: <b className="text-slate-700">{selectedProfile?.name || (form.profileMode === 'new' ? form.newProfileName || 'Novo perfil' : 'Sem perfil')}</b> · {effectiveKeys.length} permissões efetivas</p>
+                      </div>
+                      <div className="inline-flex rounded-xl bg-slate-100 p-1 text-sm font-semibold">
+                        <button type="button" onClick={() => setPermMode('simple')} className={`rounded-lg px-3 py-2 ${permMode === 'simple' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>Modo simples</button>
+                        <button type="button" onClick={() => setPermMode('advanced')} className={`rounded-lg px-3 py-2 ${permMode === 'advanced' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>Modo avançado</button>
+                      </div>
+                    </div>
+
+                    {permMode === 'simple' && (
+                      <div className="space-y-3">
+                        {SIMPLE_PACKAGES.map(pkg => {
+                          const level = packageLevel(pkg)
+                          const opts: Array<{ id: SimpleLevel; label: string }> = [
+                            { id: 'none', label: 'Sem acesso' },
+                            { id: 'read', label: 'Ler' },
+                            { id: 'operate', label: 'Operar' },
+                            { id: 'manage', label: 'Gerenciar' },
+                          ]
+                          return (
+                            <div key={pkg.id} className="grid gap-3 rounded-xl border border-slate-200 p-4 md:grid-cols-[1fr,auto] md:items-center">
+                              <div>
+                                <div className="font-semibold text-slate-900">{pkg.label}</div>
+                                <div className="text-xs text-slate-500">{pkg.description}</div>
+                              </div>
+                              <div className="flex flex-wrap gap-2">
+                                {opts.map(opt => (
+                                  <button
+                                    key={opt.id}
+                                    type="button"
+                                    onClick={() => applyPackageLevel(pkg, opt.id)}
+                                    className={`rounded-lg px-3 py-2 text-sm font-semibold ${level === opt.id ? (opt.id === 'none' ? 'bg-slate-800 text-white' : 'bg-emerald-600 text-white') : 'border border-slate-200 text-slate-600 hover:bg-slate-50'}`}
+                                  >
+                                    {opt.label}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          )
+                        })}
+                        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">
+                          <b className="text-slate-800">Precisa de exceção?</b> Use o <button type="button" onClick={() => setPermMode('advanced')} className="font-semibold text-emerald-700 underline">modo avançado</button> para permitir/negar uma ação específica (ex.: pode editar, mas não excluir).
+                        </div>
+                      </div>
+                    )}
+
+                    {permMode === 'advanced' && (
+                      <div className="space-y-3">
+                        <div className="flex flex-wrap gap-2 text-xs">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-slate-500"><span className="inline-block h-2 w-2 rounded-full bg-slate-300" /> Sem acesso</span>
+                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-emerald-700"><span className="inline-block h-2 w-2 rounded-full bg-emerald-500" /> Herdado do perfil</span>
+                          <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-blue-700"><span className="inline-block h-2 w-2 rounded-full bg-blue-500" /> Exceção: permitir</span>
+                          <span className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-red-700"><span className="inline-block h-2 w-2 rounded-full bg-red-500" /> Exceção: negar</span>
+                          <span className="self-center text-slate-400">Clique: efetivo → negar → limpar → permitir. Botão direito: negar.</span>
+                        </div>
+                        <div className="-mx-1 overflow-x-auto px-1">
+                          <table className="w-full min-w-[760px] text-xs">
+                            <thead className="text-[10px] uppercase text-slate-500">
+                              <tr><th className="p-2 text-left">Módulo</th>{['Visualizar', 'Cadastrar', 'Editar', 'Excluir'].map(a => <th key={a} className="p-2 text-center">{a}</th>)}<th className="p-2 text-left">Efeito</th></tr>
+                            </thead>
+                            <tbody>
+                              {MODULES.map(m => (
+                                <tr key={m.prefix} className="border-t border-slate-100 align-top">
+                                  <td className="whitespace-nowrap p-2 font-semibold text-slate-800">{m.label}<div className="text-[10px] font-normal text-slate-400">{m.prefix}</div></td>
+                                  {[0, 1, 2, 3].map(i => {
+                                    const entry = m.actions[i]
+                                    if (!entry) return <td key={i} className="p-2 text-center text-slate-300">—</td>
+                                    const [label, key] = entry
+                                    const inBase = baseKeys.has(key)
+                                    const granted = allow.includes(key)
+                                    const denied = deny.includes(key)
+                                    const effective = (inBase || granted) && !denied
+                                    const stateLabel = denied ? 'Exceção: negar' : granted ? 'Exceção: permitir' : effective ? 'Herdado do perfil' : 'Sem acesso'
+                                    return (
+                                      <td key={i} className="p-2 text-center">
+                                        <button
+                                          type="button"
+                                          onClick={() => cycleKey(key)}
+                                          onContextMenu={e => { e.preventDefault(); cycleKey(key, 'deny') }}
+                                          title={`${label} · ${stateLabel}`}
+                                          className={`inline-flex h-7 w-7 items-center justify-center rounded-lg border font-bold transition ${
+                                            denied ? 'border-red-200 bg-red-50 text-red-600'
+                                            : granted ? 'border-blue-200 bg-blue-50 text-blue-600'
+                                            : effective ? 'border-emerald-200 bg-emerald-50 text-emerald-600'
+                                            : 'border-slate-200 bg-slate-50 text-slate-400'
+                                          }`}
+                                        >{denied ? <X size={13} /> : effective ? <Check size={13} /> : '·'}</button>
+                                      </td>
+                                    )
+                                  })}
+                                  <td className="p-2 text-xs text-slate-600 min-w-[220px]">{moduleEffect(m)}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )}
+
+                    {consistencyWarnings.length > 0 && (
+                      <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+                        <div className="flex items-start gap-3">
+                          <div className="mt-0.5 rounded-lg bg-amber-100 p-1.5 text-amber-700"><AlertTriangle size={16} /></div>
+                          <div className="flex-1">
+                            <div className="text-sm font-semibold text-amber-900">Avisos de consistência</div>
+                            <div className="mt-2 space-y-2">
+                              {consistencyWarnings.map(w => (
+                                <div key={w.id} className="flex flex-col gap-1 text-xs text-amber-900/90 sm:flex-row sm:items-center sm:justify-between">
+                                  <span>{w.text}</span>
+                                  {w.fix && w.fixLabel && <button type="button" onClick={w.fix} className="shrink-0 font-semibold text-amber-800 underline">{w.fixLabel}</button>}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
                       </div>
                     )}
                   </div>
                 )}
 
-                {step === 4 && (
-                  <div className="space-y-3">
-                    <p className="text-sm text-slate-600 flex items-center gap-2">
-                      Matriz <b>módulo × CRUD</b>. Clique para alternar:
-                      <span
-                        className="text-slate-400 cursor-help"
-                        title="Verde = permitido (vem do perfil)· Azul = exceção concedida (clique)· Vermelho = exceção negada (botão direito)· Cinza = sem permissão. O vermelho bloqueia mesmo se o perfil permitir."
-                      >
-                        <HelpCircle size={14} />
-                      </span>
-                    </p>
-                    <div className="-mx-1 overflow-x-auto px-1">
-                      <table className="w-full min-w-[430px] text-xs">
-                        <thead className="text-[10px] uppercase text-slate-500">
-                          <tr><th className="p-2 text-left">Módulo</th>{['Visualizar', 'Cadastrar', 'Editar', 'Excluir'].map(a => <th key={a} className="p-2">{a}</th>)}</tr>
-                        </thead>
-                        <tbody>
-                          {MODULES.map(m => (
-                            <tr key={m.prefix} className="border-t border-slate-100">
-                              <td className="whitespace-nowrap p-2 font-semibold">{m.label}</td>
-                              {[0, 1, 2, 3].map(i => {
-                                const entry = m.actions[i]
-                                if (!entry) return <td key={i} className="p-2 text-center text-slate-300">—</td>
-                                const key = entry[1]
-                                const positive = effectiveKeys.includes(key)
-                                const granted = allow.includes(key)
-                                const denied = deny.includes(key)
-                                return (
-                                  <td key={i} className="p-2 text-center">
-                                    <button
-                                      onClick={() => toggleKey(key, 'allow')}
-                                      onContextMenu={e => { e.preventDefault(); toggleKey(key, 'deny') }}
-                                      title="Clique: conceder/remover · botão direito: negar"
-                                      className={`inline-flex h-6 w-6 items-center justify-center rounded text-white ${
-                                        denied ? 'bg-red-600' : granted ? 'bg-blue-600' : positive ? 'bg-emerald-600' : 'bg-slate-200 text-slate-400'
-                                      }`}
-                                    >{denied ? <X size={13} /> : (granted || positive) ? <Check size={13} /> : '·'}</button>
-                                  </td>
-                                )
-                              })}
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                    <p className="text-[11px] text-slate-500">Botão direito nega explicitamente (bloqueia mesmo se o perfil permitir).</p>
-                  </div>
-                )}
-
                 {step === 5 && (
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4">
-                      <h3 className="text-sm font-semibold text-emerald-900">✓ Resumo</h3>
-                      <div className="mt-2 space-y-1 text-xs text-emerald-900">
-                        <p><b>Pessoa:</b> {form.name} · {form.email}</p>
-                        <p><b>Escritório:</b> {form.companyMode === 'new' ? form.newCompanyName : companies.find(c => c.id === form.companyId)?.name}</p>
-                        <p><b>Perfil:</b> {form.profileMode === 'new'
-                          ? form.newProfileName
-                          : selectedProfile
-                            ? `${selectedProfile.name} · ${ENV_LABEL[selectedProfile.environment] ?? selectedProfile.environment}`
-                            : '—'}</p>
-                        <p><b>Permissões:</b> {effectiveKeys.length} chaves · {allow.length} exceções concedidas · {deny.length} negadas</p>
+                  <div className="space-y-4">
+                    <div className="grid gap-4 xl:grid-cols-[1.1fr,0.9fr]">
+                      <div className="space-y-4">
+                        <div className="rounded-xl border border-slate-200 bg-white p-4">
+                          <h3 className="text-sm font-semibold text-slate-900">Resumo humano</h3>
+                          <p className="mt-1 text-xs text-slate-500">Revise o efeito real antes de salvar.</p>
+                          <div className="mt-3 space-y-2">
+                            <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-700">
+                              <p><b>Pessoa:</b> {form.name} · {form.email}</p>
+                              <p><b>Escritório:</b> {form.companyMode === 'new' ? form.newCompanyName : companies.find(c => c.id === form.companyId)?.name}</p>
+                              <p><b>Perfil base:</b> {form.profileMode === 'new' ? form.newProfileName : selectedProfile ? `${selectedProfile.name} · ${ENV_LABEL[selectedProfile.environment] ?? selectedProfile.environment}` : '—'}</p>
+                            </div>
+                            {humanSummary.map((g, i) => (
+                              <div key={i} className={`rounded-lg border p-3 text-xs ${g.tone === 'ok' ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : g.tone === 'warn' ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-red-200 bg-red-50 text-red-900'}`}>
+                                <div className="font-semibold">{g.title}</div>
+                                <div className="mt-1 opacity-90">{g.text}</div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        {consistencyWarnings.length > 0 && (
+                          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+                            <div className="flex items-center gap-2 text-sm font-semibold text-amber-900"><AlertTriangle size={16} /> Avisos antes de salvar</div>
+                            <div className="mt-2 space-y-2">
+                              {consistencyWarnings.map(w => (
+                                <div key={w.id} className="text-xs text-amber-900/90">{w.text}</div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </div>
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold text-slate-600">👁 Prévia do menu</p>
-                      <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
-                        {MENU_KEYS.filter(m => effectiveKeys.includes(m.key)).map(m => (
-                          <div key={m.key} className="mb-1 rounded bg-white px-3 py-1.5 text-xs shadow-sm">{m.label}</div>
-                        ))}
+
+                      <div className="space-y-4">
+                        <div className="rounded-xl border border-slate-200 bg-white p-4">
+                          <p className="text-xs font-semibold text-slate-600">Prévia do menu</p>
+                          <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                            {MENU_KEYS.filter(m => effectiveKeys.includes(m.key)).map(m => (
+                              <div key={m.key} className="mb-1 rounded bg-white px-3 py-1.5 text-xs shadow-sm">{m.label}</div>
+                            ))}
+                            {MENU_KEYS.filter(m => effectiveKeys.includes(m.key)).length === 0 && (
+                              <div className="text-xs text-slate-400">Nenhum item de menu visível.</div>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="rounded-xl bg-slate-900 p-4 text-slate-100">
+                          <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Impacto</p>
+                          <div className="mt-3 grid grid-cols-3 gap-3 text-center">
+                            <div><div className="text-2xl font-extrabold text-emerald-400">{effectiveKeys.length}</div><div className="text-[11px] text-slate-400">efetivas</div></div>
+                            <div><div className="text-2xl font-extrabold text-blue-400">+{allow.length}</div><div className="text-[11px] text-slate-400">exceções</div></div>
+                            <div><div className="text-2xl font-extrabold text-red-400">{deny.length}</div><div className="text-[11px] text-slate-400">negações</div></div>
+                          </div>
+                          <p className="mt-3 text-[11px] text-slate-400">O vermelho bloqueia mesmo se o perfil base permitir. As alterações só valem após salvar.</p>
+                        </div>
                       </div>
                     </div>
                   </div>
