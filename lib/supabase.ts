@@ -168,9 +168,11 @@ export const supabase = new Proxy({} as any, {
         // 'users' is shared across environments
         // 'user_sessions' is global to track all logins
         // 'geo_cache' is a global IP cache
-        // 'organizations' e 'permissions' são catálogo global: o Proxy não
-        // filtra por ambiente. app_get_rbac() já lê permissions sem filtro;
-        // filtrar só no cliente deixava /usuarios sem slugs em `test`.
+        // 'organizations', 'permissions' e 'permission_aliases' são catálogo
+        // global: o Proxy não filtra por ambiente. app_get_rbac() já lê
+        // permissions sem filtro; filtrar só no cliente deixava /usuarios sem
+        // slugs em `test`. permission_aliases só tem legacy_slug/new_slug (não
+        // possui coluna environment) e o filtro gerava 400 no /organizacao.
         // 'client_onboarding_tokens' e 'indicator_tokens' são tabelas de link
         // público: o token já limita o registro, e o indicador não tem ambiente
         // selecionado no navegador.
@@ -183,6 +185,7 @@ export const supabase = new Proxy({} as any, {
           table === 'geo_cache' || 
           table === 'organizations' ||
           table === 'permissions' ||
+          table === 'permission_aliases' ||
           table === 'client_onboarding_tokens' ||
           table === 'indicator_tokens' ||
           table === 'contract_diseases'

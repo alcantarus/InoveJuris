@@ -702,11 +702,27 @@ export default function OrganizacaoPage() {
         }
       }
 
+      // `set_access` é aditivo: só mexe nas chaves enviadas. Ao desmarcar um
+      // override `allow` existente a chave sai de `allow`, mas continuaria
+      // gravada no banco. Reenviamos essas chaves em `deny` para removê-las.
+      // Quando o perfil concede a chave, não negamos: o acesso herdado segue
+      // válido e o override antigo fica apenas redundante.
+      const profileKeys = new Set(
+        profiles.find(p => p.id === form.profileId)?.keys || []
+      )
+      const initialAllow = editingMember
+        ? editingMember.overrides.filter(o => o.allow).map(o => o.key)
+        : []
+      const removedAllow = initialAllow.filter(
+        k => !allow.includes(k) && !deny.includes(k) && !profileKeys.has(k)
+      )
+      const denyPayload = Array.from(new Set([...deny, ...removedAllow]))
+
       await unified('set_access', {
         user_id: userId,
         organization_id: organizationId,
         allow,
-        deny,
+        deny: denyPayload,
       })
 
       toast.success('Pessoa, escritório, perfil e permissões salvos em uma única operação.')
