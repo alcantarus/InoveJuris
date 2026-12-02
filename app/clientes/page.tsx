@@ -619,11 +619,16 @@ export default function ClientesPage() {
     let clientError: any = null
 
     if (editingClient) {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('clients')
         .update(clientData)
         .eq('id', editingClient.id)
+        .select('id')
       clientError = error
+      if (!clientError && (!data || data.length === 0)) {
+        alert('Nenhuma alteração foi salva. Verifique suas permissões ou se o cliente ainda existe.')
+        return
+      }
     } else {
       const { data, error } = await supabase
         .from('clients')
