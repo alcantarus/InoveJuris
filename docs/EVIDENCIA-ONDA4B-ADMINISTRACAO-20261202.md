@@ -80,6 +80,14 @@ Onda 4B da Fase 3D/Frente 5: guards de UI (`useCan`/`BtnAcao`), `serverCan` nas 
 6. **Produção:** confirmar que uma operação em `environment='production'` continua funcionando pelas flags (o SQL 4B não deve restringir produção).
 7. **API de usuários:** com perfil que tem o módulo mas não `users.create/update/delete`, chamada direta a `POST /api/auth/session` (`admin_save_user`/`admin_delete_user`) deve responder **403**.
 
+## Publicação (02/12/2026)
+
+- **Commit:** `bc7fc11` — `feat(fase3d): onda 4b administracao com guards e rls test` (30 arquivos).
+- **Push:** `origin/main` (`92f94e8..bc7fc11`).
+- **Deploy Vercel:** automático pelo push em `main`; status GitHub `Vercel | success | Deployment has completed` (deployment `F57eMwKnAVjvhhdnQEJQczb3Udnu`).
+- **Produção:** `https://inove-juris.vercel.app` respondendo (tela de login).
+- **Não versionados:** `mockup-inovejuris-permissoes.html` (untracked) e `tsconfig.tsbuildinfo` (artefato de build).
+
 ## Riscos / pendências
 
 - **SQL aplicado:** o piloto RLS 4B em `test` foi executado e verificado (`situacao=OK`, 10 policies, `backup_rows=10`).
