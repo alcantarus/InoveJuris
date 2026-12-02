@@ -21,6 +21,7 @@ type Member = {
   role_key: string
   profile: string | null
   role_id: number | null
+  is_superadmin?: boolean
   keys: string[]
   overrides: Array<{ key: string; allow: boolean }>
 }
@@ -938,12 +939,18 @@ export default function OrganizacaoPage() {
                         <td className="p-3 whitespace-nowrap text-xs text-slate-600">{m.keys.length} chaves · {m.overrides.length} exceções</td>
                         <td className="p-3">
                           <div className="flex items-center gap-3">
-                            <button onClick={() => void openWizard(m)} className="flex items-center gap-1 whitespace-nowrap font-semibold text-emerald-700">
-                              <Pencil size={14} /> Editar
-                            </button>
-                            <button onClick={() => void removeMember(m)} className="flex items-center gap-1 whitespace-nowrap font-semibold text-red-600">
-                              <X size={14} /> Revogar
-                            </button>
+                            {m.is_superadmin && !user?.is_superadmin ? (
+                              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">Superadmin</span>
+                            ) : (
+                              <>
+                                <button onClick={() => void openWizard(m)} className="flex items-center gap-1 whitespace-nowrap font-semibold text-emerald-700">
+                                  <Pencil size={14} /> Editar
+                                </button>
+                                <button onClick={() => void removeMember(m)} className="flex items-center gap-1 whitespace-nowrap font-semibold text-red-600">
+                                  <X size={14} /> Revogar
+                                </button>
+                              </>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -963,12 +970,18 @@ export default function OrganizacaoPage() {
                     <p className="text-xs text-slate-600"><span className="font-semibold">Perfil:</span> {m.profile || m.role_key}</p>
                     <p className="text-xs text-slate-600">{m.keys.length} chaves · {m.overrides.length} exceções</p>
                     <div className="flex flex-wrap items-center gap-4 pt-1">
-                      <button onClick={() => void openWizard(m)} className="flex items-center gap-1 whitespace-nowrap text-sm font-semibold text-emerald-700">
-                        <Pencil size={14} /> Editar
-                      </button>
-                      <button onClick={() => void removeMember(m)} className="flex items-center gap-1 whitespace-nowrap text-sm font-semibold text-red-600">
-                        <X size={14} /> Revogar
-                      </button>
+                      {m.is_superadmin && !user?.is_superadmin ? (
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">Superadmin</span>
+                      ) : (
+                        <>
+                          <button onClick={() => void openWizard(m)} className="flex items-center gap-1 whitespace-nowrap text-sm font-semibold text-emerald-700">
+                            <Pencil size={14} /> Editar
+                          </button>
+                          <button onClick={() => void removeMember(m)} className="flex items-center gap-1 whitespace-nowrap text-sm font-semibold text-red-600">
+                            <X size={14} /> Revogar
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
                 ))}

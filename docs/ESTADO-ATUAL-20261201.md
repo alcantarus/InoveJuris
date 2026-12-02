@@ -10,6 +10,7 @@
 > **Checkpoint de 02/12/2026 — Fase 3D concluída até o Lote 1C (0, 1A, 1B, 1B-OVERRIDES, 1C).**
 > Produção continua em flags `canAccess*` até o **Lote 3 (switch)**.
 > **Retomar pela decisão:** **Frente 5 (UI `useCan`/`BtnAcao`)** ou **Lote 2 (RLS restritiva)**. Recomendação: Frente 5 primeiro.
+> **Prioridade antes do próximo lote:** com autorização, commitar/push/deploy da correção de segurança 3.2 e validar negativo/positivo em homologação (SQL já aplicado/VERIFY OK).
 > Checkpoint detalhado: `docs/CHECKPOINT-20261202.md`. Evidências: `docs/EVIDENCIA-FASE3D-LOTE1B-OVERRIDES-20261202.md` e `docs/EVIDENCIA-FASE3D-LOTE1C-20261202.md`.
 > **Correção de UI (02/12):** aba Perfis com badge **Produção**/**Homologação** + filtro pelo ambiente ativo e toggle “Mostrar homologação”.
 
@@ -20,6 +21,7 @@
 - **Validação estática:** `npx tsc --noEmit` **exit 0**; `npm run build` **exit 0** (Next 15.5.29, 20/20 páginas, sem erro) — revalidado após as correções de `check-deadlines`/`storage-policy` em 02/12.
 - **Fase 3 aplicada na homologação/demo:** HELPERS, BACKFILL-DEMO e RLS-DEMO aplicados; correção demo aplicada; `VERIFY-FASE3` final **`situacao=OK`** (`membros_divergentes=0`, `helper_usa_crud=true`, `rls_backup=1`, `backfill_fora_da_demo=0`, `excecao_correcao_20261201.ativa=true`). Produção intocada.
 - **Fase 3D:** **Lotes 0, 1A, 1B, 1B-OVERRIDES e 1C concluídos** (02/12). Medição `OK`; backfill de leitura dispensado (produção sem membros não-superadmin); perfis de produção corrigidos (bug de acento no seed da FASE1) com piso de paridade + teto de escrita — `VERIFY-FASE3D-LOTE1B`: `situacao=OK`, `regressoes_total=0`, `adicionadas_total=27`; overrides órfãos de produção removidos e helpers endurecidos — `VERIFY-FASE3D-LOTE1B-OVERRIDES`: `situacao=OK`, `orfaos_producao_restantes=0`, `funcoes_ok=3`, demo intacta; `processes.update` concedido ao Estagiário — `VERIFY-FASE3D-LOTE1C`: `situacao=OK`, `adicionadas_total=1`, `total_keys=26`. Plano em `docs/EXPLICACAO-FASE3-E-FASE3D-20261201.md`.
+- **Bug segurança (02/12):** Marcos (homologação) conseguiu revogar vínculo de superadmin. Causa: RPCs de membro não checavam `users.is_superadmin` do alvo. **SQL aplicado e verificado**: `FORWARD/VERIFY/ROLLBACK-SEGURANCA-SUPERADMIN-MEMBRO-20261202` — VERIFY `situacao=OK, backup_rows=7, funcoes_encontradas=7, funcoes_com_guarda=6, access_expoe_superadmin=1`. Código (rota + UI) validado com `tsc/build`; commit **`3b88040`** pushado em `main` (deploy Vercel automático). Evidência: `docs/EVIDENCIA-SEGURANCA-SUPERADMIN-MEMBRO-20261202.md`. **Testes negativos/positivos pós-deploy pendentes**.
 - **Matriz de produção (1B + 1C):** Administrador 78 (19r/16c/14u/6d); Advogado 41 (14r/8c/7u/0d); Estagiário 26 (10r/2c/3u/0d); Secretária 13 (5r/0c/3u/0d); Financeiro 8 (4r/0c/0u/0d).
 - **UI (02/12):** aba Perfis de `/organizacao` com badge **Produção**/**Homologação**, filtro pelo ambiente ativo e toggle “Mostrar homologação”; seletor do assistente rotulado por ambiente (`Estagiário · Produção (26)`). `tsc`/`build` OK.
 - **Docs desta sessão:** este checkpoint, as evidências dos lotes e os SQLs FORWARD/VERIFY/ROLLBACK foram commitados/pushados em `main` no commit do checkpoint (ver `git log -1 --oneline`).
@@ -153,6 +155,7 @@
 | `FORWARD-BACKUP-LOGS-TENANT-20261201` | ✅ | Aplicado 01/12 18:43 UTC; VERIFY OK. |
 | `VERIFY-EXEC-SQL-GRANTS-20261127` | ✅ | `anon/authenticated/public=0`, `service_role=1`. |
 | `FORWARD-TRAVA-AMBIENTE-DEMO` | ✅ | Aplicado; trigger `trg_enforce_superadmin_env` ativa. |
+| `FORWARD-SEGURANCA-SUPERADMIN-MEMBRO-20261202` | ✅ | Aplicado 02/12; VERIFY `OK, backup_rows=7, funcoes=7, guardas=6, access_is_superadmin=1`. |
 
 ---
 

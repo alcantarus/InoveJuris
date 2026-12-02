@@ -50,6 +50,15 @@ Detalhes completos:
 - Validação: `npx tsc --noEmit` exit 0; `npm run build` exit 0 (20/20 páginas).
 - Arquivo: `app/organizacao/page.tsx`.
 
+## 3.2 Segurança — vínculo de superadmin (02/12)
+
+- **Bug:** Marcos (homologação) conseguiu revogar vínculo de superadmin em `/organizacao`.
+- **Causa:** `app_org_remove_member`/RPCs irmãs checavam admin da org e “último admin”, mas não `users.is_superadmin` do alvo; rota `members/remove` sem guarda de alvo.
+- **SQL aplicado/verificado:** `FORWARD-SEGURANCA-SUPERADMIN-MEMBRO-20261202.sql` + `VERIFY-...` = `situacao=OK, backup_rows=7, funcoes_encontradas=7, funcoes_com_guarda=6, access_expoe_superadmin=1`. Rollback preparado.
+- **Código:** commit **`3b88040`** pushado em `main` (deploy Vercel automático). `app/api/organization/members/route.ts` (defesa em profundidade `update_role/remove`); `app/organizacao/page.tsx` (`is_superadmin` no Member, oculta Editar/Revogar para alvo superadmin quando ator não é superadmin). `tsc/build` OK.
+- **Pendente:** validar deploy Vercel success; teste negativo (Marcos não revoga/edita superadmin) e positivo (superadmin gerencia normal; último admin protegido).
+- **Evidência:** `docs/EVIDENCIA-SEGURANCA-SUPERADMIN-MEMBRO-20261202.md`.
+
 ## 4. O que já estava concluído antes desta rodada
 
 - **Frente 1** — 100% (commits `79c957e`, `3cb758f`).
@@ -102,9 +111,11 @@ Detalhes completos:
 - `FORWARD/VERIFY/ROLLBACK-FASE3D-LOTE1C-PROCESSOS-20261202.sql`
 - `VERIFY-FASE3D-MEDICAO-20261201.sql`
 - `VERIFY-FASE3D-LOTE1A-20261202.sql`
+- `FORWARD/VERIFY/ROLLBACK-SEGURANCA-SUPERADMIN-MEMBRO-20261202.sql` (VERIFY `OK`)
 
 **Código:**
-- `app/organizacao/page.tsx` (badges de ambiente + filtro/toggle de perfis).
+- `app/organizacao/page.tsx` (badges de ambiente + filtro/toggle de perfis; guarda UI superadmin).
+- `app/api/organization/members/route.ts` (defesa em profundidade remove/update_role para alvo superadmin).
 
 **Documentos:**
 - `docs/ESTADO-ATUAL-20261201.md`
@@ -112,6 +123,7 @@ Detalhes completos:
 - `docs/ANALISE-FASE3D-LOTE1B-DELTA-PERFIS-20261202.md`
 - `docs/EVIDENCIA-FASE3D-LOTE1B-OVERRIDES-20261202.md`
 - `docs/EVIDENCIA-FASE3D-LOTE1C-20261202.md`
+- `docs/EVIDENCIA-SEGURANCA-SUPERADMIN-MEMBRO-20261202.md`
 
 ## 8. Rollbacks disponíveis
 
@@ -120,8 +132,9 @@ Detalhes completos:
 | 1B | `ROLLBACK-FASE3D-LOTE1B-PERFIS-20261202.sql` |
 | 1B-OVERRIDES | `ROLLBACK-FASE3D-LOTE1B-OVERRIDES-20261202.sql` |
 | 1C | `ROLLBACK-FASE3D-LOTE1C-PROCESSOS-20261202.sql` |
+| Segurança superadmin | `ROLLBACK-SEGURANCA-SUPERADMIN-MEMBRO-20261202.sql` |
 
-Todos removem **somente** o que o respectivo FORWARD inseriu (auditoria), e o 1B-OVERRIDES restaura também as definições originais das funções.
+Todos removem/restauram **somente** o que o respectivo FORWARD alterou (o de segurança e o 1B-OVERRIDES restauram definições de funções pelo backup).
 
 ## 9. Cautelas permanentes
 

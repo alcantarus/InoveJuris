@@ -53,6 +53,18 @@ export async function POST(request: Request) {
         return fail('Membro ou cargo inválido.')
       }
 
+      // Defesa em profundidade: não-superadmin não altera vínculo de superadmin.
+      if (context.user.is_superadmin !== true) {
+        const { data: target } = await supabase
+          .from('users')
+          .select('is_superadmin')
+          .eq('id', userId)
+          .maybeSingle()
+        if (target?.is_superadmin === true) {
+          return fail('Somente superadministradores podem alterar o vínculo de um superadministrador.', 403)
+        }
+      }
+
       const { data, error } = await supabase.rpc('app_org_update_member_role', {
         p_session_id: context.sessionId,
         p_user_id: userId,
@@ -66,6 +78,18 @@ export async function POST(request: Request) {
     if (action === 'remove') {
       const userId = Number(body.user_id)
       if (!Number.isFinite(userId) || userId <= 0) return fail('Membro inválido.')
+
+      // Defesa em profundidade: não-superadmin não revoga superadmin.
+      if (context.user.is_superadmin !== true) {
+        const { data: target } = await supabase
+          .from('users')
+          .select('is_superadmin')
+          .eq('id', userId)
+          .maybeSingle()
+        if (target?.is_superadmin === true) {
+          return fail('Somente superadministradores podem revogar o vínculo de um superadministrador.', 403)
+        }
+      }
 
       const { data, error } = await supabase.rpc('app_org_remove_member', {
         p_session_id: context.sessionId,
