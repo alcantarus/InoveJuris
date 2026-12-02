@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react'
 import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
+import { BtnAcao } from '@/components/BtnAcao'
 import { 
   DollarSign, 
   ArrowUpCircle, 
@@ -1195,13 +1196,14 @@ export default function FinanceiroPage() {
           />
         </div>
         <div className="flex gap-2">
-          <button 
+          <BtnAcao
+            slug="contracts.create"
             onClick={() => handleOpenModal()}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-sm"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus size={20} />
             Novo Contrato
-          </button>
+          </BtnAcao>
         </div>
 
         {!isSupabaseConfigured && (
@@ -1553,19 +1555,20 @@ export default function FinanceiroPage() {
                             <Gift size={18} />
                           </button>
                         )}
-                        <button 
+                        <BtnAcao
+                          slug="contracts.update"
                           onClick={() => handleOpenModal(contract)}
                           disabled={contract.status === 'Cancelado'}
                           className={cn(
-                            "p-2 rounded-lg transition-colors",
+                            "p-2 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed",
                             contract.status === 'Cancelado'
-                              ? "text-slate-300 cursor-not-allowed" 
+                              ? "text-slate-300 cursor-not-allowed"
                               : "text-slate-600 md:text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 bg-slate-50 md:bg-transparent"
                           )}
                           title={contract.status === 'Cancelado' ? "Contrato cancelado não pode ser editado" : "Editar Contrato"}
                         >
                           <Edit2 size={18} />
-                        </button>
+                        </BtnAcao>
                 {contract.status !== 'Cancelado' && !isContractQuitado(contract.status, contract.contractValue, contract.amountReceived) && Number(contract.amountReceived || 0) === 0 && (
                           <button 
                             onClick={(e) => handleCancelClick(e, contract)}
@@ -1664,25 +1667,27 @@ export default function FinanceiroPage() {
                       <span className="font-medium text-slate-500">Valor:</span> {isVisible('finance_table_value') ? formatCurrency(contract.contractValue) : 'R$ •••••'}
                     </div>
                     <div className="flex justify-end gap-2 pt-2">
-                        <button 
-                          onClick={() => handleOpenModal(contract)} 
+                        <BtnAcao
+                          slug="contracts.update"
+                          onClick={() => handleOpenModal(contract)}
                           disabled={contract.status === 'Cancelado' || contract.status === 'Quitado'}
                           className={cn(
-                            "px-3 py-1.5 rounded-lg text-xs font-medium transition-colors",
+                            "px-3 py-1.5 rounded-lg text-xs font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed",
                             (contract.status === 'Cancelado' || contract.status === 'Quitado')
                               ? "bg-slate-100 text-slate-400 cursor-not-allowed"
                               : "bg-slate-50 text-slate-600 hover:bg-slate-100"
                           )}
                         >
                           Editar
-                        </button>
+                        </BtnAcao>
                         {contract.status !== 'Cancelado' && contract.status !== 'Quitado' && (
-                          <button 
-                            onClick={(e) => handleCancelClick(e, contract)} 
-                            className="px-3 py-1.5 bg-rose-50 text-rose-600 rounded-lg text-xs font-medium hover:bg-rose-100"
+                          <BtnAcao
+                            slug="contracts.update"
+                            onClick={(e) => handleCancelClick(e, contract)}
+                            className="px-3 py-1.5 bg-rose-50 text-rose-600 rounded-lg text-xs font-medium hover:bg-rose-100 disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             Cancelar
-                          </button>
+                          </BtnAcao>
                         )}
                     </div>
                   </div>
@@ -2462,12 +2467,13 @@ export default function FinanceiroPage() {
               >
                 Cancelar
               </button>
-              <button 
+              <BtnAcao
+                slug={editingContract ? 'contracts.update' : 'contracts.create'}
                 type="submit"
-                className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition-colors shadow-sm"
+                className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {editingContract ? 'Salvar Alterações' : 'Criar Contrato'}
-              </button>
+              </BtnAcao>
             </div>
           </form>
         </Modal>

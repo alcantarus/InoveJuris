@@ -16,6 +16,7 @@ import {
   Trash2,
   User,
 } from 'lucide-react'
+import { BtnAcao } from '@/components/BtnAcao'
 
 interface Process {
   id: number
@@ -150,8 +151,8 @@ export function BentoProcessGrid({ processes, onEdit, onDelete, onSync, syncingI
                 >
                   Abrir <ArrowUpRight size={12} />
                 </Link>
-                <button onClick={() => onEdit(process)} className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all" title="Editar"><Edit2 size={16} /></button>
-                <button onClick={() => onDelete(process.id)} className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all" title="Excluir"><Trash2 size={16} /></button>
+                <BtnAcao slug="processes.update" onClick={() => onEdit(process)} className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed" title="Editar"><Edit2 size={16} /></BtnAcao>
+                <BtnAcao slug="processes.delete" onClick={() => onDelete(process.id)} className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed" title="Excluir"><Trash2 size={16} /></BtnAcao>
               </div>
               <button
                 onClick={() => onSync(process)}

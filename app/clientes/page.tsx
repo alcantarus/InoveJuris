@@ -28,6 +28,7 @@ import {
 import { motion } from 'motion/react'
 import { Modal } from '@/components/Modal'
 import { BirthdayCardGenerator } from '@/components/BirthdayCardGenerator'
+import { BtnAcao } from '@/components/BtnAcao'
 import { validateCPF, validateCNPJ, formatCPF, formatCNPJ, validatePIS, formatPIS, cn, formatCEP, formatPhone, removeAccents, normalizeSearchText, formatDate, formatCurrency } from '@/lib/utils'
 import { usePrivacyVersion } from '@/lib/usePrivacyVersion'
 import { Loader2, AlertTriangle } from 'lucide-react'
@@ -728,13 +729,14 @@ export default function ClientesPage() {
           totalCount={totalCount}
         />
 
-        <button 
+        <BtnAcao
+          slug="clients.create"
           onClick={() => handleOpenModal()}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-sm"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
         >
             <Plus size={20} />
             Novo Cliente
-          </button>
+          </BtnAcao>
 
         {!isSupabaseConfigured && (
           <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-center gap-3 text-amber-800">
@@ -906,12 +908,12 @@ export default function ClientesPage() {
                           <Link href={`/clientes/${client.id}`} className="text-indigo-500 hover:text-indigo-600 p-1 hover:bg-indigo-50 rounded transition-colors" title="Ver Perfil" onClick={(e) => e.stopPropagation()}>
                             <User size={14} />
                           </Link>
-                          <button onClick={(e) => { e.stopPropagation(); handleOpenModal(client); }} className="text-slate-500 hover:text-indigo-600 p-1 hover:bg-slate-100 rounded transition-colors" title="Editar">
+                          <BtnAcao slug="clients.update" onClick={(e) => { e.stopPropagation(); handleOpenModal(client); }} className="text-slate-500 hover:text-indigo-600 p-1 hover:bg-slate-100 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Editar">
                             <Edit2 size={14} />
-                          </button>
-                          <button onClick={(e) => { e.stopPropagation(); handleDelete(e as any, client.id); }} className="text-slate-500 hover:text-rose-600 p-1 hover:bg-rose-50 rounded transition-colors" title="Excluir">
+                          </BtnAcao>
+                          <BtnAcao slug="clients.delete" onClick={(e) => { e.stopPropagation(); handleDelete(e as any, client.id); }} className="text-slate-500 hover:text-rose-600 p-1 hover:bg-rose-50 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Excluir">
                             <Trash2 size={14} />
-                          </button>
+                          </BtnAcao>
                         </div>
                       </td>
                       <td className="px-4 py-4">
@@ -981,18 +983,20 @@ export default function ClientesPage() {
                       >
                         Ver Perfil
                       </Link>
-                      <button 
+                      <BtnAcao
+                        slug="clients.update"
                         onClick={() => handleOpenModal(client)}
-                        className="px-3 py-1.5 bg-slate-50 text-slate-600 rounded-lg text-xs font-medium hover:bg-slate-100"
+                        className="px-3 py-1.5 bg-slate-50 text-slate-600 rounded-lg text-xs font-medium hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         Editar
-                      </button>
-                      <button 
+                      </BtnAcao>
+                      <BtnAcao
+                        slug="clients.delete"
                         onClick={(e) => handleDelete(e, client.id)}
-                        className="px-3 py-1.5 bg-rose-50 text-rose-600 rounded-lg text-xs font-medium hover:bg-rose-100"
+                        className="px-3 py-1.5 bg-rose-50 text-rose-600 rounded-lg text-xs font-medium hover:bg-rose-100 disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         Excluir
-                      </button>
+                      </BtnAcao>
                     </div>
                   </div>
                 ))
@@ -1067,13 +1071,14 @@ export default function ClientesPage() {
                 >
                   Revisar Dados
                 </button>
-                <button 
+                <BtnAcao
+                  slug={editingClient ? 'clients.update' : 'clients.create'}
                   type="button"
                   onClick={() => executeSubmit(pendingSubmitData)}
-                  className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl transition-colors font-medium"
+                  className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Ignorar e Salvar
-                </button>
+                </BtnAcao>
               </div>
             </div>
           ) : (
@@ -1570,12 +1575,13 @@ export default function ClientesPage() {
               >
                 Cancelar
               </button>
-              <button 
+              <BtnAcao
+                slug={editingClient ? 'clients.update' : 'clients.create'}
                 type="submit"
-                className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-md"
+                className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {editingClient ? 'Salvar Alterações' : 'Criar Cliente'}
-              </button>
+              </BtnAcao>
             </div>
           </form>
           )}

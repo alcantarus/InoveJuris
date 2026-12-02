@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import Link from 'next/link'
 import DashboardLayout from '../dashboard-layout'
+import { BtnAcao } from '@/components/BtnAcao'
 import {
   AlertTriangle,
   CalendarClock,
@@ -661,22 +662,24 @@ export default function ProcessosPage() {
               <LayoutGrid size={15} /> Cards
             </button>
           </div>
-          <button 
+          <BtnAcao
+            slug="processes.create"
             onClick={() => handleOpenModal('judicial')}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-sm"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Scale size={20} />
             <span className="hidden sm:inline">Novo Judicial</span>
             <span className="inline sm:hidden">Judicial</span>
-          </button>
-          <button 
+          </BtnAcao>
+          <BtnAcao
+            slug="processes.create"
             onClick={() => handleOpenModal('previdenciario')}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 text-white rounded-xl font-semibold hover:bg-emerald-700 transition-colors shadow-sm"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 text-white rounded-xl font-semibold hover:bg-emerald-700 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <FileText size={20} />
             <span className="hidden sm:inline">Novo Previdenciário</span>
             <span className="inline sm:hidden">INSS</span>
-          </button>
+          </BtnAcao>
           <button 
             onClick={() => toggleVisibility('process_all')}
             className="p-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 transition-all flex items-center gap-2 text-sm font-bold shadow-sm"
@@ -1234,12 +1237,13 @@ export default function ProcessosPage() {
               >
                 Cancelar
               </button>
-              <button 
+              <BtnAcao
+                slug={editingProcess ? 'processes.update' : 'processes.create'}
                 type="submit"
-                className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors"
+                className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {editingProcess ? 'Salvar Alterações' : 'Criar Processo'}
-              </button>
+              </BtnAcao>
             </div>
           </form>
         </Modal>

@@ -29,6 +29,7 @@ import {
 import DashboardLayout from '@/app/dashboard-layout'
 import { cn, formatCurrency, formatDate, formatDateTime, getTodayBR } from '@/lib/utils'
 import { usePrivacyVersion } from '@/lib/usePrivacyVersion'
+import { BtnAcao } from '@/components/BtnAcao'
 import { daysUntilDate, getNextDeadline, getResponsibleName, normalizeParties } from '@/lib/processes'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { getAppEnv } from '@/lib/env'
@@ -415,14 +416,15 @@ export default function ProcessoDetalhePage() {
               <p className="flex-1 text-sm text-slate-700 whitespace-pre-wrap bg-slate-50 rounded-xl p-3">
                 {process.internal_notes || 'Nenhuma anotação registrada.'}
               </p>
-              <button
+              <BtnAcao
+                slug="processes.update"
                 onClick={handleSaveNotes}
                 disabled={savingNotes}
                 title="Salvar anotações"
                 className="shrink-0 p-2.5 rounded-xl border border-slate-200 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 disabled:opacity-50"
               >
                 <Save size={16} />
-              </button>
+              </BtnAcao>
             </div>
           </div>
         </section>
@@ -459,22 +461,24 @@ export default function ProcessoDetalhePage() {
                     <p className="text-xs text-indigo-600 mt-1 font-semibold">{nextDeadline.business_days} dias úteis</p>
                   )}
                 </div>
-                <button
+                <BtnAcao
+                  slug="prazos.update"
                   type="button"
                   onClick={() => setEditingDeadline({ ...nextDeadline, processNumber: process.number, clientName: process.client })}
                   title="Editar data ou descrição do prazo"
-                  className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Pencil size={15} /> Editar
-                </button>
-                <button
+                </BtnAcao>
+                <BtnAcao
+                  slug="prazos.update"
                   type="button"
                   onClick={() => setDeletingDeadline(toDeleteTarget(nextDeadline))}
                   title="Excluir prazo"
-                  className="inline-flex min-h-[40px] items-center gap-2 px-3 py-2 rounded-xl border border-rose-200 text-sm font-bold text-rose-600 hover:bg-rose-50 transition-colors"
+                  className="inline-flex min-h-[40px] items-center gap-2 px-3 py-2 rounded-xl border border-rose-200 text-sm font-bold text-rose-600 hover:bg-rose-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Trash2 size={15} /> Excluir
-                </button>
+                </BtnAcao>
                 <button
                   onClick={() => handleConfirm(nextDeadline)}
                   disabled={confirmingId === nextDeadline.id || confirmed}

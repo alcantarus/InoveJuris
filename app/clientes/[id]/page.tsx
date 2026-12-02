@@ -31,6 +31,7 @@ import { storageUrl, uploadStorageFile } from '@/lib/storage-client'
 import { formatCurrency, formatDate, cn, getTodayBR } from '@/lib/utils'
 import { usePrivacyVersion } from '@/lib/usePrivacyVersion'
 import { motion } from 'motion/react'
+import { BtnAcao } from '@/components/BtnAcao'
 
 export default function ClientProfilePage() {
   usePrivacyVersion()
@@ -387,12 +388,13 @@ export default function ClientProfilePage() {
                 <Tag size={12} /> {tag.tag}
               </span>
             ))}
-            <button 
+            <BtnAcao
+              slug="clients.update"
               onClick={() => setShowTagModal(true)}
-              className="px-3 py-1 border border-dashed border-slate-300 text-slate-500 rounded-full text-xs font-medium hover:bg-slate-50 transition-colors flex items-center gap-1"
+              className="px-3 py-1 border border-dashed border-slate-300 text-slate-500 rounded-full text-xs font-medium hover:bg-slate-50 transition-colors flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Plus size={12} /> Adicionar Tag
-            </button>
+            </BtnAcao>
           </div>
         </div>
 
@@ -560,7 +562,8 @@ export default function ClientProfilePage() {
                     onChange={handleFileUpload} 
                     className="hidden" 
                   />
-                  <button 
+                  <BtnAcao
+                    slug="documents.create"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={isUploading}
                     className="px-4 py-2 bg-indigo-50 text-indigo-600 rounded-xl font-medium hover:bg-indigo-100 transition-colors flex items-center gap-2 text-sm disabled:opacity-70"
@@ -571,7 +574,7 @@ export default function ClientProfilePage() {
                       <Plus size={16} />
                     )}
                     {isUploading ? 'Enviando...' : 'Adicionar Documento'}
-                  </button>
+                  </BtnAcao>
                 </div>
               </div>
               {documents.length > 0 ? (
@@ -709,13 +712,14 @@ export default function ClientProfilePage() {
                 >
                   Cancelar
                 </button>
-                <button 
+                <BtnAcao
+                  slug="clients.update"
                   type="submit"
                   disabled={isSubmittingInteraction}
                   className="px-6 py-2 bg-indigo-600 text-white font-medium rounded-xl hover:bg-indigo-700 transition-colors disabled:opacity-70 flex items-center gap-2"
                 >
                   {isSubmittingInteraction ? 'Salvando...' : 'Salvar Interação'}
-                </button>
+                </BtnAcao>
               </div>
             </form>
           </motion.div>
@@ -813,13 +817,14 @@ export default function ClientProfilePage() {
                 >
                   Cancelar
                 </button>
-                <button 
+                <BtnAcao
+                  slug="clients.update"
                   type="submit"
                   disabled={isAddingTag}
                   className="px-6 py-2 bg-indigo-600 text-white font-medium rounded-xl hover:bg-indigo-700 transition-colors disabled:opacity-70 flex items-center gap-2"
                 >
                   {isAddingTag ? 'Salvando...' : 'Salvar Tag'}
-                </button>
+                </BtnAcao>
               </div>
             </form>
           </motion.div>

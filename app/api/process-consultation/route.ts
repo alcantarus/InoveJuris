@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server'
 import { fetchDatajud } from '@/lib/datajud'
-import { authErrorResponse, requireSessionContext } from '@/lib/server-auth'
+import { authErrorResponse, requireSessionContext, serverCan } from '@/lib/server-auth'
 
 export async function POST(req: Request) {
   try {
-    await requireSessionContext()
+    const ctx = await requireSessionContext()
+    if (!(await serverCan(ctx, 'processes.read'))) {
+      return NextResponse.json({ error: 'Acesso negado.' }, { status: 403 })
+    }
 
     const { processNumber } = await req.json()
 

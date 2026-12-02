@@ -156,6 +156,8 @@
 | `VERIFY-EXEC-SQL-GRANTS-20261127` | ✅ | `anon/authenticated/public=0`, `service_role=1`. |
 | `FORWARD-TRAVA-AMBIENTE-DEMO` | ✅ | Aplicado; trigger `trg_enforce_superadmin_env` ativa. |
 | `FORWARD-SEGURANCA-SUPERADMIN-MEMBRO-20261202` | ✅ | Aplicado 02/12; VERIFY `OK, backup_rows=7, funcoes=7, guardas=6, access_is_superadmin=1`. |
+| `FORWARD-FASE3D-LOTE2-PILOTO-RLS-TEST-20261202` | ? | Aplicado 02/12; VERIFY `OK, policies=12, restritivas=12, escopadas_test=12, backup_rows=18`. Somente `test`. |
+| `FORWARD-FASE3D-LOTE2-PILOTO-RLS-TEST-20261202` | ✅ | Aplicado 02/12; VERIFY `OK, policies=12, restritivas=12, escopadas_test=12, backup_rows=18`. Somente `test`. |
 
 ---
 

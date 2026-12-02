@@ -3,6 +3,7 @@
 import React from 'react'
 import Link from 'next/link'
 import { ArrowUpRight, CalendarClock, Edit2, ExternalLink, LockKeyhole, RefreshCw, Trash2 } from 'lucide-react'
+import { BtnAcao } from '@/components/BtnAcao'
 import { cn, formatCurrency, formatDate } from '@/lib/utils'
 import { usePrivacyVersion } from '@/lib/usePrivacyVersion'
 import { daysUntilDate, getNextDeadline, getResponsibleName, isActiveProcess } from '@/lib/processes'
@@ -193,12 +194,12 @@ export function ProcessTable({ processes, lawyers, isVisible, syncingId, onEdit,
                       <button onClick={() => onSync(process)} disabled={syncingId === process.id} title="Sincronizar DataJud" className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors disabled:opacity-50">
                         <RefreshCw size={15} className={syncingId === process.id ? 'animate-spin' : ''} />
                       </button>
-                      <button onClick={() => onEdit(process)} title="Editar" className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors">
+                      <BtnAcao slug="processes.update" onClick={() => onEdit(process)} title="Editar" className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
                         <Edit2 size={15} />
-                      </button>
-                      <button onClick={() => onDelete(process.id)} title="Excluir" className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">
+                      </BtnAcao>
+                      <BtnAcao slug="processes.delete" onClick={() => onDelete(process.id)} title="Excluir" className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
                         <Trash2 size={15} />
-                      </button>
+                      </BtnAcao>
                     </div>
                   </td>
                 </tr>
@@ -270,18 +271,20 @@ export function ProcessTable({ processes, lawyers, isVisible, syncingId, onEdit,
                       <RefreshCw size={15} className={syncingId === process.id ? 'animate-spin' : ''} />
                       {syncingId === process.id ? 'Sincronizando' : 'Sincronizar'}
                     </button>
-                    <button
+                    <BtnAcao
+                      slug="processes.update"
                       onClick={() => onEdit(process)}
-                      className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-slate-50 px-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-indigo-50"
+                      className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-slate-50 px-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-indigo-50 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <Edit2 size={15} /> Editar
-                    </button>
-                    <button
+                    </BtnAcao>
+                    <BtnAcao
+                      slug="processes.delete"
                       onClick={() => onDelete(process.id)}
-                      className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-rose-50 px-3 text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-100"
+                      className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-rose-50 px-3 text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-100 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <Trash2 size={15} /> Excluir
-                    </button>
+                    </BtnAcao>
                   </div>
                 </div>
               </div>
