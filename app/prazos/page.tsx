@@ -29,6 +29,7 @@ import { cn, formatDate, getTodayBR, matchesSearch } from '@/lib/utils'
 import { createDeadlineRecord } from '@/lib/deadline-mutations'
 import { DeadlineEditModal } from '@/components/prazos/DeadlineEditModal'
 import { DeleteDeadlineModal, type DeleteDeadlineTarget } from '@/components/prazos/DeleteDeadlineModal'
+import { BtnAcao } from '@/components/BtnAcao'
 import {
   BUCKET_LABELS,
   countBuckets,
@@ -99,15 +100,16 @@ function DeadlineActions({ item, onEdit, onDelete, mobile = false }: {
   )
   return (
     <div className={cn('flex items-center gap-1', mobile && 'flex-wrap gap-2')}>
-      <button
+      <BtnAcao
+        slug="prazos.update"
         type="button"
         onClick={() => onEdit(item)}
         title="Editar prazo"
-        className={actionClass}
+        className={cn(actionClass, 'disabled:opacity-40 disabled:cursor-not-allowed')}
       >
         <Pencil size={14} />
         {mobile && 'Editar prazo'}
-      </button>
+      </BtnAcao>
       {item.process_id != null && (
         <Link
           href={`/processos/${item.process_id}`}
@@ -118,15 +120,16 @@ function DeadlineActions({ item, onEdit, onDelete, mobile = false }: {
           {mobile && 'Abrir processo'}
         </Link>
       )}
-      <button
+      <BtnAcao
+        slug="prazos.update"
         type="button"
         onClick={() => onDelete(item)}
         title="Excluir prazo"
-        className={deleteClass}
+        className={cn(deleteClass, 'disabled:opacity-40 disabled:cursor-not-allowed')}
       >
         <Trash2 size={14} />
         {mobile && 'Excluir prazo'}
-      </button>
+      </BtnAcao>
     </div>
   )
 }
@@ -247,12 +250,14 @@ export default function PrazosPage() {
             >
               <Download size={16} /> Exportar CSV
             </button>
-            <button
+            <BtnAcao
+              slug="prazos.create"
+              type="button"
               onClick={() => setIsModalOpen(true)}
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition-colors shadow-sm"
+              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Plus size={16} /> Novo prazo
-            </button>
+            </BtnAcao>
           </div>
         </div>
 
@@ -474,13 +479,15 @@ export default function PrazosPage() {
             >
               Cancelar
             </button>
-            <button
+            <BtnAcao
+              slug="prazos.create"
+              type="button"
               onClick={createDeadline}
               disabled={saving}
-              className="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-60"
+              className="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {saving ? 'Salvando...' : 'Salvar prazo'}
-            </button>
+            </BtnAcao>
           </div>
         </div>
       </Modal>

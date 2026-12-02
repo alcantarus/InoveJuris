@@ -42,6 +42,7 @@ import {
 } from '@/lib/deadlines'
 import { CalendarGrid, bucketClasses } from '@/components/calendario/CalendarGrid'
 import { DeadlineListView } from '@/components/calendario/DeadlineListView'
+import { BtnAcao } from '@/components/BtnAcao'
 
 type ViewMode = 'calendar' | 'list'
 type ListFilter = DeadlineBucket | 'todos'
@@ -359,22 +360,24 @@ export default function CalendarioPage() {
                           <span className={cn('px-2 py-1 rounded-md border text-[10px] font-bold', bucketClasses[item.bucket])}>
                             {BUCKET_LABELS[item.bucket]}
                           </span>
-                          <button
+                          <BtnAcao
+                            slug="prazos.update"
                             type="button"
                             onClick={() => setEditingDeadline(item)}
                             title="Editar prazo"
-                            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
+                            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             <Pencil size={13} />
-                          </button>
-                          <button
+                          </BtnAcao>
+                          <BtnAcao
+                            slug="prazos.update"
                             type="button"
                             onClick={() => setDeletingDeadline(item)}
                             title="Excluir prazo"
-                            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 text-rose-500 hover:bg-rose-50 transition-colors"
+                            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 text-rose-500 hover:bg-rose-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             <Trash2 size={13} />
-                          </button>
+                          </BtnAcao>
                         </div>
                       </div>
                       <p className="text-xs text-slate-500 mt-1">{item.clientName} · {item.processNumber}</p>

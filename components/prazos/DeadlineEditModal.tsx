@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { AlertTriangle, CalendarClock, CheckCircle2, Info } from 'lucide-react'
 import { Modal } from '@/components/Modal'
+import { BtnAcao } from '@/components/BtnAcao'
 import { cn, formatDate } from '@/lib/utils'
 import {
   combineDeadlineDateTime,
@@ -228,17 +229,18 @@ export function DeadlineEditModal({
             >
               Cancelar
             </button>
-            <button
+            <BtnAcao
+              slug="prazos.update"
               type="button"
               onClick={save}
               disabled={saving}
               className={cn(
-                'px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700',
+                'px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed',
                 saving && 'opacity-60 cursor-wait'
               )}
             >
               {saving ? 'Salvando...' : 'Salvar alterações'}
-            </button>
+            </BtnAcao>
           </div>
         </div>
       )}

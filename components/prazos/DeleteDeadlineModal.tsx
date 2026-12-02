@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { AlertTriangle, Loader2, Trash2 } from 'lucide-react'
 import { Modal } from '@/components/Modal'
+import { BtnAcao } from '@/components/BtnAcao'
 import { deleteDeadlineRecord } from '@/lib/deadline-mutations'
 import { formatDate } from '@/lib/utils'
 
@@ -109,15 +110,16 @@ export function DeleteDeadlineModal({
             >
               Cancelar
             </button>
-            <button
+            <BtnAcao
+              slug="prazos.update"
               type="button"
               onClick={handleDelete}
               disabled={deleting}
-              className="inline-flex min-h-[40px] items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 text-sm font-bold text-white hover:bg-rose-700 disabled:opacity-60"
+              className="inline-flex min-h-[40px] items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 text-sm font-bold text-white hover:bg-rose-700 disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {deleting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
               {deleting ? 'Excluindo...' : 'Excluir prazo'}
-            </button>
+            </BtnAcao>
           </div>
         </div>
       )}

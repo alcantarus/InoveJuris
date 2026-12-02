@@ -31,6 +31,7 @@ import {
   type PublicationProcessOption,
   type PublicationStatus,
 } from '@/lib/publications'
+import { BtnAcao } from '@/components/BtnAcao'
 
 type Tab = PublicationStatus | 'Todas'
 
@@ -140,20 +141,22 @@ export default function PublicacoesPage() {
             >
               <Download size={16} /> Exportar CSV
             </button>
-            <button
+            <BtnAcao
+              slug="publicacoes.create"
               type="button"
               onClick={() => setNewOpen(true)}
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Plus size={16} /> Nova publicação
-            </button>
-            <button
+            </BtnAcao>
+            <BtnAcao
+              slug="publicacoes.create"
               type="button"
               onClick={() => setSyncOpen(true)}
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 shadow-sm"
+              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <RefreshCw size={16} /> Sincronizar DJEN
-            </button>
+            </BtnAcao>
           </div>
         </div>
 

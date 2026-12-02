@@ -17,6 +17,7 @@ import {
   uploadStorageFile,
 } from '@/lib/storage-client'
 import { motion, AnimatePresence } from 'motion/react'
+import { BtnAcao } from '@/components/BtnAcao'
 
 // Função de Limpeza de Tags (String-based State Machine)
 const cleanDuplicateTags = (xmlContent: string): string => {
@@ -776,7 +777,9 @@ export default function DocumentosPage() {
               <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
                 <div className="flex items-center justify-between mb-6">
                   <h2 className="text-xl font-bold text-slate-900">Configuração do Modelo</h2>
-                  <button 
+                  <BtnAcao
+                    slug="documents.create"
+                    type="button"
                     onClick={handleSaveTemplate}
                     disabled={isSaving || !templateName}
                     className="flex items-center gap-2 px-6 py-2 bg-emerald-600 text-white rounded-xl font-semibold hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
@@ -789,7 +792,7 @@ export default function DocumentosPage() {
                         Salvar Modelo
                       </>
                     )}
-                  </button>
+                  </BtnAcao>
                 </div>
 
                 {tags.length > 0 ? (
@@ -871,13 +874,15 @@ export default function DocumentosPage() {
                             <p className="text-xs text-slate-500">{template.category || 'Geral'}</p>
                           </div>
                         </div>
-                        <button
+                        <BtnAcao
+                          slug="documents.delete"
+                          type="button"
                           onClick={() => handleDeleteTemplate(template.id, template.file_url)}
-                          className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors opacity-0 group-hover:opacity-100"
+                          className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors opacity-0 group-hover:opacity-100 disabled:opacity-40 disabled:cursor-not-allowed"
                           title="Excluir modelo"
                         >
                           <Trash2 size={18} />
-                        </button>
+                        </BtnAcao>
                       </div>
                       <div className="mt-3 pt-3 border-t border-slate-100 flex justify-between items-center text-xs text-slate-400">
                         <span>Adicionado em {new Date(template.created_at).toLocaleDateString()}</span>
