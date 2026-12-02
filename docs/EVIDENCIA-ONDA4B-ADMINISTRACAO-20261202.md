@@ -88,6 +88,16 @@ Onda 4B da Fase 3D/Frente 5: guards de UI (`useCan`/`BtnAcao`), `serverCan` nas 
 - **Produção:** `https://inove-juris.vercel.app` respondendo (tela de login).
 - **Não versionados:** `mockup-inovejuris-permissoes.html` (untracked) e `tsconfig.tsbuildinfo` (artefato de build).
 
+### Correções pós-validação (02/12/2026)
+
+- **Commit:** `dc1d62a` — `fix(fase3d): corrige aliases no proxy e remocao de overrides na organizacao`.
+- **Push:** `origin/main` (`c5cc97e..dc1d62a`).
+- **Deploy Vercel:** automático pelo push em `main`; status `Vercel | success | Deployment has completed` (deployment `8CJSpD7eaw8ZNRk55WNYC7HPdv7s`).
+- **Correção 1:** `permission_aliases` entrou nas tabelas globais do Proxy (`lib/supabase.ts`). O Proxy não injeta mais `environment=eq.production` numa tabela sem essa coluna — fecha o `400` que quebrava o carregamento do `/organizacao`.
+- **Correção 2:** `saveAll` (`app/organizacao/page.tsx`) calcula `removedAllow` (overrides `allow` iniciais que saíram da seleção) e reenvia em `deny` ao `set_access`. Como o RPC apaga os overrides das chaves enviadas, desmarcar agora persiste. Chaves concedidas pelo perfil não são negadas (acesso herdado preservado).
+- **Validação local:** `npx tsc --noEmit` sem erros e `npm run build` concluído (20/20 páginas).
+- **Pendente:** repetir em Homologação o teste negativo (`admin_save_user` → 403) depois de desmarcar `users.create/update/delete` do Heitor.
+
 ## Riscos / pendências
 
 - **SQL aplicado:** o piloto RLS 4B em `test` foi executado e verificado (`situacao=OK`, 10 policies, `backup_rows=10`).
@@ -95,4 +105,4 @@ Onda 4B da Fase 3D/Frente 5: guards de UI (`useCan`/`BtnAcao`), `serverCan` nas 
 - **Execução de 02/12 falhou e nada foi aplicado:** o FORWARD original incluía `organizations` e abortou com `42703 column "environment" does not exist`; como rodava em `begin/commit`, a transação foi revertida por inteiro.
 - **Leitura de identidade (`users` SELECT):** em `test`, usuários sem `users.read` deixam de ler a tabela `users` diretamente. Joins de nome em módulos como `/processos`, `/contratos`, `/advogados` e `/prazos` podem exibir relação vazia para perfis sem `users.read`. Validar no checklist; se houver regressão aceitável, ajustar a policy de SELECT ou migrar esses nomes para RPC de servidor.
 - **Produção:** nenhuma mudança de runtime; flags `canAccess*` até o Lote 3.
-- **Commit/deploy:** não realizados; aguardando pedido explícito.
+- **Commit/deploy:** publicados (`bc7fc11`, `c5cc97e` e correções em `dc1d62a`); deploy Vercel success.
