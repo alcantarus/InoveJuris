@@ -13,7 +13,7 @@
 - **Validação estática:** `npx tsc --noEmit` **exit 0**; `npm run build` **exit 0** (Next 15.5.29, 20/20 páginas, sem erro).
 - **Fase 3 aplicada na homologação/demo:** HELPERS, BACKFILL-DEMO e RLS-DEMO aplicados; correção demo aplicada; `VERIFY-FASE3` final **`situacao=OK`** (`membros_divergentes=0`, `helper_usa_crud=true`, `rls_backup=1`, `backfill_fora_da_demo=0`, `excecao_correcao_20261201.ativa=true`). Produção intocada.
 - **Fase 3D:** **não iniciada**. Explicação detalhada, limites e plano por lotes salvos em `docs/EXPLICACAO-FASE3-E-FASE3D-20261201.md`.
-- **Docs desta sessão:** `docs/ESTADO-ATUAL-20261201.md` + `docs/EXPLICACAO-FASE3-E-FASE3D-20261201.md`, commitados/pushados em `main` (hash no “Histórico de Commits Relevantes”).
+- **Docs desta sessão:** `docs/ESTADO-ATUAL-20261201.md` + `docs/EXPLICACAO-FASE3-E-FASE3D-20261201.md`, commitados/pushados em `main` no commit `8b1163c` (hash no “Histórico de Commits Relevantes”).
 
 **Próxima ação recomendada (ordem):**
 1. **Validar runtime/E2E 9.5** no ambiente deployado: sync processo, timeline, refresh publicações, DJEN sync, check-deadlines, OAuth email, upload/remove/signed-url storage. Em especial: `check-deadlines` deve retornar **403** para usuário sem acesso a Prazos e funcionar para quem tem.
@@ -253,6 +253,7 @@
 
 | Commit | Descrição |
 |--------|-----------|
+| `8b1163c` | `docs(fase3/3d): explica CRUD demo e plano de producao por lotes` (pushado main) |
 | `413da49` | `hardening(9.5): A5 injecao de organization_id + permissao check-deadlines` (pushado main) |
 | `24573f9` | `docs/hardening(9.5): fallback org ausente, medicao e forward/verify org colunas sync-publicacoes` (pushado main) |
 | `be4ad70` | `hardening(9.5): escopo org/permissao em rotas service-role e OAuth email` (pushado main) |
@@ -277,6 +278,8 @@
 
 - **Criado** `docs/EXPLICACAO-FASE3-E-FASE3D-20261201.md`: explicação detalhada da Fase 3 (aplicada na demo) e da Fase 3D (não iniciada), com modelo de permissões, o que cada fase muda, limites, dual-read/shadow, RLS granular por ação, riscos, critérios de aceite e rollout por lotes.
 - **Atualizado** `docs/ESTADO-ATUAL-20261201.md`: ponto de parada, painel resumo, status 2.7/2.8, Frente 5 e checklist de retomada.
+- **Atualizados** `docs/PENDENCIAS-MULTITENANT-20261130.md` (seção C) e `docs/DOC-CORRECAO-PERMISSOES-CRUD-SISTEMA.md` (status) para refletir Fase 3 aplicada na demo e Fase 3D pendente.
+- **Commit**: `8b1163c`.
 - **Nenhum SQL executado** e **nenhum código de aplicação alterado** nesta sessão; entrega somente documental.
 - **Fora do commit**: `mockup-inovejuris-permissoes.html` (untracked, decisão pendente), `tsconfig.tsbuildinfo` (artefato local).
 - **Deploy**: push em `main`; confirmar no painel Vercel (CLI `vercel` não está no PATH).
