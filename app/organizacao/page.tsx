@@ -38,6 +38,12 @@ type Permission = { slug: string; description: string }
 
 type Tab = 'pessoas' | 'empresas' | 'perfis' | 'catalogo' | 'acesso'
 
+const ENV_LABEL: Record<string, string> = { production: 'Produção', test: 'Homologação' }
+const envBadgeClass = (env: string) =>
+  env === 'test'
+    ? 'bg-amber-100 text-amber-800'
+    : 'bg-emerald-100 text-emerald-800'
+
 const LEGACY_KEYS = [
   ['p1', 'Ver dashboard'], ['p2', 'Consultar contratos'], ['p3', 'Consultar financeiro'],
   ['p4', 'Ver relatórios'], ['p5', 'Criar e editar contratos'], ['p6', 'Registrar pagamentos'],
@@ -163,6 +169,9 @@ export default function OrganizacaoPage() {
   const [search, setSearch] = useState('')
   const [envFilter, setEnvFilter] = useState<'all' | 'prod' | 'demo' | 'none'>('all')
   const [loading, setLoading] = useState(true)
+  // Perfis: mostra o ambiente ativo por padrão; o toggle revela o outro.
+  const [activeEnv, setActiveEnv] = useState<'production' | 'test'>('production')
+  const [showAllEnvs, setShowAllEnvs] = useState(false)
 
   const [selectedCompany, setSelectedCompany] = useState('')
   const [members, setMembers] = useState<Member[]>([])
@@ -271,6 +280,9 @@ export default function OrganizacaoPage() {
 
   useEffect(() => { void load() }, [user?.id, load])
 
+  // Lê o ambiente do <html data-env> só no cliente (evita divergência de hidratação).
+  useEffect(() => { setActiveEnv(getAppEnv()) }, [])
+
   const loadMembers = useCallback(async (organizationId: string, options?: { force?: boolean }) => {
     if (!organizationId) { setMembers([]); return }
     if (!options?.force) {
@@ -299,6 +311,25 @@ export default function OrganizacaoPage() {
     allow.forEach(k => base.add(k))
     return Array.from(base)
   }, [form.profileId, profiles, allow, deny])
+
+  // Aba Perfis: por padrão só o ambiente ativo; o toggle inclui o outro.
+  const visibleProfiles = useMemo(
+    () => (showAllEnvs ? profiles : profiles.filter(p => p.environment === activeEnv)),
+    [profiles, showAllEnvs, activeEnv]
+  )
+
+  // Seletor do assistente: mesma regra, mas nunca esconde o perfil atual
+  // (ex.: editar um vínculo de homologação estando na produção).
+  const profileOptions = useMemo(() => {
+    const base = showAllEnvs ? profiles : profiles.filter(p => p.environment === activeEnv)
+    const current = form.profileId ? profiles.find(p => p.id === form.profileId) : undefined
+    return current && !base.some(p => p.id === current.id) ? [...base, current] : base
+  }, [profiles, showAllEnvs, activeEnv, form.profileId])
+
+  const selectedProfile = useMemo(
+    () => profiles.find(p => p.id === form.profileId),
+    [profiles, form.profileId]
+  )
 
   const openWizard = async (target?: Person | Member) => {
     setEditingMember(null)
@@ -345,7 +376,9 @@ export default function OrganizacaoPage() {
       newCompanyName: '', newCompanyDemo: false,
       // Em edição, o perfil atual vem do próprio vínculo (role_id), não do
       // primeiro perfil da lista — que poderia promover a pessoa sem querer.
-      profileId: found ? (found.role_id ?? null) : (profiles[0]?.id ?? null),
+      profileId: found
+        ? (found.role_id ?? null)
+        : (profiles.find(p => p.environment === activeEnv)?.id ?? profiles[0]?.id ?? null),
       profileMode: 'existing',
       newProfileName: '', newProfileDescription: '',
       // Data de expiracao de acesso (restaurada): vazio/null = nunca expira.
@@ -948,20 +981,49 @@ export default function OrganizacaoPage() {
         )}
 
         {tab === 'perfis' && !loading && (
-          <div className="grid gap-3 md:grid-cols-3">
-            {profiles.map(p => (
-              <div key={p.id} className="rounded-xl border border-slate-200 bg-white p-4">
-                <b className="text-sm">{p.name}</b>
-                <p className="mt-1 text-xs text-slate-500">{p.description || '—'}</p>
-                <p className="mt-2 text-xs text-slate-600">{p.keys.length} permissões · {p.environment}</p>
-                <button
-                  onClick={() => { setTab('pessoas'); set('profileMode', 'new'); set('newProfileName', `${p.name} — cópia`); openWizard() }}
-                  className="mt-3 text-xs font-semibold text-emerald-700"
-                >
-                  Usar como molde →
-                </button>
-              </div>
-            ))}
+          <div className="space-y-3">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs text-slate-500">
+                {showAllEnvs
+                  ? 'Mostrando perfis de todos os ambientes'
+                  : `Mostrando perfis de ${ENV_LABEL[activeEnv]}`}
+                {' · '}{visibleProfiles.length} perfil(is)
+              </p>
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-600">
+                <input
+                  type="checkbox"
+                  checked={showAllEnvs}
+                  onChange={e => setShowAllEnvs(e.target.checked)}
+                  className="h-4 w-4 rounded border-slate-300 text-emerald-600"
+                />
+                {activeEnv === 'production' ? 'Mostrar homologação' : 'Mostrar produção'}
+              </label>
+            </div>
+            <div className="grid gap-3 md:grid-cols-3">
+              {visibleProfiles.map(p => (
+                <div key={p.id} className="rounded-xl border border-slate-200 bg-white p-4">
+                  <b className="text-sm">{p.name}</b>
+                  <p className="mt-1 text-xs text-slate-500">{p.description || '—'}</p>
+                  <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                    <span>{p.keys.length} permissões</span>
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${envBadgeClass(p.environment)}`}>
+                      {ENV_LABEL[p.environment] ?? p.environment}
+                    </span>
+                  </p>
+                  <button
+                    onClick={() => { setTab('pessoas'); set('profileMode', 'new'); set('newProfileName', `${p.name} — cópia`); openWizard() }}
+                    className="mt-3 text-xs font-semibold text-emerald-700"
+                  >
+                    Usar como molde →
+                  </button>
+                </div>
+              ))}
+              {visibleProfiles.length === 0 && (
+                <p className="rounded-xl border border-dashed border-slate-200 p-4 text-sm text-slate-500 md:col-span-3">
+                  Nenhum perfil de {ENV_LABEL[activeEnv]} encontrado.
+                </p>
+              )}
+            </div>
           </div>
         )}
 
@@ -1356,7 +1418,7 @@ export default function OrganizacaoPage() {
                     {form.profileMode === 'existing' ? (
                       <select className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={form.profileId ?? ''} onChange={e => set('profileId', e.target.value ? Number(e.target.value) : null)}>
                         {form.profileId == null && <option value="">— selecione um perfil —</option>}
-                        {profiles.map(p => <option key={p.id} value={p.id}>{p.name} ({p.keys.length} permissões)</option>)}
+                        {profileOptions.map(p => <option key={p.id} value={p.id}>{p.name} · {ENV_LABEL[p.environment] ?? p.environment} ({p.keys.length} permissões)</option>)}
                       </select>
                     ) : (
                       <div className="grid gap-3 md:grid-cols-2">
@@ -1427,7 +1489,11 @@ export default function OrganizacaoPage() {
                       <div className="mt-2 space-y-1 text-xs text-emerald-900">
                         <p><b>Pessoa:</b> {form.name} · {form.email}</p>
                         <p><b>Escritório:</b> {form.companyMode === 'new' ? form.newCompanyName : companies.find(c => c.id === form.companyId)?.name}</p>
-                        <p><b>Perfil:</b> {form.profileMode === 'new' ? form.newProfileName : profiles.find(p => p.id === form.profileId)?.name}</p>
+                        <p><b>Perfil:</b> {form.profileMode === 'new'
+                          ? form.newProfileName
+                          : selectedProfile
+                            ? `${selectedProfile.name} · ${ENV_LABEL[selectedProfile.environment] ?? selectedProfile.environment}`
+                            : '—'}</p>
                         <p><b>Permissões:</b> {effectiveKeys.length} chaves · {allow.length} exceções concedidas · {deny.length} negadas</p>
                       </div>
                     </div>

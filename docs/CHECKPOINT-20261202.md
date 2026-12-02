@@ -8,7 +8,8 @@
 
 - **Fase 3D concluída até o Lote 1C:** Lotes **0, 1A, 1B, 1B-OVERRIDES e 1C** executados e verificados em 02/12.
 - **Produção ainda não mudou de runtime:** `serverCan` continua lendo as flags `canAccess*` enquanto o ambiente não é `test`. O **switch** é o **Lote 3**.
-- **Nenhuma alteração de código** nesta rodada: o trabalho foi 100% SQL + documentação.
+- **SQL:** o trabalho dos lotes foi 100% SQL + documentação, sem alteração de código de runtime.
+- **UI:** em 02/12 houve também uma correção pontual na aba Perfis de `/organizacao` (badges de ambiente + filtro/toggle), validada com `tsc`/`build` e deployada.
 - **Decisão pendente para retomar:** **Frente 5 (UI `useCan`/`BtnAcao`)** ou **Lote 2 (RLS restritiva)**.
 
 ## 2. Evidências dos lotes desta rodada
@@ -39,6 +40,15 @@ Detalhes completos:
 
 > `delete` continua **somente no Administrador** até decisão posterior.
 > `1B-OVERRIDES` removeu os 5 overrides órfãos do **Heitor (user 80)** em produção (vínculo `is_active=false`). Ele segue com **28 chaves na demo**; em produção, **0**.
+
+## 3.1 Correção de UI — aba Perfis (02/12)
+
+- Cards exibem badge **Produção** (verde) ou **Homologação** (âmbar) em vez de `production`/`test`.
+- Filtro padrão pelo **ambiente ativo** da página; toggle **“Mostrar homologação”** (ou “Mostrar produção” quando o ambiente ativo é `test`).
+- Seletor do assistente rotulado por ambiente: `Estagiário · Produção (26 permissões)` / `Estagiário · Homologação (8 permissões)`.
+- O perfil atual de um vínculo em edição **nunca é escondido** pelo filtro.
+- Validação: `npx tsc --noEmit` exit 0; `npm run build` exit 0 (20/20 páginas).
+- Arquivo: `app/organizacao/page.tsx`.
 
 ## 4. O que já estava concluído antes desta rodada
 
@@ -92,6 +102,9 @@ Detalhes completos:
 - `FORWARD/VERIFY/ROLLBACK-FASE3D-LOTE1C-PROCESSOS-20261202.sql`
 - `VERIFY-FASE3D-MEDICAO-20261201.sql`
 - `VERIFY-FASE3D-LOTE1A-20261202.sql`
+
+**Código:**
+- `app/organizacao/page.tsx` (badges de ambiente + filtro/toggle de perfis).
 
 **Documentos:**
 - `docs/ESTADO-ATUAL-20261201.md`
