@@ -1,7 +1,7 @@
 # DOC — Correção de segurança e UX: permissões por ação (CRUD) em todo o sistema
 
 **Data:** 30/11/2026 (adibido para próxima etapa)
-**Status:** Documentado, não executado
+**Status:** Documento original de 30/11. **Atualização 01/12/2026:** a Fase 3 foi aplicada na homologação/demo (`VERIFY-FASE3` OK); a Fase 3D (produção + RLS granular) **não iniciou**. Estado real e plano por lotes em `docs/ESTADO-ATUAL-20261201.md` e `docs/EXPLICACAO-FASE3-E-FASE3D-20261201.md`.
 **Origem:** Teste com usuário Heitor — permissão apenas de visualizar Dashboard e Clientes, mas conseguiu abrir tela de cadastro de cliente.
 
 ---

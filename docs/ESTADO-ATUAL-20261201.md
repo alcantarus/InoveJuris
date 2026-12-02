@@ -11,15 +11,18 @@
 - **Banco:** `FORWARD-ORG-COLUNAS-SYNC-PUBLICACOES-20261201.sql` aplicado pelo usuário; `VERIFY-ORG-COLUNAS-SYNC-PUBLICACOES-20261201.sql` retornou **`situacao=OK`** (3 tabelas com `organization_id`, 0 nulos, P0 preservada, R/W restritivas, índices org/env, grants corretos, `process_sync_log.organization_id NOT NULL`).
 - **Código:** 9.5 A1-A4 + fallback defensivo + **A5** (`getSupabaseServer(ctx)` com injeção de `organization_id` em tabelas tenant-scoped) + **hardening check-deadlines** (`serverCan(ctx,'prazos.read')`).
 - **Validação estática:** `npx tsc --noEmit` **exit 0**; `npm run build` **exit 0** (Next 15.5.29, 20/20 páginas, sem erro).
-- **Entrega desta sessão:** A5 + hardening check-deadlines + docs, commitada/pushada em `main` (hash no “Histórico de Commits Relevantes”).
+- **Fase 3 aplicada na homologação/demo:** HELPERS, BACKFILL-DEMO e RLS-DEMO aplicados; correção demo aplicada; `VERIFY-FASE3` final **`situacao=OK`** (`membros_divergentes=0`, `helper_usa_crud=true`, `rls_backup=1`, `backfill_fora_da_demo=0`, `excecao_correcao_20261201.ativa=true`). Produção intocada.
+- **Fase 3D:** **não iniciada**. Explicação detalhada, limites e plano por lotes salvos em `docs/EXPLICACAO-FASE3-E-FASE3D-20261201.md`.
+- **Docs desta sessão:** `docs/ESTADO-ATUAL-20261201.md` + `docs/EXPLICACAO-FASE3-E-FASE3D-20261201.md`, commitados/pushados em `main` (hash no “Histórico de Commits Relevantes”).
 
 **Próxima ação recomendada (ordem):**
 1. **Validar runtime/E2E 9.5** no ambiente deployado: sync processo, timeline, refresh publicações, DJEN sync, check-deadlines, OAuth email, upload/remove/signed-url storage. Em especial: `check-deadlines` deve retornar **403** para usuário sem acesso a Prazos e funcionar para quem tem.
 2. **Confirmar deploy** no painel Vercel do commit desta entrega (o push em `main` dispara a integração GitHub↔Vercel; CLI `vercel` não está no PATH).
-3. **Frentes pendentes por prioridade**: 2.8 Fase 3D, 2.3 onboarding, 2.5 RLS restritiva ampla (~56 tabelas), 2.4 restore, 2.6 multi-tenant locação; Frente 5 UI/UX permissões em paralelo; Frente 7 backup multi-destino adiada.
-4. **Hardening futuro A5**: tornar `ctx` obrigatório em `getSupabaseServer` (hoje opcional para compatibilidade) e/ou regra de revisão/lint para impedir chamadas sem org em rotas tenant-scoped.
+3. **Decidir o próximo código:** fechar E2E 9.5 **ou** iniciar 2.8 Fase 3D pelo **Lote 0 — medição read-only** (`VERIFY-FASE3D-MEDICAO-20261201.sql`). Sequência recomendada: E2E 9.5 → Frente 5 mínima em Clientes/Contratos → 3D Lote 0 → backfill → shadow.
+4. **Frentes pendentes por prioridade**: 2.8 Fase 3D, 2.3 onboarding, 2.5 RLS restritiva ampla (~56 tabelas), 2.4 restore, 2.6 multi-tenant locação; Frente 5 UI/UX permissões em paralelo; Frente 7 backup multi-destino adiada.
+5. **Hardening futuro A5**: tornar `ctx` obrigatório em `getSupabaseServer` (hoje opcional para compatibilidade) e/ou regra de revisão/lint para impedir chamadas sem org em rotas tenant-scoped.
 
-**Bloqueios/cautelas ativas:** validação E2E pendente; `getSupabaseServer()` sem `ctx` continua compatível e **não injeta org** (código legado/novo precisa passar `ctx`); A5 ainda não foi exercitado em runtime; RLS DB contínua (não remover P0, policies novas AS RESTRICTIVE); `mockup-inovejuris-permissoes.html` continua untracked/fora de commit até confirmação explícita.
+**Bloqueios/cautelas ativas:** validação E2E pendente; `getSupabaseServer()` sem `ctx` continua compatível e **não injeta org** (código legado/novo precisa passar `ctx`); A5 ainda não foi exercitado em runtime; Fase 3D não começou; RLS DB contínua (não remover P0, policies novas AS RESTRICTIVE); `mockup-inovejuris-permissoes.html` continua untracked/fora de commit até confirmação explícita.
 
 ---
 
@@ -37,10 +40,10 @@
 | Frente | Descrição | Status |
 |--------|-----------|--------|
 | **Frente 1** | Cadastro/Edição de Empresa Standalone (`/organizacao`) | ✅ **100% concluída e testada** |
-| **Frente 2** | Roadmap Multi‑tenant: Passos 8‑13 + Fases 3/3D | ⏳ **Parcial** (2.1 OK; 2.2 9.1-9.5 SQLs aplicados, 9.5 A1-A5 + fallback + colunas org sync/publicações/VERIFY OK, `tsc`/`build` OK, falta E2E; 2.7 Fase 3 aplicada com correção demo) |
+| **Frente 2** | Roadmap Multi‑tenant: Passos 8‑13 + Fases 3/3D | ⏳ **Parcial** (2.1 OK; 2.2 9.1-9.5 SQLs aplicados, 9.5 A1-A5 + fallback + colunas org sync/publicações/VERIFY OK, `tsc`/`build` OK, falta E2E; 2.7 Fase 3 aplicada na demo com VERIFY OK; 2.8 Fase 3D não iniciada — plano em `docs/EXPLICACAO-FASE3-E-FASE3D-20261201.md`) |
 | **Frente 3** | Segurança / SQL preparado e executado | ✅ **100% concluída** |
 | **Frente 4** | Login / Mensagem de Expiração de Acesso | ✅ **100% concluída e testada** |
-| **Frente 5** | UI/UX de Permissões (Fases 0‑8) | ⏳ **Pendente** |
+| **Frente 5** | UI/UX de Permissões (Fases 0‑8) | ⏳ **Pendente** (`useCan`/`BtnAcao` ainda não existem no repo) |
 | **Frente 6** | Multitenancy consolidada (RLS, helpers) | ⏳ **Parcial** (helpers OK, RLS restritiva pendente, A5 código entregue mas E2E pendente) |
 | **Frente 7** | Backup / Destinos múltiplos (Google Drive) | ⏳ **Pendente** (adiado) |
 | **Frente 8** | Testes funcionais em produção | ⏳ **Pendente** (build/tsc OK; validar E2E 9.5) |
@@ -76,8 +79,8 @@
 | 2.4 | Passo 11 — Restore 100% em banco novo | ⏳ Pendente | Depende de medições futuras. |
 | 2.5 | Passo 12 — RLS restritiva (~56 tabelas) | ⏳ Não iniciada | Aplicar policies `AS RESTRICTIVE` em lotes. |
 | 2.6 | Passo 13 — Multi‑tenant real para locação | ⏳ Bloqueado | Só depois de 8‑12 + pen test. |
-| 2.7 | Fase 3 — Módulo unificado (RCs) | ⚠️ **Aplicada com correção demo** | HELPERS/BACKFILL/RLS-DEMO aplicados; `VERIFY-FASE3` final `situacao=OK`, `membros_divergentes=0`, `excecao_correcao_20261201.ativa=true`. Correção demo aplicada: Demonstração/Júllya/Heitor = 28 slugs; Marcos snapshot 70 mantido. |
-| 2.8 | Fase 3D — CRUD produção + RLS granular + deprecated | ⏳ Depende de 2.7 | Refinar policies após Fase 3. |
+| 2.7 | Fase 3 — Módulo unificado (RCs) | ✅ **Aplicada na demo (VERIFY OK); validação funcional visual pendente** | HELPERS/BACKFILL/RLS-DEMO aplicados; `VERIFY-FASE3` final `situacao=OK`, `membros_divergentes=0`, `excecao_correcao_20261201.ativa=true`. Correção demo aplicada: Demonstração/Júllya/Heitor = 28 slugs; Marcos snapshot 70 mantido. Produção intocada. Detalhes em `docs/EXPLICACAO-FASE3-E-FASE3D-20261201.md`. |
+| 2.8 | Fase 3D — CRUD produção + RLS granular + deprecated | ⏳ **Não iniciada** | Plano detalhado, riscos e lotes em `docs/EXPLICACAO-FASE3-E-FASE3D-20261201.md`. Primeiro artefato: `VERIFY-FASE3D-MEDICAO-20261201.sql` (read-only), ainda não criado. |
 
 ### Passo 9 detalhado
 
@@ -98,6 +101,21 @@
 | `FORWARD-FASE3-RLS-DEMO` | ✅ Aplicado | `helper_usa_crud=true`, `rls_backup=1`. |
 | Correção demo | ✅ Aplicado | `FORWARD-CORRECAO-FASE3-ACESSO-DEMO-20261201.sql` executado. `VERIFY-CORRECAO-FASE3-ACESSO-DEMO-20261201`: `situacao=OK` (Demonstração/Júllya/Heitor 28, Marcos 70 snapshot, backup 236 linhas). |
 | `VERIFY-FASE3` final | ✅ | `situacao=OK`, `membros_divergentes=0`, `excecao_correcao_20261201.ativa=true`. |
+
+### Fase 3D — não iniciada (plano detalhado)
+
+**Status:** ⏳ **Não iniciada.** A Fase 3 só provou o CRUD na demo; produção continua nas flags `canAccess*`.
+
+**O que a 3D fará (resumo):**
+1. **Código:** `serverCan` e `can()` deixam de ler flags em produção e passam a usar sempre o CRUD (`user_can_for`/`app_my_permissions`), fail-closed. Rotas `service_role` recebem `serverCan` explícito.
+2. **Dados:** backfill determinístico das flags de produção para `role_permissions`/overrides, replicando o conjunto global em todos os vínculos ativos; backup + VERIFY de equivalência (`divergencias=0`).
+3. **RLS granular:** policies `AS RESTRICTIVE` por ação (`clients.create`, `clients.update`, `clients.delete`…), sem remover P0; começar por `clients`/`contracts` (caso Heitor).
+4. **Depreciação:** marcar flags e `demo_permissions` como `deprecated` via `COMMENT ON`, sem `DROP`; parar de ler, manter escrita espelho por um ciclo.
+5. **Rollout:** Lote 0 medição read-only → Lote 1 backfill → Lote 2 shadow/dual-read → Lote 3 switch do servidor → Lotes 4-5 RLS → Lote 6 UI (Frente 5) → Lote 7 depreciação.
+
+**Documento completo:** `docs/EXPLICACAO-FASE3-E-FASE3D-20261201.md` (problema, modelo, limites da Fase 3, plano por lotes, riscos e critérios de aceite).
+
+**Pré-requisitos:** E2E 9.5 validado; `role_id` nulo = 0 (já confirmado no Passo 9); Frente 5 mínima em Clientes/Contratos para não exibir botão que a API/RLS vai bloquear.
 
 ---
 
@@ -123,6 +141,10 @@
 ## Frente 5 — UI/UX de Permissões (Fases 0‑8)
 
 **Status:** ⏳ Pendente. Não iniciado.
+
+- `useCan(slug)` e `BtnAcao` **ainda não existem** no repo (não há `lib/use-permission.ts` nem componente equivalente).
+- A Fase 3 já usa `can()` no menu da demo, mas os botões de ação das páginas (`Novo`, `Editar`, `Excluir`) ainda não estão todos guardados por permissão — é o que fecha o caso Heitor junto da 3D.
+- Ordem recomendada: Frente 5 mínima em `/clientes` e `/contratos` antes do switch de produção da 3D.
 
 ---
 
@@ -160,7 +182,7 @@
 | Item | Status |
 |------|--------|
 | Destino do `mockup-inovejuris-permissoes.html` | ⏳ Pendente (arquivo untracked; manter fora do commit) |
-| Commit/push/deploy das alterações atuais | ✅ Solicitado e executado nesta sessão (commit/push em `main`; deploy via integração Vercel) |
+| Commit/push/deploy da documentação Fase 3/3D | ✅ Solicitado nesta sessão (commit/push em `main`; deploy via integração Vercel; hash no histórico) |
 
 ---
 
@@ -213,6 +235,7 @@
 ## Docs atualizados nesta sessão
 
 - `docs/ESTADO-ATUAL-20261201.md` (este arquivo)
+- `docs/EXPLICACAO-FASE3-E-FASE3D-20261201.md` (criado)
 - `docs/VERIFY-DEMO-PERMISSIONS-20261129.sql`
 - `docs/VERIFY-ROLES-LEGADOS-20261129.sql`
 - `docs/VERIFY-MEMBERSHIP-GESTAO-20261129.sql`
@@ -239,7 +262,7 @@
 
 ---
 
-## Entrega desta sessão (commit/push)
+## Entrega anterior (A5/check-deadlines)
 
 - **A5 hardening**: `lib/supabase-server.ts` (`getSupabaseServer(ctx?)` com `environment/organizationId`, injeção de org e denylist) e callsites `app/api/auth/session/route.ts`, `app/api/check-deadlines/route.ts`, `app/api/organization/unified/route.ts`, `app/api/organization/members/route.ts`, `app/api/organization/permissions/route.ts`, `app/api/organization/demo-permissions/route.ts`.
 - **Hardening check-deadlines**: `serverCan(ctx,'prazos.read')` (403 sem acesso a Prazos; superadmin continua com bypass; produção usa `canAccessPrazos`, homologação usa `prazos.read`).
@@ -250,9 +273,19 @@
 
 ---
 
+## Entrega desta sessão (documentação Fase 3/3D)
+
+- **Criado** `docs/EXPLICACAO-FASE3-E-FASE3D-20261201.md`: explicação detalhada da Fase 3 (aplicada na demo) e da Fase 3D (não iniciada), com modelo de permissões, o que cada fase muda, limites, dual-read/shadow, RLS granular por ação, riscos, critérios de aceite e rollout por lotes.
+- **Atualizado** `docs/ESTADO-ATUAL-20261201.md`: ponto de parada, painel resumo, status 2.7/2.8, Frente 5 e checklist de retomada.
+- **Nenhum SQL executado** e **nenhum código de aplicação alterado** nesta sessão; entrega somente documental.
+- **Fora do commit**: `mockup-inovejuris-permissoes.html` (untracked, decisão pendente), `tsconfig.tsbuildinfo` (artefato local).
+- **Deploy**: push em `main`; confirmar no painel Vercel (CLI `vercel` não está no PATH).
+
+---
+
 ## Se retomar daqui (checklist rápido)
 
-1. Ler “Ponto de parada” acima.
+1. Ler “Ponto de parada” acima e `docs/EXPLICACAO-FASE3-E-FASE3D-20261201.md`.
 2. Confirmar `git log -1 --oneline` e `git status --short` (deve estar limpo exceto `mockup`/`tsbuildinfo`).
 3. Rodar o E2E 9.5 no ambiente Vercel READY:
    - `POST /api/process-sync` (com/sem `processes.update`);
@@ -264,6 +297,9 @@
    - storage upload/signed-url/remove.
 4. Se E2E OK: marcar 9.5/Frente 8 e seguir para **2.8 Fase 3D**.
 5. Se A5 causar erro de coluna/org em runtime: capturar payload/log e ajustar callsite ou adicionar exceção justificada em `NO_ORG_INJECTION_TABLES`.
+6. **Se optar por iniciar a 3D antes do E2E:** criar primeiro `docs/VERIFY-FASE3D-MEDICAO-20261201.sql` (somente leitura) e rodar no SQL Editor. Não criar policies nem backfill antes de a medição fechar `medicao=OK`.
+7. **Frente 5 mínima:** criar `useCan`/`BtnAcao` e guardar botões em `/clientes` e `/contratos` antes do switch de produção da 3D, para não exibir ação que a API/RLS vai bloquear.
+8. **Ordem de segurança da 3D:** Lote 1 backfill (comportamento ainda flags) → Lote 2 shadow (0 divergências) → Lote 3 switch do servidor → Lotes 4-5 RLS granular → Lote 6 UI → Lote 7 depreciação.
 
 ---
 
@@ -276,4 +312,4 @@
 
 ---
 
-*Última atualização: 01/12/2026 (sessão: 9.5 A1-A5 + fallback + hardening check-deadlines; `tsc` e `npm run build` exit 0; FORWARD/VERIFY org colunas OK; commit/push desta entrega; E2E runtime e confirmação Vercel pendentes).*
+*Última atualização: 01/12/2026 (sessão: documentação detalhada da Fase 3 e Fase 3D; Fase 3 aplicada na demo com VERIFY OK; Fase 3D não iniciada; E2E 9.5 e confirmação Vercel pendentes).*

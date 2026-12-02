@@ -88,23 +88,25 @@ O novo módulo `/organizacao` ("Usuários & Empresas") tem **camada de banco/API
 
 ## C) Roadmap multi-tenant (`docs/ROADMAP-MULTITENANT-20261127.md`)
 
-**Respondendo:** Passo 8 + Passo 9 + Passo 10 **não é tudo**. São próximos, mas ainda faltam **11, 12, 13** + **Fase 3 / Fase 3D**.
+**Atualização 01/12/2026:** o estado real está em `docs/ESTADO-ATUAL-20261201.md`. A Fase 3 foi **aplicada na homologação/demo** (`VERIFY-FASE3` OK); a Fase 3D **não iniciou** — plano detalhado em `docs/EXPLICACAO-FASE3-E-FASE3D-20261201.md`.
+
+**Respondendo:** Passo 8 + Passo 9 + Passo 10 **não é tudo**. São próximos, mas ainda faltam **11, 12, 13** + **Fase 3D**.
 
 ### Pendentes
 | Passo | Nome | Estado |
 |-------|------|--------|
-| **8** | `organization_id` em auditoria, views `security_invoker`, Storage por tenant | **SQL preparado, não comprovado executado.** Há `docs/FORWARD-AUDIT-ORG-EXCLUSAO-20261128.sql`, `docs/VERIFY-PASSO-8-ESTADO-20261128.sql`, `docs/FORWARD-STORAGE-TENANT-PREFIXO-20261128.sql`, rollbacks e verifies. Os FORWARDs dizem `PREPARADO, NÃO EXECUTADO`. Não sei o estado final da instância; precisa rodar `VERIFY-PASSO-8-ESTADO`. Roadmap original diz `audit_logs` sem `organization_id`. `security_invoker` aparece em views específicas, não em todas. Storage tenant prefix não comprovado. |
-| **9** | Membership usuário↔organização + superadmin/break-glass por tenant | **Parcial.** `user_organizations`, `role_id`, `role_key`, `is_active`, `app_my_organizations`, `app_unified_link_member`, `app_unified_set_member_profile`, Fase 1. Não fechado break-glass/LGPD/por tenant. |
+| **8** | `organization_id` em auditoria, views `security_invoker`, Storage por tenant | ✅ **Concluído e verificado.** `VERIFY-PASSO-8-ESTADO` retornou `situacao=OK`, `sem_org=0`, `audit_tem_org=1`, `buckets_publicos=0`, `views_sem_security_invoker=0`. Não reexecutar `FORWARD-AUDIT-ORG-EXCLUSAO` (guard 704 vs 316). |
+| **9** | Membership usuário↔organização + superadmin/break-glass por tenant | **Parcial.** 9.1-9.4 aplicados/verificados; 9.5 código A1-A5 + fallback com `tsc`/`build` OK; falta E2E runtime. |
 | **10** | Onboarding de nova organização | Não implementado. Depende do **9**. `app/setup` existe, não é onboarding completo por tenant. |
 | **11** | Restore 100% em banco novo + desbloqueio standby | Pendente. |
 | **12** | RLS restritiva ~56 tabelas / 62 policies | Não iniciada plenamente. Braço `test` + restritivas parciais. **`AS RESTRICTIVE`, sem remover P0.** |
 | **13** | Multi-tenant real para locação | Pendente. Somente depois de 8–12 + pen test + portais + config por tenant. |
 
 ### Ainda pendente (outros pontos registrados)
-- **Passo 8 SQL próprio preparado:** `FORWARD-AUDIT-ORG-EXCLUSAO`, `FORWARD-STORAGE-TENANT-PREFIXO`, `VERIFY-PASSO-8-ESTADO`, rollbacks; não comprovado executado no banco; `audit_logs.organization_id` / `security_invoker` / Storage tenant precisam VERIFY
-- **Fase 3** módulo unificado preparada, não executada no banco
-- **Fase 3D** CRUD produção + RLS granular + `deprecated`, não incluída
-- Produção continua dual-read `canAccess*` até 3D
+- **Passo 8:** ✅ concluído (VERIFY OK); não reexecutar o FORWARD de auditoria.
+- **Fase 3:** ✅ aplicada na demo (HELPERS/BACKFILL/RLS-DEMO + correção demo; `VERIFY-FASE3` OK). Produção intocada.
+- **Fase 3D:** ⏳ não iniciada — CRUD em produção + RLS granular + `deprecated`; plano por lotes em `docs/EXPLICACAO-FASE3-E-FASE3D-20261201.md`.
+- Produção continua dual-read `canAccess*` até 3D.
 - `app_switch_environment` / `app_complete_login` comparam flag crua; trigger `trg_enforce_superadmin_env` mitiga superadmin, mas não conserta flags de não-superadmin
 - `FORWARD-RECALC-AMBIENTE-REVOGACAO-20261201.sql` executado e verificado (trigger `trg_recalc_environment` ativo em `public.user_organizations`; VERIFY `OK`; Heitor: `canAccessProdEnv` = false + apenas vínculo demo ativo)
 - `FORWARD-TRAVA-AMBIENTE-DEMO-20261201.sql` aplicado; triggers com `trg_enforce_superadmin_env` interação verificada
