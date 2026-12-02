@@ -1,0 +1,120 @@
+# Checkpoint — 02/12/2026 (Fase 3D até o Lote 1C)
+
+> **Objetivo deste arquivo:** permitir retomar exatamente de onde paramos.
+> **Fonte de verdade:** `docs/ESTADO-ATUAL-20261201.md` (seção “Ponto de parada”).
+> **Commit deste checkpoint:** ver `git log -1 --oneline` na `main` (mensagem `docs(3d): checkpoint ...`).
+
+## 1. Onde paramos
+
+- **Fase 3D concluída até o Lote 1C:** Lotes **0, 1A, 1B, 1B-OVERRIDES e 1C** executados e verificados em 02/12.
+- **Produção ainda não mudou de runtime:** `serverCan` continua lendo as flags `canAccess*` enquanto o ambiente não é `test`. O **switch** é o **Lote 3**.
+- **Nenhuma alteração de código** nesta rodada: o trabalho foi 100% SQL + documentação.
+- **Decisão pendente para retomar:** **Frente 5 (UI `useCan`/`BtnAcao`)** ou **Lote 2 (RLS restritiva)**.
+
+## 2. Evidências dos lotes desta rodada
+
+| Lote | Resultado verificado |
+|---|---|
+| Lote 0 — medição | `situacao=OK`, `pode_iniciar_backfill=true`, `membros_producao=0`. |
+| Lote 1 — backfill de leitura | **Dispensado com evidência**: produção sem membros não-superadmin. |
+| Lote 1A — preparação | `situacao=OK_SEM_MEMBROS_PROD`; 3 de 5 perfis de produção com 0 chaves CRUD (bug de acento no seed da FASE1). |
+| Lote 1B — perfis | `situacao=OK`, `regressoes_total=0`, `teto_faltando_total=0`, `adicionadas_total=27`, `demo.tocada_pelo_lote=0`, `administrador.linhas_do_lote=0`. |
+| Lote 1B-OVERRIDES | `situacao=OK`, `backup_capturado=5`, `orfaos_producao_restantes=0`, `overrides_producao_total=0`, `overrides_demo_total=272`, `funcoes_ok=3`, `prod_clients_read=false`, `demo_keys_qtd=28`. |
+| Lote 1C — processos | `situacao=OK`, `adicionadas_total=1`, `outros_perfis_tocados=0`, Estagiário `total_keys=26`, `processes_update=true`, `create/delete=false`. |
+
+Detalhes completos:
+- `docs/EVIDENCIA-FASE3D-LOTE1B-OVERRIDES-20261202.md`
+- `docs/EVIDENCIA-FASE3D-LOTE1C-20261202.md`
+- `docs/ANALISE-FASE3D-LOTE1B-DELTA-PERFIS-20261202.md`
+
+## 3. Matriz de produção após 1B + 1C
+
+| Perfil | Total | Ler | Criar | Editar | Excluir |
+|---|---|---|---|---|---|
+| Administrador | 78 | 19 | 16 | 14 | 6 |
+| Advogado | 41 | 14 | 8 | 7 | 0 |
+| Estagiário | 26 | 10 | 2 | 3 | 0 |
+| Secretária | 13 | 5 | 0 | 3 | 0 |
+| Financeiro | 8 | 4 | 0 | 0 | 0 |
+
+> `delete` continua **somente no Administrador** até decisão posterior.
+> `1B-OVERRIDES` removeu os 5 overrides órfãos do **Heitor (user 80)** em produção (vínculo `is_active=false`). Ele segue com **28 chaves na demo**; em produção, **0**.
+
+## 4. O que já estava concluído antes desta rodada
+
+- **Frente 1** — 100% (commits `79c957e`, `3cb758f`).
+- **Frente 3** — 100% (FORWARD/VERIFY aplicados; `VERIFY-EXEC-SQL-GRANTS` OK; trava do ambiente demo aplicada).
+- **Frente 4** — 100% (expiração de login; 6 cenários OK).
+- **2.1 (Passo 8)** — `VERIFY-PASSO-8-ESTADO` `situacao=OK`.
+- **2.7 Fase 3 demo** — HELPERS/BACKFILL/RLS-DEMO aplicados; `VERIFY-FASE3` `situacao=OK`.
+- **F4b-2c** — fechado por configuração + JWKS + runtime de Production.
+- **`getSupabaseServer(ctx)`** endurecido (`ctx`/`environment` obrigatórios; `tsc`/`build` OK).
+- **E2E 9.5** — positivo/negativo OK; correções deployadas em `db7d1cb`.
+- **Docs** consolidados/pushados em `main` no commit `8419a92`.
+
+## 5. O que falta / está bloqueado
+
+| Item | Situação |
+|---|---|
+| **Frente 5** (`useCan`/`BtnAcao` + `serverCan` nas rotas) | ⬜ Não iniciada. `useCan`/`BtnAcao` não existem; `/contratos` e `/processos` não checam permissão. |
+| **Lote 2 — RLS restritiva** | ⬜ Não iniciado. 38 tabelas só-permissivas; pilotar por `clients`/`contracts`/`processes`. |
+| **Lote 3 — switch do servidor** | ⬜ Produção continua em flags. |
+| **Lote 6 — UI restante / Lote 7 — depreciação** | ⬜ Não iniciados. |
+| **2.3 onboarding** | ⛔ Depende de 2.2/3D. |
+| **2.4 restore** | ⛔ Depende de medições futuras. |
+| **2.5 RLS ampla (~56 tabelas)** | ⛔ Depende das fases anteriores. |
+| **2.6 multi-tenant locação** | ⛔ Só após 8–12 + pen test + portais. |
+| **Frente 7 (Google Drive)** | ⛔ Bloqueada por decisão/arquitetura/credenciais. |
+| **Frente 8 funcional** | ⛔ SMTP/backup/restore, novo escritório e CRUD do Heitor sem teste ponta a ponta. |
+| **Frente 9** | ⛔ `environment` em todas as rotas, Realtime documentado e outros FORWARDs pendentes. |
+| **`/processos` em branco em Production** | ⛔ Investigação pendente. |
+| **Bucket `templates`** | ⚠️ Restringe MIME (`.txt` falha, `.docx` OK); validar intenção. |
+| **OAuth email Google** | ⚠️ `GOOGLE_CLIENT_ID` ausente na Vercel. |
+| **17 funções `http*`** | ⚠️ Dependência externa; chamado no Supabase Support não aberto. |
+| **Frente 10** | ⚠️ Destino do `mockup-inovejuris-permissoes.html` pendente (não commitar sem confirmação). |
+| **Senha do pooler** | ⚠️ Antiga ainda válida; rotação pendente (`docs/RUNBOOK-ROTACAO-SENHA-POOLER-20261202.md`). |
+
+## 6. Como retomar
+
+1. Ler `docs/ESTADO-ATUAL-20261201.md` (topo: “Ponto de parada”).
+2. Conferir `git status --short` e `git log -1 --oneline` (deve estar limpo, exceto `mockup...`).
+3. Escolher a próxima frente:
+   - **Opção A (recomendada) — Frente 5:** mapear Clientes/Contratos/Processos, criar `useCan`/`BtnAcao`, ligar `serverCan` nas rotas e validar na demo com CRUD.
+   - **Opção B — Lote 2:** rodar medição read-only das 38 tabelas, depois piloto de policies `AS RESTRICTIVE` em `clients`/`contracts`/`processes`.
+4. Depois: **Lote 3 (switch)** → Lote 6 (UI restante) → Lote 7 (depreciação).
+5. Commit/push/deploy somente com pedido explícito (este checkpoint foi autorizado).
+
+## 7. Arquivos deste checkpoint
+
+**SQL executados e verificados:**
+- `FORWARD/VERIFY/ROLLBACK-FASE3D-LOTE1B-PERFIS-20261202.sql`
+- `FORWARD/VERIFY/ROLLBACK-FASE3D-LOTE1B-OVERRIDES-20261202.sql`
+- `FORWARD/VERIFY/ROLLBACK-FASE3D-LOTE1C-PROCESSOS-20261202.sql`
+- `VERIFY-FASE3D-MEDICAO-20261201.sql`
+- `VERIFY-FASE3D-LOTE1A-20261202.sql`
+
+**Documentos:**
+- `docs/ESTADO-ATUAL-20261201.md`
+- `docs/CHECKPOINT-20261202.md` (este)
+- `docs/ANALISE-FASE3D-LOTE1B-DELTA-PERFIS-20261202.md`
+- `docs/EVIDENCIA-FASE3D-LOTE1B-OVERRIDES-20261202.md`
+- `docs/EVIDENCIA-FASE3D-LOTE1C-20261202.md`
+
+## 8. Rollbacks disponíveis
+
+| Lote | Arquivo |
+|---|---|
+| 1B | `ROLLBACK-FASE3D-LOTE1B-PERFIS-20261202.sql` |
+| 1B-OVERRIDES | `ROLLBACK-FASE3D-LOTE1B-OVERRIDES-20261202.sql` |
+| 1C | `ROLLBACK-FASE3D-LOTE1C-PROCESSOS-20261202.sql` |
+
+Todos removem **somente** o que o respectivo FORWARD inseriu (auditoria), e o 1B-OVERRIDES restaura também as definições originais das funções.
+
+## 9. Cautelas permanentes
+
+- Banco único; `production`/`test` são valores de `environment`.
+- `organization_id` nunca aceito do cliente sem validação; `service_role` bypassa RLS.
+- Policies novas `AS RESTRICTIVE`; não remover P0; `role_id` não nulo; `app_admin_save_user` não rebaixa superadmin.
+- Nunca expor credenciais/secrets/tokens.
+- Não incluir `mockup-inovejuris-permissoes.html` sem confirmação.
+- Não versionar `tsconfig.tsbuildinfo` gerado por build.
