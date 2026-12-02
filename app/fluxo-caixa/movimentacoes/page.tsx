@@ -44,6 +44,7 @@ import { getAppEnv } from '@/lib/env'
 import { useAuth } from '@/lib/auth'
 import { formatDate, formatCurrency, removeAccents } from '@/lib/utils'
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
+import { BtnAcao } from '@/components/BtnAcao'
 import Link from 'next/link'
 import { useMemo } from 'react'
 
@@ -105,15 +106,15 @@ const TransactionActions = ({
 
   return (
     <div className={cn("flex items-center gap-2 sm:gap-2.5", className)}>
-      <button onClick={() => onEdit(transaction)} className={cn(buttonClass, "hover:text-indigo-600 hover:bg-indigo-50")} title="Editar descrição" aria-label="Editar descrição">
+      <BtnAcao slug="cashflow.read" type="button" onClick={() => onEdit(transaction)} className={cn(buttonClass, "hover:text-indigo-600 hover:bg-indigo-50 disabled:opacity-40 disabled:cursor-not-allowed")} title="Editar descrição" aria-label="Editar descrição">
         <Pencil size={16} />
-      </button>
-      <button onClick={() => onReclassify(transaction)} className={cn(buttonClass, "hover:text-indigo-600 hover:bg-indigo-50")} title="Reclassificar conta/categoria" aria-label="Reclassificar conta/categoria">
+      </BtnAcao>
+      <BtnAcao slug="cashflow.read" type="button" onClick={() => onReclassify(transaction)} className={cn(buttonClass, "hover:text-indigo-600 hover:bg-indigo-50 disabled:opacity-40 disabled:cursor-not-allowed")} title="Reclassificar conta/categoria" aria-label="Reclassificar conta/categoria">
         <RefreshCw size={16} />
-      </button>
-      <button onClick={() => onDelete(transaction)} className={cn(buttonClass, "hover:text-rose-600 hover:bg-rose-50")} title="Excluir movimentação" aria-label="Excluir movimentação">
+      </BtnAcao>
+      <BtnAcao slug="cashflow.read" type="button" onClick={() => onDelete(transaction)} className={cn(buttonClass, "hover:text-rose-600 hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed")} title="Excluir movimentação" aria-label="Excluir movimentação">
         <Trash2 size={16} />
-      </button>
+      </BtnAcao>
     </div>
   )
 }
@@ -635,13 +636,15 @@ export default function MovimentacoesPage() {
               <Download size={18} />
               <span className="sm:hidden lg:inline">Exportar</span>
             </button>
-            <button 
+            <BtnAcao
+              slug="cashflow.read"
+              type="button"
               onClick={() => setIsModalOpen(true)}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-sm w-full sm:w-auto"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-sm w-full sm:w-auto disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Plus size={20} />
               Novo Lançamento
-            </button>
+            </BtnAcao>
           </div>
         </div>
 
@@ -789,13 +792,14 @@ export default function MovimentacoesPage() {
               >
                 Cancelar
               </button>
-              <button 
+              <BtnAcao
+                slug="cashflow.read"
                 type="button"
                 onClick={() => { if (pendingSubmitData) executeTransaction(pendingSubmitData) }}
-                className="flex-1 px-4 py-2.5 bg-rose-600 text-white rounded-xl font-semibold hover:bg-rose-700 transition-colors shadow-md"
+                className="flex-1 px-4 py-2.5 bg-rose-600 text-white rounded-xl font-semibold hover:bg-rose-700 transition-colors shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 Sim, Continuar
-              </button>
+              </BtnAcao>
             </div>
           </div>
         </Modal>
@@ -853,12 +857,13 @@ export default function MovimentacoesPage() {
               >
                 Cancelar
               </button>
-              <button 
+              <BtnAcao
+                slug="cashflow.read"
                 type="submit"
-                className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-md"
+                className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 Salvar Reclassificação
-              </button>
+              </BtnAcao>
             </div>
           </form>
         </Modal>
@@ -892,12 +897,13 @@ export default function MovimentacoesPage() {
               >
                 Cancelar
               </button>
-              <button
+              <BtnAcao
+                slug="cashflow.read"
                 type="submit"
-                className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-md"
+                className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 Salvar descrição
-              </button>
+              </BtnAcao>
             </div>
           </form>
         </Modal>

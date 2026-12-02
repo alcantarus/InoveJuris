@@ -16,6 +16,7 @@ import { CurrencyInput } from '@/components/CurrencyInput'
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
 import { ContractStatementModal } from '@/components/contas-a-receber/ContractStatementModal'
 import { ContractNumberBadge } from '@/components/ui/ContractNumberBadge'
+import { BtnAcao } from '@/components/BtnAcao'
 import { ReverseInstallmentModal } from '@/components/contas-a-receber/ReverseInstallmentModal'
 import { ReceiveInstallmentModal, type LastPaymentSelection } from '@/components/contas-a-receber/ReceiveInstallmentModal'
 
@@ -1151,14 +1152,18 @@ export default function ContasAReceberPage() {
               </div>
               <div className="flex flex-wrap gap-2 w-full md:w-auto">
                 {selectedInstallments.length > 0 && (
-                  <button 
-                    className="flex-1 md:flex-none px-4 py-2 bg-emerald-600 text-white rounded-xl text-sm font-medium hover:bg-emerald-700 transition"
+                  <BtnAcao
+                    slug="receivables.update"
+                    type="button"
+                    className="flex-1 md:flex-none px-4 py-2 bg-emerald-600 text-white rounded-xl text-sm font-medium hover:bg-emerald-700 transition disabled:opacity-40 disabled:cursor-not-allowed"
                     onClick={openBatchWizard}
                   >
                     Receber Selecionados ({selectedInstallments.length})
-                  </button>
+                  </BtnAcao>
                 )}
-                <button 
+                <BtnAcao
+                  slug="contracts.update"
+                  type="button"
                   className={cn(
                     "flex-1 md:flex-none px-4 py-2 text-white rounded-xl text-sm font-medium transition disabled:opacity-50 disabled:cursor-not-allowed",
                     cancelBlocked ? "bg-slate-400" : "bg-rose-600 hover:bg-rose-700"
@@ -1174,7 +1179,7 @@ export default function ContasAReceberPage() {
                   }
                 >
                   {selectedContract.status === 'Cancelado' ? 'Contrato Cancelado' : 'Cancelar Contrato'}
-                </button>
+                </BtnAcao>
                 <button 
                   className="flex-1 md:flex-none px-4 py-2 bg-slate-600 text-white rounded-xl text-sm font-medium hover:bg-slate-700 transition"
                   onClick={() => setStatementModalOpen(true)}
@@ -1358,29 +1363,37 @@ export default function ContasAReceberPage() {
                         </span>
                       </td>
                       <td className="p-4 flex flex-wrap gap-3">
-                        <button 
-                          className={cn("text-emerald-600 hover:text-emerald-800 font-medium text-xs uppercase tracking-wider disabled:text-slate-300", (i.status === 'Quitado' || i.status?.toLowerCase() === 'cancelada') && "pointer-events-none")}
+                        <BtnAcao
+                          slug="receivables.update"
+                          type="button"
+                          className={cn("text-emerald-600 hover:text-emerald-800 font-medium text-xs uppercase tracking-wider disabled:text-slate-300 disabled:cursor-not-allowed", (i.status === 'Quitado' || i.status?.toLowerCase() === 'cancelada') && "pointer-events-none")}
                           disabled={i.status === 'Quitado' || i.status?.toLowerCase() === 'cancelada'}
                           onClick={() => openReceiveModal(i)}
                         >
                           Receber
-                        </button>
-                        <button 
-                          className={cn("text-indigo-600 hover:text-indigo-800 font-medium text-xs uppercase tracking-wider disabled:text-slate-300", (i.status === 'Quitado' || i.status?.toLowerCase() === 'cancelada') && "pointer-events-none")}
+                        </BtnAcao>
+                        <BtnAcao
+                          slug="receivables.update"
+                          type="button"
+                          className={cn("text-indigo-600 hover:text-indigo-800 font-medium text-xs uppercase tracking-wider disabled:text-slate-300 disabled:cursor-not-allowed", (i.status === 'Quitado' || i.status?.toLowerCase() === 'cancelada') && "pointer-events-none")}
                           disabled={i.status === 'Quitado' || i.status?.toLowerCase() === 'cancelada'}
                           onClick={() => openAdjustModal(i)}
                         >
                           Ajustar previsão
-                        </button>
-                        <button 
-                          className={cn("text-amber-600 hover:text-amber-800 font-medium text-xs uppercase tracking-wider disabled:text-slate-300", (i.status === 'Quitado' || i.status?.toLowerCase() === 'cancelada') && "pointer-events-none")}
+                        </BtnAcao>
+                        <BtnAcao
+                          slug="receivables.update"
+                          type="button"
+                          className={cn("text-amber-600 hover:text-amber-800 font-medium text-xs uppercase tracking-wider disabled:text-slate-300 disabled:cursor-not-allowed", (i.status === 'Quitado' || i.status?.toLowerCase() === 'cancelada') && "pointer-events-none")}
                           disabled={i.status === 'Quitado' || i.status?.toLowerCase() === 'cancelada'}
                           onClick={() => openProrogueModal(i)}
                         >
                           Prorrogar
-                        </button>
-                        <button 
-                          className={cn("text-rose-600 hover:text-rose-800 font-medium text-xs uppercase tracking-wider disabled:text-slate-300", (((i.status !== 'Quitado' && i.status !== 'Parcial') || Number(i.amountPaid || 0) <= 0) || estornoBloqueado) && "pointer-events-none")}
+                        </BtnAcao>
+                        <BtnAcao
+                          slug="receivables.update"
+                          type="button"
+                          className={cn("text-rose-600 hover:text-rose-800 font-medium text-xs uppercase tracking-wider disabled:text-slate-300 disabled:cursor-not-allowed", (((i.status !== 'Quitado' && i.status !== 'Parcial') || Number(i.amountPaid || 0) <= 0) || estornoBloqueado) && "pointer-events-none")}
                           disabled={(i.status !== 'Quitado' && i.status !== 'Parcial') || Number(i.amountPaid || 0) <= 0 || estornoBloqueado}
                           title={estornoBloqueado
                             ? 'Estorne as subparcelas com valor pago antes de desfazer o desdobramento'
@@ -1390,7 +1403,7 @@ export default function ContasAReceberPage() {
                           onClick={() => estornoComColapso ? openCollapseModal(i) : openReverseModal(i)}
                         >
                           {estornoComColapso ? 'Desfazer desdobramento' : 'Estornar'}
-                        </button>
+                        </BtnAcao>
                       </td>
                     </motion.tr>
                     );
@@ -1559,23 +1572,31 @@ export default function ContasAReceberPage() {
                       </div>
 
                       <div className="grid grid-cols-2 gap-2 pt-1">
-                        <button
-                          className={cn("min-h-[40px] px-3 py-2 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold", isClosed && "pointer-events-none opacity-40")}
+                        <BtnAcao
+                          slug="receivables.update"
+                          type="button"
+                          className={cn("min-h-[40px] px-3 py-2 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed", isClosed && "pointer-events-none opacity-40")}
                           disabled={isClosed}
                           onClick={() => openReceiveModal(i)}
-                        >Receber</button>
-                        <button
-                          className={cn("min-h-[40px] px-3 py-2 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold", isClosed && "pointer-events-none opacity-40")}
+                        >Receber</BtnAcao>
+                        <BtnAcao
+                          slug="receivables.update"
+                          type="button"
+                          className={cn("min-h-[40px] px-3 py-2 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed", isClosed && "pointer-events-none opacity-40")}
                           disabled={isClosed}
                           onClick={() => openAdjustModal(i)}
-                        >Ajustar previsão</button>
-                        <button
-                          className={cn("min-h-[40px] px-3 py-2 rounded-lg bg-amber-50 text-amber-700 text-xs font-semibold", isClosed && "pointer-events-none opacity-40")}
+                        >Ajustar previsão</BtnAcao>
+                        <BtnAcao
+                          slug="receivables.update"
+                          type="button"
+                          className={cn("min-h-[40px] px-3 py-2 rounded-lg bg-amber-50 text-amber-700 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed", isClosed && "pointer-events-none opacity-40")}
                           disabled={isClosed}
                           onClick={() => openProrogueModal(i)}
-                        >Prorrogar</button>
-                        <button
-                          className={cn("min-h-[40px] px-3 py-2 rounded-lg bg-rose-50 text-rose-700 text-xs font-semibold", !canReverse && "pointer-events-none opacity-40")}
+                        >Prorrogar</BtnAcao>
+                        <BtnAcao
+                          slug="receivables.update"
+                          type="button"
+                          className={cn("min-h-[40px] px-3 py-2 rounded-lg bg-rose-50 text-rose-700 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed", !canReverse && "pointer-events-none opacity-40")}
                           disabled={!canReverse}
                           title={hasChildren && !canCollapse
                             ? 'Estorne as subparcelas com valor pago antes de desfazer o desdobramento'
@@ -1583,7 +1604,7 @@ export default function ContasAReceberPage() {
                               ? 'Desfaz o desdobramento e reabsorve as subparcelas'
                               : undefined}
                           onClick={() => hasChildren && canCollapse ? openCollapseModal(i) : openReverseModal(i)}
-                        >{hasChildren && canCollapse ? 'Desfazer desdobramento' : 'Estornar'}</button>
+                        >{hasChildren && canCollapse ? 'Desfazer desdobramento' : 'Estornar'}</BtnAcao>
                       </div>
                     </motion.div>
                   )
@@ -1786,7 +1807,7 @@ export default function ContasAReceberPage() {
               )}
               <label className="block text-sm font-medium text-slate-700">Nova Data de Vencimento</label>
               <input type="date" value={prorogueDate} onChange={(e) => setProrogueDate(e.target.value)} className="w-full p-2 border rounded-lg" />
-              <button className="w-full bg-amber-600 text-white p-2 rounded-lg disabled:opacity-50" disabled={!prorogueDate} onClick={async () => {
+              <BtnAcao slug="receivables.update" type="button" className="w-full bg-amber-600 text-white p-2 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed" disabled={!prorogueDate} onClick={async () => {
                 const basePayload: any = {
                   dueDate: prorogueDate,
                   status: 'Prorrogada',
@@ -1821,7 +1842,7 @@ export default function ContasAReceberPage() {
                   fetchContracts()
                   fetchDashboardMetrics()
                 }
-              }}>Confirmar Prorrogação</button>
+              }}>Confirmar Prorrogação</BtnAcao>
             </div>
           )}
         </Modal>
@@ -1862,9 +1883,10 @@ export default function ContasAReceberPage() {
 
               <div className="flex gap-2">
                 {activeInstallment.original_due_date && String(activeInstallment.original_due_date).split('T')[0] !== String(activeInstallment.dueDate || '').split('T')[0] && (
-                  <button
+                  <BtnAcao
+                    slug="receivables.update"
                     type="button"
-                    className="flex-1 bg-slate-100 text-slate-700 p-2 rounded-lg hover:bg-slate-200 transition"
+                    className="flex-1 bg-slate-100 text-slate-700 p-2 rounded-lg hover:bg-slate-200 transition disabled:opacity-40 disabled:cursor-not-allowed"
                     onClick={async () => {
                       const basePayload: any = {
                         dueDate: String(activeInstallment.original_due_date).split('T')[0],
@@ -1898,10 +1920,12 @@ export default function ContasAReceberPage() {
                     }}
                   >
                     Restaurar original
-                  </button>
+                  </BtnAcao>
                 )}
-                <button
-                  className="flex-1 bg-indigo-600 text-white p-2 rounded-lg disabled:opacity-50"
+                <BtnAcao
+                  slug="receivables.update"
+                  type="button"
+                  className="flex-1 bg-indigo-600 text-white p-2 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
                   disabled={!adjustDate || !adjustReason}
                   onClick={async () => {
                     const reason = adjustNotes.trim() ? `${adjustReason} - ${adjustNotes.trim()}` : adjustReason
@@ -1941,7 +1965,7 @@ export default function ContasAReceberPage() {
                   }}
                 >
                   Salvar previsão
-                </button>
+                </BtnAcao>
               </div>
             </div>
           )}

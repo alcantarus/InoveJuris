@@ -22,6 +22,7 @@ import { useAuth } from '@/lib/auth'
 import { formatCurrency } from '@/lib/utils'
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
 import Link from 'next/link'
+import { BtnAcao } from '@/components/BtnAcao'
 
 interface Category {
   id: number
@@ -198,13 +199,15 @@ export default function CategoriasFinanceirasPage() {
               />
             </div>
           </div>
-          <button 
+          <BtnAcao
+            slug="cashflow.read"
+            type="button"
             onClick={() => handleOpenModal()}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-sm"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Plus size={20} />
             Nova Categoria
-          </button>
+          </BtnAcao>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -238,8 +241,8 @@ export default function CategoriasFinanceirasPage() {
                     >
                       <FileText size={16} />
                     </Link>
-                    <button onClick={() => handleOpenModal(category)} className="p-2 text-slate-600 md:text-slate-400 hover:text-indigo-600 bg-slate-50 md:bg-transparent rounded-lg"><Edit2 size={16} /></button>
-                    <button onClick={() => handleDelete(category.id)} className="p-2 text-slate-600 md:text-slate-400 hover:text-rose-600 bg-slate-50 md:bg-transparent rounded-lg"><Trash2 size={16} /></button>
+                    <BtnAcao slug="cashflow.read" type="button" onClick={() => handleOpenModal(category)} className="p-2 text-slate-600 md:text-slate-400 hover:text-indigo-600 bg-slate-50 md:bg-transparent rounded-lg disabled:opacity-40 disabled:cursor-not-allowed"><Edit2 size={16} /></BtnAcao>
+                    <BtnAcao slug="cashflow.read" type="button" onClick={() => handleDelete(category.id)} className="p-2 text-slate-600 md:text-slate-400 hover:text-rose-600 bg-slate-50 md:bg-transparent rounded-lg disabled:opacity-40 disabled:cursor-not-allowed"><Trash2 size={16} /></BtnAcao>
                   </div>
                 </div>
               ))}
@@ -279,8 +282,8 @@ export default function CategoriasFinanceirasPage() {
                     >
                       <FileText size={16} />
                     </Link>
-                    <button onClick={() => handleOpenModal(category)} className="p-2 text-slate-600 md:text-slate-400 hover:text-indigo-600 bg-slate-50 md:bg-transparent rounded-lg"><Edit2 size={16} /></button>
-                    <button onClick={() => handleDelete(category.id)} className="p-2 text-slate-600 md:text-slate-400 hover:text-rose-600 bg-slate-50 md:bg-transparent rounded-lg"><Trash2 size={16} /></button>
+                    <BtnAcao slug="cashflow.read" type="button" onClick={() => handleOpenModal(category)} className="p-2 text-slate-600 md:text-slate-400 hover:text-indigo-600 bg-slate-50 md:bg-transparent rounded-lg disabled:opacity-40 disabled:cursor-not-allowed"><Edit2 size={16} /></BtnAcao>
+                    <BtnAcao slug="cashflow.read" type="button" onClick={() => handleDelete(category.id)} className="p-2 text-slate-600 md:text-slate-400 hover:text-rose-600 bg-slate-50 md:bg-transparent rounded-lg disabled:opacity-40 disabled:cursor-not-allowed"><Trash2 size={16} /></BtnAcao>
                   </div>
                 </div>
               ))}
@@ -349,12 +352,13 @@ export default function CategoriasFinanceirasPage() {
               >
                 Cancelar
               </button>
-              <button 
+              <BtnAcao
+                slug="cashflow.read"
                 type="submit"
-                className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-md"
+                className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {editingCategory ? 'Salvar Alterações' : 'Criar Categoria'}
-              </button>
+              </BtnAcao>
             </div>
           </form>
         </Modal>
