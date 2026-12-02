@@ -4,12 +4,15 @@
 > HS256 removida. `SUPABASE_JWT_SECRET` não existe mais na Vercel; o JWKS público
 > publica apenas a Current `6c2af4e9-bacc-45af-8527-138df3cd8169`
 > (`f2a1c7b4…`, `83b7ae9a…` e `c73f6852…` removidas). **Não há mais nada para
-> revogar.** **F4b-2c segue pendente.** Falta confirmar o `kid` do token em
-> Production/Preview/Development (sem fallback no JWKS). Detalhes:
+> revogar.** **F4b-2c FECHADO em 02/12/2026:** `SUPABASE_JWT_KID` e
+> `SUPABASE_JWT_PRIVATE_JWK` têm uma única entrada cobrindo
+> `production,preview,development`; Production emitiu `kid=6c2af4e9…`;
+> `lib/jwt.ts` não tem fallback. Preview/Development não tiveram login, apenas
+> verificação por equivalência de configuração. Detalhes:
 > `docs/PLANO-EXECUCAO-ECC-20261128.md`.
 
 > Documento de continuidade gerado para retomar o trabalho em futuras sessões.
-> Atualizado em: 2026-11-20 (Fase 0 de segurança e **F4b-1** executadas; Fase 1A/1C fechadas; retenção em 90 dias agendada; **F4b-2b Fases A e B concluídas e validadas**; injeção do JWT corrigida; correção de performance no fluxo de caixa publicada; **Dashboard reorganizada e otimizada**; **isolamento de ambientes e ordem cronológica dos lançamentos corrigidos e validados visualmente pelo usuário**; branches alinhadas em `c9faaa4`; **auditoria de digitação lenta (Fases 1 a 4) validada e encerrada**; **teste financeiro ponta a ponta realizado com sucesso pelo usuário**; pendência de segurança restante **F4b-2c** (a chave ECC própria foi concluída em 01/12) — ver `docs/HANDOFF-PENDENCIAS-20261120.md` e `docs/PLANO-EXECUCAO-ECC-20261128.md`).
+> Atualizado em: 2026-11-20 (Fase 0 de segurança e **F4b-1** executadas; Fase 1A/1C fechadas; retenção em 90 dias agendada; **F4b-2b Fases A e B concluídas e validadas**; injeção do JWT corrigida; correção de performance no fluxo de caixa publicada; **Dashboard reorganizada e otimizada**; **isolamento de ambientes e ordem cronológica dos lançamentos corrigidos e validados visualmente pelo usuário**; branches alinhadas em `c9faaa4`; **auditoria de digitação lenta (Fases 1 a 4) validada e encerrada**; **teste financeiro ponta a ponta realizado com sucesso pelo usuário**; **F4b-2c (kid ECC) fechado em 02/12/2026**; resta a RLS restritiva/Fase 3D) — ver `docs/HANDOFF-PENDENCIAS-20261120.md` e `docs/PLANO-EXECUCAO-ECC-20261128.md`).
 >
 > **Fechamento do dia 2026-11-20:** resumo único, deploys, validações, pendências e rollback em `docs/RESUMO-DIA-20261120.md`.
 >
@@ -830,8 +833,8 @@ git push -u origin main         # ou: git push origin trabalho-com-claude:main
 - **Auditoria de digitação lenta:** Fases 1 a 4 executadas, publicadas e validadas pelo usuário. Auditoria **encerrada**; nenhuma fase restante. Parecer mestre em `C:\InoveTecnologia\InoveJuris-Backups\PERF-AUDIT-20261120\PARECER-AUDITORIA-DIGITACAO-20261120.md`.
 - **Teste financeiro ponta a ponta:** **realizado com sucesso pelo usuário em 2026-11-20**, com autorização explícita. O agente não executou pagamento nem estorno e não alterou nenhuma regra/código financeiro para o teste. Não precisa ser repetido.
 - **Estado publicado:** deploy `dpl_HvVBpU9Esj88cdXePndR26Dgwdb9` (`READY`, alias `https://inove-juris.vercel.app`); `fase0-seguranca`, `main` e `trabalho-com-claude` alinhadas em `c9faaa4`.
-- **Única tarefa em aberto:** retomada de **F4b-2c** (substituir as policies `USING (true)` em lotes). A **chave ECC própria (ES256)** foi concluída em 01/12: assinatura com `kid 6c2af4e9…`, ponte HS256 removida e standby resolvida.
-- **Ao solicitar continuidade:** apresentar **uma única decisão** ao usuário — autorizar ou não a retomada de F4b-2c. A chave ECC própria já está concluída. Não iniciar alteração de policies ou Permissões sem essa autorização.
+- **F4b-2c (kid ECC): FECHADO em 02/12/2026** — chave ECC própria (ES256) concluída em 01/12, assinatura com `kid 6c2af4e9…`, ponte HS256 removida, standby resolvida e `lib/jwt.ts` sem fallback. A substituição das policies `USING (true)` **não** faz parte deste fechamento: é tratada como RLS restritiva/2.5 e Fase 3D, ainda pendente de autorização.
+- **Ao solicitar continuidade:** a chave ECC já está concluída; a próxima decisão é autorizar ou não a retomada da **RLS restritiva / Fase 3D**. Não iniciar alteração de policies ou Permissões sem essa autorização.
 - **Fora de escopo por decisão anterior:** implementação de tenant (somente parecer); F3 (depende do Supabase Support); formulário de permissões de Usuários e editor de arte de Marketing (mantidos por segurança/comportamento).
 - **Regras que seguem valendo:** heartbeat de 20 s, `app_validate_session` e tolerância de 90 s intactos; scripts SQL executados pelo usuário no SQL Editor; credenciais/tokens/chaves privadas nunca no chat ou em documentos; nomenclatura **Publicações** (nunca "Intimações"); pagamento/estorno com efeito real somente com autorização explícita.
 - **Rollbacks da auditoria:** Fase 1 `git revert 20ab962`; Fase 2 `git revert f53e690`; Fase 3 `git revert f902814`; Fase 4 `git revert 282b3ad`. Originais em `C:\InoveTecnologia\InoveJuris-Backups\PERF-AUDIT-FASE1-20261120\`, `PERF-AUDIT-FASE2-20261120\`, `PERF-AUDIT-FASE3-20261120\` e `PERF-AUDIT-FASE4-20261120\`.

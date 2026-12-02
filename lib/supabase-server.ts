@@ -1,11 +1,19 @@
 import { createClient } from '@supabase/supabase-js'
 import { defaultUrlProd } from './supabase'
 import { getServiceRoleKey } from './supabase-service'
-import { cookies } from 'next/headers'
 import { AppEnv } from './env'
 
 export type SupabaseServerContext = {
-  environment?: string
+  /**
+   * Ambiente da operação, sempre explícito. Não é inferido de cookie:
+   * um chamador que esqueça o contexto falha em vez de consultar o
+   * ambiente errado silenciosamente.
+   */
+  environment: AppEnv
+  /**
+   * Tenant ativo. `null`/omitido só é aceito para operações globais
+   * explícitas (ex.: `users`, `organizations`, `user_sessions`).
+   */
   organizationId?: string | null
 }
 
@@ -24,11 +32,17 @@ const NO_ORG_INJECTION_TABLES = new Set<string>([
   // adicionar apenas exceções comprovadas
 ])
 
-export const getSupabaseServer = async (ctx?: SupabaseServerContext) => {
-  const cookieStore = await cookies()
-  const cookieEnv = (cookieStore.get('app_env')?.value as AppEnv) || 'production'
-  const currentEnv = (ctx?.environment as AppEnv) || cookieEnv
-  const currentOrgId = typeof ctx?.organizationId === 'string' && ctx.organizationId ? ctx.organizationId : null
+export const getSupabaseServer = async (ctx: SupabaseServerContext) => {
+  // O parâmetro é obrigatório no tipo; a checagem em runtime protege
+  // chamadores JS/legados que consigam contornar o TypeScript.
+  if (!ctx || (ctx.environment !== 'production' && ctx.environment !== 'test')) {
+    throw new Error(
+      'getSupabaseServer: ctx.environment é obrigatório e deve ser "production" ou "test".'
+    )
+  }
+
+  const currentEnv: AppEnv = ctx.environment
+  const currentOrgId = typeof ctx.organizationId === 'string' && ctx.organizationId ? ctx.organizationId : null
 
   const client = createClient(defaultUrlProd, getServiceRoleKey())
 

@@ -4,8 +4,11 @@
 > HS256 removida. `SUPABASE_JWT_SECRET` não existe mais na Vercel; o JWKS público
 > publica apenas a Current `6c2af4e9-bacc-45af-8527-138df3cd8169`
 > (`f2a1c7b4…`, `83b7ae9a…` e `c73f6852…` removidas). **Não há mais nada para
-> revogar.** **F4b-2c segue pendente.** Falta confirmar o `kid` do token em
-> Production/Preview/Development (sem fallback no JWKS). Detalhes:
+> revogar.** **F4b-2c FECHADO em 02/12/2026:** `SUPABASE_JWT_KID` e
+> `SUPABASE_JWT_PRIVATE_JWK` têm uma única entrada cobrindo
+> `production,preview,development`; Production emitiu `kid=6c2af4e9…`;
+> `lib/jwt.ts` não tem fallback. Preview/Development não tiveram login, apenas
+> verificação por equivalência de configuração. Detalhes:
 > `docs/PLANO-EXECUCAO-ECC-20261128.md`.
 
 > Documento de retomada. **Não é instrução para o SQL Editor.**

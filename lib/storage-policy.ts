@@ -6,8 +6,7 @@ import {
   type StorageBucket,
 } from '@/lib/storage-server'
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const CLIENT_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/
 
 function hasBucketPermission(
   user: Record<string, any>,
@@ -60,7 +59,10 @@ export async function authorizeStoragePath(
   if (bucket === 'client_documents') {
     const clientId = stripOrganizationPrefix(path).split('/')[0]
 
-    if (!UUID_RE.test(clientId)) {
+    // `clients.id` é BIGINT no schema atual (não UUID). O identificador é
+    // validado contra a tabela logo abaixo; aqui só garantimos que o segmento
+    // é um id simples e não um caminho.
+    if (!CLIENT_ID_RE.test(clientId)) {
       throw new AdminAuthError('Caminho de documento inválido.', 400)
     }
 

@@ -7,22 +7,24 @@
 
 ## Ponto de parada (retomar aqui)
 
-**Último estado confirmado (01/12/2026):**
+**Último estado confirmado (02/12/2026):**
 - **Banco:** `FORWARD-ORG-COLUNAS-SYNC-PUBLICACOES-20261201.sql` aplicado pelo usuário; `VERIFY-ORG-COLUNAS-SYNC-PUBLICACOES-20261201.sql` retornou **`situacao=OK`** (3 tabelas com `organization_id`, 0 nulos, P0 preservada, R/W restritivas, índices org/env, grants corretos, `process_sync_log.organization_id NOT NULL`).
-- **Código:** 9.5 A1-A4 + fallback defensivo + **A5** (`getSupabaseServer(ctx)` com injeção de `organization_id` em tabelas tenant-scoped) + **hardening check-deadlines** (`serverCan(ctx,'prazos.read')`).
-- **Validação estática:** `npx tsc --noEmit` **exit 0**; `npm run build` **exit 0** (Next 15.5.29, 20/20 páginas, sem erro).
+- **Código:** 9.5 A1-A4 + fallback defensivo + **A5** (`getSupabaseServer(ctx)` com injeção de `organization_id` em tabelas tenant-scoped) + **hardening check-deadlines** (`serverCan(ctx,'prazos.read')`) + **A5 endurecido em 02/12**: `ctx` passou a ser **obrigatório** (sem fallback de cookie; guard runtime para chamadores JS/legados) e `SessionContext.environment` virou `AppEnv` normalizado.
+- **E2E 9.5 positivo executado em 02/12** contra `https://inove-juris.vercel.app` (sessão superadmin). Timeline/refresh/DJEN/storage OK; `check-deadlines` deu **500** (bug de schema) e `client_documents` deu **400** (validação UUID vs BIGINT) — **ambos corrigidos no código local, ainda não commitados/deployados**. Detalhes na seção “E2E 9.5 — execução em runtime (02/12/2026)”.
+- **Validação estática:** `npx tsc --noEmit` **exit 0**; `npm run build` **exit 0** (Next 15.5.29, 20/20 páginas, sem erro) — revalidado após as correções de `check-deadlines`/`storage-policy` em 02/12.
 - **Fase 3 aplicada na homologação/demo:** HELPERS, BACKFILL-DEMO e RLS-DEMO aplicados; correção demo aplicada; `VERIFY-FASE3` final **`situacao=OK`** (`membros_divergentes=0`, `helper_usa_crud=true`, `rls_backup=1`, `backfill_fora_da_demo=0`, `excecao_correcao_20261201.ativa=true`). Produção intocada.
 - **Fase 3D:** **não iniciada**. Explicação detalhada, limites e plano por lotes salvos em `docs/EXPLICACAO-FASE3-E-FASE3D-20261201.md`.
 - **Docs desta sessão:** `docs/ESTADO-ATUAL-20261201.md` + `docs/EXPLICACAO-FASE3-E-FASE3D-20261201.md`, commitados/pushados em `main` no commit `8b1163c` (hash no “Histórico de Commits Relevantes”).
 
 **Próxima ação recomendada (ordem):**
-1. **Validar runtime/E2E 9.5** no ambiente deployado: sync processo, timeline, refresh publicações, DJEN sync, check-deadlines, OAuth email, upload/remove/signed-url storage. Em especial: `check-deadlines` deve retornar **403** para usuário sem acesso a Prazos e funcionar para quem tem.
-2. **Confirmar deploy** no painel Vercel do commit desta entrega (o push em `main` dispara a integração GitHub↔Vercel; CLI `vercel` não está no PATH).
+1. **Commit/push/deploy das duas correções de runtime** (`app/api/check-deadlines/route.ts`, `lib/storage-policy.ts`) — só após autorização explícita. Depois, reexecutar `GET /api/check-deadlines` (esperado **200**) e storage `client_documents` upload/signed-url/remove (esperado **200**).
+2. **Fechar o E2E 9.5 negativo:** logar um usuário read-only (Heitor) e confirmar `check-deadlines` → **403**. Exige ação do usuário na aba do navegador in-app.
+3. **Confirmar deploy** no painel Vercel do commit desta entrega (o push em `main` dispara a integração GitHub↔Vercel; CLI `vercel` não está no PATH).
 3. **Decidir o próximo código:** fechar E2E 9.5 **ou** iniciar 2.8 Fase 3D pelo **Lote 0 — medição read-only** (`VERIFY-FASE3D-MEDICAO-20261201.sql`). Sequência recomendada: E2E 9.5 → Frente 5 mínima em Clientes/Contratos → 3D Lote 0 → backfill → shadow.
 4. **Frentes pendentes por prioridade**: 2.8 Fase 3D, 2.3 onboarding, 2.5 RLS restritiva ampla (~56 tabelas), 2.4 restore, 2.6 multi-tenant locação; Frente 5 UI/UX permissões em paralelo; Frente 7 backup multi-destino adiada.
-5. **Hardening futuro A5**: tornar `ctx` obrigatório em `getSupabaseServer` (hoje opcional para compatibilidade) e/ou regra de revisão/lint para impedir chamadas sem org em rotas tenant-scoped.
+5. **Hardening A5 — concluído em 02/12:** `ctx` obrigatório em `getSupabaseServer` (sem fallback de cookie, com guard em runtime). Falta apenas exercitar em runtime via E2E 9.5.
 
-**Bloqueios/cautelas ativas:** validação E2E pendente; `getSupabaseServer()` sem `ctx` continua compatível e **não injeta org** (código legado/novo precisa passar `ctx`); A5 ainda não foi exercitado em runtime; Fase 3D não começou; RLS DB contínua (não remover P0, policies novas AS RESTRICTIVE); `mockup-inovejuris-permissoes.html` continua untracked/fora de commit até confirmação explícita.
+**Bloqueios/cautelas ativas:** as duas correções de runtime (`check-deadlines`, `storage-policy`) estão **apenas no working tree** e exigem commit/push/deploy autorizado; E2E 9.5 negativo pendente (exige login read-only do Heitor); `getSupabaseServer` agora **exige** `ctx` com `environment` explícito e **não injeta org** quando `organizationId` não é informado; Fase 3D não começou; RLS DB contínua (não remover P0, policies novas AS RESTRICTIVE); **senha antiga do pooler segue válida e deve ser rotacionada** (ver `docs/RUNBOOK-ROTACAO-SENHA-POOLER-20261202.md`); `mockup-inovejuris-permissoes.html` continua untracked/fora de commit até confirmação explícita.
 
 ---
 
@@ -155,7 +157,28 @@
 | Helpers `_rls_*` | ✅ | Confirmados em fases anteriores. |
 | Braço test compartilhado | ✅ | 27/11, 39 policies P0. |
 | RLS restritiva ampla (Passo 12) | ⏳ | Pendente. |
-| A5 hardening `supabase-server` org injection | ⚠️ Código (build/tsc OK; E2E pendente) | `getSupabaseServer(ctx?)` aceita `environment/organizationId`, injeta org em tabelas não-globais e mantém denylist explícita; callsites atualizados; `tsc` + `build` exit 0. Chamada sem `ctx` segue compatível, mas **sem injeção de org** — hardening futuro: tornar `ctx` obrigatório. E2E runtime pendente. |
+| A5 hardening `supabase-server` org injection | ✅ Código (E2E pendente) | `getSupabaseServer(ctx)` com `ctx` **obrigatório** e `environment: AppEnv` obrigatório; sem fallback de cookie; guard em runtime para chamadores JS/legados. Injeta `organization_id` em tabelas não-globais e mantém denylist explícita; callsites atualizados; `tsc` + `build` exit 0. E2E runtime pendente. |
+
+---
+
+## Segurança da chave de sessão (F4b-2c) — fechado em 02/12/2026
+
+| Item | Status | Evidência |
+|------|--------|-----------|
+| Rotação ES256 e remoção da ponte HS256 | ✅ | `SUPABASE_JWT_SECRET` não existe mais na Vercel; JWKS público publica somente a Current. |
+| `kid` da Current | ✅ | `https://jhlxzqsgmudkbjkynqdl.supabase.co/auth/v1/.well-known/jwks.json` → **apenas** `kid=6c2af4e9-bacc-45af-8527-138df3cd8169` (`alg=ES256`, `kty=EC`, `use=sig`). |
+| Entrada única de configuração | ✅ | `SUPABASE_JWT_PRIVATE_JWK`/`SUPABASE_JWT_KID` em entrada única `production,preview,development`, sem override por ambiente (evidência em `docs/PLANO-EXECUCAO-ECC-20261128.md`). |
+| Código sem fallback | ✅ | `lib/jwt.ts` usa `SUPABASE_JWT_KID` ou o `kid` do próprio JWK; não existe fallback para chave/`kid` antigos. |
+| Runtime de Production | ✅ | Production assinou token com `kid=6c2af4e9…` (registrado no R3 do plano ECC). |
+| Runtime de Preview/Development | ⚠️ Ressalva | Não foi feito login nesses ambientes nesta sessão (Preview exige SSO da Vercel; `.env.local` não tem JWK/KID para `next dev`). O fechamento é por **equivalência de configuração** (mesma entrada única nos três ambientes) + JWKS + código sem fallback — não por execução isolada em cada ambiente. |
+
+**Conclusão:** F4b-2c deixa de ser pendência de chave/`kid`. A ressalva de Preview/Development é de **execução de teste**, não de configuração.
+
+### Senha do pooler exposta no histórico
+
+- A credencial antiga do pooler continua **válida** (conexão testada com sucesso ao host `aws-1-sa-east-1.pooler.supabase.com`, usuário `postgres.jhlxzqsgmudkbjkynqdl`).
+- `.env.example` atual está limpo, mas o segredo permanece no histórico (`b40ae73`, `aa21718`, linha 38).
+- **Ação obrigatória do usuário:** rotacionar a senha no dashboard Supabase e atualizar os consumidores. Passo a passo em `docs/RUNBOOK-ROTACAO-SENHA-POOLER-20261202.md`.
 
 ---
 
@@ -167,7 +190,7 @@
 
 ## Frente 8 — Testes funcionais em produção
 
-⏳ Pendente. **Build/typecheck já OK** (`tsc` e `npm run build` exit 0). Falta validar em runtime os fluxos 9.5: sync processo, timeline, refresh publicações, DJEN sync, check-deadlines, OAuth email, upload/download/remove storage.
+⚠️ **Parcial.** **Build/typecheck OK** (`tsc` e `npm run build` exit 0). E2E 9.5 positivo executado em 02/12 com 2 bugs de runtime encontrados (`check-deadlines` 500 e `client_documents` 400), ambos corrigidos no código local e **pendentes de commit/push/deploy**. Falta o E2E negativo (403 para usuário sem `prazos.read`). Detalhes na seção “E2E 9.5 — execução em runtime (02/12/2026)”.
 
 ---
 
@@ -194,11 +217,46 @@
 | A2 check-deadlines anon global | `getSupabaseServer(ctx)` + `requireSessionContext` + `serverCan(ctx,'prazos.read')` + escopo env/org | `app/api/check-deadlines/route.ts` | ✅ Código |
 | A3 OAuth callback sem state/sessão/tenant | state nonce + cookies httpOnly + `requireAdminContext`; grava em org/env da sessão | `app/api/auth/email/url/route.ts`, `app/api/auth/email/callback/route.ts` | ✅ Código |
 | A4 Storage client_documents sem org | Filtro `organization_id` com fallback defensivo | `lib/storage-policy.ts` | ✅ Código |
-| A5 Client service-role sem org | `getSupabaseServer(ctx?)` com `environment/organizationId`; injeta `organization_id` em `select/update/delete/insert/upsert` de tabelas não-globais; denylist explícita; callsites passam contexto | `lib/supabase-server.ts`, `app/api/auth/session/route.ts`, `app/api/check-deadlines/route.ts`, `app/api/organization/unified/route.ts`, `app/api/organization/members/route.ts`, `app/api/organization/permissions/route.ts`, `app/api/organization/demo-permissions/route.ts` | ✅ Código (E2E pendente) |
+| A5 Client service-role sem org | `getSupabaseServer(ctx)` com `ctx` obrigatório (`environment: AppEnv`) e guard em runtime; injeta `organization_id` em `select/update/delete/insert/upsert` de tabelas não-globais; denylist explícita; callsites passam contexto | `lib/supabase-server.ts`, `lib/server-auth.ts`, `app/api/auth/session/route.ts`, `app/api/check-deadlines/route.ts`, `app/api/organization/unified/route.ts`, `app/api/organization/members/route.ts`, `app/api/organization/permissions/route.ts`, `app/api/organization/demo-permissions/route.ts` | ✅ Código (E2E pendente) |
 | Hardening extra | cleanup audit_logs filtra por org | `app/api/settings/audit/cleanup/route.ts` | ✅ Código |
 | Fallback defensivo colunas org ausentes | Retry sem `organization_id` quando erro indicar coluna ausente (mantém env/ownership) | `lib/publications-sync.ts`, `app/api/process-sync/route.ts`, `app/api/processes/[id]/timeline/route.ts`, `app/api/processes/[id]/refresh-publications/route.ts`, `app/api/djen-sync/route.ts` | ✅ Código (defesa; DB agora tem colunas) |
 
-**Validação:** `npx tsc --noEmit` **exit 0** e `npm run build` **exit 0** (01/12/2026) após A1-A5 + fallback + hardening check-deadlines. E2E manual/runtime pendente.
+**Validação:** `npx tsc --noEmit` **exit 0** e `npm run build` **exit 0** (01/12/2026 e revalidado em 02/12 após o hardening de `ctx` obrigatório e após as correções de runtime). E2E 9.5 positivo executado em 02/12 (ver seção específica); E2E negativo pendente.
+
+---
+
+## E2E 9.5 — execução em runtime (02/12/2026)
+
+**Ambiente:** `https://inove-juris.vercel.app` (Production), sessão de Anderson Alcântara Silva (superadmin), org `eaf29983-1998-40a4-bd07-03ea09b4adfa`, environment `production`.
+
+| Fluxo | Resultado | Leitura |
+|-------|-----------|---------|
+| `GET /api/check-deadlines` | **500** `{"success":false,"error":"Internal Server Error"}` | ❌ Bug de schema: query usava `process_deadlines.alert_sent` (inexistente) e `notifications.read` (a coluna é `is_read`). **Corrigido no código local, aguardando deploy.** |
+| `GET /api/processes/40/timeline` | **200** (`degraded=true`, `stale=true`) | ✅ Handler OK; degradação por DataJud **429** (dependência externa). |
+| `POST /api/processes/40/refresh-publications` | **200** (`fetched=1, inserted=0, updated=1`) | ✅ |
+| `POST /api/process-sync` (processo 40) | **502** “Processo não encontrado no Datajud” | ⚠️ Handler/escopo OK; dependência externa (DataJud). |
+| `POST /api/djen-sync` com `lawyerIds:[1]` | **200** (`fetched=0`, advogado `84503/BA`) | ✅ |
+| `POST /api/djen-sync` sem advogados | **400** validação | ✅ Esperado. |
+| `GET /api/auth/email/url?provider=google` | **500** “Google Client ID não configurado.” | ⚠️ Config externa pendente (`GOOGLE_CLIENT_ID` na Vercel). |
+| `GET /api/auth/email/callback?code=fake&state=fake` | **200** + `OAUTH_ERROR` “Estado OAuth inválido ou expirado.” | ✅ Falha segura (state não confere). |
+| Storage `marketing` (upload/signed-url/remove) | **200 / 200 / 200** | ✅ |
+| Storage `templates` `.docx` (upload/signed-url/remove) | **200 / 200 / 200** | ✅ |
+| Storage `templates` `.txt`/`octet-stream` | **500** “Falha interna no upload.” | ⚠️ Bucket restringe MIME; validar se é intencional. |
+| Storage `client_documents` (`clientId=3`) | **400** “Caminho de documento inválido.” | ❌ Bug: validação exigia UUID, mas `clients.id` é `BIGINT`. **Corrigido no código local, aguardando deploy.** |
+
+**Diagnóstico de schema (PostgREST):**
+- `process_deadlines.alert_sent` **não existe** (`42703`).
+- `notifications` usa `is_read`; `notifications.read` **não existe**.
+- `clients.id` é `BIGINT` (ids 3, 4, 5 em production).
+- Query nova usada pela correção (`process_deadlines?select=*,processes(number,client)`, `notifications?select=id,title,message,is_read`) respondeu **200** via PostgREST.
+
+**Pendente de deploy (working tree, não commitado):**
+1. `app/api/check-deadlines/route.ts` — remove `alert_sent`, troca `read` por `is_read`, dedupe por `title`+`message`+`is_read=false`, retorna `{success,count,created}`.
+2. `lib/storage-policy.ts` — `CLIENT_ID_RE` no lugar de `UUID_RE`; existência do cliente continua validada na tabela `clients`.
+
+**Ainda não coberto:**
+- E2E 9.5 **negativo**: usuário sem `prazos.read` deve receber **403** em `check-deadlines` — exige login read-only (Heitor).
+- `/processos` renderiza página em branco em Production (HTML server-side termina após metadata, sem árvore da página); `/` funciona e a navegação client-side também fica em branco. Investigação pendente, fora do escopo imediato do 9.5.
 
 ---
 
@@ -263,9 +321,22 @@
 
 ---
 
+## Entrega desta sessão (02/12/2026)
+
+- **A5 endurecido:** `getSupabaseServer(ctx)` agora exige `ctx` e `environment: AppEnv` (sem fallback de cookie; guard em runtime). `SessionContext.environment` normalizado em `lib/server-auth.ts`; `callRpc` de `organization/unified` tipado com `'production' | 'test'`.
+- **F4b-2c fechado** por equivalência de configuração (entrada única nos três ambientes) + JWKS com apenas a Current `6c2af4e9-bacc-45af-8527-138df3cd8169` + `lib/jwt.ts` sem fallback + runtime de Production. Ressalva registrada para login em Preview/Development.
+- **Risco do pooler documentado:** credencial antiga confirmada ainda válida; runbook de rotação criado em `docs/RUNBOOK-ROTACAO-SENHA-POOLER-20261202.md`.
+- **E2E 9.5 positivo executado** em Production (sessão superadmin): timeline/refresh-publications/DJEN/storage `marketing` e `templates` OK; `process-sync` 502 e OAuth 500 são dependências/config externas; `check-deadlines` 500 e `client_documents` 400 eram bugs de schema, **corrigidos no working tree**.
+- **Duas correções de runtime no working tree (não commitadas):** `app/api/check-deadlines/route.ts` (`alert_sent` removido, `is_read`, dedupe, retorno `created`) e `lib/storage-policy.ts` (`CLIENT_ID_RE` para `clients.id` BIGINT).
+- **Validação:** `npx tsc --noEmit` exit 0; `npm run build` exit 0 (após as duas correções).
+- **Nenhum SQL executado** e **nenhuma credencial exposta** nesta sessão.
+- **Fora do commit:** `mockup-inovejuris-permissoes.html` (untracked, decisão pendente), `tsconfig.tsbuildinfo` (artefato local).
+
+---
+
 ## Entrega anterior (A5/check-deadlines)
 
-- **A5 hardening**: `lib/supabase-server.ts` (`getSupabaseServer(ctx?)` com `environment/organizationId`, injeção de org e denylist) e callsites `app/api/auth/session/route.ts`, `app/api/check-deadlines/route.ts`, `app/api/organization/unified/route.ts`, `app/api/organization/members/route.ts`, `app/api/organization/permissions/route.ts`, `app/api/organization/demo-permissions/route.ts`.
+- **A5 hardening**: `lib/supabase-server.ts` (`getSupabaseServer(ctx)` com `environment/organizationId` e `ctx` obrigatório, injeção de org e denylist) e callsites `app/api/auth/session/route.ts`, `app/api/check-deadlines/route.ts`, `app/api/organization/unified/route.ts`, `app/api/organization/members/route.ts`, `app/api/organization/permissions/route.ts`, `app/api/organization/demo-permissions/route.ts`.
 - **Hardening check-deadlines**: `serverCan(ctx,'prazos.read')` (403 sem acesso a Prazos; superadmin continua com bypass; produção usa `canAccessPrazos`, homologação usa `prazos.read`).
 - **Docs**: `docs/ESTADO-ATUAL-20261201.md`.
 - **Validação**: `npx tsc --noEmit` exit 0; `npm run build` exit 0 (Next 15.5.29, 20/20 páginas).
@@ -315,4 +386,4 @@
 
 ---
 
-*Última atualização: 01/12/2026 (sessão: documentação detalhada da Fase 3 e Fase 3D; Fase 3 aplicada na demo com VERIFY OK; Fase 3D não iniciada; E2E 9.5 e confirmação Vercel pendentes).*
+*Última atualização: 02/12/2026 (sessão: `ctx` obrigatório em `getSupabaseServer`; F4b-2c fechado por configuração + Production; riscos do pooler documentados; `tsc`/`build` exit 0; E2E 9.5 e confirmação Vercel pendentes).*

@@ -96,7 +96,7 @@ O novo módulo `/organizacao` ("Usuários & Empresas") tem **camada de banco/API
 | Passo | Nome | Estado |
 |-------|------|--------|
 | **8** | `organization_id` em auditoria, views `security_invoker`, Storage por tenant | ✅ **Concluído e verificado.** `VERIFY-PASSO-8-ESTADO` retornou `situacao=OK`, `sem_org=0`, `audit_tem_org=1`, `buckets_publicos=0`, `views_sem_security_invoker=0`. Não reexecutar `FORWARD-AUDIT-ORG-EXCLUSAO` (guard 704 vs 316). |
-| **9** | Membership usuário↔organização + superadmin/break-glass por tenant | **Parcial.** 9.1-9.4 aplicados/verificados; 9.5 código A1-A5 + fallback com `tsc`/`build` OK; falta E2E runtime. |
+| **9** | Membership usuário↔organização + superadmin/break-glass por tenant | **Parcial.** 9.1-9.4 aplicados/verificados; 9.5 código A1-A5 + fallback com `tsc`/`build` OK. E2E 9.5 positivo executado em 02/12: timeline/refresh/DJEN/storage OK; 2 bugs de runtime (`check-deadlines` 500, `client_documents` 400) corrigidos no working tree, **pendentes de commit/deploy**; falta E2E negativo (403 read-only). |
 | **10** | Onboarding de nova organização | Não implementado. Depende do **9**. `app/setup` existe, não é onboarding completo por tenant. |
 | **11** | Restore 100% em banco novo + desbloqueio standby | Pendente. |
 | **12** | RLS restritiva ~56 tabelas / 62 policies | Não iniciada plenamente. Braço `test` + restritivas parciais. **`AS RESTRICTIVE`, sem remover P0.** |
@@ -118,7 +118,8 @@ O novo módulo `/organizacao` ("Usuários & Empresas") tem **camada de banco/API
 - `organization_id` em `audit_logs`; `environment` em todas as rotas; RLS restritiva
 - `security_invoker` views; Storage por tenant
 - ~~`local-agent.js` / `local-agent-1.js` ainda na raiz e ainda leem `system_settings`~~ — **resolvido em 01/12/2026 (R2)**: `local-agent.js` migrado para `SUPABASE_SERVICE_ROLE_KEY` (sem fallback anon), com escopo por `environment`/`organization_id` e `onConflict` de 3 colunas; a duplicata `local-agent-1.js` foi movida para `docs/legacy/`. Ver `docs/LOCAL-AGENT-BACKUP.md`.
-- ~~Confirmar o `kid` ECC do token em Production, Preview e Development~~ — **confirmado em 01/12/2026 (R3)**: `SUPABASE_JWT_KID` e `SUPABASE_JWT_PRIVATE_JWK` têm uma única entrada cada, com alvo `production,preview,development` (sem override); o JWKS publica apenas `6c2af4e9…`; Production já emitiu header `kid=6c2af4e9…`; `SUPABASE_JWT_SECRET` ausente. Detalhes em `docs/PLANO-EXECUCAO-ECC-20261128.md`.
+- ~~F4b-2c — confirmar o `kid` ECC do token em Production, Preview e Development~~ — **FECHADO em 02/12/2026**: `SUPABASE_JWT_KID` e `SUPABASE_JWT_PRIVATE_JWK` têm uma única entrada cada, com alvo `production,preview,development` (sem override); o JWKS publica apenas `6c2af4e9…`; Production já emitiu header `kid=6c2af4e9…`; `SUPABASE_JWT_SECRET` ausente; `lib/jwt.ts` sem fallback. Preview/Development verificados por equivalência de configuração (sem login). Ressalva e detalhes em `docs/PLANO-EXECUCAO-ECC-20261128.md`.
+- **Senha do pooler exposta no histórico do `.env.example`** (commits `b40ae73`/`aa21718`): a credencial antiga **ainda autentica**; rotação pendente no dashboard Supabase + atualização de `local-agent.js`/`.env.local`. Runbook: `docs/RUNBOOK-ROTACAO-SENHA-POOLER-20261202.md`.
 
 ---
 

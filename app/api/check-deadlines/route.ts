@@ -7,10 +7,10 @@ export async function GET() {
   try {
     const ctx = await requireSessionContext();
 
-    // 9.5 hardening: a checagem gera notificacoes e marca alert_sent, mas o
-    // dominio e prazos. Usa prazos.read (flag canAccessPrazos em producao;
-    // prazos.read na homologacao). prazos.update nao tem flag de producao
-    // ate a Fase 3D, o que bloquearia todos exceto superadmin.
+    // 9.5 hardening: a checagem gera notificacoes, mas o dominio e prazos.
+    // Usa prazos.read (flag canAccessPrazos em producao; prazos.read na
+    // homologacao). prazos.update nao tem flag de producao ate a Fase 3D,
+    // o que bloquearia todos exceto superadmin.
     if (!(await serverCan(ctx, 'prazos.read'))) {
       return NextResponse.json({ success: false, error: 'Acesso negado.' }, { status: 403 });
     }
@@ -21,10 +21,11 @@ export async function GET() {
     today.setHours(0, 0, 0, 0);
 
     // 9.5: escopo por tenant/env; service_role bypassa RLS.
+    // A tabela process_deadlines não tem coluna alert_sent; a idempotência é
+    // feita verificando notificação não lida com a mesma mensagem.
     let deadlinesQuery = supabase
       .from('process_deadlines')
       .select('*, processes(number, client)')
-      .eq('alert_sent', false)
       .lte(
         'deadline_date',
         new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
@@ -35,26 +36,41 @@ export async function GET() {
 
     if (error) throw error;
 
+    let created = 0;
     for (const d of deadlines || []) {
       const clientName = d.processes?.client || 'Cliente não informado';
       const deadlineDate = formatDateTime(d.deadline_date);
+      const title = 'Prazo Próximo';
+      const message = `O prazo "${d.description}" do processo ${d.processes?.number} do cliente ${clientName} vence em ${deadlineDate}.`;
+
+      let existingQuery = supabase
+        .from('notifications')
+        .select('id')
+        .eq('title', title)
+        .eq('message', message)
+        .eq('is_read', false)
+        .limit(1);
+      if (ctx.organizationId) existingQuery = existingQuery.eq('organization_id', ctx.organizationId);
+
+      const { data: existing, error: existingError } = await existingQuery;
+      if (existingError) throw existingError;
+      if (existing && existing.length > 0) continue;
+
       const notification: Record<string, unknown> = {
-        title: 'Prazo Próximo',
-        message: `O prazo "${d.description}" do processo ${d.processes?.number} do cliente ${clientName} vence em ${deadlineDate}.`,
+        title,
+        message,
         type: 'warning',
         user_id: null,
-        read: false,
+        is_read: false,
       };
       if (ctx.organizationId) notification.organization_id = ctx.organizationId;
 
-      await supabase.from('notifications').insert([notification]);
-
-      let updateQuery = supabase.from('process_deadlines').update({ alert_sent: true }).eq('id', d.id);
-      if (ctx.organizationId) updateQuery = updateQuery.eq('organization_id', ctx.organizationId);
-      await updateQuery;
+      const { error: insertError } = await supabase.from('notifications').insert([notification]);
+      if (insertError) throw insertError;
+      created += 1;
     }
 
-    return NextResponse.json({ success: true, count: deadlines?.length || 0 });
+    return NextResponse.json({ success: true, count: deadlines?.length || 0, created });
   } catch (error) {
     const unauthorized = authErrorResponse(error);
     if (unauthorized) return unauthorized;

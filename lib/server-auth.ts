@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { createServiceRoleClient } from '@/lib/supabase-service'
 import { resolveOrganizationId } from '@/lib/organization'
 import { PERMISSION_FLAG } from '@/lib/permissions'
+import type { AppEnv } from '@/lib/env'
 
 export class AdminAuthError extends Error {
   status: number
@@ -15,7 +16,7 @@ export class AdminAuthError extends Error {
 
 export type SessionContext = {
   sessionId: string
-  environment: string
+  environment: AppEnv
   userId: number
   user: Record<string, any>
   organizationId: string | null
@@ -30,7 +31,8 @@ export type AdminContext = SessionContext
 export async function requireSessionContext(): Promise<SessionContext> {
   const cookieStore = await cookies()
   const sessionId = cookieStore.get('session_id')?.value
-  const environment = cookieStore.get('app_env')?.value || 'production'
+  const cookieEnv = cookieStore.get('app_env')?.value
+  const environment: AppEnv = cookieEnv === 'test' ? 'test' : 'production'
 
   if (!sessionId) {
     throw new AdminAuthError('Sessão inválida.', 401)

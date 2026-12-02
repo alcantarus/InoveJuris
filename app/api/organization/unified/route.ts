@@ -24,7 +24,7 @@ function asKeys(value: unknown): string[] {
   return value.filter((k): k is string => typeof k === 'string' && k.length > 0 && k.length <= 120)
 }
 
-async function callRpc(name: string, args: Record<string, unknown>, ctx: { environment: string; organizationId: string | null }) {
+async function callRpc(name: string, args: Record<string, unknown>, ctx: { environment: 'production' | 'test'; organizationId: string | null }) {
   const supabase = await getSupabaseServer(ctx)
   const { data, error } = await supabase.rpc(name, args)
   if (error) return { data: null, failure: fail(`Não foi possível concluir (${name}).`, 500) }

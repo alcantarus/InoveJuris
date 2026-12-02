@@ -42,8 +42,9 @@
 > como a mesma entrada cobre os três ambientes e o app usa o mesmo projeto
 > Supabase para production e test, Preview e Development herdam o mesmo `kid`;
 > (d) `SUPABASE_JWT_SECRET` tem **0 entradas** nos três ambientes. Status:
-> **confirmado por configuração + runtime de Production**; não houve login em
-> Preview/Development.
+> **F4b-2c FECHADO em 02/12/2026** — confirmado por configuração + runtime de
+> Production; não houve login em Preview/Development (ressalva de execução, não
+> de configuração). O código `lib/jwt.ts` não tem fallback de `kid`/chave.
 
 ## 1. Estado confirmado
 
