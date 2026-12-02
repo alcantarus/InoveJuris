@@ -19,6 +19,7 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/lib/auth'
 import { formatDate, removeAccents } from '@/lib/utils'
 import { getAppEnv } from '@/lib/env'
+import { BtnAcao } from '@/components/BtnAcao'
 
 interface LawArea {
   id: number
@@ -60,26 +61,30 @@ const ProductActions = ({
   className?: string
 }) => (
   <div className={`flex items-center gap-2 ${className}`}>
-    <button
+    <BtnAcao
+      slug="products.update"
+      type="button"
       onClick={() => onEdit(product)}
       className={touchOptimized
-        ? "inline-flex items-center justify-center min-h-[40px] min-w-[40px] p-2.5 text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 bg-slate-50 rounded-lg transition-colors"
-        : "p-2 text-slate-600 md:text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 bg-slate-50 md:bg-transparent rounded-lg transition-colors"}
+        ? "inline-flex items-center justify-center min-h-[40px] min-w-[40px] p-2.5 text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 bg-slate-50 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+        : "p-2 text-slate-600 md:text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 bg-slate-50 md:bg-transparent rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"}
       title="Editar Produto"
       aria-label="Editar Produto"
     >
       <Edit2 size={18} />
-    </button>
-    <button
+    </BtnAcao>
+    <BtnAcao
+      slug="products.update"
+      type="button"
       onClick={(e) => onDelete(e, product.id)}
       className={touchOptimized
-        ? "inline-flex items-center justify-center min-h-[40px] min-w-[40px] p-2.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-        : "p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"}
+        ? "inline-flex items-center justify-center min-h-[40px] min-w-[40px] p-2.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+        : "p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"}
       title="Excluir Produto"
       aria-label="Excluir Produto"
     >
       <Trash2 size={18} />
-    </button>
+    </BtnAcao>
   </div>
 )
 
@@ -299,20 +304,24 @@ export default function ProdutosPage() {
             <Stethoscope size={20} />
             Nova Doença
           </button>
-          <button 
+          <BtnAcao
+            slug="products.create"
+            type="button"
             onClick={() => setIsAreaModalOpen(true)}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl font-semibold hover:bg-slate-50 transition-colors shadow-sm"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl font-semibold hover:bg-slate-50 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Plus size={20} />
             Nova Área
-          </button>
-          <button 
+          </BtnAcao>
+          <BtnAcao
+            slug="products.create"
+            type="button"
             onClick={() => handleOpenModal()}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-sm"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Plus size={20} />
             Novo Produto
-          </button>
+          </BtnAcao>
         </div>
 
         {!isSupabaseConfigured && (
@@ -472,12 +481,13 @@ export default function ProdutosPage() {
               >
                 Cancelar
               </button>
-              <button 
+              <BtnAcao
+                slug={editingProduct ? 'products.update' : 'products.create'}
                 type="submit"
-                className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition-colors shadow-sm"
+                className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {editingProduct ? 'Salvar Alterações' : 'Cadastrar Produto'}
-              </button>
+              </BtnAcao>
             </div>
           </form>
         </Modal>
@@ -510,12 +520,13 @@ export default function ProdutosPage() {
               >
                 Cancelar
               </button>
-              <button 
+              <BtnAcao
+                slug="products.create"
                 type="submit"
-                className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition-colors shadow-sm"
+                className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 Cadastrar Área
-              </button>
+              </BtnAcao>
             </div>
           </form>
         </Modal>

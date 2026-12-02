@@ -1,4 +1,4 @@
-# Checkpoint — 02/12/2026 (Fase 3D/Onda 1)
+# Checkpoint — 02/12/2026 (Fase 3D / Ondas 1–4A)
 
 > **Objetivo deste arquivo:** permitir retomar exatamente de onde paramos.
 > **Fonte de verdade:** `docs/ESTADO-ATUAL-20261201.md` (seção “Ponto de parada”).
@@ -8,8 +8,23 @@
 - **Fase 3D até Lote 1C:** 0, 1A, 1B, 1B-OVERRIDES, 1C executados e verificados em 02/12.
 - **Onda 1 (Clientes/Contratos/Processos):** concluída e validada. Evidência: `docs/EVIDENCIA-ONDA1-CLIENTES-CONTRATOS-PROCESSOS-20261202.md`.
 - **Onda 2 (Financeiro):** código deployado (`791b1a0`,`0fd4c17`,`b25ba5c`); SQLs aplicados (L2 financeiro, fix demo p5/p6, cashflow keys, L2 cashflow, fix p6 fin_tx, hotfix fin_tx insert para receivables). Validação parcial: Heitor bloqueado em escrita cashflow; recebimento OK após hotfix. Evidência: `docs/EVIDENCIA-ONDA2-FINANCEIRO-20261202.md`.
+- **Onda 3 (03A/03B parcial, entregue 02/12):** 3A concluída (guards Prazos/Calendário/Publicações + modais; Lote 2 3A test OK `6/6, backup_rows=5`; deploy `3bc57df`). 3B (Documentos) adiado.
+- **Onda 4A (Módulos menores, entregue 02/12 à noite):** guards UI completos (leads, produtos, doencas, indicadores, relatorios + `/doencas→products.read`) e **Lote 2 4A aplicado em `test` com VERIFY `OK, policies=22, backup_rows=17`** (leads/products/product_diseases/law_areas/diseases/indicators/indicator_tokens; FORWARD corrigido de `WITH CHECK` em DELETE e reexecutado).
 - **Produção ainda não mudou de runtime:** flags `canAccess*` até Lote 3. Lote 2 piloto RLS escopado a `test`.
-- **Próximo:** fechar docs/validação formal Onda 2 e iniciar **Onda 3** (Agenda/Prazos/Publicações ou Documentos).
+- **Parar para o almoço (02/12/2026) — ponto salvo nesta documentação.**
+- **Próximo:** **Onda 4B — Administração** (usuarios/configuracoes/auditoria/organizacao), depois validação formal das Ondas 2/3/4, depois Lote 3 (switch).
+
+## 2. Evidências dos lotes desta rodada
+
+| Lote | Resultado verificado |
+|---|---|
+| Lote 0 — medição | `situacao=OK`, `pode_iniciar_backfill=true`, `membros_producao=0`. |
+| Lote 1 — backfill de leitura | **Dispensado com evidência**: produção sem membros não-superadmin. |
+| Lote 1A — preparação | `situacao=OK_SEM_MEMBROS_PROD`; 3 de 5 perfis de produção com 0 chaves CRUD (bug de acento no seed da FASE1). |
+| Lote 1B — perfis | `situacao=OK`, `regressoes_total=0`, `teto_faltando_total=0`, `adicionadas_total=27`, `demo.tocada_pelo_lote=0`, `administrador.linhas_do_lote=0`. |
+| Lote 1B-OVERRIDES | `situacao=OK`, `backup_capturado=5`, `orfaos_producao_restantes=0`, `overrides_producao_total=0`, `overrides_demo_total=272`, `funcoes_ok=3`, `prod_clients_read=false`, `demo_keys_qtd=28`. |
+| Lote 1C — processos | `situacao=OK`, `adicionadas_total=1`, `outros_perfis_tocados=0`, Estagiário `total_keys=26`, `processes_update=true`, `create/delete=false`. |
+| **Lote 2 4A — piloto RLS (4A)** | **Aplicado 02/12 à noite; VERIFY `situacao=OK, policies=22, backup_rows=17`.** Tabelas: leads, products, product_diseases, law_areas, diseases, indicators, indicator_tokens. |
 
 ## 2. Evidências dos lotes desta rodada
 
@@ -74,8 +89,8 @@ Detalhes completos:
 
 | Item | Situação |
 |---|---|
-| **Frente 5** (`useCan`/`BtnAcao` + `serverCan` nas rotas) | ⏳ Parcial. Onda 1 e Onda 2 (Financeiro/cashflow) OK; demais módulos pendentes. |
-| **Lote 2 — RLS restritiva** | ⏳ Parcial. Piloto `test` em clients/contracts/processes/installments/payments/financial_transactions/bank_accounts/financial_categories; fixes D demo p5/p6 aplicados. Demais tabelas/produção pendentes. |
+| **Frente 5** (`useCan`/`BtnAcao` + `serverCan` nas rotas) | ⏳ Parcial. Onda 1 e Onda 2 (Financeiro/cashflow) OK; **Onda 3 parcial (3A OK) e Onda 4A OK (02/12 à noite)**; demais módulos/Administração pendentes. |
+| **Lote 2 — RLS restritiva** | ⏳ Parcial. Piloto `test` em clients/contracts/processes/installments/payments/financial_transactions/bank_accounts/financial_categories (Onda 2); **piloto 4A aplicado em leads/products/diseases/indicators** (Onda 4A, VERIFY OK 22 policies); demais tabelas/produção pendentes. |
 | **Lote 3 — switch do servidor** | ⬜ Produção continua em flags. |
 | **Lote 6 — UI restante / Lote 7 — depreciação** | ⬜ Não iniciados. |
 | **2.3 onboarding** | ⛔ Depende de 2.2/3D. |
@@ -97,8 +112,9 @@ Detalhes completos:
 1. Ler `docs/ESTADO-ATUAL-20261201.md` (topo: “Ponto de parada”), `docs/EVIDENCIA-ONDA1-CLIENTES-CONTRATOS-PROCESSOS-20261202.md` e `docs/EVIDENCIA-ONDA2-FINANCEIRO-20261202.md`.
 2. Conferir `git status --short` e `git log -1 --oneline` (deve estar limpo, exceto `mockup...`).
 3. Iniciar **Onda 3**: Agenda/Prazos/Publicações ou Documentos, mesmo padrão (mapa → `useCan/BtnAcao` → `serverCan` → L2 test → validação).
-4. Depois: mais ondas, Lote 3 (switch prod CRUD), Lote 6/7.
-5. Commit/push/deploy somente com pedido explícito.
+4. Depois: **Onda 4B — Administração** (usuarios/configuracoes/auditoria/organizacao), depois mais ondas, Lote 3 (switch prod CRUD), Lote 6/7.
+5. **Commit/push/deploy somente com pedido explícito.** Não commitar `mockup-inovejuris-permissoes.html` sem confirmação; não versionar `tsconfig.tsbuildinfo`.
+6. Estado salvo em `docs/ESTADO-ATUAL-20261201.md` + `docs/CHECKPOINT-20261202.md` (02/12/2026 à noite). **Retomar de onde paramos:** Onda 4A concluída → próximo passo sugerido: **Onda 4B (Administração)**.
 
 ## 7. Arquivos deste checkpoint
 
@@ -110,6 +126,7 @@ Detalhes completos:
 - `VERIFY-FASE3D-LOTE1A-20261202.sql`
 - `FORWARD/VERIFY/ROLLBACK-SEGURANCA-SUPERADMIN-MEMBRO-20261202.sql` (VERIFY `OK`)
 - `FORWARD/VERIFY/ROLLBACK-FASE3D-LOTE2-PILOTO-RLS-TEST-20261202.sql` (VERIFY `OK, 12/12, escopadas_test=12`)
+- `FORWARD/VERIFY/ROLLBACK-FASE3D-LOTE2-PILOTO-RLS-4A-TEST-20261202.sql` (VERIFY `OK, policies=22, backup_rows=17` — aplicado 02/12 à noite)
 - `FORWARD/VERIFY/ROLLBACK-FASE3D-LOTE2-FIX-DEMO-ESCRITA-CRUD-20261202.sql` (VERIFY `OK, 6/6, com_user_can=6`)
 
 **Código:**
@@ -144,6 +161,7 @@ Detalhes completos:
 | 1C | `ROLLBACK-FASE3D-LOTE1C-PROCESSOS-20261202.sql` |
 | Segurança superadmin | `ROLLBACK-SEGURANCA-SUPERADMIN-MEMBRO-20261202.sql` |
 | Lote 2 piloto RLS test | `ROLLBACK-FASE3D-LOTE2-PILOTO-RLS-TEST-20261202.sql` |
+| Lote 2 piloto RLS 4A (test) | `ROLLBACK-FASE3D-LOTE2-PILOTO-RLS-4A-TEST-20261202.sql` |
 | Fix D demo escrita × CRUD | `ROLLBACK-FASE3D-LOTE2-FIX-DEMO-ESCRITA-CRUD-20261202.sql` |
 
 Todos removem/restauram **somente** o que o respectivo FORWARD alterou.

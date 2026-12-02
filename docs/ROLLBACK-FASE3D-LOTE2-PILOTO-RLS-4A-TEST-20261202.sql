@@ -1,0 +1,26 @@
+-- ROLLBACK — Fase 3D Lote 2 Piloto RLS 4A (TEST) — 02/12/2026
+begin;
+drop policy if exists "L2 test crud leads select" on public.leads;
+drop policy if exists "L2 test crud leads insert" on public.leads;
+drop policy if exists "L2 test crud leads update" on public.leads;
+drop policy if exists "L2 test crud products select" on public.products;
+drop policy if exists "L2 test crud products insert" on public.products;
+drop policy if exists "L2 test crud products update" on public.products;
+drop policy if exists "L2 test crud product_diseases select" on public.product_diseases;
+drop policy if exists "L2 test crud product_diseases insert" on public.product_diseases;
+drop policy if exists "L2 test crud product_diseases update" on public.product_diseases;
+drop policy if exists "L2 test crud law_areas select" on public.law_areas;
+drop policy if exists "L2 test crud law_areas insert" on public.law_areas;
+drop policy if exists "L2 test crud law_areas update" on public.law_areas;
+drop policy if exists "L2 test crud diseases select" on public.diseases;
+drop policy if exists "L2 test crud diseases insert" on public.diseases;
+drop policy if exists "L2 test crud diseases update" on public.diseases;
+drop policy if exists "L2 test crud diseases delete" on public.diseases;
+drop policy if exists "L2 test crud indicators select" on public.indicators;
+drop policy if exists "L2 test crud indicators insert" on public.indicators;
+drop policy if exists "L2 test crud indicators update" on public.indicators;
+drop policy if exists "L2 test crud indicators delete" on public.indicators;
+drop policy if exists "L2 test crud indicator_tokens insert" on public.indicator_tokens;
+drop policy if exists "L2 test crud indicator_tokens update" on public.indicator_tokens;
+notify pgrst,'reload schema';
+commit;

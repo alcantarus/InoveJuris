@@ -8,6 +8,7 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 import { LeadKpiHeader } from '@/components/leads/LeadKpiHeader'
 import { Drawer } from '@/components/leads/Drawer'
+import { BtnAcao } from '@/components/BtnAcao'
 
 const statusColors: Record<string, string> = {
   'Em Atendimento': 'bg-amber-100 text-amber-800 border-amber-200',
@@ -82,16 +83,18 @@ function FunnelStage({ lead, onAdvance, mobile = false }: { lead: Lead, onAdvanc
       <div className="font-medium text-slate-900 text-xs uppercase flex items-center justify-between gap-2">
         <span className="min-w-0 break-words">{lead.funnel_stage || 'Contato'}</span>
         {index < FUNNEL_STAGES.length - 1 && (
-          <button
+          <BtnAcao
+            slug="leads.update"
+            type="button"
             onClick={(e) => { e.stopPropagation(); onAdvance(lead, FUNNEL_STAGES[index + 1]) }}
             className={cn(
-              "text-indigo-600 bg-indigo-50 rounded-full flex items-center shrink-0 hover:text-indigo-800 hover:bg-indigo-100 transition-colors",
+              "text-indigo-600 bg-indigo-50 rounded-full flex items-center shrink-0 hover:text-indigo-800 hover:bg-indigo-100 transition-colors disabled:opacity-40 disabled:cursor-not-allowed",
               mobile ? "min-h-[40px] px-3 py-2 text-xs" : "text-[10px] px-2 py-0.5"
             )}
             title="Avançar Funil Rapidamente"
           >
             Avançar <ChevronRight size={12} className="ml-0.5" />
-          </button>
+          </BtnAcao>
         )}
       </div>
       <div className="flex items-center gap-1.5 mt-2">
@@ -114,13 +117,15 @@ function WhatsappTemplatesMenu({ onClose, onSelect, mobile = false }: { onClose:
         <button onClick={(e) => { e.stopPropagation(); onClose() }} className="text-slate-400 hover:text-slate-600 min-w-[24px] min-h-[24px]">×</button>
       </div>
       {whatsappTemplates.map(t => (
-        <button
+        <BtnAcao
           key={t.label}
-          className="w-full text-left block p-3 text-sm hover:bg-indigo-50 border-b last:border-0 text-slate-700 hover:text-indigo-700 transition"
+          slug="leads.update"
+          type="button"
+          className="w-full text-left block p-3 text-sm hover:bg-indigo-50 border-b last:border-0 text-slate-700 hover:text-indigo-700 transition disabled:opacity-40 disabled:cursor-not-allowed"
           onClick={(e) => { e.stopPropagation(); onSelect(t) }}
         >
           {t.label}
-        </button>
+        </BtnAcao>
       ))}
     </div>
   )
@@ -136,9 +141,9 @@ function AgendaMenu({ onClose, onSelect, mobile = false }: { onClose: () => void
         <span>Agendar</span>
         <button onClick={(e) => { e.stopPropagation(); onClose() }} className="text-slate-400 hover:text-slate-600 min-w-[24px] min-h-[24px]">×</button>
       </div>
-      <button onClick={(e) => { e.stopPropagation(); onSelect(0, 'Reunião Hoje') }} className="w-full text-left block p-3 text-sm hover:bg-indigo-50 border-b text-slate-700">Para Hoje</button>
-      <button onClick={(e) => { e.stopPropagation(); onSelect(1, 'Ligar Amanhã') }} className="w-full text-left block p-3 text-sm hover:bg-indigo-50 border-b text-slate-700">Ligar Amanhã</button>
-      <button onClick={(e) => { e.stopPropagation(); onSelect(2, 'Mandar Mensagem') }} className="w-full text-left block p-3 text-sm hover:bg-indigo-50 text-slate-700">Em 2 dias</button>
+      <BtnAcao slug="leads.update" type="button" onClick={(e) => { e.stopPropagation(); onSelect(0, 'Reunião Hoje') }} className="w-full text-left block p-3 text-sm hover:bg-indigo-50 border-b text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed">Para Hoje</BtnAcao>
+      <BtnAcao slug="leads.update" type="button" onClick={(e) => { e.stopPropagation(); onSelect(1, 'Ligar Amanhã') }} className="w-full text-left block p-3 text-sm hover:bg-indigo-50 border-b text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed">Ligar Amanhã</BtnAcao>
+      <BtnAcao slug="leads.update" type="button" onClick={(e) => { e.stopPropagation(); onSelect(2, 'Mandar Mensagem') }} className="w-full text-left block p-3 text-sm hover:bg-indigo-50 text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed">Em 2 dias</BtnAcao>
     </div>
   )
 }
@@ -169,13 +174,15 @@ function LeadExpandedDetails({ lead, isAnalyzing, onEdit, onDiscard, onGenerateA
       ) : (
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col items-center justify-center text-slate-400 text-sm">
           <span className="mb-3">Nenhuma análise de IA disponível.</span>
-          <button
+          <BtnAcao
+            slug="leads.update"
+            type="button"
             onClick={(e) => { e.stopPropagation(); onGenerateAi(lead) }}
             disabled={isAnalyzing}
-            className="min-h-[40px] px-4 py-2 bg-purple-50 text-purple-700 rounded-lg text-sm font-medium hover:bg-purple-100 transition-colors flex items-center gap-2"
+            className="min-h-[40px] px-4 py-2 bg-purple-50 text-purple-700 rounded-lg text-sm font-medium hover:bg-purple-100 transition-colors flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <span className="text-lg">🤖</span> {isAnalyzing ? 'Analisando...' : 'Gerar Análise agora'}
-          </button>
+          </BtnAcao>
         </div>
       )}
       <div>
@@ -195,23 +202,25 @@ function LeadExpandedDetails({ lead, isAnalyzing, onEdit, onDiscard, onGenerateA
       </div>
       <div className="md:col-span-2 lg:col-span-3 mt-2 flex flex-wrap gap-2 items-center justify-between pt-4 border-t border-slate-100">
         <div className="flex flex-wrap gap-2">
-          <button onClick={(e) => { e.stopPropagation(); onEdit(lead) }} className="min-h-[40px] px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-100 transition shadow-sm inline-flex items-center gap-2"><Edit2 size={14} /> Editar Lead</button>
-          <button onClick={(e) => { e.stopPropagation(); onDiscard(lead.id, 'Descartado') }} className="min-h-[40px] px-4 py-2 bg-white border border-slate-200 text-rose-600 rounded-lg text-sm font-medium hover:bg-rose-50 transition shadow-sm inline-flex items-center gap-2"><Trash2 size={14} /> Descartar</button>
+          <BtnAcao slug="leads.update" type="button" onClick={(e) => { e.stopPropagation(); onEdit(lead) }} className="min-h-[40px] px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-100 transition shadow-sm inline-flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"><Edit2 size={14} /> Editar Lead</BtnAcao>
+          <BtnAcao slug="leads.update" type="button" onClick={(e) => { e.stopPropagation(); onDiscard(lead.id, 'Descartado') }} className="min-h-[40px] px-4 py-2 bg-white border border-slate-200 text-rose-600 rounded-lg text-sm font-medium hover:bg-rose-50 transition shadow-sm inline-flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"><Trash2 size={14} /> Descartar</BtnAcao>
         </div>
         <div className="flex flex-wrap gap-2 items-center mt-2 md:mt-0">
           <span className="text-xs text-slate-500 font-medium mr-2 block w-full md:w-auto">Avançar Funil:</span>
           <div className="flex flex-wrap gap-2">
             {FUNNEL_STAGES.map((stage) => (
-              <button
+              <BtnAcao
                 key={stage}
+                slug="leads.update"
+                type="button"
                 onClick={(e) => { e.stopPropagation(); onAdvanceFunnel(lead, stage) }}
                 className={cn(
-                  "min-h-[40px] px-3 py-1 rounded-full text-xs font-semibold border transition",
+                  "min-h-[40px] px-3 py-1 rounded-full text-xs font-semibold border transition disabled:opacity-40 disabled:cursor-not-allowed",
                   (lead.funnel_stage || 'Contato') === stage ? "border-indigo-600 text-indigo-700 bg-indigo-50" : "border-slate-200 text-slate-500 hover:border-slate-300 bg-white"
                 )}
               >
                 {stage}
-              </button>
+              </BtnAcao>
             ))}
           </div>
         </div>
@@ -587,9 +596,9 @@ export default function LeadsPage() {
               title="Gestão de Leads" 
               description="Atendimento rápido e eficiente."
             />
-            <button onClick={() => { setIsDrawerOpen(true); setEditingLead(null); }} className="px-4 py-2 bg-indigo-600 text-white rounded-xl font-semibold flex items-center gap-2 hover:bg-indigo-700 transition w-full sm:w-auto justify-center">
+            <BtnAcao slug="leads.create" type="button" onClick={() => { setIsDrawerOpen(true); setEditingLead(null); }} className="px-4 py-2 bg-indigo-600 text-white rounded-xl font-semibold flex items-center gap-2 hover:bg-indigo-700 transition w-full sm:w-auto justify-center disabled:opacity-40 disabled:cursor-not-allowed">
                 <Plus size={20} /> Novo Atendimento
-            </button>
+            </BtnAcao>
         </div>
 
         <LeadKpiHeader leads={leads} />
@@ -633,9 +642,9 @@ export default function LeadsPage() {
             </select>
             <input placeholder="Fonte de Prospecção" className={inputClass} value={prospectingSource} onChange={e => setProspectingSource(e.target.value)} />
             
-            <button onClick={editingLead ? saveLead : addLead} className="w-full px-6 py-3 bg-indigo-600 text-white rounded-xl font-semibold flex items-center justify-center gap-2 hover:bg-indigo-700 transition">
+            <BtnAcao slug={editingLead ? 'leads.update' : 'leads.create'} type="button" onClick={editingLead ? saveLead : addLead} className="w-full px-6 py-3 bg-indigo-600 text-white rounded-xl font-semibold flex items-center justify-center gap-2 hover:bg-indigo-700 transition disabled:opacity-40 disabled:cursor-not-allowed">
                 {editingLead ? 'Salvar Alterações' : 'Registrar Lead'}
-            </button>
+            </BtnAcao>
             
             {insights && (
                 <div className="p-4 bg-purple-50 border border-purple-200 rounded-xl text-purple-900 text-sm">
@@ -874,9 +883,9 @@ export default function LeadsPage() {
                 value={callNotes}
                 onChange={e => setCallNotes(e.target.value)}
             />
-            <button onClick={handleCallComplete} className="w-full px-6 py-3 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition">
+            <BtnAcao slug="leads.update" type="button" onClick={handleCallComplete} className="w-full px-6 py-3 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition disabled:opacity-40 disabled:cursor-not-allowed">
                 Salvar Feedback
-            </button>
+            </BtnAcao>
         </div>
       </Drawer>
 
@@ -903,9 +912,9 @@ export default function LeadsPage() {
                 onChange={e => setContractValue(e.target.value)} 
             />
 
-            <button onClick={finishContract} className="w-full px-6 py-3 bg-emerald-600 text-white rounded-xl font-semibold hover:bg-emerald-700 transition mt-4">
+            <BtnAcao slug="clients.create" type="button" onClick={finishContract} className="w-full px-6 py-3 bg-emerald-600 text-white rounded-xl font-semibold hover:bg-emerald-700 transition mt-4 disabled:opacity-40 disabled:cursor-not-allowed">
                 Gerar Cliente e Fechar Contrato
-            </button>
+            </BtnAcao>
         </div>
       </Drawer>
 

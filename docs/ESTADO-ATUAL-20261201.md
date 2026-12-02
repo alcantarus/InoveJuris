@@ -7,31 +7,27 @@
 
 ## Ponto de parada (retomar aqui)
 
-> **Checkpoint de 02/12/2026 — Onda 2 (Financeiro) concluída em preparação/validação parcial.**
-> Produção continua em flags `canAccess*` até o **Lote 3 (switch)**. Lotes 2 piloto RLS aplicados em `test` (clientes/contratos/processos + financeiro/cashflow).
-> **Retomar por:** fechar documentação/validação formal da Onda 2 ou iniciar **Onda 3** (Agenda/Prazos/Publicações ou Documentos).
+> **Checkpoint de 02/12/2026 (à noite) — Onda 4A (Módulos menores) concluída; Lote 2 4A (piloto RLS) aplicado e VERIFY OK.**
+> Produção continua em flags `canAccess*` até o **Lote 3 (switch)**. Lotes 2 piloto RLS aplicados em `test` (financeiro/cashflow + **4A: leads/products/diseases/indicators**, VERIFY 4A `OK, 22 policies, backup_rows=17`).
+> **Retomar por:** validação formal (evidências) das Ondas 2/3/4, depois **Onda 4B (Administração)** ou decisão do “Novo Título”.
 > Checkpoint detalhado: `docs/CHECKPOINT-20261202.md`. Evidências: `docs/EVIDENCIA-FASE3D-LOTE1B-OVERRIDES-20261202.md`, `docs/EVIDENCIA-FASE3D-LOTE1C-20261202.md`, `docs/EVIDENCIA-ONDA1-CLIENTES-CONTRATOS-PROCESSOS-20261202.md`, `docs/EVIDENCIA-ONDA2-FINANCEIRO-20261202.md`.
-> **Correção de UI (02/12):** aba Perfis com badge **Produção**/**Homologação** + filtro pelo ambiente ativo e toggle “Mostrar homologação”.
+> **Correção de UI (02/12):** aba Perfis com badge **Produção**/**Homologação** + filtro pelo ambiente ativo e toggle “Mostrar homologação”. **Correção SQL (02/12 à noite):** Lote 2 4A FORWARD reescrito (sem `WITH CHECK` em DELETE) e aplicado; VERIFY `situacao=OK, policies=22, backup_rows=17`.
 
-**Último estado confirmado (02/12/2026):**
-- **Banco:** `FORWARD-ORG-COLUNAS-SYNC-PUBLICACOES-20261201.sql` aplicado pelo usuário; `VERIFY-ORG-COLUNAS-SYNC-PUBLICACOES-20261201.sql` retornou **`situacao=OK`** (3 tabelas com `organization_id`, 0 nulos, P0 preservada, R/W restritivas, índices org/env, grants corretos, `process_sync_log.organization_id NOT NULL`).
-- **Código:** 9.5 A1-A4 + fallback defensivo + **A5** (`getSupabaseServer(ctx)` com injeção de `organization_id` em tabelas tenant-scoped) + **hardening check-deadlines** (`serverCan(ctx,'prazos.read')`) + **A5 endurecido em 02/12**: `ctx` passou a ser **obrigatório** (sem fallback de cookie; guard runtime para chamadores JS/legados) e `SessionContext.environment` virou `AppEnv` normalizado.
-- **E2E 9.5 concluído em 02/12** contra `https://inove-juris.vercel.app`: positivo (superadmin) e negativo (Heitor read-only) validados. Os 2 bugs encontrados (`check-deadlines` 500 e `client_documents` 400) foram corrigidos e **deployados** no commit `db7d1cb` (Vercel READY). Pós-deploy: `check-deadlines` **200**, `client_documents` upload/signed-url/remove **200/200/200** e `check-deadlines` como Heitor → **403**. Detalhes na seção “E2E 9.5 — execução em runtime (02/12/2026)”.
-- **Validação estática:** `npx tsc --noEmit` **exit 0**; `npm run build` **exit 0** (Next 15.5.29, 20/20 páginas, sem erro) — revalidado após as correções de `check-deadlines`/`storage-policy` em 02/12.
-- **Fase 3 aplicada na homologação/demo:** HELPERS, BACKFILL-DEMO e RLS-DEMO aplicados; correção demo aplicada; `VERIFY-FASE3` final **`situacao=OK`** (`membros_divergentes=0`, `helper_usa_crud=true`, `rls_backup=1`, `backfill_fora_da_demo=0`, `excecao_correcao_20261201.ativa=true`). Produção intocada.
-- **Fase 3D:** **Lotes 0, 1A, 1B, 1B-OVERRIDES e 1C concluídos** (02/12). Medição `OK`; backfill de leitura dispensado (produção sem membros não-superadmin); perfis de produção corrigidos (bug de acento no seed da FASE1) com piso de paridade + teto de escrita — `VERIFY-FASE3D-LOTE1B`: `situacao=OK`, `regressoes_total=0`, `adicionadas_total=27`; overrides órfãos de produção removidos e helpers endurecidos — `VERIFY-FASE3D-LOTE1B-OVERRIDES`: `situacao=OK`, `orfaos_producao_restantes=0`, `funcoes_ok=3`, demo intacta; `processes.update` concedido ao Estagiário — `VERIFY-FASE3D-LOTE1C`: `situacao=OK`, `adicionadas_total=1`, `total_keys=26`. Plano em `docs/EXPLICACAO-FASE3-E-FASE3D-20261201.md`.
-- **Bug segurança (02/12):** Marcos (homologação) conseguiu revogar vínculo de superadmin. Causa: RPCs de membro não checavam `users.is_superadmin` do alvo. **SQL aplicado e verificado**: `FORWARD/VERIFY/ROLLBACK-SEGURANCA-SUPERADMIN-MEMBRO-20261202` — VERIFY `situacao=OK, backup_rows=7, funcoes_encontradas=7, funcoes_com_guarda=6, access_expoe_superadmin=1`. Código commitado/pushado/deployado. Evidência: `docs/EVIDENCIA-SEGURANCA-SUPERADMIN-MEMBRO-20261202.md`. Testes negativos/positivos pós-deploy ainda pendentes.
+**Último estado confirmado (02/12/2026 — à noite):**
+- **Banco (02/12 à noite):** Lote 2 4A (piloto RLS) aplicado em `test` — FORWARD reescrito (corrigido `WITH CHECK` em DELETE) executado; `VERIFY-FASE3D-LOTE2-PILOTO-RLS-4A-TEST-20261202.sql` retornou **`situacao=OK, policies=22, backup_rows=17`**. Escopo: `leads`, `products`, `product_diseases`, `law_areas`, `diseases`, `indicators`, `indicator_tokens`. Produção intocada (flags até Lote 3).
+- **Código (02/12 à noite):** `npx tsc --noEmit` **exit 0** (após completar guards 4A: leads, produtos, doencas, indicadores, relatorios + `lib/permissions.ts` `/doencas→products.read`). Nenhum deploy/commit desta etapa.
 - **Onda 1 (02/12) — Clientes/Contratos/Processos:** concluída e validada. Evidência: `docs/EVIDENCIA-ONDA1-CLIENTES-CONTRATOS-PROCESSOS-20261202.md`.
 - **Onda 2 (02/12) — Financeiro:** `useCan/BtnAcao` em contas a receber e fluxo de caixa; cashflow CRUD granular criado (`cashflow.create/update/delete`); L2 piloto test aplicado em `installments/payments` (`OK 6/6`) e `financial_transactions/bank_accounts/financial_categories` (`OK 12/12`); fixes D demo p5/p6 aplicados; hotfix `fin_tx insert` para aceitar `receivables.create/update` aplicado (`OK`). Código deployado (`791b1a0`,`0fd4c17`,`b25ba5c`). Validação parcial: Heitor bloqueado em escrita cashflow; recebimento OK após hotfix. Evidência: `docs/EVIDENCIA-ONDA2-FINANCEIRO-20261202.md`.
+- **Onda 3 (03A/03B parcial, 02/12):** guards UI em Prazos/Calendário/Publicações e pontos principais de Documentos; modais prazo guardados; Lote 2 3A (process_deadlines/publications) aplicado em `test` (`OK 6/6, backup_rows=5`); deploy `3bc57df` (Vercel success). 3B Documentos adiado para completar depois.
 - **Matriz de produção (1B + 1C):** Administrador 78 (19r/16c/14u/6d); Advogado 41 (14r/8c/7u/0d); Estagiário 26 (10r/2c/3u/0d); Secretária 13 (5r/0c/3u/0d); Financeiro 8 (4r/0c/0u/0d).
 - **UI (02/12):** aba Perfis de `/organizacao` com badge **Produção**/**Homologação**, filtro pelo ambiente ativo e toggle “Mostrar homologação”; seletor do assistente rotulado por ambiente (`Estagiário · Produção (26)`). `tsc`/`build` OK.
 - **Docs desta sessão:** este checkpoint, as evidências dos lotes e os SQLs FORWARD/VERIFY/ROLLBACK foram commitados/pushados em `main` no commit do checkpoint (ver `git log -1 --oneline`).
 
 **Próxima ação recomendada (ordem):**
-1. **Fechar Onda 2:** evidência/validação formal + commit docs (com autorização). Depois iniciar **Onda 3**.
-2. **Onda 3 (próxima):** Agenda/Prazos/Publicações ou Documentos — mesmo padrão (mapa → `useCan/BtnAcao` → `serverCan` → L2 test → validação).
+1. **Fechar formalmente** as Ondas 2/3/4 (evidências/docs pendentes) e avançar para **Onda 4B — Administração** (`usuarios`, `configuracoes`, `auditoria`, `organizacao`).
+2. **Onda 4B (próxima):** Administração — superadmin guards, RLS Lote 2 4B em `test`.
 3. **Lote 3 (após cobertura suficiente):** switch do `serverCan`/`can()` para CRUD em produção (fail-closed), com shadow/dual-read antes.
-4. **Pendências:** testes 3.2 superadmin; `GOOGLE_CLIENT_ID` Vercel; MIME bucket `templates`; rotacionar senha pooler; "Novo Título" decidir fluxo avulso ou remover.
+4. **Pendências:** validação formal pós-deploy das Ondas 2/3/4; `/processos` branco em Production; testes 3.2 superadmin; `GOOGLE_CLIENT_ID` Vercel; MIME bucket `templates`; rotacionar senha pooler; "Novo Título" decidir fluxo avulso ou remover.
 
 **Bloqueios/cautelas ativas:** `getSupabaseServer` **exige** `ctx` com `environment` explícito e **não injeta org** quando `organizationId` não é informado; **produção ainda lê as flags `canAccess*` até o Lote 3** (os lotes 1B/1C preparam os dados, não mudam o runtime); RLS DB contínua (não remover P0, policies novas AS RESTRICTIVE); **senha antiga do pooler segue válida e deve ser rotacionada** (ver `docs/RUNBOOK-ROTACAO-SENHA-POOLER-20261202.md`); `GOOGLE_CLIENT_ID` ausente na Vercel; bucket `templates` restringe MIME (validar intenção); `mockup-inovejuris-permissoes.html` continua untracked/fora de commit até confirmação explícita; **não versionar `tsconfig.tsbuildinfo` gerado por build**.
 
@@ -54,7 +50,7 @@
 | **Frente 2** | Roadmap Multi‑tenant: Passos 8‑13 + Fases 3/3D | ⏳ **Parcial** (2.1 OK; 2.2 9.1-9.5 SQLs aplicados, 9.5 A1-A5 + fallback + colunas org sync/publicações/VERIFY OK, `tsc`/`build` OK, **E2E 9.5 validado em 02/12**; 2.7 Fase 3 aplicada na demo com VERIFY OK; 2.8 Fase 3D **até o Lote 1C concluído** — plano em `docs/EXPLICACAO-FASE3-E-FASE3D-20261201.md`) |
 | **Frente 3** | Segurança / SQL preparado e executado | ✅ **100% concluída** |
 | **Frente 4** | Login / Mensagem de Expiração de Acesso | ✅ **100% concluída e testada** |
-| **Frente 5** | UI/UX de Permissões (Fases 0‑8) | ⏳ **Parcial** (Onda 1 Clientes/Contratos/Processos; Onda 2 Financeiro/cashflow; demais módulos pendentes) |
+| **Frente 5** | UI/UX de Permissões (Fases 0‑8) | ⏳ **Parcial** (Onda 1 Clientes/Contratos/Processos; Onda 2 Financeiro/cashflow; Onda 3 parcial 3A/3B; **Onda 4A concluída** — ver abaixo; demais módulos/Administração pendentes) |
 | **Frente 6** | Multitenancy consolidada (RLS, helpers) | ⏳ **Parcial** (helpers OK, RLS restritiva pendente, A5 código entregue e E2E 9.5 validado) |
 | **Frente 7** | Backup / Destinos múltiplos (Google Drive) | ⏳ **Pendente** (adiado) |
 | **Frente 8** | Testes funcionais em produção | ✅ **E2E 9.5 validado** (positivo + negativo, commit `db7d1cb`); ressalvas externas: `GOOGLE_CLIENT_ID`, DataJud 429 e MIME do bucket `templates` |
@@ -163,6 +159,9 @@
 | `FORWARD-FASE3D-LOTE2-FIX-DEMO-ESCRITA-FINANCEIRO-P6-CRUD-20261202` | ✅ | Aplicado 02/12; VERIFY `OK, 3/3, backup_rows=3`. financial_transactions p6. |
 | `FORWARD-FASE3D-LOTE2-PILOTO-RLS-CASHFLOW-TEST-20261202` | ✅ | Aplicado 02/12; VERIFY `OK, 12/12, escopadas_test=12, backup_rows=11`. fin_tx/bank_accounts/financial_categories test. |
 | `FORWARD-FIX-FIN-TX-RECEIVABLES-20261202` | ✅ | Aplicado 02/12; VERIFY `OK`. fin_tx insert aceita receivables.create/update. |
+| `FORWARD-FASE3D-LOTE2-PILOTO-RLS-4A-TEST-20261202` | ✅ | Aplicado 02/12 à noite (após correção de `WITH CHECK` em DELETE); VERIFY `OK, policies=22, backup_rows=17`. leads/products/product_diseases/law_areas/diseases/indicators/indicator_tokens test. |
+| `VERIFY-FASE3D-LOTE2-PILOTO-RLS-4A-TEST-20261202` | ✅ | Executado; `situacao=OK`. |
+| `ROLLBACK-FASE3D-LOTE2-PILOTO-RLS-4A-TEST-20261202` | Criado (não executado). |
 
 ---
 
@@ -180,6 +179,23 @@
 - **Onda 1 (Clientes/Contratos/Processos):** concluída/validada. Evidência: `docs/EVIDENCIA-ONDA1-CLIENTES-CONTRATOS-PROCESSOS-20261202.md`.
 - **Onda 2 (Financeiro):** contas a receber + fluxo de caixa guardados; cashflow CRUD granular criado; L2/fixes aplicados; hotfix fin_tx insert para receivables aplicado. Evidência: `docs/EVIDENCIA-ONDA2-FINANCEIRO-20261202.md`.
 - **Pendente:** expandir para demais módulos; "Novo Título" sem fluxo; desacoplamento Contas a Receber × contracts.read; switch Lote 3.
+
+### Onda 3 (03A/03B parcial — entregue em 02/12)
+- **Status:** ⏳ **Parcial** (3A concluída: guards Prazos/Calendário/Publicações + modais; Lote 2 3A test OK `6/6, backup_rows=5`; deploy `3bc57df`). 3B (Documentos) adiado.
+- **3A:** `BtnAcao` em Prazos (Novo/Salvar/Editar/Excluir), Calendário, Publicações (`publicacoes.create`); modais `DeadlineEditModal`/`DeleteDeadlineModal` guardados; SQL Lote 2 3A (`process_deadlines`, `publications`) aplicado/VERIFY OK.
+- **3B:** guards em Documentos (Salvar/Excluir Modelo `documents.create/delete`) entregues; mapeamento/guards internos, `serverCan`, Lote 2/storage para `document_templates`, `template_variables`, `client_documents` (sensível) **pendentes**.
+
+### Onda 4A (Módulos menores — concluída em 02/12 à noite)
+- **Status:** ✅ **Concluída** (guards UI + Lote 2 4A aplicado/VERIFY OK; docs ponto de parada atualizado).
+- **Mapa/entregas:**
+  - **Leads:** Novo Atendimento (`leads.create`); Avançar Funil (`leads.update`); Gerar Análise IA (`leads.update`); menus WhatsApp/Agenda (`leads.update`); drawer “Gerar Cliente e Fechar Contrato” (`clients.create`).
+  - **Produtos:** modal “Cadastrar Área” (`products.create`); Doenças/CID via módulo products (`products.*`); delete/criar/editar produtos (`products.*`).
+  - **Indicadores:** mobile Editar/Excluir; tokens (gerar fixo/temporário, revogar) (`indicators.read` — gap catalogado).
+  - **Relatórios:** registrar pagamento GPS + Confirmar Pagamento (`contracts.update`).
+  - **Rota:** `/doencas` → `products.read` (gap de mapping corrigido em `lib/permissions.ts`).
+- **Banco (02/12 à noite):** Lote 2 4A aplicado em `test`; VERIFY `OK, policies=22, backup_rows=17`. Tabelas: `leads`, `products`, `product_diseases`, `law_areas`, `diseases`, `indicators`, `indicator_tokens`.
+
+**Pendente (próximo):** **Onda 4B — Administração** (`usuarios`, `configuracoes`, `auditoria`, `organizacao`) com superadmin guards/RLS.
 
 ---
 
@@ -434,4 +450,4 @@
 
 ---
 
-*Última atualização: 02/12/2026 (sessão: `ctx` obrigatório em `getSupabaseServer`; F4b-2c fechado por configuração + Production; riscos do pooler documentados; E2E 9.5 positivo + negativo validado; correções `check-deadlines`/`storage-policy` deployadas em `db7d1cb`; `tsc`/`build` exit 0).*
+*Última atualização: 02/12/2026 (à noite — Onda 4A concluída; Lote 2 4A (leads/products/diseases/indicators) aplicado em `test`, VERIFY `OK, policies=22, backup_rows=17`; FORWARD corrigido (`WITH CHECK` em DELETE) e reexecutado; `tsc` exit 0; docs de estado atualizadas; parar para almoço — retomar pela documentação/checklist).*)

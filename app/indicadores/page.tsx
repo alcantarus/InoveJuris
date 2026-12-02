@@ -31,6 +31,7 @@ import { formatCPF, formatCNPJ, formatPhone, cn, formatDate, formatDateTime, for
 import { useAuth } from '@/lib/auth'
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
 import { PaymentFields } from '@/components/indicadores/PaymentFields'
+import { BtnAcao } from '@/components/BtnAcao'
 
 interface Indicator {
   id: number
@@ -474,13 +475,15 @@ export default function IndicadoresPage() {
           title="Indicadores" 
           description="Gerencie os parceiros e indicadores de clientes."
         />
-        <button 
+        <BtnAcao
+          slug="indicators.read"
+          type="button"
           onClick={() => handleOpenModal()}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-sm"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <Plus size={20} />
           Novo Indicador
-        </button>
+        </BtnAcao>
 
         {!isSupabaseConfigured && (
           <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-center gap-3 text-amber-800">
@@ -565,20 +568,24 @@ export default function IndicadoresPage() {
                         >
                           <DollarSign size={18} />
                         </button>
-                        <button 
+                        <BtnAcao
+                          slug="indicators.read"
+                          type="button"
                           onClick={() => handleOpenModal(indicator)}
-                          className="p-2 text-slate-600 md:text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 bg-slate-50 md:bg-transparent rounded-lg transition-colors"
+                          className="p-2 text-slate-600 md:text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 bg-slate-50 md:bg-transparent rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                           title="Editar Indicador"
                         >
                           <Edit2 size={18} />
-                        </button>
-                        <button 
+                        </BtnAcao>
+                        <BtnAcao
+                          slug="indicators.read"
+                          type="button"
                           onClick={(e) => handleDelete(e, indicator.id)}
-                          className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                          className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                           title="Excluir Indicador"
                         >
                           <Trash2 size={18} />
-                        </button>
+                        </BtnAcao>
                       </div>
                     </td>
                   </motion.tr>
@@ -626,18 +633,22 @@ export default function IndicadoresPage() {
                     >
                       <DollarSign size={16} className="shrink-0" /> Comissões
                     </button>
-                    <button
+                    <BtnAcao
+                      slug="indicators.read"
+                      type="button"
                       onClick={() => handleOpenModal(indicator)}
-                      className="min-h-[40px] px-2 py-2 flex items-center justify-center gap-2 text-xs font-medium text-slate-600 bg-slate-50 hover:bg-indigo-50 hover:text-indigo-600 rounded-lg transition-colors"
+                      className="min-h-[40px] px-2 py-2 flex items-center justify-center gap-2 text-xs font-medium text-slate-600 bg-slate-50 hover:bg-indigo-50 hover:text-indigo-600 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <Edit2 size={16} className="shrink-0" /> Editar
-                    </button>
-                    <button
+                    </BtnAcao>
+                    <BtnAcao
+                      slug="indicators.read"
+                      type="button"
                       onClick={(e) => handleDelete(e, indicator.id)}
-                      className="min-h-[40px] px-2 py-2 flex items-center justify-center gap-2 text-xs font-medium text-slate-600 bg-slate-50 hover:bg-rose-50 hover:text-rose-600 rounded-lg transition-colors"
+                      className="min-h-[40px] px-2 py-2 flex items-center justify-center gap-2 text-xs font-medium text-slate-600 bg-slate-50 hover:bg-rose-50 hover:text-rose-600 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <Trash2 size={16} className="shrink-0" /> Excluir
-                    </button>
+                    </BtnAcao>
                   </div>
                 </MobileField>
               </div>
@@ -759,12 +770,13 @@ export default function IndicadoresPage() {
               >
                 Cancelar
               </button>
-              <button 
+              <BtnAcao
+                slug="indicators.read"
                 type="submit"
-                className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition-colors shadow-sm"
+                className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {editingIndicator ? 'Salvar Alterações' : 'Cadastrar Indicador'}
-              </button>
+              </BtnAcao>
             </div>
           </form>
         </Modal>
@@ -952,13 +964,15 @@ export default function IndicadoresPage() {
                 <p className="text-sm text-slate-600 mb-4">
                   Um link permanente que o indicador pode usar para consultar suas comissões a qualquer momento.
                 </p>
-                <button
+                <BtnAcao
+                  slug="indicators.read"
+                  type="button"
                   onClick={generateFixedLink}
-                  className="w-full flex items-center justify-center gap-2 bg-white border border-indigo-200 text-indigo-700 px-4 py-2 rounded-lg hover:bg-indigo-50 transition-colors font-medium"
+                  className="w-full flex items-center justify-center gap-2 bg-white border border-indigo-200 text-indigo-700 px-4 py-2 rounded-lg hover:bg-indigo-50 transition-colors font-medium disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <RefreshCw size={16} />
                   Gerar Novo Link Fixo
-                </button>
+                </BtnAcao>
               </div>
 
               <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
@@ -979,13 +993,15 @@ export default function IndicadoresPage() {
                     <option value="48">48 Horas</option>
                     <option value="168">7 Dias</option>
                   </select>
-                  <button
+                  <BtnAcao
+                    slug="indicators.read"
+                    type="button"
                     onClick={generateTempLink}
-                    className="flex items-center justify-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors font-medium whitespace-nowrap"
+                    className="flex items-center justify-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors font-medium whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <Plus size={16} />
                     Gerar
-                  </button>
+                  </BtnAcao>
                 </div>
               </div>
             </div>
@@ -1056,13 +1072,15 @@ export default function IndicadoresPage() {
                                 >
                                   <Copy size={16} />
                                 </button>
-                                <button
+                                <BtnAcao
+                                  slug="indicators.read"
+                                  type="button"
                                   onClick={() => toggleTokenStatus(token.id, token.is_active)}
-                                  className={`p-1.5 rounded transition-colors ${token.is_active ? 'text-slate-500 hover:text-red-600 hover:bg-red-50' : 'text-slate-500 hover:text-emerald-600 hover:bg-emerald-50'}`}
+                                  className={`p-1.5 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${token.is_active ? 'text-slate-500 hover:text-red-600 hover:bg-red-50' : 'text-slate-500 hover:text-emerald-600 hover:bg-emerald-50'}`}
                                   title={token.is_active ? 'Revogar Acesso' : 'Reativar Acesso'}
                                 >
                                   {token.is_active ? <PowerOff size={16} /> : <Power size={16} />}
-                                </button>
+                                </BtnAcao>
                               </div>
                             </td>
                           </tr>
@@ -1113,14 +1131,16 @@ export default function IndicadoresPage() {
                               >
                                 <Copy size={16} className="shrink-0" /> Copiar Link
                               </button>
-                              <button
+                              <BtnAcao
+                                slug="indicators.read"
+                                type="button"
                                 onClick={() => toggleTokenStatus(token.id, token.is_active)}
-                                className={`min-h-[40px] px-2 py-2 flex items-center justify-center gap-2 text-xs font-medium bg-slate-50 rounded-lg transition-colors ${token.is_active ? 'text-slate-600 hover:bg-red-50 hover:text-red-600' : 'text-slate-600 hover:bg-emerald-50 hover:text-emerald-600'}`}
+                                className={`min-h-[40px] px-2 py-2 flex items-center justify-center gap-2 text-xs font-medium bg-slate-50 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${token.is_active ? 'text-slate-600 hover:bg-red-50 hover:text-red-600' : 'text-slate-600 hover:bg-emerald-50 hover:text-emerald-600'}`}
                                 title={token.is_active ? 'Revogar Acesso' : 'Reativar Acesso'}
                               >
                                 {token.is_active ? <PowerOff size={16} className="shrink-0" /> : <Power size={16} className="shrink-0" />}
                                 {token.is_active ? 'Revogar' : 'Reativar'}
-                              </button>
+                              </BtnAcao>
                             </div>
                           </MobileField>
                         </div>

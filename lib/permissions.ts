@@ -22,6 +22,7 @@ export const MENU_PERMISSION: Record<string, string> = {
   '/calendario': 'calendario.read',
   '/publicacoes': 'publicacoes.read',
   '/produtos': 'products.read',
+  '/doencas': 'products.read',
   '/indicadores': 'indicators.read',
   '/leads': 'leads.read',
   '/relatorios': 'reports.read',

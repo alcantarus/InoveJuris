@@ -27,6 +27,7 @@ import {
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
 import DashboardLayout from '../dashboard-layout'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
+import { BtnAcao } from '@/components/BtnAcao'
 import { cn, formatDate, formatCurrency, formatPercent } from '@/lib/utils'
 import { filterEffectiveReceipts } from '@/lib/payments'
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
@@ -770,15 +771,17 @@ function RelatoriosPageContent() {
           ) : item.gpsPaid ? (
             <span className="text-slate-600 font-medium">{formatDate(item.gps_payment_date)}</span>
           ) : (
-            <button
+            <BtnAcao
+              slug="contracts.update"
+              type="button"
               onClick={() => {
                 setSelectedGps(item)
                 setIsPaymentModalOpen(true)
               }}
-              className="inline-flex items-center px-3 py-1.5 min-h-[40px] md:min-h-0 bg-indigo-50 text-indigo-600 hover:bg-indigo-100 rounded-lg text-xs font-semibold transition-colors"
+              className="inline-flex items-center px-3 py-1.5 min-h-[40px] md:min-h-0 bg-indigo-50 text-indigo-600 hover:bg-indigo-100 rounded-lg text-xs font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               Registrar
-            </button>
+            </BtnAcao>
           )
         },
         {
@@ -2136,12 +2139,14 @@ function RelatoriosPageContent() {
                 >
                   Cancelar
                 </button>
-                <button
+                <BtnAcao
+                  slug="contracts.update"
+                  type="button"
                   onClick={handleRegisterPayment}
-                  className="px-4 py-2 text-sm font-semibold bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
+                  className="px-4 py-2 text-sm font-semibold bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Confirmar Pagamento
-                </button>
+                </BtnAcao>
               </div>
             </div>
           )}

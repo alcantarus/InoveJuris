@@ -6,6 +6,7 @@ import { ModuleHeader } from '@/components/ModuleHeader'
 import { Search, Plus, Trash2, Edit2, AlertTriangle, Stethoscope } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Modal } from '@/components/Modal'
+import { BtnAcao } from '@/components/BtnAcao'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/lib/auth'
 import { formatDate, removeAccents } from '@/lib/utils'
@@ -38,26 +39,30 @@ const DiseaseActions = ({
   className?: string
 }) => (
   <div className={`flex items-center gap-2 ${className}`}>
-    <button
+    <BtnAcao
+      slug="products.update"
+      type="button"
       onClick={() => onEdit(disease)}
       className={touchOptimized
-        ? "inline-flex items-center justify-center min-h-[40px] min-w-[40px] p-2.5 text-slate-400 hover:text-indigo-600"
-        : "p-2 text-slate-400 hover:text-indigo-600"}
+        ? "inline-flex items-center justify-center min-h-[40px] min-w-[40px] p-2.5 text-slate-400 hover:text-indigo-600 disabled:opacity-40 disabled:cursor-not-allowed"
+        : "p-2 text-slate-400 hover:text-indigo-600 disabled:opacity-40 disabled:cursor-not-allowed"}
       title="Editar Doença"
       aria-label="Editar Doença"
     >
       <Edit2 size={18} />
-    </button>
-    <button
+    </BtnAcao>
+    <BtnAcao
+      slug="products.update"
+      type="button"
       onClick={(e) => onDelete(e, disease.id)}
       className={touchOptimized
-        ? "inline-flex items-center justify-center min-h-[40px] min-w-[40px] p-2.5 text-slate-400 hover:text-rose-600"
-        : "p-2 text-slate-400 hover:text-rose-600"}
+        ? "inline-flex items-center justify-center min-h-[40px] min-w-[40px] p-2.5 text-slate-400 hover:text-rose-600 disabled:opacity-40 disabled:cursor-not-allowed"
+        : "p-2 text-slate-400 hover:text-rose-600 disabled:opacity-40 disabled:cursor-not-allowed"}
       title="Excluir Doença"
       aria-label="Excluir Doença"
     >
       <Trash2 size={18} />
-    </button>
+    </BtnAcao>
   </div>
 )
 
@@ -169,13 +174,15 @@ export default function DoencasPage() {
           title="Doenças (CID)" 
           description="Gerencie o cadastro de doenças e CIDs."
         />
-        <button 
+        <BtnAcao
+          slug="products.create"
+          type="button"
           onClick={() => handleOpenModal()}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-sm"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <Plus size={20} />
           Nova Doença
-        </button>
+        </BtnAcao>
 
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
@@ -267,7 +274,13 @@ export default function DoencasPage() {
             </div>
             <div className="flex justify-end gap-3 pt-4">
               <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 text-slate-600">Cancelar</button>
-              <button type="submit" className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-medium">Salvar</button>
+              <BtnAcao
+                slug={editingDisease ? 'products.update' : 'products.create'}
+                type="submit"
+                className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                Salvar
+              </BtnAcao>
             </div>
           </form>
         </Modal>
