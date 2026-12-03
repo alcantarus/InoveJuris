@@ -11,6 +11,9 @@ export const dynamic = 'force-dynamic'
  */
 const CLIENT_SETTING_KEYS = new Set([
   'appearance',
+  'backup_agent',
+  'backup_config',
+  'backup_request',
   'backup_schedules',
   'backup_status',
   'dashboard_goals',

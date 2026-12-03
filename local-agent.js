@@ -1,9 +1,22 @@
 const { createClient } = require('@supabase/supabase-js');
+// .env.local tem precedencia (mesma ordem do Next.js); .env completa o restante.
+require('dotenv').config({ path: '.env.local' });
 require('dotenv').config();
 const cron = require('node-cron');
 const { execFile } = require('child_process');
+const { promisify } = require('util');
+const crypto = require('crypto');
+const archiver = require('archiver');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
+
+const execFileAsync = promisify(execFile);
+
+// Buckets de Storage que entram no backup integral (metadados ficam no banco,
+// os arquivos ficam no S3 do Supabase e precisam ser baixados a parte).
+const STORAGE_BUCKETS = ['client_documents', 'templates', 'marketing'];
+const BACKUP_VERSION = 4;
 
 // Agente local de backup (DR) do InoveJuris.
 //
@@ -22,7 +35,13 @@ const fs = require('fs');
 const supabaseUrl =
   process.env.NEXT_PUBLIC_SUPABASE_URL_PROD || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const dbUrl = process.env.DB_URL_POOLER;
+// pg_dump funciona melhor na conexao direta (porta 5432). O pooler fica como
+// ultimo fallback para nao quebrar instalacoes antigas.
+const dbUrl =
+  process.env.DATABASE_URL ||
+  process.env.DIRECT_URL ||
+  process.env.SUPABASE_DB_URL ||
+  process.env.DB_URL_POOLER;
 const defaultEnvironment =
   process.env.NEXT_PUBLIC_APP_ENV === 'test' ? 'test' : 'production';
 
@@ -37,7 +56,9 @@ if (!supabaseKey) {
   process.exit(1);
 }
 if (!dbUrl) {
-  console.error('ERRO: defina DB_URL_POOLER para o pg_dump.');
+  console.error(
+    'ERRO: defina DATABASE_URL/DIRECT_URL (recomendado) ou DB_URL_POOLER para o pg_dump.'
+  );
   process.exit(1);
 }
 
@@ -54,6 +75,30 @@ function pastaBackup() {
   return process.platform === 'win32'
     ? 'C:\\Backups'
     : path.join(process.cwd(), 'backups');
+}
+
+/**
+ * No Windows o pg_dump normalmente nao esta no PATH. Procura nas pastas
+ * padrao do PostgreSQL antes de desistir; em outros SOs usa o PATH.
+ */
+function resolverPgDump() {
+  if (process.platform !== 'win32') return 'pg_dump';
+
+  const candidatos = [
+    'C:\\Program Files\\PostgreSQL\\18\\bin\\pg_dump.exe',
+    'C:\\Program Files\\PostgreSQL\\17\\bin\\pg_dump.exe',
+    'C:\\Program Files\\PostgreSQL\\16\\bin\\pg_dump.exe',
+    'C:\\Program Files\\PostgreSQL\\15\\bin\\pg_dump.exe',
+  ];
+
+  for (const caminho of candidatos) {
+    try {
+      if (fs.existsSync(caminho)) return caminho;
+    } catch {
+      // segue para o proximo
+    }
+  }
+  return 'pg_dump';
 }
 
 function normalizarAmbiente(value) {
@@ -170,13 +215,17 @@ async function agendarBackups() {
     }
 
     for (const [cronExpression, escopos] of porCron.entries()) {
-      const tarefa = cron.schedule(cronExpression, () => {
-        const now = new Date().toLocaleString('pt-BR', {
-          timeZone: 'America/Sao_Paulo',
-        });
-        console.log(`[${now}] Disparando backup agendado (${cronExpression})...`);
-        executarBackup(escopos);
-      });
+      const tarefa = cron.schedule(
+        cronExpression,
+        () => {
+          const now = new Date().toLocaleString('pt-BR', {
+            timeZone: 'America/Sao_Paulo',
+          });
+          console.log(`[${now}] Disparando backup agendado (${cronExpression})...`);
+          executarBackup(escopos);
+        },
+        { timezone: 'America/Sao_Paulo' }
+      );
 
       tarefasAtivas.push(tarefa);
       console.log(
@@ -190,86 +239,1148 @@ async function agendarBackups() {
   }
 }
 
-function executarBackup(escopos) {
-  if (backupEmAndamento) {
-    console.log('Backup anterior ainda em andamento; este disparo sera ignorado.');
-    return;
-  }
-  backupEmAndamento = true;
+// ---------------------------------------------------------------------------
+// Google Drive (fase 2): sobe o dump real para InoveJuris/Backups.
+// Usa o mesmo OAuth/token gravado pelo callback em system_settings.
+// ---------------------------------------------------------------------------
 
-  const pasta = pastaBackup();
+const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
+const GOOGLE_DRIVE_API = 'https://www.googleapis.com/drive/v3';
+const GOOGLE_DRIVE_UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
+const GOOGLE_FOLDER_MIME = 'application/vnd.google-apps.folder';
+const GOOGLE_MULTIPART_LIMIT = 5 * 1024 * 1024;
+const GOOGLE_FOLDER_PATH =
+  process.env.GOOGLE_DRIVE_BACKUP_FOLDER || 'InoveJuris/Backups';
+const GOOGLE_RETENTION_DAYS_DEFAULT = 30;
 
-  try {
-    if (!fs.existsSync(pasta)) {
-      fs.mkdirSync(pasta, { recursive: true });
+function lerValorConfiguracao(value) {
+  if (!value) return {};
+  if (typeof value === 'string') {
+    try {
+      return JSON.parse(value);
+    } catch {
+      return {};
     }
-  } catch (err) {
-    console.error(`Erro ao criar pasta de backup: ${err.message}`);
-    backupEmAndamento = false;
-    return;
+  }
+  return typeof value === 'object' ? value : {};
+}
+
+function escaparConsulta(valor) {
+  return String(valor).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+async function buscarCredenciaisDrive(environment, organizationId) {
+  const escopos = organizationId ? [organizationId, null] : [null];
+  const vistos = new Set();
+
+  for (const org of escopos) {
+    const chave = `${environment}|${org || 'null'}`;
+    if (vistos.has(chave)) continue;
+    vistos.add(chave);
+
+    let query = supabase
+      .from('system_settings')
+      .select('value, environment, organization_id')
+      .eq('key', 'backup_google_drive')
+      .eq('environment', environment);
+    query = org
+      ? query.eq('organization_id', org)
+      : query.is('organization_id', null);
+
+    const { data, error } = await query
+      .order('updated_at', { ascending: false })
+      .limit(1);
+    if (!error && data && data[0]) return data[0];
   }
 
-  const timestamp = new Date()
-    .toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' })
-    .replace(/[: ]/g, '-');
-  const arquivoBackup = path.join(pasta, `backup-${timestamp}.sql`);
+  const { data, error } = await supabase
+    .from('system_settings')
+    .select('value, environment, organization_id')
+    .eq('key', 'backup_google_drive')
+    .order('updated_at', { ascending: false })
+    .limit(1);
+  if (!error && data && data[0]) return data[0];
+  return null;
+}
 
-  console.log('Executando pg_dump...');
+async function atualizarCredenciaisDrive(row, value) {
+  let query = supabase
+    .from('system_settings')
+    .update({ value, updated_at: new Date().toISOString() })
+    .eq('key', 'backup_google_drive')
+    .eq('environment', row.environment);
+  query = row.organization_id
+    ? query.eq('organization_id', row.organization_id)
+    : query.is('organization_id', null);
+  await query;
+}
 
-  // execFile (sem shell) evita que caracteres da URL sejam interpretados.
-  execFile('pg_dump', ['--dbname', dbUrl, '-f', arquivoBackup, '-v'], async (error) => {
-    let status = 'SUCCESS';
-    let errorMessage = null;
+async function obterTokenDrive(credenciais, row) {
+  if (
+    credenciais.access_token &&
+    Number(credenciais.expiry_date) > Date.now() + 60000
+  ) {
+    return credenciais.access_token;
+  }
 
-    if (error) {
-      console.error(`ERRO CRITICO no pg_dump: ${error.message}`);
-      status = 'FAILURE';
-      errorMessage =
-        error.code === 'ENOENT' ? 'pg_dump nao encontrado no PATH' : error.message;
-    } else if (!fs.existsSync(arquivoBackup)) {
-      console.error('ERRO: o arquivo de backup nao foi criado.');
-      status = 'FAILURE';
-      errorMessage = 'Arquivo nao criado';
-    } else {
-      const stats = fs.statSync(arquivoBackup);
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+  if (!clientId || !clientSecret) {
+    throw new Error('GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET nao configurados.');
+  }
+  if (!credenciais.refresh_token) {
+    throw new Error('refresh_token ausente; reconecte o Google Drive na UI.');
+  }
 
-      if (stats.size === 0) {
-        console.error('ERRO: o arquivo de backup foi criado, mas esta vazio.');
-        status = 'FAILURE';
-        errorMessage = 'Arquivo de backup vazio';
-      } else {
-        console.log(
-          `Backup realizado com sucesso: ${arquivoBackup} (${stats.size} bytes).`
-        );
+  const res = await fetch(GOOGLE_TOKEN_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: clientId,
+      client_secret: clientSecret,
+      refresh_token: credenciais.refresh_token,
+      grant_type: 'refresh_token',
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (data.error === 'invalid_grant') {
+      await atualizarCredenciaisDrive(row, {
+        ...credenciais,
+        revoked: true,
+        revoked_at: new Date().toISOString(),
+      });
+      throw new Error('Token do Google Drive revogado/expirado; reconecte na UI.');
+    }
+    throw new Error(data.error_description || data.error || `HTTP ${res.status}`);
+  }
+  if (!data.access_token) {
+    throw new Error('Google nao retornou access_token.');
+  }
+
+  const proximas = {
+    ...credenciais,
+    access_token: data.access_token,
+    expiry_date: Date.now() + (Number(data.expires_in) || 3600) * 1000,
+    refreshed_at: new Date().toISOString(),
+    revoked: false,
+  };
+  await atualizarCredenciaisDrive(row, proximas);
+  return proximas.access_token;
+}
+
+async function driveJson(token, url, init) {
+  const res = await fetch(url, {
+    ...(init || {}),
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...((init && init.headers) || {}),
+    },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(
+      (data && data.error && data.error.message) ||
+        `Falha no Google Drive (HTTP ${res.status}).`
+    );
+  }
+  return data;
+}
+
+/**
+ * Lista todas as pastas com o mesmo nome no pai, da mais antiga para a mais
+ * nova. Antes era pageSize=1 sem ordenacao: com duplicatas, cada chamada
+ * escolhia uma pasta diferente e criava ainda mais duplicatas.
+ */
+async function listarPastasDrive(token, nome, parentId) {
+  const filtros = [
+    `name='${escaparConsulta(nome)}'`,
+    `mimeType='${GOOGLE_FOLDER_MIME}'`,
+    'trashed=false',
+    parentId ? `'${escaparConsulta(parentId)}' in parents` : `'root' in parents`,
+  ];
+
+  const url = new URL(`${GOOGLE_DRIVE_API}/files`);
+  url.searchParams.set('q', filtros.join(' and '));
+  url.searchParams.set('spaces', 'drive');
+  url.searchParams.set('pageSize', '100');
+  url.searchParams.set('orderBy', 'createdTime');
+  url.searchParams.set('fields', 'files(id,name,createdTime,mimeType)');
+  url.searchParams.set('supportsAllDrives', 'true');
+  url.searchParams.set('includeItemsFromAllDrives', 'true');
+
+  const data = await driveJson(token, url.toString());
+  return Array.isArray(data.files) ? data.files : [];
+}
+
+async function verificarPastaDrive(token, id) {
+  try {
+    const url = new URL(`${GOOGLE_DRIVE_API}/files/${encodeURIComponent(id)}`);
+    url.searchParams.set('fields', 'id,name,mimeType,trashed');
+    url.searchParams.set('supportsAllDrives', 'true');
+    const data = await driveJson(token, url.toString());
+    return data.id === id && data.mimeType === GOOGLE_FOLDER_MIME && !data.trashed;
+  } catch {
+    return false;
+  }
+}
+
+async function criarPastaDrive(token, nome, parentId) {
+  const url = new URL(`${GOOGLE_DRIVE_API}/files`);
+  url.searchParams.set('fields', 'id,name');
+  url.searchParams.set('supportsAllDrives', 'true');
+
+  const data = await driveJson(token, url.toString(), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+    body: JSON.stringify({
+      name: nome,
+      mimeType: GOOGLE_FOLDER_MIME,
+      ...(parentId ? { parents: [parentId] } : {}),
+      appProperties: { inovejuris: 'backup-folder' },
+    }),
+  });
+  if (!data.id) throw new Error(`Falha ao criar pasta ${nome}.`);
+  return data.id;
+}
+
+async function resolverPastaDrive(token, nome, parentId, cachedId) {
+  if (cachedId && (await verificarPastaDrive(token, cachedId))) return cachedId;
+
+  const pastas = await listarPastasDrive(token, nome, parentId);
+  if (pastas.length > 0) return pastas[0].id;
+
+  const criada = await criarPastaDrive(token, nome, parentId);
+  const depois = await listarPastasDrive(token, nome, parentId);
+  return depois.length > 0 ? depois[0].id : criada;
+}
+
+async function garantirPastaBackupDrive(token, credenciais, row) {
+  const partes = GOOGLE_FOLDER_PATH.split('/')
+    .map((parte) => parte.trim())
+    .filter(Boolean);
+  const pastas = { ...(credenciais.folders || {}) };
+  let parentId;
+  let chave = '';
+
+  for (const parte of partes) {
+    chave = chave ? `${chave}/${parte}` : parte;
+    parentId = await resolverPastaDrive(token, parte, parentId, pastas[chave]);
+    pastas[chave] = parentId;
+  }
+  if (!parentId) throw new Error('GOOGLE_DRIVE_BACKUP_FOLDER vazio.');
+
+  if (JSON.stringify(pastas) !== JSON.stringify(credenciais.folders || {})) {
+    await atualizarCredenciaisDrive(row, { ...credenciais, folders: pastas });
+    credenciais.folders = pastas;
+  }
+  return parentId;
+}
+
+async function listarFilhosDrive(token, parentId) {
+  const filhos = [];
+  let pageToken;
+
+  for (let pagina = 0; pagina < 20; pagina++) {
+    const url = new URL(`${GOOGLE_DRIVE_API}/files`);
+    url.searchParams.set(
+      'q',
+      `'${escaparConsulta(parentId)}' in parents and trashed=false`
+    );
+    url.searchParams.set('pageSize', '100');
+    url.searchParams.set('fields', 'files(id,name,mimeType),nextPageToken');
+    url.searchParams.set('supportsAllDrives', 'true');
+    if (pageToken) url.searchParams.set('pageToken', pageToken);
+
+    const data = await driveJson(token, url.toString());
+    filhos.push(...(data.files || []));
+    pageToken = data.nextPageToken;
+    if (!pageToken) break;
+  }
+
+  return filhos;
+}
+
+async function moverItemDrive(token, fileId, addParents, removeParents) {
+  const url = new URL(`${GOOGLE_DRIVE_API}/files/${encodeURIComponent(fileId)}`);
+  url.searchParams.set('addParents', addParents);
+  url.searchParams.set('removeParents', removeParents);
+  url.searchParams.set('fields', 'id,parents');
+  url.searchParams.set('supportsAllDrives', 'true');
+  await driveJson(token, url.toString(), { method: 'PATCH' });
+}
+
+async function excluirItemDrive(token, fileId) {
+  const url = new URL(`${GOOGLE_DRIVE_API}/files/${encodeURIComponent(fileId)}`);
+  url.searchParams.set('supportsAllDrives', 'true');
+  await driveJson(token, url.toString(), { method: 'DELETE' });
+}
+
+/**
+ * Consolida duplicatas de InoveJuris/Backups. Escolhe a raiz mais antiga que
+ * ja tem Backups, move os arquivos das duplicatas para ela e remove as pastas
+ * duplicadas vazias. Best-effort: devolve os erros sem lancar.
+ */
+async function repararPastasDrive(token, credenciais, row) {
+  const resultado = {
+    repaired: false,
+    mergedFiles: 0,
+    trashedFolders: 0,
+    canonicalFolderId: '',
+    errors: [],
+  };
+
+  const raizes = await listarPastasDrive(token, 'InoveJuris');
+  if (raizes.length === 0) {
+    resultado.canonicalFolderId = await garantirPastaBackupDrive(
+      token,
+      credenciais,
+      row
+    );
+    resultado.repaired = true;
+    return resultado;
+  }
+
+  let canonica = raizes[0];
+  let backupsCanonica;
+  for (const raiz of raizes) {
+    const backups = await listarPastasDrive(token, 'Backups', raiz.id);
+    if (backups.length > 0) {
+      canonica = raiz;
+      backupsCanonica = backups[0].id;
+      break;
+    }
+  }
+  if (!backupsCanonica) {
+    backupsCanonica = await criarPastaDrive(token, 'Backups', canonica.id);
+  }
+
+  for (const raiz of raizes) {
+    if (raiz.id === canonica.id) continue;
+
+    const backupsDuplicadas = await listarPastasDrive(token, 'Backups', raiz.id);
+    for (const backups of backupsDuplicadas) {
+      const filhos = await listarFilhosDrive(token, backups.id);
+      for (const filho of filhos) {
+        try {
+          await moverItemDrive(token, filho.id, backupsCanonica, backups.id);
+          resultado.mergedFiles += 1;
+        } catch (erro) {
+          resultado.errors.push(`${filho.name || filho.id}: ${erro.message}`);
+        }
+      }
+
+      const restantes = await listarFilhosDrive(token, backups.id);
+      if (restantes.length === 0) {
+        try {
+          await excluirItemDrive(token, backups.id);
+          resultado.trashedFolders += 1;
+        } catch (erro) {
+          resultado.errors.push(erro.message);
+        }
       }
     }
 
-    // Uma regra por empresa/ambiente: o status vai para o mesmo escopo da regra.
+    const filhosRaiz = await listarFilhosDrive(token, raiz.id);
+    if (filhosRaiz.length === 0) {
+      try {
+        await excluirItemDrive(token, raiz.id);
+        resultado.trashedFolders += 1;
+      } catch (erro) {
+        resultado.errors.push(erro.message);
+      }
+    }
+  }
+
+  const partes = GOOGLE_FOLDER_PATH.split('/')
+    .map((parte) => parte.trim())
+    .filter(Boolean);
+  const pastas = { ...(credenciais.folders || {}) };
+  pastas[partes[0]] = canonica.id;
+  pastas[partes.join('/')] = backupsCanonica;
+  await atualizarCredenciaisDrive(row, { ...credenciais, folders: pastas });
+  credenciais.folders = pastas;
+
+  resultado.canonicalFolderId = backupsCanonica;
+  resultado.repaired = true;
+  return resultado;
+}
+
+async function enviarArquivoDrive(token, arquivo, nome, folderId) {
+  const stats = fs.statSync(arquivo);
+  const metadata = { name: nome, parents: [folderId] };
+  const fields = 'id,name,size,webViewLink,createdTime';
+
+  if (stats.size <= GOOGLE_MULTIPART_LIMIT) {
+    const boundary = `inovejuris-${Date.now()}-${Math.random()
+      .toString(16)
+      .slice(2)}`;
+    const head = Buffer.from(
+      `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
+        `${JSON.stringify(metadata)}\r\n` +
+        `--${boundary}\r\nContent-Type: application/octet-stream\r\n\r\n`,
+      'utf8'
+    );
+    const tail = Buffer.from(`\r\n--${boundary}--\r\n`, 'utf8');
+    const body = Buffer.concat([head, fs.readFileSync(arquivo), tail]);
+
+    const res = await fetch(
+      `${GOOGLE_DRIVE_UPLOAD}/files?uploadType=multipart&fields=${encodeURIComponent(
+        fields
+      )}`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': `multipart/related; boundary=${boundary}`,
+        },
+        body,
+      }
+    );
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.id) {
+      throw new Error(
+        data.error?.message || `Falha no upload ao Drive (HTTP ${res.status}).`
+      );
+    }
+    return { id: data.id, link: data.webViewLink };
+  }
+
+  const initRes = await fetch(
+    `${GOOGLE_DRIVE_UPLOAD}/files?uploadType=resumable&fields=${encodeURIComponent(
+      fields
+    )}`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json; charset=UTF-8',
+        'X-Upload-Content-Type': 'application/octet-stream',
+        'X-Upload-Content-Length': String(stats.size),
+      },
+      body: JSON.stringify(metadata),
+    }
+  );
+  const initData = await initRes.json().catch(() => ({}));
+  if (!initRes.ok) {
+    throw new Error(
+      initData.error?.message ||
+        `Falha ao iniciar upload resumable (HTTP ${initRes.status}).`
+    );
+  }
+  const location = initRes.headers.get('location');
+  if (!location) throw new Error('Drive nao retornou a URL de upload resumable.');
+
+  const res = await fetch(location, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/octet-stream',
+      'Content-Length': String(stats.size),
+    },
+    body: fs.createReadStream(arquivo),
+    duplex: 'half',
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.id) {
+    throw new Error(
+      data.error?.message ||
+        `Falha no upload resumable (HTTP ${res.status}).`
+    );
+  }
+  return { id: data.id, link: data.webViewLink };
+}
+
+async function lerConfigBackup(environment, organizationId) {
+  const escopos = organizationId ? [organizationId, null] : [null];
+  for (const org of escopos) {
+    let query = supabase
+      .from('system_settings')
+      .select('value')
+      .eq('key', 'backup_config')
+      .eq('environment', environment);
+    query = org
+      ? query.eq('organization_id', org)
+      : query.is('organization_id', null);
+
+    const { data, error } = await query.limit(1);
+    if (!error && data && data[0] && data[0].value) {
+      return lerValorConfiguracao(data[0].value);
+    }
+  }
+
+  const { data, error } = await supabase
+    .from('system_settings')
+    .select('value')
+    .eq('key', 'backup_config')
+    .eq('environment', environment)
+    .order('updated_at', { ascending: false })
+    .limit(1);
+  if (!error && data && data[0] && data[0].value) {
+    return lerValorConfiguracao(data[0].value);
+  }
+  return {};
+}
+
+async function lerRetencaoDias(environment, organizationId) {
+  const config = await lerConfigBackup(environment, organizationId);
+  const dias = Number(config.retentionDays);
+  if (Number.isFinite(dias) && dias > 0) return dias;
+  return GOOGLE_RETENTION_DAYS_DEFAULT;
+}
+
+async function limparBackupsAntigosDrive(token, folderId, dias) {
+  if (!Number.isFinite(dias) || dias <= 0) {
+    return { deleted: 0, errors: [] };
+  }
+
+  const cutoff = new Date(Date.now() - dias * 86400000).toISOString();
+  const filtros = [
+    `'${escaparConsulta(folderId)}' in parents`,
+    'trashed=false',
+    `name contains 'backup-'`,
+    `createdTime < '${cutoff}'`,
+  ];
+
+  let pageToken;
+  let deleted = 0;
+  const errors = [];
+
+  for (let pagina = 0; pagina < 20; pagina++) {
+    const url = new URL(`${GOOGLE_DRIVE_API}/files`);
+    url.searchParams.set('q', filtros.join(' and '));
+    url.searchParams.set('fields', 'files(id,name,createdTime),nextPageToken');
+    url.searchParams.set('pageSize', '100');
+    if (pageToken) url.searchParams.set('pageToken', pageToken);
+
+    const res = await fetch(url, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      errors.push(
+        data.error?.message || `Falha ao listar antigos (HTTP ${res.status}).`
+      );
+      break;
+    }
+
+    for (const file of data.files || []) {
+      const del = await fetch(
+        `${GOOGLE_DRIVE_API}/files/${encodeURIComponent(file.id)}`,
+        { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (del.ok) deleted += 1;
+      else errors.push(`${file.name || file.id}: HTTP ${del.status}`);
+    }
+
+    pageToken = data.nextPageToken;
+    if (!pageToken) break;
+  }
+
+  return { deleted, errors };
+}
+
+async function enviarArquivosParaDrive(arquivos, environment, organizationId) {
+  if (typeof fetch !== 'function') {
+    return { uploaded: false, error: 'Node sem fetch global; use Node 18+.' };
+  }
+
+  try {
+    const row = await buscarCredenciaisDrive(environment, organizationId);
+    if (!row) return { uploaded: false, error: 'Google Drive nao conectado.' };
+
+    const credenciais = lerValorConfiguracao(row.value);
+    if (credenciais.revoked) {
+      return { uploaded: false, error: 'Google Drive desconectado; reconecte na UI.' };
+    }
+
+    const config = await lerConfigBackup(environment, organizationId);
+    if (
+      Array.isArray(config.destinations) &&
+      !config.destinations.includes('google_drive')
+    ) {
+      return { uploaded: false, skipped: true };
+    }
+
+    const token = await obterTokenDrive(credenciais, row);
+
+    // Consolida duplicatas antigas antes de subir. Se nao houver duplicata,
+    // custa uma unica consulta e nao altera nada.
+    try {
+      const reparo = await repararPastasDrive(token, credenciais, row);
+      if (reparo.mergedFiles || reparo.trashedFolders) {
+        console.log(
+          `Pastas do Drive consolidadas: ${reparo.mergedFiles} arquivo(s) movido(s), ${reparo.trashedFolders} pasta(s) removida(s).`
+        );
+      }
+      if (reparo.errors.length) {
+        console.error('Avisos ao consolidar pastas:', reparo.errors.join(' | '));
+      }
+    } catch (reparoError) {
+      console.error('Aviso: consolidacao de pastas falhou:', reparoError.message);
+    }
+
+    const folderId = await garantirPastaBackupDrive(token, credenciais, row);
+    const enviados = [];
+
+    for (const arquivo of arquivos) {
+      const nome = path.basename(arquivo);
+      const enviado = await enviarArquivoDrive(token, arquivo, nome, folderId);
+      enviados.push({
+        name: nome,
+        id: enviado.id,
+        link: enviado.link,
+        size: fs.statSync(arquivo).size,
+      });
+    }
+
+    let deleted = 0;
+    try {
+      const dias = await lerRetencaoDias(environment, organizationId);
+      const limpeza = await limparBackupsAntigosDrive(token, folderId, dias);
+      deleted = limpeza.deleted;
+      if (limpeza.errors.length) {
+        console.error('Avisos na limpeza do Drive:', limpeza.errors.join(' | '));
+      }
+    } catch (cleanupError) {
+      console.error('Aviso: limpeza do Drive falhou:', cleanupError.message);
+    }
+
+    const principal =
+      enviados.find((item) => /completo\.(dump|sql)$/.test(item.name)) ||
+      enviados[0];
+
+    console.log(
+      `Backup enviado ao Google Drive: ${enviados.length} arquivo(s) em ${GOOGLE_FOLDER_PATH}` +
+        `${principal ? ` (${principal.link || principal.id})` : ''}` +
+        ` (${deleted} antigo(s) removido(s)).`
+    );
+
+    return {
+      uploaded: true,
+      files: enviados,
+      file_id: principal ? principal.id : undefined,
+      link: principal ? principal.link : undefined,
+      deleted,
+      folder_id: folderId,
+    };
+  } catch (error) {
+    console.error('ERRO ao enviar backup ao Google Drive:', error.message);
+    return { uploaded: false, error: error.message };
+  }
+}
+
+function carimboBrasilia(data = new Date()) {
+  const local = new Date(
+    data.toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' })
+  );
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(local.getDate())}-${pad(local.getMonth() + 1)}-${local.getFullYear()}-${pad(local.getHours())}-${pad(local.getMinutes())}`;
+}
+
+function nomeArquivoBackup(tipo, extensao, carimbo) {
+  return `backup-${carimbo}-${tipo}.${extensao}`;
+}
+
+function sha256Arquivo(arquivo) {
+  return new Promise((resolve, reject) => {
+    const hash = crypto.createHash('sha256');
+    const stream = fs.createReadStream(arquivo);
+    stream.on('error', reject);
+    stream.on('data', (chunk) => hash.update(chunk));
+    stream.on('end', () => resolve(hash.digest('hex')));
+  });
+}
+
+function resolverBinario(nome) {
+  if (process.platform !== 'win32') return nome;
+  for (const versao of ['18', '17', '16', '15']) {
+    const candidato = `C:\\Program Files\\PostgreSQL\\${versao}\\bin\\${nome}.exe`;
+    if (fs.existsSync(candidato)) return candidato;
+  }
+  return nome;
+}
+
+async function executarBinario(bin, args, timeout = 30 * 60 * 1000) {
+  try {
+    const { stdout, stderr } = await execFileAsync(bin, args, {
+      timeout,
+      maxBuffer: 32 * 1024 * 1024,
+    });
+    return { ok: true, stdout, stderr };
+  } catch (error) {
+    return {
+      ok: false,
+      error,
+      stdout: error.stdout || '',
+      stderr: error.stderr || '',
+    };
+  }
+}
+
+function mascararUrl(url) {
+  try {
+    const parsed = new URL(url);
+    return `${parsed.protocol}//${
+      parsed.username ? `${parsed.username}:***@` : ''
+    }${parsed.host}${parsed.pathname}`;
+  } catch {
+    return 'postgres://***';
+  }
+}
+
+async function obterVersaoServidor() {
+  const psql = resolverBinario('psql');
+  const resultado = await executarBinario(
+    psql,
+    ['--dbname', dbUrl, '-tAc', 'SHOW server_version'],
+    30000
+  );
+  return resultado.ok ? String(resultado.stdout).trim() : null;
+}
+
+async function listarObjetosStorage(bucket, prefixo = '') {
+  const pageSize = 100;
+  let offset = 0;
+  const objetos = [];
+
+  while (true) {
+    const { data, error } = await supabase.storage
+      .from(bucket)
+      .list(prefixo, {
+        limit: pageSize,
+        offset,
+        sortBy: { column: 'name', order: 'asc' },
+      });
+    if (error) throw new Error(`${bucket}/${prefixo}: ${error.message}`);
+    if (!data || data.length === 0) break;
+
+    for (const item of data) {
+      const caminho = prefixo ? `${prefixo}/${item.name}` : item.name;
+      if (!item.id) {
+        const sub = await listarObjetosStorage(bucket, caminho);
+        objetos.push(...sub);
+      } else {
+        objetos.push({
+          bucket,
+          path: caminho,
+          size: Number(item.metadata?.size || item.metadata?.contentLength || 0),
+        });
+      }
+    }
+
+    if (data.length < pageSize) break;
+    offset += pageSize;
+  }
+
+  return objetos;
+}
+
+function criarZipStorage(arquivos, destino) {
+  return new Promise((resolve, reject) => {
+    const output = fs.createWriteStream(destino);
+    const archive = archiver('zip', { zlib: { level: 9 } });
+    let settled = false;
+
+    const fail = (error) => {
+      if (settled) return;
+      settled = true;
+      reject(error);
+    };
+
+    output.on('close', () => {
+      if (settled) return;
+      settled = true;
+      resolve({ bytes: archive.pointer() });
+    });
+    output.on('error', fail);
+    archive.on('warning', (error) => {
+      if (error.code === 'ENOENT') console.warn(error);
+      else fail(error);
+    });
+    archive.on('error', fail);
+    archive.pipe(output);
+
+    (async () => {
+      for (const objeto of arquivos) {
+        const { data, error } = await supabase.storage
+          .from(objeto.bucket)
+          .download(objeto.path);
+        if (error) {
+          throw new Error(`${objeto.bucket}/${objeto.path}: ${error.message}`);
+        }
+        const buffer = Buffer.from(await data.arrayBuffer());
+        objeto.size = buffer.length;
+        objeto.sha256 = crypto.createHash('sha256').update(buffer).digest('hex');
+        archive.append(buffer, { name: `${objeto.bucket}/${objeto.path}` });
+      }
+      await archive.finalize();
+    })().catch(fail);
+  });
+}
+
+async function backupStorage(pasta, carimbo) {
+  if (
+    String(process.env.BACKUP_INCLUDE_STORAGE || 'true').toLowerCase() === 'false'
+  ) {
+    return {
+      skipped: true,
+      files: 0,
+      bytes: 0,
+      zip: null,
+      entries: [],
+      entries_total: 0,
+      entries_truncated: false,
+    };
+  }
+
+  const arquivos = [];
+  for (const bucket of STORAGE_BUCKETS) {
+    const lista = await listarObjetosStorage(bucket);
+    arquivos.push(...lista);
+  }
+
+  if (arquivos.length === 0) {
+    return {
+      skipped: true,
+      files: 0,
+      bytes: 0,
+      zip: null,
+      entries: [],
+      entries_total: 0,
+      entries_truncated: false,
+    };
+  }
+
+  const zipPath = path.join(pasta, nomeArquivoBackup('storage', 'zip', carimbo));
+  const { bytes } = await criarZipStorage(arquivos, zipPath);
+  const sha256 = await sha256Arquivo(zipPath);
+  const entries = arquivos.map((item) => ({
+    bucket: item.bucket,
+    path: item.path,
+    size: item.size,
+    sha256: item.sha256,
+  }));
+
+  return {
+    skipped: false,
+    files: arquivos.length,
+    bytes,
+    zip: zipPath,
+    zip_name: path.basename(zipPath),
+    sha256,
+    entries: entries.slice(0, 5000),
+    entries_total: entries.length,
+    entries_truncated: entries.length > 5000,
+  };
+}
+
+async function registrarLog(escopo, status, fileName, message) {
+  const row = {
+    status: status === 'SUCCESS' ? 'success' : 'error',
+    file_name: fileName || 'backup',
+    message,
+    environment: escopo.environment,
+    organization_id: escopo.organizationId,
+  };
+
+  const { error } = await supabase.from('backup_logs').insert([row]);
+  if (!error) return;
+
+  // Fallback para instalacoes antigas sem environment/organization_id.
+  const retry = await supabase.from('backup_logs').insert([
+    { status: row.status, file_name: row.file_name, message: row.message },
+  ]);
+  if (retry.error) {
+    console.error(`Erro ao registrar backup_logs: ${retry.error.message}`);
+  }
+}
+
+async function executarBackup(escopos) {
+  if (backupEmAndamento) {
+    console.log('Backup anterior ainda em andamento; este disparo sera ignorado.');
+    return { skipped: true };
+  }
+  backupEmAndamento = true;
+
+  const escopoPrincipal = (escopos && escopos[0]) || {
+    environment: defaultEnvironment,
+    organizationId: null,
+  };
+  const pasta = pastaBackup();
+  const carimbo = carimboBrasilia();
+  const avisos = [];
+  const arquivos = [];
+  const resultado = {
+    status: 'FAILURE',
+    errorMessage: null,
+    drive: null,
+    files: [],
+    manifesto: null,
+    warnings: avisos,
+    complete: false,
+  };
+
+  try {
+    fs.mkdirSync(pasta, { recursive: true });
+
+    const formato =
+      (process.env.BACKUP_FORMAT || 'custom').toLowerCase() === 'plain'
+        ? 'plain'
+        : 'custom';
+    const extensao = formato === 'custom' ? 'dump' : 'sql';
+    const dumpPath = path.join(
+      pasta,
+      nomeArquivoBackup('completo', extensao, carimbo)
+    );
+    const pgDumpBin = resolverPgDump();
+    const argumentosPgDump = ['--dbname', dbUrl, '-f', dumpPath, '--no-owner'];
+    if (formato === 'custom') argumentosPgDump.push('-Fc');
+
+    console.log(`Executando pg_dump (${formato}) em ${pgDumpBin}...`);
+    const dump = await executarBinario(pgDumpBin, argumentosPgDump);
+    if (!dump.ok) {
+      throw new Error(
+        dump.error?.code === 'ENOENT'
+          ? 'pg_dump nao encontrado (instale o PostgreSQL ou adicione ao PATH)'
+          : dump.stderr || dump.error?.message || 'Falha no pg_dump'
+      );
+    }
+    if (!fs.existsSync(dumpPath) || fs.statSync(dumpPath).size === 0) {
+      throw new Error('Arquivo de backup vazio');
+    }
+
+    const dumpInfo = {
+      name: path.basename(dumpPath),
+      path: dumpPath,
+      size: fs.statSync(dumpPath).size,
+      sha256: await sha256Arquivo(dumpPath),
+    };
+    arquivos.push(dumpPath);
+    console.log(`Dump do banco: ${dumpInfo.name} (${dumpInfo.size} bytes).`);
+
+    // Globais/roles: complementa o dump do banco. No Supabase pode falhar por
+    // permissao; nesse caso vira aviso e o dump principal continua valido.
+    const globaisPath = path.join(
+      pasta,
+      nomeArquivoBackup('globais', 'sql', carimbo)
+    );
+    const globais = await executarBinario(resolverBinario('pg_dumpall'), [
+      '--dbname',
+      dbUrl,
+      '--globals-only',
+      '-f',
+      globaisPath,
+    ]);
+    let globaisInfo = null;
+    if (
+      globais.ok &&
+      fs.existsSync(globaisPath) &&
+      fs.statSync(globaisPath).size > 0
+    ) {
+      globaisInfo = {
+        name: path.basename(globaisPath),
+        path: globaisPath,
+        size: fs.statSync(globaisPath).size,
+        sha256: await sha256Arquivo(globaisPath),
+      };
+      arquivos.push(globaisPath);
+      console.log(`Globais: ${globaisInfo.name} (${globaisInfo.size} bytes).`);
+    } else {
+      avisos.push(
+        `pg_dumpall --globals-only: ${
+          (globais.stderr || globais.error?.message || 'nao gerou arquivo').trim()
+        }`
+      );
+    }
+
+    // Storage: os arquivos nao estao no dump do banco. Falha aqui nao invalida
+    // o dump, mas o backup fica marcado como parcial.
+    let storageInfo = null;
+    try {
+      storageInfo = await backupStorage(pasta, carimbo);
+      if (storageInfo.zip) arquivos.push(storageInfo.zip);
+      if (storageInfo.skipped) {
+        console.log('Storage: nenhum arquivo para incluir.');
+      } else {
+        console.log(
+          `Storage: ${storageInfo.files} arquivo(s), ${storageInfo.bytes} bytes.`
+        );
+      }
+    } catch (storageError) {
+      avisos.push(`storage: ${storageError.message}`);
+      storageInfo = {
+        skipped: false,
+        error: storageError.message,
+        files: 0,
+        bytes: 0,
+      };
+    }
+
+    // Manifesto com hashes/versoes: prova de integridade e base para o restore.
+    const manifesto = {
+      version: BACKUP_VERSION,
+      created_at: new Date().toISOString(),
+      created_at_brt: carimbo,
+      environment: escopoPrincipal.environment,
+      organization_id: escopoPrincipal.organizationId,
+      format: formato,
+      database: mascararUrl(dbUrl),
+      pg_dump_version:
+        (await executarBinario(pgDumpBin, ['--version'])).stdout?.trim() || null,
+      server_version: await obterVersaoServidor(),
+      files: [
+        dumpInfo,
+        globaisInfo,
+        storageInfo?.zip
+          ? {
+              name: storageInfo.zip_name,
+              size: storageInfo.bytes,
+              sha256: storageInfo.sha256,
+            }
+          : null,
+      ]
+        .filter(Boolean)
+        .map((item) => ({
+          name: item.name,
+          size: item.size,
+          sha256: item.sha256,
+        })),
+      storage: storageInfo
+        ? {
+            files: storageInfo.files,
+            bytes: storageInfo.bytes,
+            skipped: storageInfo.skipped,
+            error: storageInfo.error || null,
+            entries_total: storageInfo.entries_total || 0,
+            entries_truncated: Boolean(storageInfo.entries_truncated),
+            entries: storageInfo.entries || [],
+          }
+        : null,
+      warnings: avisos,
+    };
+
+    const manifestoPath = path.join(
+      pasta,
+      nomeArquivoBackup('manifesto', 'json', carimbo)
+    );
+    fs.writeFileSync(manifestoPath, JSON.stringify(manifesto, null, 2));
+    arquivos.push(manifestoPath);
+
+    resultado.status = 'SUCCESS';
+    resultado.manifesto = manifesto;
+    resultado.files = arquivos;
+    resultado.complete = Boolean(globaisInfo) && Boolean(storageInfo && !storageInfo.error);
+
+    const drive = await enviarArquivosParaDrive(
+      arquivos,
+      escopoPrincipal.environment,
+      escopoPrincipal.organizationId
+    );
+    resultado.drive = drive;
+    if (drive?.error) avisos.push(`google_drive: ${drive.error}`);
+    if (drive?.files) {
+      const porNome = new Map(drive.files.map((item) => [item.name, item]));
+      for (const file of manifesto.files) {
+        const enviado = porNome.get(file.name);
+        if (enviado) file.link = enviado.link;
+      }
+      fs.writeFileSync(manifestoPath, JSON.stringify(manifesto, null, 2));
+    }
+  } catch (error) {
+    resultado.status = 'FAILURE';
+    resultado.errorMessage = error.message;
+    console.error(`ERRO CRITICO no backup: ${error.message}`);
+  } finally {
     const escoposUnicos = Array.from(
       new Map(
-        escopos.map((escopo) => [
+        (escopos || []).map((escopo) => [
           `${escopo.environment}|${escopo.organizationId || 'global'}`,
           escopo,
         ])
       ).values()
     );
+    if (escoposUnicos.length === 0) {
+      escoposUnicos.push({
+        environment: defaultEnvironment,
+        organizationId: null,
+      });
+    }
+
+    const extras = {
+      file_name:
+        resultado.manifesto?.files?.[0]?.name ||
+        (arquivos[0] ? path.basename(arquivos[0]) : null),
+      format: resultado.manifesto?.format || null,
+      size_bytes: resultado.manifesto?.files?.[0]?.size || null,
+      sha256: resultado.manifesto?.files?.[0]?.sha256 || null,
+      files: resultado.manifesto?.files || [],
+      manifest_file: resultado.manifesto
+        ? path.basename(arquivos[arquivos.length - 1])
+        : null,
+      storage_files: resultado.manifesto?.storage?.files || 0,
+      storage_bytes: resultado.manifesto?.storage?.bytes || 0,
+      complete: resultado.complete,
+      warnings: avisos,
+    };
 
     await Promise.all(
-      escoposUnicos.map((escopo) => registrarStatus(escopo, status, errorMessage))
+      escoposUnicos.map((escopo) =>
+        registrarStatus(
+          escopo,
+          resultado.status,
+          resultado.errorMessage,
+          resultado.drive,
+          extras
+        )
+      )
     );
+
+    await Promise.all(
+      escoposUnicos.map((escopo) =>
+        registrarLog(
+          escopo,
+          resultado.status,
+          extras.file_name,
+          resultado.status === 'SUCCESS'
+            ? `Backup integral ${extras.complete ? 'completo' : 'parcial'}: ${
+                extras.file_name
+              }${
+                extras.storage_files
+                  ? ` + storage (${extras.storage_files} arquivo(s))`
+                  : ''
+              }${
+                resultado.drive?.uploaded
+                  ? ' | drive=ok'
+                  : resultado.drive?.error
+                  ? ` | drive=failed ${resultado.drive.error}`
+                  : ''
+              }${avisos.length ? ` | avisos: ${avisos.length}` : ''}`
+            : resultado.errorMessage || 'Falha no backup'
+        )
+      )
+    );
+
     backupEmAndamento = false;
-  });
+  }
+
+  return resultado;
 }
 
 /**
  * Grava o status na mesma chave/ambiente/empresa que originou o agendamento.
  * O onConflict precisa das tres colunas por causa da UNIQUE de system_settings.
  */
-async function registrarStatus(escopo, status, errorMessage) {
+async function registrarStatus(escopo, status, errorMessage, drive, extras = {}) {
   const payload = {
     last_backup_date: new Date().toISOString(),
     status,
     error_message: errorMessage,
+    ...extras,
+    drive_uploaded: Boolean(drive && drive.uploaded),
+    drive_file_id: (drive && drive.file_id) || null,
+    drive_link: (drive && drive.link) || null,
+    drive_error: (drive && drive.error) || null,
+    drive_deleted_old: (drive && drive.deleted) || 0,
   };
 
   const { error } = await supabase.from('system_settings').upsert(
@@ -292,8 +1403,122 @@ async function registrarStatus(escopo, status, errorMessage) {
   }
 }
 
+let processandoSolicitacao = false;
+
+async function atualizarSolicitacao(row, value) {
+  let query = supabase
+    .from('system_settings')
+    .update({ value, updated_at: new Date().toISOString() })
+    .eq('key', 'backup_request')
+    .eq('environment', row.environment);
+  query = row.organization_id
+    ? query.eq('organization_id', row.organization_id)
+    : query.is('organization_id', null);
+
+  const { error } = await query;
+  if (error) console.error('Erro ao atualizar backup_request:', error.message);
+}
+
+/**
+ * Fila de backup sob demanda: a UI (celular/tablet inclusive) grava
+ * backup_request.status = pending; o agente local pega, executa o pg_dump real
+ * e devolve o resultado. Sem expor a maquina do cliente na internet.
+ */
+async function processarSolicitacaoBackup() {
+  if (processandoSolicitacao || backupEmAndamento) return;
+  processandoSolicitacao = true;
+
+  try {
+    const { data, error } = await supabase
+      .from('system_settings')
+      .select('value, environment, organization_id, updated_at')
+      .eq('key', 'backup_request')
+      .order('updated_at', { ascending: false })
+      .limit(1);
+
+    if (error || !data || !data[0]) return;
+
+    const row = data[0];
+    const pedido = lerValorConfiguracao(row.value);
+    if (pedido.status !== 'pending') return;
+
+    const iniciado = {
+      ...pedido,
+      status: 'running',
+      started_at: new Date().toISOString(),
+      agent: os.hostname(),
+    };
+    await atualizarSolicitacao(row, iniciado);
+
+    const resultado = await executarBackup([
+      {
+        environment: row.environment || defaultEnvironment,
+        organizationId: row.organization_id || null,
+      },
+    ]);
+
+    if (resultado?.skipped) {
+      await atualizarSolicitacao(row, {
+        ...pedido,
+        status: 'pending',
+        message: 'Backup anterior em andamento; aguardando nova tentativa.',
+      });
+      return;
+    }
+
+    const final = {
+      ...iniciado,
+      status: resultado.status === 'SUCCESS' ? 'done' : 'error',
+      finished_at: new Date().toISOString(),
+      message:
+        resultado.errorMessage ||
+        (resultado.drive?.uploaded
+          ? 'Backup integral enviado ao Google Drive.'
+          : 'Backup gerado; envio ao Drive pendente.'),
+      file_name: resultado.manifesto?.files?.[0]?.name || null,
+      drive_link: resultado.drive?.link || null,
+      complete: Boolean(resultado.complete),
+      warnings: resultado.warnings || [],
+    };
+    await atualizarSolicitacao(row, final);
+  } catch (error) {
+    console.error('ERRO ao processar solicitacao de backup:', error.message);
+  } finally {
+    processandoSolicitacao = false;
+  }
+}
+
+async function registrarHeartbeatAgente() {
+  try {
+    await supabase.from('system_settings').upsert(
+      {
+        key: 'backup_agent',
+        value: {
+          status: 'online',
+          hostname: os.hostname(),
+          last_seen: new Date().toISOString(),
+          version: BACKUP_VERSION,
+          platform: process.platform,
+        },
+        environment: defaultEnvironment,
+        organization_id: null,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'key,environment,organization_id' }
+    );
+  } catch (error) {
+    console.error('Aviso: heartbeat do agente falhou:', error.message);
+  }
+}
+
 // Verifica agendamentos a cada 1 minuto.
 setInterval(agendarBackups, 60000);
 
+// Fila de backup sob demanda (UI/celular). Consulta a cada 30 segundos.
+setInterval(processarSolicitacaoBackup, 30000);
+setInterval(registrarHeartbeatAgente, 30000);
+
 console.log('Agente de Backup (InoveJuris) iniciado. Ambiente padrao:', defaultEnvironment);
+registrarHeartbeatAgente();
 agendarBackups();
+processarSolicitacaoBackup();

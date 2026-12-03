@@ -48,6 +48,18 @@ export function BackupCenterTab() {
   const [progress, setProgress] = useState<{ step: string; pct: number; done: boolean; error?: string } | null>(null)
   const [restoreFile, setRestoreFile] = useState<File | null>(null)
   const [restoreLoading, setRestoreLoading] = useState(false)
+  const [driveStatus, setDriveStatus] = useState<{
+    connected: boolean
+    email?: string | null
+    needsReconnect?: boolean
+    error?: string | null
+    folder?: string
+  } | null>(null)
+  const [driveChecking, setDriveChecking] = useState(false)
+  const [backupRequest, setBackupRequest] = useState<any>(null)
+  const [agentStatus, setAgentStatus] = useState<{ online: boolean; hostname?: string | null; last_seen?: string | null } | null>(null)
+  const [requestingBackup, setRequestingBackup] = useState(false)
+  const [repairingDrive, setRepairingDrive] = useState(false)
 
   const schedules = (settings.backup_schedules || []) as Array<{ id: number; days: string[]; time: string }>
   const backupStatus = settings.backup_status as any
@@ -88,6 +100,12 @@ export function BackupCenterTab() {
     return d.toLocaleString('pt-BR')
   }, [backupStatus])
 
+  // O status vindo da API do Drive vence o flag salvo em backup_config.
+  const driveConnected = driveStatus ? driveStatus.connected : config.googleDriveConnected
+  const driveEmail = driveStatus?.email || config.googleDriveEmail
+  const driveNeedsReconnect = Boolean(driveStatus?.needsReconnect)
+  const driveConnectionError = driveStatus?.error || ''
+
   const loadHistory = useCallback(async () => {
     setHistoryLoading(true)
     try {
@@ -105,12 +123,71 @@ export function BackupCenterTab() {
 
   useEffect(() => { void loadHistory() }, [loadHistory])
 
+  const loadDriveStatus = useCallback(async () => {
+    setDriveChecking(true)
+    try {
+      const res = await fetch('/api/backup/google/status', { cache: 'no-store' })
+      if (!res.ok) return
+      const data = await res.json()
+      setDriveStatus({
+        connected: Boolean(data.connected),
+        email: data.email || '',
+        needsReconnect: Boolean(data.needsReconnect),
+        error: data.error || null,
+        folder: data.folder || '',
+      })
+      setConfig(prev => ({
+        ...prev,
+        googleDriveConnected: Boolean(data.connected),
+        googleDriveEmail: data.email || '',
+        ...(Array.isArray(data.destinations) ? { destinations: data.destinations } : {}),
+      }))
+    } catch {
+      // silencioso: mantem o ultimo estado conhecido
+    } finally {
+      setDriveChecking(false)
+    }
+  }, [])
+
+  const loadBackupRequest = useCallback(async () => {
+    try {
+      const res = await fetch('/api/backup/request', { cache: 'no-store' })
+      if (!res.ok) return
+      const data = await res.json()
+      setBackupRequest(data.request || null)
+      setAgentStatus(data.agent || null)
+    } catch {
+      // silencioso
+    }
+  }, [])
+
+  useEffect(() => { void loadDriveStatus() }, [loadDriveStatus])
+  useEffect(() => { void loadBackupRequest() }, [loadBackupRequest])
+
+  useEffect(() => {
+    if (backupRequest?.status !== 'pending' && backupRequest?.status !== 'running') return
+    const timer = setInterval(() => { void loadBackupRequest() }, 5000)
+    return () => clearInterval(timer)
+  }, [backupRequest?.status, loadBackupRequest])
+
+  useEffect(() => {
+    if (backupRequest?.status === 'done' || backupRequest?.status === 'error') {
+      void refreshSettings()
+      void loadHistory()
+      void loadDriveStatus()
+    }
+  }, [backupRequest?.status, refreshSettings, loadHistory, loadDriveStatus])
+
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search)
     const oauth = sp.get('backup_oauth')
-    if (oauth === 'success') { toast.success(`Google Drive conectado: ${sp.get('email') || ''}`); refreshSettings(); }
+    if (oauth === 'success') {
+      toast.success(`Google Drive conectado: ${sp.get('email') || ''}`)
+      refreshSettings()
+      void loadDriveStatus()
+    }
     if (oauth === 'error') { toast.error(`Falha ao conectar Google Drive: ${sp.get('msg') || ''}`) }
-  }, [refreshSettings])
+  }, [refreshSettings, loadDriveStatus])
 
   const saveConfig = async (next = config) => {
     await updateSetting('backup_config', next)
@@ -152,6 +229,8 @@ export function BackupCenterTab() {
         const err = await res.json().catch(() => ({}))
         throw new Error(err.error || 'Falha ao gerar backup')
       }
+      const actualFormat = res.headers.get('x-backup-format')
+      const driveStatus = res.headers.get('x-backup-drive')
       const blob = await res.blob()
       const cd = res.headers.get('content-disposition') || ''
       const match = cd.match(/filename="([^"]+)"/)
@@ -161,7 +240,15 @@ export function BackupCenterTab() {
       a.href = url; a.download = fileName; document.body.appendChild(a); a.click(); a.remove()
       URL.revokeObjectURL(url)
       setProgress({ step: 'Concluído', pct: 100, done: true })
-      toast.success('Backup gerado com sucesso.')
+      if (config.format === 'dump' && actualFormat === 'zip') {
+        toast.info('Cópia portátil gerada em ZIP/JSON (sem pg_dump no servidor). Para backup integral real, use "Solicitar backup completo (agente local)".')
+      } else if (driveStatus === 'uploaded') {
+        toast.success('Backup gerado e enviado ao Google Drive.')
+      } else if (driveStatus === 'failed') {
+        toast.warning('Backup gerado, mas o envio ao Google Drive falhou. Veja o histórico para o motivo.')
+      } else {
+        toast.success('Backup gerado com sucesso.')
+      }
       await refreshSettings()
       await loadHistory()
     } catch (e: any) {
@@ -180,6 +267,43 @@ export function BackupCenterTab() {
       window.location.href = data.url
     } catch (e: any) {
       toast.error(e.message || 'Não foi possível conectar Google Drive.')
+    }
+  }
+
+  const requestFullBackup = async () => {
+    setRequestingBackup(true)
+    try {
+      const res = await fetch('/api/backup/request', { method: 'POST' })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'Falha ao solicitar backup')
+      setBackupRequest(data.request || null)
+      toast.success(
+        data.already_queued
+          ? 'Já existe um backup na fila do agente local.'
+          : 'Backup solicitado. O agente local vai executar o pg_dump real.'
+      )
+      await loadBackupRequest()
+    } catch (e: any) {
+      toast.error(e.message || 'Falha ao solicitar backup')
+    } finally {
+      setRequestingBackup(false)
+    }
+  }
+
+  const repairDrive = async () => {
+    setRepairingDrive(true)
+    try {
+      const res = await fetch('/api/backup/google/repair', { method: 'POST' })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'Falha ao reparar pastas')
+      toast.success(
+        `Pastas consolidadas: ${data.mergedFiles || 0} arquivo(s) movido(s), ${data.trashedFolders || 0} pasta(s) removida(s).`
+      )
+      await loadDriveStatus()
+    } catch (e: any) {
+      toast.error(e.message || 'Falha ao reparar pastas do Drive')
+    } finally {
+      setRepairingDrive(false)
     }
   }
 
@@ -263,14 +387,32 @@ export function BackupCenterTab() {
                 ))}
               </div>
               <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
-                <div className="text-xs text-slate-500">Formato: <b>.{config.format}</b> • Nome padrão: <span className="font-mono text-slate-700">backup-DD-MM-AAAA-HH-mm-completo.{config.format}</span></div>
-                <div className="flex gap-2">
+                <div className="text-xs text-slate-500">
+                  Padrão real (agente local): <span className="font-mono text-slate-700">backup-DD-MM-AAAA-HH-mm-completo.dump</span>, <span className="font-mono text-slate-700">...-globais.sql</span>, <span className="font-mono text-slate-700">...-storage.zip</span>, <span className="font-mono text-slate-700">...-manifesto.json</span>
+                </div>
+                <div className="flex flex-wrap gap-2">
                   <BtnAcao slug="settings.update" onClick={() => saveConfig()} disabled={!canManage} className="px-4 py-2 rounded-lg border border-slate-300 text-sm font-semibold disabled:opacity-50">Salvar config</BtnAcao>
-                  <BtnAcao slug="backup.create" onClick={runBackup} disabled={loading} className="px-5 py-3 rounded-xl bg-emerald-600 text-white font-bold hover:bg-emerald-700 disabled:opacity-50 inline-flex items-center gap-2">
-                    {loading ? <Loader2 size={16} className="animate-spin" /> : <Play size={16} />} Gerar backup completo
+                  <BtnAcao slug="backup.create" onClick={runBackup} disabled={loading} className="px-4 py-2 rounded-lg border border-slate-300 text-sm font-semibold disabled:opacity-50 inline-flex items-center gap-2">
+                    {loading ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />} Baixar cópia portátil (ZIP/JSON)
+                  </BtnAcao>
+                  <BtnAcao slug="backup.create" onClick={requestFullBackup} disabled={requestingBackup || backupRequest?.status === 'pending' || backupRequest?.status === 'running'} className="px-5 py-3 rounded-xl bg-emerald-600 text-white font-bold hover:bg-emerald-700 disabled:opacity-50 inline-flex items-center gap-2">
+                    {requestingBackup || backupRequest?.status === 'pending' || backupRequest?.status === 'running' ? <Loader2 size={16} className="animate-spin" /> : <Play size={16} />} Solicitar backup completo (agente local)
                   </BtnAcao>
                 </div>
               </div>
+              <div className="text-xs text-slate-500">
+                Agente local: {agentStatus?.online ? <span className="text-emerald-700 font-semibold">online{agentStatus.hostname ? ` (${agentStatus.hostname})` : ''}</span> : <span className="text-amber-700 font-semibold">offline/aguardando</span>}
+                {agentStatus?.last_seen ? ` • último sinal ${new Date(agentStatus.last_seen).toLocaleString('pt-BR')}` : ''}
+              </div>
+              {backupRequest && (
+                <div className={`p-3 rounded-lg text-sm border ${backupRequest.status === 'done' ? 'bg-emerald-50 border-emerald-100 text-emerald-800' : backupRequest.status === 'error' ? 'bg-red-50 border-red-100 text-red-800' : 'bg-amber-50 border-amber-100 text-amber-800'}`}>
+                  <div className="font-semibold">Solicitação ao agente: {backupRequest.status}</div>
+                  <div className="text-xs mt-1">{backupRequest.message || 'Aguardando agente local.'}</div>
+                  {backupRequest.file_name && <div className="text-xs mt-1 font-mono">{backupRequest.file_name}</div>}
+                  {backupRequest.drive_link && <a href={backupRequest.drive_link} target="_blank" rel="noreferrer" className="text-xs mt-1 inline-flex font-semibold underline">Abrir no Drive</a>}
+                  {Array.isArray(backupRequest.warnings) && backupRequest.warnings.length > 0 && <div className="text-xs mt-1">Avisos: {backupRequest.warnings.join(' | ')}</div>}
+                </div>
+              )}
               {progress && (
                 <div className="mt-2">
                   <div className="flex justify-between text-xs text-slate-500 mb-1"><span>{progress.step}</span><span>{progress.pct}%</span></div>
@@ -285,7 +427,12 @@ export function BackupCenterTab() {
           <Card title="Saúde da proteção" description="Status rápido dos pré-requisitos.">
             <div className="space-y-3 text-sm">
               <div className={`p-3 rounded-xl border ${backupStatus?.status==='SUCCESS'?'bg-emerald-50 border-emerald-100':'bg-amber-50 border-amber-100'}`}><div className="font-semibold">Último backup</div><div className="text-xs text-slate-500">{lastBackupLabel}</div></div>
-              <div className={`p-3 rounded-xl border ${config.googleDriveConnected?'bg-emerald-50 border-emerald-100':'bg-slate-50 border-slate-200'}`}><div className="font-semibold">Google Drive</div><div className="text-xs text-slate-500">{config.googleDriveConnected ? config.googleDriveEmail || 'Conectado' : 'Não conectado'}</div></div>
+              <div className={`p-3 rounded-xl border ${driveConnected?'bg-emerald-50 border-emerald-100':driveNeedsReconnect?'bg-red-50 border-red-100':'bg-slate-50 border-slate-200'}`}>
+                <div className="font-semibold flex items-center gap-2">Google Drive {driveConnected && <CheckCircle2 size={14} className="text-emerald-600" />}</div>
+                <div className="text-xs text-slate-500">{driveConnected ? driveEmail || 'Conectado' : driveNeedsReconnect ? 'Reconecte a conta' : 'Não conectado'}</div>
+                {driveChecking && <div className="text-[11px] text-slate-400 mt-1">Verificando conexão...</div>}
+                {driveConnectionError && <div className="text-[11px] text-amber-700 mt-1">{driveConnectionError}</div>}
+              </div>
               <div className={`p-3 rounded-xl border ${config.scheduleEnabled?'bg-emerald-50 border-emerald-100':'bg-amber-50 border-amber-100'}`}><div className="font-semibold">Agendamento</div><div className="text-xs text-slate-500">{config.scheduleEnabled ? 'Ativo' : 'Inativo'}</div></div>
             </div>
           </Card>
@@ -333,8 +480,9 @@ export function BackupCenterTab() {
               </div>
             </div>
 
-            <div className="p-4 rounded-xl bg-indigo-50 border border-indigo-100 text-sm text-indigo-900">
-              <b>Modo transparente:</b> após configurado, o endpoint <code className="bg-white/60 px-1 rounded">/api/backup/run-scheduled</code> pode ser chamado por cron (Vercel Cron / worker / agendador do SO). O backup roda sem intervenção do usuário.
+            <div className="p-4 rounded-xl bg-indigo-50 border border-indigo-100 text-sm text-indigo-900 space-y-2">
+              <p><b>Modo transparente:</b> o endpoint <code className="bg-white/60 px-1 rounded">/api/backup/run-scheduled</code> roda sem intervenção do usuário.</p>
+              <p>Na Vercel, o cron fixo do <code className="bg-white/60 px-1 rounded">vercel.json</code> executa <b>diariamente às 02:00 (Brasília)</b> — 05:00 UTC. As regras de dia/hora acima são aplicadas pelo <b>agente local</b> (<code className="bg-white/60 px-1 rounded">local-agent.js</code>), que usa explicitamente o fuso <code className="bg-white/60 px-1 rounded">America/Sao_Paulo</code>.</p>
             </div>
             <div className="flex justify-end"><BtnAcao slug="settings.update" onClick={() => saveConfig()} disabled={!canManage} className="px-4 py-2 rounded-lg bg-indigo-600 text-white font-semibold disabled:opacity-50">Salvar agendamento</BtnAcao></div>
           </div>
@@ -342,27 +490,59 @@ export function BackupCenterTab() {
       )}
 
       {tab === 'destinos' && (
-        <div className="grid md:grid-cols-2 gap-4">
-          <Card title="Este dispositivo / download" description="Computador, notebook, tablet ou celular.">
-            <p className="text-sm text-slate-600">O arquivo é gerado e baixado no navegador. Você escolhe onde salvar (incluindo pendrive/HD externo).</p>
-            <div className="mt-3 text-xs text-emerald-700 bg-emerald-50 rounded-lg px-3 py-2 font-semibold inline-flex">Disponível</div>
-          </Card>
-          <Card title="Google Drive" description="Conta Google pessoal ou Workspace (inclui gratuita 15 GB).">
-            <p className="text-sm text-slate-600 mb-3">Envia o backup para a pasta <span className="font-mono text-xs bg-slate-100 px-1 rounded">InoveJuris/Backups</span>. Usa OAuth do usuário; sem necessidade de conta paga.</p>
-            <div className="flex gap-2 items-center">
-              <BtnAcao slug="settings.update" onClick={connectGoogleDrive} className="px-3 py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold">{config.googleDriveConnected ? 'Reconectar' : 'Conectar Google Drive'}</BtnAcao>
-              {config.googleDriveConnected && <span className="text-xs text-emerald-700 font-semibold">{config.googleDriveEmail || 'Conectado'}</span>}
-            </div>
-            <p className="mt-3 text-xs text-slate-500">Requer <code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code>, <code>GOOGLE_REDIRECT_URI</code> no servidor.</p>
-          </Card>
-          <Card title="OneDrive / Hotmail" description="Conta Microsoft pessoal.">
-            <p className="text-sm text-slate-600 mb-3">Integração planejada via OAuth Microsoft. Estrutura de destino já preparada.</p>
-            <BtnAcao slug="settings.update" disabled className="px-3 py-2 rounded-lg border border-slate-200 text-sm font-semibold disabled:opacity-50">Em breve</BtnAcao>
-          </Card>
-          <Card title="S3 compatível / avançado" description="AWS S3, Backblaze B2, Wasabi, MinIO.">
-            <p className="text-sm text-slate-600 mb-3">Destino avançado para escritórios com storage próprio. Configuração por endpoint/chave.</p>
-            <BtnAcao slug="settings.update" disabled className="px-3 py-2 rounded-lg border border-slate-200 text-sm font-semibold disabled:opacity-50">Em breve</BtnAcao>
-          </Card>
+        <div className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="text-sm text-slate-500">Escolha para onde os próximos backups serão enviados. O download local continua sempre disponível.</p>
+            <BtnAcao slug="settings.update" onClick={() => saveConfig()} disabled={!canManage} className="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold disabled:opacity-50">Salvar destinos</BtnAcao>
+          </div>
+          <div className="grid md:grid-cols-2 gap-4">
+            <Card title="Este dispositivo / download" description="Computador, notebook, tablet ou celular.">
+              <p className="text-sm text-slate-600">O arquivo é gerado e baixado no navegador. Você escolhe onde salvar (incluindo pendrive/HD externo).</p>
+              <div className="mt-3 text-xs text-emerald-700 bg-emerald-50 rounded-lg px-3 py-2 font-semibold inline-flex">Disponível</div>
+            </Card>
+            <Card title="Google Drive" description="Conta Google pessoal ou Workspace (inclui gratuita 15 GB).">
+              <p className="text-sm text-slate-600 mb-3">Envia para <span className="font-mono text-xs bg-slate-100 px-1 rounded">InoveJuris/Backups</span> com nomes padrão: <span className="font-mono text-xs bg-slate-100 px-1 rounded">backup-DD-MM-AAAA-HH-mm-completo.dump</span>, <span className="font-mono text-xs bg-slate-100 px-1 rounded">...-globais.sql</span>, <span className="font-mono text-xs bg-slate-100 px-1 rounded">...-storage.zip</span>, <span className="font-mono text-xs bg-slate-100 px-1 rounded">...-manifesto.json</span>.</p>
+              <div className="flex flex-wrap gap-2 items-center">
+                <BtnAcao slug="settings.update" onClick={connectGoogleDrive} className={`px-3 py-2 rounded-lg text-white text-sm font-semibold inline-flex items-center gap-2 ${driveConnected ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-slate-900'}`}>
+                  {driveConnected && <CheckCircle2 size={15} />}
+                  {driveConnected ? 'Google Drive conectado' : 'Conectar Google Drive'}
+                </BtnAcao>
+                {driveConnected && (
+                  <>
+                    <BtnAcao slug="settings.update" onClick={connectGoogleDrive} className="text-xs font-semibold text-slate-500 hover:underline">Reconectar</BtnAcao>
+                    <BtnAcao slug="settings.update" onClick={repairDrive} disabled={repairingDrive} className="text-xs font-semibold text-slate-500 hover:underline disabled:opacity-50">
+                      {repairingDrive ? 'Consolidando...' : 'Corrigir pastas duplicadas'}
+                    </BtnAcao>
+                  </>
+                )}
+                {driveChecking && <span className="text-xs text-slate-400">Verificando...</span>}
+              </div>
+              {driveConnected && <div className="mt-2 text-xs text-emerald-700 font-semibold">{driveEmail || 'Conta conectada'}</div>}
+              {driveNeedsReconnect && <p className="mt-2 text-xs text-red-600">A conexão expirou ou foi revogada. Clique em Reconectar.</p>}
+              {driveConnectionError && driveConnected && <p className="mt-2 text-xs text-amber-700">{driveConnectionError}</p>}
+              <label className={`mt-3 flex items-center gap-2 text-sm font-semibold ${driveConnected ? 'text-slate-700' : 'text-slate-400'}`}>
+                <input type="checkbox" checked={config.destinations.includes('google_drive')} disabled={!driveConnected} onChange={() => toggleDestination('google_drive')} className="accent-emerald-600" />
+                Incluir nos próximos backups
+              </label>
+              {backupStatus?.drive_uploaded && backupStatus?.drive_link && (
+                <a href={backupStatus.drive_link} target="_blank" rel="noreferrer" className="mt-3 inline-flex text-xs font-semibold text-indigo-600 hover:underline">
+                  Abrir último backup no Drive
+                </a>
+              )}
+              {backupStatus?.drive_error && (
+                <p className="mt-2 text-xs text-red-600">Último envio falhou: {backupStatus.drive_error}</p>
+              )}
+              <p className="mt-3 text-xs text-slate-500">Requer <code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code> e <code>GOOGLE_BACKUP_REDIRECT_URI</code> no servidor. Retenção: {config.retentionDays} dias.</p>
+            </Card>
+            <Card title="OneDrive / Hotmail" description="Conta Microsoft pessoal.">
+              <p className="text-sm text-slate-600 mb-3">Integração planejada via OAuth Microsoft. Estrutura de destino já preparada.</p>
+              <BtnAcao slug="settings.update" disabled className="px-3 py-2 rounded-lg border border-slate-200 text-sm font-semibold disabled:opacity-50">Em breve</BtnAcao>
+            </Card>
+            <Card title="S3 compatível / avançado" description="AWS S3, Backblaze B2, Wasabi, MinIO.">
+              <p className="text-sm text-slate-600 mb-3">Destino avançado para escritórios com storage próprio. Configuração por endpoint/chave.</p>
+              <BtnAcao slug="settings.update" disabled className="px-3 py-2 rounded-lg border border-slate-200 text-sm font-semibold disabled:opacity-50">Em breve</BtnAcao>
+            </Card>
+          </div>
         </div>
       )}
 
@@ -371,17 +551,27 @@ export function BackupCenterTab() {
           <div className="flex justify-end mb-3"><BtnAcao slug="settings.read" onClick={loadHistory} className="px-3 py-2 rounded-lg border border-slate-200 text-sm font-semibold inline-flex items-center gap-2"><RefreshCw size={14} className={historyLoading?'animate-spin':''}/>Atualizar</BtnAcao></div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide"><tr><th className="px-3 py-2 text-left">Arquivo</th><th className="px-3 py-2 text-left">Data</th><th className="px-3 py-2 text-left">Status</th><th className="px-3 py-2 text-left">Detalhe</th></tr></thead>
+              <thead className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide"><tr><th className="px-3 py-2 text-left">Arquivo</th><th className="px-3 py-2 text-left">Data</th><th className="px-3 py-2 text-left">Status</th><th className="px-3 py-2 text-left">Drive</th><th className="px-3 py-2 text-left">Detalhe</th></tr></thead>
               <tbody className="divide-y divide-slate-100">
-                {history.map((h, i) => (
-                  <tr key={h.id || i}>
-                    <td className="px-3 py-2 font-mono text-xs">{h.file_name}</td>
-                    <td className="px-3 py-2">{h.created_at ? new Date(h.created_at).toLocaleString('pt-BR') : '-'}</td>
-                    <td className="px-3 py-2"><span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${h.status==='success'?'bg-emerald-50 text-emerald-700':'bg-red-50 text-red-700'}`}>{h.status==='success'?'OK':'Falha'}</span></td>
-                    <td className="px-3 py-2 text-xs text-slate-500">{h.message || '-'}</td>
-                  </tr>
-                ))}
-                {history.length === 0 && <tr><td colSpan={4} className="px-3 py-6 text-center text-slate-500">{historyLoading ? 'Carregando...' : 'Nenhum backup registrado ainda. Gere um backup para iniciar o histórico.'}</td></tr>}
+                {history.map((h, i) => {
+                  const driveUrl = (h.message || '').match(/drive_url=(\S+)/)?.[1]
+                  const driveFailed = /drive=failed/.test(h.message || '')
+                  const detail = (h.message || '').replace(/\s*\|\s*drive=.*$/, '').trim()
+                  return (
+                    <tr key={h.id || i}>
+                      <td className="px-3 py-2 font-mono text-xs">{h.file_name}</td>
+                      <td className="px-3 py-2">{h.created_at ? new Date(h.created_at).toLocaleString('pt-BR') : '-'}</td>
+                      <td className="px-3 py-2"><span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${h.status==='success'?'bg-emerald-50 text-emerald-700':'bg-red-50 text-red-700'}`}>{h.status==='success'?'OK':'Falha'}</span></td>
+                      <td className="px-3 py-2 text-xs">
+                        {driveUrl ? <a href={driveUrl} target="_blank" rel="noreferrer" className="font-semibold text-indigo-600 hover:underline">Abrir</a>
+                          : driveFailed ? <span className="font-semibold text-red-600">Falhou</span>
+                          : <span className="text-slate-400">-</span>}
+                      </td>
+                      <td className="px-3 py-2 text-xs text-slate-500">{detail || '-'}</td>
+                    </tr>
+                  )
+                })}
+                {history.length === 0 && <tr><td colSpan={5} className="px-3 py-6 text-center text-slate-500">{historyLoading ? 'Carregando...' : 'Nenhum backup registrado ainda. Gere um backup para iniciar o histórico.'}</td></tr>}
               </tbody>
             </table>
           </div>
