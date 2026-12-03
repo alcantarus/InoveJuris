@@ -1,7 +1,7 @@
 # Plano de implantação — Lote 3 (switch CRUD em Produção)
 
 **Data:** 03/12/2026  
-**Status:** medição de produção executada em 03/12/2026 (`situacao=OK`, sem membros comuns em produção); auditoria de rotas concluída; **reauditoria de chaves CRUD faltantes concluída em 03/12/2026**; patch de `PERMISSIONS_MODE` + alinhamento granular aplicado localmente, **não commitado**; FORWARD/VERIFY/ROLLBACK do alinhamento granular **remontados** para incluir chaves faltantes; leituras diretas de flags na UI alinhadas a `can()`; VERIFY da matriz de perfis preparado, **aguardando execução do usuário**. **Nada foi alterado em produção.**
+**Status:** corte CRUD executado em produção em 03/12/2026. Medição produção `OK`; reauditoria de chaves faltantes concluída; FORWARD/VERIFY granular OK (`paridade_pendente=[]`); aperto `*.delete` não-admin OK; matriz produção `OK` (`delete_fora_admin_total=0`); deploys flags/shadow/crud READY; smoke flags e pós-crud OK. RLS restritiva de produção (Fase D) permanece pendente.
 
 Evidências:
 - `docs/EVIDENCIA-FASE3D-LOTE3-MEDICAO-PROD-20261203.md`
