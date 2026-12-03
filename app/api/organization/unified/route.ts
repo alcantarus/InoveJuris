@@ -48,7 +48,10 @@ function asKeys(value: unknown): string[] {
 async function callRpc(name: string, args: Record<string, unknown>, ctx: { environment: 'production' | 'test'; organizationId: string | null }) {
   const supabase = await getSupabaseServer(ctx)
   const { data, error } = await supabase.rpc(name, args)
-  if (error) return { data: null, failure: fail(`Não foi possível concluir (${name}).`, 500) }
+  if (error) {
+    console.error(`[organization/unified] ${name} rpc error`, error)
+    return { data: null, failure: fail(error.message || `Não foi possível concluir (${name}).`, 500) }
+  }
   if (!data?.success) return { data, failure: fail(data?.error || 'Acesso negado.', 403) }
   return { data, failure: null }
 }
