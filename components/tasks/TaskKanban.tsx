@@ -106,12 +106,12 @@ function SortableColumn({ column, tasks, onAddTask, onRename, onDelete, onEditTa
             <SortableTask key={task.id} task={task} onEdit={onEditTask} onDelete={onDeleteTask} onComplete={onCompleteTask} />
           ))}
         </SortableContext>
-        <button 
+        <BtnAcao slug="tasks.create" type="button"
           onClick={() => onAddTask(column.id)}
-          className="w-full py-2 flex items-center justify-center text-slate-400 hover:text-indigo-600 hover:bg-slate-100 rounded-lg transition-colors"
+          className="w-full py-2 flex items-center justify-center text-slate-400 hover:text-indigo-600 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <Plus size={18} className="mr-1" /> Adicionar Ação
-        </button>
+        </BtnAcao>
       </div>
     </motion.div>
   );
@@ -172,22 +172,22 @@ function SortableTask({ task, onEdit, onDelete, onComplete }: { task: Task, onEd
           )}
         </div>
         <div className="flex items-center gap-1 opacity-100 lg:opacity-0 lg:group-hover/task:opacity-100 transition-opacity">
-          <button
+          <BtnAcao slug="tasks.update" type="button"
             onClick={(e) => { e.stopPropagation(); onEdit(task); }}
-            className="p-1 text-slate-300 hover:text-indigo-500 hover:bg-indigo-50 rounded-full transition-colors"
+            className="p-1 text-slate-300 hover:text-indigo-500 hover:bg-indigo-50 rounded-full transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             title="Editar tarefa"
             onPointerDown={(e) => e.stopPropagation()}
           >
             <Edit2 size={18} />
-          </button>
-          <button
+          </BtnAcao>
+          <BtnAcao slug="tasks.update" type="button"
             onClick={handleComplete}
-            className="p-1 text-slate-300 hover:text-emerald-500 hover:bg-emerald-50 rounded-full transition-colors"
+            className="p-1 text-slate-300 hover:text-emerald-500 hover:bg-emerald-50 rounded-full transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             title="Concluir tarefa"
             onPointerDown={(e) => e.stopPropagation()}
           >
             <CheckCircle size={18} />
-          </button>
+          </BtnAcao>
         </div>
       </div>
     </motion.div>

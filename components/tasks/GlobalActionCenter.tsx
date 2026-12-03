@@ -10,6 +10,7 @@ import { useAuth } from '@/lib/auth';
 import { toast } from 'sonner';
 import { getAppEnv } from '@/lib/env';
 import { getTodayBR } from '@/lib/utils';
+import { BtnAcao } from '@/components/BtnAcao';
 
 export default function GlobalActionCenter() {
   const { user, loading: authLoading } = useAuth();
@@ -104,13 +105,15 @@ export default function GlobalActionCenter() {
 
   return (
     <>
-      <button
+      <BtnAcao
+        slug="tasks.create"
+        type="button"
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 right-6 p-4 bg-indigo-600 text-white rounded-full shadow-lg hover:bg-indigo-700 transition-all z-50 group"
+        className="fixed bottom-6 right-6 p-4 bg-indigo-600 text-white rounded-full shadow-lg hover:bg-indigo-700 transition-all z-50 group disabled:opacity-40 disabled:cursor-not-allowed"
         title="Novo Compromisso"
       >
         <Plus size={24} className="group-hover:rotate-90 transition-transform" />
-      </button>
+      </BtnAcao>
 
       <Modal isOpen={isOpen} onClose={() => setIsOpen(false)} title="Novo Compromisso">
         <div className="space-y-6">
