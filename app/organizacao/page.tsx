@@ -323,6 +323,20 @@ export default function OrganizacaoPage() {
   const [officeUf, setOfficeUf] = useState('')
   const [officeSaving, setOfficeSaving] = useState(false)
 
+  // Passo 10 - onboarding de nova organizacao
+  const [onboardingOpen, setOnboardingOpen] = useState(false)
+  const [onboardingStep, setOnboardingStep] = useState(1)
+  const [onboardingSaving, setOnboardingSaving] = useState(false)
+  const [onboardingResult, setOnboardingResult] = useState<{ companyId?: string; adminLinked?: boolean; message?: string } | null>(null)
+  const [onboardingForm, setOnboardingForm] = useState({
+    name: '',
+    isDemo: false,
+    documento: '',
+    cidade: '',
+    uf: '',
+    adminUserId: null as number | null,
+  })
+
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
     setForm(prev => ({ ...prev, [key]: value }))
 
@@ -707,7 +721,7 @@ export default function OrganizacaoPage() {
         cidade: officeCidade.trim() || undefined,
         uf: officeUf.trim() || undefined,
       })
-      const savedId = String(res.id || officeEditingId)
+      const savedId = String(res.id || res.company?.id || officeEditingId)
       toast.success(officeEditingId ? 'Escritório atualizado.' : 'Escritório criado.')
       setOfficeOpen(false)
       await load({ silent: true })
@@ -719,6 +733,76 @@ export default function OrganizacaoPage() {
       toast.error(err instanceof Error ? err.message : 'Não foi possível salvar o escritório.')
     } finally {
       setOfficeSaving(false)
+    }
+  }
+
+  const openOnboarding = () => {
+    setOnboardingStep(1)
+    setOnboardingSaving(false)
+    setOnboardingResult(null)
+    setOnboardingForm({
+      name: '',
+      isDemo: false,
+      documento: '',
+      cidade: '',
+      uf: '',
+      adminUserId: null,
+    })
+    setOnboardingOpen(true)
+  }
+
+  const saveOnboarding = async () => {
+    const name = onboardingForm.name.trim()
+    if (!name) { toast.error('Informe o nome da organização.'); return }
+    if (!onboardingForm.adminUserId) { toast.error('Selecione o administrador inicial.'); return }
+    setOnboardingSaving(true)
+    setOnboardingResult(null)
+    try {
+      const companyRes = await unified('save_company', {
+        name,
+        is_demo: onboardingForm.isDemo,
+        documento: onboardingForm.documento.trim() || undefined,
+        cidade: onboardingForm.cidade.trim() || undefined,
+        uf: onboardingForm.uf.trim() || undefined,
+      })
+      const companyId = String(companyRes.id || companyRes.company?.id || '')
+      if (!companyId) throw new Error('Organização criada, mas o ID não foi retornado.')
+
+      await unified('link_member', {
+        organization_id: companyId,
+        user_id: onboardingForm.adminUserId,
+      })
+
+      const env = onboardingForm.isDemo ? 'test' : 'production'
+      const adminProfile =
+        profiles.find(p => p.environment === env && p.name.toLowerCase().includes('administrador')) ||
+        profiles.find(p => p.name.toLowerCase().includes('administrador')) ||
+        null
+
+      if (adminProfile?.id) {
+        await unified('set_member_profile', {
+          organization_id: companyId,
+          user_id: onboardingForm.adminUserId,
+          role_id: adminProfile.id,
+        })
+      }
+
+      await load({ silent: true })
+      setSelectedCompany(companyId)
+      setTab('empresas')
+      setOnboardingStep(3)
+      setOnboardingResult({
+        companyId,
+        adminLinked: true,
+        message: adminProfile
+          ? `Organização criada. Admin inicial vinculado com perfil "${adminProfile.name}".`
+          : 'Organização criada e admin vinculado. Nenhum perfil "Administrador" encontrado para atribuição automática; ajuste na Central de Acessos.',
+      })
+      toast.success('Onboarding concluído.')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Falha no onboarding da organização.')
+    } finally {
+      setOnboardingSaving(false)
     }
   }
 
@@ -1082,13 +1166,24 @@ export default function OrganizacaoPage() {
               </button>
             ))}
           </div>
-          <BtnAcao
-            slug="members.manage"
-            onClick={() => (tab === 'empresas' ? openOfficeForm() : openWizard())}
-            className="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 sm:w-auto sm:self-start lg:ml-auto lg:self-auto"
-          >
-            <Plus size={16} /> {tab === 'empresas' ? 'Novo escritório' : 'Novo usuário'}
-          </BtnAcao>
+          <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:flex-row lg:ml-auto">
+            {tab === 'empresas' && (
+              <BtnAcao
+                slug="members.manage"
+                onClick={openOnboarding}
+                className="flex w-full items-center justify-center gap-2 rounded-lg border border-emerald-600 px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 sm:w-auto"
+              >
+                <Building2 size={16} /> Onboarding
+              </BtnAcao>
+            )}
+            <BtnAcao
+              slug="members.manage"
+              onClick={() => (tab === 'empresas' ? openOfficeForm() : openWizard())}
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 sm:w-auto"
+            >
+              <Plus size={16} /> {tab === 'empresas' ? 'Novo escritório' : 'Novo usuário'}
+            </BtnAcao>
+          </div>
         </div>
 
         {loading && <div className="text-sm text-slate-500">Carregando…</div>}
@@ -1778,6 +1873,99 @@ export default function OrganizacaoPage() {
                 <BtnAcao slug="members.manage" onClick={createNewPerson} className="flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-dashed border-emerald-500 px-4 py-2 text-sm font-semibold text-emerald-700">
                   <Plus size={15} /> Cadastrar nova pessoa
                 </BtnAcao>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {onboardingOpen && (
+          <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/60 p-2 sm:p-6">
+            <div className="my-auto flex max-h-[calc(100dvh-1rem)] w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-white shadow-xl sm:max-h-[calc(100dvh-3rem)]">
+              <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4">
+                <div>
+                  <h2 className="text-base font-semibold sm:text-lg">Onboarding de organização</h2>
+                  <p className="text-xs text-slate-500">Cria a organização, vincula admin inicial e aplica padrões.</p>
+                </div>
+                <button onClick={() => setOnboardingOpen(false)} className="shrink-0 text-2xl leading-none text-slate-400">×</button>
+              </div>
+              <div className="flex shrink-0 border-b border-slate-200 bg-slate-50">
+                {['Organização', 'Admin inicial', 'Confirmação'].map((label, i) => (
+                  <div key={label} className={`flex-1 border-b-2 px-3 py-3 text-center text-xs font-semibold ${onboardingStep === i + 1 ? 'border-emerald-600 bg-white text-emerald-700' : onboardingStep > i + 1 ? 'border-emerald-300 text-emerald-700' : 'border-transparent text-slate-400'}`}>
+                    {i + 1} · {label}
+                  </div>
+                ))}
+              </div>
+              <div className="min-h-0 flex-1 overflow-auto px-4 py-4 sm:px-6 sm:py-5 space-y-4">
+                {onboardingStep === 1 && (
+                  <>
+                    <label className="block text-xs font-semibold text-slate-600">Nome da organização
+                      <input className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={onboardingForm.name} onChange={e => setOnboardingForm(p => ({ ...p, name: e.target.value }))} />
+                    </label>
+                    <label className="flex items-center gap-2 text-sm text-slate-700">
+                      <input type="checkbox" checked={onboardingForm.isDemo} onChange={e => setOnboardingForm(p => ({ ...p, isDemo: e.target.checked }))} />
+                      Organização de homologação/demo
+                    </label>
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      <label className="block text-xs font-semibold text-slate-600">CPF/CNPJ
+                        <input className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={onboardingForm.documento} onChange={e => setOnboardingForm(p => ({ ...p, documento: e.target.value }))} />
+                      </label>
+                      <label className="block text-xs font-semibold text-slate-600">Cidade
+                        <input className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={onboardingForm.cidade} onChange={e => setOnboardingForm(p => ({ ...p, cidade: e.target.value }))} />
+                      </label>
+                      <label className="block text-xs font-semibold text-slate-600">UF
+                        <input className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" maxLength={2} value={onboardingForm.uf} onChange={e => setOnboardingForm(p => ({ ...p, uf: e.target.value.toUpperCase() }))} />
+                      </label>
+                    </div>
+                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
+                      Padrões aplicados no onboarding: vínculo do admin inicial e atribuição do perfil <b>Administrador</b> do ambiente correspondente ({onboardingForm.isDemo ? 'homologação' : 'produção'}), quando disponível.
+                    </div>
+                  </>
+                )}
+                {onboardingStep === 2 && (
+                  <>
+                    <p className="text-sm text-slate-600">Selecione um usuário existente para ser o admin inicial da organização.</p>
+                    <select
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      value={onboardingForm.adminUserId ?? ''}
+                      onChange={e => setOnboardingForm(p => ({ ...p, adminUserId: e.target.value ? Number(e.target.value) : null }))}
+                    >
+                      <option value="">Selecione...</option>
+                      {people.map(p => (
+                        <option key={p.id} value={p.id}>{p.name} ({p.email})</option>
+                      ))}
+                    </select>
+                    <p className="text-xs text-slate-500">O usuário receberá vínculo na nova organização. O perfil Administrador será aplicado automaticamente quando encontrado.</p>
+                  </>
+                )}
+                {onboardingStep === 3 && (
+                  <div className="space-y-3">
+                    <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+                      <div className="font-semibold">Onboarding concluído</div>
+                      <div className="mt-1 text-emerald-800">{onboardingResult?.message || 'Organização criada.'}</div>
+                    </div>
+                    <div className="text-xs text-slate-600">
+                      <div><b>Organização:</b> {onboardingForm.name}</div>
+                      <div><b>Ambiente:</b> {onboardingForm.isDemo ? 'Homologação/demo' : 'Produção'}</div>
+                      <div><b>Admin inicial:</b> {people.find(p => p.id === onboardingForm.adminUserId)?.name || '-'}</div>
+                    </div>
+                  </div>
+                )}
+              </div>
+              <div className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 sm:px-6">
+                <button onClick={() => setOnboardingOpen(false)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">Fechar</button>
+                <div className="flex gap-2">
+                  {onboardingStep === 2 && (
+                    <button onClick={() => setOnboardingStep(1)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">Voltar</button>
+                  )}
+                  {onboardingStep === 1 && (
+                    <button onClick={() => { if (!onboardingForm.name.trim()) { toast.error('Informe o nome da organização.'); return; } setOnboardingStep(2); }} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">Continuar</button>
+                  )}
+                  {onboardingStep === 2 && (
+                    <BtnAcao slug="members.manage" onClick={() => void saveOnboarding()} disabled={onboardingSaving} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">
+                      {onboardingSaving ? 'Criando...' : 'Concluir onboarding'}
+                    </BtnAcao>
+                  )}
+                </div>
               </div>
             </div>
           </div>

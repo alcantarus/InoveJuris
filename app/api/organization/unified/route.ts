@@ -90,7 +90,8 @@ export async function POST(request: Request) {
         p_uf: typeof body.uf === 'string' ? body.uf.trim() : null,
       }, context)
       if (r.failure) return r.failure
-      return NextResponse.json({ success: true, id: r.data?.id })
+      const companyId = r.data?.id ?? r.data?.company?.id ?? null
+      return NextResponse.json({ success: true, id: companyId, company: r.data?.company })
     }
 
     if (action === 'people_companies') {
@@ -120,7 +121,8 @@ export async function POST(request: Request) {
         p_keys: asKeys(body.keys),
       }, context)
       if (r.failure) return r.failure
-      return NextResponse.json({ success: true, id: r.data?.id })
+      const companyId = r.data?.id ?? r.data?.company?.id ?? null
+      return NextResponse.json({ success: true, id: companyId, company: r.data?.company })
     }
 
     if (action === 'link_member') {
