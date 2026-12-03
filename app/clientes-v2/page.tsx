@@ -313,7 +313,7 @@ export default function ClientesPageV2() {
                   <td className="px-6 py-4 font-medium">{client.name}</td>
                   <td className="px-6 py-4 text-sm text-slate-600">{client.document}</td>
                   <td className="px-6 py-4 text-right">
-                    <button onClick={() => handleOpenSlideOver(client)} className="p-2 hover:text-indigo-600"><Edit2 size={18}/></button>
+                    <BtnAcao slug="clients.update" type="button" onClick={() => handleOpenSlideOver(client)} className="p-2 hover:text-indigo-600 disabled:opacity-40 disabled:cursor-not-allowed" title="Editar"><Edit2 size={18}/></BtnAcao>
                     <BtnAcao slug="clients.delete" type="button" onClick={() => handleDelete(client.id)} className="p-2 text-rose-500 hover:text-rose-700 disabled:opacity-40 disabled:cursor-not-allowed" title="Excluir"><Trash2 size={18}/></BtnAcao>
                   </td>
                 </tr>

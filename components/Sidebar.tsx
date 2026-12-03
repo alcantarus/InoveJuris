@@ -191,7 +191,7 @@ export function Sidebar() {
     { name: 'Gestão de Leads', href: '/leads', icon: MessageSquare, show: user?.canAccessLeads, group: 'Operacional' },
     { name: 'Relatórios', href: '/relatorios', icon: FileText, show: user?.canAccessReports, group: 'Relatórios' },
     { name: 'Auditoria', href: '/auditoria', icon: ShieldCheck, show: user?.canAccessAudit, group: 'Administrativo' },
-    { name: 'Usuários & Escritórios', href: '/organizacao', icon: Users, show: user?.canAccessUsers, group: 'Administrativo' },
+    { name: 'Usuários & Organizações', href: '/organizacao', icon: Users, show: user?.canAccessUsers, group: 'Administrativo' },
     { name: 'Configurações', href: '/configuracoes', icon: Settings, show: user?.canAccessSettings, group: 'Administrativo' },
   ].filter((item) => {
     // Producao em flags/shadow: comportamento original, flag global por item.

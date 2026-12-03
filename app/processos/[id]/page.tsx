@@ -554,30 +554,34 @@ export default function ProcessoDetalhePage() {
                       )}>
                         {isConfirmed ? 'Confirmado' : 'A confirmar'}
                       </span>
-                      <button
+                      <BtnAcao
+                        slug="prazos.update"
                         type="button"
                         onClick={() => setEditingDeadline({ ...deadline, processNumber: process.number, clientName: process.client })}
                         title="Editar prazo"
-                        className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
+                        className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         <Pencil size={13} />
-                      </button>
-                      <button
+                      </BtnAcao>
+                      <BtnAcao
+                        slug="prazos.delete"
                         type="button"
                         onClick={() => setDeletingDeadline(toDeleteTarget(deadline))}
                         title="Excluir prazo"
-                        className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 text-rose-500 hover:bg-rose-50 transition-colors"
+                        className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 text-rose-500 hover:bg-rose-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         <Trash2 size={13} />
-                      </button>
+                      </BtnAcao>
                       {!isConfirmed && (
-                        <button
+                        <BtnAcao
+                          slug="prazos.update"
+                          type="button"
                           onClick={() => handleConfirm(deadline)}
                           disabled={confirmingId === deadline.id}
-                          className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-[10px] font-bold hover:bg-indigo-100 disabled:opacity-50"
+                          className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-[10px] font-bold hover:bg-indigo-100 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                          Confirmar
-                        </button>
+                          {confirmingId === deadline.id ? '...' : 'Confirmar'}
+                        </BtnAcao>
                       )}
                     </div>
                   </div>

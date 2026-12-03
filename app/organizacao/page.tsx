@@ -1736,6 +1736,39 @@ export default function OrganizacaoPage() {
                   </div>
 
                   <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Quem tem acesso nesta organização</div>
+                        <div className="text-sm font-semibold text-slate-900">{impactKey}</div>
+                      </div>
+                      <span className="text-[11px] text-slate-500">{members.filter(m => { const b=new Set<string>(m.keys||[]); m.overrides.forEach(o=>{if(o.allow)b.add(o.key); else b.delete(o.key)}); return b.has(impactKey)}).length}/{members.length}</span>
+                    </div>
+                    <div className="mt-3 max-h-64 overflow-auto divide-y divide-slate-100">
+                      {members.map(m => {
+                        const b = new Set<string>(m.keys || [])
+                        m.overrides.forEach(o => { if (o.allow) b.add(o.key); else b.delete(o.key) })
+                        const has = b.has(impactKey)
+                        const ov = m.overrides.find(o => o.key === impactKey)
+                        const status = ov ? (ov.allow ? 'Exceção: permitir' : 'Exceção: negar') : has ? 'Herdado do perfil' : 'Sem acesso'
+                        return (
+                          <div key={m.user_id} className="flex items-center justify-between gap-2 py-2">
+                            <div className="min-w-0">
+                              <div className="truncate text-xs font-semibold text-slate-800">{m.name}</div>
+                              <div className="truncate text-[11px] text-slate-500">{m.profile || m.role_key}</div>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${has ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>{status}</span>
+                              <BtnAcao slug="members.manage" onClick={() => void openWizard(m)} className="text-[11px] font-semibold text-emerald-700">Ajustar</BtnAcao>
+                            </div>
+                          </div>
+                        )
+                      })}
+                      {members.length === 0 && <p className="py-3 text-xs text-slate-500">Selecione uma organização na aba Organizações para ver membros.</p>}
+                    </div>
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                    <div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Comparação rápida de perfis</div>
                     <div className="mt-3 overflow-x-auto">
                       <table className="w-full min-w-[320px] text-xs">
                         <thead className="text-[10px] uppercase text-slate-400"><tr><th className="py-2 text-left">Módulo</th>{profiles.slice(0,3).map(p => <th key={p.id} className="py-2">{p.name.slice(0,6)}.</th>)}</tr></thead>
