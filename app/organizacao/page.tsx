@@ -13,7 +13,7 @@ import { useAuth } from '@/lib/auth'
 import { getAppEnv } from '@/lib/env'
 import { BtnAcao } from '@/components/BtnAcao'
 
-type Company = { id: string; name: string; is_demo: boolean; members?: number }
+type Company = { id: string; name: string; is_demo: boolean; members?: number; documento?: string | null; cidade?: string | null; uf?: string | null; slug?: string | null }
 type Profile = { id: number; name: string; description: string; environment: string; keys: string[] }
 type Member = {
   user_id: number
@@ -268,6 +268,8 @@ export default function OrganizacaoPage() {
   const [showAllEnvs, setShowAllEnvs] = useState(false)
 
   const [selectedCompany, setSelectedCompany] = useState('')
+  const [orgDrawerOpen, setOrgDrawerOpen] = useState(false)
+  const [orgSearch, setOrgSearch] = useState('')
   const [members, setMembers] = useState<Member[]>([])
   const [editingMember, setEditingMember] = useState<Member | null>(null)
   // Empresa de origem do vínculo em edição. Fixa ao abrir; não depende do
@@ -708,7 +710,7 @@ export default function OrganizacaoPage() {
   const saveOffice = async () => {
     const name = officeName.trim()
     if (!name) {
-      toast.error('Informe o nome do escritório.')
+      toast.error('Informe o nome da organização.')
       return
     }
     setOfficeSaving(true)
@@ -722,15 +724,16 @@ export default function OrganizacaoPage() {
         uf: officeUf.trim() || undefined,
       })
       const savedId = String(res.id || res.company?.id || officeEditingId)
-      toast.success(officeEditingId ? 'Escritório atualizado.' : 'Escritório criado.')
+      toast.success(officeEditingId ? 'Organização atualizada.' : 'Organização criada.')
       setOfficeOpen(false)
       await load({ silent: true })
       if (savedId) {
         setSelectedCompany(savedId)
         setTab('empresas')
+        setOrgDrawerOpen(true)
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Não foi possível salvar o escritório.')
+      toast.error(err instanceof Error ? err.message : 'Não foi possível salvar a organização.')
     } finally {
       setOfficeSaving(false)
     }
@@ -751,10 +754,11 @@ export default function OrganizacaoPage() {
     setOnboardingOpen(true)
   }
 
-  const saveOnboarding = async () => {
+  const saveOnboarding = async (opts?: { skipAdmin?: boolean }) => {
     const name = onboardingForm.name.trim()
     if (!name) { toast.error('Informe o nome da organização.'); return }
-    if (!onboardingForm.adminUserId) { toast.error('Selecione o administrador inicial.'); return }
+    const skipAdmin = Boolean(opts?.skipAdmin)
+    if (!skipAdmin && !onboardingForm.adminUserId) { toast.error('Selecione o administrador inicial ou use "Criar sem admin inicial".'); return }
     setOnboardingSaving(true)
     setOnboardingResult(null)
     try {
@@ -768,39 +772,48 @@ export default function OrganizacaoPage() {
       const companyId = String(companyRes.id || companyRes.company?.id || '')
       if (!companyId) throw new Error('Organização criada, mas o ID não foi retornado.')
 
-      await unified('link_member', {
-        organization_id: companyId,
-        user_id: onboardingForm.adminUserId,
-      })
-
-      const env = onboardingForm.isDemo ? 'test' : 'production'
-      const adminProfile =
-        profiles.find(p => p.environment === env && p.name.toLowerCase().includes('administrador')) ||
-        profiles.find(p => p.name.toLowerCase().includes('administrador')) ||
-        null
-
-      if (adminProfile?.id) {
-        await unified('set_member_profile', {
+      let adminLinked = false
+      let adminProfileName: string | null = null
+      if (!skipAdmin && onboardingForm.adminUserId) {
+        await unified('link_member', {
           organization_id: companyId,
           user_id: onboardingForm.adminUserId,
-          role_id: adminProfile.id,
         })
+        adminLinked = true
+
+        const env = onboardingForm.isDemo ? 'test' : 'production'
+        const adminProfile =
+          profiles.find(p => p.environment === env && p.name.toLowerCase().includes('administrador')) ||
+          profiles.find(p => p.name.toLowerCase().includes('administrador')) ||
+          null
+
+        if (adminProfile?.id) {
+          await unified('set_member_profile', {
+            organization_id: companyId,
+            user_id: onboardingForm.adminUserId,
+            role_id: adminProfile.id,
+          })
+          adminProfileName = adminProfile.name
+        }
       }
 
       await load({ silent: true })
       setSelectedCompany(companyId)
       setTab('empresas')
+      setOrgDrawerOpen(true)
       setOnboardingStep(3)
       setOnboardingResult({
         companyId,
-        adminLinked: true,
-        message: adminProfile
-          ? `Organização criada. Admin inicial vinculado com perfil "${adminProfile.name}".`
-          : 'Organização criada e admin vinculado. Nenhum perfil "Administrador" encontrado para atribuição automática; ajuste na Central de Acessos.',
+        adminLinked,
+        message: !adminLinked
+          ? 'Organização criada. Você pode adicionar membros e configurar acessos pelo painel da organização.'
+          : adminProfileName
+            ? `Organização criada. Admin inicial vinculado com perfil "${adminProfileName}".`
+            : 'Organização criada e admin vinculado. Nenhum perfil "Administrador" encontrado para atribuição automática; ajuste na Central de Acessos.',
       })
-      toast.success('Onboarding concluído.')
+      toast.success(adminLinked ? 'Onboarding concluído.' : 'Organização criada.')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Falha no onboarding da organização.')
+      toast.error(err instanceof Error ? err.message : 'Falha ao criar organização.')
     } finally {
       setOnboardingSaving(false)
     }
@@ -865,7 +878,7 @@ export default function OrganizacaoPage() {
       //    agora realmente remove o acesso, inclusive o que vinha do perfil.
       //    Funciona para cliente que so existe na demo.
       const demo = companies.find(c => c.is_demo) || companies[0]
-      if (!demo) throw new Error('Escritório de homologação não encontrado.')
+      if (!demo) throw new Error('Organização de homologação não encontrado.')
       const allow = Array.from(new Set(legacyCrudKeys))
       try {
         await unified('replace_access', {
@@ -920,13 +933,13 @@ export default function OrganizacaoPage() {
   }
 
   const chooseExistingPerson = async (person: Person) => {
-    if (!selectedCompany) { toast.error('Selecione um escritório primeiro.'); return }
+    if (!selectedCompany) { toast.error('Selecione uma organização primeiro.'); return }
     try {
       const res = await unified('link_member', {
         user_id: person.id,
         organization_id: selectedCompany,
       })
-      toast.success(`${person.name} vinculado(a) ao escritório. Ajuste perfil e permissões em "Gerenciar".`)
+      toast.success(`${person.name} vinculado(a) à organização. Ajuste perfil e permissões em "Gerenciar".`)
       setPicker(false)
       membersCache.current.delete(selectedCompany)
       await loadMembers(selectedCompany, { force: true })
@@ -942,7 +955,7 @@ export default function OrganizacaoPage() {
   }
 
   const removeMember = async (member: Member) => {
-    if (!window.confirm(`Revogar o vínculo de ${member.name} com este escritório? A pessoa continua cadastrada no sistema.`)) return
+    if (!window.confirm(`Revogar o vínculo de ${member.name} com esta organização? A pessoa continua cadastrada no sistema.`)) return
     try {
       await membersApi('remove', { user_id: member.user_id })
       toast.success('Vínculo revogado.')
@@ -1026,7 +1039,7 @@ export default function OrganizacaoPage() {
 
       let organizationId = targetCompanyId
       if (!editingMember && form.companyMode === 'new') {
-        if (!form.newCompanyName.trim()) throw new Error('Informe o nome do novo escritório.')
+        if (!form.newCompanyName.trim()) throw new Error('Informe o nome da nova organização.')
         const created = await unified('save_company', {
           name: form.newCompanyName.trim(),
           is_demo: form.newCompanyDemo,
@@ -1034,7 +1047,7 @@ export default function OrganizacaoPage() {
         organizationId = String(created.id)
         await load({ silent: true })
       }
-      if (!organizationId) throw new Error('Selecione um escritório.')
+      if (!organizationId) throw new Error('Selecione uma organização.')
 
       let profileId = form.profileId
       let profileName = profiles.find(p => p.id === form.profileId)?.name || 'Viewer'
@@ -1105,7 +1118,7 @@ export default function OrganizacaoPage() {
         deny: denyPayload,
       })
 
-      toast.success('Pessoa, escritório, perfil e permissões salvos em uma única operação.')
+      toast.success('Pessoa, organização, perfil e permissões salvos em uma única operação.')
       setWizard(false)
       membersCache.current.delete(organizationId)
       await load({ silent: true })
@@ -1132,8 +1145,8 @@ export default function OrganizacaoPage() {
     <DashboardLayout>
       <div className="space-y-4 pb-24 lg:pb-6">
         <ModuleHeader
-          title="Usuários & Escritórios"
-          description="Cadastro de pessoas, escritórios, perfis e permissões CRUD em um único fluxo."
+          title="Usuários & Organizações"
+          description="Cadastro de pessoas, organizações, perfis e permissões CRUD em um único fluxo."
           icon={Users}
         />
 
@@ -1149,7 +1162,7 @@ export default function OrganizacaoPage() {
           <div className="-mx-1 flex flex-wrap items-center gap-x-1 gap-y-1 px-1 lg:min-w-0 lg:flex-1 lg:flex-nowrap lg:overflow-x-auto lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden">
             {([
               ['pessoas', 'Pessoas', Users],
-              ['empresas', 'Escritórios', Building2],
+              ['empresas', 'Organizações', Building2],
               ['perfis', 'Perfis', ShieldCheck],
               ['central', 'Central CRUD', Shield],
               ['catalogo', 'Catálogo', KeyRound],
@@ -1167,21 +1180,12 @@ export default function OrganizacaoPage() {
             ))}
           </div>
           <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:flex-row lg:ml-auto">
-            {tab === 'empresas' && (
-              <BtnAcao
-                slug="members.manage"
-                onClick={openOnboarding}
-                className="flex w-full items-center justify-center gap-2 rounded-lg border border-emerald-600 px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 sm:w-auto"
-              >
-                <Building2 size={16} /> Onboarding
-              </BtnAcao>
-            )}
             <BtnAcao
               slug="members.manage"
-              onClick={() => (tab === 'empresas' ? openOfficeForm() : openWizard())}
+              onClick={() => (tab === 'empresas' ? openOnboarding() : openWizard())}
               className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 sm:w-auto"
             >
-              <Plus size={16} /> {tab === 'empresas' ? 'Novo escritório' : 'Novo usuário'}
+              <Plus size={16} /> {tab === 'empresas' ? 'Nova organização' : 'Novo usuário'}
             </BtnAcao>
           </div>
         </div>
@@ -1219,7 +1223,7 @@ export default function OrganizacaoPage() {
                     <th className="p-3 text-left">Pessoa</th>
                     <th className="p-3 text-left">E-mail</th>
                     <th className="p-3 text-left">Ambiente</th>
-                    <th className="p-3 text-left">Escritórios</th>
+                    <th className="p-3 text-left">Organizações</th>
                     <th className="p-3 text-left">Ações</th>
                   </tr>
                 </thead>
@@ -1294,115 +1298,156 @@ export default function OrganizacaoPage() {
           </div>
         )}
 
-        {tab === 'empresas' && !loading && (
+        {tab === 'empresas' && !loading && (() => {
+          const filteredCompanies = companies.filter(c => {
+            const q = orgSearch.trim().toLowerCase()
+            if (!q) return true
+            return [c.name, (c as any).documento, (c as any).cidade, (c as any).uf, c.id]
+              .filter(Boolean).some(v => String(v).toLowerCase().includes(q))
+          })
+          const drawerCompany = companies.find(c => c.id === selectedCompany) || null
+          return (
           <div className="space-y-4">
-            <div className="flex flex-wrap gap-2">
-              {companies.map(c => (
-                <button
-                  key={c.id}
-                  onClick={() => setSelectedCompany(c.id)}
-                  className={`max-w-full break-words rounded-lg border px-3 py-2 text-left text-sm font-semibold sm:px-4 ${
-                    selectedCompany === c.id ? 'border-emerald-500 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-white'
-                  }`}
-                >
-                  {c.name}{' '}
-                  <span className={`ml-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${c.is_demo ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
-                    {c.is_demo ? 'Homologação' : 'Produção'}
-                  </span>{' '}
-                  <span className="text-xs text-slate-500">({c.members ?? 0})</span>
-                </button>
-              ))}
-              <BtnAcao slug="members.manage" onClick={() => openOfficeForm()} className="max-w-full rounded-lg border border-dashed border-slate-300 px-3 py-2 text-sm text-slate-500 sm:px-4">
-                + Novo escritório
-              </BtnAcao>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div className="relative w-full sm:max-w-xs">
+                <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  value={orgSearch}
+                  onChange={e => setOrgSearch(e.target.value)}
+                  placeholder="Buscar organização..."
+                  className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm"
+                />
+              </div>
+              <div className="text-xs text-slate-500">{filteredCompanies.length} organização(ões)</div>
             </div>
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-              <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
-                <b className="min-w-0 break-words text-sm">Membros de {companies.find(c => c.id === selectedCompany)?.name || '—'}</b>
-                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-                  <BtnAcao
-                    slug="members.manage"
-                    onClick={() => {
-                      const company = companies.find(c => c.id === selectedCompany)
-                      if (company) openOfficeForm(company)
-                    }}
-                    disabled={!selectedCompany}
-                    className="flex w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50 sm:w-auto"
+
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {filteredCompanies.map(c => {
+                const active = selectedCompany === c.id
+                return (
+                  <button
+                    key={c.id}
+                    onClick={() => { setSelectedCompany(c.id); setOrgDrawerOpen(true) }}
+                    className={`group rounded-xl border p-4 text-left transition hover:shadow-sm ${active && orgDrawerOpen ? 'border-emerald-500 bg-emerald-50/40 ring-1 ring-emerald-500/20' : 'border-slate-200 bg-white hover:border-slate-300'}`}
                   >
-                    <Pencil size={15} /> Editar escritório
-                  </BtnAcao>
-                  <BtnAcao slug="members.manage" onClick={openMemberPicker} className="flex w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white sm:w-auto">
-                    <Plus size={15} /> Adicionar membro
-                  </BtnAcao>
-                </div>
-              </div>
-
-              <div className="hidden overflow-x-auto md:block">
-                <table className="w-full min-w-[640px] text-sm">
-                  <thead className="text-[11px] uppercase tracking-wide text-slate-500">
-                    <tr><th className="p-3 text-left">Pessoa</th><th className="p-3 text-left">Perfil</th><th className="p-3 text-left">Permissões</th><th className="p-3 text-left">Ações</th></tr>
-                  </thead>
-                  <tbody>
-                    {members.map(m => (
-                      <tr key={m.user_id} className="border-t border-slate-100">
-                        <td className="p-3"><b>{m.name}</b><span className="block text-xs text-slate-500">{m.email}</span></td>
-                        <td className="p-3">{m.profile || m.role_key}</td>
-                        <td className="p-3 whitespace-nowrap text-xs text-slate-600">{m.keys.length} chaves · {m.overrides.length} exceções</td>
-                        <td className="p-3">
-                          <div className="flex items-center gap-3">
-                            {m.is_superadmin && !user?.is_superadmin ? (
-                              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">Superadmin</span>
-                            ) : (
-                              <>
-                                <BtnAcao slug="members.manage" onClick={() => void openWizard(m)} className="flex items-center gap-1 whitespace-nowrap font-semibold text-emerald-700">
-                                  <Pencil size={14} /> Editar
-                                </BtnAcao>
-                                <BtnAcao slug="members.manage" onClick={() => void removeMember(m)} className="flex items-center gap-1 whitespace-nowrap font-semibold text-red-600">
-                                  <X size={14} /> Revogar
-                                </BtnAcao>
-                              </>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                    {members.length === 0 && <tr><td colSpan={4} className="p-6 text-center text-slate-500">Nenhum membro neste escritório.</td></tr>}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="divide-y divide-slate-100 md:hidden">
-                {members.map(m => (
-                  <div key={m.user_id} className="space-y-2 p-4">
-                    <div className="min-w-0">
-                      <p className="break-words font-semibold text-slate-900">{m.name}</p>
-                      <p className="break-all text-xs text-slate-500">{m.email}</p>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="break-words text-sm font-bold text-slate-900">{c.name}</span>
+                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${c.is_demo ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
+                            {c.is_demo ? 'Homologação' : 'Produção'}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-xs text-slate-500">
+                          {[(c as any).documento, [(c as any).cidade, (c as any).uf].filter(Boolean).join('/')].filter(Boolean).join(' · ') || 'Sem dados cadastrais'}
+                        </p>
+                      </div>
+                      <span className="shrink-0 rounded-lg bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600">{c.members ?? 0}</span>
                     </div>
-                    <p className="text-xs text-slate-600"><span className="font-semibold">Perfil:</span> {m.profile || m.role_key}</p>
-                    <p className="text-xs text-slate-600">{m.keys.length} chaves · {m.overrides.length} exceções</p>
-                    <div className="flex flex-wrap items-center gap-4 pt-1">
-                      {m.is_superadmin && !user?.is_superadmin ? (
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">Superadmin</span>
-                      ) : (
-                        <>
-                          <BtnAcao slug="members.manage" onClick={() => void openWizard(m)} className="flex items-center gap-1 whitespace-nowrap text-sm font-semibold text-emerald-700">
-                            <Pencil size={14} /> Editar
-                          </BtnAcao>
-                          <BtnAcao slug="members.manage" onClick={() => void removeMember(m)} className="flex items-center gap-1 whitespace-nowrap text-sm font-semibold text-red-600">
-                            <X size={14} /> Revogar
-                          </BtnAcao>
-                        </>
-                      )}
+                    <div className="mt-3 flex items-center justify-between text-[11px] text-slate-500">
+                      <span>{c.members ?? 0} membro(s)</span>
+                      <span className="font-semibold text-emerald-700 group-hover:underline">Abrir painel →</span>
+                    </div>
+                  </button>
+                )
+              })}
+              {filteredCompanies.length === 0 && (
+                <div className="rounded-xl border border-dashed border-slate-200 p-6 text-sm text-slate-500 md:col-span-2 xl:col-span-3">
+                  Nenhuma organização encontrada.
+                </div>
+              )}
+            </div>
+
+            {orgDrawerOpen && drawerCompany && (
+              <div className="fixed inset-0 z-40">
+                <div className="absolute inset-0 bg-slate-900/40" onClick={() => setOrgDrawerOpen(false)} />
+                <aside className="absolute inset-y-0 right-0 flex w-full max-w-2xl flex-col border-l border-slate-200 bg-white shadow-2xl">
+                  <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-6">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="break-words text-lg font-bold text-slate-900">{drawerCompany.name}</h2>
+                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${drawerCompany.is_demo ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
+                          {drawerCompany.is_demo ? 'Homologação' : 'Produção'}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-slate-500 break-all">ID: {drawerCompany.id}</p>
+                    </div>
+                    <button onClick={() => setOrgDrawerOpen(false)} className="shrink-0 rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><X size={20} /></button>
+                  </div>
+
+                  <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 space-y-4">
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Detalhes</div>
+                        <BtnAcao
+                          slug="members.manage"
+                          onClick={() => openOfficeForm(drawerCompany)}
+                          className="flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700"
+                        >
+                          <Pencil size={13} /> Editar organização
+                        </BtnAcao>
+                      </div>
+                      <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+                        <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Documento</dt><dd className="text-slate-800">{(drawerCompany as any).documento || '-'}</dd></div>
+                        <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Cidade/UF</dt><dd className="text-slate-800">{[(drawerCompany as any).cidade, (drawerCompany as any).uf].filter(Boolean).join('/') || '-'}</dd></div>
+                        <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Ambiente</dt><dd className="text-slate-800">{drawerCompany.is_demo ? 'Homologação/Demo' : 'Produção'}</dd></div>
+                        <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Membros</dt><dd className="text-slate-800">{drawerCompany.members ?? members.length}</dd></div>
+                      </dl>
+                    </div>
+
+                    <div className="rounded-xl border border-slate-200 p-4">
+                      <div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Configurações padrão / status</div>
+                      <ul className="mt-2 space-y-1 text-xs text-slate-600">
+                        <li>• Perfis e permissões: gerenciados por ambiente ({drawerCompany.is_demo ? 'homologação' : 'produção'}).</li>
+                        <li>• Onboarding: vincula admin inicial e atribui perfil Administrador quando disponível.</li>
+                        <li>• RLS: policies por organização/ambiente aplicadas conforme Fase D.</li>
+                      </ul>
+                    </div>
+
+                    <div className="rounded-xl border border-slate-200 overflow-hidden">
+                      <div className="flex flex-col gap-2 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                          <b className="text-sm text-slate-900">Membros</b>
+                          <p className="text-xs text-slate-500">{members.length} membro(s) vinculados</p>
+                        </div>
+                        <BtnAcao slug="members.manage" onClick={openMemberPicker} className="flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white">
+                          <Plus size={15} /> Adicionar membro
+                        </BtnAcao>
+                      </div>
+                      <div className="divide-y divide-slate-100">
+                        {members.map(m => (
+                          <div key={m.user_id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="min-w-0">
+                              <p className="break-words font-semibold text-slate-900">{m.name}</p>
+                              <p className="break-all text-xs text-slate-500">{m.email}</p>
+                              <p className="mt-1 text-xs text-slate-600">{m.profile || m.role_key} · {m.keys.length} chaves · {m.overrides.length} exceções</p>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-3">
+                              {m.is_superadmin && !user?.is_superadmin ? (
+                                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">Superadmin</span>
+                              ) : (
+                                <>
+                                  <BtnAcao slug="members.manage" onClick={() => void openWizard(m)} className="flex items-center gap-1 text-sm font-semibold text-emerald-700">
+                                    <Pencil size={14} /> Editar
+                                  </BtnAcao>
+                                  <BtnAcao slug="members.manage" onClick={() => void removeMember(m)} className="flex items-center gap-1 text-sm font-semibold text-red-600">
+                                    <X size={14} /> Revogar
+                                  </BtnAcao>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                        {members.length === 0 && <p className="p-6 text-center text-sm text-slate-500">Nenhum membro nesta organização.</p>}
+                      </div>
                     </div>
                   </div>
-                ))}
-                {members.length === 0 && (
-                  <p className="p-6 text-center text-sm text-slate-500">Nenhum membro neste escritório.</p>
-                )}
+                </aside>
               </div>
-            </div>
+            )}
           </div>
-        )}
+          )
+        })()}
 
         {tab === 'perfis' && !loading && (
           <div className="space-y-3">
@@ -1668,10 +1713,29 @@ export default function OrganizacaoPage() {
                         {impactConsequences.map(item => <li key={item} className="flex gap-1.5"><span className="mt-[3px] inline-block h-1 w-1 shrink-0 rounded-full bg-current" />{item}</li>)}
                       </ul>
                     </div>
+
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {impactMember ? (
+                        <BtnAcao
+                          slug="members.manage"
+                          onClick={() => void openWizard(impactMember)}
+                          className="rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
+                        >
+                          Editar acesso do colaborador
+                        </BtnAcao>
+                      ) : (
+                        <div className="text-[11px] text-slate-400">Selecione um colaborador no simulador para editar o acesso individual.</div>
+                      )}
+                      <button
+                        onClick={() => setTab('pessoas')}
+                        className="rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/5"
+                      >
+                        Ir para Pessoas
+                      </button>
+                    </div>
                   </div>
 
                   <div className="rounded-2xl border border-slate-200 bg-white p-5">
-                    <div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Comparação rápida de perfis</div>
                     <div className="mt-3 overflow-x-auto">
                       <table className="w-full min-w-[320px] text-xs">
                         <thead className="text-[10px] uppercase text-slate-400"><tr><th className="py-2 text-left">Módulo</th>{profiles.slice(0,3).map(p => <th key={p.id} className="py-2">{p.name.slice(0,6)}.</th>)}</tr></thead>
@@ -1883,8 +1947,8 @@ export default function OrganizacaoPage() {
             <div className="my-auto flex max-h-[calc(100dvh-1rem)] w-full max-w-3xl flex-col overflow-hidden rounded-xl bg-white shadow-xl sm:max-h-[calc(100dvh-3rem)]">
               <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4">
                 <div>
-                  <h2 className="text-base font-semibold sm:text-lg">Onboarding de organização</h2>
-                  <p className="text-xs text-slate-500">Cria a organização, vincula admin inicial e aplica padrões.</p>
+                  <h2 className="text-base font-semibold sm:text-lg">Nova organização</h2>
+                  <p className="text-xs text-slate-500">Crie a organização, opcionalmente vincule um admin inicial e aplique padrões.</p>
                 </div>
                 <button onClick={() => setOnboardingOpen(false)} className="shrink-0 text-2xl leading-none text-slate-400">×</button>
               </div>
@@ -1901,6 +1965,23 @@ export default function OrganizacaoPage() {
                     <label className="block text-xs font-semibold text-slate-600">Nome da organização
                       <input className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={onboardingForm.name} onChange={e => setOnboardingForm(p => ({ ...p, name: e.target.value }))} />
                     </label>
+                    {(() => {
+                      const qName = onboardingForm.name.trim().toLowerCase()
+                      const qDoc = onboardingForm.documento.replace(/\D/g, '')
+                      const dups = companies.filter(c => {
+                        if (!qName && !qDoc) return false
+                        const sameName = qName && c.name.trim().toLowerCase() === qName
+                        const cDoc = String((c as any).documento || '').replace(/\D/g, '')
+                        const sameDoc = qDoc.length >= 8 && cDoc && cDoc === qDoc
+                        return sameName || sameDoc
+                      })
+                      if (!dups.length) return null
+                      return (
+                        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+                          <b>Possível duplicidade:</b> já existe organização com nome/documento semelhante ({dups.map(d => d.name).join(', ')}). Confirme antes de criar.
+                        </div>
+                      )
+                    })()}
                     <label className="flex items-center gap-2 text-sm text-slate-700">
                       <input type="checkbox" checked={onboardingForm.isDemo} onChange={e => setOnboardingForm(p => ({ ...p, isDemo: e.target.checked }))} />
                       Organização de homologação/demo
@@ -1923,7 +2004,7 @@ export default function OrganizacaoPage() {
                 )}
                 {onboardingStep === 2 && (
                   <>
-                    <p className="text-sm text-slate-600">Selecione um usuário existente para ser o admin inicial da organização.</p>
+                    <p className="text-sm text-slate-600">Selecione um usuário existente para ser o admin inicial da organização. Se preferir, você pode pular esta etapa e criar a organização agora.</p>
                     <select
                       className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                       value={onboardingForm.adminUserId ?? ''}
@@ -1953,7 +2034,7 @@ export default function OrganizacaoPage() {
               </div>
               <div className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 sm:px-6">
                 <button onClick={() => setOnboardingOpen(false)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">Fechar</button>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2 justify-end">
                   {onboardingStep === 2 && (
                     <button onClick={() => setOnboardingStep(1)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">Voltar</button>
                   )}
@@ -1961,9 +2042,14 @@ export default function OrganizacaoPage() {
                     <button onClick={() => { if (!onboardingForm.name.trim()) { toast.error('Informe o nome da organização.'); return; } setOnboardingStep(2); }} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">Continuar</button>
                   )}
                   {onboardingStep === 2 && (
-                    <BtnAcao slug="members.manage" onClick={() => void saveOnboarding()} disabled={onboardingSaving} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">
-                      {onboardingSaving ? 'Criando...' : 'Concluir onboarding'}
-                    </BtnAcao>
+                    <>
+                      <BtnAcao slug="members.manage" onClick={() => void saveOnboarding({ skipAdmin: true })} disabled={onboardingSaving} className="rounded-lg border border-emerald-600 px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50">
+                        {onboardingSaving ? 'Criando...' : 'Criar sem admin inicial'}
+                      </BtnAcao>
+                      <BtnAcao slug="members.manage" onClick={() => void saveOnboarding()} disabled={onboardingSaving} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">
+                        {onboardingSaving ? 'Criando...' : 'Concluir onboarding'}
+                      </BtnAcao>
+                    </>
                   )}
                 </div>
               </div>
@@ -1977,18 +2063,18 @@ export default function OrganizacaoPage() {
               <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-6">
                 <div className="min-w-0">
                   <h2 className="break-words text-base font-semibold sm:text-lg">
-                    {officeEditingId ? 'Editar escritório' : 'Novo escritório'}
+                    {officeEditingId ? 'Editar organização' : 'Nova organização'}
                   </h2>
                   <p className="break-words text-xs text-slate-500">
                     {officeEditingId
-                      ? 'Altere o nome ou o ambiente deste escritório. Não cria usuário nem vínculo.'
-                      : 'Cadastre o escritório sozinho. Depois você adiciona as pessoas em Membros.'}
+                      ? 'Altere o nome ou o ambiente desta organização. Não cria usuário nem vínculo.'
+                      : 'Cadastre a organização. Depois você adiciona as pessoas em Membros.'}
                   </p>
                 </div>
                 <button onClick={() => setOfficeOpen(false)} className="shrink-0 text-2xl leading-none text-slate-400">×</button>
               </div>
               <div className="space-y-4 px-4 py-4 sm:px-6">
-                <label className="block text-xs font-semibold text-slate-600">Nome do escritório
+                <label className="block text-xs font-semibold text-slate-600">Nome da organização
                   <input
                     autoFocus
                     className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
@@ -1997,6 +2083,24 @@ export default function OrganizacaoPage() {
                     placeholder="Ex.: Alcântara Advocacia"
                   />
                 </label>
+                {(() => {
+                  const qName = officeName.trim().toLowerCase()
+                  const qDoc = officeDocumento.replace(/\D/g, '')
+                  const dups = companies.filter(c => {
+                    if (c.id === officeEditingId) return false
+                    if (!qName && !qDoc) return false
+                    const sameName = qName && c.name.trim().toLowerCase() === qName
+                    const cDoc = String((c as any).documento || '').replace(/\D/g, '')
+                    const sameDoc = qDoc.length >= 8 && cDoc && cDoc === qDoc
+                    return sameName || sameDoc
+                  })
+                  if (!dups.length) return null
+                  return (
+                    <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+                      <b>Possível duplicidade:</b> já existe organização com nome/documento semelhante ({dups.map(d => d.name).join(', ')}).
+                    </div>
+                  )
+                })()}
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <label className="block text-xs font-semibold text-slate-600 sm:col-span-1">CPF / CNPJ
                     <input
@@ -2031,12 +2135,12 @@ export default function OrganizacaoPage() {
                   </label>
                   <p className="mt-2">
                     {officeDemo
-                      ? 'Escritório de homologação: os vínculos ficam restritos ao ambiente de teste.'
-                      : 'Escritório de produção: pode receber vínculos de produção.'}
+                      ? 'Organização de homologação: os vínculos ficam restritos ao ambiente de teste.'
+                      : 'Organização de produção: pode receber vínculos de produção.'}
                   </p>
                   {officeEditingId && (
                     <p className="mt-2 font-semibold">
-                      Alterar o ambiente de um escritório já existente afeta o selo de ambiente exibido para as pessoas vinculadas.
+                      Alterar o ambiente de uma organização já existente afeta o selo de ambiente exibido para as pessoas vinculadas.
                     </p>
                   )}
                 </div>
@@ -2046,7 +2150,7 @@ export default function OrganizacaoPage() {
                   Cancelar
                 </button>
                 <BtnAcao slug="members.manage" onClick={() => void saveOffice()} disabled={officeSaving} className="w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 sm:w-auto">
-                  {officeSaving ? 'Salvando…' : officeEditingId ? 'Salvar alterações' : 'Criar escritório'}
+                  {officeSaving ? 'Salvando…' : officeEditingId ? 'Salvar alterações' : 'Criar organização'}
                 </BtnAcao>
               </div>
             </div>
@@ -2107,22 +2211,22 @@ export default function OrganizacaoPage() {
 
                 {step === 2 && (
                   <div className="space-y-3">
-                    <p className="text-sm text-slate-600">Escolha um escritório existente ou crie um novo aqui mesmo.</p>
+                    <p className="text-sm text-slate-600">Escolha uma organização existente ou crie uma nova aqui mesmo.</p>
                     {editingMember ? (
                       <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                        <p className="text-xs font-semibold text-slate-500">Escritório do vínculo</p>
+                        <p className="text-xs font-semibold text-slate-500">Organização do vínculo</p>
                         <p className="break-words text-sm font-semibold">
                           {companies.find(c => c.id === (editingCompanyId || form.companyId))?.name || '—'}
                         </p>
                         <p className="mt-1 text-xs text-slate-500">
-                          Para mover a pessoa de escritório, revogue o vínculo aqui e adicione-a no outro escritório.
+                          Para mover a pessoa de organização, revogue o vínculo aqui e adicione-a na outra organização.
                         </p>
                       </div>
                     ) : (
                       <>
                         <div className="flex flex-wrap gap-2">
-                          <button onClick={() => set('companyMode', 'existing')} className={`flex-1 rounded-lg border px-3 py-2 text-sm sm:flex-none sm:px-4 ${form.companyMode === 'existing' ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200'}`}>Escritório existente</button>
-                          <button onClick={() => set('companyMode', 'new')} className={`flex-1 rounded-lg border px-3 py-2 text-sm sm:flex-none sm:px-4 ${form.companyMode === 'new' ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200'}`}>+ Criar escritório</button>
+                          <button onClick={() => set('companyMode', 'existing')} className={`flex-1 rounded-lg border px-3 py-2 text-sm sm:flex-none sm:px-4 ${form.companyMode === 'existing' ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200'}`}>Organização existente</button>
+                          <button onClick={() => set('companyMode', 'new')} className={`flex-1 rounded-lg border px-3 py-2 text-sm sm:flex-none sm:px-4 ${form.companyMode === 'new' ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200'}`}>+ Criar organização</button>
                         </div>
                         {form.companyMode === 'existing' ? (
                           <select className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={form.companyId} onChange={e => set('companyId', e.target.value)}>
@@ -2155,7 +2259,7 @@ export default function OrganizacaoPage() {
                           </label>
                           {shouldRestrict && (
                             <p className="mt-2 font-semibold">
-                              Escritório de homologação: o acesso à base de produção foi bloqueado automaticamente.
+                              Organização de homologação: o acesso à base de produção foi bloqueado automaticamente.
                             </p>
                           )}
                         </div>
@@ -2163,7 +2267,7 @@ export default function OrganizacaoPage() {
                     })()}
                     {form.companyMode === 'new' && (
                       <div className="grid gap-3 sm:grid-cols-2">
-                        <label className="text-xs font-semibold text-slate-600">Nome do escritório
+                        <label className="text-xs font-semibold text-slate-600">Nome da organização
                           <input className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={form.newCompanyName} onChange={e => set('newCompanyName', e.target.value)} />
                         </label>
                         <label className="flex items-center gap-2 pb-2 text-sm sm:items-end">
