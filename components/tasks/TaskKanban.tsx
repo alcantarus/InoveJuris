@@ -24,6 +24,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import { cn } from '@/lib/utils';
 import { Loader2, Plus, MoreVertical, Edit2, Trash2, Check, X, AlertCircle, Clock, CheckCircle } from 'lucide-react';
+import { BtnAcao } from '@/components/BtnAcao';
 import { toast } from 'sonner';
 import { Modal } from '@/components/Modal';
 import { motion } from 'motion/react';
@@ -77,20 +78,20 @@ function SortableColumn({ column, tasks, onAddTask, onRename, onDelete, onEditTa
         <h3 className="font-bold text-slate-900 truncate">{column.title}</h3>
         {column.position !== 1 && (
           <div className="flex items-center gap-1 lg:opacity-0 lg:group-hover/column:opacity-100 transition-opacity" onPointerDown={(e) => e.stopPropagation()}>
-            <button 
+            <BtnAcao slug="tasks.update" type="button"
               onClick={() => onRename(column.id, column.title, column.color)}
-              className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+              className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               title="Editar coluna"
             >
               <Edit2 size={14} />
-            </button>
-            <button 
+            </BtnAcao>
+            <BtnAcao slug="tasks.delete" type="button"
               onClick={() => onDelete(column.id)}
-              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               title="Excluir coluna"
             >
               <Trash2 size={14} />
-            </button>
+            </BtnAcao>
           </div>
         )}
       </div>
@@ -579,12 +580,12 @@ export default function TaskKanban() {
             />
           ))}
           </SortableContext>
-          <button 
+          <BtnAcao slug="tasks.update" type="button"
             onClick={() => addColumn('Nova Coluna')}
-            className="p-4 rounded-2xl border-2 border-dashed border-slate-300 w-[280px] shrink-0 flex flex-col items-center justify-center text-slate-500 hover:border-indigo-400 hover:text-indigo-600 transition-all duration-200 hover:bg-indigo-50"
+            className="p-4 rounded-2xl border-2 border-dashed border-slate-300 w-[280px] shrink-0 flex flex-col items-center justify-center text-slate-500 hover:border-indigo-400 hover:text-indigo-600 transition-all duration-200 hover:bg-indigo-50 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Plus size={24} className="mr-2" /> Adicionar Coluna
-          </button>
+          </BtnAcao>
         </div>
       </DndContext>
 
@@ -762,13 +763,13 @@ export default function TaskKanban() {
                     </p>
                   )}
                 </div>
-                <button 
+                <BtnAcao slug="tasks.delete" type="button"
                   onClick={() => deleteTask(task.id)}
-                  className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                  className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   title="Excluir permanentemente"
                 >
                   <Trash2 size={16} />
-                </button>
+                </BtnAcao>
               </div>
             ))
           )}

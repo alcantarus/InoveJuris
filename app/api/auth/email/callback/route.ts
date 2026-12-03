@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { createServiceRoleClient, ServiceRoleConfigError } from '@/lib/supabase-service';
-import { authErrorResponse, requireAdminContext } from '@/lib/server-auth';
+import { authErrorResponse, requireAdminContext, serverCan } from '@/lib/server-auth';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -20,6 +20,10 @@ export async function GET(request: Request) {
 
   try {
     const admin = await requireAdminContext('settings');
+    // O callback grava (upsert) os tokens do e-mail em system_settings.
+    if (!(await serverCan(admin, 'settings.update'))) {
+      return htmlError('Acesso negado.');
+    }
     const cookieStore = await cookies();
     const expectedState = cookieStore.get('oauth_email_state')?.value;
     const ctxRaw = cookieStore.get('oauth_email_ctx')?.value;

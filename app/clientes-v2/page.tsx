@@ -20,6 +20,7 @@ import { validateCPF, validateCNPJ, validatePIS, formatCPF, formatCNPJ, formatCE
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/lib/auth'
 import { getAppEnv } from '@/lib/env'
+import { BtnAcao } from '@/components/BtnAcao'
 
 // ... (Interface Client and other logic remains the same as in /app/clientes/page.tsx)
 // I will copy the interface and necessary logic here to make it functional.
@@ -313,7 +314,7 @@ export default function ClientesPageV2() {
                   <td className="px-6 py-4 text-sm text-slate-600">{client.document}</td>
                   <td className="px-6 py-4 text-right">
                     <button onClick={() => handleOpenSlideOver(client)} className="p-2 hover:text-indigo-600"><Edit2 size={18}/></button>
-                    <button onClick={() => handleDelete(client.id)} className="p-2 text-rose-500 hover:text-rose-700"><Trash2 size={18}/></button>
+                    <BtnAcao slug="clients.delete" type="button" onClick={() => handleDelete(client.id)} className="p-2 text-rose-500 hover:text-rose-700 disabled:opacity-40 disabled:cursor-not-allowed" title="Excluir"><Trash2 size={18}/></BtnAcao>
                   </td>
                 </tr>
               ))}

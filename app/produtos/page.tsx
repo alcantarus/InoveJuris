@@ -74,7 +74,7 @@ const ProductActions = ({
       <Edit2 size={18} />
     </BtnAcao>
     <BtnAcao
-      slug="products.update"
+      slug="products.delete"
       type="button"
       onClick={(e) => onDelete(e, product.id)}
       className={touchOptimized

@@ -476,7 +476,7 @@ export default function IndicadoresPage() {
           description="Gerencie os parceiros e indicadores de clientes."
         />
         <BtnAcao
-          slug="indicators.read"
+          slug="indicators.create"
           type="button"
           onClick={() => handleOpenModal()}
           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
@@ -569,7 +569,7 @@ export default function IndicadoresPage() {
                           <DollarSign size={18} />
                         </button>
                         <BtnAcao
-                          slug="indicators.read"
+                          slug="indicators.update"
                           type="button"
                           onClick={() => handleOpenModal(indicator)}
                           className="p-2 text-slate-600 md:text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 bg-slate-50 md:bg-transparent rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
@@ -578,7 +578,7 @@ export default function IndicadoresPage() {
                           <Edit2 size={18} />
                         </BtnAcao>
                         <BtnAcao
-                          slug="indicators.read"
+                          slug="indicators.delete"
                           type="button"
                           onClick={(e) => handleDelete(e, indicator.id)}
                           className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
@@ -634,7 +634,7 @@ export default function IndicadoresPage() {
                       <DollarSign size={16} className="shrink-0" /> Comissões
                     </button>
                     <BtnAcao
-                      slug="indicators.read"
+                      slug="indicators.update"
                       type="button"
                       onClick={() => handleOpenModal(indicator)}
                       className="min-h-[40px] px-2 py-2 flex items-center justify-center gap-2 text-xs font-medium text-slate-600 bg-slate-50 hover:bg-indigo-50 hover:text-indigo-600 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
@@ -642,7 +642,7 @@ export default function IndicadoresPage() {
                       <Edit2 size={16} className="shrink-0" /> Editar
                     </BtnAcao>
                     <BtnAcao
-                      slug="indicators.read"
+                      slug="indicators.delete"
                       type="button"
                       onClick={(e) => handleDelete(e, indicator.id)}
                       className="min-h-[40px] px-2 py-2 flex items-center justify-center gap-2 text-xs font-medium text-slate-600 bg-slate-50 hover:bg-rose-50 hover:text-rose-600 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
@@ -771,7 +771,7 @@ export default function IndicadoresPage() {
                 Cancelar
               </button>
               <BtnAcao
-                slug="indicators.read"
+                slug={editingIndicator ? 'indicators.update' : 'indicators.create'}
                 type="submit"
                 className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
               >
@@ -965,7 +965,7 @@ export default function IndicadoresPage() {
                   Um link permanente que o indicador pode usar para consultar suas comissões a qualquer momento.
                 </p>
                 <BtnAcao
-                  slug="indicators.read"
+                  slug="indicators.update"
                   type="button"
                   onClick={generateFixedLink}
                   className="w-full flex items-center justify-center gap-2 bg-white border border-indigo-200 text-indigo-700 px-4 py-2 rounded-lg hover:bg-indigo-50 transition-colors font-medium disabled:opacity-40 disabled:cursor-not-allowed"
@@ -994,7 +994,7 @@ export default function IndicadoresPage() {
                     <option value="168">7 Dias</option>
                   </select>
                   <BtnAcao
-                    slug="indicators.read"
+                    slug="indicators.update"
                     type="button"
                     onClick={generateTempLink}
                     className="flex items-center justify-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors font-medium whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
@@ -1073,7 +1073,7 @@ export default function IndicadoresPage() {
                                   <Copy size={16} />
                                 </button>
                                 <BtnAcao
-                                  slug="indicators.read"
+                                  slug="indicators.update"
                                   type="button"
                                   onClick={() => toggleTokenStatus(token.id, token.is_active)}
                                   className={`p-1.5 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${token.is_active ? 'text-slate-500 hover:text-red-600 hover:bg-red-50' : 'text-slate-500 hover:text-emerald-600 hover:bg-emerald-50'}`}
@@ -1132,7 +1132,7 @@ export default function IndicadoresPage() {
                                 <Copy size={16} className="shrink-0" /> Copiar Link
                               </button>
                               <BtnAcao
-                                slug="indicators.read"
+                                slug="indicators.update"
                                 type="button"
                                 onClick={() => toggleTokenStatus(token.id, token.is_active)}
                                 className={`min-h-[40px] px-2 py-2 flex items-center justify-center gap-2 text-xs font-medium bg-slate-50 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${token.is_active ? 'text-slate-600 hover:bg-red-50 hover:text-red-600' : 'text-slate-600 hover:bg-emerald-50 hover:text-emerald-600'}`}

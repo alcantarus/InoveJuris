@@ -158,7 +158,7 @@ const SectionHeader = ({ id, title, subtitle }: { id: string; title: string; sub
 
 export default function Page() {
   const [mounted, setMounted] = useState(false)
-  const { user } = useAuth()
+  const { user, can } = useAuth()
   const { settings } = useSettings()
   const { isVisible, toggleVisibility } = usePrivacy()
   const [aiInsight, setAiInsight] = useState<string | null>(null)
@@ -726,12 +726,12 @@ export default function Page() {
   }
 
   const stats = [
-    { label: 'Processos Ativos', value: activeProcesses.toString(), change: '+12% vs mês anterior', trend: 'up', icon: FileText, color: 'bg-indigo-500', show: user?.canAccessProcesses },
-    { label: 'Ticket Médio', value: formatCurrency(averageTicket), change: 'Meta: R$ 5.000,00', trend: 'neutral', icon: DollarSign, color: 'bg-violet-500', show: user?.canAccessContracts },
-    { label: 'Impacto Social', value: formatCurrency(socialImpactValue), change: `${proBonoCount} contratos`, trend: 'neutral', icon: Heart, color: 'bg-rose-500', show: user?.canAccessContracts },
-    { label: 'Financiados', value: financedCount.toString(), change: `Saldo: ${formatCurrency(financedBalance)}`, trend: 'neutral', icon: TrendingUp, color: 'bg-blue-500', show: user?.canAccessContracts },
-    { label: 'Taxa de Sucesso', value: `${winRate.toFixed(1)}%`, change: 'Meta: 65%', trend: winRate >= 65 ? 'up' : 'down', icon: CheckCircle2, color: 'bg-emerald-500', show: user?.canAccessIndicators },
-    { label: 'Inadimplência', value: `${defaultRate.toFixed(1)}%`, change: 'Meta: < 5%', trend: defaultRate < 5 ? 'up' : 'down', icon: AlertOctagon, color: 'bg-amber-500', show: user?.canAccessContracts },
+    { label: 'Processos Ativos', value: activeProcesses.toString(), change: '+12% vs mês anterior', trend: 'up', icon: FileText, color: 'bg-indigo-500', show: can('processes.read') },
+    { label: 'Ticket Médio', value: formatCurrency(averageTicket), change: 'Meta: R$ 5.000,00', trend: 'neutral', icon: DollarSign, color: 'bg-violet-500', show: can('contracts.read') },
+    { label: 'Impacto Social', value: formatCurrency(socialImpactValue), change: `${proBonoCount} contratos`, trend: 'neutral', icon: Heart, color: 'bg-rose-500', show: can('contracts.read') },
+    { label: 'Financiados', value: financedCount.toString(), change: `Saldo: ${formatCurrency(financedBalance)}`, trend: 'neutral', icon: TrendingUp, color: 'bg-blue-500', show: can('contracts.read') },
+    { label: 'Taxa de Sucesso', value: `${winRate.toFixed(1)}%`, change: 'Meta: 65%', trend: winRate >= 65 ? 'up' : 'down', icon: CheckCircle2, color: 'bg-emerald-500', show: can('indicators.read') },
+    { label: 'Inadimplência', value: `${defaultRate.toFixed(1)}%`, change: 'Meta: < 5%', trend: defaultRate < 5 ? 'up' : 'down', icon: AlertOctagon, color: 'bg-amber-500', show: can('contracts.read') },
   ].filter(s => s.show !== false)
 
   // Retorno condicional movido para depois de todos os hooks: as derivações
@@ -822,14 +822,14 @@ export default function Page() {
         {/* Quick Actions */}
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-8">
           {[
-            { label: 'Novo Cliente', icon: Users, href: '/clientes', color: 'text-blue-600', bg: 'bg-blue-50', border: 'border-blue-100', show: user?.canAccessClients },
-            { label: 'Novo Processo', icon: FileText, href: '/processos', color: 'text-indigo-600', bg: 'bg-indigo-50', border: 'border-indigo-100', show: user?.canAccessProcesses },
-            { label: 'Publicações', icon: Newspaper, href: '/publicacoes', color: 'text-sky-600', bg: 'bg-sky-50', border: 'border-sky-100', show: user?.canAccessPublicacoes },
-            { label: 'Prazos', icon: CalendarClock, href: '/prazos', color: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-100', show: user?.canAccessPrazos },
-            { label: 'Lançar Receita', icon: DollarSign, href: '/contas-a-receber', color: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-100', show: user?.canAccessReceivables },
-            { label: 'Nova Despesa', icon: TrendingDown, href: '/fluxo-caixa', color: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-100', show: user?.canAccessCashFlow },
-            { label: 'Contratos', icon: Briefcase, href: '/contratos', color: 'text-teal-600', bg: 'bg-teal-50', border: 'border-teal-100', show: user?.canAccessContracts },
-            { label: 'Relatórios', icon: PieChartIcon, href: '/relatorios', color: 'text-violet-600', bg: 'bg-violet-50', border: 'border-violet-100', show: user?.canAccessReports },
+            { label: 'Novo Cliente', icon: Users, href: '/clientes', color: 'text-blue-600', bg: 'bg-blue-50', border: 'border-blue-100', show: can('clients.read') },
+            { label: 'Novo Processo', icon: FileText, href: '/processos', color: 'text-indigo-600', bg: 'bg-indigo-50', border: 'border-indigo-100', show: can('processes.read') },
+            { label: 'Publicações', icon: Newspaper, href: '/publicacoes', color: 'text-sky-600', bg: 'bg-sky-50', border: 'border-sky-100', show: can('publicacoes.read') },
+            { label: 'Prazos', icon: CalendarClock, href: '/prazos', color: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-100', show: can('prazos.read') },
+            { label: 'Lançar Receita', icon: DollarSign, href: '/contas-a-receber', color: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-100', show: can('receivables.read') },
+            { label: 'Nova Despesa', icon: TrendingDown, href: '/fluxo-caixa', color: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-100', show: can('cashflow.read') },
+            { label: 'Contratos', icon: Briefcase, href: '/contratos', color: 'text-teal-600', bg: 'bg-teal-50', border: 'border-teal-100', show: can('contracts.read') },
+            { label: 'Relatórios', icon: PieChartIcon, href: '/relatorios', color: 'text-violet-600', bg: 'bg-violet-50', border: 'border-violet-100', show: can('reports.read') },
           ].filter(a => a.show !== false).map((action, i) => (
             <motion.a
               key={action.label}
@@ -853,7 +853,7 @@ export default function Page() {
         </div>
 
         {/* Deadline Radar */}
-        {user?.canAccessPrazos && (
+        {can('prazos.read') && (
           <motion.div 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -927,7 +927,7 @@ export default function Page() {
           {/* Left Column: Goal & Metrics */}
           <div className="lg:col-span-2 space-y-6">
             {/* Monthly Goal Card */}
-            {user?.canAccessContracts && (
+            {can('contracts.read') && (
               <motion.div 
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -1070,7 +1070,7 @@ export default function Page() {
 
         {/* Bottlenecks (Prioritized) */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {user?.canAccessProcesses && (
+          {can('processes.read') && (
             <motion.a 
               href="/processos"
               initial={{ opacity: 0, y: 20 }}
@@ -1105,7 +1105,7 @@ export default function Page() {
             </motion.a>
           )}
 
-          {user?.canAccessProcesses && (
+          {can('processes.read') && (
             <motion.a 
               href="/processos"
               initial={{ opacity: 0, y: 20 }}
@@ -1148,7 +1148,7 @@ export default function Page() {
           {/* Upcoming Deadlines */}
           
           {/* Overdue Installments */}
-          {user?.canAccessContracts && (
+          {can('contracts.read') && (
             <motion.div 
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -1199,7 +1199,7 @@ export default function Page() {
           )}
 
           {/* Upcoming Payments */}
-          {user?.canAccessContracts && (
+          {can('contracts.read') && (
             <motion.div 
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -1435,7 +1435,7 @@ export default function Page() {
         <SectionHeader id="auditoria" title="Auditoria" subtitle="Últimas alterações registradas" />
 
         {/* Recent Activities Row */}
-        {user?.canAccessAudit && (
+        {can('audit.read') && (
           <motion.div 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}

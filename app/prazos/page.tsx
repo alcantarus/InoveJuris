@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
@@ -121,7 +121,7 @@ function DeadlineActions({ item, onEdit, onDelete, mobile = false }: {
         </Link>
       )}
       <BtnAcao
-        slug="prazos.update"
+        slug="prazos.delete"
         type="button"
         onClick={() => onDelete(item)}
         title="Excluir prazo"
@@ -351,7 +351,7 @@ export default function PrazosPage() {
                   <th className="px-4 py-3 font-bold">Prioridade</th>
                   <th className="px-4 py-3 font-bold">Cliente</th>
                   <th className="px-4 py-3 font-bold">CNJ</th>
-                  <th className="px-4 py-3 font-bold">Área</th>
+                  <th className="px-4 py-3 font-bold">Ãrea</th>
                   <th className="px-4 py-3 font-bold">Responsável</th>
                   <th className="px-4 py-3 font-bold">Vencimento</th>
                   <th className="px-4 py-3 font-bold text-right">Prazo</th>
@@ -420,7 +420,7 @@ export default function PrazosPage() {
                     <MobileField label="CNJ" className="col-span-2">
                       <span className="font-mono text-xs break-all">{item.processNumber}</span>
                     </MobileField>
-                    <MobileField label="Área">{item.area}</MobileField>
+                    <MobileField label="Ãrea">{item.area}</MobileField>
                     <MobileField label="Responsável">{item.responsible}</MobileField>
                     <MobileField label="Vencimento">{formatDate(item.deadlineDate)}</MobileField>
                     <MobileField label="Prazo"><StatusBadge item={item} /></MobileField>
@@ -450,7 +450,7 @@ export default function PrazosPage() {
             >
               <option value="">Selecione o processo</option>
               {processOptions.map(p => (
-                <option key={p.id} value={p.id}>{p.number} — {p.client}</option>
+                <option key={p.id} value={p.id}>{p.number} â€” {p.client}</option>
               ))}
             </select>
           </div>
@@ -511,3 +511,4 @@ export default function PrazosPage() {
     </DashboardLayout>
   )
 }
+

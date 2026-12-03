@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Image from 'next/image';
 import { supabase } from '@/lib/supabase';
 import { Plus, Trash2, Edit2, Save, X, Image as ImageIcon, Type, AlertCircle, CheckCircle2, Sparkles, Upload, Loader2, ChevronUp, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { BtnAcao } from '@/components/BtnAcao';
 import { toast } from 'sonner';
 import { analyzeTemplateImage } from '@/lib/actions/gemini';
 import { storageUrl, uploadStorageFile } from '@/lib/storage-client';
@@ -105,9 +106,9 @@ const TemplateCards = React.memo(function TemplateCards({
                 <button onClick={() => onEdit(template)} className="p-1.5 text-slate-400 hover:text-indigo-600 rounded-md hover:bg-indigo-50 transition-colors">
                   <Edit2 className="w-4 h-4" />
                 </button>
-                <button onClick={() => onDelete(template.id)} className="p-1.5 text-slate-400 hover:text-rose-600 rounded-md hover:bg-rose-50 transition-colors">
+                <BtnAcao slug="settings.update" type="button" onClick={() => onDelete(template.id)} className="p-1.5 text-slate-400 hover:text-rose-600 rounded-md hover:bg-rose-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Excluir template">
                   <Trash2 className="w-4 h-4" />
-                </button>
+                </BtnAcao>
               </div>
             </div>
           </div>
@@ -145,9 +146,9 @@ const MessageCards = React.memo(function MessageCards({
               <button onClick={() => onEdit(msg)} className="p-1.5 text-slate-400 hover:text-indigo-600 rounded-md hover:bg-indigo-50 transition-colors">
                 <Edit2 className="w-4 h-4" />
               </button>
-              <button onClick={() => onDelete(msg.id)} className="p-1.5 text-slate-400 hover:text-rose-600 rounded-md hover:bg-rose-50 transition-colors">
+              <BtnAcao slug="settings.update" type="button" onClick={() => onDelete(msg.id)} className="p-1.5 text-slate-400 hover:text-rose-600 rounded-md hover:bg-rose-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Excluir mensagem">
                 <Trash2 className="w-4 h-4" />
-              </button>
+              </BtnAcao>
             </div>
           </div>
         ))

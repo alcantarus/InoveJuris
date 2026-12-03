@@ -23,6 +23,7 @@ import { toast } from 'sonner'
 import { cn, normalizeSearchText } from '@/lib/utils'
 import { ModuleHeader } from '@/components/ModuleHeader'
 import { getAppEnv } from '@/lib/env'
+import { BtnAcao } from '@/components/BtnAcao'
 
 interface Lawyer {
   id: number
@@ -335,12 +336,14 @@ export default function LawyersPage() {
                         >
                           <Edit2 size={14} /> Editar
                         </button>
-                        <button 
+                        <BtnAcao
+                          slug="lawyers.delete"
+                          type="button"
                           onClick={() => handleDelete(lawyer.id)}
-                          className="w-full flex items-center gap-2 px-4 py-2 text-sm text-rose-600 hover:bg-rose-50"
+                          className="w-full flex items-center gap-2 px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           <Trash2 size={14} /> Excluir
-                        </button>
+                        </BtnAcao>
                       </div>
                     </div>
                   </div>

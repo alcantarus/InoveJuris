@@ -53,7 +53,7 @@ export function Sidebar() {
   const [isAboutOpen, setIsAboutOpen] = React.useState(false)
   const [copiedPhone, setCopiedPhone] = React.useState(false)
   const copyTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
-  const { user, logout, demoPermissions, permissionsReady, demoMode, can } = useAuth()
+  const { user, logout, demoPermissions, permissionsReady, crudMode, can } = useAuth()
   const { settings } = useSettings()
   const [unreadCount, setUnreadCount] = useState(0)
 
@@ -171,7 +171,7 @@ export function Sidebar() {
     '/organizacao': 'p9',
     '/configuracoes': 'p10',
   }
-  const inDemo = demoMode
+  const inCrud = crudMode
 
   const navItems = [
     { name: 'Dashboard', href: '/', icon: LayoutDashboard, show: user?.canAccessDashboard, group: 'Gestão Jurídica' },
@@ -194,10 +194,10 @@ export function Sidebar() {
     { name: 'Usuários & Escritórios', href: '/organizacao', icon: Users, show: user?.canAccessUsers, group: 'Administrativo' },
     { name: 'Configurações', href: '/configuracoes', icon: Settings, show: user?.canAccessSettings, group: 'Administrativo' },
   ].filter((item) => {
-    // Producao: comportamento original, flag global por item.
-    if (!inDemo) return Boolean(item.show)
+    // Producao em flags/shadow: comportamento original, flag global por item.
+    if (!inCrud) return Boolean(item.show)
 
-    // Homologacao com CRUD carregado: a flag global NAO gateia mais o menu.
+    // Homologacao/CRUD carregado: a flag global NAO gateia mais o menu.
     if (permissionsReady) {
       const slug = MENU_PERMISSION[item.href]
       return !slug || can(slug)

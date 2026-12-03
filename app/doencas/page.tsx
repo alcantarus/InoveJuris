@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import React, { useState, useEffect } from 'react'
 import DashboardLayout from '../dashboard-layout'
@@ -40,7 +40,7 @@ const DiseaseActions = ({
 }) => (
   <div className={`flex items-center gap-2 ${className}`}>
     <BtnAcao
-      slug="products.update"
+      slug="diseases.update"
       type="button"
       onClick={() => onEdit(disease)}
       className={touchOptimized
@@ -52,7 +52,7 @@ const DiseaseActions = ({
       <Edit2 size={18} />
     </BtnAcao>
     <BtnAcao
-      slug="products.update"
+      slug="diseases.delete"
       type="button"
       onClick={(e) => onDelete(e, disease.id)}
       className={touchOptimized
@@ -175,7 +175,7 @@ export default function DoencasPage() {
           description="Gerencie o cadastro de doenças e CIDs."
         />
         <BtnAcao
-          slug="products.create"
+          slug="diseases.create"
           type="button"
           onClick={() => handleOpenModal()}
           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
@@ -275,7 +275,7 @@ export default function DoencasPage() {
             <div className="flex justify-end gap-3 pt-4">
               <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 text-slate-600">Cancelar</button>
               <BtnAcao
-                slug={editingDisease ? 'products.update' : 'products.create'}
+                slug={editingDisease ? 'diseases.update' : 'diseases.create'}
                 type="submit"
                 className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
               >

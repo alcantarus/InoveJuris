@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase-server'
 import { AdminAuthError, authErrorResponse, requireSessionContext } from '@/lib/server-auth'
+import { getPermissionsMode } from '@/lib/permissions-mode'
 
 export const runtime = 'nodejs'
 
@@ -9,8 +10,8 @@ function fail(error: string, status = 400) {
 }
 
 /**
- * Permissoes CRUD efetivas da sessao (empresa ativa).
- * Fonte unica do menu na homologacao (Fase 3). Producao continua nas flags.
+ * Permissoes CRUD efetivas da sessao (empresa ativa) + modo de rollout.
+ * Homologacao sempre usa CRUD; producao usa CRUD apenas em `PERMISSIONS_MODE=crud`.
  */
 export async function POST(request: Request) {
   try {
@@ -34,6 +35,7 @@ export async function POST(request: Request) {
       environment: data.environment,
       is_demo: data.is_demo === true,
       is_superadmin: data.is_superadmin === true,
+      permissions_mode: getPermissionsMode(),
       permissions: data.permissions || [],
     })
   } catch (error) {

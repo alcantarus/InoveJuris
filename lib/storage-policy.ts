@@ -1,4 +1,5 @@
 import { AdminAuthError, requireSessionContext, serverCan, type SessionContext } from '@/lib/server-auth'
+import { getPermissionsMode } from '@/lib/permissions-mode'
 import {
   getStorageServiceClient,
   hasOrganizationPrefix,
@@ -11,8 +12,7 @@ const CLIENT_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/
 type StorageMode = 'read' | 'write' | 'delete'
 
 /**
- * Produção: comportamento atual por flags de módulo (intocado até o Lote 3).
- * A checagem por CRUD só vale em homologação.
+ * Decisão legada por flags de módulo (modo `flags`/`shadow` em produção).
  */
 function flagAllows(
   user: Record<string, any>,
@@ -36,6 +36,39 @@ function flagAllows(
   }
 }
 
+async function crudAllows(
+  ctx: SessionContext,
+  bucket: StorageBucket,
+  access: StorageMode
+): Promise<boolean> {
+  // Em producao usamos o CRUD bruto, mesmo no modo shadow, para poder
+  // comparar com a decisao por flags. Em homologacao mantemos o fallback
+  // legado de serverCan caso o helper ainda nao exista.
+  const options = ctx.environment === 'test' ? {} : { forceCrud: true }
+  const can = (slug: string) => serverCan(ctx, slug, options)
+
+  switch (bucket) {
+    case 'client_documents':
+      if (access === 'read') return can('documents.read')
+      if (access === 'delete') return can('documents.delete')
+      return can('documents.create')
+    case 'templates':
+      if (access === 'read') {
+        return (
+          (await can('documents.read')) ||
+          (await can('doc_templates.read')) ||
+          (await can('doc_generation.create'))
+        )
+      }
+      if (access === 'delete') return can('doc_templates.delete')
+      return can('doc_templates.create')
+    case 'marketing':
+      return can(access === 'read' ? 'settings.read' : 'settings.update')
+    default:
+      return false
+  }
+}
+
 async function hasBucketPermission(
   ctx: SessionContext,
   bucket: StorageBucket,
@@ -43,30 +76,33 @@ async function hasBucketPermission(
 ): Promise<boolean> {
   if (ctx.user.is_superadmin === true) return true
 
-  // Produção continua exatamente como antes (flags), até o Lote 3.
-  if (ctx.environment !== 'test') return flagAllows(ctx.user, bucket, mode)
+  const permissionsMode = getPermissionsMode()
+  const isProduction = ctx.environment !== 'test'
 
-  // Homologação: CRUD efetivo da empresa ativa (mesma fonte das policies).
-  switch (bucket) {
-    case 'client_documents':
-      if (mode === 'read') return serverCan(ctx, 'documents.read')
-      if (mode === 'delete') return serverCan(ctx, 'documents.delete')
-      return serverCan(ctx, 'documents.create')
-    case 'templates':
-      if (mode === 'read') {
-        return (
-          (await serverCan(ctx, 'documents.read')) ||
-          (await serverCan(ctx, 'doc_templates.read')) ||
-          (await serverCan(ctx, 'doc_generation.create'))
-        )
-      }
-      if (mode === 'delete') return serverCan(ctx, 'documents.delete')
-      return serverCan(ctx, 'documents.create')
-    case 'marketing':
-      return serverCan(ctx, mode === 'read' ? 'settings.read' : 'settings.update')
-    default:
-      return false
+  // Producao no modo legado: comportamento exato de antes do Lote 3.
+  if (isProduction && permissionsMode === 'flags') {
+    return flagAllows(ctx.user, bucket, mode)
   }
+
+  const crud = await crudAllows(ctx, bucket, mode)
+
+  // Shadow: calcula o CRUD, mas a decisao de producao continua nas flags.
+  if (isProduction && permissionsMode === 'shadow') {
+    const flags = flagAllows(ctx.user, bucket, mode)
+    if (crud !== flags) {
+      console.warn('[permissions-shadow] divergencia storage flags x CRUD', {
+        user_id: ctx.user.id,
+        organization_id: ctx.organizationId,
+        bucket,
+        mode,
+        flags,
+        crud,
+      })
+    }
+    return flags
+  }
+
+  return crud
 }
 
 /**

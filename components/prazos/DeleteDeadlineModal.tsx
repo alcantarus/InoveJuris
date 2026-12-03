@@ -111,7 +111,7 @@ export function DeleteDeadlineModal({
               Cancelar
             </button>
             <BtnAcao
-              slug="prazos.update"
+              slug="prazos.delete"
               type="button"
               onClick={handleDelete}
               disabled={deleting}

@@ -370,7 +370,7 @@ export default function CalendarioPage() {
                             <Pencil size={13} />
                           </BtnAcao>
                           <BtnAcao
-                            slug="prazos.update"
+                            slug="prazos.delete"
                             type="button"
                             onClick={() => setDeletingDeadline(item)}
                             title="Excluir prazo"

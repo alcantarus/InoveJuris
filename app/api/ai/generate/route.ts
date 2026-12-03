@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
 import { Type } from '@google/genai'
-import { createServiceRoleClient } from '@/lib/supabase-service'
+import { authErrorResponse, requireSessionContext, serverCan } from '@/lib/server-auth'
 import { friendlyGeminiError, generateGeminiText } from '@/lib/gemini-server'
 
 type Kind = 'dashboard_insight' | 'task_subtasks' | 'lead_score' | 'lead_insights'
@@ -12,6 +11,14 @@ const ALLOWED_KINDS: Kind[] = [
   'lead_score',
   'lead_insights',
 ]
+
+/** Chave CRUD exigida por kind (ver catalogo de permissoes). */
+const KIND_PERMISSION: Record<Kind, string> = {
+  dashboard_insight: 'dashboard.read',
+  task_subtasks: 'tasks.read',
+  lead_score: 'leads.read',
+  lead_insights: 'leads.read',
+}
 
 const LIMITE_TEXTO = 8000
 
@@ -102,33 +109,21 @@ function buildRequest(kind: Kind, payload: Record<string, unknown>) {
   }
 }
 
-async function sessaoValida(): Promise<boolean> {
-  const cookieStore = await cookies()
-  const sessionId = cookieStore.get('session_id')?.value
-  const environment = cookieStore.get('app_env')?.value || 'production'
-
-  if (!sessionId) return false
-
-  const client = createServiceRoleClient()
-  const { data, error } = await client.rpc('app_validate_session', {
-    p_session_id: sessionId,
-    p_environment: environment,
-  })
-
-  return !error && data?.valid === true
-}
-
 export async function POST(request: Request) {
   try {
-    if (!(await sessaoValida())) {
-      return NextResponse.json({ error: 'Sessão inválida.' }, { status: 401 })
-    }
+    const ctx = await requireSessionContext()
 
     const body = await request.json()
     const kind = body?.kind as Kind
 
     if (!ALLOWED_KINDS.includes(kind)) {
       return NextResponse.json({ error: 'Operação não permitida.' }, { status: 400 })
+    }
+
+    // A IA nao grava dados de tenant, mas so pode ser usada por quem tem
+    // acesso ao modulo correspondente ao kind (evita custo/abuso anonimo).
+    if (!(await serverCan(ctx, KIND_PERMISSION[kind]))) {
+      return NextResponse.json({ error: 'Acesso negado.' }, { status: 403 })
     }
 
     const payload =
@@ -144,6 +139,9 @@ export async function POST(request: Request) {
     const text = await generateGeminiText(built.prompt, config)
     return NextResponse.json({ text })
   } catch (error: any) {
+    const unauthorized = authErrorResponse(error)
+    if (unauthorized) return unauthorized
+
     if (error?.code === 'GEMINI_KEY_MISSING') {
       return NextResponse.json(
         { error: 'Chave do Gemini não configurada no servidor.' },

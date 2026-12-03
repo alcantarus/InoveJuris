@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
-import { authErrorResponse, requireSessionContext } from '@/lib/server-auth';
+import { authErrorResponse, requireAdminContext } from '@/lib/server-auth';
 import { createServiceRoleClient, ServiceRoleConfigError } from '@/lib/supabase-service';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
-    await requireSessionContext();
+    await requireAdminContext('settings');
 
     // `system_settings` nao tem mais SELECT para anon/authenticated. O status
     // do banco e uma leitura de servidor e usa service_role.

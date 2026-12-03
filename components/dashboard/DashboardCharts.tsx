@@ -20,6 +20,7 @@ import { motion } from 'motion/react'
 import { Eye, EyeOff, BarChart3 } from 'lucide-react'
 import { cn, formatCurrency, formatCurrencyWith, formatPercent, formatPercentValue } from '@/lib/utils'
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
+import { useAuth } from '@/lib/auth'
 import type { User } from '@/lib/auth'
 
 const COLORS = ['#4f46e5', '#06b6d4', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981']
@@ -74,7 +75,6 @@ interface DashboardChartsProps {
 }
 
 export default function DashboardCharts({
-  user,
   mixData,
   revenueChartData,
   cashFlowProjectionData,
@@ -88,6 +88,7 @@ export default function DashboardCharts({
   inssSuccessRate,
   inssSuccessCount,
 }: DashboardChartsProps) {
+  const { can } = useAuth()
   const { isVisible, toggleVisibility } = usePrivacy()
 
   return (
@@ -97,7 +98,7 @@ export default function DashboardCharts({
         {/* Charts Row 1: Revenue & Mix */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Revenue Evolution */}
-          {user?.canAccessContracts && (
+          {can('contracts.read') && (
             <motion.div 
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -146,7 +147,7 @@ export default function DashboardCharts({
           )}
 
           {/* Mix de Contratos */}
-          {user?.canAccessContracts && (
+          {can('contracts.read') && (
             <motion.div 
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -193,7 +194,7 @@ export default function DashboardCharts({
         {/* Charts Row 2: Cash Flow & Profitability */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Cash Flow Projection */}
-          {user?.canAccessCashFlow && (
+          {can('cashflow.read') && (
             <motion.div 
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -242,7 +243,7 @@ export default function DashboardCharts({
           )}
 
           {/* Profitability by Area */}
-          {user?.canAccessContracts && (
+          {can('contracts.read') && (
             <motion.div 
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}

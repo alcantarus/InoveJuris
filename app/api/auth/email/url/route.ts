@@ -1,11 +1,15 @@
 import { NextResponse } from 'next/server';
 import { randomBytes } from 'node:crypto';
 import { cookies } from 'next/headers';
-import { authErrorResponse, requireAdminContext } from '@/lib/server-auth';
+import { authErrorResponse, requireAdminContext, serverCan } from '@/lib/server-auth';
 
 export async function GET(request: Request) {
   try {
     const admin = await requireAdminContext('settings');
+    // Conectar e-mail grava tokens em system_settings: exige escrita.
+    if (!(await serverCan(admin, 'settings.update'))) {
+      return NextResponse.json({ error: 'Acesso negado.' }, { status: 403 });
+    }
     const { searchParams } = new URL(request.url);
     const provider = searchParams.get('provider');
     const redirectUri = `${new URL(request.url).origin}/api/auth/email/callback`;

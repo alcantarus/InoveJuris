@@ -15,11 +15,11 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode
 }) {
-  const { user, loading, can, permissionsReady, demoMode } = useAuth()
+  const { user, loading, can, permissionsReady, crudMode } = useAuth()
   const router = useRouter()
   const pathname = usePathname()
 
-  const inDemo = demoMode
+  const inCrud = crudMode
 
   const hasPermission = useMemo(() => {
     if (!user) return null
@@ -29,11 +29,11 @@ export default function DashboardLayout({
         ([path]) => path !== '/' && pathname.startsWith(path)
       )?.[1]
     if (!slug) return true
-    // Homologacao: o CRUD decide. Enquanto a lista carrega, nao bloqueia
+    // Homologacao/CRUD: o CRUD decide. Enquanto a lista carrega, nao bloqueia
     // (evita "Acesso Negado" piscando por causa da flag antiga).
-    if (inDemo && !permissionsReady) return true
+    if (inCrud && !permissionsReady) return true
     return can(slug)
-  }, [user, pathname, can, inDemo, permissionsReady])
+  }, [user, pathname, can, inCrud, permissionsReady])
 
   useEffect(() => {
     if (!loading && !user) {

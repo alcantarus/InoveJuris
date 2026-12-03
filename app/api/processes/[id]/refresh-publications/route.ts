@@ -27,7 +27,7 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
   try {
     const ctx = await requireSessionContext()
     environment = ctx.environment
-    if (!(await serverCan(ctx, 'processes.read'))) {
+    if (!(await serverCan(ctx, 'publicacoes.update'))) {
       return NextResponse.json({ error: 'Acesso negado.' }, { status: 403 })
     }
 

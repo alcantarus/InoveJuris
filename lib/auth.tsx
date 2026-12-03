@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { AppEnv } from './env'
 import { getSessionOrganizationId, setSessionToken } from './session-token'
 import { canFromFlags } from './permissions'
+import type { PermissionsMode } from './permissions-mode'
 
 const AUTH_ENDPOINT = '/api/auth/session'
 const USER_KEY = 'inovejuris_user'
@@ -91,19 +92,26 @@ interface AuthContextValue {
   activeOrganizationId: string | null
   demoPermissions: string[]
   /**
-   * Chaves CRUD efetivas na empresa ativa. Na homologação é a fonte de
-   * verdade; em produção fica vazio e `can()` cai nas flags.
+   * Chaves CRUD efetivas na empresa ativa. Na homologação e no modo `crud`
+   * de produção é a fonte de verdade; em `flags`/`shadow` `can()` cai nas flags.
    */
   permissions: string[]
   permissionsReady: boolean
+  /** Modo efetivo do servidor: flags, shadow ou crud. */
+  permissionsMode: PermissionsMode
   /**
    * true quando a empresa ativa e a homologacao. Antes do payload chegar,
    * cai na lista de empresas; depois, no `is_demo` devolvido pelo servidor.
    */
   demoMode: boolean
   /**
+   * true quando o CRUD e a fonte de verdade na UI: homologacao ou producao
+   * no modo `crud`. Em `shadow` a UI continua nas flags.
+   */
+  crudMode: boolean
+  /**
    * Responde "posso acessar este módulo?".
-   * Homologação -> CRUD; produção -> flag `canAccess*` (até a Fase 3D).
+   * Homologação/`crud` -> CRUD; produção em `flags`/`shadow` -> flags.
    */
   can: (slug?: string | null) => boolean
   switchOrganization: (
@@ -196,6 +204,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [permissions, setPermissions] = useState<string[]>([])
   const [permissionsReady, setPermissionsReady] = useState(false)
   const [permissionsDemo, setPermissionsDemo] = useState(false)
+  const [permissionsMode, setPermissionsMode] = useState<PermissionsMode>('flags')
 
   // A listagem de empresas é complementar: falhar aqui não invalida a sessão.
   const loadOrganizations = useCallback(async (): Promise<Organization[]> => {
@@ -229,7 +238,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
-  // Chaves CRUD efetivas da empresa ativa (fonte de verdade na homologacao).
+  // Chaves CRUD efetivas da empresa ativa + modo de rollout do servidor.
   // Em caso de falha, permissionsReady continua false e o menu usa o legado.
   const loadPermissions = useCallback(async () => {
     try {
@@ -240,6 +249,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       })
       const data = await response.json().catch(() => ({}))
       if (data.success && Array.isArray(data.permissions)) {
+        const mode = data.permissions_mode
+        setPermissionsMode(
+          mode === 'crud' || mode === 'shadow' || mode === 'flags' ? mode : 'flags'
+        )
         setPermissions(data.permissions as string[])
         setPermissionsDemo(data.is_demo === true)
         setPermissionsReady(true)
@@ -485,16 +498,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     ? permissionsDemo
     : organizations.some((org) => org.id === activeOrganizationId && org.is_demo)
 
+  // Homologacao sempre usa CRUD; producao so usa CRUD no modo `crud`.
+  const crudMode = demoMode || permissionsMode === 'crud'
+
   const can = useCallback(
     (slug?: string | null) => {
       if (!slug) return true
       if (user?.is_superadmin === true) return true
-      // Na homologacao o CRUD e a verdade (se ja carregou).
-      if (demoMode && permissionsReady) return permissions.includes(slug)
-      // Producao (ou falha ao carregar): flags antigas, comportamento intacto.
+      // CRUD e a verdade quando a lista ja carregou.
+      if (crudMode && permissionsReady) return permissions.includes(slug)
+      // Antes de carregar (ou em flags/shadow): flags antigas.
       return canFromFlags(user as unknown as Record<string, unknown>, slug)
     },
-    [user, demoMode, permissions, permissionsReady]
+    [user, crudMode, permissions, permissionsReady]
   )
 
   const value = useMemo<AuthContextValue>(() => ({
@@ -511,10 +527,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     demoPermissions,
     permissions,
     permissionsReady,
+    permissionsMode,
     demoMode,
+    crudMode,
     can,
     switchOrganization,
-  }), [user, loading, validateCredentials, login, logout, refreshUser, impersonate, switchEnvironment, organizations, activeOrganizationId, demoPermissions, permissions, permissionsReady, demoMode, can, switchOrganization])
+  }), [user, loading, validateCredentials, login, logout, refreshUser, impersonate, switchEnvironment, organizations, activeOrganizationId, demoPermissions, permissions, permissionsReady, permissionsMode, demoMode, crudMode, can, switchOrganization])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

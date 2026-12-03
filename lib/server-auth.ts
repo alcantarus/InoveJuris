@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { createServiceRoleClient } from '@/lib/supabase-service'
 import { resolveOrganizationId } from '@/lib/organization'
 import { canFromFlags } from '@/lib/permissions'
+import { getPermissionsMode } from '@/lib/permissions-mode'
 import type { AppEnv } from '@/lib/env'
 
 export class AdminAuthError extends Error {
@@ -67,40 +68,96 @@ export async function requireSessionContext(): Promise<SessionContext> {
 /**
  * Responde "esta sessao pode executar esta chave CRUD?" no servidor.
  *
- * - Producao: usa as flags `canAccess*` (comportamento atual, ate a Fase 3D).
- * - Homologacao: usa o CRUD efetivo da empresa ativa (user_can_for).
+ * - Homologacao: usa sempre o CRUD efetivo da empresa ativa (user_can_for).
+ * - Producao:
+ *   - `PERMISSIONS_MODE=flags`  -> flags `canAccess*` (default seguro);
+ *   - `PERMISSIONS_MODE=shadow` -> decide por flags e registra divergencia
+ *                                  contra o CRUD;
+ *   - `PERMISSIONS_MODE=crud`   -> decide por CRUD, fail-closed.
  *
- * Fail-closed, com UMA excecao deliberada: se a funcao `user_can_for` ainda
- * nao existe (SQL da Fase 3 nao aplicado, ou rollback), cai nas flags. Sem
- * isso, um deploy anterior ao SQL bloquearia configuracoes/backup na
- * homologacao — o oposto do comportamento anterior.
+ * Na homologacao, se `user_can_for` ainda nao existe (SQL nao aplicado ou
+ * rollback), mantemos o fallback para flags. Em producao no modo `crud`,
+ * funcao ausente ou erro de RPC negam acesso (fail-closed).
  */
-export async function serverCan(ctx: SessionContext, slug: string): Promise<boolean> {
+export async function serverCan(
+  ctx: SessionContext,
+  slug: string,
+  options: { forceCrud?: boolean } = {}
+): Promise<boolean> {
   if (ctx.user?.is_superadmin === true) return true
 
+  const forceCrud = options.forceCrud === true
   const flagAllows = () => canFromFlags(ctx.user, slug)
+  const mode = getPermissionsMode()
+  const isProduction = ctx.environment !== 'test'
+  const shadow = !forceCrud && isProduction && mode === 'shadow'
 
-  if (ctx.environment !== 'test') return flagAllows()
+  // Producao no modo legado: comportamento exato de antes do Lote 3.
+  if (!forceCrud && isProduction && mode === 'flags') return flagAllows()
 
-  if (!ctx.organizationId) return false
+  if (!ctx.organizationId) {
+    if (shadow) {
+      const flags = flagAllows()
+      if (flags) {
+        console.warn('[permissions-shadow] sem organizacao: flags permitem, CRUD negaria', {
+          user_id: ctx.userId,
+          slug,
+        })
+      }
+      return flags
+    }
+    return false
+  }
 
-  const client = createServiceRoleClient()
-  const { data, error } = await client.rpc('user_can_for', {
-    p_user_id: ctx.userId,
-    p_organization_id: ctx.organizationId,
-    p_slug: slug,
-  })
+  let data: unknown
+  let error: { message?: string } | null = null
+
+  try {
+    const client = createServiceRoleClient()
+    const result = await client.rpc('user_can_for', {
+      p_user_id: ctx.userId,
+      p_organization_id: ctx.organizationId,
+      p_slug: slug,
+    })
+    data = result.data
+    error = result.error
+  } catch (err: any) {
+    console.error('[server-auth] falha ao consultar user_can_for:', err?.message || err)
+    if (shadow) return flagAllows()
+    return false
+  }
 
   if (error) {
     // PGRST202 / 42883 = funcao ausente no schema cache (SQL nao aplicado).
-    if (/PGRST202|does not exist|could not find the function/i.test(error.message)) {
-      console.warn('[server-auth] user_can_for ausente; usando flags (Fase 3 pendente).')
+    if (/PGRST202|does not exist|could not find the function/i.test(error.message || '')) {
+      console.warn('[server-auth] user_can_for ausente; fallback depende do modo.')
+      if (forceCrud || (isProduction && mode === 'crud')) return false
       return flagAllows()
     }
     console.error('[server-auth] user_can_for falhou:', error.message)
+    if (shadow) return flagAllows()
     return false
   }
-  return data === true
+
+  const crudAllows = data === true
+
+  if (forceCrud) return crudAllows
+
+  if (shadow) {
+    const flags = flagAllows()
+    if (crudAllows !== flags) {
+      console.warn('[permissions-shadow] divergencia flags x CRUD', {
+        user_id: ctx.userId,
+        organization_id: ctx.organizationId,
+        slug,
+        flags,
+        crud: crudAllows,
+      })
+    }
+    return flags
+  }
+
+  return crudAllows
 }
 
 /**

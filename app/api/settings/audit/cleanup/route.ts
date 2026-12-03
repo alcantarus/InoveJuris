@@ -1,10 +1,14 @@
 import { NextResponse } from 'next/server';
-import { authErrorResponse, requireAdminContext } from '@/lib/server-auth';
+import { authErrorResponse, requireAdminContext, serverCan } from '@/lib/server-auth';
 import { createServiceRoleClient, ServiceRoleConfigError } from '@/lib/supabase-service';
 
 export async function POST(request: Request) {
   try {
     const admin = await requireAdminContext('audit');
+    // Apagar logs exige a chave de exclusao; `audit.read` sozinho nao basta.
+    if (!(await serverCan(admin, 'audit.delete'))) {
+      return NextResponse.json({ error: 'Acesso negado.' }, { status: 403 });
+    }
 
     const body = await request.json();
     const { startDate, endDate } = body;

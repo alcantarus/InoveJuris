@@ -1172,7 +1172,7 @@ export function SystemTab() {
 
             <div className="mt-5">
               <BtnAcao
-                slug="audit.read"
+                slug="audit.delete"
                 onClick={handleCleanAudit}
                 disabled={cleaningAudit || !auditStartDate || !auditEndDate}
                 className="inline-flex items-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-red-600 shadow-sm ring-1 ring-inset ring-red-300 hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed"

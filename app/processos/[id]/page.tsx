@@ -62,7 +62,8 @@ function DataField({ label, value, icon: Icon }: { label: string; value: React.R
 export default function ProcessoDetalhePage() {
   usePrivacyVersion()
   const params = useParams<{ id: string }>()
-  const { user } = useAuth()
+  const { user, can } = useAuth()
+  const canRefreshPublications = can('publicacoes.update')
   const [process, setProcess] = useState<any>(null)
   const [lawyers, setLawyers] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -362,23 +363,25 @@ export default function ProcessoDetalhePage() {
             >
               <ArrowLeft size={16} /> Voltar
             </Link>
-            <button
-              onClick={handleRefreshPublications}
-              disabled={refreshingPublications || publicationsCooldown > 0}
-              title={
-                publicationsCooldown > 0
-                  ? `Aguarde ${publicationsCooldown}s para consultar o DJEN novamente`
-                  : 'Consulta apenas este número CNJ no DJEN — sem varrer a carteira'
-              }
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-sky-200 bg-sky-50 text-sky-700 text-sm font-semibold hover:bg-sky-100 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <Newspaper size={16} className={refreshingPublications ? 'animate-pulse' : ''} />
-              {refreshingPublications
-                ? 'Atualizando publicações...'
-                : publicationsCooldown > 0
-                  ? `Aguarde ${publicationsCooldown}s`
-                  : 'Atualizar publicações'}
-            </button>
+            {canRefreshPublications && (
+              <button
+                onClick={handleRefreshPublications}
+                disabled={refreshingPublications || publicationsCooldown > 0}
+                title={
+                  publicationsCooldown > 0
+                    ? `Aguarde ${publicationsCooldown}s para consultar o DJEN novamente`
+                    : 'Consulta apenas este número CNJ no DJEN — sem varrer a carteira'
+                }
+                className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-sky-200 bg-sky-50 text-sky-700 text-sm font-semibold hover:bg-sky-100 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <Newspaper size={16} className={refreshingPublications ? 'animate-pulse' : ''} />
+                {refreshingPublications
+                  ? 'Atualizando publicações...'
+                  : publicationsCooldown > 0
+                    ? `Aguarde ${publicationsCooldown}s`
+                    : 'Atualizar publicações'}
+              </button>
+            )}
             <button
               onClick={handleSync}
               disabled={syncing}
@@ -631,7 +634,7 @@ export default function ProcessoDetalhePage() {
           ) : unifiedTimeline ? (
             <ProcessTimeline
               timeline={unifiedTimeline}
-              onRefresh={handleRefreshPublications}
+              onRefresh={canRefreshPublications ? handleRefreshPublications : undefined}
               refreshing={refreshingPublications}
               cooldownSeconds={publicationsCooldown}
               responsible={responsible}

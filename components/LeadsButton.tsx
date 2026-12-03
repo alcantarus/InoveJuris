@@ -12,9 +12,10 @@ import { cn } from '@/lib/utils'
 const HIDDEN_ROUTE = /^\/(?:login|setup|onboarding|portal)(?:\/|$)/
 
 export function LeadsButton() {
-  const { user, loading } = useAuth()
+  const { user, loading, can } = useAuth()
   const pathname = usePathname()
-  const canAccessLeads = user?.canAccessLeads
+  // Homologacao/CRUD usa a chave; producao em flags cai na flag legada.
+  const canAccessLeads = can('leads.read')
 
   // So aparece depois do login; nunca na selecao de empresa, setup ou links publicos.
   if (loading || !user) return null

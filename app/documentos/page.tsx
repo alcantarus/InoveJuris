@@ -52,7 +52,7 @@ const cleanDuplicateTags = (xmlContent: string): string => {
 export default function DocumentosPage() {
   const canGenerate = useCan('doc_generation.create')
   const canManageTemplates = useCan('doc_templates.read')
-  const canCreateTemplate = useCan('documents.create')
+  const canCreateTemplate = useCan('doc_templates.create')
   const canSeeTemplates = canManageTemplates || canCreateTemplate
   const [activeTab, setActiveTab] = useState<'gestao' | 'geracao'>('geracao')
   const hasSetInitialTab = useRef(false)
@@ -788,7 +788,7 @@ export default function DocumentosPage() {
                 <div className="flex items-center justify-between mb-6">
                   <h2 className="text-xl font-bold text-slate-900">Configuração do Modelo</h2>
                   <BtnAcao
-                    slug="documents.create"
+                    slug="doc_templates.create"
                     type="button"
                     onClick={handleSaveTemplate}
                     disabled={isSaving || !templateName}
@@ -885,7 +885,7 @@ export default function DocumentosPage() {
                           </div>
                         </div>
                         <BtnAcao
-                          slug="documents.delete"
+                          slug="doc_templates.delete"
                           type="button"
                           onClick={() => handleDeleteTemplate(template.id, template.file_url)}
                           className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors opacity-0 group-hover:opacity-100 disabled:opacity-40 disabled:cursor-not-allowed"
