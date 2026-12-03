@@ -21,6 +21,27 @@ function safeExtension(name: string): string {
   return /^[a-zA-Z0-9]{1,8}$/.test(ext) ? `.${ext}` : ''
 }
 
+function safeStorageSegment(name: string): string {
+  const ext = safeExtension(name)
+  const base = ext ? name.slice(0, -ext.length) : name
+  const safeBase = base
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9_-]+/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 120)
+  return `${safeBase || 'file'}${ext.toLowerCase()}`
+}
+
+function safeStoragePath(path: string): string {
+  return path
+    .split('/')
+    .filter(Boolean)
+    .map((seg) => safeStorageSegment(seg))
+    .join('/')
+}
+
 function errorResponse(error: unknown) {
   if (error instanceof AdminAuthError) {
     return NextResponse.json({ error: error.message }, { status: error.status })
@@ -64,6 +85,7 @@ export async function POST(request: Request) {
       path = `${Date.now()}_${randomUUID()}${safeExtension(file.name)}`
     }
 
+    path = safeStoragePath(path)
     const ctx = await authorizeStoragePath(bucket, path, 'write')
     path = withOrganizationPrefix(path, ctx.organizationId)
 

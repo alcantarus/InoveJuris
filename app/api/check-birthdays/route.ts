@@ -1,0 +1,104 @@
+import { NextResponse } from 'next/server';
+import { getSupabaseServer } from '@/lib/supabase-server';
+import { authErrorResponse, requireSessionContext, serverCan } from '@/lib/server-auth';
+
+export async function GET() {
+  try {
+    const ctx = await requireSessionContext();
+
+    // Usa dashboard.read como permissão conservadora para checagem operacional.
+    if (!(await serverCan(ctx, 'dashboard.read'))) {
+      return NextResponse.json({ success: false, error: 'Acesso negado.' }, { status: 403 });
+    }
+
+    const supabase = await getSupabaseServer(ctx);
+    const env = ctx.environment || 'production';
+    const today = new Date();
+    const mmdd = `${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
+    // Busca clientes do tenant/env com aniversário hoje (birthDate pode ser date/timestamp/string).
+    let clientsQuery = supabase
+      .from('clients')
+      .select('id, name, "birthDate"')
+      .eq('environment', env)
+      .not('birthDate', 'is', null);
+    if (ctx.organizationId) clientsQuery = clientsQuery.eq('organization_id', ctx.organizationId);
+
+    const { data: clients, error: clientsError } = await clientsQuery;
+    if (clientsError) throw clientsError;
+
+    const birthdayClients = (clients || []).filter((c: any) => {
+      const raw = c?.birthDate;
+      if (!raw) return false;
+      const s = String(raw);
+      // suporta YYYY-MM-DD, ISO timestamp, etc.
+      const m = s.match(/(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return false;
+      return `${m[2]}-${m[3]}` === mmdd;
+    });
+
+    // Usuários ativos da organização para receber notificação.
+    let userIds: Array<string | number> = [];
+    if (ctx.organizationId) {
+      const { data: members, error: membersError } = await supabase
+        .from('user_organizations')
+        .select('user_id')
+        .eq('organization_id', ctx.organizationId)
+        .eq('is_active', true);
+      if (membersError) throw membersError;
+      userIds = Array.from(new Set((members || []).map((m: any) => m.user_id).filter(Boolean)));
+    } else if (ctx.userId) {
+      userIds = [ctx.userId];
+    }
+
+    let created = 0;
+    for (const c of birthdayClients) {
+      const title = 'Aniversário de cliente';
+      const message = `Hoje é aniversário de ${c.name}.`;
+
+      for (const userId of userIds) {
+        let existingQuery = supabase
+          .from('notifications')
+          .select('id')
+          .eq('user_id', userId)
+          .eq('type', 'birthday')
+          .eq('title', title)
+          .eq('message', message)
+          .eq('environment', env)
+          .limit(1);
+        if (ctx.organizationId) existingQuery = existingQuery.eq('organization_id', ctx.organizationId);
+
+        const { data: existing, error: existingError } = await existingQuery;
+        if (existingError) throw existingError;
+        if (existing && existing.length > 0) continue;
+
+        const notification: Record<string, unknown> = {
+          user_id: userId,
+          title,
+          message,
+          type: 'birthday',
+          is_read: false,
+          environment: env,
+        };
+        if (ctx.organizationId) notification.organization_id = ctx.organizationId;
+
+        const { error: insertError } = await supabase.from('notifications').insert([notification]);
+        if (insertError) throw insertError;
+        created += 1;
+      }
+    }
+
+    return NextResponse.json({
+      success: true,
+      date: mmdd,
+      birthdays: birthdayClients.length,
+      recipients: userIds.length,
+      created,
+    });
+  } catch (error) {
+    const unauthorized = authErrorResponse(error);
+    if (unauthorized) return unauthorized;
+    console.error('Error checking birthdays:', error);
+    return NextResponse.json({ success: false, error: 'Internal Server Error' }, { status: 500 });
+  }
+}
