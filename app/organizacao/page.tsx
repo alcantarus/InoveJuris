@@ -126,6 +126,37 @@ const COVERAGE: Record<string, { owner: string; note: string; actions: Partial<R
   dashboard:    { owner: 'base', note: 'Leitura; sem CRUD completo.', actions: { read:{ui:'ok',api:'na',rls:'na',test:'warn'} } },
 }
 
+type CrudAction = 'read' | 'create' | 'update' | 'delete'
+const ACTION_LABEL: Record<CrudAction, string> = { read: 'Ler', create: 'Criar', update: 'Editar', delete: 'Excluir' }
+const ACTION_LEVEL: Record<CrudAction, { label: string; className: string }> = {
+  read: { label: 'Impacto alto', className: 'bg-red-500/10 text-red-200 border-red-400/20' },
+  create: { label: 'Impacto médio', className: 'bg-amber-500/10 text-amber-200 border-amber-400/20' },
+  update: { label: 'Impacto médio', className: 'bg-amber-500/10 text-amber-200 border-amber-400/20' },
+  delete: { label: 'Impacto alto', className: 'bg-red-500/10 text-red-200 border-red-400/20' },
+}
+
+// Texto do simulador: o que cada CRUD revela/esconde na prática, por módulo.
+const MODULE_IMPACT: Record<string, { entity: string; readSurface: string; note?: string }> = {
+  dashboard:       { entity: 'o dashboard', readSurface: 'o dashboard e seus indicadores' },
+  clients:         { entity: 'clientes', readSurface: 'a lista, a ficha e o histórico de clientes' },
+  lawyers:         { entity: 'advogados', readSurface: 'a lista e o cadastro de advogados' },
+  processes:       { entity: 'processos', readSurface: 'a lista e o detalhe dos processos' },
+  contracts:       { entity: 'contratos', readSurface: 'a lista e o detalhe dos contratos' },
+  receivables:     { entity: 'contas a receber', readSurface: 'a lista de contas a receber' },
+  cashflow:        { entity: 'lançamentos de caixa', readSurface: 'o fluxo de caixa e seus lançamentos' },
+  prazos:          { entity: 'prazos', readSurface: 'a lista e o calendário de prazos' },
+  calendario:      { entity: 'eventos da agenda', readSurface: 'a agenda e seus eventos' },
+  publicacoes:     { entity: 'publicações', readSurface: 'a lista de publicações' },
+  documents:       { entity: 'documentos', readSurface: 'o menu Documentos, a lista de arquivos e os downloads', note: 'A leitura é pré-requisito para enviar, editar e excluir documentos.' },
+  doc_templates:   { entity: 'modelos de documentos', readSurface: 'a lista de modelos e o editor de modelos', note: 'Modelos também são lidos por documents.read; a geração usa doc_generation.create.' },
+  doc_generation:  { entity: 'documentos gerados', readSurface: 'a geração de documentos a partir de modelos', note: 'A geração também depende de documents.read e doc_templates.read.' },
+  leads:           { entity: 'leads', readSurface: 'a lista e o funil de leads' },
+  reports:         { entity: 'relatórios', readSurface: 'a lista e a visualização de relatórios' },
+  users:           { entity: 'usuários', readSurface: 'a lista e a ficha de usuários', note: 'Alterações em usuários afetam login, vínculos e permissões.' },
+  settings:        { entity: 'configurações', readSurface: 'as configurações do escritório', note: 'Configurações controlam comportamento do escritório e integrações.' },
+  audit:           { entity: 'auditoria', readSurface: 'os logs de auditoria', note: 'A auditoria é somente leitura; não há criação, edição ou exclusão.' },
+}
+
 const PERSONAS: Array<{ label: string; profile: string; keys: string[] }> = [
   {
     label: 'Estagiário José', profile: 'Estagiário',
@@ -254,6 +285,7 @@ export default function OrganizacaoPage() {
   const [impactPrefix, setImpactPrefix] = useState<string>('documents')
   const [impactAction, setImpactAction] = useState<'read'|'create'|'update'|'delete'>('delete')
   const [impactProfileId, setImpactProfileId] = useState<number | null>(null)
+  const [impactMemberId, setImpactMemberId] = useState<number | null>(null)
 
   // Cadastro/edição standalone de escritório (sem criar pessoa).
   const [officeOpen, setOfficeOpen] = useState(false)
@@ -345,7 +377,7 @@ export default function OrganizacaoPage() {
     }
   }, [])
 
-  useEffect(() => { if (tab === 'empresas') void loadMembers(selectedCompany) }, [tab, selectedCompany, loadMembers])
+  useEffect(() => { if (tab === 'empresas' || tab === 'central') void loadMembers(selectedCompany) }, [tab, selectedCompany, loadMembers])
 
   const effectiveKeys = useMemo(() => {
     const base = new Set<string>()
@@ -1312,10 +1344,58 @@ export default function OrganizacaoPage() {
           }).length
           const selected = MODULES.find(m => m.prefix === centralResource) || MODULES[0]
           const selectedCov = COVERAGE[selected.prefix]
-          const impactProfile = profiles.find(p => p.id === (impactProfileId ?? profiles[0]?.id)) || profiles[0]
-          const impactKey = `${impactPrefix}.${impactAction}`
-          const affectedMembers = members.filter(m => m.role_id === impactProfile?.id)
-          const hasImpactKey = impactProfile?.keys?.includes(impactKey)
+          const impactModule = MODULES.find(m => m.prefix === impactPrefix) || MODULES[0]
+          const impactActions = impactModule.actions.map(([label, key]) => ({ label, action: key.split('.')[1] as CrudAction }))
+          const activeImpactAction = impactActions.some(a => a.action === impactAction) ? impactAction : impactActions[0].action
+          const impactKey = `${impactModule.prefix}.${activeImpactAction}`
+          const impactMember = members.find(m => m.user_id === (impactMemberId ?? members[0]?.user_id)) || members[0]
+          const impactProfile = (impactMember?.role_id ? profiles.find(p => p.id === impactMember.role_id) : undefined)
+            ?? (impactMember?.profile ? profiles.find(p => p.name === impactMember.profile) : undefined)
+            ?? profiles.find(p => p.id === (impactProfileId ?? profiles[0]?.id))
+            ?? profiles[0]
+          const impactKeys = (() => {
+            const base = new Set<string>(impactMember?.keys || impactProfile?.keys || [])
+            impactMember?.overrides.forEach(o => { if (o.allow) base.add(o.key); else base.delete(o.key) })
+            return Array.from(base)
+          })()
+          const hasImpactKey = impactKeys.includes(impactKey)
+          const impactOverride = impactMember?.overrides.find(o => o.key === impactKey)
+          const impactSameProfile = impactProfile ? members.filter(m => m.role_id === impactProfile.id) : []
+          const impactMeta = MODULE_IMPACT[impactModule.prefix] || { entity: impactModule.label.toLowerCase(), readSurface: `a área de ${impactModule.label.toLowerCase()}` }
+          const impactConsequences: string[] = []
+          const granting = !hasImpactKey
+          if (activeImpactAction === 'read') {
+            impactConsequences.push(granting ? `Passa a ver ${impactMeta.readSurface}.` : `Some da interface ${impactMeta.readSurface}.`)
+            impactConsequences.push(granting ? `Rotas e APIs de leitura de ${impactMeta.entity} passam a autorizar.` : `Rotas e APIs de leitura de ${impactMeta.entity} passam a negar acesso.`)
+          } else if (activeImpactAction === 'create') {
+            impactConsequences.push(granting ? `Passa a ver e usar o botão de cadastro/envio de ${impactMeta.entity}.` : `O botão de cadastro/envio de ${impactMeta.entity} some ou fica bloqueado.`)
+            impactConsequences.push(granting ? `POST de ${impactMeta.entity} passa a ser aceito.` : `POST de ${impactMeta.entity} passa a retornar sem permissão.`)
+          } else if (activeImpactAction === 'update') {
+            impactConsequences.push(granting ? `Passa a ver e usar os botões de edição de ${impactMeta.entity}.` : `Os botões de editar/salvar de ${impactMeta.entity} somem ou ficam desabilitados.`)
+            impactConsequences.push(granting ? `PATCH/PUT de ${impactMeta.entity} passa a ser aceito.` : `PATCH/PUT de ${impactMeta.entity} passa a ser negado.`)
+          } else {
+            impactConsequences.push(granting ? `Passa a ver e usar o botão de excluir/lixeira de ${impactMeta.entity}.` : `O botão de excluir/lixeira de ${impactMeta.entity} some.`)
+            impactConsequences.push(granting ? `DELETE de ${impactMeta.entity} passa a ser aceito.` : `DELETE de ${impactMeta.entity} passa a ser negado.`)
+          }
+          if (!granting) {
+            if (impactOverride?.allow) impactConsequences.push('Hoje o acesso vem de uma exceção individual (permitir). Remover exige editar o vínculo, não só o perfil.')
+            else if (impactProfile?.keys.includes(impactKey)) impactConsequences.push('O acesso vem do perfil. A remoção vale para todos os colaboradores com esse perfil.')
+          } else if (impactOverride && !impactOverride.allow) {
+            impactConsequences.push('Hoje o acesso é negado por uma exceção individual. Adicionar exige editar o vínculo, não só o perfil.')
+          }
+          if (impactMeta.note) impactConsequences.push(impactMeta.note)
+          const impactRls = COVERAGE[impactModule.prefix]?.actions?.[activeImpactAction]?.rls
+          if (activeEnv === 'test') {
+            impactConsequences.push(impactRls === 'ok'
+              ? (granting ? 'Em Homologação, a policy de RLS também passa a liberar a ação no banco.' : 'Em Homologação, a policy de RLS também passa a bloquear a ação no banco.')
+              : 'Em Homologação, a cobertura de RLS deste recurso ainda é parcial; o efeito principal é em UI/API.')
+          }
+          const impactSubjectName = impactMember?.name || impactProfile?.name || '—'
+          const impactSubjectProfile = impactMember ? (impactProfile?.name || impactMember.profile || impactMember.role_key) : 'perfil base'
+          const impactStateLabel = impactOverride
+            ? (impactOverride.allow ? 'Exceção: permitir' : 'Exceção: negar')
+            : impactProfile?.keys.includes(impactKey) ? 'Herdado do perfil' : 'Sem acesso'
+
           return (
             <div className="space-y-5">
               <div className="grid grid-cols-2 gap-3 xl:grid-cols-6">
@@ -1411,32 +1491,61 @@ export default function OrganizacaoPage() {
                   </div>
 
                   <div className="rounded-2xl bg-slate-950 p-5 text-slate-100">
-                    <div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Simulador de impacto</div>
-                    <h3 className="mt-1 text-lg font-bold">Se eu alterar essa permissão...</h3>
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Simulador de impacto</div>
+                        <h3 className="mt-1 text-lg font-bold">O que muda para esta pessoa?</h3>
+                      </div>
+                      <span className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${ACTION_LEVEL[activeImpactAction].className}`}>{ACTION_LEVEL[activeImpactAction].label}</span>
+                    </div>
+
                     <div className="mt-4 grid gap-2">
-                      <select className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm" value={impactProfile?.id ?? ''} onChange={e => setImpactProfileId(Number(e.target.value))}>
-                        {profiles.map(p => <option key={p.id} value={p.id} className="text-slate-900">{p.name} · {ENV_LABEL[p.environment] ?? p.environment}</option>)}
-                      </select>
+                      <div>
+                        <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Colaborador simulado</div>
+                        {members.length > 0 ? (
+                          <select className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm" value={impactMember?.user_id ?? ''} onChange={e => setImpactMemberId(Number(e.target.value))}>
+                            {members.map(m => <option key={m.user_id} value={m.user_id} className="text-slate-900">{m.name} · {m.profile || m.role_key}</option>)}
+                          </select>
+                        ) : (
+                          <select className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm" value={impactProfile?.id ?? ''} onChange={e => setImpactProfileId(Number(e.target.value))}>
+                            {profiles.map(p => <option key={p.id} value={p.id} className="text-slate-900">{p.name} · {ENV_LABEL[p.environment] ?? p.environment}</option>)}
+                          </select>
+                        )}
+                      </div>
                       <div className="grid grid-cols-2 gap-2">
-                        <select className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm" value={impactPrefix} onChange={e => setImpactPrefix(e.target.value)}>
+                        <select className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm" value={impactModule.prefix} onChange={e => {
+                          const next = MODULES.find(m => m.prefix === e.target.value)
+                          if (!next) return
+                          setImpactPrefix(next.prefix)
+                          const nextActions = next.actions.map(([, k]) => k.split('.')[1] as CrudAction)
+                          if (!nextActions.includes(impactAction) && nextActions[0]) setImpactAction(nextActions[0])
+                        }}>
                           {MODULES.map(m => <option key={m.prefix} value={m.prefix} className="text-slate-900">{m.label}</option>)}
                         </select>
-                        <select className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm" value={impactAction} onChange={e => setImpactAction(e.target.value as any)}>
-                          {['read','create','update','delete'].map(a => <option key={a} value={a} className="text-slate-900">{a}</option>)}
+                        <select className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm" value={activeImpactAction} onChange={e => setImpactAction(e.target.value as CrudAction)}>
+                          {impactActions.map(a => <option key={a.action} value={a.action} className="text-slate-900">{ACTION_LABEL[a.action]} · {a.label}</option>)}
                         </select>
                       </div>
                     </div>
+
                     <div className="mt-4 rounded-xl border border-white/10 bg-white/5 p-3 text-sm">
                       <div className="text-slate-400 text-xs">Mudança simulada</div>
-                      <div className="mt-1 font-semibold">{hasImpactKey ? 'Remover' : 'Adicionar'} <span className="text-amber-300">{impactKey}</span> no perfil <span className="text-emerald-300">{impactProfile?.name || '—'}</span></div>
+                      <div className="mt-1 font-semibold">{granting ? 'Adicionar' : 'Remover'} <span className="text-amber-300">{impactKey}</span> em <span className="text-emerald-300">{impactSubjectName}</span></div>
+                      <div className="mt-1 text-[11px] text-slate-400">{impactSubjectProfile} · {impactStateLabel} · {members.length > 0 ? 'aplicado ao vínculo do colaborador' : 'simulação por perfil'}</div>
                     </div>
-                    <div className="mt-4 space-y-2 text-sm">
-                      <div className="flex justify-between"><span className="text-slate-300">Membros afetados (empresa selecionada)</span><b>{affectedMembers.length}</b></div>
-                      <div className="flex justify-between"><span className="text-slate-300">Chaves efetivas no perfil</span><b>{impactProfile?.keys?.length || 0}</b></div>
-                      <div className="flex justify-between"><span className="text-slate-300">Estado atual</span><b className={hasImpactKey ? 'text-emerald-300' : 'text-slate-400'}>{hasImpactKey ? 'Permitido' : 'Não permitido'}</b></div>
+
+                    <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
+                      <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3"><div className="text-slate-400">Colaboradores com este perfil</div><div className="mt-1 text-lg font-bold">{impactSameProfile.length}</div></div>
+                      <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3"><div className="text-slate-400">Chaves efetivas</div><div className="mt-1 text-lg font-bold">{impactKeys.length}</div></div>
+                      <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3"><div className="text-slate-400">Estado atual</div><div className={`mt-1 text-sm font-bold ${hasImpactKey ? 'text-emerald-300' : 'text-slate-300'}`}>{hasImpactKey ? 'Permitido' : 'Não permitido'}</div></div>
+                      <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3"><div className="text-slate-400">RLS em {ENV_LABEL[activeEnv] ?? activeEnv}</div><div className="mt-1 text-sm font-bold">{impactRls === 'ok' ? 'Aplicada' : impactRls === 'bad' ? 'Ausente' : 'Parcial'}</div></div>
                     </div>
-                    <div className={`mt-4 rounded-xl p-3 text-xs ${hasImpactKey ? 'bg-amber-500/10 border border-amber-400/20 text-amber-200' : 'bg-emerald-500/10 border border-emerald-400/20 text-emerald-200'}`}>
-                      {hasImpactKey ? 'Remover essa chave pode ocultar botões, bloquear rotas/API e, em test, ser negada por RLS onde já aplicada.' : 'Adicionar essa chave pode expor ações de UI e liberar chamadas de API/RLS, conforme cobertura do módulo.'}
+
+                    <div className={`mt-4 rounded-xl border p-3 text-xs ${granting ? 'border-emerald-400/20 bg-emerald-500/10 text-emerald-200' : 'border-amber-400/20 bg-amber-500/10 text-amber-200'}`}>
+                      <div className="font-semibold">{granting ? 'O que passa a funcionar' : 'O que deixa de funcionar'}</div>
+                      <ul className="mt-2 space-y-1.5">
+                        {impactConsequences.map(item => <li key={item} className="flex gap-1.5"><span className="mt-[3px] inline-block h-1 w-1 shrink-0 rounded-full bg-current" />{item}</li>)}
+                      </ul>
                     </div>
                   </div>
 
