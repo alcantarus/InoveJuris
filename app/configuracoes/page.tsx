@@ -28,7 +28,7 @@ import { normalizeSearchText } from '@/lib/utils';
 
 const GeneralTab = lazy(() => import('@/components/settings/GeneralTab').then(m => ({ default: m.GeneralTab })));
 const AppearanceTab = lazy(() => import('@/components/settings/AppearanceTab').then(m => ({ default: m.AppearanceTab })));
-const DataBackupTab = lazy(() => import('@/components/settings/DataBackupTab').then(m => ({ default: m.DataBackupTab })));
+const BackupCenterTab = lazy(() => import('@/components/settings/BackupCenterTab').then(m => ({ default: m.BackupCenterTab })));
 const SecurityAccessTab = lazy(() => import('@/components/settings/SecurityAccessTab').then(m => ({ default: m.SecurityAccessTab })));
 const ProfilesTab = lazy(() => import('@/components/settings/ProfilesTab').then(m => ({ default: m.ProfilesTab })));
 const IntegrationsApiTab = lazy(() => import('@/components/settings/IntegrationsApiTab').then(m => ({ default: m.IntegrationsApiTab })));
@@ -46,7 +46,7 @@ const tabs = [
   { id: 'goals', name: 'Metas & Objetivos', icon: Target, component: GoalsTab },
   { id: 'marketing', name: 'Marketing & Relacionamento', icon: Megaphone, component: MarketingTab },
   { id: 'profiles', name: 'Perfis e Permissões', icon: Shield, component: ProfilesTab },
-  { id: 'data', name: 'Gestão de Dados & Backup', icon: Database, component: DataBackupTab },
+  { id: 'data', name: 'Gestão de Dados & Backup', icon: Database, component: BackupCenterTab },
   { id: 'security', name: 'Segurança & Acessos', icon: Lock, component: SecurityAccessTab },
   { id: 'trusted_devices', name: 'Dispositivos Confiáveis', icon: Shield, component: TrustedDevicesTab },
   { id: 'integrations', name: 'Integrações & API', icon: Webhook, component: IntegrationsApiTab },
