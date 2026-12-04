@@ -798,7 +798,11 @@ async function enviarArquivosParaDrive(arquivos, environment, organizationId) {
       Array.isArray(config.destinations) &&
       !config.destinations.includes('google_drive')
     ) {
-      return { uploaded: false, skipped: true };
+      return {
+        uploaded: false,
+        skipped: true,
+        error: 'Google Drive nao selecionado nos destinos do backup.',
+      };
     }
 
     const token = await obterTokenDrive(credenciais, row);
@@ -980,6 +984,8 @@ function criarZipStorage(arquivos, destino) {
     const output = fs.createWriteStream(destino);
     const archive = archiver('zip', { zlib: { level: 9 } });
     let settled = false;
+    const warnings = [];
+    let incluidos = 0;
 
     const fail = (error) => {
       if (settled) return;
@@ -990,7 +996,7 @@ function criarZipStorage(arquivos, destino) {
     output.on('close', () => {
       if (settled) return;
       settled = true;
-      resolve({ bytes: archive.pointer() });
+      resolve({ bytes: archive.pointer(), warnings, incluidos });
     });
     output.on('error', fail);
     archive.on('warning', (error) => {
@@ -1002,16 +1008,22 @@ function criarZipStorage(arquivos, destino) {
 
     (async () => {
       for (const objeto of arquivos) {
-        const { data, error } = await supabase.storage
-          .from(objeto.bucket)
-          .download(objeto.path);
-        if (error) {
-          throw new Error(`${objeto.bucket}/${objeto.path}: ${error.message}`);
+        try {
+          const { data, error } = await supabase.storage
+            .from(objeto.bucket)
+            .download(objeto.path);
+          if (error) {
+            warnings.push(`${objeto.bucket}/${objeto.path}: ${error.message}`);
+            continue;
+          }
+          const buffer = Buffer.from(await data.arrayBuffer());
+          objeto.size = buffer.length;
+          objeto.sha256 = crypto.createHash('sha256').update(buffer).digest('hex');
+          archive.append(buffer, { name: `${objeto.bucket}/${objeto.path}` });
+          incluidos += 1;
+        } catch (err) {
+          warnings.push(`${objeto.bucket}/${objeto.path}: ${err.message}`);
         }
-        const buffer = Buffer.from(await data.arrayBuffer());
-        objeto.size = buffer.length;
-        objeto.sha256 = crypto.createHash('sha256').update(buffer).digest('hex');
-        archive.append(buffer, { name: `${objeto.bucket}/${objeto.path}` });
       }
       await archive.finalize();
     })().catch(fail);
@@ -1052,18 +1064,20 @@ async function backupStorage(pasta, carimbo) {
   }
 
   const zipPath = path.join(pasta, nomeArquivoBackup('storage', 'zip', carimbo));
-  const { bytes } = await criarZipStorage(arquivos, zipPath);
+  const { bytes, warnings, incluidos } = await criarZipStorage(arquivos, zipPath);
   const sha256 = await sha256Arquivo(zipPath);
-  const entries = arquivos.map((item) => ({
-    bucket: item.bucket,
-    path: item.path,
-    size: item.size,
-    sha256: item.sha256,
-  }));
+  const entries = arquivos
+    .filter((item) => item.sha256)
+    .map((item) => ({
+      bucket: item.bucket,
+      path: item.path,
+      size: item.size,
+      sha256: item.sha256,
+    }));
 
   return {
     skipped: false,
-    files: arquivos.length,
+    files: incluidos,
     bytes,
     zip: zipPath,
     zip_name: path.basename(zipPath),
@@ -1071,6 +1085,8 @@ async function backupStorage(pasta, carimbo) {
     entries: entries.slice(0, 5000),
     entries_total: entries.length,
     entries_truncated: entries.length > 5000,
+    warnings,
+    missing_files: warnings.length,
   };
 }
 
@@ -1205,6 +1221,10 @@ async function executarBackup(escopos) {
         console.log(
           `Storage: ${storageInfo.files} arquivo(s), ${storageInfo.bytes} bytes.`
         );
+        if (Array.isArray(storageInfo.warnings) && storageInfo.warnings.length) {
+          for (const w of storageInfo.warnings) avisos.push(`storage: ${w}`);
+          console.warn(`Storage: ${storageInfo.warnings.length} arquivo(s) ignorado(s).`);
+        }
       }
     } catch (storageError) {
       avisos.push(`storage: ${storageError.message}`);
