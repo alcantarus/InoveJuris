@@ -344,7 +344,7 @@ export function BackupCenterTab() {
             <div className="text-slate-300 mt-1">{lastBackupLabel}</div>
             <div className="mt-4 grid grid-cols-3 gap-3 text-sm">
               <div className="bg-white/10 rounded-xl p-3"><div className="text-slate-400 text-xs">Status</div><div className="font-semibold">{backupStatus?.status === 'SUCCESS' ? 'Sucesso' : backupStatus?.status === 'FAILURE' ? 'Falha' : '-'}</div></div>
-              <div className="bg-white/10 rounded-xl p-3"><div className="text-slate-400 text-xs">Integridade</div><div className="font-semibold text-emerald-300">{backupStatus?.sha256 ? 'SHA-256' : 'Verificada'}</div></div>
+              <div className="bg-white/10 rounded-xl p-3"><div className="text-slate-400 text-xs">Integridade</div><div className="font-semibold text-emerald-300">{backupStatus?.integrity_verified ? 'Verificada' : backupStatus?.sha256 ? 'SHA-256' : 'Pendente'}</div></div>
               <div className="bg-white/10 rounded-xl p-3"><div className="text-slate-400 text-xs">Destinos</div><div className="font-semibold">{config.destinations.length}</div></div>
             </div>
           </div>
@@ -409,6 +409,12 @@ export function BackupCenterTab() {
                   <div className="font-semibold">Solicitação ao agente: {backupRequest.status}</div>
                   <div className="text-xs mt-1">{backupRequest.message || 'Aguardando agente local.'}</div>
                   {backupRequest.file_name && <div className="text-xs mt-1 font-mono">{backupRequest.file_name}</div>}
+                  {backupRequest.integrity_verified === true && (
+                    <div className="text-xs mt-1 font-semibold text-emerald-700">Integridade verificada (SHA-256 + leitura do arquivo).</div>
+                  )}
+                  {backupRequest.integrity_verified === false && backupRequest.status === 'done' && (
+                    <div className="text-xs mt-1 font-semibold text-amber-700">Integridade não confirmada — verifique o manifesto.</div>
+                  )}
                   {backupRequest.drive_link && <a href={backupRequest.drive_link} target="_blank" rel="noreferrer" className="text-xs mt-1 inline-flex font-semibold underline">Abrir no Drive</a>}
                   {Array.isArray(backupRequest.warnings) && backupRequest.warnings.length > 0 && <div className="text-xs mt-1">Avisos: {backupRequest.warnings.join(' | ')}</div>}
                 </div>

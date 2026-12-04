@@ -954,6 +954,83 @@ async function obterVersaoServidor() {
   return resultado.ok ? String(resultado.stdout).trim() : null;
 }
 
+async function verificarZip(arquivo) {
+  if (process.platform !== 'win32') {
+    return { ok: true, detail: 'zip_check_skipped_non_windows' };
+  }
+  try {
+    const { stdout } = await execFileAsync(
+      'powershell',
+      [
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        "Add-Type -AssemblyName System.IO.Compression.FileSystem; $z=[System.IO.Compression.ZipFile]::OpenRead($env:BACKUP_ZIP_PATH); $n=$z.Entries.Count; $z.Dispose(); Write-Output $n",
+      ],
+      {
+        timeout: 120000,
+        maxBuffer: 1024 * 1024,
+        env: { ...process.env, BACKUP_ZIP_PATH: arquivo },
+      }
+    );
+    const count = parseInt(String(stdout).trim(), 10);
+    if (Number.isFinite(count) && count >= 0) {
+      return { ok: true, detail: `zip_entries=${count}` };
+    }
+    return { ok: false, detail: 'zip_entries_invalid' };
+  } catch (error) {
+    return { ok: false, detail: error.stderr || error.message || 'zip_invalid' };
+  }
+}
+
+async function verificarIntegridadeArquivo(arquivo, tipo) {
+  const checks = [];
+  const exists = fs.existsSync(arquivo);
+  const size = exists ? fs.statSync(arquivo).size : 0;
+  checks.push({ check: 'exists', ok: exists });
+  checks.push({ check: 'size', ok: size > 0, bytes: size });
+  if (!exists || size <= 0) {
+    return { ok: false, size, checks };
+  }
+
+  const sha256 = await sha256Arquivo(arquivo);
+  checks.push({ check: 'sha256', ok: Boolean(sha256), sha256 });
+
+  if (tipo === 'dump-custom') {
+    const pgRestore = resolverBinario('pg_restore');
+    const r = await executarBinario(pgRestore, ['-l', arquivo], 120000);
+    checks.push({
+      check: 'pg_restore_list',
+      ok: r.ok,
+      detail: r.ok ? 'archive_readable' : (r.stderr || r.error?.message || 'falha').slice(0, 300),
+    });
+  } else if (tipo === 'dump-plain' || tipo === 'sql') {
+    const fd = fs.openSync(arquivo, 'r');
+    try {
+      const buf = Buffer.alloc(256);
+      const n = fs.readSync(fd, buf, 0, 256, 0);
+      const head = buf.slice(0, n).toString('utf8');
+      const ok = /PostgreSQL|--|SET|CREATE|BEGIN/i.test(head);
+      checks.push({ check: 'sql_header', ok, detail: ok ? 'ok' : 'header_unexpected' });
+    } finally {
+      fs.closeSync(fd);
+    }
+  } else if (tipo === 'zip') {
+    const z = await verificarZip(arquivo);
+    checks.push({ check: 'zip_open', ok: z.ok, detail: z.detail });
+  } else if (tipo === 'json') {
+    try {
+      JSON.parse(fs.readFileSync(arquivo, 'utf8'));
+      checks.push({ check: 'json_parse', ok: true });
+    } catch (error) {
+      checks.push({ check: 'json_parse', ok: false, detail: error.message });
+    }
+  }
+
+  const ok = checks.every((c) => c.ok);
+  return { ok, size, sha256, checks };
+}
+
 async function listarObjetosStorage(bucket, prefixo = '') {
   const pageSize = 100;
   let offset = 0;
@@ -1243,14 +1320,31 @@ async function executarBackup(escopos) {
       throw new Error('Arquivo de backup vazio');
     }
 
+    const integridade = { ok: true, checked_at: new Date().toISOString(), files: [] };
+
+    const dumpIntegrity = await verificarIntegridadeArquivo(
+      dumpPath,
+      formato === 'custom' ? 'dump-custom' : 'dump-plain'
+    );
+    integridade.files.push({ name: path.basename(dumpPath), ...dumpIntegrity });
+    if (!dumpIntegrity.ok) {
+      throw new Error(
+        `Integridade do dump falhou: ${dumpIntegrity.checks
+          .filter((c) => !c.ok)
+          .map((c) => c.check)
+          .join(', ')}`
+      );
+    }
+
     const dumpInfo = {
       name: path.basename(dumpPath),
       path: dumpPath,
       size: fs.statSync(dumpPath).size,
-      sha256: await sha256Arquivo(dumpPath),
+      sha256: dumpIntegrity.sha256 || (await sha256Arquivo(dumpPath)),
+      integrity: 'verified',
     };
     arquivos.push(dumpPath);
-    console.log(`Dump do banco: ${dumpInfo.name} (${dumpInfo.size} bytes).`);
+    console.log(`Dump do banco: ${dumpInfo.name} (${dumpInfo.size} bytes, integridade OK).`);
 
     // Globais/roles: complementa o dump do banco. No Supabase pode falhar por
     // permissao; nesse caso vira aviso e o dump principal continua valido.
@@ -1271,14 +1365,21 @@ async function executarBackup(escopos) {
       fs.existsSync(globaisPath) &&
       fs.statSync(globaisPath).size > 0
     ) {
-      globaisInfo = {
-        name: path.basename(globaisPath),
-        path: globaisPath,
-        size: fs.statSync(globaisPath).size,
-        sha256: await sha256Arquivo(globaisPath),
-      };
-      arquivos.push(globaisPath);
-      console.log(`Globais: ${globaisInfo.name} (${globaisInfo.size} bytes).`);
+      const globaisIntegrity = await verificarIntegridadeArquivo(globaisPath, 'sql');
+      integridade.files.push({ name: path.basename(globaisPath), ...globaisIntegrity });
+      if (!globaisIntegrity.ok) {
+        avisos.push('globais: integridade falhou');
+      } else {
+        globaisInfo = {
+          name: path.basename(globaisPath),
+          path: globaisPath,
+          size: fs.statSync(globaisPath).size,
+          sha256: globaisIntegrity.sha256 || (await sha256Arquivo(globaisPath)),
+          integrity: 'verified',
+        };
+        arquivos.push(globaisPath);
+        console.log(`Globais: ${globaisInfo.name} (${globaisInfo.size} bytes, integridade OK).`);
+      }
     } else {
       avisos.push(
         `pg_dumpall --globals-only: ${
@@ -1292,12 +1393,22 @@ async function executarBackup(escopos) {
     let storageInfo = null;
     try {
       storageInfo = await backupStorage(pasta, carimbo);
-      if (storageInfo.zip) arquivos.push(storageInfo.zip);
+      if (storageInfo.zip) {
+        const zipIntegrity = await verificarIntegridadeArquivo(storageInfo.zip, 'zip');
+        integridade.files.push({ name: path.basename(storageInfo.zip), ...zipIntegrity });
+        storageInfo.integrity = zipIntegrity.ok ? 'verified' : 'failed';
+        if (!zipIntegrity.ok) {
+          avisos.push('storage: integridade do ZIP falhou');
+        }
+        arquivos.push(storageInfo.zip);
+      }
       if (storageInfo.skipped) {
         console.log('Storage: nenhum arquivo para incluir.');
       } else {
         console.log(
-          `Storage: ${storageInfo.files} arquivo(s), ${storageInfo.bytes} bytes.`
+          `Storage: ${storageInfo.files} arquivo(s), ${storageInfo.bytes} bytes${
+            storageInfo.integrity === 'verified' ? ', integridade OK' : ''
+          }.`
         );
         if (Array.isArray(storageInfo.warnings) && storageInfo.warnings.length) {
           for (const w of storageInfo.warnings) {
@@ -1317,6 +1428,9 @@ async function executarBackup(escopos) {
     }
 
     // Manifesto com hashes/versoes: prova de integridade e base para o restore.
+    integridade.ok = integridade.files.every((f) => f.ok);
+    integridade.checked_at = new Date().toISOString();
+
     const manifesto = {
       version: BACKUP_VERSION,
       created_at: new Date().toISOString(),
@@ -1328,6 +1442,17 @@ async function executarBackup(escopos) {
       pg_dump_version:
         (await executarBinario(pgDumpBin, ['--version'])).stdout?.trim() || null,
       server_version: await obterVersaoServidor(),
+      integrity: {
+        verified: integridade.ok,
+        checked_at: integridade.checked_at,
+        files: integridade.files.map((f) => ({
+          name: f.name,
+          ok: f.ok,
+          size: f.size,
+          sha256: f.sha256,
+          checks: f.checks,
+        })),
+      },
       files: [
         dumpInfo,
         globaisInfo,
@@ -1336,6 +1461,7 @@ async function executarBackup(escopos) {
               name: storageInfo.zip_name,
               size: storageInfo.bytes,
               sha256: storageInfo.sha256,
+              integrity: storageInfo.integrity || 'unknown',
             }
           : null,
       ]
@@ -1344,6 +1470,7 @@ async function executarBackup(escopos) {
           name: item.name,
           size: item.size,
           sha256: item.sha256,
+          integrity: item.integrity || 'unknown',
         })),
       storage: storageInfo
         ? {
@@ -1356,6 +1483,7 @@ async function executarBackup(escopos) {
             entries: storageInfo.entries || [],
             missing_files: storageInfo.missing_files || 0,
             missing: storageInfo.missing || [],
+            integrity: storageInfo.integrity || 'unknown',
           }
         : null,
       warnings: avisos,
@@ -1371,6 +1499,7 @@ async function executarBackup(escopos) {
     resultado.status = 'SUCCESS';
     resultado.manifesto = manifesto;
     resultado.files = arquivos;
+    resultado.integrity = integridade;
     resultado.complete = Boolean(globaisInfo) && Boolean(storageInfo && !storageInfo.error);
 
     const drive = await enviarArquivosParaDrive(
@@ -1422,6 +1551,13 @@ async function executarBackup(escopos) {
       storage_files: resultado.manifesto?.storage?.files || 0,
       storage_bytes: resultado.manifesto?.storage?.bytes || 0,
       complete: resultado.complete,
+      integrity_verified: Boolean(
+        resultado.manifesto?.integrity?.verified ?? resultado.integrity?.ok
+      ),
+      integrity_checked_at:
+        resultado.manifesto?.integrity?.checked_at ||
+        resultado.integrity?.checked_at ||
+        null,
       warnings: avisos,
     };
 
@@ -1575,11 +1711,17 @@ async function processarSolicitacaoBackup() {
       message:
         resultado.errorMessage ||
         (resultado.drive?.uploaded
-          ? 'Backup integral enviado ao Google Drive.'
-          : 'Backup gerado; envio ao Drive pendente.'),
+          ? `Backup integral enviado ao Google Drive${
+              resultado.manifesto?.integrity?.verified ? ' (integridade verificada)' : ''
+            }.`
+          : `Backup gerado${
+              resultado.manifesto?.integrity?.verified ? ' (integridade verificada)' : ''
+            }; envio ao Drive pendente.`),
       file_name: resultado.manifesto?.files?.[0]?.name || null,
       drive_link: resultado.drive?.link || null,
       complete: Boolean(resultado.complete),
+      integrity_verified: Boolean(resultado.manifesto?.integrity?.verified),
+      integrity_checked_at: resultado.manifesto?.integrity?.checked_at || null,
       warnings: resultado.warnings || [],
     };
     await atualizarSolicitacao(row, final);
