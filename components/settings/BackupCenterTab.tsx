@@ -426,9 +426,11 @@ export function BackupCenterTab() {
   }, [loadHistory, loadDrive, loadRequest, loadKit])
 
   useEffect(() => {
-    if (request?.status !== 'pending' && request?.status !== 'running') return
-    setShowProgress(true)
-    const timer = setInterval(() => void loadRequest(), 3000)
+    const active = request?.status === 'pending' || request?.status === 'running'
+    if (active) setShowProgress(true)
+    // Poll sempre: rápido durante execução, lento em repouso para detectar
+    // backups agendados disparados pelo agente (sem clique manual na UI).
+    const timer = setInterval(() => void loadRequest(), active ? 3000 : 15000)
     return () => clearInterval(timer)
   }, [request?.status, loadRequest])
 
