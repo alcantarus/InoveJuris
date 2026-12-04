@@ -12,7 +12,15 @@ export const dynamic = 'force-dynamic'
 // Chaves operacionais: so podem ser gravadas por rotas de servidor.
 // backup_status e escrito por /api/backup/generate; email_oauth_* guarda
 // tokens OAuth e nunca deve aceitar valor vindo do navegador.
-const RESERVED_KEYS = new Set(['backup_status'])
+const RESERVED_KEYS = new Set([
+  'backup_status',
+  'backup_agent',
+  'backup_request',
+  'backup_kit_request',
+  'backup_catalog',
+  'backup_google_drive',
+  'backup_key_vault',
+])
 const RESERVED_PREFIXES = ['email_oauth_']
 
 const KEY_PATTERN = /^[a-z][a-z0-9_]{2,63}$/

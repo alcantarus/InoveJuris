@@ -27,12 +27,14 @@ import {
   Wifi,
   WifiOff,
   X,
+  KeyRound,
 } from 'lucide-react'
 import { Card } from '../ui/Card'
 import { BtnAcao } from '@/components/BtnAcao'
 import { useAuth } from '@/lib/auth'
 import { useSettings } from '../providers/SettingsProvider'
 import { toast } from 'sonner'
+import { BackupVaultPanel } from './BackupVaultPanel'
 import {
   normalizeBackupPreferences,
   toRequestOptions,
@@ -56,7 +58,7 @@ import {
   type BackupScheduleMode,
 } from '@/lib/backup-schedules'
 
-type TabId = 'visao' | 'backup' | 'agendamento' | 'destinos' | 'historico' | 'restore'
+type TabId = 'visao' | 'backup' | 'agendamento' | 'destinos' | 'cofre' | 'historico' | 'restore'
 
 type HistoryItem = {
   id?: string | number
@@ -896,6 +898,7 @@ export function BackupCenterTab() {
     { id: 'backup', label: 'Backup', icon: Download },
     { id: 'agendamento', label: 'Agendamento', icon: CalendarClock },
     { id: 'destinos', label: 'Destinos', icon: Cloud },
+    { id: 'cofre', label: 'Cofre', icon: KeyRound },
     { id: 'historico', label: 'Histórico', icon: History },
     { id: 'restore', label: 'Restore', icon: UploadCloud },
   ]
@@ -2457,6 +2460,10 @@ export function BackupCenterTab() {
             </div>
           </div>
         </div>
+      )}
+
+      {tab === 'cofre' && (
+        <BackupVaultPanel canManage={canManage} canReveal={canRestore} />
       )}
 
       {tab === 'historico' && (
