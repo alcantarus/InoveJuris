@@ -1,18 +1,19 @@
-# Segurança/LGPD — sobras fechadas (M1/M2/M3)
+# Segurança/LGPD — pendências residuais (atualizado)
 
 Data: 2026-12-04
 
-## M3 (hardening HTTP)
-- Fechado: headers de segurança (nosniff, Referrer-Policy, X-Frame-Options, Permissions-Policy, COOP same-origin-allow-popups, HSTS), `poweredByHeader: false`, CSP em **Report-Only** (não bloqueante), rate limit best-effort em auth/sync/backup/OAuth, `run-scheduled` fail-closed por `CRON_SECRET`.
-- Decisão: CORS permanece padrão same-origin (sem wildcard). Só abrir CORS se surgir cliente externo explícito.
-- Decisão: CSP fica em Report-Only até revisão de relatórios; promover para enforcement em mudança separada.
-- Pendente gradual (não bloqueante): padronizar respostas de erro internas em rotas legadas (evitar `error.message` cru).
+## Fechado
+- M3: headers de segurança, HSTS, `X-Frame-Options: DENY`, COOP, `poweredByHeader: false`, CSP em **enforcement** (`Content-Security-Policy`), rate limit best-effort em rotas sensíveis, `run-scheduled` fail-closed por `CRON_SECRET`.
+- M1: `audit_logs` redige/mascara campos sensíveis via trigger no DB; util `lib/redact.ts`.
+- M2 (técnico): `cleanup_old_logs_with_evidence()` + `/api/maintenance/cleanup-logs` + cron Vercel diário.
+- M4: RBAC com rollout `flags -> shadow -> crud` concluído em produção (`PERMISSIONS_MODE=crud`).
+- Correção de integridade: exclusão de template de marketing remove objeto do Storage antes do registro (evita órfãos).
+- Correção de acesso: `/usuarios` legado desativado; fluxo canônico em `/organizacao`.
+- Dump quebrado local `C:\Backups\backup-04-12-2026-11-40-completo.dump.enc` removido.
 
-## M1 (minimização de logs)
-- Fechado: `audit_logs` redige/mascara campos sensíveis via trigger (`_audit_redact_jsonb` + `log_audit_event`, aplicado no DB). Util `lib/redact.ts` disponível para logs de aplicação.
-- Regra: não registrar tokens/senhas/segredos/payload bruto com PII. Usar `redactForLog()` quando houver log de integração.
-
-## M2 (retenção)
-- Fechado técnico: `cleanup_old_logs_with_evidence()` (DB) + endpoint `/api/maintenance/cleanup-logs` protegido por `CRON_SECRET` + cron Vercel diário.
-- Retenção atual (logs): `login_attempts` 90 dias; `audit_logs` 180 dias; `integration_logs` 90 dias (quando existir).
-- Política formal pendente (negócio/jurídico): retenção por categoria para documentos, backups, dados de titular/contratos/financeiro e prazos de descarte/anonimização.
+## Pendente (não bloqueante / externo)
+- **Segredo no histórico git (`check_key.js`)**: arquivo atual saneado, mas o segredo antigo permanece no histórico git. Ação necessária: rotacionar/invalidar credencial exposta e, se exigido, reescrever histórico remoto (force-push coordenado).
+- **Padronização de erros internos (gradual)**: continuar removendo `error.message` cru de respostas em rotas legadas.
+- **Política formal de retenção por categoria**: ver `docs/POLITICA-RETENCAO-LGPD.md` (rascunho; validar com jurídico/negócio).
+- **A4 DSAR**: draft SQL + endpoint/UI self-service commitados; falta revisão jurídica, aplicar SQL, testar e fluxo admin para titular terceiro.
+- **M6**: consolidar migrations/CI/testes.
