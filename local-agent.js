@@ -541,46 +541,58 @@ async function repararPastasDrive(token, credenciais, row) {
     return resultado;
   }
 
-  let canonica = raizes[0];
-  let backupsCanonica;
+  const isBackupName = (name) =>
+    name === 'Backups' || /^Backups \(\d+\)$/.test(name || '');
+
+  const allBackups = [];
   for (const raiz of raizes) {
-    const backups = await listarPastasDrive(token, 'Backups', raiz.id);
-    if (backups.length > 0) {
-      canonica = raiz;
-      backupsCanonica = backups[0].id;
-      break;
+    const filhos = await listarFilhosDrive(token, raiz.id);
+    for (const filho of filhos) {
+      if (filho.mimeType === GOOGLE_FOLDER_MIME && isBackupName(filho.name)) {
+        allBackups.push({ raiz, pasta: filho });
+      }
     }
   }
+
+  let canonica = raizes[0];
+  let backupsCanonica;
+  const exatas = allBackups.filter((b) => b.pasta.name === 'Backups');
+  const escolhida = (exatas.length > 0 ? exatas : allBackups)[0];
+  if (escolhida) {
+    canonica = escolhida.raiz;
+    backupsCanonica = escolhida.pasta.id;
+  }
+
   if (!backupsCanonica) {
     backupsCanonica = await criarPastaDrive(token, 'Backups', canonica.id);
   }
 
-  for (const raiz of raizes) {
-    if (raiz.id === canonica.id) continue;
+  for (const { pasta } of allBackups) {
+    if (pasta.id === backupsCanonica) continue;
 
-    const backupsDuplicadas = await listarPastasDrive(token, 'Backups', raiz.id);
-    for (const backups of backupsDuplicadas) {
-      const filhos = await listarFilhosDrive(token, backups.id);
-      for (const filho of filhos) {
-        try {
-          await moverItemDrive(token, filho.id, backupsCanonica, backups.id);
-          resultado.mergedFiles += 1;
-        } catch (erro) {
-          resultado.errors.push(`${filho.name || filho.id}: ${erro.message}`);
-        }
-      }
-
-      const restantes = await listarFilhosDrive(token, backups.id);
-      if (restantes.length === 0) {
-        try {
-          await excluirItemDrive(token, backups.id);
-          resultado.trashedFolders += 1;
-        } catch (erro) {
-          resultado.errors.push(erro.message);
-        }
+    const filhos = await listarFilhosDrive(token, pasta.id);
+    for (const filho of filhos) {
+      try {
+        await moverItemDrive(token, filho.id, backupsCanonica, pasta.id);
+        resultado.mergedFiles += 1;
+      } catch (erro) {
+        resultado.errors.push(`${filho.name || filho.id}: ${erro.message}`);
       }
     }
 
+    const restantes = await listarFilhosDrive(token, pasta.id);
+    if (restantes.length === 0) {
+      try {
+        await excluirItemDrive(token, pasta.id);
+        resultado.trashedFolders += 1;
+      } catch (erro) {
+        resultado.errors.push(erro.message);
+      }
+    }
+  }
+
+  for (const raiz of raizes) {
+    if (raiz.id === canonica.id) continue;
     const filhosRaiz = await listarFilhosDrive(token, raiz.id);
     if (filhosRaiz.length === 0) {
       try {

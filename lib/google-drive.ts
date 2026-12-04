@@ -580,54 +580,69 @@ export async function repairDriveFolders(
       return result
     }
 
-    // Canonica: a mais antiga que ja tem uma pasta Backups; senao a mais antiga.
+    const isBackupName = (name: string) =>
+      name === 'Backups' || /^Backups \(\d+\)$/.test(name)
+
+    // Coleta todas as pastas de backup em todas as raizes InoveJuris, incluindo
+    // duplicatas nomeadas como "Backups (1)".
+    const allBackups: Array<{ root: DriveFolderRef; folder: DriveFolderRef }> = []
+    for (const root of roots) {
+      const children = await listChildren(token, root.id)
+      for (const child of children) {
+        if (child.mimeType === FOLDER_MIME && isBackupName(String(child.name || ''))) {
+          allBackups.push({ root, folder: child })
+        }
+      }
+    }
+
+    // Canonica: prefere a mais antiga chamada exatamente "Backups"; senao a
+    // mais antiga entre as variantes.
     let canonical = roots[0]
     let canonicalBackups: string | undefined
-    for (const root of roots) {
-      const backups = await listFolders(token, 'Backups', root.id)
-      if (backups.length > 0) {
-        canonical = root
-        canonicalBackups = String(backups[0].id)
-        break
-      }
+    const exact = allBackups.filter((b) => b.folder.name === 'Backups')
+    const pick = (exact.length > 0 ? exact : allBackups)[0]
+    if (pick) {
+      canonical = pick.root
+      canonicalBackups = String(pick.folder.id)
     }
 
     if (!canonicalBackups) {
       canonicalBackups = await createFolder(token, 'Backups', canonical.id)
     }
 
-    for (const root of roots) {
-      if (root.id === canonical.id) continue
+    for (const { root, folder } of allBackups) {
+      if (folder.id === canonicalBackups) continue
 
-      const duplicateBackups = await listFolders(token, 'Backups', root.id)
-      for (const backups of duplicateBackups) {
-        const children = await listChildren(token, backups.id)
-        for (const child of children) {
-          try {
-            await moveDriveItem(token, child.id, canonicalBackups, backups.id)
-            result.mergedFiles += 1
-          } catch (moveError) {
-            result.errors.push(
-              `${child.name || child.id}: ${
-                moveError instanceof Error ? moveError.message : 'falha ao mover'
-              }`
-            )
-          }
-        }
-
-        const remaining = await listChildren(token, backups.id)
-        if (remaining.length === 0) {
-          try {
-            await trashDriveItem(token, backups.id)
-            result.trashedFolders += 1
-          } catch (trashError) {
-            result.errors.push(
-              trashError instanceof Error ? trashError.message : 'falha ao remover Backups'
-            )
-          }
+      const children = await listChildren(token, folder.id)
+      for (const child of children) {
+        try {
+          await moveDriveItem(token, child.id, canonicalBackups, folder.id)
+          result.mergedFiles += 1
+        } catch (moveError) {
+          result.errors.push(
+            `${child.name || child.id}: ${
+              moveError instanceof Error ? moveError.message : 'falha ao mover'
+            }`
+          )
         }
       }
 
+      const remaining = await listChildren(token, folder.id)
+      if (remaining.length === 0) {
+        try {
+          await trashDriveItem(token, folder.id)
+          result.trashedFolders += 1
+        } catch (trashError) {
+          result.errors.push(
+            trashError instanceof Error ? trashError.message : 'falha ao remover Backups'
+          )
+        }
+      }
+    }
+
+    // Remove raizes InoveJuris vazias (exceto a canonica).
+    for (const root of roots) {
+      if (root.id === canonical.id) continue
       const rootChildren = await listChildren(token, root.id)
       if (rootChildren.length === 0) {
         try {
