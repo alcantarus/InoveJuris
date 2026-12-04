@@ -210,35 +210,50 @@ export async function POST(request: Request) {
     }
 
     // ---- ValidaÃ§Ã£o server-side no carregamento da aplicaÃ§Ã£o ----
-    if (action === 'validate') {
+        if (action === 'validate') {
       if (!context.sessionId) return NextResponse.json({ valid: false })
 
-      const { data, error } = await supabase.rpc('app_validate_session', {
+      let { data, error } = await supabase.rpc('app_validate_session', {
         p_session_id: context.sessionId,
         p_environment: context.environment,
       })
+      let effectiveEnv = context.environment
 
-      if (error || !data?.valid) return NextResponse.json({ valid: false })
+      // Race na troca de ambiente: o cookie pode chegar com o env antigo
+      // enquanto o DB j? foi atualizado (ou vice-versa). Revalida sem prender
+      // ao env do cookie e sincroniza o cookie/JWT com o ambiente real.
+      if (error || !data?.valid) {
+        const retry = await supabase.rpc('app_validate_session', {
+          p_session_id: context.sessionId,
+          p_environment: null,
+        })
+        if (retry.error || !retry.data?.valid) return NextResponse.json({ valid: false })
+        data = retry.data
+        const env = retry.data?.user?.environment
+        if (env === 'production' || env === 'test') effectiveEnv = env
+      }
 
       // O payload da RPC nao traz a organizacao ativa da sessao. Buscamos o
       // usuario da sessao para assinar o JWT com a empresa corrente, mantendo
       // o payload original apenas para o cliente.
       const validateUser = await getUserForSession(supabase, context.sessionId)
-      return NextResponse.json(
+      const response = NextResponse.json(
         await withSessionToken(
           { valid: true, user: data.user },
           context.sessionId,
-          context.environment,
+          effectiveEnv,
           validateUser,
           supabase
         )
       )
+      // Se houve diverg?ncia de env (race), corrige o cookie para o env real.
+      if (effectiveEnv !== context.environment) {
+        setAuthCookies(response, context.sessionId, effectiveEnv)
+      }
+      return response
     }
 
-    // Aviso enviado no fechamento da aba/janela (sendBeacon). Encerra somente
-    // a sessÃ£o desta aba â€” outros dispositivos do mesmo usuÃ¡rio permanecem
-    // conectados. "Sair de todos os dispositivos" Ã© uma aÃ§Ã£o explÃ­cita.
-    if (action === 'close_session') {
+if (action === 'close_session') {
       if (context.sessionId) {
         await supabase.rpc('app_logout', { p_session_id: context.sessionId })
       }
@@ -247,22 +262,34 @@ export async function POST(request: Request) {
       return response
     }
 
-    if (action === 'heartbeat') {
+        if (action === 'heartbeat') {
       if (!context.sessionId) {
         const response = NextResponse.json({ valid: false }, { status: 401 })
         clearAuthCookies(response)
         return response
       }
 
-      const { data, error } = await supabase.rpc('app_heartbeat', {
+      let { data, error } = await supabase.rpc('app_heartbeat', {
         p_session_id: context.sessionId,
         p_environment: context.environment,
       })
+      let effectiveEnv = context.environment
 
+      // Race na troca de ambiente: cookie e DB podem divergir momentaneamente.
+      // Revalida sem prender ao env do cookie para n?o derrubar sess?o v?lida.
       if (error || !data?.valid) {
-        const response = NextResponse.json({ valid: false }, { status: 401 })
-        clearAuthCookies(response)
-        return response
+        const retry = await supabase.rpc('app_heartbeat', {
+          p_session_id: context.sessionId,
+          p_environment: null,
+        })
+        if (retry.error || !retry.data?.valid) {
+          const response = NextResponse.json({ valid: false }, { status: 401 })
+          clearAuthCookies(response)
+          return response
+        }
+        data = retry.data
+        const env = retry.data?.user?.environment
+        if (env === 'production' || env === 'test') effectiveEnv = env
       }
 
       // app_heartbeat devolve apenas { valid: true }. Buscamos o usuario da
@@ -271,18 +298,22 @@ export async function POST(request: Request) {
       // last_seen_at e falsificaria o contador de inatividade).
       const heartbeatUser = await getUserForSession(supabase, context.sessionId)
 
-      return NextResponse.json(
+      const response = NextResponse.json(
         await withSessionToken(
           { valid: true },
           context.sessionId,
-          context.environment,
+          effectiveEnv,
           heartbeatUser,
           supabase
         )
       )
+      if (effectiveEnv !== context.environment) {
+        setAuthCookies(response, context.sessionId, effectiveEnv)
+      }
+      return response
     }
 
-    if (action === 'logout') {
+if (action === 'logout') {
       if (context.sessionId) {
         await supabase.rpc('app_logout', { p_session_id: context.sessionId })
       }
