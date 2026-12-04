@@ -9,6 +9,7 @@ import {
   ServiceRoleConfigError,
 } from '@/lib/supabase-service'
 import { repairDriveFolders } from '@/lib/google-drive'
+import { logAccessAudit } from '@/lib/access-audit'
 
 export const dynamic = 'force-dynamic'
 
@@ -35,6 +36,16 @@ export async function POST() {
       admin.environment,
       admin.organizationId
     )
+
+    await logAccessAudit({
+      action: 'BACKUP_DRIVE_REPAIR',
+      resource: 'backup_google_drive',
+      actorId: admin.userId,
+      environment: admin.environment,
+      organizationId: admin.organizationId || null,
+      ok: Boolean((result as any)?.ok ?? true),
+      meta: { endpoint: 'google/repair' },
+    })
 
     return NextResponse.json(result, {
       headers: { 'Cache-Control': 'no-store' },

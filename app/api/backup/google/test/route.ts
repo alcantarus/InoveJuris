@@ -9,6 +9,7 @@ import {
   ServiceRoleConfigError,
 } from '@/lib/supabase-service'
 import { testDriveUpload } from '@/lib/google-drive'
+import { logAccessAudit } from '@/lib/access-audit'
 
 export const dynamic = 'force-dynamic'
 
@@ -34,6 +35,16 @@ export async function POST() {
       admin.environment,
       admin.organizationId
     )
+
+    await logAccessAudit({
+      action: 'BACKUP_DRIVE_TEST',
+      resource: 'backup_google_drive',
+      actorId: admin.userId,
+      environment: admin.environment,
+      organizationId: admin.organizationId || null,
+      ok: Boolean(result?.ok),
+      meta: { endpoint: 'google/test' },
+    })
 
     return NextResponse.json(result, {
       status: result.ok ? 200 : 502,
