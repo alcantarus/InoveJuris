@@ -158,6 +158,20 @@ Cópia local:
 - o agente mantém os arquivos na pasta local (`C:\Backups` no Windows) e
   reporta `local_backup` no heartbeat (`backup_agent`), exibido na UI.
 
+Operação contínua:
+
+- `scripts/start-local-agent.cmd` entra na pasta do projeto e inicia o agente
+  anexando o log em `C:\Backups\agent.log`;
+- `scripts/start-local-agent-hidden.vbs` inicia sem janela e está copiado para
+  a pasta **Inicializar** do usuário, então o agente sobe a cada logon;
+- `garantirInstanciaUnica()` usa `C:\Backups\agent.lock` para impedir dois
+  agentes na mesma máquina (atalho manual + logon). A segunda instância sai
+  sozinha com código 0;
+- o progresso do dump usa **tabelas despejadas ÷ total de tabelas** (linhas
+  `dumping contents of table` do `pg_dump --verbose`), com os bytes como
+  detalhe. Comparar o dump comprimido com `pg_database_size` fazia a barra
+  saltar de ~7% para ~62%.
+
 ## Segurança e limites
 
 - `service_role` bypassa RLS: o agente não deve ser exposto como serviço de
@@ -178,3 +192,5 @@ Cópia local:
   persistidas, modos completo/banco/storage, retenção GFS, MD5 pós-upload,
   alerta por e-mail, catálogo `backup_catalog`, cópia local reportada e kit
   portátil (`backup_kit_request`).
+- 04/12/2026: progresso do dump por tabelas, instância única via lock e
+  inicialização automática no logon (`scripts/start-local-agent-hidden.vbs`).

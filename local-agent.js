@@ -3,7 +3,7 @@ const { createClient } = require('@supabase/supabase-js');
 require('dotenv').config({ path: '.env.local' });
 require('dotenv').config();
 const cron = require('node-cron');
-const { execFile } = require('child_process');
+const { execFile, spawn } = require('child_process');
 const { promisify } = require('util');
 const crypto = require('crypto');
 const archiver = require('archiver');
@@ -94,6 +94,55 @@ function pastaBackup() {
   return process.platform === 'win32'
     ? 'C:\\Backups'
     : path.join(process.cwd(), 'backups');
+}
+
+/**
+ * Impede duas instancias do agente na mesma maquina (atalho manual + tarefa de
+ * logon, por exemplo). Sem isso, dois processos poderiam executar o mesmo
+ * backup e disputar a fila. Usa um arquivo de lock com o PID.
+ */
+function garantirInstanciaUnica() {
+  const pasta = pastaBackup();
+  fs.mkdirSync(pasta, { recursive: true });
+  const lockPath = path.join(pasta, 'agent.lock');
+
+  try {
+    const atual = Number(String(fs.readFileSync(lockPath, 'utf8')).trim());
+    if (atual && atual !== process.pid) {
+      try {
+        process.kill(atual, 0);
+        console.error(
+          `Ja existe um agente rodando (PID ${atual}). Encerrando esta instancia.`
+        );
+        process.exit(0);
+      } catch {
+        // PID antigo nao existe mais: assume o lock.
+      }
+    }
+  } catch {
+    // sem lock anterior
+  }
+
+  fs.writeFileSync(lockPath, String(process.pid));
+
+  const limpar = () => {
+    try {
+      const atual = String(fs.readFileSync(lockPath, 'utf8')).trim();
+      if (atual === String(process.pid)) fs.unlinkSync(lockPath);
+    } catch {
+      // ja removido
+    }
+  };
+
+  process.on('exit', limpar);
+  process.on('SIGINT', () => {
+    limpar();
+    process.exit(0);
+  });
+  process.on('SIGTERM', () => {
+    limpar();
+    process.exit(0);
+  });
 }
 
 /**
@@ -1456,41 +1505,123 @@ async function obterTamanhoBanco() {
 }
 
 /**
- * Roda o pg_dump monitorando o arquivo de saida. O pg_dump nao expoe um
- * percentual proprio; o crescimento do arquivo contra o tamanho do banco e a
- * medida real disponivel e evita barra falsa.
+ * Quantidade de tabelas que o pg_dump vai despejar. Serve de denominador real
+ * para o progresso: o dump customizado e comprimido e nunca chega ao tamanho
+ * logico do banco, entao bytes ÷ pg_database_size ficaria sempre baixo.
  */
-async function executarPgDumpComProgresso(
+async function obterTotalTabelas() {
+  const psql = resolverBinario('psql');
+  const resultado = await executarBinario(
+    psql,
+    [
+      '--dbname',
+      dbUrl,
+      '-tAc',
+      "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relkind IN ('r','p','f') AND n.nspname NOT IN ('pg_catalog','information_schema')",
+    ],
+    30000
+  );
+  if (!resultado.ok) return 0;
+  const total = Number(String(resultado.stdout).trim());
+  return Number.isFinite(total) && total > 0 ? total : 0;
+}
+
+/**
+ * Roda o pg_dump monitorando o progresso real.
+ *
+ * O pg_dump nao expoe percentual, mas com `--verbose` imprime uma linha
+ * "dumping contents of table ..." por tabela. Contamos essas linhas contra o
+ * total de tabelas e usamos os bytes escritos como fallback/detalhe.
+ */
+function executarPgDumpComProgresso(
   bin,
   args,
   dumpPath,
   onProgress,
-  estimativa
+  estimativa,
+  totalTabelas
 ) {
-  let ultimo = -1;
-  const timer = setInterval(() => {
+  return new Promise((resolve) => {
+    let ultimoPct = -1;
+    let bytes = 0;
+    let stderr = '';
+    let stdout = '';
+    let encerrado = false;
+
+    const argumentos = args.includes('--verbose')
+      ? args
+      : [...args, '--verbose'];
+
+    let child;
     try {
-      const bytes = fs.existsSync(dumpPath) ? fs.statSync(dumpPath).size : 0;
+      child = spawn(bin, argumentos, { windowsHide: true });
+    } catch (error) {
+      resolve({ ok: false, error, stdout: '', stderr: '' });
+      return;
+    }
+
+    const tabelasDespejadas = () =>
+      (stderr.match(/dumping contents of table/gi) || []).length;
+
+    const timer = setInterval(() => {
+      try {
+        bytes = fs.existsSync(dumpPath) ? fs.statSync(dumpPath).size : 0;
+      } catch {
+        // arquivo ainda nao existe; segue monitorando
+      }
+      if (typeof onProgress !== 'function') return;
+
+      const tabelas = tabelasDespejadas();
       const pct =
-        estimativa && estimativa > 0
+        totalTabelas > 0
+          ? Math.min(99, (tabelas / totalTabelas) * 100)
+          : estimativa && estimativa > 0
           ? Math.min(99, (bytes / estimativa) * 100)
           : 0;
-      if (pct !== ultimo) {
-        ultimo = pct;
-        if (typeof onProgress === 'function') {
-          onProgress(pct, bytes, estimativa || null);
-        }
-      }
-    } catch {
-      // arquivo ainda nao existe; segue monitorando
-    }
-  }, 1000);
 
-  try {
-    return await executarBinario(bin, args);
-  } finally {
-    clearInterval(timer);
-  }
+      if (pct !== ultimoPct) {
+        ultimoPct = pct;
+        onProgress(pct, bytes, estimativa || null, tabelas, totalTabelas || 0);
+      }
+    }, 1000);
+
+    const timeout = setTimeout(() => {
+      if (encerrado) return;
+      try {
+        child.kill();
+      } catch {
+        // ignora
+      }
+      stderr += '\npg_dump excedeu 30 minutos e foi interrompido.';
+    }, 30 * 60 * 1000);
+
+    const finalizar = (resultado) => {
+      if (encerrado) return;
+      encerrado = true;
+      clearInterval(timer);
+      clearTimeout(timeout);
+      resolve(resultado);
+    };
+
+    child.stdout.on('data', (chunk) => {
+      stdout += chunk.toString();
+    });
+    child.stderr.on('data', (chunk) => {
+      stderr += chunk.toString();
+    });
+    child.on('error', (error) => {
+      finalizar({ ok: false, error, stdout, stderr });
+    });
+    child.on('close', (code) => {
+      const ok = code === 0;
+      finalizar({
+        ok,
+        stdout,
+        stderr,
+        error: ok ? undefined : new Error(`pg_dump saiu com codigo ${code}`),
+      });
+    });
+  });
 }
 
 async function verificarZip(arquivo) {
@@ -1993,20 +2124,22 @@ async function executarBackup(
       reportar('dump', 4, 'Iniciando pg_dump');
       console.log(`Executando pg_dump (${formato}) em ${pgDumpBin}...`);
       const estimativa = await obterTamanhoBanco();
+      const totalTabelas = await obterTotalTabelas();
       const dump = await executarPgDumpComProgresso(
         pgDumpBin,
         argumentosPgDump,
         dumpPath,
-        (pct, bytes, estimado) => {
-          reportar(
-            'dump',
-            4 + (pct / 100) * 51,
-            `${formatarBytes(bytes)}${
-              estimado ? ` de ~${formatarBytes(estimado)}` : ''
-            }`
-          );
+        (pct, bytes, estimado, tabelas, total) => {
+          const detalhe =
+            total > 0
+              ? `${tabelas}/${total} tabelas · ${formatarBytes(bytes)}`
+              : `${formatarBytes(bytes)}${
+                  estimado ? ` de ~${formatarBytes(estimado)}` : ''
+                }`;
+          reportar('dump', 4 + (pct / 100) * 46, detalhe);
         },
-        estimativa
+        estimativa,
+        totalTabelas
       );
       if (!dump.ok) {
         throw new Error(
@@ -2019,7 +2152,7 @@ async function executarBackup(
         throw new Error('Arquivo de backup vazio');
       }
 
-      reportar('integrity', 56, 'Verificando integridade do dump');
+      reportar('dump', 51, 'Verificando integridade do dump');
       const dumpIntegrity = await verificarIntegridadeArquivo(
         dumpPath,
         formato === 'custom' ? 'dump-custom' : 'dump-plain'
@@ -2045,14 +2178,14 @@ async function executarBackup(
         integrity: 'verified',
       };
       arquivos.push(dumpPath);
-      reportar('dump', 57, `Dump concluído (${formatarBytes(dumpInfo.size)})`);
+      reportar('dump', 53, `Dump concluído (${formatarBytes(dumpInfo.size)})`);
       console.log(
         `Dump do banco: ${dumpInfo.name} (${dumpInfo.size} bytes, integridade OK).`
       );
 
       // Globais/roles: complementa o dump do banco. No Supabase pode falhar por
       // permissao; nesse caso vira aviso e o dump principal continua valido.
-      reportar('dump', 56, 'Exportando roles/permissões');
+      reportar('dump', 54, 'Exportando roles/permissões');
       const globaisPath = path.join(
         pasta,
         nomeArquivoBackup('globais', 'sql', carimbo)
@@ -2104,7 +2237,7 @@ async function executarBackup(
           }`
         );
       }
-      reportar('dump', 59, 'Roles exportadas');
+      reportar('dump', 56, 'Roles exportadas');
     } else {
       reportar('prep', 55, 'Modo somente Storage: pulando banco');
     }
@@ -2118,12 +2251,12 @@ async function executarBackup(
           pasta,
           carimbo,
           (processados, total) => {
-            const pct = total > 0 ? 60 + (processados / total) * 16 : 60;
+            const pct = total > 0 ? 60 + (processados / total) * 10 : 60;
             reportar('storage', pct, `${processados}/${total} arquivos`);
           }
         );
         if (storageInfo.zip) {
-          reportar('integrity', 78, 'Verificando integridade do ZIP');
+          reportar('storage', 72, 'Verificando integridade do ZIP');
           const zipIntegrity = await verificarIntegridadeArquivo(
             storageInfo.zip,
             'zip'
@@ -2869,6 +3002,9 @@ async function registrarHeartbeatAgente() {
     console.error('Aviso: heartbeat do agente falhou:', error.message);
   }
 }
+
+// Uma unica instancia por maquina; evita backups concorrentes.
+garantirInstanciaUnica();
 
 // Verifica agendamentos a cada 1 minuto.
 setInterval(agendarBackups, 60000);
