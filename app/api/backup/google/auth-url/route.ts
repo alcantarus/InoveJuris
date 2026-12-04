@@ -1,17 +1,20 @@
-import { NextResponse } from 'next/server'
+﻿import { NextResponse } from 'next/server'
 import { randomBytes } from 'node:crypto'
 import { cookies } from 'next/headers'
 import { authErrorResponse, requireAdminContext, serverCan } from '@/lib/server-auth'
+import { getClientIp, rateLimit } from '@/lib/rate-limit'
 
 export async function GET(request: Request) {
   try {
+    const rl = rateLimit(`backup-google-auth:${getClientIp(request)}`, 20, 10 * 60 * 1000)
+    if (!rl.ok) return NextResponse.json({ error: 'Muitas tentativas. Aguarde alguns minutos.' }, { status: 429 })
     const admin = await requireAdminContext('settings')
     if (!(await serverCan(admin, 'settings.update'))) {
       return NextResponse.json({ error: 'Acesso negado.' }, { status: 403 })
     }
     const clientId = process.env.GOOGLE_CLIENT_ID
     const redirectUri = process.env.GOOGLE_BACKUP_REDIRECT_URI || `${new URL(request.url).origin}/api/backup/google/callback`
-    if (!clientId) return NextResponse.json({ error: 'GOOGLE_CLIENT_ID não configurado no servidor.' }, { status: 500 })
+    if (!clientId) return NextResponse.json({ error: 'GOOGLE_CLIENT_ID nÃ£o configurado no servidor.' }, { status: 500 })
 
     const nonce = randomBytes(16).toString('hex')
     const state = `${nonce}:google_drive_backup`
@@ -36,3 +39,4 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'Falha ao iniciar OAuth do Google Drive.' }, { status: 500 })
   }
 }
+

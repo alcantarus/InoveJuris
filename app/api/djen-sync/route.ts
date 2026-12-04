@@ -1,4 +1,4 @@
-import { NextResponse, after } from 'next/server'
+﻿import { NextResponse, after } from 'next/server'
 import {
   fetchDjenCommunications,
   normalizeDjenItem,
@@ -6,6 +6,7 @@ import {
 } from '@/lib/djen'
 import { createServiceRoleClient, ServiceRoleConfigError } from '@/lib/supabase-service'
 import { authErrorResponse, requireSessionContext, serverCan } from '@/lib/server-auth'
+import { getClientIp, rateLimit as rateLimitRequest } from '@/lib/rate-limit'
 
 interface SelectedLawyer {
   id: number
@@ -57,7 +58,7 @@ async function fetchWithRetry(filters: DjenSyncFilters) {
       if (!isRateLimitError(message) || attempt === waits.length - 1) throw error
     }
   }
-  throw new Error('Não foi possível consultar o DJEN.')
+  throw new Error('NÃ£o foi possÃ­vel consultar o DJEN.')
 }
 
 export async function POST(req: Request) {
@@ -77,10 +78,10 @@ export async function POST(req: Request) {
     const endDate = String(body.endDate || '').trim()
 
     if (!isIsoDate(startDate) || !isIsoDate(endDate)) {
-      return NextResponse.json({ success: false, error: 'Informe datas válidas no formato yyyy-mm-dd.' }, { status: 400 })
+      return NextResponse.json({ success: false, error: 'Informe datas vÃ¡lidas no formato yyyy-mm-dd.' }, { status: 400 })
     }
     if (startDate > endDate) {
-      return NextResponse.json({ success: false, error: 'A data inicial não pode ser maior que a final.' }, { status: 400 })
+      return NextResponse.json({ success: false, error: 'A data inicial nÃ£o pode ser maior que a final.' }, { status: 400 })
     }
 
     const rawIds: unknown[] = Array.isArray(body.lawyerIds) ? body.lawyerIds : []
@@ -90,7 +91,7 @@ export async function POST(req: Request) {
 
     if (lawyerIds.length === 0) {
       return NextResponse.json(
-        { success: false, error: 'Selecione ao menos um advogado cadastrado para capturar as publicações.' },
+        { success: false, error: 'Selecione ao menos um advogado cadastrado para capturar as publicaÃ§Ãµes.' },
         { status: 400 }
       )
     }
@@ -131,7 +132,7 @@ export async function POST(req: Request) {
     }
 
     if (lawyerError) {
-      throw new Error(`Não foi possível consultar os advogados cadastrados: ${lawyerError.message}`)
+      throw new Error(`NÃ£o foi possÃ­vel consultar os advogados cadastrados: ${lawyerError.message}`)
     }
 
     const lawyerById = new Map<number, any>()
@@ -141,7 +142,7 @@ export async function POST(req: Request) {
     const invalidLawyers: string[] = []
     const validLawyers: SelectedLawyer[] = []
 
-    // Mantém a ordem em que o usuário selecionou os advogados.
+    // MantÃ©m a ordem em que o usuÃ¡rio selecionou os advogados.
     lawyerIds.forEach(id => {
       const row = lawyerById.get(id)
       if (!row) return
@@ -149,7 +150,7 @@ export async function POST(req: Request) {
       const oabNumber = String(row.oab_number || '').replace(/\D/g, '')
       const ufOab = String(row.uf_oab || '').trim().toUpperCase()
       const label = row.name
-        ? `${row.name} · ${oabNumber}/${ufOab || '--'}`
+        ? `${row.name} Â· ${oabNumber}/${ufOab || '--'}`
         : `${oabNumber}/${ufOab || '--'}`
 
       if (!/^\d{1,10}$/.test(oabNumber) || !/^[A-Z]{2}$/.test(ufOab)) {
@@ -163,7 +164,7 @@ export async function POST(req: Request) {
     if (validLawyers.length === 0) {
       return NextResponse.json({
         success: false,
-        error: 'Nenhum advogado selecionado possui OAB e UF válidas. Revise o cadastro no Módulo Advogados.',
+        error: 'Nenhum advogado selecionado possui OAB e UF vÃ¡lidas. Revise o cadastro no MÃ³dulo Advogados.',
         invalidLawyers,
         missingLawyers,
       }, { status: 400 })
@@ -171,7 +172,7 @@ export async function POST(req: Request) {
 
     const lawyerOabs = validLawyers.map(lawyer => `${lawyer.oab_number}/${lawyer.uf_oab}`).join(', ')
 
-    // Registro da tentativa. Não impede a sincronização se a tabela de log não existir.
+    // Registro da tentativa. NÃ£o impede a sincronizaÃ§Ã£o se a tabela de log nÃ£o existir.
     const logPayload: Record<string, unknown> = {
       sync_status: 'Pendente',
       started_at: startedAt,
@@ -200,7 +201,7 @@ export async function POST(req: Request) {
     let rateLimitRemaining: number | null = null
     let rateLimited = false
 
-    // Um request por advogado: a API do DJEN não combina OABs diferentes de forma confiável.
+    // Um request por advogado: a API do DJEN nÃ£o combina OABs diferentes de forma confiÃ¡vel.
     for (const lawyer of validLawyers) {
       try {
         const syncResult = await fetchWithRetry({
@@ -231,7 +232,7 @@ export async function POST(req: Request) {
         }
       }
 
-      // Pausa curta entre advogados para não abusar do limite por IP.
+      // Pausa curta entre advogados para nÃ£o abusar do limite por IP.
       await sleep(400)
     }
 
@@ -252,7 +253,7 @@ export async function POST(req: Request) {
       processError = retry.error as any
     }
 
-    if (processError) throw new Error(`Não foi possível consultar os processos: ${processError.message}`)
+    if (processError) throw new Error(`NÃ£o foi possÃ­vel consultar os processos: ${processError.message}`)
 
     const processByNumber = new Map<string, number>()
     ;(processRows || []).forEach((process: any) => {
@@ -300,9 +301,9 @@ export async function POST(req: Request) {
       if (existingById.has(item.external_id)) updatedCount += 1
       else insertedCount += 1
 
-      // Upsert em lotes pela chave única (source, external_id, environment).
-      // Só campos de fonte entram no payload: status, decisão, responsável,
-      // leitura, prazo e importância permanecem sob controle humano.
+      // Upsert em lotes pela chave Ãºnica (source, external_id, environment).
+      // SÃ³ campos de fonte entram no payload: status, decisÃ£o, responsÃ¡vel,
+      // leitura, prazo e importÃ¢ncia permanecem sob controle humano.
       const row: Record<string, unknown> = {
         source: 'DJEN',
         external_id: item.external_id,
@@ -369,8 +370,8 @@ export async function POST(req: Request) {
     }
 
     if (logId != null) {
-      // O fechamento do log não é necessário para devolver o resultado ao
-      // usuário. Após a resposta, a plataforma mantém a função viva o bastante
+      // O fechamento do log nÃ£o Ã© necessÃ¡rio para devolver o resultado ao
+      // usuÃ¡rio. ApÃ³s a resposta, a plataforma mantÃ©m a funÃ§Ã£o viva o bastante
       // para concluir esta escrita.
       after(async () => {
         const finishPayload = {
@@ -393,7 +394,7 @@ export async function POST(req: Request) {
             .eq('id', logId)
           if (logError) throw logError
         } catch (logError) {
-          console.error('[djen-sync] erro ao registrar conclusão:', logError)
+          console.error('[djen-sync] erro ao registrar conclusÃ£o:', logError)
         }
       })
     }
@@ -405,15 +406,15 @@ export async function POST(req: Request) {
 
     if (error instanceof ServiceRoleConfigError) {
       return NextResponse.json(
-        { success: false, error: 'Servidor sem configuração de service role.' },
+        { success: false, error: 'Servidor sem configuraÃ§Ã£o de service role.' },
         { status: 503 }
       )
     }
 
     console.error('[djen-sync] erro:', error)
     const message = isMissingTable(error)
-      ? 'A tabela de Publicações ainda não existe. Aplique a migration 20261118120000_create_publications.sql no Supabase.'
-      : (error?.message || 'Erro interno na sincronização com o DJEN.')
+      ? 'A tabela de PublicaÃ§Ãµes ainda nÃ£o existe. Aplique a migration 20261118120000_create_publications.sql no Supabase.'
+      : (error?.message || 'Erro interno na sincronizaÃ§Ã£o com o DJEN.')
     const status = isRateLimitError(message) ? 502 : 500
 
     if (logId != null) {
@@ -438,3 +439,4 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: false, error: message }, { status })
   }
 }
+
