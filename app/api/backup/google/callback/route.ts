@@ -1,7 +1,8 @@
-import { NextResponse } from 'next/server'
+﻿import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { createServiceRoleClient, ServiceRoleConfigError } from '@/lib/supabase-service'
 import { authErrorResponse, requireAdminContext, serverCan } from '@/lib/server-auth'
+import { logAccessAudit } from '@/lib/access-audit'
 
 type BackupOauthCtx = {
   organizationId?: string | null
@@ -24,7 +25,7 @@ export async function GET(request: Request) {
     if (err) return redirect('error', { msg: err })
     if (!code || !state) return redirect('error', { msg: 'missing_params' })
 
-    // Revalida sessão admin (não confia apenas no cookie de state).
+    // Revalida sessÃ£o admin (nÃ£o confia apenas no cookie de state).
     const admin = await requireAdminContext('settings')
     if (!(await serverCan(admin, 'settings.update'))) {
       return redirect('error', { msg: 'forbidden' })
@@ -74,7 +75,7 @@ export async function GET(request: Request) {
 
     const supabase = createServiceRoleClient()
 
-    // Preserva refresh_token anterior quando o Google não reenviar (reconexões).
+    // Preserva refresh_token anterior quando o Google nÃ£o reenviar (reconexÃµes).
     const { data: existingTokenRow } = await supabase
       .from('system_settings')
       .select('value')
@@ -123,6 +124,16 @@ export async function GET(request: Request) {
       updated_at: new Date().toISOString(),
     }, { onConflict: 'key,environment,organization_id' })
 
+    await logAccessAudit({
+      action: 'BACKUP_GOOGLE_CONNECT',
+      resource: 'backup_google_drive',
+      actorId: admin.userId,
+      environment,
+      organizationId,
+      ok: true,
+      meta: { hasEmail: Boolean(email) },
+    })
+
     return redirect('success', email ? { email } : {})
   } catch (e: any) {
     const unauthorized = authErrorResponse(e)
@@ -131,3 +142,5 @@ export async function GET(request: Request) {
     return redirect('error', { msg: e?.message || 'callback_error' })
   }
 }
+
+

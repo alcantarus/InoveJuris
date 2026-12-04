@@ -1,10 +1,11 @@
-import { NextResponse } from 'next/server'
+﻿import { NextResponse } from 'next/server'
 import {
   authErrorResponse,
   requireAdminContext,
   serverCan,
   type AdminContext,
 } from '@/lib/server-auth'
+import { logAccessAudit } from '@/lib/access-audit'
 import { createServiceRoleClient, ServiceRoleConfigError } from '@/lib/supabase-service'
 
 export const dynamic = 'force-dynamic'
@@ -130,12 +131,12 @@ export async function POST(request: Request) {
     const key = typeof body?.key === 'string' ? body.key.trim() : ''
 
     if (!isWritableKey(key)) {
-      return NextResponse.json({ error: 'Configuração inválida.' }, { status: 400 })
+      return NextResponse.json({ error: 'ConfiguraÃ§Ã£o invÃ¡lida.' }, { status: 400 })
     }
 
     if (!body || !('value' in body) || body.value === null || body.value === undefined) {
       return NextResponse.json(
-        { error: 'O valor da configuração é obrigatório.' },
+        { error: 'O valor da configuraÃ§Ã£o Ã© obrigatÃ³rio.' },
         { status: 400 }
       )
     }
@@ -167,10 +168,21 @@ export async function POST(request: Request) {
     if (error) {
       console.error(`[settings/update] Falha ao gravar "${key}":`, error)
       return NextResponse.json(
-        { error: 'Não foi possível salvar a configuração.' },
+        { error: 'NÃ£o foi possÃ­vel salvar a configuraÃ§Ã£o.' },
         { status: 500 }
       )
     }
+
+    await logAccessAudit({
+      action: 'SETTINGS_UPDATE',
+      resource: 'system_settings',
+      resourceId: key,
+      actorId: admin.userId,
+      environment: admin.environment,
+      organizationId: admin.organizationId || null,
+      ok: true,
+      meta: { key },
+    })
 
     return NextResponse.json({ ok: true, setting: data })
   } catch (error: unknown) {
@@ -180,15 +192,17 @@ export async function POST(request: Request) {
     if (error instanceof ServiceRoleConfigError) {
       console.error('[settings/update]', error.message)
       return NextResponse.json(
-        { error: 'Servidor sem configuração de escrita.' },
+        { error: 'Servidor sem configuraÃ§Ã£o de escrita.' },
         { status: 500 }
       )
     }
 
     console.error('[settings/update] Erro:', error)
     return NextResponse.json(
-      { error: 'Falha ao salvar configuração.' },
+      { error: 'Falha ao salvar configuraÃ§Ã£o.' },
       { status: 500 }
     )
   }
 }
+
+
