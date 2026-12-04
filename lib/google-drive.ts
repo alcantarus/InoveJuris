@@ -21,7 +21,7 @@ const FOLDER_MIME = 'application/vnd.google-apps.folder'
 const MULTIPART_LIMIT = 5 * 1024 * 1024
 const DEFAULT_FOLDER_PATH = 'InoveJuris/Backups'
 const DEFAULT_RETENTION_DAYS = 30
-const DRIVE_FIELDS = 'id,name,size,webViewLink,createdTime'
+const DRIVE_FIELDS = 'id,name,size,webViewLink,createdTime,md5Checksum'
 
 export type DriveErrorCode =
   | 'not_connected'
@@ -58,6 +58,7 @@ export type DriveConnectionStatus = {
   email: string | null
   connected_at: string | null
   folder: string
+  folder_id?: string | null
   needsReconnect: boolean
   error?: string
 }
@@ -727,12 +728,15 @@ export async function getDriveConnectionStatus(
     // Teste real: a pasta existe ou pode ser criada com este token. O cache de
     // IDs e persistido para as proximas chamadas nao criarem duplicatas.
     let folderError: string | undefined
+    let folderId: string | null =
+      access.credentials.folders?.[folder] || null
     try {
-      const { folders } = await ensureBackupFolderCached(
+      const { folders, folderId: resolvedId } = await ensureBackupFolderCached(
         access.token,
         access.credentials,
         folder
       )
+      folderId = resolvedId
       if (
         JSON.stringify(folders) !== JSON.stringify(access.credentials.folders || {})
       ) {
@@ -753,6 +757,7 @@ export async function getDriveConnectionStatus(
       email,
       connected_at: connectedAt,
       folder,
+      folder_id: folderId,
       needsReconnect: false,
       error: folderError,
     }
@@ -790,7 +795,7 @@ export async function getDriveConnectionStatus(
 export async function uploadToDrive(
   token: string,
   input: UploadInput
-): Promise<{ id: string; link?: string; size: number }> {
+): Promise<{ id: string; link?: string; size: number; md5Checksum?: string }> {
   const metadata = { name: input.name, parents: [input.folderId] }
 
   if (input.buffer.length <= MULTIPART_LIMIT) {
@@ -826,6 +831,7 @@ export async function uploadToDrive(
       id: String(data.id),
       link: data.webViewLink,
       size: Number(data.size) || input.buffer.length,
+      md5Checksum: data.md5Checksum,
     }
   }
 
@@ -874,6 +880,86 @@ export async function uploadToDrive(
     id: String(data.id),
     link: data.webViewLink,
     size: Number(data.size) || input.buffer.length,
+    md5Checksum: data.md5Checksum,
+  }
+}
+
+export type DriveTestResult = {
+  ok: boolean
+  folder: string
+  folder_id?: string
+  email?: string | null
+  file_id?: string
+  link?: string
+  deleted?: boolean
+  error?: string
+  code?: string
+}
+
+/**
+ * Teste real de escrita no Drive: sobe um arquivo pequeno, confere que ele
+ * existe e o remove em seguida. Nao mexe nos backups existentes.
+ */
+export async function testDriveUpload(
+  supabase: Supabase,
+  environment: string,
+  organizationId: string | null
+): Promise<DriveTestResult> {
+  try {
+    const access = await getDriveAccessToken(supabase, environment, organizationId)
+    const { token } = access
+    const { folderId, folders } = await ensureBackupFolderCached(
+      token,
+      access.credentials,
+      folderPath()
+    )
+    if (JSON.stringify(folders) !== JSON.stringify(access.credentials.folders || {})) {
+      await updateDriveRow(supabase, access.row, {
+        ...access.credentials,
+        folders,
+      })
+    }
+
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+    const uploaded = await uploadToDrive(token, {
+      name: `teste-conexao-${stamp}.txt`,
+      buffer: Buffer.from(
+        `InoveJuris backup test\n${new Date().toISOString()}\n`,
+        'utf8'
+      ),
+      mimeType: 'text/plain',
+      folderId,
+    })
+
+    let deleted = false
+    try {
+      const del = await fetch(
+        `${DRIVE_API}/files/${encodeURIComponent(uploaded.id)}`,
+        { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }
+      )
+      deleted = del.ok
+    } catch {
+      deleted = false
+    }
+
+    return {
+      ok: true,
+      folder: folderPath(),
+      folder_id: folderId,
+      email: access.credentials.email || null,
+      file_id: uploaded.id,
+      link: uploaded.link,
+      deleted,
+    }
+  } catch (error) {
+    if (error instanceof DriveError) {
+      return { ok: false, folder: folderPath(), error: error.message, code: error.code }
+    }
+    return {
+      ok: false,
+      folder: folderPath(),
+      error: error instanceof Error ? error.message : 'Falha no teste do Google Drive.',
+    }
   }
 }
 

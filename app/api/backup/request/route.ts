@@ -8,10 +8,22 @@ import {
   createServiceRoleClient,
   ServiceRoleConfigError,
 } from '@/lib/supabase-service'
+import {
+  normalizeBackupPreferences,
+  toRequestOptions,
+  type BackupRequestOptions,
+} from '@/lib/backup-preferences'
 
 export const dynamic = 'force-dynamic'
 
 type RequestStatus = 'pending' | 'running' | 'done' | 'error'
+
+type BackupProgress = {
+  stage?: string
+  percent?: number
+  detail?: string
+  updated_at?: string
+}
 
 type BackupRequest = {
   status?: RequestStatus
@@ -24,7 +36,11 @@ type BackupRequest = {
   file_name?: string | null
   drive_link?: string | null
   complete?: boolean
+  integrity_verified?: boolean
+  integrity_checked_at?: string | null
   warnings?: string[]
+  options?: BackupRequestOptions
+  progress?: BackupProgress
 }
 
 function parseValue(value: unknown): BackupRequest {
@@ -60,12 +76,33 @@ async function readRequest(
   return data?.[0] || null
 }
 
+async function readPreferences(
+  supabase: ReturnType<typeof createServiceRoleClient>,
+  environment: string,
+  organizationId: string | null
+) {
+  let query = supabase
+    .from('system_settings')
+    .select('value')
+    .eq('key', 'backup_preferences')
+    .eq('environment', environment)
+  query = organizationId
+    ? query.eq('organization_id', organizationId)
+    : query.is('organization_id', null)
+
+  const { data, error } = await query
+    .order('updated_at', { ascending: false })
+    .limit(1)
+  if (error) return normalizeBackupPreferences(null)
+  return normalizeBackupPreferences(data?.[0]?.value)
+}
+
 /**
  * Fila de backup sob demanda.
  *
  * A UI (inclusive celular/tablet) grava `backup_request` com status `pending`.
  * O agente local consulta a cada 30s, executa o pg_dump real e devolve
- * `running` -> `done`/`error`. Nada precisa expor a maquina do cliente.
+ * `running` -> `done`/`error`, atualizando `progress` a cada etapa.
  */
 export async function POST(request: Request) {
   try {
@@ -94,12 +131,32 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json().catch(() => ({}))
+    const stored = await readPreferences(
+      supabase,
+      admin.environment,
+      admin.organizationId
+    )
+    const requested =
+      body && typeof body === 'object' && body.options && typeof body.options === 'object'
+        ? body.options
+        : body
+    const preferences = normalizeBackupPreferences({ ...stored, ...requested })
+    const options = toRequestOptions(preferences)
+
+    const now = new Date().toISOString()
     const value: BackupRequest = {
       status: 'pending',
-      requested_at: new Date().toISOString(),
+      requested_at: now,
       requested_by:
         (typeof admin.user?.email === 'string' && admin.user.email) || undefined,
       message: typeof body?.message === 'string' ? body.message.slice(0, 500) : undefined,
+      options,
+      progress: {
+        stage: 'queued',
+        percent: 0,
+        detail: 'Aguardando o agente local',
+        updated_at: now,
+      },
     }
 
     const { error } = await supabase.from('system_settings').upsert(
@@ -108,7 +165,7 @@ export async function POST(request: Request) {
         value,
         environment: admin.environment,
         organization_id: admin.organizationId,
-        updated_at: new Date().toISOString(),
+        updated_at: now,
       },
       { onConflict: 'key,environment,organization_id' }
     )
@@ -150,6 +207,11 @@ export async function GET() {
       admin.environment,
       admin.organizationId
     )
+    const preferences = await readPreferences(
+      supabase,
+      admin.environment,
+      admin.organizationId
+    )
 
     // Heartbeat do agente: consulta o registro mais recente, sem filtrar
     // ambiente (a maquina pode rodar em production enquanto a UI esta em test).
@@ -168,11 +230,13 @@ export async function GET() {
       {
         request: row ? parseValue(row.value) : null,
         updated_at: row?.updated_at || null,
+        preferences,
         agent: {
           online,
           hostname: agent?.hostname || null,
           last_seen: agent?.last_seen || null,
           version: agent?.version || null,
+          local_backup: agent?.local_backup || null,
         },
       },
       { headers: { 'Cache-Control': 'no-store' } }

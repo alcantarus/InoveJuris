@@ -12,7 +12,10 @@ export const dynamic = 'force-dynamic'
 const CLIENT_SETTING_KEYS = new Set([
   'appearance',
   'backup_agent',
+  'backup_catalog',
   'backup_config',
+  'backup_kit_request',
+  'backup_preferences',
   'backup_request',
   'backup_schedules',
   'backup_status',

@@ -93,6 +93,71 @@ O arquivo gerado é `backup-<timestamp>.sql` em `C:\Backups` (Windows) ou
 `./backups` (demais sistemas). Com `BACKUP_FORMAT=custom`, o arquivo passa a ser
 `backup-<timestamp>.dump` (formato custom `-Fc`, restaurado com `pg_restore`).
 
+## V3 — fila, preferências, progresso e kit portátil
+
+Desde 04/12/2026 o agente também é o **executor dos backups solicitados pela
+interface** (inclusive celular/tablet), sem abrir porta na máquina do cliente:
+
+1. A UI grava `system_settings.backup_request` com status `pending` e um
+   snapshot das opções em `options`.
+2. O agente consulta a fila a cada 30 s, muda para `running` e executa.
+3. Grava `progress` com `{ stage, percent, detail, updated_at }` a cada etapa
+   (`prep`, `dump`, `storage`, `integrity`, `upload`, `done`). A barra só chega
+   a 100% quando o status final é `done`.
+4. No fim grava `done`/`error`, `file_name`, `drive_link`, `warnings`,
+   `integrity_verified`, `attempts` e `progress`.
+
+Preferências persistidas ficam em `system_settings.backup_preferences`
+(`backup_preferences` na UI) e valem para o próximo backup manual **e** para os
+agendados:
+
+- `mode`: `completo`, `banco` ou `storage`;
+- `include_storage`, `upload_drive`, `email_on_failure`, `retry_failures`,
+  `retry_limit`;
+- `schedule_enabled`, `frequency`, `time`, `retention`, `retention_days`,
+  `alert_email`;
+- `verify_integrity` é sempre `true` (requisito de segurança).
+
+Retenção:
+
+- `gfs` (padrão): 7 diários + 4 semanais + 12 mensais, agrupando arquivos pelo
+  carimbo `backup-DD-MM-AAAA-HH-mm-*`;
+- `30d`, `90d`, `365d`: dias corridos.
+
+Integridade e conferência:
+
+- SHA-256 do dump, globais e ZIP do Storage;
+- leitura do dump custom com `pg_restore -l` e teste do ZIP;
+- MD5 do arquivo local comparado com `md5Checksum` devolvido pelo Drive;
+- falha no Drive/Storage não invalida o dump local, mas gera `warnings` no
+  manifesto e no `backup_request`.
+
+Catálogo e histórico:
+
+- `system_settings.backup_catalog` guarda os últimos 100 backups com tipo,
+  modo, tamanho, integridade, destinos, `drive_link` e contagens do Storage;
+- o histórico da UI mescla o catálogo com `backup_logs` antigos.
+
+Kit portátil de restauração:
+
+- a UI grava `backup_kit_request`; o agente monta um único
+  `kit-<carimbo>.zip` com dump/globais/storage/manifesto, `CHECKSUMS.sha256`,
+  `RESTAURAR.ps1` e `LEIA-ME.txt`, envia ao Drive e devolve `kit_link`;
+- substitui o antigo “Baixar cópia portátil” (ZIP/JSON parcial).
+
+Agendamento:
+
+- a UI grava `backup_schedules` com `cron` pronto (frequência/horário) e mantém
+  compatibilidade com regras antigas de `days` + `time`;
+- o cron legado da Vercel (`/api/backup/run-scheduled`) **não roda pg_dump**:
+  ele apenas enfileira um `backup_request` quando não há regras no agente, ou
+  ignora quando o agente já é o executor.
+
+Cópia local:
+
+- o agente mantém os arquivos na pasta local (`C:\Backups` no Windows) e
+  reporta `local_backup` no heartbeat (`backup_agent`), exibido na UI.
+
 ## Segurança e limites
 
 - `service_role` bypassa RLS: o agente não deve ser exposto como serviço de
@@ -109,3 +174,7 @@ O arquivo gerado é `backup-<timestamp>.sql` em `C:\Backups` (Windows) ou
   A duplicata `local-agent-1.js` foi movida para `docs/legacy/`.
 - 03/12/2026: upload do dump real ao Google Drive (fase 2), retenção no Drive e
   detecção automática do `pg_dump` no Windows.
+- 04/12/2026 (V3): fila `backup_request` com progresso real, preferências
+  persistidas, modos completo/banco/storage, retenção GFS, MD5 pós-upload,
+  alerta por e-mail, catálogo `backup_catalog`, cópia local reportada e kit
+  portátil (`backup_kit_request`).

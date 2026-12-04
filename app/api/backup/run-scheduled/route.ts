@@ -1,61 +1,70 @@
 import { NextResponse } from 'next/server'
-import archiver from 'archiver'
-import { createHash } from 'node:crypto'
-import { execFile } from 'node:child_process'
-import { promises as fs } from 'node:fs'
-import os from 'node:os'
-import path from 'node:path'
-import { promisify } from 'node:util'
-import { createServiceRoleClient, ServiceRoleConfigError } from '@/lib/supabase-service'
-import { BACKUP_TABLES, TABLES_WITHOUT_ENVIRONMENT } from '@/lib/backup-tables'
+import {
+  createServiceRoleClient,
+  ServiceRoleConfigError,
+} from '@/lib/supabase-service'
+import {
+  normalizeBackupPreferences,
+  toRequestOptions,
+} from '@/lib/backup-preferences'
 
 export const dynamic = 'force-dynamic'
-export const maxDuration = 300
-const execFileAsync = promisify(execFile)
+export const maxDuration = 60
 
-function pad(n: number) { return String(n).padStart(2, '0') }
-function backupFileName(format: 'dump' | 'zip') {
-  const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }))
-  return `backup-${pad(d.getDate())}-${pad(d.getMonth()+1)}-${d.getFullYear()}-${pad(d.getHours())}-${pad(d.getMinutes())}-completo.${format}`
+type SettingRow = {
+  value: unknown
+  environment?: string | null
+  organization_id?: string | null
+  updated_at?: string | null
 }
-function isMissingColumn(error: any) { return /(does not exist|schema cache|column)/.test(`${error?.message ?? ''} ${error?.details ?? ''}`.toLowerCase()) }
 
-async function fetchTable(supabase: any, table: string, environment: string, organizationId: string | null) {
-  let withEnvironment = !TABLES_WITHOUT_ENVIRONMENT.has(table)
-  let withOrganization = Boolean(organizationId)
-  for (let attempt = 0; attempt < 3; attempt++) {
-    let query = supabase.from(table).select('*')
-    if (withEnvironment) query = query.eq('environment', environment)
-    if (withOrganization && organizationId) query = query.eq('organization_id', organizationId)
-    const { data, error } = await query
-    if (!error) return { data: data ?? [], error: null }
-    const msg = `${error.message ?? ''} ${(error as any).details ?? ''}`.toLowerCase()
-    if (withOrganization && isMissingColumn(error) && msg.includes('organization_id')) { withOrganization = false; continue }
-    if (withEnvironment && isMissingColumn(error) && msg.includes('environment')) { withEnvironment = false; continue }
-    return { data: [], error }
+function parseValue(value: unknown): any {
+  if (!value) return null
+  if (typeof value === 'string') {
+    try {
+      return JSON.parse(value)
+    } catch {
+      return null
+    }
   }
-  return { data: [], error: new Error('query failed') }
+  return value
 }
 
-function streamToBuffer(stream: any): Promise<Buffer> {
-  return new Promise((resolve, reject) => { const chunks: any[]=[]; stream.on('data',(c:any)=>chunks.push(c)); stream.on('error',reject); stream.on('end',()=>resolve(Buffer.concat(chunks))) })
+async function readSetting(
+  supabase: ReturnType<typeof createServiceRoleClient>,
+  key: string,
+  environment: string
+): Promise<SettingRow | null> {
+  const { data, error } = await supabase
+    .from('system_settings')
+    .select('value, environment, organization_id, updated_at')
+    .eq('key', key)
+    .eq('environment', environment)
+    .is('organization_id', null)
+    .order('updated_at', { ascending: false })
+    .limit(1)
+
+  if (error) {
+    console.error(`[backup/run-scheduled] Falha ao ler ${key}:`, error.message)
+    return null
+  }
+  return (data?.[0] as SettingRow) || null
 }
 
-async function tryPgDump(fileName: string, warnings: string[]) {
-  const dbUrl = process.env.DATABASE_URL || process.env.SUPABASE_DB_URL || process.env.DIRECT_URL || process.env.POSTGRES_URL
-  if (!dbUrl) return null
-  let pgDumpPath = 'pg_dump'
-  try { await execFileAsync(process.platform === 'win32' ? 'where' : 'which', ['pg_dump']) } catch { return null }
-  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'ij-bkp-'))
-  const outPath = path.join(tmpDir, fileName)
-  try {
-    await execFileAsync(pgDumpPath, ['-Fc', '-f', outPath, dbUrl], { timeout: 10 * 60 * 1000 })
-    const buffer = await fs.readFile(outPath)
-    return { buffer, sha256: createHash('sha256').update(buffer).digest('hex') }
-  } catch (e: any) { warnings.push(`pg_dump: ${e.message}`); return null }
-  finally { try { await fs.rm(tmpDir, { recursive: true, force: true }) } catch {} }
-}
-
+/**
+ * Cron legado da Vercel.
+ *
+ * A Vercel nao tem pg_dump e nao acessa os arquivos locais do cliente. Em vez
+ * de gerar um ZIP/JSON parcial e chama-lo de backup, esta rota apenas enfileira
+ * um `backup_request` para o agente local executar o backup integral.
+ *
+ * Regras para nao duplicar backups:
+ * - se o agendamento esta desligado nas preferencias, nao faz nada;
+ * - se existem regras em `backup_schedules`, o proprio agente local dispara e
+ *   esta rota nao enfileira nada;
+ * - sem preferencias salvas (instalacao antiga), mantem o comportamento de
+ *   enfileirar quando nao ha regras no agente.
+ */
 export async function GET(request: Request) {
   try {
     const auth = request.headers.get('authorization') || ''
@@ -64,39 +73,141 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    const url = new URL(request.url)
+    const environment = url.searchParams.get('environment') === 'test' ? 'test' : 'production'
     const supabase = createServiceRoleClient()
-    const env = 'production'
-    const warnings: string[] = []
-    let format: 'dump'|'zip' = 'dump'
-    let fileName = backupFileName(format)
-    let buffer: Buffer | null = null
-    let sha256 = ''
 
-    const dump = await tryPgDump(fileName, warnings)
-    if (dump) { buffer = dump.buffer; sha256 = dump.sha256 }
-    else {
-      format = 'zip'; fileName = backupFileName('zip')
-      const archive = archiver('zip', { zlib: { level: 9 } })
-      const p = streamToBuffer(archive)
-      const manifest: any = { version: 3, generated_at: new Date().toISOString(), environment: env, format: 'zip-json', tables: [], warnings }
-      for (const table of BACKUP_TABLES) {
-        const r = await fetchTable(supabase, table, env, null)
-        if (r.error) { warnings.push(`${table}: ${r.error.message}`); continue }
-        archive.append(JSON.stringify(r.data, null, 2), { name: `${table}.json` })
-        manifest.tables.push({ table, rows: r.data.length })
-      }
-      archive.append(JSON.stringify(manifest, null, 2), { name: '_manifest.json' })
-      archive.finalize()
-      buffer = await p
-      sha256 = createHash('sha256').update(buffer).digest('hex')
+    const preferencesRow = await readSetting(supabase, 'backup_preferences', environment)
+    const schedulesRow = await readSetting(supabase, 'backup_schedules', environment)
+    const schedules = parseValue(schedulesRow?.value)
+    const hasAgentSchedules = Array.isArray(schedules) && schedules.length > 0
+
+    if (hasAgentSchedules) {
+      return NextResponse.json(
+        {
+          ok: true,
+          queued: false,
+          skipped: true,
+          reason: 'local_agent_schedule',
+          message:
+            'Existem regras em backup_schedules; o agente local e o executor deste backup.',
+        },
+        { headers: { 'Cache-Control': 'no-store' } }
+      )
     }
 
-    await supabase.from('backup_logs').insert([{ status: 'success', file_name: fileName, message: `Backup agendado. SHA-256: ${sha256}${warnings.length ? ` Avisos: ${warnings.length}` : ''}`, environment: env }])
-    await supabase.from('system_settings').upsert({ key: 'backup_status', value: { last_backup_date: new Date().toISOString(), status: 'SUCCESS', error_message: null, file_name: fileName, environment: env, sha256, format, size_bytes: buffer.length, scheduled: true, warnings }, environment: env, organization_id: null, updated_at: new Date().toISOString() }, { onConflict: 'key,environment,organization_id' })
+    if (preferencesRow) {
+      const preferences = normalizeBackupPreferences(preferencesRow.value)
+      if (!preferences.schedule_enabled) {
+        return NextResponse.json(
+          {
+            ok: true,
+            queued: false,
+            skipped: true,
+            reason: 'schedule_disabled',
+            message: 'Agendamento desligado nas preferencias.',
+          },
+          { headers: { 'Cache-Control': 'no-store' } }
+        )
+      }
 
-    return NextResponse.json({ ok: true, file_name: fileName, sha256, format, size_bytes: buffer.length, warnings })
+      const existing = await readSetting(supabase, 'backup_request', environment)
+      const existingValue = parseValue(existing?.value)
+      if (existingValue?.status === 'pending' || existingValue?.status === 'running') {
+        return NextResponse.json(
+          {
+            ok: true,
+            queued: false,
+            already_queued: true,
+            request: existingValue,
+          },
+          { headers: { 'Cache-Control': 'no-store' } }
+        )
+      }
+
+      const now = new Date().toISOString()
+      const value = {
+        status: 'pending',
+        requested_at: now,
+        requested_by: 'cron',
+        message: 'Backup agendado enfileirado pelo cron da Vercel.',
+        options: toRequestOptions(preferences),
+        progress: {
+          stage: 'queued',
+          percent: 0,
+          detail: 'Aguardando o agente local',
+          updated_at: now,
+        },
+      }
+
+      const { error } = await supabase.from('system_settings').upsert(
+        {
+          key: 'backup_request',
+          value,
+          environment,
+          organization_id: null,
+          updated_at: now,
+        },
+        { onConflict: 'key,environment,organization_id' }
+      )
+      if (error) throw new Error(error.message)
+
+      return NextResponse.json(
+        { ok: true, queued: true, request: value },
+        { headers: { 'Cache-Control': 'no-store' } }
+      )
+    }
+
+    // Instalacao antiga sem backup_preferences: enfileira com os defaults para
+    // o agente executar, sem produzir backup parcial na Vercel.
+    const existing = await readSetting(supabase, 'backup_request', environment)
+    const existingValue = parseValue(existing?.value)
+    if (existingValue?.status === 'pending' || existingValue?.status === 'running') {
+      return NextResponse.json(
+        { ok: true, queued: false, already_queued: true, request: existingValue },
+        { headers: { 'Cache-Control': 'no-store' } }
+      )
+    }
+
+    const now = new Date().toISOString()
+    const preferences = normalizeBackupPreferences(null)
+    const value = {
+      status: 'pending',
+      requested_at: now,
+      requested_by: 'cron',
+      message: 'Backup legado enfileirado pelo cron da Vercel.',
+      options: toRequestOptions(preferences),
+      progress: {
+        stage: 'queued',
+        percent: 0,
+        detail: 'Aguardando o agente local',
+        updated_at: now,
+      },
+    }
+
+    const { error } = await supabase.from('system_settings').upsert(
+      {
+        key: 'backup_request',
+        value,
+        environment,
+        organization_id: null,
+        updated_at: now,
+      },
+      { onConflict: 'key,environment,organization_id' }
+    )
+    if (error) throw new Error(error.message)
+
+    return NextResponse.json(
+      { ok: true, queued: true, request: value },
+      { headers: { 'Cache-Control': 'no-store' } }
+    )
   } catch (error: any) {
-    if (error instanceof ServiceRoleConfigError) return NextResponse.json({ error: error.message }, { status: 503 })
-    return NextResponse.json({ error: error.message || 'Erro no backup agendado' }, { status: 500 })
+    if (error instanceof ServiceRoleConfigError) {
+      return NextResponse.json({ error: error.message }, { status: 503 })
+    }
+    return NextResponse.json(
+      { error: error?.message || 'Erro ao enfileirar o backup agendado' },
+      { status: 500 }
+    )
   }
 }

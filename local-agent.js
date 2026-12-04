@@ -7,6 +7,8 @@ const { execFile } = require('child_process');
 const { promisify } = require('util');
 const crypto = require('crypto');
 const archiver = require('archiver');
+const nodemailer = require('nodemailer');
+const { Transform } = require('stream');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -16,7 +18,24 @@ const execFileAsync = promisify(execFile);
 // Buckets de Storage que entram no backup integral (metadados ficam no banco,
 // os arquivos ficam no S3 do Supabase e precisam ser baixados a parte).
 const STORAGE_BUCKETS = ['client_documents', 'templates', 'marketing'];
-const BACKUP_VERSION = 4;
+const BACKUP_VERSION = 5;
+
+const DEFAULT_BACKUP_OPTIONS = {
+  mode: 'completo',
+  include_storage: true,
+  upload_drive: true,
+  verify_integrity: true,
+  email_on_failure: true,
+  retry_failures: true,
+  retry_limit: 3,
+  retention: 'gfs',
+  retention_days: 30,
+  alert_email: '',
+};
+
+const GFS_KEEP_DAILY = 7;
+const GFS_KEEP_WEEKLY = 4;
+const GFS_KEEP_MONTHLY = 12;
 
 // Agente local de backup (DR) do InoveJuris.
 //
@@ -107,6 +126,254 @@ function normalizarAmbiente(value) {
   return defaultEnvironment;
 }
 
+function booleano(value, fallback) {
+  return typeof value === 'boolean' ? value : fallback;
+}
+
+function normalizarOpcoesBackup(value) {
+  const input = value && typeof value === 'object' ? value : {};
+  const mode = ['completo', 'banco', 'storage'].includes(input.mode)
+    ? input.mode
+    : DEFAULT_BACKUP_OPTIONS.mode;
+  const retention = ['gfs', '30d', '90d', '365d'].includes(input.retention)
+    ? input.retention
+    : DEFAULT_BACKUP_OPTIONS.retention;
+  const retryLimit = Number(input.retry_limit);
+  const retentionDays = Number(input.retention_days);
+
+  return {
+    mode,
+    include_storage:
+      mode === 'banco'
+        ? false
+        : booleano(input.include_storage, DEFAULT_BACKUP_OPTIONS.include_storage),
+    upload_drive: booleano(
+      input.upload_drive,
+      DEFAULT_BACKUP_OPTIONS.upload_drive
+    ),
+    verify_integrity: true,
+    email_on_failure: booleano(
+      input.email_on_failure,
+      DEFAULT_BACKUP_OPTIONS.email_on_failure
+    ),
+    retry_failures: booleano(
+      input.retry_failures,
+      DEFAULT_BACKUP_OPTIONS.retry_failures
+    ),
+    retry_limit: Number.isFinite(retryLimit)
+      ? Math.min(10, Math.max(1, Math.trunc(retryLimit)))
+      : DEFAULT_BACKUP_OPTIONS.retry_limit,
+    retention,
+    retention_days: Number.isFinite(retentionDays)
+      ? Math.min(3650, Math.max(1, Math.trunc(retentionDays)))
+      : DEFAULT_BACKUP_OPTIONS.retention_days,
+    alert_email:
+      typeof input.alert_email === 'string' ? input.alert_email.trim() : '',
+  };
+}
+
+function diasRetencaoOpcoes(opcoes) {
+  if (opcoes.retention === '30d') return 30;
+  if (opcoes.retention === '90d') return 90;
+  if (opcoes.retention === '365d') return 365;
+  return 0;
+}
+
+async function lerPreferenciasBackup(environment, organizationId) {
+  const escopos = organizationId ? [organizationId, null] : [null];
+  for (const org of escopos) {
+    let query = supabase
+      .from('system_settings')
+      .select('value')
+      .eq('key', 'backup_preferences')
+      .eq('environment', environment);
+    query = org
+      ? query.eq('organization_id', org)
+      : query.is('organization_id', null);
+
+    const { data, error } = await query.limit(1);
+    if (!error && data && data[0] && data[0].value) {
+      return normalizarOpcoesBackup(lerValorConfiguracao(data[0].value));
+    }
+  }
+
+  // Compatibilidade com a configuracao antiga (backup_config).
+  const legado = await lerConfigBackup(environment, organizationId);
+  const destinos = Array.isArray(legado.destinations)
+    ? legado.destinations
+    : ['local'];
+  return normalizarOpcoesBackup({
+    mode:
+      legado.includeData === false && legado.includeStructure === false
+        ? 'storage'
+        : 'completo',
+    include_storage:
+      String(process.env.BACKUP_INCLUDE_STORAGE || 'true').toLowerCase() !==
+      'false',
+    upload_drive: destinos.includes('google_drive'),
+    email_on_failure: Boolean(legado.sendEmail),
+    retry_failures: true,
+    retry_limit: 3,
+    retention: Number(legado.retentionDays) > 0 ? '30d' : 'gfs',
+    retention_days: Number(legado.retentionDays) || 30,
+  });
+}
+
+function atraso(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Progresso para backups agendados (sem backup_request). Grava em
+ * backup_status para a UI mostrar a barra mesmo sem pedido manual.
+ */
+function criarProgressoAgendado(escopos) {
+  let ultimo = 0;
+  return (progresso) => {
+    const agora = Date.now();
+    if (agora - ultimo < 3000) return;
+    ultimo = agora;
+    for (const escopo of escopos || []) {
+      void supabase.from('system_settings').upsert(
+        {
+          key: 'backup_status',
+          value: {
+            last_backup_date: new Date().toISOString(),
+            status: 'RUNNING',
+            progress: {
+              ...progresso,
+              updated_at: new Date().toISOString(),
+            },
+          },
+          environment: escopo.environment,
+          organization_id: escopo.organizationId,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'key,environment,organization_id' }
+      );
+    }
+  };
+}
+
+function formatarBytes(bytes) {
+  const n = Number(bytes) || 0;
+  if (n <= 0) return '0 B';
+  const unidades = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let valor = n;
+  let indice = 0;
+  while (valor >= 1024 && indice < unidades.length - 1) {
+    valor /= 1024;
+    indice += 1;
+  }
+  return `${valor.toFixed(valor >= 10 || indice === 0 ? 0 : 1)} ${unidades[indice]}`;
+}
+
+function md5Arquivo(arquivo) {
+  return new Promise((resolve, reject) => {
+    const hash = crypto.createHash('md5');
+    const stream = fs.createReadStream(arquivo);
+    stream.on('data', (chunk) => hash.update(chunk));
+    stream.on('error', reject);
+    stream.on('end', () => resolve(hash.digest('hex')));
+  });
+}
+
+function carimboDeNomeBackup(nome) {
+  const match = String(nome || '').match(
+    /^backup-(\d{2}-\d{2}-\d{4}-\d{2}-\d{2})-/
+  );
+  return match ? match[1] : null;
+}
+
+function dataDoCarimbo(carimbo) {
+  const match = String(carimbo || '').match(
+    /^(\d{2})-(\d{2})-(\d{4})-(\d{2})-(\d{2})$/
+  );
+  if (!match) return null;
+  const [, dia, mes, ano, hora, minuto] = match;
+  const data = new Date(`${ano}-${mes}-${dia}T${hora}:${minuto}:00-03:00`);
+  return Number.isNaN(data.getTime()) ? null : data;
+}
+
+function chaveSemana(data) {
+  const d = new Date(
+    Date.UTC(data.getUTCFullYear(), data.getUTCMonth(), data.getUTCDate())
+  );
+  const diaSemana = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - diaSemana);
+  const inicioAno = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const semana = Math.ceil(((d - inicioAno) / 86400000 + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(semana).padStart(2, '0')}`;
+}
+
+function chaveMes(data) {
+  return `${data.getUTCFullYear()}-${String(data.getUTCMonth() + 1).padStart(
+    2,
+    '0'
+  )}`;
+}
+
+function infoCopiaLocal(pasta, arquivos) {
+  const lista = Array.isArray(arquivos) ? arquivos.filter(Boolean) : [];
+  const principal =
+    lista.find((arquivo) => /completo\.(dump|sql)$/.test(arquivo)) || lista[0];
+  let freeBytes = null;
+  try {
+    if (typeof fs.statfsSync === 'function') {
+      const stats = fs.statfsSync(pasta);
+      freeBytes = Number(stats.bavail) * Number(stats.bsize);
+    }
+  } catch {
+    freeBytes = null;
+  }
+  return {
+    folder: pasta,
+    file: principal ? path.basename(principal) : null,
+    size: principal ? fs.statSync(principal).size : null,
+    free_bytes: freeBytes,
+    updated_at: new Date().toISOString(),
+  };
+}
+
+function ultimoBackupLocal() {
+  try {
+    const pasta = pastaBackup();
+    if (!fs.existsSync(pasta)) return null;
+    const candidatos = fs
+      .readdirSync(pasta)
+      .filter((nome) => /^backup-.*-completo\.(dump|sql)$/.test(nome))
+      .map((nome) => {
+        const caminho = path.join(pasta, nome);
+        return { nome, caminho, mtime: fs.statSync(caminho).mtimeMs };
+      })
+      .sort((a, b) => b.mtime - a.mtime);
+    if (!candidatos[0]) return null;
+    return infoCopiaLocal(pasta, [candidatos[0].caminho]);
+  } catch {
+    return null;
+  }
+}
+
+async function lerConfigSmtp(environment, organizationId) {
+  const escopos = organizationId ? [organizationId, null] : [null];
+  for (const org of escopos) {
+    let query = supabase
+      .from('system_settings')
+      .select('value')
+      .eq('key', 'smtp_config')
+      .eq('environment', environment);
+    query = org
+      ? query.eq('organization_id', org)
+      : query.is('organization_id', null);
+    const { data, error } = await query.limit(1);
+    if (!error && data && data[0] && data[0].value) {
+      const config = lerValorConfiguracao(data[0].value);
+      if (config && config.host) return config;
+    }
+  }
+  return null;
+}
+
 /**
  * Le todas as regras de backup. Nao usa maybeSingle(): a tabela tem uma linha
  * por (key, environment, organization_id), entao podem existir varias.
@@ -142,15 +409,23 @@ async function lerRegras() {
     if (!Array.isArray(schedules)) continue;
 
     for (const schedule of schedules) {
-      if (!schedule || !Array.isArray(schedule.days) || schedule.days.length === 0) {
-        continue;
+      if (!schedule) continue;
+
+      // A UI nova grava uma expressao cron pronta (frequencia/horario). Regras
+      // antigas com days[] continuam funcionando pelo caminho legado.
+      let cronExpression = '';
+      if (typeof schedule.cron === 'string' && schedule.cron.trim()) {
+        cronExpression = schedule.cron.trim();
+      } else {
+        if (!Array.isArray(schedule.days) || schedule.days.length === 0) {
+          continue;
+        }
+        const time = typeof schedule.time === 'string' ? schedule.time : '02:00';
+        const [hour, minute] = time.split(':');
+        if (!hour || !minute) continue;
+        cronExpression = `${minute} ${hour} * * ${schedule.days.join(',')}`;
       }
 
-      const time = typeof schedule.time === 'string' ? schedule.time : '02:00';
-      const [hour, minute] = time.split(':');
-      if (!hour || !minute) continue;
-
-      const cronExpression = `${minute} ${hour} * * ${schedule.days.join(',')}`;
       if (!cron.validate(cronExpression)) {
         console.error(`Expressao cron invalida: ${cronExpression}`);
         continue;
@@ -222,7 +497,25 @@ async function agendarBackups() {
             timeZone: 'America/Sao_Paulo',
           });
           console.log(`[${now}] Disparando backup agendado (${cronExpression})...`);
-          executarBackup(escopos);
+          const principal = escopos[0] || {
+            environment: defaultEnvironment,
+            organizationId: null,
+          };
+          lerPreferenciasBackup(
+            principal.environment,
+            principal.organizationId
+          )
+            .then((opcoes) =>
+              executarBackup(
+                escopos,
+                opcoes,
+                criarProgressoAgendado(escopos),
+                'auto'
+              )
+            )
+            .catch((erro) =>
+              console.error('ERRO ao iniciar backup agendado:', erro.message)
+            );
         },
         { timezone: 'America/Sao_Paulo' }
       );
@@ -618,10 +911,16 @@ async function repararPastasDrive(token, credenciais, row) {
   return resultado;
 }
 
-async function enviarArquivoDrive(token, arquivo, nome, folderId) {
+async function enviarArquivoDrive(
+  token,
+  arquivo,
+  nome,
+  folderId,
+  onProgress
+) {
   const stats = fs.statSync(arquivo);
   const metadata = { name: nome, parents: [folderId] };
-  const fields = 'id,name,size,webViewLink,createdTime';
+  const fields = 'id,name,size,webViewLink,createdTime,md5Checksum';
 
   if (stats.size <= GOOGLE_MULTIPART_LIMIT) {
     const boundary = `inovejuris-${Date.now()}-${Math.random()
@@ -655,7 +954,12 @@ async function enviarArquivoDrive(token, arquivo, nome, folderId) {
         data.error?.message || `Falha no upload ao Drive (HTTP ${res.status}).`
       );
     }
-    return { id: data.id, link: data.webViewLink };
+    if (typeof onProgress === 'function') onProgress(stats.size, stats.size);
+    return {
+      id: data.id,
+      link: data.webViewLink,
+      md5Checksum: data.md5Checksum || null,
+    };
   }
 
   const initRes = await fetch(
@@ -683,13 +987,25 @@ async function enviarArquivoDrive(token, arquivo, nome, folderId) {
   const location = initRes.headers.get('location');
   if (!location) throw new Error('Drive nao retornou a URL de upload resumable.');
 
+  // Transform so conta os bytes enviados sem consumir o stream. Isso alimenta
+  // a barra de progresso real do upload.
+  let enviados = 0;
+  const contador = new Transform({
+    transform(chunk, _encoding, callback) {
+      enviados += chunk.length;
+      if (typeof onProgress === 'function') onProgress(enviados, stats.size);
+      callback(null, chunk);
+    },
+  });
+  fs.createReadStream(arquivo).pipe(contador);
+
   const res = await fetch(location, {
     method: 'PUT',
     headers: {
       'Content-Type': 'application/octet-stream',
       'Content-Length': String(stats.size),
     },
-    body: fs.createReadStream(arquivo),
+    body: contador,
     duplex: 'half',
   });
   const data = await res.json().catch(() => ({}));
@@ -699,7 +1015,11 @@ async function enviarArquivoDrive(token, arquivo, nome, folderId) {
         `Falha no upload resumable (HTTP ${res.status}).`
     );
   }
-  return { id: data.id, link: data.webViewLink };
+  return {
+    id: data.id,
+    link: data.webViewLink,
+    md5Checksum: data.md5Checksum || null,
+  };
 }
 
 async function lerConfigBackup(environment, organizationId) {
@@ -791,30 +1111,144 @@ async function limparBackupsAntigosDrive(token, folderId, dias) {
   return { deleted, errors };
 }
 
-async function enviarArquivosParaDrive(arquivos, environment, organizationId) {
+async function listarArquivosBackupDrive(token, folderId) {
+  const arquivos = [];
+  let pageToken;
+
+  for (let pagina = 0; pagina < 40; pagina++) {
+    const url = new URL(`${GOOGLE_DRIVE_API}/files`);
+    url.searchParams.set(
+      'q',
+      `'${escaparConsulta(folderId)}' in parents and trashed=false and name contains 'backup-'`
+    );
+    url.searchParams.set('fields', 'files(id,name,createdTime,size),nextPageToken');
+    url.searchParams.set('pageSize', '200');
+    if (pageToken) url.searchParams.set('pageToken', pageToken);
+
+    const res = await fetch(url, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(
+        data.error?.message || `Falha ao listar backups do Drive (HTTP ${res.status}).`
+      );
+    }
+    arquivos.push(...(data.files || []));
+    pageToken = data.nextPageToken;
+    if (!pageToken) break;
+  }
+
+  return arquivos;
+}
+
+/**
+ * Retencao GFS: mantem 7 diarios + 4 semanais + 12 mensais. Cada "backup" e
+ * um conjunto de arquivos que compartilha o mesmo carimbo no nome. Arquivos
+ * sem carimbo reconhecivel (ex.: kit portatil) nao entram na limpeza.
+ */
+async function limparBackupsGFS(
+  token,
+  folderId,
+  keepDaily = GFS_KEEP_DAILY,
+  keepWeekly = GFS_KEEP_WEEKLY,
+  keepMonthly = GFS_KEEP_MONTHLY
+) {
+  const arquivos = await listarArquivosBackupDrive(token, folderId);
+  const grupos = new Map();
+
+  for (const arquivo of arquivos) {
+    const carimbo = carimboDeNomeBackup(arquivo.name);
+    if (!carimbo) continue;
+    const data = dataDoCarimbo(carimbo);
+    if (!data) continue;
+    if (!grupos.has(carimbo)) {
+      grupos.set(carimbo, { carimbo, data, arquivos: [] });
+    }
+    grupos.get(carimbo).arquivos.push(arquivo);
+  }
+
+  const ordenados = [...grupos.values()].sort((a, b) => b.data - a.data);
+  const manter = new Set();
+
+  const dias = new Set();
+  for (const grupo of ordenados) {
+    const chave = grupo.data.toISOString().slice(0, 10);
+    if (!dias.has(chave) && dias.size < keepDaily) {
+      dias.add(chave);
+      manter.add(grupo.carimbo);
+    }
+  }
+
+  const semanas = new Set();
+  for (const grupo of ordenados) {
+    const chave = chaveSemana(grupo.data);
+    if (!semanas.has(chave) && semanas.size < keepWeekly) {
+      semanas.add(chave);
+      manter.add(grupo.carimbo);
+    }
+  }
+
+  const meses = new Set();
+  for (const grupo of ordenados) {
+    const chave = chaveMes(grupo.data);
+    if (!meses.has(chave) && meses.size < keepMonthly) {
+      meses.add(chave);
+      manter.add(grupo.carimbo);
+    }
+  }
+
+  let deleted = 0;
+  const errors = [];
+
+  for (const grupo of ordenados) {
+    if (manter.has(grupo.carimbo)) continue;
+    for (const arquivo of grupo.arquivos) {
+      const del = await fetch(
+        `${GOOGLE_DRIVE_API}/files/${encodeURIComponent(arquivo.id)}`,
+        { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (del.ok) deleted += 1;
+      else errors.push(`${arquivo.name || arquivo.id}: HTTP ${del.status}`);
+    }
+  }
+
+  return {
+    deleted,
+    errors,
+    kept: manter.size,
+    groups: ordenados.length,
+    mode: 'gfs',
+  };
+}
+
+async function enviarArquivosParaDrive(
+  arquivos,
+  environment,
+  organizationId,
+  opcoes = {},
+  onUploadProgress
+) {
   if (typeof fetch !== 'function') {
     return { uploaded: false, error: 'Node sem fetch global; use Node 18+.' };
   }
 
   try {
+    if (opcoes.upload_drive === false) {
+      return {
+        uploaded: false,
+        skipped: true,
+        error: null,
+        message: 'Envio ao Google Drive desmarcado nas preferencias.',
+      };
+    }
+
     const row = await buscarCredenciaisDrive(environment, organizationId);
     if (!row) return { uploaded: false, error: 'Google Drive nao conectado.' };
 
     const credenciais = lerValorConfiguracao(row.value);
     if (credenciais.revoked) {
       return { uploaded: false, error: 'Google Drive desconectado; reconecte na UI.' };
-    }
-
-    const config = await lerConfigBackup(environment, organizationId);
-    if (
-      Array.isArray(config.destinations) &&
-      !config.destinations.includes('google_drive')
-    ) {
-      return {
-        uploaded: false,
-        skipped: true,
-        error: 'Google Drive nao selecionado nos destinos do backup.',
-      };
     }
 
     const token = await obterTokenDrive(credenciais, row);
@@ -837,28 +1271,71 @@ async function enviarArquivosParaDrive(arquivos, environment, organizationId) {
 
     const folderId = await garantirPastaBackupDrive(token, credenciais, row);
     const enviados = [];
+    const totalBytes = arquivos.reduce((soma, arquivo) => {
+      try {
+        return soma + fs.statSync(arquivo).size;
+      } catch {
+        return soma;
+      }
+    }, 0);
+    let bytesConcluidos = 0;
 
     for (const arquivo of arquivos) {
       const nome = path.basename(arquivo);
-      const enviado = await enviarArquivoDrive(token, arquivo, nome, folderId);
+      const tamanho = fs.statSync(arquivo).size;
+      const md5Local = await md5Arquivo(arquivo);
+      const enviado = await enviarArquivoDrive(
+        token,
+        arquivo,
+        nome,
+        folderId,
+        (parcial) => {
+          if (typeof onUploadProgress === 'function') {
+            onUploadProgress(bytesConcluidos + parcial, totalBytes);
+          }
+        }
+      );
+      bytesConcluidos += tamanho;
+      if (typeof onUploadProgress === 'function') {
+        onUploadProgress(bytesConcluidos, totalBytes);
+      }
+
+      const md5Drive = String(enviado.md5Checksum || '').toLowerCase();
+      const md5Confere = md5Drive ? md5Drive === md5Local.toLowerCase() : null;
       enviados.push({
         name: nome,
         id: enviado.id,
         link: enviado.link,
-        size: fs.statSync(arquivo).size,
+        size: tamanho,
+        md5_local: md5Local,
+        md5_drive: md5Drive || null,
+        md5_verified: md5Confere,
       });
     }
 
+    const md5Falhas = enviados.filter((item) => item.md5_verified === false);
+    const md5Verificados = enviados.filter((item) => item.md5_verified === true);
+
     let deleted = 0;
+    let retention = null;
     try {
-      const dias = await lerRetencaoDias(environment, organizationId);
-      const limpeza = await limparBackupsAntigosDrive(token, folderId, dias);
-      deleted = limpeza.deleted;
-      if (limpeza.errors.length) {
-        console.error('Avisos na limpeza do Drive:', limpeza.errors.join(' | '));
+      if (opcoes.retention === 'gfs') {
+        retention = await limparBackupsGFS(token, folderId);
+      } else {
+        const dias =
+          diasRetencaoOpcoes(opcoes) ||
+          (await lerRetencaoDias(environment, organizationId));
+        retention = await limparBackupsAntigosDrive(token, folderId, dias);
+        retention.mode = 'days';
+        retention.days = dias;
+      }
+      deleted = retention.deleted;
+      if (retention.errors.length) {
+        console.error('Avisos na limpeza do Drive:', retention.errors.join(' | '));
       }
     } catch (cleanupError) {
       console.error('Aviso: limpeza do Drive falhou:', cleanupError.message);
+      retention = { deleted: 0, errors: [cleanupError.message] };
     }
 
     const principal =
@@ -868,7 +1345,8 @@ async function enviarArquivosParaDrive(arquivos, environment, organizationId) {
     console.log(
       `Backup enviado ao Google Drive: ${enviados.length} arquivo(s) em ${GOOGLE_FOLDER_PATH}` +
         `${principal ? ` (${principal.link || principal.id})` : ''}` +
-        ` (${deleted} antigo(s) removido(s)).`
+        ` (${deleted} antigo(s) removido(s)).` +
+        ` MD5 conferido: ${md5Verificados.length}/${enviados.length}.`
     );
 
     return {
@@ -878,6 +1356,13 @@ async function enviarArquivosParaDrive(arquivos, environment, organizationId) {
       link: principal ? principal.link : undefined,
       deleted,
       folder_id: folderId,
+      retention,
+      md5_checked: md5Verificados.length,
+      md5_failed: md5Falhas.length,
+      md5_verified: md5Falhas.length === 0,
+      md5_warnings: md5Falhas.map(
+        (item) => `${item.name}: MD5 local ${item.md5_local} != Drive ${item.md5_drive}`
+      ),
     };
   } catch (error) {
     console.error('ERRO ao enviar backup ao Google Drive:', error.message);
@@ -952,6 +1437,60 @@ async function obterVersaoServidor() {
     30000
   );
   return resultado.ok ? String(resultado.stdout).trim() : null;
+}
+
+/**
+ * Tamanho do banco em bytes, usado como denominador do progresso do pg_dump.
+ * E uma estimativa: o dump pode ficar maior ou menor que o banco.
+ */
+async function obterTamanhoBanco() {
+  const psql = resolverBinario('psql');
+  const resultado = await executarBinario(
+    psql,
+    ['--dbname', dbUrl, '-tAc', 'SELECT pg_database_size(current_database())'],
+    30000
+  );
+  if (!resultado.ok) return null;
+  const bytes = Number(String(resultado.stdout).trim());
+  return Number.isFinite(bytes) && bytes > 0 ? bytes : null;
+}
+
+/**
+ * Roda o pg_dump monitorando o arquivo de saida. O pg_dump nao expoe um
+ * percentual proprio; o crescimento do arquivo contra o tamanho do banco e a
+ * medida real disponivel e evita barra falsa.
+ */
+async function executarPgDumpComProgresso(
+  bin,
+  args,
+  dumpPath,
+  onProgress,
+  estimativa
+) {
+  let ultimo = -1;
+  const timer = setInterval(() => {
+    try {
+      const bytes = fs.existsSync(dumpPath) ? fs.statSync(dumpPath).size : 0;
+      const pct =
+        estimativa && estimativa > 0
+          ? Math.min(99, (bytes / estimativa) * 100)
+          : 0;
+      if (pct !== ultimo) {
+        ultimo = pct;
+        if (typeof onProgress === 'function') {
+          onProgress(pct, bytes, estimativa || null);
+        }
+      }
+    } catch {
+      // arquivo ainda nao existe; segue monitorando
+    }
+  }, 1000);
+
+  try {
+    return await executarBinario(bin, args);
+  } finally {
+    clearInterval(timer);
+  }
 }
 
 async function verificarZip(arquivo) {
@@ -1068,7 +1607,7 @@ async function listarObjetosStorage(bucket, prefixo = '') {
   return objetos;
 }
 
-function criarZipStorage(arquivos, destino) {
+function criarZipStorage(arquivos, destino, onProgress) {
   return new Promise((resolve, reject) => {
     const output = fs.createWriteStream(destino);
     const archive = archiver('zip', { zlib: { level: 9 } });
@@ -1076,6 +1615,13 @@ function criarZipStorage(arquivos, destino) {
     const warnings = [];
     const missing = [];
     let incluidos = 0;
+    let processados = 0;
+    const total = arquivos.length;
+    const reportar = () => {
+      if (typeof onProgress === 'function') {
+        onProgress(processados, total, incluidos);
+      }
+    };
 
     const fail = (error) => {
       if (settled) return;
@@ -1177,6 +1723,9 @@ function criarZipStorage(arquivos, destino) {
           incluidos += 1;
         } catch (err) {
           warnings.push(`${objeto.bucket}/${objeto.path}: ${err.message}`);
+        } finally {
+          processados += 1;
+          reportar();
         }
       }
       await archive.finalize();
@@ -1184,7 +1733,7 @@ function criarZipStorage(arquivos, destino) {
   });
 }
 
-async function backupStorage(pasta, carimbo) {
+async function backupStorage(pasta, carimbo, onProgress) {
   if (
     String(process.env.BACKUP_INCLUDE_STORAGE || 'true').toLowerCase() === 'false'
   ) {
@@ -1218,7 +1767,12 @@ async function backupStorage(pasta, carimbo) {
   }
 
   const zipPath = path.join(pasta, nomeArquivoBackup('storage', 'zip', carimbo));
-  const { bytes, warnings, missing, incluidos } = await criarZipStorage(arquivos, zipPath);
+  if (typeof onProgress === 'function') onProgress(0, arquivos.length, 0);
+  const { bytes, warnings, missing, incluidos } = await criarZipStorage(
+    arquivos,
+    zipPath,
+    onProgress
+  );
   const sha256 = await sha256Arquivo(zipPath);
   const entries = arquivos
     .filter((item) => item.sha256)
@@ -1266,7 +1820,101 @@ async function registrarLog(escopo, status, fileName, message) {
   }
 }
 
-async function executarBackup(escopos) {
+/**
+ * Catalogo rico em system_settings. Evita depender de colunas novas em
+ * backup_logs e mantem os ultimos 100 registros por ambiente/empresa.
+ */
+async function registrarCatalogo(escopo, entrada) {
+  try {
+    let query = supabase
+      .from('system_settings')
+      .select('value')
+      .eq('key', 'backup_catalog')
+      .eq('environment', escopo.environment);
+    query = escopo.organizationId
+      ? query.eq('organization_id', escopo.organizationId)
+      : query.is('organization_id', null);
+
+    const { data } = await query.limit(1);
+    const atual = lerValorConfiguracao(data?.[0]?.value);
+    const lista = Array.isArray(atual) ? atual : [];
+    const semDuplicata = lista.filter(
+      (item) =>
+        !(
+          item &&
+          item.file_name === entrada.file_name &&
+          item.created_at === entrada.created_at
+        )
+    );
+    const proxima = [entrada, ...semDuplicata].slice(0, 100);
+
+    await supabase.from('system_settings').upsert(
+      {
+        key: 'backup_catalog',
+        value: proxima,
+        environment: escopo.environment,
+        organization_id: escopo.organizationId,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'key,environment,organization_id' }
+    );
+  } catch (error) {
+    console.error('Aviso: catalogo de backup nao atualizado:', error.message);
+  }
+}
+
+async function enviarAlertaFalha(escopo, opcoes, resultado) {
+  if (!opcoes.email_on_failure) return;
+  try {
+    const smtp = await lerConfigSmtp(escopo.environment, escopo.organizationId);
+    if (!smtp || !smtp.host || !smtp.user) {
+      console.warn('Alerta de falha: smtp_config ausente ou incompleto.');
+      return;
+    }
+    const senha = smtp.password || smtp.pass;
+    if (!senha) {
+      console.warn('Alerta de falha: smtp_config sem senha.');
+      return;
+    }
+    const destino = opcoes.alert_email || smtp.from_email || smtp.user;
+    const transporter = nodemailer.createTransport({
+      host: smtp.host,
+      port: Number(smtp.port) || 587,
+      secure: Boolean(smtp.secure),
+      auth: { user: smtp.user, pass: senha },
+    });
+    await transporter.sendMail({
+      from: smtp.from_email || smtp.user,
+      to: destino,
+      subject: `[InoveJuris] Falha no backup - ${escopo.environment}`,
+      text: [
+        'O backup do InoveJuris falhou.',
+        '',
+        `Ambiente: ${escopo.environment}`,
+        `Empresa: ${escopo.organizationId || 'global'}`,
+        `Data: ${new Date().toLocaleString('pt-BR')}`,
+        `Erro: ${resultado.errorMessage || 'erro desconhecido'}`,
+        resultado.manifesto?.files?.[0]?.name
+          ? `Arquivo: ${resultado.manifesto.files[0].name}`
+          : '',
+        '',
+        'Verifique o Centro de Backup no sistema.',
+      ]
+        .filter(Boolean)
+        .join('\n'),
+    });
+    console.log(`Alerta de falha enviado para ${destino}.`);
+  } catch (error) {
+    console.error('Aviso: alerta de falha por e-mail nao enviado:', error.message);
+  }
+}
+
+async function executarBackup(
+  escopos,
+  opcoesEntrada = null,
+  progressCb = null,
+  origem = 'auto'
+) {
   if (backupEmAndamento) {
     console.log('Backup anterior ainda em andamento; este disparo sera ignorado.');
     return { skipped: true };
@@ -1291,143 +1939,255 @@ async function executarBackup(escopos) {
     complete: false,
   };
 
+  const opcoes = normalizarOpcoesBackup(
+    opcoesEntrada ||
+      (await lerPreferenciasBackup(
+        escopoPrincipal.environment,
+        escopoPrincipal.organizationId
+      ))
+  );
+  const incluirBanco = opcoes.mode !== 'storage';
+  const incluirStorage =
+    opcoes.mode !== 'banco' && opcoes.include_storage !== false;
+
+  const reportar = (stage, percent, detail) => {
+    if (typeof progressCb !== 'function') return;
+    try {
+      progressCb({
+        stage,
+        percent: Math.max(0, Math.min(100, Math.round(percent))),
+        detail: detail || null,
+      });
+    } catch {
+      // progresso nunca deve derrubar o backup
+    }
+  };
+
   try {
     fs.mkdirSync(pasta, { recursive: true });
+    reportar('prep', 1, 'Preparando backup');
 
     const formato =
       (process.env.BACKUP_FORMAT || 'custom').toLowerCase() === 'plain'
         ? 'plain'
         : 'custom';
     const extensao = formato === 'custom' ? 'dump' : 'sql';
-    const dumpPath = path.join(
-      pasta,
-      nomeArquivoBackup('completo', extensao, carimbo)
-    );
     const pgDumpBin = resolverPgDump();
-    const argumentosPgDump = ['--dbname', dbUrl, '-f', dumpPath, '--no-owner'];
-    if (formato === 'custom') argumentosPgDump.push('-Fc');
-
-    console.log(`Executando pg_dump (${formato}) em ${pgDumpBin}...`);
-    const dump = await executarBinario(pgDumpBin, argumentosPgDump);
-    if (!dump.ok) {
-      throw new Error(
-        dump.error?.code === 'ENOENT'
-          ? 'pg_dump nao encontrado (instale o PostgreSQL ou adicione ao PATH)'
-          : dump.stderr || dump.error?.message || 'Falha no pg_dump'
-      );
-    }
-    if (!fs.existsSync(dumpPath) || fs.statSync(dumpPath).size === 0) {
-      throw new Error('Arquivo de backup vazio');
-    }
-
-    const integridade = { ok: true, checked_at: new Date().toISOString(), files: [] };
-
-    const dumpIntegrity = await verificarIntegridadeArquivo(
-      dumpPath,
-      formato === 'custom' ? 'dump-custom' : 'dump-plain'
-    );
-    integridade.files.push({ name: path.basename(dumpPath), ...dumpIntegrity });
-    if (!dumpIntegrity.ok) {
-      throw new Error(
-        `Integridade do dump falhou: ${dumpIntegrity.checks
-          .filter((c) => !c.ok)
-          .map((c) => c.check)
-          .join(', ')}`
-      );
-    }
-
-    const dumpInfo = {
-      name: path.basename(dumpPath),
-      path: dumpPath,
-      size: fs.statSync(dumpPath).size,
-      sha256: dumpIntegrity.sha256 || (await sha256Arquivo(dumpPath)),
-      integrity: 'verified',
+    const integridade = {
+      ok: true,
+      checked_at: new Date().toISOString(),
+      files: [],
     };
-    arquivos.push(dumpPath);
-    console.log(`Dump do banco: ${dumpInfo.name} (${dumpInfo.size} bytes, integridade OK).`);
-
-    // Globais/roles: complementa o dump do banco. No Supabase pode falhar por
-    // permissao; nesse caso vira aviso e o dump principal continua valido.
-    const globaisPath = path.join(
-      pasta,
-      nomeArquivoBackup('globais', 'sql', carimbo)
-    );
-    const globais = await executarBinario(resolverBinario('pg_dumpall'), [
-      '--dbname',
-      dbUrl,
-      '--globals-only',
-      '-f',
-      globaisPath,
-    ]);
+    let dumpInfo = null;
     let globaisInfo = null;
-    if (
-      globais.ok &&
-      fs.existsSync(globaisPath) &&
-      fs.statSync(globaisPath).size > 0
-    ) {
-      const globaisIntegrity = await verificarIntegridadeArquivo(globaisPath, 'sql');
-      integridade.files.push({ name: path.basename(globaisPath), ...globaisIntegrity });
-      if (!globaisIntegrity.ok) {
-        avisos.push('globais: integridade falhou');
-      } else {
-        globaisInfo = {
-          name: path.basename(globaisPath),
-          path: globaisPath,
-          size: fs.statSync(globaisPath).size,
-          sha256: globaisIntegrity.sha256 || (await sha256Arquivo(globaisPath)),
-          integrity: 'verified',
-        };
-        arquivos.push(globaisPath);
-        console.log(`Globais: ${globaisInfo.name} (${globaisInfo.size} bytes, integridade OK).`);
-      }
-    } else {
-      avisos.push(
-        `pg_dumpall --globals-only: ${
-          (globais.stderr || globais.error?.message || 'nao gerou arquivo').trim()
-        }`
+    let storageInfo = null;
+
+    if (incluirBanco) {
+      const dumpPath = path.join(
+        pasta,
+        nomeArquivoBackup('completo', extensao, carimbo)
       );
+      const argumentosPgDump = ['--dbname', dbUrl, '-f', dumpPath, '--no-owner'];
+      if (formato === 'custom') argumentosPgDump.push('-Fc');
+
+      reportar('dump', 4, 'Iniciando pg_dump');
+      console.log(`Executando pg_dump (${formato}) em ${pgDumpBin}...`);
+      const estimativa = await obterTamanhoBanco();
+      const dump = await executarPgDumpComProgresso(
+        pgDumpBin,
+        argumentosPgDump,
+        dumpPath,
+        (pct, bytes, estimado) => {
+          reportar(
+            'dump',
+            4 + (pct / 100) * 51,
+            `${formatarBytes(bytes)}${
+              estimado ? ` de ~${formatarBytes(estimado)}` : ''
+            }`
+          );
+        },
+        estimativa
+      );
+      if (!dump.ok) {
+        throw new Error(
+          dump.error?.code === 'ENOENT'
+            ? 'pg_dump nao encontrado (instale o PostgreSQL ou adicione ao PATH)'
+            : dump.stderr || dump.error?.message || 'Falha no pg_dump'
+        );
+      }
+      if (!fs.existsSync(dumpPath) || fs.statSync(dumpPath).size === 0) {
+        throw new Error('Arquivo de backup vazio');
+      }
+
+      reportar('integrity', 56, 'Verificando integridade do dump');
+      const dumpIntegrity = await verificarIntegridadeArquivo(
+        dumpPath,
+        formato === 'custom' ? 'dump-custom' : 'dump-plain'
+      );
+      integridade.files.push({
+        name: path.basename(dumpPath),
+        ...dumpIntegrity,
+      });
+      if (!dumpIntegrity.ok) {
+        throw new Error(
+          `Integridade do dump falhou: ${dumpIntegrity.checks
+            .filter((c) => !c.ok)
+            .map((c) => c.check)
+            .join(', ')}`
+        );
+      }
+
+      dumpInfo = {
+        name: path.basename(dumpPath),
+        path: dumpPath,
+        size: fs.statSync(dumpPath).size,
+        sha256: dumpIntegrity.sha256 || (await sha256Arquivo(dumpPath)),
+        integrity: 'verified',
+      };
+      arquivos.push(dumpPath);
+      reportar('dump', 57, `Dump concluído (${formatarBytes(dumpInfo.size)})`);
+      console.log(
+        `Dump do banco: ${dumpInfo.name} (${dumpInfo.size} bytes, integridade OK).`
+      );
+
+      // Globais/roles: complementa o dump do banco. No Supabase pode falhar por
+      // permissao; nesse caso vira aviso e o dump principal continua valido.
+      reportar('dump', 56, 'Exportando roles/permissões');
+      const globaisPath = path.join(
+        pasta,
+        nomeArquivoBackup('globais', 'sql', carimbo)
+      );
+      const globais = await executarBinario(resolverBinario('pg_dumpall'), [
+        '--dbname',
+        dbUrl,
+        '--globals-only',
+        '-f',
+        globaisPath,
+      ]);
+      if (
+        globais.ok &&
+        fs.existsSync(globaisPath) &&
+        fs.statSync(globaisPath).size > 0
+      ) {
+        const globaisIntegrity = await verificarIntegridadeArquivo(
+          globaisPath,
+          'sql'
+        );
+        integridade.files.push({
+          name: path.basename(globaisPath),
+          ...globaisIntegrity,
+        });
+        if (!globaisIntegrity.ok) {
+          avisos.push('globais: integridade falhou');
+        } else {
+          globaisInfo = {
+            name: path.basename(globaisPath),
+            path: globaisPath,
+            size: fs.statSync(globaisPath).size,
+            sha256:
+              globaisIntegrity.sha256 || (await sha256Arquivo(globaisPath)),
+            integrity: 'verified',
+          };
+          arquivos.push(globaisPath);
+          console.log(
+            `Globais: ${globaisInfo.name} (${globaisInfo.size} bytes, integridade OK).`
+          );
+        }
+      } else {
+        avisos.push(
+          `pg_dumpall --globals-only: ${
+            (
+              globais.stderr ||
+              globais.error?.message ||
+              'nao gerou arquivo'
+            ).trim()
+          }`
+        );
+      }
+      reportar('dump', 59, 'Roles exportadas');
+    } else {
+      reportar('prep', 55, 'Modo somente Storage: pulando banco');
     }
 
     // Storage: os arquivos nao estao no dump do banco. Falha aqui nao invalida
     // o dump, mas o backup fica marcado como parcial.
-    let storageInfo = null;
-    try {
-      storageInfo = await backupStorage(pasta, carimbo);
-      if (storageInfo.zip) {
-        const zipIntegrity = await verificarIntegridadeArquivo(storageInfo.zip, 'zip');
-        integridade.files.push({ name: path.basename(storageInfo.zip), ...zipIntegrity });
-        storageInfo.integrity = zipIntegrity.ok ? 'verified' : 'failed';
-        if (!zipIntegrity.ok) {
-          avisos.push('storage: integridade do ZIP falhou');
-        }
-        arquivos.push(storageInfo.zip);
-      }
-      if (storageInfo.skipped) {
-        console.log('Storage: nenhum arquivo para incluir.');
-      } else {
-        console.log(
-          `Storage: ${storageInfo.files} arquivo(s), ${storageInfo.bytes} bytes${
-            storageInfo.integrity === 'verified' ? ', integridade OK' : ''
-          }.`
-        );
-        if (Array.isArray(storageInfo.warnings) && storageInfo.warnings.length) {
-          for (const w of storageInfo.warnings) {
-            avisos.push(String(w).startsWith('storage:') ? w : `storage: ${w}`);
+    if (incluirStorage) {
+      try {
+        reportar('storage', 60, 'Listando arquivos do Storage');
+        storageInfo = await backupStorage(
+          pasta,
+          carimbo,
+          (processados, total) => {
+            const pct = total > 0 ? 60 + (processados / total) * 16 : 60;
+            reportar('storage', pct, `${processados}/${total} arquivos`);
           }
-          console.warn(`Storage: ${storageInfo.warnings.length} arquivo(s) ignorado(s).`);
+        );
+        if (storageInfo.zip) {
+          reportar('integrity', 78, 'Verificando integridade do ZIP');
+          const zipIntegrity = await verificarIntegridadeArquivo(
+            storageInfo.zip,
+            'zip'
+          );
+          integridade.files.push({
+            name: path.basename(storageInfo.zip),
+            ...zipIntegrity,
+          });
+          storageInfo.integrity = zipIntegrity.ok ? 'verified' : 'failed';
+          if (!zipIntegrity.ok) {
+            avisos.push('storage: integridade do ZIP falhou');
+          }
+          arquivos.push(storageInfo.zip);
         }
+        if (storageInfo.skipped) {
+          console.log('Storage: nenhum arquivo para incluir.');
+          reportar('storage', 76, 'Storage vazio');
+        } else {
+          console.log(
+            `Storage: ${storageInfo.files} arquivo(s), ${storageInfo.bytes} bytes${
+              storageInfo.integrity === 'verified' ? ', integridade OK' : ''
+            }.`
+          );
+          reportar(
+            'storage',
+            76,
+            `${storageInfo.files} arquivo(s), ${formatarBytes(storageInfo.bytes)}`
+          );
+          if (
+            Array.isArray(storageInfo.warnings) &&
+            storageInfo.warnings.length
+          ) {
+            for (const w of storageInfo.warnings) {
+              avisos.push(String(w).startsWith('storage:') ? w : `storage: ${w}`);
+            }
+            console.warn(
+              `Storage: ${storageInfo.warnings.length} arquivo(s) ignorado(s).`
+            );
+          }
+        }
+      } catch (storageError) {
+        avisos.push(`storage: ${storageError.message}`);
+        storageInfo = {
+          skipped: false,
+          error: storageError.message,
+          files: 0,
+          bytes: 0,
+        };
       }
-    } catch (storageError) {
-      avisos.push(`storage: ${storageError.message}`);
+    } else {
+      reportar('storage', 76, 'Storage desmarcado nas preferências');
       storageInfo = {
-        skipped: false,
-        error: storageError.message,
+        skipped: true,
         files: 0,
         bytes: 0,
+        zip: null,
+        entries: [],
+        entries_total: 0,
+        entries_truncated: false,
       };
     }
 
     // Manifesto com hashes/versoes: prova de integridade e base para o restore.
+    reportar('integrity', 80, 'Consolidando manifesto');
     integridade.ok = integridade.files.every((f) => f.ok);
     integridade.checked_at = new Date().toISOString();
 
@@ -1437,11 +2197,14 @@ async function executarBackup(escopos) {
       created_at_brt: carimbo,
       environment: escopoPrincipal.environment,
       organization_id: escopoPrincipal.organizationId,
-      format: formato,
+      format: incluirBanco ? formato : null,
+      mode: opcoes.mode,
+      options: opcoes,
       database: mascararUrl(dbUrl),
-      pg_dump_version:
-        (await executarBinario(pgDumpBin, ['--version'])).stdout?.trim() || null,
-      server_version: await obterVersaoServidor(),
+      pg_dump_version: incluirBanco
+        ? (await executarBinario(pgDumpBin, ['--version'])).stdout?.trim() || null
+        : null,
+      server_version: incluirBanco ? await obterVersaoServidor() : null,
       integrity: {
         verified: integridade.ok,
         checked_at: integridade.checked_at,
@@ -1500,23 +2263,50 @@ async function executarBackup(escopos) {
     resultado.manifesto = manifesto;
     resultado.files = arquivos;
     resultado.integrity = integridade;
-    resultado.complete = Boolean(globaisInfo) && Boolean(storageInfo && !storageInfo.error);
+    resultado.complete =
+      (!incluirBanco || Boolean(dumpInfo)) &&
+      (!incluirStorage || Boolean(storageInfo && !storageInfo.error));
 
+    reportar(
+      'upload',
+      88,
+      opcoes.upload_drive
+        ? 'Enviando ao Google Drive'
+        : 'Envio ao Drive desmarcado'
+    );
     const drive = await enviarArquivosParaDrive(
       arquivos,
       escopoPrincipal.environment,
-      escopoPrincipal.organizationId
+      escopoPrincipal.organizationId,
+      opcoes,
+      (enviados, total) => {
+        const pct = total > 0 ? 88 + (enviados / total) * 11 : 88;
+        reportar(
+          'upload',
+          pct,
+          `${formatarBytes(enviados)} de ${formatarBytes(total)}`
+        );
+      }
     );
     resultado.drive = drive;
     if (drive?.error) avisos.push(`google_drive: ${drive.error}`);
+    if (drive?.md5_failed) {
+      for (const warning of drive.md5_warnings || []) {
+        avisos.push(`google_drive: ${warning}`);
+      }
+    }
     if (drive?.files) {
       const porNome = new Map(drive.files.map((item) => [item.name, item]));
       for (const file of manifesto.files) {
         const enviado = porNome.get(file.name);
-        if (enviado) file.link = enviado.link;
+        if (enviado) {
+          file.link = enviado.link;
+          file.md5_verified = enviado.md5_verified;
+        }
       }
       fs.writeFileSync(manifestoPath, JSON.stringify(manifesto, null, 2));
     }
+    reportar('done', 100, 'Backup concluído');
   } catch (error) {
     resultado.status = 'FAILURE';
     resultado.errorMessage = error.message;
@@ -1537,11 +2327,13 @@ async function executarBackup(escopos) {
       });
     }
 
+    const destinoDrive = Boolean(resultado.drive?.uploaded);
     const extras = {
       file_name:
         resultado.manifesto?.files?.[0]?.name ||
         (arquivos[0] ? path.basename(arquivos[0]) : null),
       format: resultado.manifesto?.format || null,
+      mode: opcoes.mode,
       size_bytes: resultado.manifesto?.files?.[0]?.size || null,
       sha256: resultado.manifesto?.files?.[0]?.sha256 || null,
       files: resultado.manifesto?.files || [],
@@ -1558,45 +2350,83 @@ async function executarBackup(escopos) {
         resultado.manifesto?.integrity?.checked_at ||
         resultado.integrity?.checked_at ||
         null,
+      destinations: ['local', ...(destinoDrive ? ['google_drive'] : [])],
+      drive_verified:
+        destinoDrive && resultado.drive?.md5_verified === true
+          ? true
+          : destinoDrive
+          ? null
+          : false,
+      md5_checked: resultado.drive?.md5_checked || 0,
+      md5_failed: resultado.drive?.md5_failed || 0,
+      local_copy: infoCopiaLocal(pasta, arquivos),
+      options: opcoes,
+      origin: origem,
       warnings: avisos,
     };
 
+    const mensagemLog =
+      resultado.status === 'SUCCESS'
+        ? `Backup ${opcoes.mode} ${extras.complete ? 'completo' : 'parcial'}: ${
+            extras.file_name
+          }${
+            extras.storage_files
+              ? ` + storage (${extras.storage_files} arquivo(s))`
+              : ''
+          }${
+            resultado.drive?.uploaded
+              ? ` | drive=ok${
+                  resultado.drive?.md5_failed
+                    ? ` | md5_failed=${resultado.drive.md5_failed}`
+                    : ' | md5=ok'
+                }`
+              : resultado.drive?.error
+              ? ` | drive=failed ${resultado.drive.error}`
+              : ''
+          }${avisos.length ? ` | avisos: ${avisos.length}` : ''}`
+        : resultado.errorMessage || 'Falha no backup';
+
     await Promise.all(
-      escoposUnicos.map((escopo) =>
-        registrarStatus(
+      escoposUnicos.map(async (escopo) => {
+        await registrarStatus(
           escopo,
           resultado.status,
           resultado.errorMessage,
           resultado.drive,
           extras
-        )
-      )
-    );
-
-    await Promise.all(
-      escoposUnicos.map((escopo) =>
-        registrarLog(
+        );
+        await registrarLog(
           escopo,
           resultado.status,
           extras.file_name,
-          resultado.status === 'SUCCESS'
-            ? `Backup integral ${extras.complete ? 'completo' : 'parcial'}: ${
-                extras.file_name
-              }${
-                extras.storage_files
-                  ? ` + storage (${extras.storage_files} arquivo(s))`
-                  : ''
-              }${
-                resultado.drive?.uploaded
-                  ? ' | drive=ok'
-                  : resultado.drive?.error
-                  ? ` | drive=failed ${resultado.drive.error}`
-                  : ''
-              }${avisos.length ? ` | avisos: ${avisos.length}` : ''}`
-            : resultado.errorMessage || 'Falha no backup'
-        )
-      )
+          mensagemLog
+        );
+        await registrarCatalogo(escopo, {
+          id: `${Date.now()}-${escopo.environment}-${
+            escopo.organizationId || 'global'
+          }`,
+          file_name: extras.file_name,
+          status: resultado.status === 'SUCCESS' ? 'success' : 'error',
+          message: mensagemLog,
+          created_at: new Date().toISOString(),
+          environment: escopo.environment,
+          organization_id: escopo.organizationId,
+          size_bytes: extras.size_bytes,
+          sha256: extras.sha256,
+          integrity_verified: extras.integrity_verified,
+          destinations: extras.destinations,
+          type: origem,
+          mode: opcoes.mode,
+          drive_link: resultado.drive?.link || null,
+          storage_files: extras.storage_files,
+          storage_bytes: extras.storage_bytes,
+        });
+      })
     );
+
+    if (resultado.status !== 'SUCCESS') {
+      await enviarAlertaFalha(escopoPrincipal, opcoes, resultado);
+    }
 
     backupEmAndamento = false;
   }
@@ -1680,20 +2510,70 @@ async function processarSolicitacaoBackup() {
     const pedido = lerValorConfiguracao(row.value);
     if (pedido.status !== 'pending') return;
 
-    const iniciado = {
+    const environment = row.environment || defaultEnvironment;
+    const organizationId = row.organization_id || null;
+    const opcoes = normalizarOpcoesBackup(
+      pedido.options || (await lerPreferenciasBackup(environment, organizationId))
+    );
+
+    let valorAtual = {
       ...pedido,
       status: 'running',
       started_at: new Date().toISOString(),
       agent: os.hostname(),
-    };
-    await atualizarSolicitacao(row, iniciado);
-
-    const resultado = await executarBackup([
-      {
-        environment: row.environment || defaultEnvironment,
-        organizationId: row.organization_id || null,
+      options: opcoes,
+      progress: {
+        stage: 'prep',
+        percent: 0,
+        detail: 'Iniciando backup',
+        updated_at: new Date().toISOString(),
       },
-    ]);
+    };
+    await atualizarSolicitacao(row, valorAtual);
+
+    // Grava progresso no maximo a cada 2s para nao inundar o Supabase.
+    let ultimoEnvio = 0;
+    const reportar = (progresso) => {
+      valorAtual = {
+        ...valorAtual,
+        progress: {
+          ...progresso,
+          updated_at: new Date().toISOString(),
+        },
+      };
+      const agora = Date.now();
+      if (agora - ultimoEnvio >= 2000) {
+        ultimoEnvio = agora;
+        void atualizarSolicitacao(row, valorAtual);
+      }
+    };
+
+    const escopos = [{ environment, organizationId }];
+    const maxTentativas = opcoes.retry_failures
+      ? Math.max(1, opcoes.retry_limit)
+      : 1;
+    let resultado = null;
+    let tentativas = 0;
+
+    for (let tentativa = 1; tentativa <= maxTentativas; tentativa++) {
+      tentativas = tentativa;
+      if (tentativa > 1) {
+        valorAtual = {
+          ...valorAtual,
+          message: `Re-tentando backup (${tentativa}/${maxTentativas})...`,
+        };
+        await atualizarSolicitacao(row, valorAtual);
+        await atraso(5000);
+      }
+      resultado = await executarBackup(
+        escopos,
+        opcoes,
+        reportar,
+        'manual'
+      );
+      if (resultado?.skipped) break;
+      if (resultado?.status === 'SUCCESS') break;
+    }
 
     if (resultado?.skipped) {
       await atualizarSolicitacao(row, {
@@ -1704,31 +2584,264 @@ async function processarSolicitacaoBackup() {
       return;
     }
 
+    const sucesso = resultado?.status === 'SUCCESS';
+    const progressoFinal = sucesso
+      ? { stage: 'done', percent: 100, detail: 'Backup concluído' }
+      : {
+          stage: valorAtual.progress?.stage || 'error',
+          percent: valorAtual.progress?.percent || 0,
+          detail: resultado?.errorMessage || 'Backup interrompido',
+        };
+
     const final = {
-      ...iniciado,
-      status: resultado.status === 'SUCCESS' ? 'done' : 'error',
+      ...valorAtual,
+      status: sucesso ? 'done' : 'error',
       finished_at: new Date().toISOString(),
       message:
-        resultado.errorMessage ||
-        (resultado.drive?.uploaded
-          ? `Backup integral enviado ao Google Drive${
-              resultado.manifesto?.integrity?.verified ? ' (integridade verificada)' : ''
-            }.`
-          : `Backup gerado${
-              resultado.manifesto?.integrity?.verified ? ' (integridade verificada)' : ''
+        resultado?.errorMessage ||
+        (resultado?.drive?.uploaded
+          ? `Backup ${opcoes.mode} enviado ao Google Drive${
+              resultado.manifesto?.integrity?.verified
+                ? ' (integridade verificada)'
+                : ''
+            }${resultado.drive?.md5_failed ? ' — MD5 divergente' : ''}.`
+          : `Backup ${opcoes.mode} gerado${
+              resultado?.manifesto?.integrity?.verified
+                ? ' (integridade verificada)'
+                : ''
             }; envio ao Drive pendente.`),
-      file_name: resultado.manifesto?.files?.[0]?.name || null,
-      drive_link: resultado.drive?.link || null,
-      complete: Boolean(resultado.complete),
-      integrity_verified: Boolean(resultado.manifesto?.integrity?.verified),
-      integrity_checked_at: resultado.manifesto?.integrity?.checked_at || null,
-      warnings: resultado.warnings || [],
+      file_name: resultado?.manifesto?.files?.[0]?.name || null,
+      drive_link: resultado?.drive?.link || null,
+      complete: Boolean(resultado?.complete),
+      integrity_verified: Boolean(resultado?.manifesto?.integrity?.verified),
+      integrity_checked_at:
+        resultado?.manifesto?.integrity?.checked_at || null,
+      drive_verified: resultado?.drive?.uploaded
+        ? Boolean(resultado.drive.md5_verified)
+        : false,
+      md5_failed: resultado?.drive?.md5_failed || 0,
+      mode: opcoes.mode,
+      attempts: tentativas,
+      progress: {
+        ...progressoFinal,
+        updated_at: new Date().toISOString(),
+      },
+      warnings: resultado?.warnings || [],
     };
     await atualizarSolicitacao(row, final);
   } catch (error) {
     console.error('ERRO ao processar solicitacao de backup:', error.message);
   } finally {
     processandoSolicitacao = false;
+  }
+}
+
+let processandoKit = false;
+
+async function atualizarKitRequest(row, value) {
+  let query = supabase
+    .from('system_settings')
+    .update({ value, updated_at: new Date().toISOString() })
+    .eq('key', 'backup_kit_request')
+    .eq('environment', row.environment);
+  query = row.organization_id
+    ? query.eq('organization_id', row.organization_id)
+    : query.is('organization_id', null);
+  const { error } = await query;
+  if (error) console.error('Erro ao atualizar backup_kit_request:', error.message);
+}
+
+function gerarScriptRestauracao(dumpName) {
+  return [
+    'param(',
+    '  [Parameter(Mandatory=$false)]',
+    '  [string]$DatabaseUrl = $env:DATABASE_URL',
+    ')',
+    '$ErrorActionPreference = "Stop"',
+    'Write-Host "InoveJuris - Kit de restauracao"',
+    'if (-not $DatabaseUrl) { throw "Defina DATABASE_URL ou passe -DatabaseUrl." }',
+    'Write-Host "Conferindo integridade (SHA-256)..."',
+    'Get-Content (Join-Path $PSScriptRoot "CHECKSUMS.sha256") | ForEach-Object {',
+    '  $line = $_.Trim()',
+    '  if (-not $line) { return }',
+    '  $parts = $line -split "\\s+", 2',
+    '  $hash = $parts[0]; $file = $parts[1]',
+    '  $actual = (Get-FileHash -Algorithm SHA256 -Path (Join-Path $PSScriptRoot $file)).Hash.ToLower()',
+    '  if ($actual -ne $hash.ToLower()) { throw "Hash divergente: $file" }',
+    '  Write-Host "OK: $file"',
+    '}',
+    dumpName
+      ? `Write-Host "Restaurando ${dumpName} ..."`
+      : 'Write-Host "Kit sem dump do banco; restaure apenas o storage manualmente."',
+    dumpName
+      ? `pg_restore --dbname $DatabaseUrl --no-owner --clean --if-exists (Join-Path $PSScriptRoot "${dumpName}")`
+      : '# Sem dump para restaurar.',
+    'Write-Host "Concluido."',
+  ].join('\r\n');
+}
+
+function gerarLeiaMe(carimbo, dumpName, arquivos) {
+  return [
+    'InoveJuris - Kit portatil de restauracao',
+    '========================================',
+    '',
+    `Backup de origem: ${carimbo}`,
+    `Arquivos: ${arquivos.join(', ')}`,
+    '',
+    'Conteudo:',
+    '- banco (.dump/.sql), globais, storage e manifesto;',
+    '- CHECKSUMS.sha256 com o hash de cada arquivo;',
+    '- RESTAURAR.ps1 com conferencia de hash e pg_restore.',
+    '',
+    'Como restaurar no Windows:',
+    '1. Instale o PostgreSQL (cliente) e garanta pg_restore no PATH.',
+    '2. Defina a variavel DATABASE_URL (string de conexao do banco destino).',
+    '3. Abra o PowerShell nesta pasta e rode:',
+    '   powershell -ExecutionPolicy Bypass -File .\\RESTAURAR.ps1',
+    '',
+    dumpName
+      ? `O script restaura ${dumpName} com --clean --if-exists.`
+      : 'Este kit nao contem dump do banco; restaure apenas o storage.',
+    '',
+    'Atencao: restore sobrescreve dados. Faca um backup atual antes.',
+  ].join('\r\n');
+}
+
+/**
+ * Gera o kit portatil (.zip) a partir dos arquivos locais do agente, sobe ao
+ * Drive e devolve o link. O pedido vem de backup_kit_request.
+ */
+async function processarSolicitacaoKit() {
+  if (processandoKit || backupEmAndamento) return;
+  processandoKit = true;
+
+  let row = null;
+  let pedido = null;
+  let iniciado = null;
+
+  try {
+    const { data, error } = await supabase
+      .from('system_settings')
+      .select('value, environment, organization_id, updated_at')
+      .eq('key', 'backup_kit_request')
+      .order('updated_at', { ascending: false })
+      .limit(1);
+
+    if (error || !data || !data[0]) return;
+    row = data[0];
+    pedido = lerValorConfiguracao(row.value);
+    if (pedido.status !== 'pending') return;
+
+    iniciado = {
+      ...pedido,
+      status: 'running',
+      started_at: new Date().toISOString(),
+      agent: os.hostname(),
+      message: 'Gerando kit portatil...',
+    };
+    await atualizarKitRequest(row, iniciado);
+
+    const pasta = pastaBackup();
+    const origem =
+      typeof pedido.source_file === 'string'
+        ? path.basename(pedido.source_file)
+        : null;
+    let carimbo = origem ? carimboDeNomeBackup(origem) : null;
+    if (!carimbo) {
+      const ultimo = ultimoBackupLocal();
+      if (ultimo?.file) carimbo = carimboDeNomeBackup(ultimo.file);
+    }
+    if (!carimbo) {
+      throw new Error('Nenhum backup local encontrado para montar o kit.');
+    }
+
+    const candidatos = [
+      path.join(pasta, `backup-${carimbo}-completo.dump`),
+      path.join(pasta, `backup-${carimbo}-completo.sql`),
+      path.join(pasta, `backup-${carimbo}-globais.sql`),
+      path.join(pasta, `backup-${carimbo}-storage.zip`),
+      path.join(pasta, `backup-${carimbo}-manifesto.json`),
+    ].filter((arquivo) => fs.existsSync(arquivo));
+
+    if (candidatos.length === 0) {
+      throw new Error(
+        `Arquivos do backup ${carimbo} nao encontrados em ${pasta}.`
+      );
+    }
+
+    const nomes = candidatos.map((arquivo) => path.basename(arquivo));
+    const dumpName =
+      nomes.find((nome) => /completo\.(dump|sql)$/.test(nome)) || '';
+    const linhasHash = [];
+    for (const arquivo of candidatos) {
+      linhasHash.push(`${await sha256Arquivo(arquivo)}  ${path.basename(arquivo)}`);
+    }
+
+    const kitName = `kit-${carimbo}.zip`;
+    const kitPath = path.join(pasta, kitName);
+
+    await new Promise((resolve, reject) => {
+      const output = fs.createWriteStream(kitPath);
+      const archive = archiver('zip', { zlib: { level: 9 } });
+      let finalizado = false;
+      output.on('close', () => {
+        if (!finalizado) {
+          finalizado = true;
+          resolve();
+        }
+      });
+      output.on('error', reject);
+      archive.on('error', reject);
+      archive.pipe(output);
+      for (const arquivo of candidatos) {
+        archive.file(arquivo, { name: path.basename(arquivo) });
+      }
+      archive.append(`${linhasHash.join('\n')}\n`, {
+        name: 'CHECKSUMS.sha256',
+      });
+      archive.append(gerarScriptRestauracao(dumpName), {
+        name: 'RESTAURAR.ps1',
+      });
+      archive.append(gerarLeiaMe(carimbo, dumpName, nomes), {
+        name: 'LEIA-ME.txt',
+      });
+      archive.finalize();
+    });
+
+    const drive = await enviarArquivosParaDrive(
+      [kitPath],
+      row.environment || defaultEnvironment,
+      row.organization_id || null,
+      { upload_drive: true, retention: 'gfs' },
+      null
+    );
+
+    const final = {
+      ...iniciado,
+      status: 'done',
+      finished_at: new Date().toISOString(),
+      message: drive.uploaded
+        ? 'Kit gerado e enviado ao Google Drive.'
+        : 'Kit gerado, mas o envio ao Drive falhou.',
+      kit_name: kitName,
+      kit_link: drive.link || null,
+      size_bytes: fs.statSync(kitPath).size,
+      error: drive.uploaded ? null : drive.error || null,
+    };
+    await atualizarKitRequest(row, final);
+  } catch (error) {
+    console.error('ERRO ao gerar kit portatil:', error.message);
+    if (row && (pedido || iniciado)) {
+      await atualizarKitRequest(row, {
+        ...(iniciado || pedido),
+        status: 'error',
+        finished_at: new Date().toISOString(),
+        message: error.message,
+        error: error.message,
+      });
+    }
+  } finally {
+    processandoKit = false;
   }
 }
 
@@ -1743,6 +2856,8 @@ async function registrarHeartbeatAgente() {
           last_seen: new Date().toISOString(),
           version: BACKUP_VERSION,
           platform: process.platform,
+          backup_running: backupEmAndamento,
+          local_backup: ultimoBackupLocal(),
         },
         environment: defaultEnvironment,
         organization_id: null,
@@ -1760,9 +2875,12 @@ setInterval(agendarBackups, 60000);
 
 // Fila de backup sob demanda (UI/celular). Consulta a cada 30 segundos.
 setInterval(processarSolicitacaoBackup, 30000);
+// Kit portatil de restauracao: consulta a cada 15 segundos.
+setInterval(processarSolicitacaoKit, 15000);
 setInterval(registrarHeartbeatAgente, 30000);
 
 console.log('Agente de Backup (InoveJuris) iniciado. Ambiente padrao:', defaultEnvironment);
 registrarHeartbeatAgente();
 agendarBackups();
 processarSolicitacaoBackup();
+processarSolicitacaoKit();
