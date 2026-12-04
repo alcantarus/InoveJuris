@@ -91,6 +91,7 @@ export const ADMIN_WRITE_FLAG: Record<string, string> = {
   'members.manage': 'canAccessUsers',
   'settings.update': 'canAccessSettings',
   'backup.create': 'canAccessSettings',
+  'backup.restore': 'canAccessSettings',
   // Documentos: em produção o módulo libera a escrita até o Lote 3, como já
   // acontecia com as abas. Em homologação vale o CRUD granular (documents.*).
   'documents.create': 'canAccessDocuments',
