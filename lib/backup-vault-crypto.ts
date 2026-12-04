@@ -177,6 +177,11 @@ export function generateRecoveryKey(): string {
   return toBase64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '')
 }
 
+export function generateBackupKeyBase64(): string {
+  // Mesmo formato do scripts/backup-key.js: 32 bytes aleatórios em base64.
+  return toBase64(randomBytes(32))
+}
+
 export function normalizeRecoveryKey(input: string): string {
   return input.trim().replace(/\s+/g, '')
 }
