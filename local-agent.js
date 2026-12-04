@@ -1021,14 +1021,43 @@ function criarZipStorage(arquivos, destino) {
     (async () => {
       for (const objeto of arquivos) {
         try {
+          let buffer = null;
           const { data, error } = await supabase.storage
             .from(objeto.bucket)
             .download(objeto.path);
-          if (error) {
-            warnings.push(`${objeto.bucket}/${objeto.path}: ${error.message}`);
-            continue;
+
+          if (!error && data) {
+            buffer = Buffer.from(await data.arrayBuffer());
+          } else {
+            // Fallback: alguns objetos existem no bucket, mas download() retorna
+            // 404 via API. Signed URL + fetch resolve esses casos.
+            const motivo = error?.message || 'download vazio';
+            const { data: signed, error: signErr } = await supabase.storage
+              .from(objeto.bucket)
+              .createSignedUrl(objeto.path, 300);
+            if (!signErr && signed?.signedUrl) {
+              const res = await fetch(signed.signedUrl);
+              if (res.ok) {
+                buffer = Buffer.from(await res.arrayBuffer());
+                console.warn(
+                  `Storage fallback signed URL: ${objeto.bucket}/${objeto.path} (${motivo})`
+                );
+              } else {
+                warnings.push(
+                  `${objeto.bucket}/${objeto.path}: ${motivo}; signed fetch HTTP ${res.status}`
+                );
+                continue;
+              }
+            } else {
+              warnings.push(
+                `${objeto.bucket}/${objeto.path}: ${motivo}${
+                  signErr ? `; signed: ${signErr.message}` : ''
+                }`
+              );
+              continue;
+            }
           }
-          const buffer = Buffer.from(await data.arrayBuffer());
+
           objeto.size = buffer.length;
           objeto.sha256 = crypto.createHash('sha256').update(buffer).digest('hex');
           archive.append(buffer, { name: `${objeto.bucket}/${objeto.path}` });
