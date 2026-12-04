@@ -13,7 +13,8 @@ $ProjectDir = 'C:\InoveTecnologia\InoveJuris'
 $AgentScript = Join-Path $ProjectDir 'local-agent.js'
 $StartCmd = Join-Path $ProjectDir 'scripts\start-local-agent.cmd'
 $LogDir = 'C:\Backups'
-$OutLog = Join-Path $LogDir 'agent.out.log'
+$OutLog = Join-Path $LogDir 'agent.log'
+$OutLogAlt = Join-Path $LogDir 'agent.out.log'
 $WatchdogLog = Join-Path $LogDir 'watchdog.log'
 
 if (!(Test-Path $LogDir)) { New-Item -ItemType Directory -Path $LogDir -Force | Out-Null }
@@ -56,8 +57,8 @@ if (-not $procs -or $procs.Count -eq 0) {
 # Se estiver rodando, opcionalmente detectar travamento por log sem atualização.
 if ($RestartIfStale) {
   $lastWrite = $null
-  if (Test-Path $OutLog) { $lastWrite = (Get-Item $OutLog).LastWriteTime }
-  elseif (Test-Path (Join-Path $LogDir 'agent.log')) { $lastWrite = (Get-Item (Join-Path $LogDir 'agent.log')).LastWriteTime }
+  $candidates = @($OutLog, $OutLogAlt) | Where-Object { Test-Path $_ } | Get-Item | Sort-Object LastWriteTime -Descending
+  if ($candidates -and $candidates.Count -gt 0) { $lastWrite = $candidates[0].LastWriteTime }
 
   if ($lastWrite) {
     $ageMin = (New-TimeSpan -Start $lastWrite -End (Get-Date)).TotalMinutes
@@ -74,3 +75,4 @@ if ($RestartIfStale) {
 
 # Saudável (rodando). Não loga toda hora para não inflar log; só saída silenciosa.
 exit 0
+
