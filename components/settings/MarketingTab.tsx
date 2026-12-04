@@ -7,7 +7,7 @@ import { Plus, Trash2, Edit2, Save, X, Image as ImageIcon, Type, AlertCircle, Ch
 import { BtnAcao } from '@/components/BtnAcao';
 import { toast } from 'sonner';
 import { analyzeTemplateImage } from '@/lib/actions/gemini';
-import { storageUrl, uploadStorageFile, removeStorageFile } from '@/lib/storage-client';
+import { storageUrl, uploadStorageFile, removeStorageFile, storagePathFromUrl } from '@/lib/storage-client';
 
 interface BirthdayTemplate {
   id: string;
@@ -438,21 +438,27 @@ export function MarketingTab() {
   const deleteTemplate = useCallback(async (template: BirthdayTemplate) => {
     if (!confirm('Tem certeza que deseja excluir este template?')) return;
     try {
-      if (template.image_url) {
-        try {
-          await removeStorageFile('marketing', template.image_url)
-        } catch (storageError) {
-          console.warn('Falha ao remover imagem do template no storage (seguindo com exclusão do registro):', storageError)
-        }
+      const imagePath = template.image_url
+        ? storagePathFromUrl(template.image_url, 'marketing')
+        : null
+
+      // Remove o arquivo do Storage antes do registro para não deixar órfãos.
+      // Se a remoção falhar, aborta e mantém o registro (permite nova tentativa).
+      if (imagePath) {
+        await removeStorageFile('marketing', imagePath)
       }
-      const { error } = await supabase.from('birthday_templates').delete().eq('id', template.id);
-      if (error) throw error;
-      toast.success('Template excluído!');
-      fetchData();
+
+      const { error } = await supabase
+        .from('birthday_templates')
+        .delete()
+        .eq('id', template.id)
+      if (error) throw error
+      toast.success('Template excluído!')
+      fetchData()
     } catch (error: any) {
-      toast.error('Erro ao excluir: ' + (error?.message || 'erro desconhecido'));
+      toast.error('Erro ao excluir: ' + (error?.message || 'erro desconhecido'))
     }
-  }, [fetchData]);
+  }, [fetchData])
 
   const saveMessage = async (content: string) => {
     if (!editingMessage) return;
