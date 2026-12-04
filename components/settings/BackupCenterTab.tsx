@@ -337,6 +337,10 @@ export function BackupCenterTab() {
 
   const schedules = (settings.backup_schedules || []) as ScheduleRule[]
   const backupStatus = (settings.backup_status || {}) as any
+  const prefsPersisted = Boolean(settings.backup_preferences)
+  // Regras antigas (days + time) continuam no agente enquanto as preferencias
+  // novas nao forem salvas. A UI nao deve fingir uma unica agenda.
+  const legacyScheduleCount = !prefsPersisted ? schedules.length : 0
 
   useEffect(() => {
     const next = normalizeBackupPreferences(settings.backup_preferences)
@@ -974,15 +978,28 @@ export function BackupCenterTab() {
             Próximo agendado
           </div>
           <div className="mt-2 text-2xl font-black text-slate-900">
-            {prefs.schedule_enabled ? nextRunLabel(prefs.frequency, prefs.time) : 'Desligado'}
+            {legacyScheduleCount > 0
+              ? `${legacyScheduleCount} regras`
+              : prefs.schedule_enabled
+                ? nextRunLabel(prefs.frequency, prefs.time)
+                : 'Desligado'}
           </div>
           <div className="text-sm text-slate-500 mt-1">
-            {prefs.schedule_enabled
-              ? `${MODE_LABELS[prefs.mode]} · automático`
-              : 'Ative na aba Agendamento'}
+            {legacyScheduleCount > 0
+              ? 'Agenda antiga ativa no agente'
+              : prefs.schedule_enabled
+                ? `${MODE_LABELS[prefs.mode]} · automático`
+                : 'Ative na aba Agendamento'}
           </div>
-          <div className="mt-4 flex items-center gap-2 text-xs text-emerald-700 bg-emerald-50 rounded-lg px-3 py-2 font-semibold">
-            <CheckCircle2 size={14} /> Preferências salvas
+          <div
+            className={`mt-4 flex items-center gap-2 text-xs rounded-lg px-3 py-2 font-semibold ${
+              prefsPersisted
+                ? 'text-emerald-700 bg-emerald-50'
+                : 'text-slate-600 bg-slate-100'
+            }`}
+          >
+            <CheckCircle2 size={14} />{' '}
+            {prefsPersisted ? 'Preferências salvas' : 'Padrões em uso'}
           </div>
         </div>
 
@@ -1396,7 +1413,9 @@ export function BackupCenterTab() {
               <div className="rounded-2xl bg-white border border-slate-200 p-5">
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="font-bold text-slate-900">Preferências atuais</h3>
-                  <Pill tone="emerald">Salvas</Pill>
+                  <Pill tone={prefsPersisted ? 'emerald' : 'slate'}>
+                    {prefsPersisted ? 'Salvas' : 'Padrões'}
+                  </Pill>
                 </div>
                 <ul className="text-sm space-y-2 text-slate-600">
                   <li className="flex justify-between">
@@ -1578,6 +1597,14 @@ export function BackupCenterTab() {
             </label>
           </div>
 
+          {legacyScheduleCount > 0 && (
+            <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-900">
+              <b>{legacyScheduleCount} regras antigas</b> estão ativas no agente
+              (dias + horário). Alterar qualquer campo abaixo e salvar substitui
+              todas por uma única regra.
+            </div>
+          )}
+
           <div className="grid md:grid-cols-3 gap-4">
             <label className="block">
               <div className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">
@@ -1696,11 +1723,17 @@ export function BackupCenterTab() {
             </p>
             <p>
               <b>Próxima execução:</b>{' '}
-              {prefs.schedule_enabled
-                ? nextRunLabel(prefs.frequency, prefs.time)
-                : 'agendamento desligado'}
-              {' · '}
-              {MODE_LABELS[prefs.mode]} · {retentionLabel(prefs.retention)}.
+              {legacyScheduleCount > 0
+                ? `${legacyScheduleCount} regras antigas ativas`
+                : prefs.schedule_enabled
+                  ? nextRunLabel(prefs.frequency, prefs.time)
+                  : 'agendamento desligado'}
+              {legacyScheduleCount === 0 && (
+                <>
+                  {' · '}
+                  {MODE_LABELS[prefs.mode]} · {retentionLabel(prefs.retention)}.
+                </>
+              )}
             </p>
             <p className="text-xs text-indigo-700">
               Se o agente estiver offline no horário, o backup não roda; ele não é enfileirado
