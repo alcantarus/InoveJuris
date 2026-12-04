@@ -5,10 +5,9 @@ import { motion } from 'motion/react'
 import {
   AlertTriangle,
   CalendarClock,
+  CalendarDays,
   CheckCircle2,
-  Clock,
   Cloud,
-  Database,
   Download,
   ExternalLink,
   FileArchive,
@@ -17,14 +16,17 @@ import {
   History,
   Loader2,
   Mail,
+  Pencil,
   Play,
+  Plus,
   RefreshCw,
   RotateCw,
   ShieldCheck,
+  Trash2,
   UploadCloud,
   Wifi,
   WifiOff,
-  XCircle,
+  X,
 } from 'lucide-react'
 import { Card } from '../ui/Card'
 import { BtnAcao } from '@/components/BtnAcao'
@@ -32,12 +34,27 @@ import { useAuth } from '@/lib/auth'
 import { useSettings } from '../providers/SettingsProvider'
 import { toast } from 'sonner'
 import {
-  DEFAULT_BACKUP_PREFERENCES,
   normalizeBackupPreferences,
   toRequestOptions,
-  type BackupFrequency,
   type BackupPreferences,
 } from '@/lib/backup-preferences'
+import {
+  BACKUP_SCHEDULE_DAY_LABELS,
+  BACKUP_SCHEDULE_DAY_LETTERS,
+  BACKUP_SCHEDULE_MODES,
+  BACKUP_SCHEDULE_PRESETS,
+  findNearScheduleConflict,
+  formatScheduleWhen,
+  isLegacyScheduleList,
+  nextScheduleRuns,
+  normalizeBackupSchedules,
+  scheduleConflicts,
+  scheduleDaysLabel,
+  toStoredSchedules,
+  weeklyScheduleCounts,
+  type BackupSchedule,
+  type BackupScheduleMode,
+} from '@/lib/backup-schedules'
 
 type TabId = 'visao' | 'backup' | 'agendamento' | 'destinos' | 'historico' | 'restore'
 
@@ -58,6 +75,13 @@ type HistoryItem = {
   drive_link?: string | null
   storage_files?: number | null
   storage_bytes?: number | null
+  plaintext_size?: number | null
+  plaintext_sha256?: string | null
+  encrypted?: boolean | null
+  encryption_key_id?: string | null
+  encryption_algorithm?: string | null
+  schedule_id?: string | null
+  schedule_name?: string | null
 }
 
 type BackupProgress = {
@@ -120,13 +144,26 @@ type DriveState = {
   folder_id?: string | null
 }
 
-type ScheduleRule = {
-  id?: number | string
-  days?: string[]
-  time?: string
-  frequency?: string
-  cron?: string
+type ScheduleDraft = BackupSchedule
+
+const SCHEDULE_MODE_LABELS: Record<BackupScheduleMode, string> = {
+  padrao: 'Padrão',
+  completo: 'Completo',
+  banco: 'Somente banco',
+  storage: 'Somente Storage',
 }
+
+const SCHEDULE_MODE_TONES: Record<
+  BackupScheduleMode,
+  'slate' | 'emerald' | 'indigo' | 'amber'
+> = {
+  padrao: 'slate',
+  completo: 'emerald',
+  banco: 'indigo',
+  storage: 'amber',
+}
+
+const WEEKDAY_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 
 const STAGES = [
   { id: 'prep', label: 'Conexão' },
@@ -195,59 +232,6 @@ function relative(value?: string | null) {
   if (hours < 24) return `${hours} h atrás`
   const days = Math.floor(hours / 24)
   return `${days} d atrás`
-}
-
-function cronFor(frequency: BackupFrequency, time: string) {
-  const [rawHour, rawMinute] = time.split(':').map(Number)
-  const hour = Number.isFinite(rawHour) ? rawHour : 2
-  const minute = Number.isFinite(rawMinute) ? rawMinute : 0
-  const pad = (n: number) => String(n).padStart(2, '0')
-  if (frequency === '12h') return `${pad(minute)} ${hour},${pad((hour + 12) % 24)} * * *`
-  if (frequency === 'semanal') return `${pad(minute)} ${hour} * * 1`
-  if (frequency === 'mensal') return `${pad(minute)} ${hour} 1 * *`
-  return `${pad(minute)} ${hour} * * *`
-}
-
-function nextRunLabel(frequency: BackupFrequency, time: string) {
-  const [rawHour, rawMinute] = time.split(':').map(Number)
-  const hour = Number.isFinite(rawHour) ? rawHour : 2
-  const minute = Number.isFinite(rawMinute) ? rawMinute : 0
-  const now = new Date()
-
-  const at = (dayOffset = 0, h = hour) => {
-    const d = new Date(now)
-    d.setDate(d.getDate() + dayOffset)
-    d.setHours(h, minute, 0, 0)
-    return d
-  }
-
-  let next: Date
-  if (frequency === '12h') {
-    const secondHour = (hour + 12) % 24
-    const options = [at(0, hour), at(0, secondHour), at(1, hour), at(1, secondHour)]
-      .filter((d) => d > now)
-      .sort((a, b) => a.getTime() - b.getTime())
-    next = options[0] || at(1, hour)
-  } else if (frequency === 'semanal') {
-    const base = at(0)
-    const diff = (1 - base.getDay() + 7) % 7
-    base.setDate(base.getDate() + (diff === 0 && base <= now ? 7 : diff))
-    next = base
-  } else if (frequency === 'mensal') {
-    const base = new Date(now.getFullYear(), now.getMonth(), 1, hour, minute, 0, 0)
-    if (base <= now) base.setMonth(base.getMonth() + 1)
-    next = base
-  } else {
-    const base = at(0)
-    next = base <= now ? at(1) : base
-  }
-
-  return next.toLocaleString('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
 }
 
 function retentionLabel(retention: BackupPreferences['retention']) {
@@ -335,25 +319,45 @@ export function BackupCenterTab() {
   const [restoreFile, setRestoreFile] = useState<File | null>(null)
   const [restoreLoading, setRestoreLoading] = useState(false)
 
-  const schedules = (settings.backup_schedules || []) as ScheduleRule[]
+  const [scheduleList, setScheduleList] = useState<BackupSchedule[]>(() =>
+    normalizeBackupSchedules(settings.backup_schedules)
+  )
+  const [schedulesDirty, setSchedulesDirty] = useState(false)
+  const [savingSchedules, setSavingSchedules] = useState(false)
+  const [scheduleEditorOpen, setScheduleEditorOpen] = useState(false)
+  const [scheduleDraft, setScheduleDraft] = useState<ScheduleDraft | null>(null)
+  const [presetOpen, setPresetOpen] = useState(false)
+
   const backupStatus = (settings.backup_status || {}) as any
   const prefsPersisted = Boolean(settings.backup_preferences)
-  // Regras antigas (days + time) continuam no agente enquanto as preferencias
-  // novas nao forem salvas. A UI nao deve fingir uma unica agenda.
-  const legacyScheduleCount = !prefsPersisted ? schedules.length : 0
+  const legacySchedules = useMemo(
+    () => isLegacyScheduleList(settings.backup_schedules),
+    [settings.backup_schedules]
+  )
+  const conflictIds = useMemo(() => scheduleConflicts(scheduleList), [scheduleList])
+  const nextRuns = useMemo(
+    () => nextScheduleRuns(scheduleList, prefs.schedule_enabled, 6),
+    [scheduleList, prefs.schedule_enabled]
+  )
+  const weekCounts = useMemo(
+    () => weeklyScheduleCounts(scheduleList, prefs.schedule_enabled),
+    [scheduleList, prefs.schedule_enabled]
+  )
+  const activeSchedules = scheduleList.filter((schedule) => schedule.enabled)
 
   useEffect(() => {
     const next = normalizeBackupPreferences(settings.backup_preferences)
-    // Mantem compatibilidade com regras antigas de backup_schedules.
-    if (!settings.backup_preferences && schedules.length > 0) {
-      next.schedule_enabled = true
-      if (schedules[0]?.time) next.time = schedules[0].time
-    }
     prefsRef.current = next
     setPrefs(next)
     setEmailDraft(next.alert_email)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings.backup_preferences, settings.backup_schedules])
+  }, [settings.backup_preferences])
+
+  // Nao sobrescreve o que o usuario esta editando. Quando a gravacao termina,
+  // `schedulesDirty` volta a false e a lista do servidor assume.
+  useEffect(() => {
+    if (schedulesDirty) return
+    setScheduleList(normalizeBackupSchedules(settings.backup_schedules))
+  }, [settings.backup_schedules, schedulesDirty])
 
   const loadHistory = useCallback(async () => {
     setHistoryLoading(true)
@@ -498,31 +502,134 @@ export function BackupCenterTab() {
     void persistPrefs(next)
   }
 
-  const applySchedule = useCallback(
-    async (next: BackupPreferences) => {
-      const list = next.schedule_enabled
-        ? [
-            {
-              id: 1,
-              frequency: next.frequency,
-              time: next.time,
-              cron: cronFor(next.frequency, next.time),
-            },
-          ]
-        : []
-      await updateSetting('backup_schedules', list)
+  const persistSchedules = useCallback(
+    async (list: BackupSchedule[], message = 'Agenda salva.') => {
+      setScheduleList(list)
+      setSchedulesDirty(true)
+      setSavingSchedules(true)
+      try {
+        await updateSetting('backup_schedules', toStoredSchedules(list))
+        setSchedulesDirty(false)
+        toast.success(message)
+      } catch (error: any) {
+        setSchedulesDirty(false)
+        toast.error(error?.message || 'Falha ao salvar a agenda')
+      } finally {
+        setSavingSchedules(false)
+      }
     },
     [updateSetting]
   )
 
-  const setSchedulePref = async (patch: Partial<BackupPreferences>) => {
-    const next = normalizeBackupPreferences({ ...prefsRef.current, ...patch })
-    await persistPrefs(next)
-    try {
-      await applySchedule(next)
-    } catch (error: any) {
-      toast.error(error?.message || 'Falha ao salvar o agendamento')
+  const toggleMaster = () => {
+    const next = normalizeBackupPreferences({
+      ...prefsRef.current,
+      schedule_enabled: !prefsRef.current.schedule_enabled,
+    })
+    void persistPrefs(next)
+  }
+
+  const newScheduleId = () => {
+    if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
+      return crypto.randomUUID()
     }
+    return `sched-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`
+  }
+
+  const openNewSchedule = () => {
+    setScheduleDraft({
+      id: newScheduleId(),
+      name: '',
+      time: '12:00',
+      days: [1, 2, 3, 4, 5],
+      mode: 'padrao',
+      enabled: true,
+    })
+    setScheduleEditorOpen(true)
+  }
+
+  const openEditSchedule = (schedule: BackupSchedule) => {
+    setScheduleDraft({ ...schedule, days: [...schedule.days] })
+    setScheduleEditorOpen(true)
+  }
+
+  const closeScheduleEditor = () => {
+    setScheduleEditorOpen(false)
+    setScheduleDraft(null)
+  }
+
+  const saveScheduleDraft = () => {
+    if (!scheduleDraft) return
+    if (!scheduleDraft.time || scheduleDraft.days.length === 0) {
+      toast.error('Informe o horário e pelo menos um dia da semana.')
+      return
+    }
+    const name =
+      scheduleDraft.name.trim() || `Backup ${scheduleDraft.time}`
+    const cleaned: BackupSchedule = {
+      ...scheduleDraft,
+      name: name.slice(0, 40),
+      days: [...scheduleDraft.days].sort((a, b) => a - b),
+    }
+    const exists = scheduleList.some((item) => item.id === cleaned.id)
+    const next = exists
+      ? scheduleList.map((item) => (item.id === cleaned.id ? cleaned : item))
+      : [...scheduleList, cleaned]
+    void persistSchedules(next, exists ? 'Horário atualizado.' : 'Horário adicionado.')
+    closeScheduleEditor()
+  }
+
+  const removeSchedule = (schedule: BackupSchedule) => {
+    if (
+      !window.confirm(
+        `Remover o horário "${schedule.name}" (${schedule.time})? O backup já feito não é apagado.`
+      )
+    ) {
+      return
+    }
+    void persistSchedules(
+      scheduleList.filter((item) => item.id !== schedule.id),
+      'Horário removido.'
+    )
+  }
+
+  const toggleSchedule = (schedule: BackupSchedule) => {
+    void persistSchedules(
+      scheduleList.map((item) =>
+        item.id === schedule.id ? { ...item, enabled: !item.enabled } : item
+      ),
+      schedule.enabled ? 'Horário pausado.' : 'Horário ativado.'
+    )
+  }
+
+  const applyPreset = (presetId: string) => {
+    const preset = BACKUP_SCHEDULE_PRESETS.find((item) => item.id === presetId)
+    if (!preset) return
+    const additions = preset.items.map((item) => ({
+      ...item,
+      id: newScheduleId(),
+      days: [...item.days],
+      mode: item.mode,
+    }))
+    setPresetOpen(false)
+    void persistSchedules(
+      [...scheduleList, ...additions],
+      `${additions.length} horário(s) adicionado(s).`
+    )
+  }
+
+  const importLegacySchedules = () => {
+    if (
+      !window.confirm(
+        'Importar as regras antigas para o novo editor? Elas passam a ser gravadas no formato novo, sem mudar os horários.'
+      )
+    ) {
+      return
+    }
+    void persistSchedules(
+      scheduleList,
+      'Regras antigas importadas para o novo editor.'
+    )
   }
 
   const requestBackup = async () => {
@@ -689,6 +796,13 @@ export function BackupCenterTab() {
     lastSuccess?.integrity_verified === true ||
     backupStatus?.integrity_verified === true
 
+  const encryptionOk =
+    lastSuccess?.encrypted === true || backupStatus?.encrypted === true
+  const encryptionKeyId =
+    lastSuccess?.encryption_key_id ||
+    backupStatus?.encryption_key_id ||
+    '—'
+
   const heroFile = request?.file_name || lastSuccess?.file_name || backupStatus?.file_name || null
   const heroDate = request?.finished_at || lastSuccess?.created_at || backupStatus?.last_backup_date || null
   const heroSize = lastSuccess?.size_bytes || backupStatus?.size_bytes || null
@@ -714,6 +828,22 @@ export function BackupCenterTab() {
     : drive?.folder
       ? `https://drive.google.com/drive/search?q=${encodeURIComponent(drive.folder)}`
       : null
+
+  const draftConflicts = scheduleDraft
+    ? scheduleList.filter(
+        (item) =>
+          item.id !== scheduleDraft.id &&
+          item.enabled &&
+          item.time === scheduleDraft.time &&
+          item.days.some((day) => scheduleDraft.days.includes(day))
+      )
+    : []
+  const draftNear = scheduleDraft
+    ? findNearScheduleConflict(
+        scheduleDraft,
+        scheduleList.filter((item) => item.enabled)
+      )
+    : null
 
   const exportCsv = () => {
     const header = [
@@ -978,21 +1108,27 @@ export function BackupCenterTab() {
             Próximo agendado
           </div>
           <div className="mt-2 text-2xl font-black text-slate-900">
-            {legacyScheduleCount > 0
-              ? `${legacyScheduleCount} regras`
-              : prefs.schedule_enabled
-                ? nextRunLabel(prefs.frequency, prefs.time)
-                : 'Desligado'}
+            {!prefs.schedule_enabled
+              ? 'Desligado'
+              : nextRuns[0]
+                ? formatScheduleWhen(nextRuns[0].date)
+                : 'Sem horários'}
           </div>
           <div className="text-sm text-slate-500 mt-1">
-            {legacyScheduleCount > 0
-              ? 'Agenda antiga ativa no agente'
-              : prefs.schedule_enabled
-                ? `${MODE_LABELS[prefs.mode]} · automático`
-                : 'Ative na aba Agendamento'}
+            {!prefs.schedule_enabled
+              ? 'Ative na aba Agendamento'
+              : nextRuns[0]
+                ? `${nextRuns[0].schedule.name} · ${
+                    SCHEDULE_MODE_LABELS[nextRuns[0].schedule.mode]
+                  }`
+                : 'Adicione um horário na agenda'}
+          </div>
+          <div className="mt-2 text-xs text-slate-400">
+            {activeSchedules.length} horário(s) ativo(s)
+            {conflictIds.size > 0 ? ` · ${conflictIds.size} em conflito` : ''}
           </div>
           <div
-            className={`mt-4 flex items-center gap-2 text-xs rounded-lg px-3 py-2 font-semibold ${
+            className={`mt-3 flex items-center gap-2 text-xs rounded-lg px-3 py-2 font-semibold ${
               prefsPersisted
                 ? 'text-emerald-700 bg-emerald-50'
                 : 'text-slate-600 bg-slate-100'
@@ -1112,7 +1248,7 @@ export function BackupCenterTab() {
 
                 <div className="mt-4 flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
                   <div className="text-xs text-slate-500">
-                    Padrão: <span className="font-mono text-slate-700">backup-DD-MM-AAAA-HH-mm-completo.dump</span>
+                    Padrão: <span className="font-mono text-slate-700">backup-DD-MM-AAAA-HH-mm-completo.dump.enc</span>
                   </div>
                   <button
                     onClick={requestBackup}
@@ -1174,6 +1310,30 @@ export function BackupCenterTab() {
                   </div>
                   <span className={`font-bold text-sm ${integrityOk ? 'text-emerald-700' : 'text-slate-500'}`}>
                     {integrityOk ? 'OK' : 'Pendente'}
+                  </span>
+                </div>
+
+                <div
+                  className={`flex items-center justify-between p-3 rounded-xl border ${
+                    encryptionOk
+                      ? 'bg-emerald-50 border-emerald-100'
+                      : 'bg-slate-50 border-slate-200'
+                  }`}
+                >
+                  <div>
+                    <div className="font-semibold text-sm flex items-center gap-1.5">
+                      <ShieldCheck size={14} /> Criptografia LGPD
+                    </div>
+                    <div className="text-xs text-slate-500">
+                      AES-256-GCM · chave {encryptionKeyId}
+                    </div>
+                  </div>
+                  <span
+                    className={`font-bold text-sm ${
+                      encryptionOk ? 'text-emerald-700' : 'text-slate-500'
+                    }`}
+                  >
+                    {encryptionOk ? 'OK' : 'Pendente'}
                   </span>
                 </div>
 
@@ -1491,11 +1651,12 @@ export function BackupCenterTab() {
                 </p>
                 <div className="mt-3 grid sm:grid-cols-2 gap-2 text-xs">
                   {[
-                    ['banco.dump', 'dump completo'],
-                    ['globais.sql', 'roles e permissões'],
-                    ['storage.zip', 'arquivos dos buckets'],
-                    ['manifesto.json', 'hashes e versões'],
-                    ['CHECKSUMS.sha256', 'conferência'],
+                    ['*.dump.enc', 'dump do banco criptografado'],
+                    ['*.globais.sql.enc', 'roles e permissões'],
+                    ['*.storage.zip.enc', 'arquivos dos buckets'],
+                    ['manifesto.json', 'hashes e versões (sem caminhos)'],
+                    ['CHECKSUMS.sha256', 'conferência do ciphertext'],
+                    ['descriptografar.js', 'Node.js 18+'],
                     ['RESTAURAR.ps1', 'script guiado'],
                   ].map(([name, description]) => (
                     <div
@@ -1569,177 +1730,576 @@ export function BackupCenterTab() {
       )}
 
       {tab === 'agendamento' && (
-        <div className="rounded-2xl bg-white border border-slate-200 p-5">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-5">
-            <div>
-              <h2 className="font-bold text-lg text-slate-900">Agendamento automático</h2>
-              <p className="text-sm text-slate-500">
-                Configure uma vez. O agente cuida do resto — com as mesmas preferências salvas.
-              </p>
-            </div>
-            <label className="flex items-center gap-3 cursor-pointer">
-              <span className="text-sm font-semibold text-slate-600">Agendamento ativo</span>
+        <div className="space-y-4">
+          {legacySchedules && (
+            <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+              <div className="text-sm text-amber-900">
+                <b>Regras antigas detectadas.</b> Elas continuam valendo no agente.
+                Importe para o novo editor para editar horário, dias e tipo de cada uma.
+              </div>
               <button
-                type="button"
-                role="switch"
-                aria-checked={prefs.schedule_enabled}
-                onClick={() => void setSchedulePref({ schedule_enabled: !prefs.schedule_enabled })}
-                className={`w-12 h-7 rounded-full relative transition ${
-                  prefs.schedule_enabled ? 'bg-emerald-500' : 'bg-slate-300'
-                }`}
+                onClick={importLegacySchedules}
+                disabled={!canManage || savingSchedules}
+                className="shrink-0 px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700 disabled:opacity-50"
               >
-                <span
-                  className={`absolute top-1 w-5 h-5 bg-white rounded-full shadow transition-transform ${
-                    prefs.schedule_enabled ? 'translate-x-6' : 'translate-x-1'
-                  }`}
-                />
+                Importar para o novo editor
               </button>
-            </label>
-          </div>
-
-          {legacyScheduleCount > 0 && (
-            <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-900">
-              <b>{legacyScheduleCount} regras antigas</b> estão ativas no agente
-              (dias + horário). Alterar qualquer campo abaixo e salvar substitui
-              todas por uma única regra.
             </div>
           )}
 
-          <div className="grid md:grid-cols-3 gap-4">
-            <label className="block">
-              <div className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">
-                Frequência
-              </div>
-              <select
-                value={prefs.frequency}
-                onChange={(event) =>
-                  void setSchedulePref({ frequency: event.target.value as BackupFrequency })
-                }
-                className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"
-              >
-                <option value="diario">Diário</option>
-                <option value="12h">A cada 12 horas</option>
-                <option value="semanal">Semanal (segunda)</option>
-                <option value="mensal">Mensal (dia 1)</option>
-              </select>
-            </label>
-            <label className="block">
-              <div className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">
-                Horário
-              </div>
-              <input
-                type="time"
-                value={prefs.time}
-                onChange={(event) => void setSchedulePref({ time: event.target.value })}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"
-              />
-            </label>
-            <label className="block">
-              <div className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">
-                Retenção inteligente
-              </div>
-              <select
-                value={prefs.retention}
-                onChange={(event) =>
-                  setPref({ retention: event.target.value as BackupPreferences['retention'] })
-                }
-                className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"
-              >
-                <option value="gfs">7 diários + 4 semanais + 12 mensais</option>
-                <option value="30d">30 dias corridos</option>
-                <option value="90d">90 dias corridos</option>
-                <option value="365d">365 dias corridos</option>
-              </select>
-            </label>
-          </div>
-
-          <div className="mt-4 grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <label className="flex items-start gap-3 p-3 rounded-xl border border-slate-200">
-              <input
-                type="checkbox"
-                checked={prefs.upload_drive}
-                onChange={(event) => setPref({ upload_drive: event.target.checked })}
-                className="mt-1 accent-emerald-600"
-              />
-              <div>
-                <div className="font-semibold text-sm">Enviar para nuvem</div>
-                <div className="text-xs text-slate-500">Google Drive</div>
-              </div>
-            </label>
-            <label className="flex items-start gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50">
-              <input type="checkbox" checked disabled className="mt-1 accent-emerald-600" />
-              <div>
-                <div className="font-semibold text-sm">Verificar integridade</div>
-                <div className="text-xs text-slate-500">Sempre ligado</div>
-              </div>
-            </label>
-            <label className="flex items-start gap-3 p-3 rounded-xl border border-slate-200">
-              <input
-                type="checkbox"
-                checked={prefs.email_on_failure}
-                onChange={(event) => setPref({ email_on_failure: event.target.checked })}
-                className="mt-1 accent-emerald-600"
-              />
-              <div>
-                <div className="font-semibold text-sm">Avisar por e-mail</div>
-                <div className="text-xs text-slate-500">Só em falha</div>
-              </div>
-            </label>
-            <label className="flex items-start gap-3 p-3 rounded-xl border border-slate-200">
-              <input
-                type="checkbox"
-                checked={prefs.retry_failures}
-                onChange={(event) => setPref({ retry_failures: event.target.checked })}
-                className="mt-1 accent-emerald-600"
-              />
-              <div>
-                <div className="font-semibold text-sm">Re-tentar falhas</div>
-                <div className="text-xs text-slate-500">
-                  Até {prefs.retry_failures ? prefs.retry_limit : 0} vezes
+          <div className="grid lg:grid-cols-3 gap-4">
+            <div className="lg:col-span-2 rounded-2xl bg-white border border-slate-200 p-5">
+              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                <div>
+                  <h2 className="font-bold text-lg text-slate-900">Horários programados</h2>
+                  <p className="text-sm text-slate-500">
+                    Cada horário tem dias, tipo e estado próprios.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative">
+                    <button
+                      onClick={() => setPresetOpen((open) => !open)}
+                      disabled={!canManage}
+                      className="px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                    >
+                      + Presets
+                    </button>
+                    {presetOpen && (
+                      <div className="absolute right-0 top-full mt-1 z-20 w-56 rounded-xl border border-slate-200 bg-white shadow-lg p-1.5">
+                        {BACKUP_SCHEDULE_PRESETS.map((preset) => (
+                          <button
+                            key={preset.id}
+                            onClick={() => applyPreset(preset.id)}
+                            className="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100"
+                          >
+                            {preset.label}
+                            <span className="block text-[11px] font-normal text-slate-400">
+                              {preset.items
+                                .map((item) => `${item.time} ${scheduleDaysLabel(item.days)}`)
+                                .join(' · ')}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    onClick={openNewSchedule}
+                    disabled={!canManage}
+                    className="px-3 py-2 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800 disabled:opacity-50 inline-flex items-center gap-1.5"
+                  >
+                    <Plus size={14} /> Adicionar horário
+                  </button>
+                  <label className="flex items-center gap-2 text-sm font-semibold text-slate-600">
+                    <span>Agenda ativa</span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={prefs.schedule_enabled}
+                      aria-label="Agenda ativa"
+                      onClick={toggleMaster}
+                      disabled={!canManage}
+                      className={`w-11 h-6 rounded-full relative transition disabled:opacity-50 ${
+                        prefs.schedule_enabled ? 'bg-emerald-500' : 'bg-slate-300'
+                      }`}
+                    >
+                      <span
+                        className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${
+                          prefs.schedule_enabled ? 'translate-x-[22px]' : 'translate-x-0.5'
+                        }`}
+                      />
+                    </button>
+                  </label>
                 </div>
               </div>
-            </label>
-          </div>
 
-          <div className="mt-4 flex items-center justify-between gap-3 p-3 rounded-xl bg-emerald-50 border border-emerald-100 text-sm text-emerald-900">
-            <span>
-              <b>Preferências salvas automaticamente.</b> O próximo backup — manual ou agendado — já
-              usa exatamente estas opções.
-            </span>
-            <span
-              className={`text-xs font-bold transition-opacity ${
-                savedFlash ? 'opacity-100' : 'opacity-0'
-              }`}
-            >
-              ✓ Salvo
-            </span>
-          </div>
-
-          <div className="mt-4 p-4 rounded-xl bg-indigo-50 border border-indigo-100 text-sm text-indigo-900 space-y-1.5">
-            <p>
-              <b>Quem executa:</b> o agente local (<code className="bg-white/60 px-1 rounded">local-agent.js</code>)
-              lê <code className="bg-white/60 px-1 rounded">backup_schedules</code> e dispara no fuso
-              <code className="bg-white/60 px-1 rounded">America/Sao_Paulo</code>.
-            </p>
-            <p>
-              <b>Próxima execução:</b>{' '}
-              {legacyScheduleCount > 0
-                ? `${legacyScheduleCount} regras antigas ativas`
-                : prefs.schedule_enabled
-                  ? nextRunLabel(prefs.frequency, prefs.time)
-                  : 'agendamento desligado'}
-              {legacyScheduleCount === 0 && (
-                <>
-                  {' · '}
-                  {MODE_LABELS[prefs.mode]} · {retentionLabel(prefs.retention)}.
-                </>
+              {!prefs.schedule_enabled && (
+                <div className="mt-4 p-3 rounded-xl bg-slate-100 border border-slate-200 text-sm text-slate-600 flex items-center gap-2">
+                  <AlertTriangle size={15} className="text-amber-600" />
+                  Agenda pausada. Nenhum horário será executado até religar o interruptor.
+                </div>
               )}
-            </p>
-            <p className="text-xs text-indigo-700">
-              Se o agente estiver offline no horário, o backup não roda; ele não é enfileirado
-              retroativamente. O status fica visível na Visão geral.
-            </p>
+              {conflictIds.size > 0 && (
+                <div className="mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-900 flex items-start gap-2">
+                  <AlertTriangle size={15} className="mt-0.5 shrink-0" />
+                  <span>
+                    {conflictIds.size} horário(s) com o mesmo horário e dias sobrepostos. O
+                    agente agrupa a execução, mas o ideal é manter um horário por vez.
+                  </span>
+                </div>
+              )}
+
+              <div className="mt-4 space-y-2">
+                {scheduleList.length === 0 && (
+                  <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center">
+                    <CalendarClock size={28} className="mx-auto text-slate-300" />
+                    <div className="mt-2 font-bold text-slate-700">Nenhum horário na agenda</div>
+                    <p className="text-sm text-slate-500 mt-1">
+                      Adicione um horário ou use um preset para começar.
+                    </p>
+                    <button
+                      onClick={openNewSchedule}
+                      disabled={!canManage}
+                      className="mt-3 px-3 py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold disabled:opacity-50"
+                    >
+                      + Adicionar horário
+                    </button>
+                  </div>
+                )}
+
+                {scheduleList.map((schedule) => {
+                  const conflict = conflictIds.has(schedule.id)
+                  const next = prefs.schedule_enabled
+                    ? nextScheduleRuns([schedule], true, 1)[0]
+                    : undefined
+                  return (
+                    <div
+                      key={schedule.id}
+                      className={`rounded-xl border p-3.5 ${
+                        conflict
+                          ? 'border-amber-300 bg-amber-50/40'
+                          : !schedule.enabled
+                            ? 'border-slate-200 bg-slate-50'
+                            : 'border-slate-200 bg-white'
+                      }`}
+                    >
+                      <div className="flex items-start gap-3">
+                        <div className="w-[62px] shrink-0 text-xl font-black tabular-nums text-slate-900 leading-tight">
+                          {schedule.time}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-bold text-slate-900 truncate">
+                              {schedule.name}
+                            </span>
+                            <Pill tone={SCHEDULE_MODE_TONES[schedule.mode]}>
+                              {SCHEDULE_MODE_LABELS[schedule.mode]}
+                            </Pill>
+                            {conflict && (
+                              <Pill tone="amber">
+                                <AlertTriangle size={10} /> conflito
+                              </Pill>
+                            )}
+                            {!schedule.enabled && <Pill tone="slate">Pausado</Pill>}
+                          </div>
+                          <div className="text-xs text-slate-500 mt-0.5">
+                            {scheduleDaysLabel(schedule.days)} ·{' '}
+                            {!schedule.enabled
+                              ? 'não será executado'
+                              : !prefs.schedule_enabled
+                                ? 'agenda pausada'
+                                : `próximo ${formatScheduleWhen(next?.date || null)}`}
+                          </div>
+                          {schedule.legacyCron && (
+                            <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+                              legado: {schedule.legacyCron}
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={schedule.enabled}
+                            aria-label={`Ativar ${schedule.name}`}
+                            onClick={() => toggleSchedule(schedule)}
+                            disabled={!canManage}
+                            className={`w-9 h-5 rounded-full relative transition disabled:opacity-50 ${
+                              schedule.enabled ? 'bg-emerald-500' : 'bg-slate-300'
+                            }`}
+                          >
+                            <span
+                              className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${
+                                schedule.enabled ? 'translate-x-[18px]' : 'translate-x-0.5'
+                              }`}
+                            />
+                          </button>
+                          <button
+                            onClick={() => openEditSchedule(schedule)}
+                            disabled={!canManage}
+                            title="Editar horário"
+                            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50"
+                          >
+                            <Pencil size={14} />
+                          </button>
+                          <button
+                            onClick={() => removeSchedule(schedule)}
+                            disabled={!canManage}
+                            title="Remover horário"
+                            className="p-1.5 rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+
+              <div className="mt-4 rounded-xl bg-slate-50 border border-slate-200 p-3">
+                <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-1.5">
+                  <span>Densidade semanal</span>
+                  <span className="normal-case tracking-normal font-semibold text-slate-500">
+                    {activeSchedules.length} ativo(s)
+                  </span>
+                </div>
+                <div className="grid grid-cols-7 gap-1.5">
+                  {WEEKDAY_SHORT.map((label, day) => (
+                    <div key={`${label}-${day}`} className="text-center">
+                      <div className="text-[10px] font-bold text-slate-500">{label}</div>
+                      <div
+                        className={`mt-1 h-7 rounded-md grid place-items-center text-xs font-bold ${
+                          weekCounts[day]
+                            ? 'bg-indigo-100 text-indigo-700'
+                            : 'bg-white border border-slate-200 text-slate-300'
+                        }`}
+                      >
+                        {weekCounts[day] || '·'}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-4 flex items-center justify-between gap-3 text-xs text-slate-500">
+                <span className="inline-flex items-center gap-1.5">
+                  {savingSchedules ? (
+                    <>
+                      <Loader2 size={12} className="animate-spin" /> Salvando...
+                    </>
+                  ) : schedulesDirty ? (
+                    'Alterações pendentes'
+                  ) : (
+                    <>
+                      <CheckCircle2 size={12} className="text-emerald-600" /> Tudo salvo no
+                      servidor
+                    </>
+                  )}
+                </span>
+                <button
+                  onClick={() => setTab('backup')}
+                  className="font-semibold text-indigo-600 hover:underline"
+                >
+                  Ver preferências do backup
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div className="rounded-2xl bg-white border border-slate-200 p-5">
+                <h3 className="font-bold text-slate-900 mb-1">Próximas execuções</h3>
+                <p className="text-xs text-slate-500 mb-3">
+                  Fuso do agente: America/Sao_Paulo.
+                </p>
+                {nextRuns.length === 0 ? (
+                  <p className="text-sm text-slate-500">
+                    {prefs.schedule_enabled
+                      ? 'Nenhum horário ativo. Adicione um horário para ver a prévia.'
+                      : 'Agenda pausada pelo interruptor mestre.'}
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {nextRuns.map((run) => (
+                      <div
+                        key={`${run.schedule.id}-${run.date.getTime()}`}
+                        className="flex items-center gap-3 p-2.5 rounded-xl border border-slate-200"
+                      >
+                        <div className="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-700 grid place-items-center shrink-0">
+                          <CalendarDays size={16} />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-sm font-semibold text-slate-900 truncate">
+                            {run.schedule.name}
+                          </div>
+                          <div className="text-xs text-slate-500">
+                            {formatScheduleWhen(run.date)}
+                          </div>
+                        </div>
+                        <Pill tone={SCHEDULE_MODE_TONES[run.schedule.mode]}>
+                          {run.schedule.mode === 'padrao'
+                            ? MODE_LABELS[prefs.mode] || 'Padrão'
+                            : SCHEDULE_MODE_LABELS[run.schedule.mode]}
+                        </Pill>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-2xl bg-slate-900 text-white p-5">
+                <h3 className="font-bold">Como a agenda funciona</h3>
+                <div className="mt-3 space-y-2.5 text-sm text-slate-300">
+                  <p>
+                    <b className="text-white">Fila única.</b> Se já houver backup rodando, o
+                    próximo horário espera em vez de ser descartado.
+                  </p>
+                  <p>
+                    <b className="text-white">Tipo por horário.</b> “Padrão” usa as preferências
+                    da aba Backup; os demais sobrescrevem só aquele disparo.
+                  </p>
+                  <p>
+                    <b className="text-white">Interruptor mestre.</b> Pausa a agenda inteira sem
+                    apagar nenhum horário.
+                  </p>
+                  <p>
+                    <b className="text-white">Criptografia.</b> Todo arquivo sai do agente em
+                    AES-256-GCM e o manifesto não expõe caminhos do Storage.
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-2xl bg-white border border-slate-200 p-5">
+                <h3 className="font-bold text-slate-900 mb-2">Resumo da agenda</h3>
+                <ul className="text-sm space-y-2 text-slate-600">
+                  <li className="flex justify-between">
+                    <span>Horários cadastrados</span>
+                    <b>{scheduleList.length}</b>
+                  </li>
+                  <li className="flex justify-between">
+                    <span>Ativos</span>
+                    <b>{activeSchedules.length}</b>
+                  </li>
+                  <li className="flex justify-between">
+                    <span>Estado</span>
+                    <b>{prefs.schedule_enabled ? 'Ligada' : 'Pausada'}</b>
+                  </li>
+                  <li className="flex justify-between">
+                    <span>Retenção</span>
+                    <b>{retentionLabel(prefs.retention)}</b>
+                  </li>
+                </ul>
+              </div>
+            </div>
           </div>
+
+          {scheduleEditorOpen && scheduleDraft && (
+            <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+              <div
+                className="absolute inset-0 bg-slate-900/50"
+                onClick={closeScheduleEditor}
+              />
+              <div className="relative w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[92vh] flex flex-col">
+                <div className="flex items-start justify-between gap-3 p-5 border-b border-slate-100">
+                  <div>
+                    <h3 className="font-bold text-lg text-slate-900">
+                      {scheduleList.some((item) => item.id === scheduleDraft.id)
+                        ? 'Editar horário'
+                        : 'Novo horário'}
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      O agente executa no fuso America/Sao_Paulo.
+                    </p>
+                  </div>
+                  <button
+                    onClick={closeScheduleEditor}
+                    className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+
+                <div className="p-5 space-y-4 overflow-y-auto">
+                  <label className="block">
+                    <div className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">
+                      Nome
+                    </div>
+                    <input
+                      type="text"
+                      value={scheduleDraft.name}
+                      maxLength={40}
+                      placeholder={`Backup ${scheduleDraft.time}`}
+                      onChange={(event) =>
+                        setScheduleDraft((prev) =>
+                          prev ? { ...prev, name: event.target.value } : prev
+                        )
+                      }
+                      className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"
+                    />
+                  </label>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="block">
+                      <div className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">
+                        Horário
+                      </div>
+                      <input
+                        type="time"
+                        value={scheduleDraft.time}
+                        onChange={(event) =>
+                          setScheduleDraft((prev) =>
+                            prev ? { ...prev, time: event.target.value } : prev
+                          )
+                        }
+                        className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"
+                      />
+                    </label>
+                    <div>
+                      <div className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">
+                        Estado
+                      </div>
+                      <label className="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={scheduleDraft.enabled}
+                          onChange={(event) =>
+                            setScheduleDraft((prev) =>
+                              prev ? { ...prev, enabled: event.target.checked } : prev
+                            )
+                          }
+                          className="accent-emerald-600"
+                        />
+                        <span className="text-sm font-semibold text-slate-700">
+                          {scheduleDraft.enabled ? 'Ativo' : 'Pausado'}
+                        </span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">
+                      Dias da semana
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {BACKUP_SCHEDULE_DAY_LETTERS.map((letter, day) => {
+                        const active = scheduleDraft.days.includes(day)
+                        return (
+                          <button
+                            key={`${letter}-${day}`}
+                            type="button"
+                            aria-pressed={active}
+                            title={BACKUP_SCHEDULE_DAY_LABELS[day]}
+                            onClick={() =>
+                              setScheduleDraft((prev) => {
+                                if (!prev) return prev
+                                const days = active
+                                  ? prev.days.filter((value) => value !== day)
+                                  : [...prev.days, day]
+                                return { ...prev, days }
+                              })
+                            }
+                            className={`w-9 h-9 rounded-lg text-sm font-bold border transition ${
+                              active
+                                ? 'bg-indigo-600 text-white border-indigo-600'
+                                : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'
+                            }`}
+                          >
+                            {letter}
+                          </button>
+                        )
+                      })}
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-1.5 text-[11px]">
+                      {[
+                        ['Todos', [0, 1, 2, 3, 4, 5, 6]],
+                        ['Dias úteis', [1, 2, 3, 4, 5]],
+                        ['Fim de semana', [0, 6]],
+                      ].map(([label, days]) => (
+                        <button
+                          key={label as string}
+                          type="button"
+                          onClick={() =>
+                            setScheduleDraft((prev) =>
+                              prev ? { ...prev, days: days as number[] } : prev
+                            )
+                          }
+                          className="px-2 py-1 rounded-md bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200"
+                        >
+                          {label as string}
+                        </button>
+                      ))}
+                      <span className="ml-auto text-slate-400 self-center">
+                        {scheduleDraft.days.length === 0
+                          ? 'Escolha pelo menos um dia'
+                          : scheduleDaysLabel(scheduleDraft.days)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">
+                      Tipo deste horário
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {BACKUP_SCHEDULE_MODES.map((mode) => (
+                        <label
+                          key={mode}
+                          className={`flex items-start gap-2 p-2.5 rounded-xl border cursor-pointer ${
+                            scheduleDraft.mode === mode
+                              ? 'border-emerald-300 bg-emerald-50/50'
+                              : 'border-slate-200'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="schedule-mode"
+                            value={mode}
+                            checked={scheduleDraft.mode === mode}
+                            onChange={() =>
+                              setScheduleDraft((prev) =>
+                                prev ? { ...prev, mode } : prev
+                              )
+                            }
+                            className="mt-1 accent-emerald-600"
+                          />
+                          <div>
+                            <div className="text-sm font-semibold text-slate-900">
+                              {SCHEDULE_MODE_LABELS[mode]}
+                            </div>
+                            <div className="text-[11px] text-slate-500">
+                              {mode === 'padrao'
+                                ? 'Usa as preferências da aba Backup'
+                                : mode === 'completo'
+                                  ? 'Banco + Storage'
+                                  : mode === 'banco'
+                                    ? 'Só o dump do banco'
+                                    : 'Só o ZIP do Storage'}
+                            </div>
+                          </div>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  {draftConflicts.length > 0 && (
+                    <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-900">
+                      <b>Conflito:</b> já existe horário ativo às {scheduleDraft.time} em{' '}
+                      {draftConflicts.map((item) => item.name).join(', ')}. O agente agrupa, mas
+                      revise para evitar execução duplicada.
+                    </div>
+                  )}
+                  {draftConflicts.length === 0 && draftNear && (
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-600">
+                      Perto de <b>{draftNear.name}</b> ({draftNear.time}). O agente pode enfileirar
+                      um logo após o outro.
+                    </div>
+                  )}
+                </div>
+
+                <div className="p-4 border-t border-slate-100 flex items-center justify-end gap-2">
+                  <button
+                    onClick={closeScheduleEditor}
+                    className="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    onClick={saveScheduleDraft}
+                    disabled={!canManage || savingSchedules}
+                    className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 disabled:opacity-50 inline-flex items-center gap-2"
+                  >
+                    {savingSchedules ? (
+                      <Loader2 size={14} className="animate-spin" />
+                    ) : (
+                      <CheckCircle2 size={14} />
+                    )}
+                    Salvar horário
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

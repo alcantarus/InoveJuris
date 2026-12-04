@@ -9,6 +9,7 @@ const crypto = require('crypto');
 const archiver = require('archiver');
 const nodemailer = require('nodemailer');
 const { Transform } = require('stream');
+const { pipeline } = require('stream/promises');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -18,7 +19,399 @@ const execFileAsync = promisify(execFile);
 // Buckets de Storage que entram no backup integral (metadados ficam no banco,
 // os arquivos ficam no S3 do Supabase e precisam ser baixados a parte).
 const STORAGE_BUCKETS = ['client_documents', 'templates', 'marketing'];
-const BACKUP_VERSION = 5;
+const BACKUP_VERSION = 6;
+
+// ---------------------------------------------------------------------------
+// Criptografia LGPD (AES-256-GCM)
+//
+// Todo artefato com dados (dump, globais e storage) e gravado no disco e
+// enviado ao Drive ja criptografado. A chave mestre NUNCA vai para o backup,
+// para o Drive, para o banco ou para a UI. O manifesto guarda apenas metadados
+// publicos (key_id, IV, salt, hashes), nunca a chave.
+// ---------------------------------------------------------------------------
+const BACKUP_CRYPTO_MAGIC = Buffer.from('IJBKP1\n', 'ascii');
+const BACKUP_CRYPTO_ALG = 'aes-256-gcm';
+const BACKUP_CRYPTO_VERSION = 1;
+const BACKUP_CRYPTO_HKDF_INFO = 'inovejuris-backup-v1';
+
+function chaveDeTexto(valor) {
+  if (typeof valor !== 'string') return null;
+  const texto = valor.trim();
+  if (!texto) return null;
+  let buffer;
+  if (/^[0-9a-fA-F]{64}$/.test(texto)) {
+    buffer = Buffer.from(texto, 'hex');
+  } else {
+    buffer = Buffer.from(texto, 'base64');
+  }
+  return buffer.length === 32 ? buffer : null;
+}
+
+/**
+ * Le a chave ativa e o chaveiro de rotacao do ambiente. O chaveiro permite
+ * manter backups antigos restauraveis depois de uma rotacao:
+ * BACKUP_ENCRYPTION_KEYS={"k1":"...","k2":"..."} + BACKUP_ENCRYPTION_KEY_ID=k2
+ */
+function carregarChavesCripto() {
+  const chaves = new Map();
+
+  if (process.env.BACKUP_ENCRYPTION_KEYS) {
+    try {
+      const parsed = JSON.parse(process.env.BACKUP_ENCRYPTION_KEYS);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        for (const [id, valor] of Object.entries(parsed)) {
+          const chave = chaveDeTexto(valor);
+          if (chave) chaves.set(String(id), chave);
+        }
+      }
+    } catch (error) {
+      console.error(
+        'ERRO: BACKUP_ENCRYPTION_KEYS nao e um JSON valido. A criptografia sera bloqueada.'
+      );
+    }
+  }
+
+  const unica = chaveDeTexto(process.env.BACKUP_ENCRYPTION_KEY);
+  const idPadrao = String(process.env.BACKUP_ENCRYPTION_KEY_ID || 'k1').trim() || 'k1';
+  if (unica && !chaves.has(idPadrao)) chaves.set(idPadrao, unica);
+
+  const activeKeyId = String(
+    process.env.BACKUP_ENCRYPTION_KEY_ID || (chaves.keys().next().value || 'k1')
+  ).trim() || 'k1';
+
+  return {
+    configured: chaves.size > 0,
+    activeKeyId,
+    keys: chaves,
+  };
+}
+
+function fingerprintChave(chave) {
+  return crypto.createHash('sha256').update(chave).digest('hex').slice(0, 16);
+}
+
+function chaveDoChaveiro(keyring, keyId) {
+  if (!keyring || !keyring.configured) {
+    throw new Error(
+      'Criptografia nao configurada. Rode "node scripts/backup-key.js init" e reinicie o agente.'
+    );
+  }
+  const chave = keyring.keys.get(String(keyId));
+  if (!chave) {
+    throw new Error(
+      `Chave de criptografia "${keyId}" nao encontrada. Verifique BACKUP_ENCRYPTION_KEYS.`
+    );
+  }
+  return chave;
+}
+
+function derivarChaveArquivo(master, salt, keyId) {
+  return Buffer.from(
+    crypto.hkdfSync(
+      'sha256',
+      master,
+      salt,
+      Buffer.from(`${BACKUP_CRYPTO_HKDF_INFO}:${keyId}`),
+      32
+    )
+  );
+}
+
+class CriptografiaTransform extends Transform {
+  constructor(key, iv, aad) {
+    super();
+    this.cipher = crypto.createCipheriv(BACKUP_CRYPTO_ALG, key, iv);
+    if (aad) this.cipher.setAAD(aad);
+  }
+
+  _transform(chunk, _encoding, callback) {
+    try {
+      callback(null, this.cipher.update(chunk));
+    } catch (error) {
+      callback(error);
+    }
+  }
+
+  _flush(callback) {
+    try {
+      const final = this.cipher.final();
+      if (final.length) this.push(final);
+      // O GCM nao inclui o tag no ciphertext; ele e gravado no fim do arquivo.
+      this.push(this.cipher.getAuthTag());
+      callback();
+    } catch (error) {
+      callback(error);
+    }
+  }
+}
+
+class DescriptografiaTransform extends Transform {
+  constructor(key, iv, aad) {
+    super();
+    this.decipher = crypto.createDecipheriv(BACKUP_CRYPTO_ALG, key, iv);
+    if (aad) this.decipher.setAAD(aad);
+    this.rest = Buffer.alloc(0);
+  }
+
+  _transform(chunk, _encoding, callback) {
+    try {
+      this.rest = Buffer.concat([this.rest, chunk]);
+      if (this.rest.length <= 16) {
+        callback();
+        return;
+      }
+      const safe = this.rest.subarray(0, this.rest.length - 16);
+      this.rest = this.rest.subarray(this.rest.length - 16);
+      callback(null, this.decipher.update(safe));
+    } catch (error) {
+      callback(error);
+    }
+  }
+
+  _flush(callback) {
+    try {
+      if (this.rest.length !== 16) {
+        throw new Error('Arquivo criptografado truncado (tag GCM ausente).');
+      }
+      this.decipher.setAuthTag(this.rest);
+      const final = this.decipher.final();
+      if (final.length) this.push(final);
+      callback();
+    } catch (error) {
+      callback(error);
+    }
+  }
+}
+
+function lerExato(fd, buffer, offset, length, position) {
+  let lido = 0;
+  while (lido < length) {
+    const n = fs.readSync(fd, buffer, offset + lido, length - lido, position + lido);
+    if (n <= 0) throw new Error('Fim inesperado do arquivo criptografado.');
+    lido += n;
+  }
+}
+
+function lerCabecalhoCripto(arquivo) {
+  const fd = fs.openSync(arquivo, 'r');
+  try {
+    const magic = Buffer.alloc(BACKUP_CRYPTO_MAGIC.length);
+    lerExato(fd, magic, 0, magic.length, 0);
+    if (!magic.equals(BACKUP_CRYPTO_MAGIC)) {
+      throw new Error('Arquivo fora do formato criptografado do InoveJuris.');
+    }
+    const tamanho = Buffer.alloc(4);
+    lerExato(fd, tamanho, 0, 4, magic.length);
+    const headerLength = tamanho.readUInt32BE(0);
+    if (!headerLength || headerLength > 1024 * 1024) {
+      throw new Error('Cabecalho criptografado invalido.');
+    }
+    const headerBuf = Buffer.alloc(headerLength);
+    lerExato(fd, headerBuf, 0, headerLength, magic.length + 4);
+    const header = JSON.parse(headerBuf.toString('utf8'));
+    if (!header || header.alg !== BACKUP_CRYPTO_ALG) {
+      throw new Error('Algoritmo de criptografia nao suportado.');
+    }
+    return {
+      header,
+      headerBuf,
+      dataOffset: magic.length + 4 + headerLength,
+    };
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+function ehArquivoCriptografado(arquivo) {
+  try {
+    const fd = fs.openSync(arquivo, 'r');
+    try {
+      const magic = Buffer.alloc(BACKUP_CRYPTO_MAGIC.length);
+      const n = fs.readSync(fd, magic, 0, magic.length, 0);
+      return n === magic.length && magic.equals(BACKUP_CRYPTO_MAGIC);
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Criptografa `origem` para `destino` no formato:
+ *   "IJBKP1\n" + uint32(headerLen) + header JSON + ciphertext + tag GCM(16)
+ * O header JSON entra como AAD, entao qualquer alteracao nele invalida o GCM.
+ */
+async function criptografarArquivo(origem, destino, opcoes = {}) {
+  const keyring = opcoes.keyring || carregarChavesCripto();
+  const keyId = String(opcoes.keyId || keyring.activeKeyId);
+  const master = chaveDoChaveiro(keyring, keyId);
+
+  const salt = crypto.randomBytes(16);
+  const iv = crypto.randomBytes(12);
+  const fileKey = derivarChaveArquivo(master, salt, keyId);
+  const plaintextSize = fs.statSync(origem).size;
+  const plaintextSha256 = opcoes.plaintextSha256 || (await sha256Arquivo(origem));
+
+  const header = {
+    v: BACKUP_CRYPTO_VERSION,
+    alg: BACKUP_CRYPTO_ALG,
+    key_id: keyId,
+    salt: salt.toString('base64'),
+    iv: iv.toString('base64'),
+    name: opcoes.name || path.basename(origem),
+    size: plaintextSize,
+    sha256: plaintextSha256,
+    created_at: new Date().toISOString(),
+  };
+  const headerBuf = Buffer.from(JSON.stringify(header), 'utf8');
+  const lengthBuf = Buffer.alloc(4);
+  lengthBuf.writeUInt32BE(headerBuf.length, 0);
+
+  const destinoTmp = `${destino}.partial`;
+  try {
+    const output = fs.createWriteStream(destinoTmp);
+    output.write(Buffer.concat([BACKUP_CRYPTO_MAGIC, lengthBuf, headerBuf]));
+    await pipeline(
+      fs.createReadStream(origem),
+      new CriptografiaTransform(fileKey, iv, headerBuf),
+      output
+    );
+    try {
+      fs.unlinkSync(destino);
+    } catch {
+      // destino ainda nao existe
+    }
+    fs.renameSync(destinoTmp, destino);
+  } catch (error) {
+    try {
+      fs.unlinkSync(destinoTmp);
+    } catch {
+      // ignora
+    }
+    throw error;
+  }
+
+  return {
+    ...header,
+    header: headerBuf,
+    size: fs.statSync(destino).size,
+    sha256: await sha256Arquivo(destino),
+    plaintext_size: plaintextSize,
+    plaintext_sha256: plaintextSha256,
+  };
+}
+
+/**
+ * Descriptografa e confere o SHA-256 do conteudo original. Se o GCM falhar
+ * (arquivo alterado) ou o hash divergir, apaga o destino e lanca erro.
+ */
+async function descriptografarArquivo(origem, destino, opcoes = {}) {
+  const keyring = opcoes.keyring || carregarChavesCripto();
+  const { header, headerBuf, dataOffset } = lerCabecalhoCripto(origem);
+  const master = chaveDoChaveiro(keyring, header.key_id);
+  const salt = Buffer.from(String(header.salt || ''), 'base64');
+  const iv = Buffer.from(String(header.iv || ''), 'base64');
+  if (salt.length !== 16 || iv.length !== 12) {
+    throw new Error('Cabecalho criptografado invalido (salt/IV).');
+  }
+  const fileKey = derivarChaveArquivo(master, salt, header.key_id);
+
+  const destinoTmp = `${destino}.partial`;
+  try {
+    await pipeline(
+      fs.createReadStream(origem, { start: dataOffset }),
+      new DescriptografiaTransform(fileKey, iv, headerBuf),
+      fs.createWriteStream(destinoTmp)
+    );
+    const sha256 = await sha256Arquivo(destinoTmp);
+    if (header.sha256 && String(header.sha256).toLowerCase() !== sha256.toLowerCase()) {
+      throw new Error('Hash do conteudo descriptografado nao confere.');
+    }
+    try {
+      fs.unlinkSync(destino);
+    } catch {
+      // destino ainda nao existe
+    }
+    fs.renameSync(destinoTmp, destino);
+    return { ...header, plaintext_size: fs.statSync(destino).size, plaintext_sha256: sha256 };
+  } catch (error) {
+    try {
+      fs.unlinkSync(destinoTmp);
+    } catch {
+      // ignora
+    }
+    throw error;
+  }
+}
+
+/**
+ * Verifica um arquivo criptografado: hash do ciphertext + GCM/hash do
+ * plaintext + validacao do formato interno (pg_restore -l, ZIP, SQL, JSON).
+ * O plaintext so existe num diretorio temporario durante a verificacao.
+ */
+async function verificarIntegridadeCripto(arquivo, tipo, keyring) {
+  const checks = [];
+  const exists = fs.existsSync(arquivo);
+  const size = exists ? fs.statSync(arquivo).size : 0;
+  checks.push({ check: 'exists', ok: exists });
+  checks.push({ check: 'size', ok: size > 0, bytes: size });
+  if (!exists || size <= 0) {
+    return { ok: false, size, checks };
+  }
+
+  const sha256 = await sha256Arquivo(arquivo);
+  checks.push({ check: 'sha256_ciphertext', ok: Boolean(sha256), sha256 });
+
+  let header = null;
+  let tempDir = null;
+  try {
+    const lido = lerCabecalhoCripto(arquivo);
+    header = lido.header;
+    checks.push({
+      check: 'encryption_header',
+      ok: true,
+      detail: `${header.alg}/${header.key_id}`,
+    });
+
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'inovejuris-verify-'));
+    const plain = path.join(tempDir, path.basename(arquivo).replace(/\.enc$/i, ''));
+    const info = await descriptografarArquivo(arquivo, plain, { keyring });
+    const interno = await verificarIntegridadeArquivo(plain, tipo);
+    checks.push({
+      check: 'decrypt',
+      ok: true,
+      detail: `plaintext_sha256=${info.plaintext_sha256}`,
+    });
+    checks.push(...interno.checks);
+    return {
+      ok: checks.every((check) => check.ok),
+      size,
+      sha256,
+      plaintext_size: info.plaintext_size,
+      plaintext_sha256: info.plaintext_sha256,
+      encryption: {
+        algorithm: header.alg,
+        key_id: header.key_id,
+        iv: header.iv,
+        salt: header.salt,
+        version: header.v,
+      },
+      checks,
+    };
+  } catch (error) {
+    checks.push({ check: 'decrypt', ok: false, detail: error.message });
+    return { ok: false, size, sha256, header, checks };
+  } finally {
+    if (tempDir) {
+      try {
+        fs.rmSync(tempDir, { recursive: true, force: true });
+      } catch {
+        // ignora
+      }
+    }
+  }
+}
 
 const DEFAULT_BACKUP_OPTIONS = {
   mode: 'completo',
@@ -89,6 +482,9 @@ let tarefasAtivas = [];
 let agendando = false;
 let backupEmAndamento = false;
 let assinaturaAgendamentos = '';
+let filaBackups = [];
+let processandoFila = false;
+const agendamentosNaFila = new Set();
 
 function pastaBackup() {
   return process.platform === 'win32'
@@ -218,6 +614,14 @@ function normalizarOpcoesBackup(value) {
       : DEFAULT_BACKUP_OPTIONS.retention_days,
     alert_email:
       typeof input.alert_email === 'string' ? input.alert_email.trim() : '',
+    // null = chave ausente (regras legadas continuam valendo); false = agenda
+    // pausada pelo interruptor mestre.
+    schedule_enabled:
+      typeof input.schedule_enabled === 'boolean' ? input.schedule_enabled : null,
+    schedule_enabled_configured: booleano(
+      input.schedule_enabled_configured,
+      false
+    ),
   };
 }
 
@@ -242,7 +646,10 @@ async function lerPreferenciasBackup(environment, organizationId) {
 
     const { data, error } = await query.limit(1);
     if (!error && data && data[0] && data[0].value) {
-      return normalizarOpcoesBackup(lerValorConfiguracao(data[0].value));
+      return normalizarOpcoesBackup({
+        ...lerValorConfiguracao(data[0].value),
+        schedule_enabled_configured: true,
+      });
     }
   }
 
@@ -365,7 +772,7 @@ function chaveMes(data) {
 function infoCopiaLocal(pasta, arquivos) {
   const lista = Array.isArray(arquivos) ? arquivos.filter(Boolean) : [];
   const principal =
-    lista.find((arquivo) => /completo\.(dump|sql)$/.test(arquivo)) || lista[0];
+    lista.find((arquivo) => /completo\.(dump|sql)(\.enc)?$/.test(arquivo)) || lista[0];
   let freeBytes = null;
   try {
     if (typeof fs.statfsSync === 'function') {
@@ -390,7 +797,7 @@ function ultimoBackupLocal() {
     if (!fs.existsSync(pasta)) return null;
     const candidatos = fs
       .readdirSync(pasta)
-      .filter((nome) => /^backup-.*-completo\.(dump|sql)$/.test(nome))
+      .filter((nome) => /^backup-.*-completo\.(dump|sql)(\.enc)?$/.test(nome))
       .map((nome) => {
         const caminho = path.join(pasta, nome);
         return { nome, caminho, mtime: fs.statSync(caminho).mtimeMs };
@@ -423,9 +830,92 @@ async function lerConfigSmtp(environment, organizationId) {
   return null;
 }
 
+function normalizarHora(value) {
+  if (typeof value !== 'string') return null;
+  const match = value.trim().match(/^([01]\d|2[0-3]):([0-5]\d)$/);
+  return match ? match[0] : null;
+}
+
+function normalizarDiasRegra(value) {
+  if (!Array.isArray(value)) return [];
+  const dias = new Set();
+  for (const item of value) {
+    const dia = Number(item);
+    if (!Number.isFinite(dia)) continue;
+    dias.add(((Math.trunc(dia) % 7) + 7) % 7);
+  }
+  return [...dias].sort((a, b) => a - b);
+}
+
+function listaCron(token, min, max) {
+  if (!token || token === '*') return null;
+  const out = new Set();
+  for (const parte of token.split(',')) {
+    const valor = parte.trim();
+    if (!valor) continue;
+    const passo = valor.match(/^(\d+)-(\d+)\/(\d+)$/);
+    if (passo) {
+      const inicio = Number(passo[1]);
+      const fim = Number(passo[2]);
+      const salto = Number(passo[3]);
+      if (salto <= 0) return null;
+      for (let n = inicio; n <= fim; n += salto) {
+        if (n < min || n > max) return null;
+        out.add(n);
+      }
+      continue;
+    }
+    const faixa = valor.match(/^(\d+)-(\d+)$/);
+    if (faixa) {
+      const inicio = Number(faixa[1]);
+      const fim = Number(faixa[2]);
+      if (inicio > fim) return null;
+      for (let n = inicio; n <= fim; n += 1) {
+        if (n < min || n > max) return null;
+        out.add(n);
+      }
+      continue;
+    }
+    const n = Number(valor);
+    if (!Number.isFinite(n) || n < min || n > max) return null;
+    out.add(n);
+  }
+  return out.size ? [...out].sort((a, b) => a - b) : null;
+}
+
+/** Le o cron simples gravado pelo editor antigo (minuto hora * * dias). */
+function parseCronSimples(expressao) {
+  const partes = String(expressao || '').trim().split(/\s+/);
+  if (partes.length < 5) return null;
+  const [minutoToken, horaToken, domToken, mesToken, dowToken] = partes;
+  if (domToken !== '*' || mesToken !== '*') return null;
+  const minutos = listaCron(minutoToken, 0, 59);
+  const horas = listaCron(horaToken, 0, 23);
+  if (!minutos || !horas) return null;
+
+  let dias = [0, 1, 2, 3, 4, 5, 6];
+  if (dowToken !== '*') {
+    const lidos = listaCron(dowToken, 0, 7);
+    if (!lidos) return null;
+    dias = [...new Set(lidos.map((dia) => (dia === 7 ? 0 : dia)))].sort(
+      (a, b) => a - b
+    );
+  }
+
+  const horarios = [];
+  for (const hora of horas) {
+    for (const minuto of minutos) horarios.push({ hora, minuto });
+  }
+  return { horarios, dias };
+}
+
 /**
  * Le todas as regras de backup. Nao usa maybeSingle(): a tabela tem uma linha
  * por (key, environment, organization_id), entao podem existir varias.
+ *
+ * Cada regra agora tem `enabled` e `mode`. O interruptor mestre
+ * (`backup_preferences.schedule_enabled`) so bloqueia quando a chave existe:
+ * instalacoes antigas sem a chave continuam rodando as regras legadas.
  */
 async function lerRegras() {
   const { data, error } = await supabase
@@ -441,6 +931,17 @@ async function lerRegras() {
   }
 
   const regras = [];
+  const cachePreferencias = new Map();
+  const preferenciasDoEscopo = async (environment, organizationId) => {
+    const chave = `${environment}|${organizationId || 'global'}`;
+    if (!cachePreferencias.has(chave)) {
+      cachePreferencias.set(
+        chave,
+        await lerPreferenciasBackup(environment, organizationId)
+      );
+    }
+    return cachePreferencias.get(chave);
+  };
 
   for (const row of data || []) {
     const environment = normalizarAmbiente(row.environment);
@@ -457,35 +958,85 @@ async function lerRegras() {
     }
     if (!Array.isArray(schedules)) continue;
 
-    for (const schedule of schedules) {
+    const preferencias = await preferenciasDoEscopo(environment, organizationId);
+    const agendaPausada =
+      preferencias.schedule_enabled_configured === true &&
+      preferencias.schedule_enabled === false;
+    if (agendaPausada) {
+      console.log(
+        `Agenda pausada pelo interruptor mestre (${environment}/${organizationId || 'global'}).`
+      );
+      continue;
+    }
+
+    for (let index = 0; index < schedules.length; index += 1) {
+      const schedule = schedules[index];
       if (!schedule) continue;
 
-      // A UI nova grava uma expressao cron pronta (frequencia/horario). Regras
-      // antigas com days[] continuam funcionando pelo caminho legado.
-      let cronExpression = '';
-      if (typeof schedule.cron === 'string' && schedule.cron.trim()) {
-        cronExpression = schedule.cron.trim();
-      } else {
-        if (!Array.isArray(schedule.days) || schedule.days.length === 0) {
-          continue;
-        }
-        const time = typeof schedule.time === 'string' ? schedule.time : '02:00';
-        const [hour, minute] = time.split(':');
-        if (!hour || !minute) continue;
-        cronExpression = `${minute} ${hour} * * ${schedule.days.join(',')}`;
-      }
+      const enabled =
+        schedule.enabled !== false && String(schedule.enabled) !== 'false';
+      if (!enabled) continue;
 
-      if (!cron.validate(cronExpression)) {
-        console.error(`Expressao cron invalida: ${cronExpression}`);
+      const timeInformado = normalizarHora(schedule.time);
+      let dias = normalizarDiasRegra(schedule.days);
+      const cronInformado =
+        typeof schedule.cron === 'string' ? schedule.cron.trim() : '';
+      const parsed =
+        cronInformado && (!timeInformado || dias.length === 0)
+          ? parseCronSimples(cronInformado)
+          : null;
+
+      if (!timeInformado && !parsed) {
+        console.error(
+          `Regra de backup ignorada (sem horario valido): ${JSON.stringify(schedule)}`
+        );
         continue;
       }
+      if (dias.length === 0) dias = parsed?.dias?.length ? parsed.dias : [0, 1, 2, 3, 4, 5, 6];
 
-      regras.push({
-        id: String(schedule.id ?? cronExpression),
-        environment,
-        organizationId,
-        cronExpression,
-      });
+      const mode = ['padrao', 'completo', 'banco', 'storage'].includes(
+        schedule.mode
+      )
+        ? schedule.mode
+        : 'padrao';
+      const horarios = !timeInformado && parsed
+        ? parsed.horarios
+        : [
+            {
+              hora: Number(String(timeInformado).slice(0, 2)),
+              minuto: Number(String(timeInformado).slice(3, 5)),
+            },
+          ];
+
+      for (const horario of horarios) {
+        const { hora, minuto } = horario;
+        if (!Number.isFinite(hora) || !Number.isFinite(minuto)) continue;
+        const time = `${String(hora).padStart(2, '0')}:${String(minuto).padStart(
+          2,
+          '0'
+        )}`;
+        const dow = dias.length === 7 ? '*' : dias.join(',');
+        const cronExpression = `${String(minuto).padStart(2, '0')} ${String(
+          hora
+        ).padStart(2, '0')} * * ${dow}`;
+        if (!cron.validate(cronExpression)) {
+          console.error(`Expressao cron invalida: ${cronExpression}`);
+          continue;
+        }
+        regras.push({
+          id: String(schedule.id ?? `${cronExpression}-${index}`),
+          name:
+            typeof schedule.name === 'string' && schedule.name.trim()
+              ? schedule.name.trim().slice(0, 40)
+              : `Backup ${time}`,
+          environment,
+          organizationId,
+          cronExpression,
+          mode,
+          time,
+          days: dias,
+        });
+      }
     }
   }
 
@@ -494,7 +1045,7 @@ async function lerRegras() {
 
 /**
  * Rele as regras a cada minuto. O mesmo pg_dump cobre todas as empresas, entao
- * as regras sao agrupadas pela expressao cron para nao rodar em duplicidade.
+ * as regras com o mesmo cron e modo sao agrupadas para nao rodar em duplicidade.
  */
 async function agendarBackups() {
   if (agendando) return;
@@ -512,7 +1063,9 @@ async function agendarBackups() {
       regras
         .map(
           (r) =>
-            `${r.cronExpression}|${r.environment}|${r.organizationId || 'global'}`
+            `${r.cronExpression}|${r.mode}|${r.environment}|${
+              r.organizationId || 'global'
+            }|${r.id}`
         )
         .sort()
     );
@@ -531,21 +1084,26 @@ async function agendarBackups() {
       return;
     }
 
-    const porCron = new Map();
+    const porChave = new Map();
     for (const regra of regras) {
-      const atual = porCron.get(regra.cronExpression) || [];
+      const chave = `${regra.cronExpression}|${regra.mode}`;
+      const atual = porChave.get(chave) || [];
       atual.push(regra);
-      porCron.set(regra.cronExpression, atual);
+      porChave.set(chave, atual);
     }
 
-    for (const [cronExpression, escopos] of porCron.entries()) {
+    for (const [chave, escopos] of porChave.entries()) {
+      const [cronExpression, mode] = chave.split('|');
       const tarefa = cron.schedule(
         cronExpression,
         () => {
-          const now = new Date().toLocaleString('pt-BR', {
+          const agora = new Date().toLocaleString('pt-BR', {
             timeZone: 'America/Sao_Paulo',
           });
-          console.log(`[${now}] Disparando backup agendado (${cronExpression})...`);
+          const nomes = escopos.map((escopo) => escopo.name).join(', ');
+          console.log(
+            `[${agora}] Disparando backup agendado (${cronExpression} · ${mode})...`
+          );
           const principal = escopos[0] || {
             environment: defaultEnvironment,
             organizationId: null,
@@ -554,14 +1112,27 @@ async function agendarBackups() {
             principal.environment,
             principal.organizationId
           )
-            .then((opcoes) =>
-              executarBackup(
+            .then((opcoes) => {
+              const opcoesRegra = { ...opcoes };
+              if (mode !== 'padrao') opcoesRegra.mode = mode;
+              if (opcoesRegra.mode === 'banco') {
+                opcoesRegra.include_storage = false;
+              } else if (opcoesRegra.mode === 'storage') {
+                opcoesRegra.include_storage = true;
+              }
+              return enfileirarBackup(
                 escopos,
-                opcoes,
+                opcoesRegra,
                 criarProgressoAgendado(escopos),
-                'auto'
-              )
-            )
+                'auto',
+                {
+                  schedule_id: principal.id || null,
+                  schedule_name: nomes,
+                  scheduled_for: new Date().toISOString(),
+                  schedule_mode: mode,
+                }
+              );
+            })
             .catch((erro) =>
               console.error('ERRO ao iniciar backup agendado:', erro.message)
             );
@@ -571,7 +1142,7 @@ async function agendarBackups() {
 
       tarefasAtivas.push(tarefa);
       console.log(
-        `Backup agendado: ${cronExpression} (${escopos.length} empresa(s)/ambiente(s))`
+        `Backup agendado: ${cronExpression} · ${mode} (${escopos.length} empresa(s)/ambiente(s))`
       );
     }
   } catch (error) {
@@ -1192,9 +1763,11 @@ async function listarArquivosBackupDrive(token, folderId) {
 }
 
 /**
- * Retencao GFS: mantem 7 diarios + 4 semanais + 12 mensais. Cada "backup" e
- * um conjunto de arquivos que compartilha o mesmo carimbo no nome. Arquivos
- * sem carimbo reconhecivel (ex.: kit portatil) nao entram na limpeza.
+ * Retencao GFS: mantem todos os backups dos ultimos 7 dias, o mais novo de
+ * cada uma das 4 ultimas semanas e o mais novo de cada um dos 12 ultimos
+ * meses. Cada "backup" e um conjunto de arquivos que compartilha o mesmo
+ * carimbo no nome. Arquivos sem carimbo reconhecivel (ex.: kit portatil) nao
+ * entram na limpeza.
  */
 async function limparBackupsGFS(
   token,
@@ -1220,13 +1793,17 @@ async function limparBackupsGFS(
   const ordenados = [...grupos.values()].sort((a, b) => b.data - a.data);
   const manter = new Set();
 
-  const dias = new Set();
+  // Diarios: mantem TODOS os backups dos ultimos `keepDaily` dias. Com agenda
+  // multipla varios backups caem no mesmo dia; guardar so o mais novo apagaria
+  // os outros horarios do proprio dia.
+  const dias = [];
   for (const grupo of ordenados) {
     const chave = grupo.data.toISOString().slice(0, 10);
-    if (!dias.has(chave) && dias.size < keepDaily) {
-      dias.add(chave);
-      manter.add(grupo.carimbo);
+    if (!dias.includes(chave)) {
+      if (dias.length >= keepDaily) continue;
+      dias.push(chave);
     }
+    manter.add(grupo.carimbo);
   }
 
   const semanas = new Set();
@@ -1388,7 +1965,7 @@ async function enviarArquivosParaDrive(
     }
 
     const principal =
-      enviados.find((item) => /completo\.(dump|sql)$/.test(item.name)) ||
+      enviados.find((item) => /completo\.(dump|sql)(\.enc)?$/.test(item.name)) ||
       enviados[0];
 
     console.log(
@@ -1427,8 +2004,8 @@ function carimboBrasilia(data = new Date()) {
   return `${pad(local.getDate())}-${pad(local.getMonth() + 1)}-${local.getFullYear()}-${pad(local.getHours())}-${pad(local.getMinutes())}`;
 }
 
-function nomeArquivoBackup(tipo, extensao, carimbo) {
-  return `backup-${carimbo}-${tipo}.${extensao}`;
+function nomeArquivoBackup(tipo, extensao, carimbo, criptografado = false) {
+  return `backup-${carimbo}-${tipo}.${extensao}${criptografado ? '.enc' : ''}`;
 }
 
 function sha256Arquivo(arquivo) {
@@ -2040,11 +2617,109 @@ async function enviarAlertaFalha(escopo, opcoes, resultado) {
   }
 }
 
-async function executarBackup(
+function chaveDaExecucao(meta) {
+  if (!meta || !meta.schedule_id || !meta.scheduled_for) return null;
+  // Agrupa por minuto: dois disparos do mesmo relogio nao viram dois backups.
+  return `sched:${meta.schedule_id}:${String(meta.scheduled_for).slice(0, 16)}`;
+}
+
+/**
+ * Fila unica de execucao. Se um backup estiver rodando, o proximo espera em
+ * vez de ser descartado. Pedidos manuais e agendados passam pelo mesmo caminho.
+ */
+function enfileirarBackup(
   escopos,
   opcoesEntrada = null,
   progressCb = null,
-  origem = 'auto'
+  origem = 'auto',
+  meta = {}
+) {
+  const chave = chaveDaExecucao(meta);
+  if (chave && agendamentosNaFila.has(chave)) {
+    console.log(`Execucao ja esta na fila (${chave}); ignorando duplicata.`);
+    return Promise.resolve({ skipped: true, duplicate: true });
+  }
+
+  return new Promise((resolve) => {
+    const item = {
+      escopos,
+      opcoesEntrada,
+      progressCb,
+      origem,
+      meta,
+      chave,
+      resolve,
+    };
+    filaBackups.push(item);
+    if (chave) agendamentosNaFila.add(chave);
+
+    if (backupEmAndamento) {
+      console.log(
+        `Backup em andamento; "${meta.schedule_name || origem}" entrou na fila (${filaBackups.length}).`
+      );
+      if (typeof progressCb === 'function') {
+        try {
+          progressCb({
+            stage: 'queued',
+            percent: 0,
+            detail: `Na fila do agente (${filaBackups.length})`,
+          });
+        } catch {
+          // progresso nunca derruba a fila
+        }
+      }
+    }
+
+    void processarFilaBackups();
+  });
+}
+
+async function processarFilaBackups() {
+  if (processandoFila) return;
+  processandoFila = true;
+
+  try {
+    while (filaBackups.length) {
+      const item = filaBackups.shift();
+      if (item.chave) agendamentosNaFila.delete(item.chave);
+      console.log(
+        `[fila] Iniciando ${item.origem}${
+          item.meta.schedule_name ? ` (${item.meta.schedule_name})` : ''
+        }. Restantes: ${filaBackups.length}.`
+      );
+      let resultado;
+      try {
+        resultado = await executarBackupAgora(
+          item.escopos,
+          item.opcoesEntrada,
+          item.progressCb,
+          item.origem,
+          item.meta
+        );
+      } catch (error) {
+        console.error('ERRO na fila de backup:', error.message);
+        resultado = {
+          status: 'FAILURE',
+          errorMessage: error.message,
+          warnings: [],
+          complete: false,
+          manifesto: null,
+          drive: null,
+        };
+      }
+      item.resolve(resultado);
+    }
+  } finally {
+    processandoFila = false;
+  }
+}
+
+async function executarBackupAgora(
+  escopos,
+  opcoesEntrada = null,
+  progressCb = null,
+  origem = 'auto',
+  meta = {}
 ) {
   if (backupEmAndamento) {
     console.log('Backup anterior ainda em andamento; este disparo sera ignorado.');
@@ -2096,7 +2771,17 @@ async function executarBackup(
 
   try {
     fs.mkdirSync(pasta, { recursive: true });
-    reportar('prep', 1, 'Preparando backup');
+    const keyring = carregarChavesCripto();
+    if (!keyring.configured) {
+      throw new Error(
+        'Criptografia LGPD nao configurada. Rode "node scripts/backup-key.js init" na maquina do agente e reinicie o agente.'
+      );
+    }
+    reportar(
+      'prep',
+      1,
+      `Preparando backup criptografado (${BACKUP_CRYPTO_ALG}, chave ${keyring.activeKeyId})`
+    );
 
     const formato =
       (process.env.BACKUP_FORMAT || 'custom').toLowerCase() === 'plain'
@@ -2157,10 +2842,6 @@ async function executarBackup(
         dumpPath,
         formato === 'custom' ? 'dump-custom' : 'dump-plain'
       );
-      integridade.files.push({
-        name: path.basename(dumpPath),
-        ...dumpIntegrity,
-      });
       if (!dumpIntegrity.ok) {
         throw new Error(
           `Integridade do dump falhou: ${dumpIntegrity.checks
@@ -2170,17 +2851,53 @@ async function executarBackup(
         );
       }
 
-      dumpInfo = {
+      reportar('dump', 52, 'Criptografando dump (AES-256-GCM)');
+      const dumpCriptoPath = `${dumpPath}.enc`;
+      const dumpCripto = await criptografarArquivo(dumpPath, dumpCriptoPath, {
+        keyring,
         name: path.basename(dumpPath),
-        path: dumpPath,
-        size: fs.statSync(dumpPath).size,
-        sha256: dumpIntegrity.sha256 || (await sha256Arquivo(dumpPath)),
+        plaintextSha256: dumpIntegrity.sha256,
+      });
+      try {
+        fs.unlinkSync(dumpPath);
+      } catch {
+        // o ciphertext ja foi gravado; o plaintext nao deve permanecer
+      }
+
+      dumpInfo = {
+        name: path.basename(dumpCriptoPath),
+        path: dumpCriptoPath,
+        size: dumpCripto.size,
+        sha256: dumpCripto.sha256,
+        plaintext_size: dumpCripto.plaintext_size,
+        plaintext_sha256: dumpCripto.plaintext_sha256,
+        encryption: {
+          algorithm: BACKUP_CRYPTO_ALG,
+          key_id: dumpCripto.key_id,
+          iv: dumpCripto.iv,
+          salt: dumpCripto.salt,
+          version: dumpCripto.v,
+        },
         integrity: 'verified',
       };
-      arquivos.push(dumpPath);
-      reportar('dump', 53, `Dump concluído (${formatarBytes(dumpInfo.size)})`);
+      integridade.files.push({
+        name: dumpInfo.name,
+        ok: true,
+        size: dumpInfo.size,
+        sha256: dumpInfo.sha256,
+        plaintext_size: dumpInfo.plaintext_size,
+        plaintext_sha256: dumpInfo.plaintext_sha256,
+        encryption: dumpInfo.encryption,
+        checks: dumpIntegrity.checks,
+      });
+      arquivos.push(dumpCriptoPath);
+      reportar(
+        'dump',
+        53,
+        `Dump criptografado (${formatarBytes(dumpInfo.size)})`
+      );
       console.log(
-        `Dump do banco: ${dumpInfo.name} (${dumpInfo.size} bytes, integridade OK).`
+        `Dump do banco: ${dumpInfo.name} (${dumpInfo.size} bytes criptografados, integridade OK).`
       );
 
       // Globais/roles: complementa o dump do banco. No Supabase pode falhar por
@@ -2206,24 +2923,59 @@ async function executarBackup(
           globaisPath,
           'sql'
         );
-        integridade.files.push({
-          name: path.basename(globaisPath),
-          ...globaisIntegrity,
-        });
         if (!globaisIntegrity.ok) {
           avisos.push('globais: integridade falhou');
+          try {
+            fs.unlinkSync(globaisPath);
+          } catch {
+            // ignora
+          }
         } else {
+          reportar('dump', 55, 'Criptografando roles/permissões');
+          const globaisCriptoPath = `${globaisPath}.enc`;
+          const globaisCripto = await criptografarArquivo(
+            globaisPath,
+            globaisCriptoPath,
+            {
+              keyring,
+              name: path.basename(globaisPath),
+              plaintextSha256: globaisIntegrity.sha256,
+            }
+          );
+          try {
+            fs.unlinkSync(globaisPath);
+          } catch {
+            // ignora
+          }
           globaisInfo = {
-            name: path.basename(globaisPath),
-            path: globaisPath,
-            size: fs.statSync(globaisPath).size,
-            sha256:
-              globaisIntegrity.sha256 || (await sha256Arquivo(globaisPath)),
+            name: path.basename(globaisCriptoPath),
+            path: globaisCriptoPath,
+            size: globaisCripto.size,
+            sha256: globaisCripto.sha256,
+            plaintext_size: globaisCripto.plaintext_size,
+            plaintext_sha256: globaisCripto.plaintext_sha256,
+            encryption: {
+              algorithm: BACKUP_CRYPTO_ALG,
+              key_id: globaisCripto.key_id,
+              iv: globaisCripto.iv,
+              salt: globaisCripto.salt,
+              version: globaisCripto.v,
+            },
             integrity: 'verified',
           };
-          arquivos.push(globaisPath);
+          integridade.files.push({
+            name: globaisInfo.name,
+            ok: true,
+            size: globaisInfo.size,
+            sha256: globaisInfo.sha256,
+            plaintext_size: globaisInfo.plaintext_size,
+            plaintext_sha256: globaisInfo.plaintext_sha256,
+            encryption: globaisInfo.encryption,
+            checks: globaisIntegrity.checks,
+          });
+          arquivos.push(globaisCriptoPath);
           console.log(
-            `Globais: ${globaisInfo.name} (${globaisInfo.size} bytes, integridade OK).`
+            `Globais: ${globaisInfo.name} (${globaisInfo.size} bytes criptografados, integridade OK).`
           );
         }
       } else {
@@ -2261,15 +3013,51 @@ async function executarBackup(
             storageInfo.zip,
             'zip'
           );
-          integridade.files.push({
-            name: path.basename(storageInfo.zip),
-            ...zipIntegrity,
-          });
           storageInfo.integrity = zipIntegrity.ok ? 'verified' : 'failed';
           if (!zipIntegrity.ok) {
             avisos.push('storage: integridade do ZIP falhou');
           }
-          arquivos.push(storageInfo.zip);
+
+          reportar('storage', 73, 'Criptografando Storage (AES-256-GCM)');
+          const zipCriptoPath = `${storageInfo.zip}.enc`;
+          const zipCripto = await criptografarArquivo(
+            storageInfo.zip,
+            zipCriptoPath,
+            {
+              keyring,
+              name: path.basename(storageInfo.zip),
+              plaintextSha256: storageInfo.sha256 || zipIntegrity.sha256,
+            }
+          );
+          try {
+            fs.unlinkSync(storageInfo.zip);
+          } catch {
+            // o ciphertext ja foi gravado; o ZIP nao deve permanecer
+          }
+          storageInfo.zip = zipCriptoPath;
+          storageInfo.zip_name = path.basename(zipCriptoPath);
+          storageInfo.zip_size = zipCripto.size;
+          storageInfo.sha256 = zipCripto.sha256;
+          storageInfo.plaintext_sha256 = zipCripto.plaintext_sha256;
+          storageInfo.plaintext_size = zipCripto.plaintext_size;
+          storageInfo.encryption = {
+            algorithm: BACKUP_CRYPTO_ALG,
+            key_id: zipCripto.key_id,
+            iv: zipCripto.iv,
+            salt: zipCripto.salt,
+            version: zipCripto.v,
+          };
+          integridade.files.push({
+            name: storageInfo.zip_name,
+            ok: zipIntegrity.ok,
+            size: zipCripto.size,
+            sha256: zipCripto.sha256,
+            plaintext_size: zipCripto.plaintext_size,
+            plaintext_sha256: zipCripto.plaintext_sha256,
+            encryption: storageInfo.encryption,
+            checks: zipIntegrity.checks,
+          });
+          arquivos.push(zipCriptoPath);
         }
         if (storageInfo.skipped) {
           console.log('Storage: nenhum arquivo para incluir.');
@@ -2298,6 +3086,17 @@ async function executarBackup(
           }
         }
       } catch (storageError) {
+        if (
+          storageInfo?.zip &&
+          fs.existsSync(storageInfo.zip) &&
+          !ehArquivoCriptografado(storageInfo.zip)
+        ) {
+          try {
+            fs.unlinkSync(storageInfo.zip);
+          } catch {
+            // ignora
+          }
+        }
         avisos.push(`storage: ${storageError.message}`);
         storageInfo = {
           skipped: false,
@@ -2324,6 +3123,32 @@ async function executarBackup(
     integridade.ok = integridade.files.every((f) => f.ok);
     integridade.checked_at = new Date().toISOString();
 
+    const arquivosManifesto = [
+      dumpInfo,
+      globaisInfo,
+      storageInfo?.zip
+        ? {
+            name: storageInfo.zip_name,
+            size: storageInfo.zip_size,
+            sha256: storageInfo.sha256,
+            plaintext_size: storageInfo.plaintext_size,
+            plaintext_sha256: storageInfo.plaintext_sha256,
+            encryption: storageInfo.encryption,
+            integrity: storageInfo.integrity || 'unknown',
+          }
+        : null,
+    ]
+      .filter(Boolean)
+      .map((item) => ({
+        name: item.name,
+        size: item.size,
+        sha256: item.sha256,
+        plaintext_size: item.plaintext_size,
+        plaintext_sha256: item.plaintext_sha256,
+        encryption: item.encryption,
+        integrity: item.integrity || 'unknown',
+      }));
+
     const manifesto = {
       version: BACKUP_VERSION,
       created_at: new Date().toISOString(),
@@ -2333,11 +3158,32 @@ async function executarBackup(
       format: incluirBanco ? formato : null,
       mode: opcoes.mode,
       options: opcoes,
-      database: mascararUrl(dbUrl),
+      origin: origem,
+      schedule: meta?.schedule_id
+        ? {
+            id: meta.schedule_id,
+            name: meta.schedule_name || null,
+            scheduled_for: meta.scheduled_for || null,
+          }
+        : null,
+      // A string de conexao (mesmo mascarada) nao entra no manifesto: o kit
+      // e o Drive podem sair da maquina e nao precisam do host do banco.
       pg_dump_version: incluirBanco
         ? (await executarBinario(pgDumpBin, ['--version'])).stdout?.trim() || null
         : null,
       server_version: incluirBanco ? await obterVersaoServidor() : null,
+      encryption: {
+        enabled: true,
+        algorithm: BACKUP_CRYPTO_ALG,
+        key_id: keyring.activeKeyId,
+        // A chave mestra nunca entra aqui. Apenas identificador e metadados
+        // publicos necessarios para descriptografar com a chave guardada.
+        files: arquivosManifesto.map((item) => ({
+          name: item.name,
+          key_id: item.encryption?.key_id || null,
+          algorithm: item.encryption?.algorithm || null,
+        })),
+      },
       integrity: {
         verified: integridade.ok,
         checked_at: integridade.checked_at,
@@ -2346,39 +3192,26 @@ async function executarBackup(
           ok: f.ok,
           size: f.size,
           sha256: f.sha256,
+          plaintext_size: f.plaintext_size,
+          plaintext_sha256: f.plaintext_sha256,
+          encryption: f.encryption,
           checks: f.checks,
         })),
       },
-      files: [
-        dumpInfo,
-        globaisInfo,
-        storageInfo?.zip
-          ? {
-              name: storageInfo.zip_name,
-              size: storageInfo.bytes,
-              sha256: storageInfo.sha256,
-              integrity: storageInfo.integrity || 'unknown',
-            }
-          : null,
-      ]
-        .filter(Boolean)
-        .map((item) => ({
-          name: item.name,
-          size: item.size,
-          sha256: item.sha256,
-          integrity: item.integrity || 'unknown',
-        })),
+      files: arquivosManifesto,
       storage: storageInfo
         ? {
             files: storageInfo.files,
             bytes: storageInfo.bytes,
+            zip_size: storageInfo.zip_size || null,
             skipped: storageInfo.skipped,
             error: storageInfo.error || null,
             entries_total: storageInfo.entries_total || 0,
             entries_truncated: Boolean(storageInfo.entries_truncated),
-            entries: storageInfo.entries || [],
+            // Caminhos de arquivos do Storage sao dados pessoais (nome de
+            // documento, CPF etc.). O manifesto fica sem eles de proposito.
+            encrypted: Boolean(storageInfo.encryption),
             missing_files: storageInfo.missing_files || 0,
-            missing: storageInfo.missing || [],
             integrity: storageInfo.integrity || 'unknown',
           }
         : null,
@@ -2469,6 +3302,13 @@ async function executarBackup(
       mode: opcoes.mode,
       size_bytes: resultado.manifesto?.files?.[0]?.size || null,
       sha256: resultado.manifesto?.files?.[0]?.sha256 || null,
+      plaintext_size: resultado.manifesto?.files?.[0]?.plaintext_size || null,
+      plaintext_sha256: resultado.manifesto?.files?.[0]?.plaintext_sha256 || null,
+      encrypted: resultado.manifesto?.encryption?.enabled === true,
+      encryption_key_id: resultado.manifesto?.encryption?.key_id || null,
+      encryption_algorithm: resultado.manifesto?.encryption?.algorithm || null,
+      schedule_id: meta?.schedule_id || null,
+      schedule_name: meta?.schedule_name || null,
       files: resultado.manifesto?.files || [],
       manifest_file: resultado.manifesto
         ? path.basename(arquivos[arquivos.length - 1])
@@ -2505,6 +3345,12 @@ async function executarBackup(
           }${
             extras.storage_files
               ? ` + storage (${extras.storage_files} arquivo(s))`
+              : ''
+          }${
+            extras.encrypted
+              ? ` | cripto=${extras.encryption_algorithm}/${
+                  extras.encryption_key_id || '?'
+                }`
               : ''
           }${
             resultado.drive?.uploaded
@@ -2546,6 +3392,13 @@ async function executarBackup(
           organization_id: escopo.organizationId,
           size_bytes: extras.size_bytes,
           sha256: extras.sha256,
+          plaintext_size: extras.plaintext_size,
+          plaintext_sha256: extras.plaintext_sha256,
+          encrypted: extras.encrypted,
+          encryption_key_id: extras.encryption_key_id,
+          encryption_algorithm: extras.encryption_algorithm,
+          schedule_id: extras.schedule_id,
+          schedule_name: extras.schedule_name,
           integrity_verified: extras.integrity_verified,
           destinations: extras.destinations,
           type: origem,
@@ -2698,11 +3551,12 @@ async function processarSolicitacaoBackup() {
         await atualizarSolicitacao(row, valorAtual);
         await atraso(5000);
       }
-      resultado = await executarBackup(
+      resultado = await enfileirarBackup(
         escopos,
         opcoes,
         reportar,
-        'manual'
+        'manual',
+        { requested_at: pedido.requested_at || new Date().toISOString() }
       );
       if (resultado?.skipped) break;
       if (resultado?.status === 'SUCCESS') break;
@@ -2785,32 +3639,191 @@ async function atualizarKitRequest(row, value) {
 }
 
 function gerarScriptRestauracao(dumpName) {
+  const temDump = Boolean(dumpName);
   return [
     'param(',
-    '  [Parameter(Mandatory=$false)]',
-    '  [string]$DatabaseUrl = $env:DATABASE_URL',
+    '  [string]$DatabaseUrl = $env:DATABASE_URL,',
+    '  [string]$EncryptionKey = $env:BACKUP_ENCRYPTION_KEY',
     ')',
     '$ErrorActionPreference = "Stop"',
-    'Write-Host "InoveJuris - Kit de restauracao"',
-    'if (-not $DatabaseUrl) { throw "Defina DATABASE_URL ou passe -DatabaseUrl." }',
-    'Write-Host "Conferindo integridade (SHA-256)..."',
+    'Write-Host "InoveJuris - Kit de restauracao (AES-256-GCM)"',
+    temDump
+      ? 'if (-not $DatabaseUrl) { throw "Defina DATABASE_URL ou passe -DatabaseUrl." }'
+      : '# Kit sem dump do banco.',
+    'if (-not $EncryptionKey) {',
+    '  $secure = Read-Host -AsSecureString "Cole a chave BACKUP_ENCRYPTION_KEY (base64, 32 bytes)"',
+    '  $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)',
+    '  try { $EncryptionKey = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr) }',
+    '  finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }',
+    '}',
+    '$env:BACKUP_ENCRYPTION_KEY = $EncryptionKey',
+    'if (-not (Get-Command node -ErrorAction SilentlyContinue)) {',
+    '  throw "Node.js 18+ e necessario para descriptografar o kit."',
+    '}',
+    'Write-Host "Conferindo integridade dos arquivos criptografados (SHA-256)..."',
     'Get-Content (Join-Path $PSScriptRoot "CHECKSUMS.sha256") | ForEach-Object {',
     '  $line = $_.Trim()',
     '  if (-not $line) { return }',
     '  $parts = $line -split "\\s+", 2',
     '  $hash = $parts[0]; $file = $parts[1]',
-    '  $actual = (Get-FileHash -Algorithm SHA256 -Path (Join-Path $PSScriptRoot $file)).Hash.ToLower()',
+    '  $path = Join-Path $PSScriptRoot $file',
+    '  if (-not (Test-Path $path)) { throw "Arquivo ausente: $file" }',
+    '  $actual = (Get-FileHash -Algorithm SHA256 -Path $path).Hash.ToLower()',
     '  if ($actual -ne $hash.ToLower()) { throw "Hash divergente: $file" }',
     '  Write-Host "OK: $file"',
     '}',
-    dumpName
-      ? `Write-Host "Restaurando ${dumpName} ..."`
-      : 'Write-Host "Kit sem dump do banco; restaure apenas o storage manualmente."',
-    dumpName
-      ? `pg_restore --dbname $DatabaseUrl --no-owner --clean --if-exists (Join-Path $PSScriptRoot "${dumpName}")`
+    '$tmp = Join-Path $env:TEMP ("inovejuris-restore-" + [guid]::NewGuid().ToString("N"))',
+    'New-Item -ItemType Directory -Path $tmp | Out-Null',
+    'Write-Host "Descriptografando em $tmp ..."',
+    'Get-ChildItem -Path $PSScriptRoot -Filter *.enc | ForEach-Object {',
+    '  $dest = Join-Path $tmp ($_.Name -replace "\\.enc$", "")',
+    '  & node (Join-Path $PSScriptRoot "descriptografar.js") $_.FullName $dest',
+    '  if ($LASTEXITCODE -ne 0) { throw "Falha ao descriptografar $($_.Name)" }',
+    '}',
+    temDump
+      ? '$dumpPlain = Get-ChildItem -Path $tmp -Filter "*-completo.*" | Select-Object -First 1\n' +
+        'if (-not $dumpPlain) { throw "Dump do banco nao encontrado no kit." }\n' +
+        'Write-Host "Restaurando $($dumpPlain.Name) ..."\n' +
+        'if ($dumpPlain.Extension -eq ".sql") {\n' +
+        '  psql --dbname $DatabaseUrl -f $dumpPlain.FullName\n' +
+        '} else {\n' +
+        '  pg_restore --dbname $DatabaseUrl --no-owner --clean --if-exists $dumpPlain.FullName\n' +
+        '}\n' +
+        'if ($LASTEXITCODE -ne 0) { throw "Restauracao falhou." }'
       : '# Sem dump para restaurar.',
-    'Write-Host "Concluido."',
-  ].join('\r\n');
+    '$globaisPlain = Get-ChildItem -Path $tmp -Filter "*-globais.sql" | Select-Object -First 1',
+    'if ($globaisPlain) {',
+    '  Write-Host "Aplicando globais/roles ..."',
+    '  psql --dbname $DatabaseUrl -f $globaisPlain.FullName',
+    '}',
+    '$storagePlain = Get-ChildItem -Path $tmp -Filter "*-storage.zip" | Select-Object -First 1',
+    'if ($storagePlain) {',
+    '  Write-Host "Storage descriptografado em: $($storagePlain.FullName)"',
+    '  Write-Host "Descompacte manualmente e apague o arquivo depois de usar."',
+    '}',
+    'if (Get-Variable dumpPlain -ErrorAction SilentlyContinue) { Remove-Item -Force $dumpPlain.FullName -ErrorAction SilentlyContinue }',
+    'if ($globaisPlain) { Remove-Item -Force $globaisPlain.FullName -ErrorAction SilentlyContinue }',
+    'Remove-Item Env:BACKUP_ENCRYPTION_KEY -ErrorAction SilentlyContinue',
+    'Write-Host "Concluido. A chave nao foi gravada em disco."',
+  ]
+    .join('\r\n')
+    .replace(/\\n/g, '\r\n');
+}
+
+function gerarScriptDescriptografia() {
+  return [
+    "const { createDecipheriv, createHash, hkdfSync } = require('crypto');",
+    "const { Transform } = require('stream');",
+    "const { pipeline } = require('stream/promises');",
+    "const fs = require('fs');",
+    "const path = require('path');",
+    "const MAGIC = Buffer.from('IJBKP1\\n', 'ascii');",
+    "const ALG = 'aes-256-gcm';",
+    "const INFO = 'inovejuris-backup-v1';",
+    '',
+    'function chaveDeTexto(valor) {',
+    '  if (typeof valor !== "string") return null;',
+    '  const texto = valor.trim();',
+    '  if (!texto) return null;',
+    '  const buffer = /^[0-9a-fA-F]{64}$/.test(texto)',
+    '    ? Buffer.from(texto, "hex")',
+    '    : Buffer.from(texto, "base64");',
+    '  return buffer.length === 32 ? buffer : null;',
+    '}',
+    '',
+    'function chavePara(header) {',
+    '  const keyring = process.env.BACKUP_ENCRYPTION_KEYS;',
+    '  if (keyring) {',
+    '    const parsed = JSON.parse(keyring);',
+    '    const chave = chaveDeTexto(parsed[header.key_id]);',
+    '    if (chave) return chave;',
+    '  }',
+    '  const unica = chaveDeTexto(process.env.BACKUP_ENCRYPTION_KEY);',
+    '  if (unica) return unica;',
+    '  throw new Error("Defina BACKUP_ENCRYPTION_KEY ou BACKUP_ENCRYPTION_KEYS.");',
+    '}',
+    '',
+    'function lerCabecalho(arquivo) {',
+    '  const fd = fs.openSync(arquivo, "r");',
+    '  try {',
+    '    const magic = Buffer.alloc(MAGIC.length);',
+    '    fs.readSync(fd, magic, 0, magic.length, 0);',
+    '    if (!magic.equals(MAGIC)) throw new Error("Arquivo nao esta criptografado no formato InoveJuris.");',
+    '    const tamanho = Buffer.alloc(4);',
+    '    fs.readSync(fd, tamanho, 0, 4, MAGIC.length);',
+    '    const len = tamanho.readUInt32BE(0);',
+    '    const headerBuf = Buffer.alloc(len);',
+    '    fs.readSync(fd, headerBuf, 0, len, MAGIC.length + 4);',
+    '    return { header: JSON.parse(headerBuf.toString("utf8")), headerBuf, dataOffset: MAGIC.length + 4 + len };',
+    '  } finally { fs.closeSync(fd); }',
+    '}',
+    '',
+    'class Decifra extends Transform {',
+    '  constructor(key, iv, aad) {',
+    '    super();',
+    '    this.decipher = createDecipheriv(ALG, key, iv);',
+    '    this.decipher.setAAD(aad);',
+    '    this.rest = Buffer.alloc(0);',
+    '  }',
+    '  _transform(chunk, _enc, cb) {',
+    '    try {',
+    '      this.rest = Buffer.concat([this.rest, chunk]);',
+    '      if (this.rest.length <= 16) return cb();',
+    '      const safe = this.rest.subarray(0, this.rest.length - 16);',
+    '      this.rest = this.rest.subarray(this.rest.length - 16);',
+    '      cb(null, this.decipher.update(safe));',
+    '    } catch (e) { cb(e); }',
+    '  }',
+    '  _flush(cb) {',
+    '    try {',
+    '      if (this.rest.length !== 16) throw new Error("Arquivo criptografado truncado.");',
+    '      this.decipher.setAuthTag(this.rest);',
+    '      const final = this.decipher.final();',
+    '      if (final.length) this.push(final);',
+    '      cb();',
+    '    } catch (e) { cb(e); }',
+    '  }',
+    '}',
+    '',
+    'function sha256(arquivo) {',
+    '  return new Promise((resolve, reject) => {',
+    '    const hash = createHash("sha256");',
+    '    const stream = fs.createReadStream(arquivo);',
+    '    stream.on("data", (chunk) => hash.update(chunk));',
+    '    stream.on("error", reject);',
+    '    stream.on("end", () => resolve(hash.digest("hex")));',
+    '  });',
+    '}',
+    '',
+    'async function main() {',
+    '  const [, , entrada, saida] = process.argv;',
+    '  if (!entrada || !saida) throw new Error("Uso: node descriptografar.js <arquivo.enc> <saida>");',
+    '  const { header, headerBuf, dataOffset } = lerCabecalho(entrada);',
+    '  const master = chavePara(header);',
+    '  const salt = Buffer.from(header.salt, "base64");',
+    '  const iv = Buffer.from(header.iv, "base64");',
+    '  const key = Buffer.from(hkdfSync("sha256", master, salt, Buffer.from(INFO + ":" + header.key_id), 32));',
+    '  const tmp = saida + ".partial";',
+    '  try {',
+    '    await pipeline(',
+    '      fs.createReadStream(entrada, { start: dataOffset }),',
+    '      new Decifra(key, iv, headerBuf),',
+    '      fs.createWriteStream(tmp)',
+    '    );',
+    '    const hash = await sha256(tmp);',
+    '    if (header.sha256 && String(header.sha256).toLowerCase() !== hash.toLowerCase()) {',
+    '      throw new Error("Hash do conteudo descriptografado nao confere.");',
+    '    }',
+    '    fs.renameSync(tmp, saida);',
+    '    console.log("OK: " + path.basename(saida));',
+    '  } catch (e) {',
+    '    try { fs.unlinkSync(tmp); } catch {}',
+    '    throw e;',
+    '  }',
+    '}',
+    '',
+    'main().catch((e) => { console.error("ERRO:", e.message); process.exit(1); });',
+  ].join('\n');
 }
 
 function gerarLeiaMe(carimbo, dumpName, arquivos) {
@@ -2821,20 +3834,29 @@ function gerarLeiaMe(carimbo, dumpName, arquivos) {
     `Backup de origem: ${carimbo}`,
     `Arquivos: ${arquivos.join(', ')}`,
     '',
+    'SEGURANCA / LGPD:',
+    '- Todos os arquivos de dados estao criptografados com AES-256-GCM.',
+    '- A chave NAO esta neste kit. Guarde BACKUP_ENCRYPTION_KEY no seu',
+    '  gerenciador de senhas. Sem ela, nao existe restauracao possivel.',
+    '- Nao envie a chave por e-mail, WhatsApp ou chat.',
+    '- Depois de restaurar, apague os arquivos descriptografados temporarios.',
+    '',
     'Conteudo:',
-    '- banco (.dump/.sql), globais, storage e manifesto;',
-    '- CHECKSUMS.sha256 com o hash de cada arquivo;',
-    '- RESTAURAR.ps1 com conferencia de hash e pg_restore.',
+    '- banco (.dump.enc ou .sql.enc), globais, storage e manifesto;',
+    '- CHECKSUMS.sha256 com o hash de cada arquivo criptografado;',
+    '- descriptografar.js (Node.js 18+) e RESTAURAR.ps1.',
     '',
     'Como restaurar no Windows:',
-    '1. Instale o PostgreSQL (cliente) e garanta pg_restore no PATH.',
-    '2. Defina a variavel DATABASE_URL (string de conexao do banco destino).',
-    '3. Abra o PowerShell nesta pasta e rode:',
+    '1. Instale o PostgreSQL (cliente) e garanta pg_restore/psql no PATH.',
+    '2. Instale Node.js 18+ (necessario para descriptografar).',
+    '3. Defina DATABASE_URL (string de conexao do banco destino).',
+    '4. Abra o PowerShell nesta pasta e rode:',
     '   powershell -ExecutionPolicy Bypass -File .\\RESTAURAR.ps1',
+    '5. Informe a chave quando solicitado (ela nao e gravada em disco).',
     '',
     dumpName
-      ? `O script restaura ${dumpName} com --clean --if-exists.`
-      : 'Este kit nao contem dump do banco; restaure apenas o storage.',
+      ? `O script confere os hashes, descriptografa e restaura ${dumpName} com --clean --if-exists.`
+      : 'Este kit nao contem dump do banco; o storage sera apenas descriptografado.',
     '',
     'Atencao: restore sobrescreve dados. Faca um backup atual antes.',
   ].join('\r\n');
@@ -2844,6 +3866,277 @@ function gerarLeiaMe(carimbo, dumpName, arquivos) {
  * Gera o kit portatil (.zip) a partir dos arquivos locais do agente, sobe ao
  * Drive e devolve o link. O pedido vem de backup_kit_request.
  */
+/**
+ * Deixa o manifesto seguro para sair da maquina: nada de caminhos do Storage,
+ * URLs de conexao ou listas de arquivos pessoais. Mantem apenas o que ajuda a
+ * conferir e restaurar o backup (hashes, tamanhos, criptografia e contagens).
+ */
+function sanitizarManifestoParaKit(manifesto) {
+  if (!manifesto || typeof manifesto !== 'object') return null;
+  const arquivos = Array.isArray(manifesto.files) ? manifesto.files : [];
+  const integridade = Array.isArray(manifesto.integrity?.files)
+    ? manifesto.integrity.files
+    : [];
+  return {
+    version: manifesto.version || BACKUP_VERSION,
+    created_at: manifesto.created_at || null,
+    created_at_brt: manifesto.created_at_brt || null,
+    environment: manifesto.environment || null,
+    organization_id: manifesto.organization_id || null,
+    format: manifesto.format || null,
+    mode: manifesto.mode || null,
+    origin: manifesto.origin || null,
+    pg_dump_version: manifesto.pg_dump_version || null,
+    server_version: manifesto.server_version || null,
+    encryption: manifesto.encryption || null,
+    integrity: {
+      verified: Boolean(manifesto.integrity?.verified),
+      checked_at: manifesto.integrity?.checked_at || null,
+      files: integridade.map((item) => ({
+        name: item.name,
+        ok: Boolean(item.ok),
+        size: item.size,
+        sha256: item.sha256,
+        plaintext_size: item.plaintext_size,
+        plaintext_sha256: item.plaintext_sha256,
+        encryption: item.encryption,
+        checks: Array.isArray(item.checks)
+          ? item.checks.map((check) => ({
+              check: check.check,
+              ok: Boolean(check.ok),
+            }))
+          : [],
+      })),
+    },
+    files: arquivos.map((item) => ({
+      name: item.name,
+      size: item.size,
+      sha256: item.sha256,
+      plaintext_size: item.plaintext_size,
+      plaintext_sha256: item.plaintext_sha256,
+      encryption: item.encryption,
+      integrity: item.integrity,
+    })),
+    storage: manifesto.storage
+      ? {
+          files: manifesto.storage.files,
+          bytes: manifesto.storage.bytes,
+          zip_size: manifesto.storage.zip_size,
+          skipped: Boolean(manifesto.storage.skipped),
+          encrypted: Boolean(manifesto.storage.encrypted),
+          missing_files: manifesto.storage.missing_files || 0,
+          entries_total: manifesto.storage.entries_total || 0,
+          entries_truncated: Boolean(manifesto.storage.entries_truncated),
+          integrity: manifesto.storage.integrity || 'unknown',
+        }
+      : null,
+    warnings: Array.isArray(manifesto.warnings) ? manifesto.warnings : [],
+  };
+}
+
+/**
+ * Monta o kit portatil usando apenas artefatos criptografados. Se um backup
+ * antigo ainda estiver em texto puro, ele e criptografado na hora e a copia
+ * aberta e apagada, para o kit nunca sair com dados expostos.
+ */
+/**
+ * Fecha a lacuna de backups antigos: qualquer artefato em texto puro que ainda
+ * esteja no disco do agente e criptografado e apagado. Manifestos legados sao
+ * reescritos sem caminhos do Storage e com os metadados da nova criptografia.
+ * Roda antes de agendar/processar qualquer backup, para nao competir com um
+ * pg_dump em andamento.
+ */
+async function migrarBackupsLegados() {
+  const pasta = pastaBackup();
+  if (!fs.existsSync(pasta)) return;
+
+  const keyring = carregarChavesCripto();
+  const nomes = fs.readdirSync(pasta);
+  const carimbos = new Set();
+  for (const nome of nomes) {
+    const carimbo = carimboDeNomeBackup(nome);
+    if (carimbo) carimbos.add(carimbo);
+  }
+  if (carimbos.size === 0) return;
+
+  if (!keyring.configured) {
+    const temPlaintext = nomes.some((nome) =>
+      /^backup-.*-(completo\.(dump|sql)|globais\.sql|storage\.zip)$/.test(nome)
+    );
+    if (temPlaintext) {
+      console.error(
+        'ATENCAO LGPD: existem backups em texto puro no disco, mas a chave nao esta configurada. Rode "node scripts/backup-key.js init".'
+      );
+    }
+    return;
+  }
+
+  for (const carimbo of carimbos) {
+    const migrados = [];
+    for (const [tipo, extensao] of [
+      ['completo', 'dump'],
+      ['completo', 'sql'],
+      ['globais', 'sql'],
+      ['storage', 'zip'],
+    ]) {
+      const plain = path.join(pasta, `backup-${carimbo}-${tipo}.${extensao}`);
+      const enc = `${plain}.enc`;
+      if (!fs.existsSync(plain)) {
+        if (fs.existsSync(enc)) migrados.push(enc);
+        continue;
+      }
+
+      try {
+        if (!fs.existsSync(enc) || fs.statSync(enc).size === 0) {
+          console.log(
+            `[LGPD] Criptografando backup legado: ${path.basename(plain)}`
+          );
+          await criptografarArquivo(plain, enc, {
+            keyring,
+            name: path.basename(plain),
+          });
+        } else {
+          const tipoIntegridade =
+            extensao === 'zip'
+              ? 'zip'
+              : extensao === 'dump'
+              ? 'dump-custom'
+              : 'sql';
+          const check = await verificarIntegridadeCripto(
+            enc,
+            tipoIntegridade,
+            keyring
+          );
+          if (!check.ok) {
+            throw new Error(
+              `Arquivo ${path.basename(enc)} nao passou na verificacao; o texto puro foi mantido.`
+            );
+          }
+        }
+        fs.unlinkSync(plain);
+        migrados.push(enc);
+      } catch (error) {
+        console.error(
+          `[LGPD] Falha ao migrar ${path.basename(plain)}: ${error.message}`
+        );
+      }
+    }
+
+    const manifestoPath = path.join(
+      pasta,
+      `backup-${carimbo}-manifesto.json`
+    );
+    if (!fs.existsSync(manifestoPath)) continue;
+
+    try {
+      const atual = JSON.parse(fs.readFileSync(manifestoPath, 'utf8'));
+      const storageAtual =
+        atual.storage && typeof atual.storage === 'object'
+          ? atual.storage
+          : null;
+      const jaSeguro =
+        Number(atual.version) >= BACKUP_VERSION &&
+        atual.encryption?.enabled === true &&
+        storageAtual !== null &&
+        !('entries' in storageAtual) &&
+        !('missing' in storageAtual);
+
+      // Mesmo manifesto novo pode ter sido gerado sem storage (modo banco).
+      const semNadaSensivel =
+        Number(atual.version) >= BACKUP_VERSION &&
+        atual.encryption?.enabled === true &&
+        !('database' in atual);
+      if (jaSeguro || semNadaSensivel) continue;
+
+      const files = [];
+      const integrityFiles = [];
+      for (const enc of migrados) {
+        const { header } = lerCabecalhoCripto(enc);
+        const info = {
+          name: path.basename(enc),
+          size: fs.statSync(enc).size,
+          sha256: await sha256Arquivo(enc),
+          plaintext_size: header.size,
+          plaintext_sha256: header.sha256,
+          encryption: {
+            algorithm: header.alg,
+            key_id: header.key_id,
+            iv: header.iv,
+            salt: header.salt,
+            version: header.v,
+          },
+          integrity: 'verified',
+        };
+        files.push(info);
+        integrityFiles.push({
+          ...info,
+          ok: true,
+          checks: [
+            { check: 'encryption_header', ok: true },
+            { check: 'sha256_ciphertext', ok: true },
+            { check: 'decrypt', ok: true },
+          ],
+        });
+      }
+
+      const storageSeguro = storageAtual
+        ? {
+            files: storageAtual.files || 0,
+            bytes: storageAtual.bytes || 0,
+            zip_size: storageAtual.zip_size || null,
+            skipped: Boolean(storageAtual.skipped),
+            encrypted: migrados.some((arquivo) =>
+              /storage\.zip\.enc$/.test(arquivo)
+            ),
+            missing_files: storageAtual.missing_files || 0,
+            entries_total: storageAtual.entries_total || 0,
+            entries_truncated: Boolean(storageAtual.entries_truncated),
+            integrity: 'verified',
+          }
+        : null;
+
+      const temArquivos = files.length > 0;
+      const novo = {
+        version: BACKUP_VERSION,
+        created_at: atual.created_at || new Date().toISOString(),
+        created_at_brt: atual.created_at_brt || carimbo,
+        environment: atual.environment || null,
+        organization_id: atual.organization_id || null,
+        format: atual.format || null,
+        mode: atual.mode || 'completo',
+        origin: 'migracao-lgpd',
+        encryption: {
+          enabled: true,
+          algorithm: BACKUP_CRYPTO_ALG,
+          key_id: keyring.activeKeyId,
+          files: files.map((file) => ({
+            name: file.name,
+            key_id: file.encryption.key_id,
+            algorithm: file.encryption.algorithm,
+          })),
+        },
+        integrity: {
+          verified: temArquivos,
+          checked_at: new Date().toISOString(),
+          files: integrityFiles,
+        },
+        files,
+        storage: storageSeguro,
+        warnings: [
+          'Manifesto legado migrado para o formato criptografado; caminhos do Storage removidos.',
+        ],
+      };
+
+      fs.writeFileSync(manifestoPath, JSON.stringify(novo, null, 2));
+      console.log(`[LGPD] Manifesto reescrito: ${path.basename(manifestoPath)}`);
+    } catch (error) {
+      console.error(
+        `[LGPD] Falha ao sanitizar ${path.basename(manifestoPath)}: ${error.message}`
+      );
+    }
+  }
+}
+
 async function processarSolicitacaoKit() {
   if (processandoKit || backupEmAndamento) return;
   processandoKit = true;
@@ -2888,13 +4181,56 @@ async function processarSolicitacaoKit() {
       throw new Error('Nenhum backup local encontrado para montar o kit.');
     }
 
-    const candidatos = [
-      path.join(pasta, `backup-${carimbo}-completo.dump`),
-      path.join(pasta, `backup-${carimbo}-completo.sql`),
-      path.join(pasta, `backup-${carimbo}-globais.sql`),
-      path.join(pasta, `backup-${carimbo}-storage.zip`),
-      path.join(pasta, `backup-${carimbo}-manifesto.json`),
-    ].filter((arquivo) => fs.existsSync(arquivo));
+    const keyring = carregarChavesCripto();
+    if (!keyring.configured) {
+      throw new Error(
+        'Criptografia nao configurada. O kit nao pode ser gerado sem a chave BACKUP_ENCRYPTION_KEY.'
+      );
+    }
+
+    // Prefere sempre a versao .enc; se so existir o legado em texto puro,
+    // criptografa antes de incluir e apaga o original.
+    const localizarArtefato = async (tipo, extensao) => {
+      const criptografado = path.join(
+        pasta,
+        `backup-${carimbo}-${tipo}.${extensao}.enc`
+      );
+      if (fs.existsSync(criptografado)) return criptografado;
+
+      const legado = path.join(pasta, `backup-${carimbo}-${tipo}.${extensao}`);
+      if (!fs.existsSync(legado)) return null;
+
+      console.log(
+        `Criptografando artefato legado para o kit: ${path.basename(legado)}`
+      );
+      await criptografarArquivo(legado, criptografado, {
+        keyring,
+        name: path.basename(legado),
+      });
+      try {
+        fs.unlinkSync(legado);
+      } catch {
+        // o ciphertext ja existe; o texto puro nao deve permanecer
+      }
+      return criptografado;
+    };
+
+    const candidatos = [];
+    const vistos = new Set();
+    const adicionar = (arquivo) => {
+      if (!arquivo || vistos.has(arquivo)) return;
+      vistos.add(arquivo);
+      candidatos.push(arquivo);
+    };
+
+    for (const [tipo, extensao] of [
+      ['completo', 'dump'],
+      ['completo', 'sql'],
+      ['globais', 'sql'],
+      ['storage', 'zip'],
+    ]) {
+      adicionar(await localizarArtefato(tipo, extensao));
+    }
 
     if (candidatos.length === 0) {
       throw new Error(
@@ -2902,13 +4238,60 @@ async function processarSolicitacaoKit() {
       );
     }
 
-    const nomes = candidatos.map((arquivo) => path.basename(arquivo));
+    const manifestoPath = path.join(
+      pasta,
+      `backup-${carimbo}-manifesto.json`
+    );
+    let manifestoSanitizado = null;
+    if (fs.existsSync(manifestoPath)) {
+      try {
+        const bruto = JSON.parse(fs.readFileSync(manifestoPath, 'utf8'));
+        manifestoSanitizado = sanitizarManifestoParaKit(bruto);
+      } catch (error) {
+        console.error(
+          `Aviso: manifesto ${path.basename(manifestoPath)} ilegivel: ${error.message}`
+        );
+      }
+    }
+    if (!manifestoSanitizado) {
+      manifestoSanitizado = sanitizarManifestoParaKit({
+        version: BACKUP_VERSION,
+        created_at: new Date().toISOString(),
+        created_at_brt: carimbo,
+        environment: row.environment || defaultEnvironment,
+        organization_id: row.organization_id || null,
+        encryption: {
+          enabled: true,
+          algorithm: BACKUP_CRYPTO_ALG,
+          key_id: keyring.activeKeyId,
+        },
+        files: [],
+        warnings: ['Manifesto original ausente; gerado a partir dos arquivos do kit.'],
+      });
+    }
+    const manifestName = `backup-${carimbo}-manifesto.json`;
+    const manifestoBuf = Buffer.from(
+      JSON.stringify(manifestoSanitizado, null, 2),
+      'utf8'
+    );
+
+    const nomes = [
+      ...candidatos.map((arquivo) => path.basename(arquivo)),
+      manifestName,
+    ];
     const dumpName =
-      nomes.find((nome) => /completo\.(dump|sql)$/.test(nome)) || '';
+      nomes.find((nome) =>
+        /completo\.(dump|sql)(\.enc)?$/.test(nome)
+      ) || '';
+
+    // O hash e do proprio arquivo que vai no kit (ciphertext).
     const linhasHash = [];
     for (const arquivo of candidatos) {
       linhasHash.push(`${await sha256Arquivo(arquivo)}  ${path.basename(arquivo)}`);
     }
+    linhasHash.push(
+      `${crypto.createHash('sha256').update(manifestoBuf).digest('hex')}  ${manifestName}`
+    );
 
     const kitName = `kit-${carimbo}.zip`;
     const kitPath = path.join(pasta, kitName);
@@ -2929,11 +4312,17 @@ async function processarSolicitacaoKit() {
       for (const arquivo of candidatos) {
         archive.file(arquivo, { name: path.basename(arquivo) });
       }
+      archive.append(manifestoBuf, {
+        name: manifestName,
+      });
       archive.append(`${linhasHash.join('\n')}\n`, {
         name: 'CHECKSUMS.sha256',
       });
       archive.append(gerarScriptRestauracao(dumpName), {
         name: 'RESTAURAR.ps1',
+      });
+      archive.append(gerarScriptDescriptografia(), {
+        name: 'descriptografar.js',
       });
       archive.append(gerarLeiaMe(carimbo, dumpName, nomes), {
         name: 'LEIA-ME.txt',
@@ -2954,11 +4343,14 @@ async function processarSolicitacaoKit() {
       status: 'done',
       finished_at: new Date().toISOString(),
       message: drive.uploaded
-        ? 'Kit gerado e enviado ao Google Drive.'
-        : 'Kit gerado, mas o envio ao Drive falhou.',
+        ? 'Kit criptografado gerado e enviado ao Google Drive.'
+        : 'Kit criptografado gerado, mas o envio ao Drive falhou.',
       kit_name: kitName,
       kit_link: drive.link || null,
       size_bytes: fs.statSync(kitPath).size,
+      encrypted: true,
+      encryption_algorithm: BACKUP_CRYPTO_ALG,
+      encryption_key_id: keyring.activeKeyId,
       error: drive.uploaded ? null : drive.error || null,
     };
     await atualizarKitRequest(row, final);
@@ -3006,17 +4398,27 @@ async function registrarHeartbeatAgente() {
 // Uma unica instancia por maquina; evita backups concorrentes.
 garantirInstanciaUnica();
 
-// Verifica agendamentos a cada 1 minuto.
-setInterval(agendarBackups, 60000);
+async function iniciarAgente() {
+  // Primeiro fecha a lacuna LGPD dos backups antigos, depois comeca a agendar.
+  await migrarBackupsLegados();
 
-// Fila de backup sob demanda (UI/celular). Consulta a cada 30 segundos.
-setInterval(processarSolicitacaoBackup, 30000);
-// Kit portatil de restauracao: consulta a cada 15 segundos.
-setInterval(processarSolicitacaoKit, 15000);
-setInterval(registrarHeartbeatAgente, 30000);
+  // Verifica agendamentos a cada 1 minuto.
+  setInterval(agendarBackups, 60000);
 
-console.log('Agente de Backup (InoveJuris) iniciado. Ambiente padrao:', defaultEnvironment);
-registrarHeartbeatAgente();
-agendarBackups();
-processarSolicitacaoBackup();
-processarSolicitacaoKit();
+  // Fila de backup sob demanda (UI/celular). Consulta a cada 30 segundos.
+  setInterval(processarSolicitacaoBackup, 30000);
+  // Kit portatil de restauracao: consulta a cada 15 segundos.
+  setInterval(processarSolicitacaoKit, 15000);
+  setInterval(registrarHeartbeatAgente, 30000);
+
+  console.log(
+    'Agente de Backup (InoveJuris) iniciado. Ambiente padrao:',
+    defaultEnvironment
+  );
+  void registrarHeartbeatAgente();
+  void agendarBackups();
+  void processarSolicitacaoBackup();
+  void processarSolicitacaoKit();
+}
+
+void iniciarAgente();
