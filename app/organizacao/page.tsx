@@ -1155,7 +1155,7 @@ export default function OrganizacaoPage() {
           <b>Um módulo só.</b> Crie a pessoa, escolha ou crie o escritório, escolha ou crie o perfil e ajuste
           as permissões <b>módulo × CRUD</b> — com prévia do menu antes de salvar.
           <span className="mt-1 block text-xs text-emerald-700">
-            O cadastro legado continua em <a className="underline" href="/usuarios">/usuarios</a> durante a transição.
+            O cadastro legado <a className="underline" href="/usuarios">/usuarios</a> foi desativado para evitar inconsistências; use este módulo.
           </span>
         </div>
 
