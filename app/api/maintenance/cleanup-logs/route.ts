@@ -16,10 +16,15 @@ export async function GET(request: Request) {
     }
 
     const supabase = createServiceRoleClient()
-    const { error } = await supabase.rpc('cleanup_old_logs')
-    if (error) throw error
+    const { data, error } = await supabase.rpc('cleanup_old_logs_with_evidence')
+    if (error) {
+      // fallback para função legada
+      const legacy = await supabase.rpc('cleanup_old_logs')
+      if (legacy.error) throw legacy.error
+      return NextResponse.json({ ok: true, ran_at: new Date().toISOString(), mode: 'legacy' })
+    }
 
-    return NextResponse.json({ ok: true, ran_at: new Date().toISOString() })
+    return NextResponse.json({ ok: true, mode: 'evidence', result: data })
   } catch (error: any) {
     return NextResponse.json({ ok: false, error: error?.message || 'cleanup_failed' }, { status: 500 })
   }

@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { createServiceRoleClient, ServiceRoleConfigError } from '@/lib/supabase-service'
 import { authErrorResponse, requireAdminContext, serverCan } from '@/lib/server-auth'
 import { logAccessAudit } from '@/lib/access-audit'
+import { getClientIp, rateLimit } from '@/lib/rate-limit'
 
 type BackupOauthCtx = {
   organizationId?: string | null
@@ -16,6 +17,8 @@ export async function GET(request: Request) {
     const params = new URLSearchParams({ tab: 'data', backup_oauth: status, ...extra })
     return NextResponse.redirect(`${origin}/configuracoes?${params.toString()}`)
   }
+  const rl = rateLimit(`backup-google-callback:${getClientIp(request)}`, 30, 10 * 60 * 1000)
+  if (!rl.ok) return redirect('error', { msg: 'rate_limited' })
 
   try {
     const { searchParams } = new URL(request.url)
@@ -142,5 +145,7 @@ export async function GET(request: Request) {
     return redirect('error', { msg: e?.message || 'callback_error' })
   }
 }
+
+
 
 
