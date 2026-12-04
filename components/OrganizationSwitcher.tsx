@@ -61,7 +61,7 @@ export function OrganizationSwitcher() {
     setBusy(true)
     setOpen(false)
     const loading = toast.loading(`Alternando para ${label}: ${org.name}`, {
-      description: 'Re-assinando a sessão e aplicando o isolamento por Organização.',
+      description: 'Re-assinando a sess\u00e3o e aplicando o isolamento por Organiza\u00e7\u00e3o.',
     })
 
     const envResult = await switchEnvironment(targetEnv, { reload: false })
@@ -80,7 +80,7 @@ export function OrganizationSwitcher() {
 
     toast.success(`Ambiente: ${label}`, {
       id: loading,
-      description: `Organização: ${org.name}`,
+      description: `Organiza\u00e7\u00e3o: ${org.name}`,
       duration: 3500,
     })
     window.location.reload()
