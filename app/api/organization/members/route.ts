@@ -49,13 +49,20 @@ export async function POST(request: Request) {
     if (action === 'invite') {
       const email = typeof body.email === 'string' ? body.email.trim() : ''
       const role = typeof body.role === 'string' ? body.role.trim() : ''
+      const organizationId =
+        typeof body.organization_id === 'string' && UUID_RE.test(body.organization_id.trim())
+          ? body.organization_id.trim()
+          : null
       if (!email || !ROLES.includes(role)) return fail('E-mail ou cargo inválido.')
 
-      const { data, error } = await supabase.rpc('app_org_invite_member', {
+      const rpcPayload: Record<string, unknown> = {
         p_session_id: context.sessionId,
         p_email: email,
         p_role_key: role,
-      })
+      }
+      if (organizationId) rpcPayload.p_organization_id = organizationId
+
+      const { data, error } = await supabase.rpc('app_org_invite_member', rpcPayload)
       if (error) return fail('Não foi possível convidar o membro.', 500)
       if (!data?.success) return fail(data?.error || 'Não foi possível convidar.', 403)
       return NextResponse.json({ success: true, user_id: data.user_id, role_key: data.role_key })
@@ -64,6 +71,10 @@ export async function POST(request: Request) {
     if (action === 'update_role') {
       const userId = Number(body.user_id)
       const role = typeof body.role === 'string' ? body.role.trim() : ''
+      const organizationId =
+        typeof body.organization_id === 'string' && UUID_RE.test(body.organization_id.trim())
+          ? body.organization_id.trim()
+          : null
       if (!Number.isFinite(userId) || userId <= 0 || !ROLES.includes(role)) {
         return fail('Membro ou cargo inválido.')
       }

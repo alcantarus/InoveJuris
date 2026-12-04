@@ -1005,15 +1005,15 @@ export default function OrganizacaoPage() {
       if (!form.name.trim() || !form.email.trim()) throw new Error('Nome e e-mail são obrigatórios.')
       if (!form.personId && !form.password) throw new Error('Senha é obrigatória para novo usuário.')
 
-      const environment = getAppEnv()
       const flags: Record<string, boolean> = {}
       Object.values(FLAG_MAP).forEach(flag => { flags[flag] = false })
       effectiveKeys.forEach(k => { const flag = FLAG_MAP[k]; if (flag) flags[flag] = true })
-      // Em edição a empresa é a de origem do vínculo, fixada ao abrir o
-      // assistente — não o `selectedCompany` ao vivo.
+      // Ambiente deriva da organização alvo (demo/homologação => test), não do
+      // toggle global do app (que pode estar em produção e gravar contexto errado).
       const targetCompanyId = editingMember ? (editingCompanyId || form.companyId) : form.companyId
       const chosenCompany = companies.find(c => c.id === targetCompanyId)
       const restricted = Boolean(chosenCompany?.is_demo) || form.newCompanyDemo
+      const environment: 'production' | 'test' = restricted ? 'test' : 'production'
       flags.canAccessProdEnv = restricted ? false : form.prodEnv
       flags.canAccessTestEnv = form.demoEnv || restricted
 
@@ -1070,6 +1070,7 @@ export default function OrganizacaoPage() {
           await membersApi('invite', {
             email: form.email.trim(),
             role: roleKeyFor(profileName),
+            organization_id: organizationId,
           })
         } catch (err) {
           const msg = err instanceof Error ? err.message : ''
