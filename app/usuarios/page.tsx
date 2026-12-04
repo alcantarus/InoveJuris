@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { Users, ArrowRight } from 'lucide-react'
-import { DashboardLayout } from '@/components/DashboardLayout'
+import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
 
 export default function UsersPage() {
