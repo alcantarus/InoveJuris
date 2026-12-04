@@ -1112,7 +1112,7 @@ async function agendarBackups() {
             principal.environment,
             principal.organizationId
           )
-            .then((opcoes) => {
+            .then(async (opcoes) => {
               const opcoesRegra = { ...opcoes };
               if (mode !== 'padrao') opcoesRegra.mode = mode;
               if (opcoesRegra.mode === 'banco') {
@@ -1120,17 +1120,35 @@ async function agendarBackups() {
               } else if (opcoesRegra.mode === 'storage') {
                 opcoesRegra.include_storage = true;
               }
+
+              const meta = {
+                schedule_id: principal.id || null,
+                schedule_name: nomes,
+                scheduled_for: new Date().toISOString(),
+                schedule_mode: mode,
+              };
+
+              // Publica como backup_request (pending) para a Visão Geral mostrar
+              // o mesmo progresso do backup manual. O poller pega na hora.
+              const pedido = await criarSolicitacaoAgendada(escopos, opcoesRegra, meta);
+              if (pedido.created) {
+                void processarSolicitacaoBackup();
+                return;
+              }
+
+              // Fallback: já existe pedido manual rodando/pendente ou falha ao
+              // criar request — executa direto (fila/dedupe preservadas).
+              if (pedido.reason === 'busy') {
+                console.log(
+                  `Backup agendado em fila (request ${pedido.status} existente): ${nomes}`
+                );
+              }
               return enfileirarBackup(
                 escopos,
                 opcoesRegra,
                 criarProgressoAgendado(escopos),
                 'auto',
-                {
-                  schedule_id: principal.id || null,
-                  schedule_name: nomes,
-                  scheduled_for: new Date().toISOString(),
-                  schedule_mode: mode,
-                }
+                meta
               );
             })
             .catch((erro) =>
@@ -3473,6 +3491,76 @@ async function atualizarSolicitacao(row, value) {
   if (error) console.error('Erro ao atualizar backup_request:', error.message);
 }
 
+async function criarSolicitacaoAgendada(escopos, opcoes, meta) {
+  const principal = (escopos && escopos[0]) || {
+    environment: defaultEnvironment,
+    organizationId: null,
+  };
+  const environment = principal.environment || defaultEnvironment;
+  const organizationId = principal.organizationId || null;
+
+  let query = supabase
+    .from('system_settings')
+    .select('value')
+    .eq('key', 'backup_request')
+    .eq('environment', environment);
+  query = organizationId
+    ? query.eq('organization_id', organizationId)
+    : query.is('organization_id', null);
+  const { data, error } = await query.maybeSingle();
+
+  if (error) {
+    console.error('Erro ao ler backup_request para agendamento:', error.message);
+    return { created: false, reason: 'read_error' };
+  }
+
+  const atual = lerValorConfiguracao(data?.value);
+  if (atual.status === 'pending' || atual.status === 'running') {
+    return { created: false, reason: 'busy', status: atual.status };
+  }
+
+  const pedido = {
+    requested_at: new Date().toISOString(),
+    requested_by: meta.schedule_name
+      ? `Agendamento: ${meta.schedule_name}`
+      : 'Agendamento automático',
+    mode: opcoes.mode,
+    status: 'pending',
+    options: opcoes,
+    origin: 'scheduled',
+    schedule_id: meta.schedule_id || null,
+    schedule_name: meta.schedule_name || null,
+    scheduled_for: meta.scheduled_for || null,
+    schedule_mode: meta.schedule_mode || null,
+    progress: {
+      stage: 'queued',
+      percent: 0,
+      detail: meta.schedule_name
+        ? `Agendado: ${meta.schedule_name}`
+        : 'Backup agendado aguardando agente',
+      updated_at: new Date().toISOString(),
+    },
+  };
+
+  const { error: upsertError } = await supabase.from('system_settings').upsert(
+    {
+      key: 'backup_request',
+      value: pedido,
+      environment,
+      organization_id: organizationId,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'key,environment,organization_id' }
+  );
+
+  if (upsertError) {
+    console.error('Erro ao criar backup_request agendado:', upsertError.message);
+    return { created: false, reason: 'write_error' };
+  }
+
+  return { created: true, environment, organizationId };
+}
+
 /**
  * Fila de backup sob demanda: a UI (celular/tablet inclusive) grava
  * backup_request.status = pending; o agente local pega, executa o pg_dump real
@@ -3502,16 +3590,20 @@ async function processarSolicitacaoBackup() {
       pedido.options || (await lerPreferenciasBackup(environment, organizationId))
     );
 
+    const origemPedido = pedido.origin === 'scheduled' ? 'auto' : 'manual';
     let valorAtual = {
       ...pedido,
       status: 'running',
       started_at: new Date().toISOString(),
       agent: os.hostname(),
       options: opcoes,
+      origin: pedido.origin || origemPedido,
       progress: {
         stage: 'prep',
         percent: 0,
-        detail: 'Iniciando backup',
+        detail: pedido.schedule_name
+          ? `Iniciando backup agendado (${pedido.schedule_name})`
+          : 'Iniciando backup',
         updated_at: new Date().toISOString(),
       },
     };
@@ -3555,8 +3647,14 @@ async function processarSolicitacaoBackup() {
         escopos,
         opcoes,
         reportar,
-        'manual',
-        { requested_at: pedido.requested_at || new Date().toISOString() }
+        origemPedido,
+        {
+          requested_at: pedido.requested_at || new Date().toISOString(),
+          schedule_id: pedido.schedule_id || null,
+          schedule_name: pedido.schedule_name || null,
+          scheduled_for: pedido.scheduled_for || null,
+          schedule_mode: pedido.schedule_mode || null,
+        }
       );
       if (resultado?.skipped) break;
       if (resultado?.status === 'SUCCESS') break;
