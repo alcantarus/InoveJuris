@@ -4,6 +4,8 @@ import AdmZip from 'adm-zip';
 import { authErrorResponse, requireSuperadminContext } from '@/lib/server-auth';
 import { createServiceRoleClient, ServiceRoleConfigError } from '@/lib/supabase-service';
 import { RESTORE_ALLOWED_TABLES, RESTORE_ORDER } from '@/lib/backup-tables';
+import { logAccessAudit } from '@/lib/access-audit';
+import { getClientIp, rateLimit } from '@/lib/rate-limit';
 
 /**
  * Restore so aceita tabelas de dados de dominio. Identidade, permissoes,
@@ -145,7 +147,18 @@ function normalizeRows(
 
 export async function POST(request: Request) {
   try {
+    const rl = rateLimit(`backup-restore:${getClientIp(request)}`, 10, 10 * 60 * 1000)
+    if (!rl.ok) return NextResponse.json({ error: 'Muitas tentativas. Aguarde alguns minutos.' }, { status: 429 })
     const admin = await requireSuperadminContext();
+    await logAccessAudit({
+      action: 'RESTORE_ATTEMPT',
+      resource: 'backup_restore',
+      actorId: admin.userId,
+      environment: admin.environment,
+      organizationId: admin.organizationId || null,
+      ok: true,
+      meta: { endpoint: 'restore' },
+    });
 
     const formData = await request.formData();
     const file = formData.get('file') as File;

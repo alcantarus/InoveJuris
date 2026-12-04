@@ -8,6 +8,7 @@ const securityHeaders = [
   { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
   // HSTS: efetivo apenas em HTTPS (produção). Não prejudica localhost HTTP.
   { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
+  { key: 'Content-Security-Policy-Report-Only', value: "default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-ancestors 'self'; object-src 'none'; base-uri 'self'" },
 ];
 
 const nextConfig: NextConfig = {
@@ -71,4 +72,5 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
 

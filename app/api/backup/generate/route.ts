@@ -13,8 +13,16 @@ import {
   serverCan,
   AdminContext,
 } from '@/lib/server-auth'
+import { logAccessAudit } from '@/lib/access-audit'
+import { getClientIp, rateLimit } from '@/lib/rate-limit'
 import { BACKUP_TABLES, TABLES_WITHOUT_ENVIRONMENT } from '@/lib/backup-tables'
 import { createSmtpTransport, loadSmtpConfig } from '@/lib/smtp-config'
+import {
+  driveLogSuffix,
+  loadBackupConfig,
+  uploadBackupToDrive,
+} from '@/lib/google-drive'
+import type { DriveUploadResult } from '@/lib/google-drive'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
@@ -118,10 +126,10 @@ async function canRunPgDump(): Promise<string | null> {
 }
 
 async function generatePgDump(fileName: string, warnings: string[]): Promise<{ buffer: Buffer; sha256: string } | null> {
-  const dbUrl = process.env.DATABASE_URL || process.env.SUPABASE_DB_URL || process.env.DIRECT_URL || process.env.POSTGRES_URL
-  if (!dbUrl) { warnings.push('pg_dump: DATABASE_URL/SUPABASE_DB_URL/DIRECT_URL não configurada; usando fallback ZIP.'); return null }
+  const dbUrl = process.env.DATABASE_URL || process.env.SUPABASE_DB_URL || process.env.DIRECT_URL || process.env.POSTGRES_URL || process.env.DB_URL_POOLER
+  if (!dbUrl) { warnings.push('pg_dump: DATABASE_URL/SUPABASE_DB_URL/DIRECT_URL/DB_URL_POOLER não configurada; usando fallback ZIP.'); return null }
   const pgDumpPath = await canRunPgDump()
-  if (!pgDumpPath) { warnings.push('pg_dump: binário não encontrado no servidor; usando fallback ZIP.'); return null }
+  if (!pgDumpPath) { warnings.push('pg_dump: binário não encontrado no servidor; usando fallback ZIP. A Vercel serverless não possui pg_dump; use um worker/VPS ou o local-agent.js.'); return null }
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'inovejuris-backup-'))
   const outPath = path.join(tmpDir, fileName)
   try {
@@ -174,10 +182,22 @@ async function generateZip(
 export async function POST(request: Request) {
   let admin: AdminContext | null = null
   try {
+    const rl = rateLimit(`backup-generate:${getClientIp(request)}`, 10, 10 * 60 * 1000)
+    if (!rl.ok) return NextResponse.json({ error: 'Muitas tentativas. Aguarde alguns minutos.' }, { status: 429 })
     admin = await requireAdminContext('settings')
     if (!(await serverCan(admin, 'backup.create'))) {
       return NextResponse.json({ error: 'Acesso negado.' }, { status: 403 })
     }
+
+    await logAccessAudit({
+      action: 'BACKUP_EXPORT_GENERATE',
+      resource: 'backup',
+      actorId: admin.userId,
+      environment: admin.environment,
+      organizationId: admin.organizationId || null,
+      ok: true,
+      meta: { endpoint: 'generate' },
+    })
 
     const body = await request.json().catch(() => null)
     const sendEmail = body?.sendEmail === true
@@ -186,6 +206,21 @@ export async function POST(request: Request) {
     const organizationId = admin.organizationId
     const supabase = createServiceRoleClient()
     const warnings: string[] = []
+
+    // Destinos vem do body e da configuracao salva; falha no Drive nunca
+    // impede o download do arquivo.
+    const storedConfig = await loadBackupConfig(supabase, appEnv, organizationId)
+    const bodyDestinations = Array.isArray(body?.destinations)
+      ? body.destinations.filter((value: unknown): value is string => typeof value === 'string')
+      : []
+    const storedDestinations = Array.isArray(storedConfig?.destinations)
+      ? storedConfig.destinations.filter((value: unknown): value is string => typeof value === 'string')
+      : []
+    const destinations = Array.from(new Set([...storedDestinations, ...bodyDestinations]))
+    const wantsDrive = destinations.includes('google_drive')
+    const retentionDays = Number(storedConfig?.retentionDays) > 0
+      ? Number(storedConfig.retentionDays)
+      : 30
 
     let format: 'dump' | 'zip' = requestedFormat
     let fileName = backupFileName(format)
@@ -210,6 +245,27 @@ export async function POST(request: Request) {
       sha256 = zip.sha256
     }
 
+    let drive: DriveUploadResult = { uploaded: false, skipped: true }
+    if (wantsDrive) {
+      drive = await uploadBackupToDrive(supabase, {
+        environment: appEnv,
+        organizationId,
+        fileName,
+        buffer,
+        contentType: format === 'dump' ? 'application/octet-stream' : 'application/zip',
+        retentionDays,
+      })
+      if (drive.error) warnings.push(`google_drive: ${drive.error}`)
+      if (drive.cleanup_errors?.length) {
+        warnings.push(`google_drive limpeza: ${drive.cleanup_errors.join('; ')}`)
+      }
+    }
+
+    const baseMessage = warnings.length
+      ? `Backup gerado com ${warnings.length} aviso(s). SHA-256: ${sha256}`
+      : `Backup gerado com sucesso. SHA-256: ${sha256}`
+    const logMessage = `${baseMessage}${wantsDrive ? driveLogSuffix(drive) : ''}`
+
     let emailSent = false
     if (sendEmail) {
       const smtp = await loadSmtpConfig(supabase, appEnv, organizationId)
@@ -222,7 +278,7 @@ export async function POST(request: Request) {
             from: smtp.from_email || smtp.user,
             to: smtp.user,
             subject: `Backup do Sistema - ${new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}`,
-            text: `Backup gerado em ${new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}. Ambiente: ${appEnv}. Formato: ${format}. SHA-256: ${sha256}`,
+            text: `Backup gerado em ${new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}. Ambiente: ${appEnv}. Formato: ${format}. SHA-256: ${sha256}${drive.uploaded && drive.link ? `\nGoogle Drive: ${drive.link}` : ''}`,
             attachments: [{ filename: fileName, content: buffer }],
           })
           emailSent = true
@@ -235,12 +291,19 @@ export async function POST(request: Request) {
 
     await supabase.from('audit_logs').insert([{
       table_name: 'backups', action: 'generate', performed_by: admin.userId, environment: appEnv,
-      new_data: { filename: fileName, generated_at: new Date().toISOString(), email_sent: emailSent, warnings: warnings.length, sha256, format, size_bytes: buffer.length },
+      new_data: {
+        filename: fileName, generated_at: new Date().toISOString(), email_sent: emailSent,
+        warnings: warnings.length, sha256, format, size_bytes: buffer.length,
+        drive: {
+          uploaded: drive.uploaded, skipped: drive.skipped, file_id: drive.file_id || null,
+          link: drive.link || null, error: drive.error || null, deleted_old: drive.deleted_old || 0,
+        },
+      },
     }]).then(({ error }) => { if (error) warnings.push('audit_logs: falha ao registrar a geracao.') })
 
     await insertBackupLog(supabase, {
       status: 'success', file_name: fileName,
-      message: warnings.length ? `Backup gerado com ${warnings.length} aviso(s). SHA-256: ${sha256}` : `Backup gerado com sucesso. SHA-256: ${sha256}`,
+      message: logMessage,
       environment: appEnv, organization_id: organizationId, actor_user_id: admin.userId,
     })
 
@@ -248,6 +311,9 @@ export async function POST(request: Request) {
       last_backup_date: new Date().toISOString(), status: 'SUCCESS', error_message: null,
       file_name: fileName, email_sent: emailSent, environment: appEnv, organization_id: organizationId,
       warnings, sha256, format, size_bytes: buffer.length,
+      drive_uploaded: drive.uploaded, drive_file_id: drive.file_id || null,
+      drive_link: drive.link || null, drive_error: drive.error || null,
+      drive_deleted_old: drive.deleted_old || 0,
     })
 
     const contentType = format === 'dump' ? 'application/octet-stream' : 'application/zip'
@@ -261,6 +327,8 @@ export async function POST(request: Request) {
         'x-backup-environment': appEnv,
         'x-backup-sha256': sha256,
         'x-backup-format': format,
+        'x-backup-drive': drive.uploaded ? 'uploaded' : drive.skipped ? 'skipped' : 'failed',
+        'x-backup-drive-link': drive.link ? encodeURIComponent(drive.link) : '',
       },
     })
   } catch (error: any) {

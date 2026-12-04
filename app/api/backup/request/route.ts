@@ -13,6 +13,8 @@ import {
   toRequestOptions,
   type BackupRequestOptions,
 } from '@/lib/backup-preferences'
+import { logAccessAudit } from '@/lib/access-audit'
+import { getClientIp, rateLimit } from '@/lib/rate-limit'
 
 export const dynamic = 'force-dynamic'
 
@@ -106,6 +108,8 @@ async function readPreferences(
  */
 export async function POST(request: Request) {
   try {
+    const rl = rateLimit(`backup-request:${getClientIp(request)}`, 30, 10 * 60 * 1000)
+    if (!rl.ok) return NextResponse.json({ error: 'Muitas tentativas. Aguarde alguns minutos.' }, { status: 429 })
     const admin = await requireAdminContext('settings')
     if (
       !(await serverCan(admin, 'backup.create')) &&
@@ -115,6 +119,15 @@ export async function POST(request: Request) {
     }
 
     const supabase = createServiceRoleClient()
+    await logAccessAudit({
+      action: 'BACKUP_REQUEST',
+      resource: 'backup',
+      actorId: admin.userId,
+      environment: admin.environment,
+      organizationId: admin.organizationId || null,
+      ok: true,
+      meta: { endpoint: 'request' },
+    })
 
     // Evita empilhar pedidos: se ja existe um pending/running, devolve o atual.
     const atual = await readRequest(

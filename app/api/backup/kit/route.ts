@@ -8,6 +8,8 @@ import {
   createServiceRoleClient,
   ServiceRoleConfigError,
 } from '@/lib/supabase-service'
+import { logAccessAudit } from '@/lib/access-audit'
+import { getClientIp, rateLimit } from '@/lib/rate-limit'
 
 export const dynamic = 'force-dynamic'
 
@@ -71,6 +73,8 @@ async function readKitRequest(
  */
 export async function POST(request: Request) {
   try {
+    const rl = rateLimit(`backup-kit:${getClientIp(request)}`, 20, 10 * 60 * 1000)
+    if (!rl.ok) return NextResponse.json({ error: 'Muitas tentativas. Aguarde alguns minutos.' }, { status: 429 })
     const admin = await requireAdminContext('settings')
     if (
       !(await serverCan(admin, 'backup.create')) &&
@@ -80,6 +84,15 @@ export async function POST(request: Request) {
     }
 
     const supabase = createServiceRoleClient()
+    await logAccessAudit({
+      action: 'BACKUP_KIT_REQUEST',
+      resource: 'backup_kit',
+      actorId: admin.userId,
+      environment: admin.environment,
+      organizationId: admin.organizationId || null,
+      ok: true,
+      meta: { endpoint: 'kit' },
+    })
     const atual = await readKitRequest(
       supabase,
       admin.environment,
