@@ -997,6 +997,7 @@ function criarZipStorage(arquivos, destino) {
     const archive = archiver('zip', { zlib: { level: 9 } });
     let settled = false;
     const warnings = [];
+    const missing = [];
     let incluidos = 0;
 
     const fail = (error) => {
@@ -1008,7 +1009,7 @@ function criarZipStorage(arquivos, destino) {
     output.on('close', () => {
       if (settled) return;
       settled = true;
-      resolve({ bytes: archive.pointer(), warnings, incluidos });
+      resolve({ bytes: archive.pointer(), warnings, missing, incluidos });
     });
     output.on('error', fail);
     archive.on('warning', (error) => {
@@ -1043,17 +1044,52 @@ function criarZipStorage(arquivos, destino) {
                   `Storage fallback signed URL: ${objeto.bucket}/${objeto.path} (${motivo})`
                 );
               } else {
-                warnings.push(
-                  `${objeto.bucket}/${objeto.path}: ${motivo}; signed fetch HTTP ${res.status}`
-                );
+                const body = await res.text().catch(() => '');
+                const noSuchKey =
+                  res.status === 400 ||
+                  res.status === 404 ||
+                  /NoSuchKey|not found|resource was not found/i.test(body) ||
+                  /not found|resource was not found/i.test(motivo);
+                if (noSuchKey) {
+                  missing.push({
+                    bucket: objeto.bucket,
+                    path: objeto.path,
+                    reason: 'missing_blob',
+                    detail: /NoSuchKey/i.test(body) ? 'NoSuchKey' : `HTTP ${res.status}`,
+                  });
+                  warnings.push(
+                    `storage: ${objeto.bucket}/${objeto.path}: missing_blob (${
+                      /NoSuchKey/i.test(body) ? 'NoSuchKey' : `HTTP ${res.status}`
+                    })`
+                  );
+                } else {
+                  warnings.push(
+                    `${objeto.bucket}/${objeto.path}: ${motivo}; signed fetch HTTP ${res.status}`
+                  );
+                }
                 continue;
               }
             } else {
-              warnings.push(
-                `${objeto.bucket}/${objeto.path}: ${motivo}${
-                  signErr ? `; signed: ${signErr.message}` : ''
-                }`
+              const noSuchKey = /not found|resource was not found|NoSuchKey/i.test(
+                `${motivo} ${signErr?.message || ''}`
               );
+              if (noSuchKey) {
+                missing.push({
+                  bucket: objeto.bucket,
+                  path: objeto.path,
+                  reason: 'missing_blob',
+                  detail: signErr?.message || motivo,
+                });
+                warnings.push(
+                  `storage: ${objeto.bucket}/${objeto.path}: missing_blob (${signErr?.message || motivo})`
+                );
+              } else {
+                warnings.push(
+                  `${objeto.bucket}/${objeto.path}: ${motivo}${
+                    signErr ? `; signed: ${signErr.message}` : ''
+                  }`
+                );
+              }
               continue;
             }
           }
@@ -1105,7 +1141,7 @@ async function backupStorage(pasta, carimbo) {
   }
 
   const zipPath = path.join(pasta, nomeArquivoBackup('storage', 'zip', carimbo));
-  const { bytes, warnings, incluidos } = await criarZipStorage(arquivos, zipPath);
+  const { bytes, warnings, missing, incluidos } = await criarZipStorage(arquivos, zipPath);
   const sha256 = await sha256Arquivo(zipPath);
   const entries = arquivos
     .filter((item) => item.sha256)
@@ -1127,7 +1163,8 @@ async function backupStorage(pasta, carimbo) {
     entries_total: entries.length,
     entries_truncated: entries.length > 5000,
     warnings,
-    missing_files: warnings.length,
+    missing_files: (missing || []).length,
+    missing: missing || [],
   };
 }
 
@@ -1263,7 +1300,9 @@ async function executarBackup(escopos) {
           `Storage: ${storageInfo.files} arquivo(s), ${storageInfo.bytes} bytes.`
         );
         if (Array.isArray(storageInfo.warnings) && storageInfo.warnings.length) {
-          for (const w of storageInfo.warnings) avisos.push(`storage: ${w}`);
+          for (const w of storageInfo.warnings) {
+            avisos.push(String(w).startsWith('storage:') ? w : `storage: ${w}`);
+          }
           console.warn(`Storage: ${storageInfo.warnings.length} arquivo(s) ignorado(s).`);
         }
       }
@@ -1315,6 +1354,8 @@ async function executarBackup(escopos) {
             entries_total: storageInfo.entries_total || 0,
             entries_truncated: Boolean(storageInfo.entries_truncated),
             entries: storageInfo.entries || [],
+            missing_files: storageInfo.missing_files || 0,
+            missing: storageInfo.missing || [],
           }
         : null,
       warnings: avisos,
