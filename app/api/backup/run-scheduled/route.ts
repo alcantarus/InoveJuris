@@ -67,9 +67,15 @@ async function readSetting(
  */
 export async function GET(request: Request) {
   try {
-    const auth = request.headers.get('authorization') || ''
     const cronSecret = process.env.CRON_SECRET
-    if (cronSecret && auth !== `Bearer ${cronSecret}`) {
+    if (!cronSecret) {
+      return NextResponse.json(
+        { error: 'CRON_SECRET não configurado no servidor. Endpoint bloqueado por segurança.' },
+        { status: 503 }
+      )
+    }
+    const auth = request.headers.get('authorization') || ''
+    if (auth !== `Bearer ${cronSecret}`) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 

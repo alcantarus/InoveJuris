@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import React, { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
@@ -27,7 +27,7 @@ import {
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/lib/auth'
 import { getAppEnv } from '@/lib/env'
-import { storageUrl, uploadStorageFile } from '@/lib/storage-client'
+import { storageUrl, uploadStorageFile, removeStorageFile } from '@/lib/storage-client'
 import { formatCurrency, formatDate, cn, getTodayBR } from '@/lib/utils'
 import { usePrivacyVersion } from '@/lib/usePrivacyVersion'
 import { motion } from 'motion/react'
@@ -70,6 +70,7 @@ export default function ClientProfilePage() {
   const [isSubmittingInteraction, setIsSubmittingInteraction] = useState(false)
 
   const [isUploading, setIsUploading] = useState(false)
+  const [deletingDocId, setDeletingDocId] = useState<string | null>(null)
   const fileInputRef = React.useRef<HTMLInputElement>(null)
 
   const [showTagModal, setShowTagModal] = useState(false)
@@ -174,7 +175,7 @@ export default function ClientProfilePage() {
     return (
       <DashboardLayout>
         <div className="text-center py-12">
-          <h2 className="text-2xl font-bold text-slate-700">Cliente não encontrado</h2>
+          <h2 className="text-2xl font-bold text-slate-700">Cliente nÃ£o encontrado</h2>
           <button onClick={() => router.push('/clientes')} className="mt-4 text-indigo-600 hover:underline">Voltar para Clientes</button>
         </div>
       </DashboardLayout>
@@ -182,7 +183,7 @@ export default function ClientProfilePage() {
   }
 
   const handleGenerateOnboardingLink = async () => {
-    console.log('Iniciando geração de link de onboarding para clientId:', clientId);
+    console.log('Iniciando geraÃ§Ã£o de link de onboarding para clientId:', clientId);
     try {
       const token = crypto.randomUUID()
       const expiresAt = new Date()
@@ -205,11 +206,11 @@ export default function ClientProfilePage() {
         throw error;
       }
 
-      console.log('Inserção bem-sucedida:', data);
+      console.log('InserÃ§Ã£o bem-sucedida:', data);
 
       const url = `${window.location.origin}/onboarding/${token}`
       await navigator.clipboard.writeText(url)
-      alert('Link de onboarding gerado e copiado para a área de transferência!')
+      alert('Link de onboarding gerado e copiado para a Ã¡rea de transferÃªncia!')
     } catch (error) {
       console.error('Error generating onboarding link:', error)
       alert('Erro ao gerar link de onboarding: ' + (error as any).message)
@@ -276,7 +277,7 @@ export default function ClientProfilePage() {
       setNewInteraction({ type: 'Call', notes: '', date: getTodayBR() })
     } catch (error) {
       console.error('Error adding interaction:', error)
-      alert('Erro ao registrar interação.')
+      alert('Erro ao registrar interaÃ§Ã£o.')
     } finally {
       setIsSubmittingInteraction(false)
     }
@@ -325,6 +326,36 @@ export default function ClientProfilePage() {
     }
   }
 
+  const handleDeleteDocument = async (doc: any) => {
+    if (!doc?.id) return
+    if (!confirm(`Excluir o documento "${doc.document_type || 'Documento'}"? Esta ação não pode ser desfeita.`)) return
+
+    setDeletingDocId(doc.id)
+    try {
+      if (doc.file_url) {
+        try {
+          await removeStorageFile('client_documents', doc.file_url)
+        } catch (storageError) {
+          console.warn('Falha ao remover arquivo do storage (seguindo com remoção do registro):', storageError)
+        }
+      }
+
+      const { error } = await supabase
+        .from('client_documents')
+        .delete()
+        .eq('id', doc.id)
+
+      if (error) throw error
+
+      setDocuments((prev) => prev.filter((d) => d.id !== doc.id))
+    } catch (error) {
+      console.error('Erro ao excluir documento:', error)
+      alert('Erro ao excluir documento.')
+    } finally {
+      setDeletingDocId(null)
+    }
+  }
+
   const totalContractValue = contracts.reduce((acc, curr) => acc + Number(curr.contractValue || 0), 0)
 
   return (
@@ -368,7 +399,7 @@ export default function ClientProfilePage() {
               <button 
                 onClick={handleGenerateOnboardingLink}
                 className="px-4 py-2 bg-slate-50 text-slate-600 rounded-xl font-medium hover:bg-slate-100 transition-colors flex items-center gap-2"
-                title="Gerar Link de Atualização Cadastral"
+                title="Gerar Link de AtualizaÃ§Ã£o Cadastral"
               >
                 <LinkIcon size={18} /> Link Onboarding
               </button>
@@ -401,11 +432,11 @@ export default function ClientProfilePage() {
         {/* Tabs */}
         <div className="flex overflow-x-auto border-b border-slate-200 hide-scrollbar">
           {[
-            { id: 'overview', label: 'Visão Geral', icon: User },
+            { id: 'overview', label: 'VisÃ£o Geral', icon: User },
             { id: 'processes', label: 'Processos', icon: Briefcase },
             { id: 'contracts', label: 'Contratos & Financeiro', icon: CreditCard },
             { id: 'documents', label: 'Documentos', icon: FileText },
-            { id: 'history', label: 'Histórico (CRM)', icon: History },
+            { id: 'history', label: 'HistÃ³rico (CRM)', icon: History },
           ].map(tab => (
             <button
               key={tab.id}
@@ -429,7 +460,7 @@ export default function ClientProfilePage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="md:col-span-2 space-y-6">
                 <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-                  <h3 className="text-lg font-bold text-slate-900 mb-4">Informações Pessoais</h3>
+                  <h3 className="text-lg font-bold text-slate-900 mb-4">InformaÃ§Ãµes Pessoais</h3>
                   <div className="grid grid-cols-2 gap-y-4 gap-x-6">
                     <div>
                       <p className="text-sm text-slate-500">Tipo</p>
@@ -440,7 +471,7 @@ export default function ClientProfilePage() {
                       <p className="font-medium text-slate-900">{client.civilStatus || '-'}</p>
                     </div>
                     <div>
-                      <p className="text-sm text-slate-500">Profissão</p>
+                      <p className="text-sm text-slate-500">ProfissÃ£o</p>
                       <p className="font-medium text-slate-900">{client.profession || '-'}</p>
                     </div>
                     <div>
@@ -448,9 +479,9 @@ export default function ClientProfilePage() {
                       <p className="font-medium text-slate-900">{client.birthDate ? formatDate(client.birthDate) : '-'}</p>
                     </div>
                     <div className="col-span-2">
-                      <p className="text-sm text-slate-500">Endereço</p>
+                      <p className="text-sm text-slate-500">EndereÃ§o</p>
                       <p className="font-medium text-slate-900">
-                        {client.address ? `${client.address}, ${client.addressNumber} ${client.addressComplement ? '- ' + client.addressComplement : ''} - ${client.neighborhood}, ${client.city}/${client.uf} - CEP: ${client.cep}` : 'Não informado'}
+                        {client.address ? `${client.address}, ${client.addressNumber} ${client.addressComplement ? '- ' + client.addressComplement : ''} - ${client.neighborhood}, ${client.city}/${client.uf} - CEP: ${client.cep}` : 'NÃ£o informado'}
                       </p>
                     </div>
                   </div>
@@ -493,7 +524,7 @@ export default function ClientProfilePage() {
                 <table className="w-full text-left">
                   <thead className="bg-slate-50 border-b border-slate-200">
                     <tr>
-                      <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase">Número</th>
+                      <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase">NÃºmero</th>
                       <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase">Tipo</th>
                       <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase">Status</th>
                     </tr>
@@ -526,7 +557,7 @@ export default function ClientProfilePage() {
                 <table className="w-full text-left">
                   <thead className="bg-slate-50 border-b border-slate-200">
                     <tr>
-                      <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase">Produto/Serviço</th>
+                      <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase">Produto/ServiÃ§o</th>
                       <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase">Data</th>
                       <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase">Valor</th>
                       <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase">Status</th>
@@ -580,7 +611,11 @@ export default function ClientProfilePage() {
               {documents.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                   {documents.map(doc => (
-                    <div key={doc.id} className="border border-slate-200 rounded-xl p-4 flex items-start gap-3 hover:border-indigo-300 transition-colors group cursor-pointer" onClick={() => window.open(storageUrl(doc.file_url, 'client_documents'), '_blank')}>
+                    <div
+                      key={doc.id}
+                      className="border border-slate-200 rounded-xl p-4 flex items-start gap-3 hover:border-indigo-300 transition-colors group cursor-pointer"
+                      onClick={() => window.open(storageUrl(doc.file_url, 'client_documents'), '_blank')}
+                    >
                       <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
                         <FileText size={24} />
                       </div>
@@ -588,9 +623,28 @@ export default function ClientProfilePage() {
                         <p className="font-medium text-slate-900 truncate">{doc.document_type || 'Documento'}</p>
                         <p className="text-xs text-slate-500">{formatDate(doc.uploaded_at)}</p>
                       </div>
-                      <button className="text-slate-400 hover:text-indigo-600 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Download size={18} />
-                      </button>
+                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button
+                          className="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg hover:bg-indigo-50"
+                          title="Abrir/baixar"
+                          onClick={(e) => { e.stopPropagation(); window.open(storageUrl(doc.file_url, 'client_documents'), '_blank') }}
+                        >
+                          <Download size={18} />
+                        </button>
+                        <BtnAcao
+                          slug="documents.delete"
+                          onClick={(e: any) => { e?.stopPropagation?.(); void handleDeleteDocument(doc) }}
+                          disabled={deletingDocId === doc.id}
+                          title="Excluir documento"
+                          className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 disabled:opacity-50"
+                        >
+                          {deletingDocId === doc.id ? (
+                            <div className="w-4 h-4 border-2 border-red-500 border-t-transparent rounded-full animate-spin" />
+                          ) : (
+                            <Trash2 size={18} />
+                          )}
+                        </BtnAcao>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -598,7 +652,7 @@ export default function ClientProfilePage() {
                 <div className="text-center py-12 border-2 border-dashed border-slate-200 rounded-xl">
                   <FileText className="mx-auto text-slate-300 mb-3" size={48} />
                   <p className="text-slate-500 font-medium">Nenhum documento anexado</p>
-                  <p className="text-sm text-slate-400 mt-1">Clique no botão acima para adicionar arquivos.</p>
+                  <p className="text-sm text-slate-400 mt-1">Clique no botÃ£o acima para adicionar arquivos.</p>
                 </div>
               )}
             </div>
@@ -607,12 +661,12 @@ export default function ClientProfilePage() {
           {activeTab === 'history' && (
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
               <div className="flex justify-between items-center mb-6">
-                <h3 className="font-bold text-slate-900">Histórico de Interações</h3>
+                <h3 className="font-bold text-slate-900">HistÃ³rico de InteraÃ§Ãµes</h3>
                 <button 
                   onClick={() => setShowInteractionModal(true)}
                   className="px-4 py-2 bg-indigo-50 text-indigo-600 rounded-xl font-medium hover:bg-indigo-100 transition-colors flex items-center gap-2 text-sm"
                 >
-                  <Plus size={16} /> Registrar Interação
+                  <Plus size={16} /> Registrar InteraÃ§Ã£o
                 </button>
               </div>
               
@@ -638,7 +692,7 @@ export default function ClientProfilePage() {
                   </div>
                 )) : (
                   <div className="text-center py-8 text-slate-500 relative z-10 bg-white">
-                    Nenhuma interação registrada.
+                    Nenhuma interaÃ§Ã£o registrada.
                   </div>
                 )}
               </div>
@@ -647,7 +701,7 @@ export default function ClientProfilePage() {
         </div>
       </div>
 
-      {/* Modal Registrar Interação */}
+      {/* Modal Registrar InteraÃ§Ã£o */}
       {showInteractionModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
           <motion.div 
@@ -656,7 +710,7 @@ export default function ClientProfilePage() {
             className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden"
           >
             <div className="p-6 border-b border-slate-100 flex justify-between items-center">
-              <h2 className="text-xl font-bold text-slate-800">Registrar Interação</h2>
+              <h2 className="text-xl font-bold text-slate-800">Registrar InteraÃ§Ã£o</h2>
               <button 
                 onClick={() => setShowInteractionModal(false)}
                 className="text-slate-400 hover:text-slate-600 transition-colors"
@@ -667,17 +721,17 @@ export default function ClientProfilePage() {
             
             <form onSubmit={handleAddInteraction} className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Tipo de Interação</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">Tipo de InteraÃ§Ã£o</label>
                 <select 
                   className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
                   value={newInteraction.type}
                   onChange={e => setNewInteraction({...newInteraction, type: e.target.value})}
                   required
                 >
-                  <option value="Call">Ligação</option>
+                  <option value="Call">LigaÃ§Ã£o</option>
                   <option value="WhatsApp">WhatsApp</option>
                   <option value="Email">E-mail</option>
-                  <option value="Meeting">Reunião</option>
+                  <option value="Meeting">ReuniÃ£o</option>
                 </select>
               </div>
               
@@ -693,13 +747,13 @@ export default function ClientProfilePage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Anotações</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">AnotaÃ§Ãµes</label>
                 <textarea 
                   className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none resize-none"
                   rows={4}
                   value={newInteraction.notes}
                   onChange={e => setNewInteraction({...newInteraction, notes: e.target.value})}
-                  placeholder="Descreva os detalhes da interação..."
+                  placeholder="Descreva os detalhes da interaÃ§Ã£o..."
                   required
                 ></textarea>
               </div>
@@ -718,7 +772,7 @@ export default function ClientProfilePage() {
                   disabled={isSubmittingInteraction}
                   className="px-6 py-2 bg-indigo-600 text-white font-medium rounded-xl hover:bg-indigo-700 transition-colors disabled:opacity-70 flex items-center gap-2"
                 >
-                  {isSubmittingInteraction ? 'Salvando...' : 'Salvar Interação'}
+                  {isSubmittingInteraction ? 'Salvando...' : 'Salvar InteraÃ§Ã£o'}
                 </BtnAcao>
               </div>
             </form>
@@ -833,3 +887,4 @@ export default function ClientProfilePage() {
     </DashboardLayout>
   )
 }
+

@@ -1156,20 +1156,21 @@ CREATE POLICY "Public can read onboarding tokens" ON client_onboarding_tokens FO
 DROP POLICY IF EXISTS "Public can update onboarding tokens" ON client_onboarding_tokens;
 CREATE POLICY "Public can update onboarding tokens" ON client_onboarding_tokens FOR UPDATE USING (true);
 
--- 24. Storage Buckets
+-- 24. Storage Buckets (privados; acesso via API server-side com signed URL)
 INSERT INTO storage.buckets (id, name, public)
-VALUES ('client_documents', 'client_documents', true)
-ON CONFLICT (id) DO NOTHING;
+VALUES ('client_documents', 'client_documents', false)
+ON CONFLICT (id) DO UPDATE SET public = false;
 
+-- Remove políticas públicas/legadas desse bucket (service role não depende de RLS).
+DROP POLICY IF EXISTS "Public Access client_documents" ON storage.objects;
+DROP POLICY IF EXISTS "client_documents_public_select" ON storage.objects;
+DROP POLICY IF EXISTS "client_documents_auth_insert" ON storage.objects;
+DROP POLICY IF EXISTS "client_documents_auth_update" ON storage.objects;
+DROP POLICY IF EXISTS "client_documents_auth_delete" ON storage.objects;
 DROP POLICY IF EXISTS "Public Access" ON storage.objects;
 DROP POLICY IF EXISTS "Authenticated users can upload" ON storage.objects;
 DROP POLICY IF EXISTS "Authenticated users can update" ON storage.objects;
 DROP POLICY IF EXISTS "Authenticated users can delete" ON storage.objects;
-
-CREATE POLICY "Public Access" ON storage.objects FOR SELECT USING (bucket_id = 'client_documents');
-CREATE POLICY "Authenticated users can upload" ON storage.objects FOR INSERT WITH CHECK (bucket_id = 'client_documents' AND auth.role() = 'authenticated');
-CREATE POLICY "Authenticated users can update" ON storage.objects FOR UPDATE USING (bucket_id = 'client_documents' AND auth.role() = 'authenticated');
-CREATE POLICY "Authenticated users can delete" ON storage.objects FOR DELETE USING (bucket_id = 'client_documents' AND auth.role() = 'authenticated');
 
 -- 25. Contract Receivables Summary View
 CREATE OR REPLACE VIEW contract_receivables_summary AS

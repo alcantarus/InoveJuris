@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+﻿import { NextResponse } from 'next/server'
 import { randomUUID } from 'node:crypto'
 import { AdminAuthError } from '@/lib/server-auth'
 import { authorizeStoragePath } from '@/lib/storage-policy'
@@ -9,6 +9,7 @@ import {
   withOrganizationPrefix,
   StorageConfigError,
 } from '@/lib/storage-server'
+import { logAccessAudit } from '@/lib/access-audit'
 
 export const runtime = 'nodejs'
 
@@ -96,6 +97,17 @@ export async function POST(request: Request) {
     })
 
     if (error) throw new Error(error.message)
+
+    await logAccessAudit({
+      action: 'UPLOAD',
+      resource: `storage:${bucket}`,
+      resourceId: path,
+      actorId: ctx.userId,
+      environment: ctx.environment,
+      organizationId: ctx.organizationId || null,
+      ok: true,
+      meta: { bucket, size: file.size, contentType: file.type || null },
+    })
 
     return NextResponse.json({ bucket, path })
   } catch (error) {

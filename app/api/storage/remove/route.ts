@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+﻿import { NextResponse } from 'next/server'
 import { AdminAuthError } from '@/lib/server-auth'
 import { authorizeStoragePath } from '@/lib/storage-policy'
 import {
@@ -8,6 +8,7 @@ import {
   withOrganizationPrefix,
   StorageConfigError,
 } from '@/lib/storage-server'
+import { logAccessAudit } from '@/lib/access-audit'
 
 export const runtime = 'nodejs'
 
@@ -43,6 +44,17 @@ export async function POST(request: Request) {
     const { error } = await client.storage.from(bucket).remove([path])
 
     if (error) throw new Error(error.message)
+
+    await logAccessAudit({
+      action: 'DELETE',
+      resource: `storage:${bucket}`,
+      resourceId: path,
+      actorId: ctx.userId,
+      environment: ctx.environment,
+      organizationId: ctx.organizationId || null,
+      ok: true,
+      meta: { bucket },
+    })
 
     return NextResponse.json({ removed: true, bucket, path })
   } catch (error) {

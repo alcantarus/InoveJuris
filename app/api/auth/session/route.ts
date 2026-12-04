@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+﻿import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { getSupabaseServer } from '@/lib/supabase-server'
 import { UAParser } from 'ua-parser-js'
@@ -6,6 +6,7 @@ import { AppEnv } from '@/lib/env'
 import { signSessionToken } from '@/lib/jwt'
 import { resolveOrganizationId } from '@/lib/organization'
 import { requireSessionContext, serverCan, authErrorResponse } from '@/lib/server-auth'
+import { rateLimit, getClientIp } from '@/lib/rate-limit'
 
 const isEnv = (value: unknown): value is AppEnv => value === 'production' || value === 'test'
 
@@ -49,7 +50,7 @@ async function authorizeAction(slug: string): Promise<NextResponse | null> {
     if (!(await serverCan(ctx, slug))) return fail('Acesso negado.', 403)
     return null
   } catch (error) {
-    return authErrorResponse(error) ?? fail('Erro interno de autenticação.', 500)
+    return authErrorResponse(error) ?? fail('Erro interno de autenticaÃ§Ã£o.', 500)
   }
 }
 
@@ -62,7 +63,7 @@ function setAuthCookies(response: NextResponse, sessionId: string, environment: 
     path: '/',
   }
 
-  // Sem maxAge/expires: ambas são cookies de sessão e morrem ao fechar o navegador.
+  // Sem maxAge/expires: ambas sÃ£o cookies de sessÃ£o e morrem ao fechar o navegador.
   response.cookies.set('session_id', sessionId, options)
   response.cookies.set('app_env', environment, options)
 }
@@ -105,8 +106,8 @@ async function getUserForSession(supabaseClient: any, sessionId: string) {
 }
 
 /**
- * Anexa o token de sessão à resposta. Sem chave configurada, devolve o payload
- * original — a Fase A é opcional em tempo de execução.
+ * Anexa o token de sessÃ£o Ã  resposta. Sem chave configurada, devolve o payload
+ * original â€” a Fase A Ã© opcional em tempo de execuÃ§Ã£o.
  */
 async function withSessionToken(
   payload: Record<string, any>,
@@ -149,7 +150,13 @@ export async function POST(request: Request) {
     const ip = getIp(request)
     const userAgent = getReadableUserAgent(request, body.userAgent)
 
-    // ---- Autenticação: credenciais nunca são comparadas no cliente ----
+    // Rate limit best-effort (por instância) para reduzir brute force / abuso.
+    if (action === 'authenticate' || action === 'login') {
+      const rl = rateLimit(`auth:${action}:${getClientIp(request)}`, 20, 10 * 60 * 1000)
+      if (!rl.ok) return fail('Muitas tentativas. Aguarde alguns minutos e tente novamente.', 429, 'RATE_LIMITED')
+    }
+
+    // ---- AutenticaÃ§Ã£o: credenciais nunca sÃ£o comparadas no cliente ----
     if (action === 'authenticate') {
       const email = typeof body.email === 'string' ? body.email : ''
       const password = typeof body.password === 'string' ? body.password : ''
@@ -161,8 +168,8 @@ export async function POST(request: Request) {
         p_user_agent: userAgent,
       })
 
-      if (error) return fail('Não foi possível validar as credenciais.', 500)
-      if (!data?.success) return fail(data?.error || 'E-mail ou senha inválidos.', 401, typeof data?.code === 'string' ? data.code : undefined)
+      if (error) return fail('NÃ£o foi possÃ­vel validar as credenciais.', 500)
+      if (!data?.success) return fail(data?.error || 'E-mail ou senha invÃ¡lidos.', 401, typeof data?.code === 'string' ? data.code : undefined)
 
       return NextResponse.json({
         success: true,
@@ -171,13 +178,13 @@ export async function POST(request: Request) {
       })
     }
 
-    // ---- Troca do challenge por uma sessão opaca ----
+    // ---- Troca do challenge por uma sessÃ£o opaca ----
     if (action === 'login') {
       const environment = body.environment
-      if (!isEnv(environment)) return fail('Ambiente inválido.')
+      if (!isEnv(environment)) return fail('Ambiente invÃ¡lido.')
 
       const challenge = typeof body.challenge === 'string' ? body.challenge : ''
-      if (!challenge) return fail('Validação de login inválida.')
+      if (!challenge) return fail('ValidaÃ§Ã£o de login invÃ¡lida.')
 
       const { data, error } = await supabase.rpc('app_complete_login', {
         p_challenge: challenge,
@@ -186,8 +193,8 @@ export async function POST(request: Request) {
         p_user_agent: userAgent,
       })
 
-      if (error) return fail('Não foi possível iniciar a sessão.', 500)
-      if (!data?.success) return fail(data?.error || 'Não foi possível iniciar a sessão.', 403)
+      if (error) return fail('NÃ£o foi possÃ­vel iniciar a sessÃ£o.', 500)
+      if (!data?.success) return fail(data?.error || 'NÃ£o foi possÃ­vel iniciar a sessÃ£o.', 403)
 
       const response = NextResponse.json(
         await withSessionToken(
@@ -202,7 +209,7 @@ export async function POST(request: Request) {
       return response
     }
 
-    // ---- Validação server-side no carregamento da aplicação ----
+    // ---- ValidaÃ§Ã£o server-side no carregamento da aplicaÃ§Ã£o ----
     if (action === 'validate') {
       if (!context.sessionId) return NextResponse.json({ valid: false })
 
@@ -229,8 +236,8 @@ export async function POST(request: Request) {
     }
 
     // Aviso enviado no fechamento da aba/janela (sendBeacon). Encerra somente
-    // a sessão desta aba — outros dispositivos do mesmo usuário permanecem
-    // conectados. "Sair de todos os dispositivos" é uma ação explícita.
+    // a sessÃ£o desta aba â€” outros dispositivos do mesmo usuÃ¡rio permanecem
+    // conectados. "Sair de todos os dispositivos" Ã© uma aÃ§Ã£o explÃ­cita.
     if (action === 'close_session') {
       if (context.sessionId) {
         await supabase.rpc('app_logout', { p_session_id: context.sessionId })
@@ -285,31 +292,31 @@ export async function POST(request: Request) {
     }
 
     if (action === 'my_organizations') {
-      if (!context.sessionId) return fail('Sessão inválida.', 401)
+      if (!context.sessionId) return fail('SessÃ£o invÃ¡lida.', 401)
 
       const { data, error } = await supabase.rpc('app_my_organizations', {
         p_session_id: context.sessionId,
       })
 
-      if (error) return fail('Não foi possível listar suas empresas.', 500)
-      if (!data?.success) return fail(data?.error || 'Sessão inválida.', 403)
+      if (error) return fail('NÃ£o foi possÃ­vel listar suas empresas.', 500)
+      if (!data?.success) return fail(data?.error || 'SessÃ£o invÃ¡lida.', 403)
       return NextResponse.json({ success: true, organizations: data.organizations || [] })
     }
 
     if (action === 'switch_organization') {
-      if (!context.sessionId) return fail('Sessão inválida.', 401)
+      if (!context.sessionId) return fail('SessÃ£o invÃ¡lida.', 401)
 
       const organizationId = typeof body.organization_id === 'string' ? body.organization_id : ''
       const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-      if (!UUID_RE.test(organizationId)) return fail('Empresa inválida.')
+      if (!UUID_RE.test(organizationId)) return fail('Empresa invÃ¡lida.')
 
       const { data, error } = await supabase.rpc('app_switch_organization', {
         p_session_id: context.sessionId,
         p_organization_id: organizationId,
       })
 
-      if (error) return fail('Não foi possível trocar de empresa.', 500)
-      if (!data?.success) return fail(data?.error || 'Vínculo ativo não encontrado.', 403)
+      if (error) return fail('NÃ£o foi possÃ­vel trocar de empresa.', 500)
+      if (!data?.success) return fail(data?.error || 'VÃ­nculo ativo nÃ£o encontrado.', 403)
 
       // Reassina o JWT com a nova empresa ativa antes de qualquer consulta.
       const switchUser = await getUserForSession(supabase, context.sessionId)
@@ -327,16 +334,16 @@ export async function POST(request: Request) {
     }
 
     if (action === 'switch_environment') {
-      if (!context.sessionId) return fail('Sessão inválida.', 401)
-      if (!isEnv(body.environment)) return fail('Ambiente inválido.')
+      if (!context.sessionId) return fail('SessÃ£o invÃ¡lida.', 401)
+      if (!isEnv(body.environment)) return fail('Ambiente invÃ¡lido.')
 
       const { data, error } = await supabase.rpc('app_switch_environment', {
         p_session_id: context.sessionId,
         p_environment: body.environment,
       })
 
-      if (error) return fail('Não foi possível trocar de ambiente.', 500)
-      if (!data?.success) return fail(data?.error || 'Não foi possível trocar de ambiente.', 403)
+      if (error) return fail('NÃ£o foi possÃ­vel trocar de ambiente.', 500)
+      if (!data?.success) return fail(data?.error || 'NÃ£o foi possÃ­vel trocar de ambiente.', 403)
 
       // O cookie ja muda de ambiente; o JWT tambem precisa ser reassinado antes
       // do reload, para nenhuma consulta usar o tenant antigo.
@@ -354,9 +361,9 @@ export async function POST(request: Request) {
       return response
     }
 
-    // ---- Administração de usuários (todas com sessão válida no servidor) ----
+    // ---- AdministraÃ§Ã£o de usuÃ¡rios (todas com sessÃ£o vÃ¡lida no servidor) ----
     if (action === 'admin_save_user') {
-      if (!context.sessionId) return fail('Sessão inválida.', 401)
+      if (!context.sessionId) return fail('SessÃ£o invÃ¡lida.', 401)
 
       const payload = body.payload && typeof body.payload === 'object' ? body.payload : {}
       const denied = await authorizeAction(payload.id ? 'users.update' : 'users.create')
@@ -367,13 +374,13 @@ export async function POST(request: Request) {
         p_payload: payload,
       })
 
-      if (error) return fail('Acesso negado ou dados inválidos.', 403)
-      if (!data?.success) return fail(data?.error || 'Não foi possível salvar o usuário.', 400)
+      if (error) return fail('Acesso negado ou dados invÃ¡lidos.', 403)
+      if (!data?.success) return fail(data?.error || 'NÃ£o foi possÃ­vel salvar o usuÃ¡rio.', 400)
       return NextResponse.json({ success: true, user: data.user })
     }
 
     if (action === 'admin_delete_user') {
-      if (!context.sessionId) return fail('Sessão inválida.', 401)
+      if (!context.sessionId) return fail('SessÃ£o invÃ¡lida.', 401)
 
       const denied = await authorizeAction('users.delete')
       if (denied) return denied
@@ -384,12 +391,12 @@ export async function POST(request: Request) {
       })
 
       if (error) return fail('Acesso negado.', 403)
-      if (!data?.success) return fail(data?.error || 'Não foi possível excluir o usuário.', 400)
+      if (!data?.success) return fail(data?.error || 'NÃ£o foi possÃ­vel excluir o usuÃ¡rio.', 400)
       return NextResponse.json({ success: true })
     }
 
     if (action === 'impersonate') {
-      if (!context.sessionId) return fail('Sessão inválida.', 401)
+      if (!context.sessionId) return fail('SessÃ£o invÃ¡lida.', 401)
 
       const { data, error } = await supabase.rpc('app_admin_impersonate', {
         p_session_id: context.sessionId,
@@ -399,13 +406,13 @@ export async function POST(request: Request) {
       })
 
       if (error) return fail('Acesso negado.', 403)
-      if (!data?.success) return fail(data?.error || 'Não foi possível assumir este usuário.', 400)
+      if (!data?.success) return fail(data?.error || 'NÃ£o foi possÃ­vel assumir este usuÃ¡rio.', 400)
       return NextResponse.json({ success: true, user: data.user, challenge: data.challenge })
     }
 
-    // ---- Logs e dispositivos confiáveis ----
+    // ---- Logs e dispositivos confiÃ¡veis ----
     if (action === 'security_data') {
-      if (!context.sessionId) return fail('Sessão inválida.', 401)
+      if (!context.sessionId) return fail('SessÃ£o invÃ¡lida.', 401)
 
       const { data, error } = await supabase.rpc('app_get_security_data', {
         p_session_id: context.sessionId,
@@ -417,7 +424,7 @@ export async function POST(request: Request) {
     }
 
     if (action === 'admin_terminate_session') {
-      if (!context.sessionId) return fail('Sessão inválida.', 401)
+      if (!context.sessionId) return fail('SessÃ£o invÃ¡lida.', 401)
 
       const { error } = await supabase.rpc('app_admin_terminate_session', {
         p_session_id: context.sessionId,
@@ -429,7 +436,7 @@ export async function POST(request: Request) {
     }
 
     if (action === 'admin_trust_device') {
-      if (!context.sessionId) return fail('Sessão inválida.', 401)
+      if (!context.sessionId) return fail('SessÃ£o invÃ¡lida.', 401)
 
       const { error } = await supabase.rpc('app_admin_trust_device', {
         p_session_id: context.sessionId,
@@ -444,30 +451,31 @@ export async function POST(request: Request) {
     }
 
     if (action === 'trusted_devices') {
-      if (!context.sessionId) return fail('Sessão inválida.', 401)
+      if (!context.sessionId) return fail('SessÃ£o invÃ¡lida.', 401)
 
       const { data, error } = await supabase.rpc('app_get_my_trusted_devices', {
         p_session_id: context.sessionId,
       })
 
-      if (error) return fail('Sessão inválida.', 401)
+      if (error) return fail('SessÃ£o invÃ¡lida.', 401)
       return NextResponse.json({ success: true, devices: data || [] })
     }
 
     if (action === 'remove_trusted_device') {
-      if (!context.sessionId) return fail('Sessão inválida.', 401)
+      if (!context.sessionId) return fail('SessÃ£o invÃ¡lida.', 401)
 
       const { error } = await supabase.rpc('app_remove_my_trusted_device', {
         p_session_id: context.sessionId,
         p_device_id: body.deviceId,
       })
 
-      if (error) return fail('Não foi possível remover o dispositivo.', 400)
+      if (error) return fail('NÃ£o foi possÃ­vel remover o dispositivo.', 400)
       return NextResponse.json({ success: true })
     }
 
-    return fail('Ação inválida.')
+    return fail('AÃ§Ã£o invÃ¡lida.')
   } catch {
-    return fail('Erro interno de autenticação.', 500)
+    return fail('Erro interno de autenticaÃ§Ã£o.', 500)
   }
 }
+

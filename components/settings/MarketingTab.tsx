@@ -7,7 +7,7 @@ import { Plus, Trash2, Edit2, Save, X, Image as ImageIcon, Type, AlertCircle, Ch
 import { BtnAcao } from '@/components/BtnAcao';
 import { toast } from 'sonner';
 import { analyzeTemplateImage } from '@/lib/actions/gemini';
-import { storageUrl, uploadStorageFile } from '@/lib/storage-client';
+import { storageUrl, uploadStorageFile, removeStorageFile } from '@/lib/storage-client';
 
 interface BirthdayTemplate {
   id: string;
@@ -42,7 +42,7 @@ const TemplateCards = React.memo(function TemplateCards({
 }: {
   templates: BirthdayTemplate[]
   onEdit: (template: BirthdayTemplate) => void
-  onDelete: (id: string) => void
+  onDelete: (template: BirthdayTemplate) => void
 }) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -106,7 +106,7 @@ const TemplateCards = React.memo(function TemplateCards({
                 <button onClick={() => onEdit(template)} className="p-1.5 text-slate-400 hover:text-indigo-600 rounded-md hover:bg-indigo-50 transition-colors">
                   <Edit2 className="w-4 h-4" />
                 </button>
-                <BtnAcao slug="settings.update" type="button" onClick={() => onDelete(template.id)} className="p-1.5 text-slate-400 hover:text-rose-600 rounded-md hover:bg-rose-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Excluir template">
+                <BtnAcao slug="settings.update" type="button" onClick={() => onDelete(template)} className="p-1.5 text-slate-400 hover:text-rose-600 rounded-md hover:bg-rose-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Excluir template">
                   <Trash2 className="w-4 h-4" />
                 </BtnAcao>
               </div>
@@ -435,15 +435,22 @@ export function MarketingTab() {
     }
   };
 
-  const deleteTemplate = useCallback(async (id: string) => {
+  const deleteTemplate = useCallback(async (template: BirthdayTemplate) => {
     if (!confirm('Tem certeza que deseja excluir este template?')) return;
     try {
-      const { error } = await supabase.from('birthday_templates').delete().eq('id', id);
+      if (template.image_url) {
+        try {
+          await removeStorageFile('marketing', template.image_url)
+        } catch (storageError) {
+          console.warn('Falha ao remover imagem do template no storage (seguindo com exclusão do registro):', storageError)
+        }
+      }
+      const { error } = await supabase.from('birthday_templates').delete().eq('id', template.id);
       if (error) throw error;
       toast.success('Template excluído!');
       fetchData();
     } catch (error: any) {
-      toast.error('Erro ao excluir: ' + error.message);
+      toast.error('Erro ao excluir: ' + (error?.message || 'erro desconhecido'));
     }
   }, [fetchData]);
 

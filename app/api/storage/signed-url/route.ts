@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+﻿import { NextResponse } from 'next/server'
 import { AdminAuthError } from '@/lib/server-auth'
 import { authorizeStoragePath } from '@/lib/storage-policy'
 import {
@@ -8,6 +8,7 @@ import {
   withOrganizationPrefix,
   StorageConfigError,
 } from '@/lib/storage-server'
+import { logAccessAudit } from '@/lib/access-audit'
 
 export const runtime = 'nodejs'
 
@@ -55,18 +56,25 @@ export async function GET(request: Request) {
       throw new Error(error?.message || 'URL assinada não retornada.')
     }
 
+    await logAccessAudit({
+      action: 'ACCESS_DOWNLOAD_URL',
+      resource: `storage:${bucket}`,
+      resourceId: path,
+      actorId: ctx.userId,
+      environment: ctx.environment,
+      organizationId: ctx.organizationId || null,
+      ok: true,
+      meta: { bucket, redirect: url.searchParams.get('redirect') === '1' },
+    })
+
     if (url.searchParams.get('redirect') === '1') {
-      // A URL assinada expira; nunca deixar um proxy ou o navegador guardar
-      // uma resposta de redirecionamento com a localização antiga.
+      // A URL assinada expira; não guardar redirect com localização sensível.
       return NextResponse.redirect(data.signedUrl, {
         status: 302,
         headers: { 'Cache-Control': 'private, no-store' },
       })
     }
 
-    // Cache somente no navegador (private) e por pouco tempo: evita gerar
-    // outra assinatura em navegações repetidas sem arriscar URL expirada em
-    // cache compartilhado.
     return NextResponse.json({
       bucket,
       path,
