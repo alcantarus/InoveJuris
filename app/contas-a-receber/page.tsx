@@ -266,15 +266,10 @@ export default function ContasAReceberPage() {
       return
     }
 
-    const saldo = batchSaldo(current)
     const valor = Number(batchAmount || 0)
 
     if (valor <= 0) {
       toast.error('Informe um valor maior que zero.')
-      return
-    }
-    if (valor > saldo + 0.01) {
-      toast.error('O valor não pode ser maior que o saldo da parcela.')
       return
     }
 
