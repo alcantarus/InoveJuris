@@ -289,14 +289,16 @@ function LoginPageContent() {
                   className="space-y-5"
                 >
                   <div>
-                    <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">E-mail</label>
+                    <label htmlFor="login-email" className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">E-mail</label>
                     <div className="relative">
                       <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
                       <input
+                        id="login-email"
                         type="email"
                         required
-                        className="w-full rounded-[10px] border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 outline-none transition-all focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
-                        placeholder="marilia@almeidacosta.adv.br"
+                        autoComplete="email"
+                        className="w-full rounded-[10px] border border-slate-800 bg-[#0f172a] py-3 pl-10 pr-4 text-sm text-white placeholder-slate-500 outline-none transition-all focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
+                        placeholder="Digite seu e-mail (ex.: nome@escritorio.adv.br)"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                       />
@@ -305,16 +307,18 @@ function LoginPageContent() {
 
                   <div>
                     <div className="mb-1.5 flex items-center justify-between">
-                      <label className="block text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">Senha</label>
+                      <label htmlFor="login-password" className="block text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">Senha</label>
                       <span className="text-[11px] font-semibold text-blue-600">Esqueci minha senha</span>
                     </div>
                     <div className="relative">
                       <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
                       <input
+                        id="login-password"
                         type={showPassword ? 'text' : 'password'}
                         required
-                        className="w-full rounded-[10px] border border-slate-200 bg-white py-3 pl-10 pr-12 text-sm text-slate-900 placeholder-slate-400 outline-none transition-all focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
-                        placeholder="••••••••"
+                        autoComplete="current-password"
+                        className="w-full rounded-[10px] border border-slate-800 bg-[#0f172a] py-3 pl-10 pr-12 text-sm text-white placeholder-slate-500 outline-none transition-all focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
+                        placeholder="Digite sua senha"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                       />
