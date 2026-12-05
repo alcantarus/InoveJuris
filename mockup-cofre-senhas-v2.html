@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>InoveJuris · Cofre de Backup v2</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','sans-serif'] }, boxShadow: { card: '0 1px 2px rgba(15,23,42,.04), 0 10px 30px rgba(15,23,42,.04)' } } } }
+  </script>
+  <style>
+    body { font-family: Inter, sans-serif; background:#f1f5f9; }
+    .backdrop { background: rgba(15,23,42,.55); backdrop-filter: blur(4px); }
+    .fade { animation: fade .18s ease-out; } @keyframes fade { from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none} }
+    .mono { font-variant-ligatures: none; }
+  </style>
+</head>
+<body class="text-slate-900">
+  <div class="max-w-7xl mx-auto p-4 md:p-6 lg:p-8">
+    <!-- Header -->
+    <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 mb-6">
+      <div>
+        <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-[.18em] text-slate-400 mb-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Configurações · Backup · Cofre
+        </div>
+        <h1 class="text-3xl font-black tracking-tight">Cofre de chave de backup</h1>
+        <p class="text-slate-500 mt-2 max-w-3xl">A chave mestra do backup é arquivada no banco <span class="font-semibold text-slate-700">somente criptografada</span>. Para revelar ou usar em restore, é necessária a <span class="font-semibold text-slate-700">passphrase mestra do cofre</span>, que o InoveJuris não armazena.</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openModal('rotateModal')" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50">Rotacionar chave</button>
+        <button onclick="openModal('revealModal')" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800">Revelar para restore</button>
+      </div>
+    </div>
+
+    <!-- Trust banner -->
+    <div class="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 md:p-5 flex gap-4">
+      <div class="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-700 grid place-items-center shrink-0">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+      </div>
+      <div class="flex-1">
+        <div class="font-bold text-emerald-950">Modelo: envelope encryption</div>
+        <p class="text-sm text-emerald-900/80 mt-1">O banco guarda apenas um <b>blob cifrado</b> (AES-256-GCM). A passphrase mestra do cofre deriva uma chave no cliente (Argon2id) e nunca é salva. Sem a passphrase — ou sem a chave de recuperação corporativa — ninguém consegue revelar a chave do backup, nem com acesso ao banco.</p>
+      </div>
+      <div class="hidden md:flex items-center gap-2">
+        <span class="px-3 py-1.5 rounded-lg bg-white border border-emerald-200 text-xs font-bold text-emerald-800">Cifrado no banco</span>
+        <span class="px-3 py-1.5 rounded-lg bg-white border border-emerald-200 text-xs font-bold text-emerald-800">Passphrase fora do banco</span>
+      </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-card">
+        <div class="text-xs font-bold uppercase tracking-wide text-slate-400">Chave ativa</div>
+        <div class="mt-2 flex items-end justify-between"><div class="text-3xl font-black font-mono">k2</div><span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold">Ativa</span></div>
+        <div class="text-sm text-slate-500 mt-2">Novos backups usam k2</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-card">
+        <div class="text-xs font-bold uppercase tracking-wide text-slate-400">Chaves no chaveiro</div>
+        <div class="mt-2 flex items-end justify-between"><div class="text-3xl font-black">2</div><span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">k1, k2</span></div>
+        <div class="text-sm text-slate-500 mt-2">k1 mantida para restores antigos</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-card">
+        <div class="text-xs font-bold uppercase tracking-wide text-slate-400">Último teste de restore</div>
+        <div class="mt-2 flex items-end justify-between"><div class="text-3xl font-black text-emerald-600">OK</div><span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold">04/12/2026</span></div>
+        <div class="text-sm text-slate-500 mt-2">Descriptografia + pg_restore -l</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-card">
+        <div class="text-xs font-bold uppercase tracking-wide text-slate-400">Cofre</div>
+        <div class="mt-2 flex items-end justify-between"><div class="text-3xl font-black text-slate-900">Protegido</div><span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold">2 custodiante(s)</span></div>
+        <div class="text-sm text-slate-500 mt-2">Passphrase + recovery key</div>
+      </div>
+    </div>
+
+    <div class="grid xl:grid-cols-3 gap-6">
+      <div class="xl:col-span-2 space-y-4">
+        <!-- Keyring -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-card overflow-hidden">
+          <div class="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div>
+              <h2 class="font-bold text-lg">Chaveiro de backup (keyring)</h2>
+              <p class="text-sm text-slate-500">Cada arquivo `.enc` guarda o `key_id` no header. O restore usa a chave correspondente, mesmo após rotação.</p>
+            </div>
+            <button onclick="openModal('archiveModal')" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800">Arquivar/atualizar segredo</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="text-left text-slate-400 border-b border-slate-100 bg-slate-50/60">
+                  <th class="py-3 px-5 font-semibold">Key ID</th>
+                  <th class="py-3 px-5 font-semibold">Status</th>
+                  <th class="py-3 px-5 font-semibold">Fingerprint</th>
+                  <th class="py-3 px-5 font-semibold">Criada</th>
+                  <th class="py-3 px-5 font-semibold">Uso</th>
+                  <th class="py-3 px-5 font-semibold">Ação</th>
+                </tr>
+              </thead>
+              <tbody class="text-slate-700">
+                <tr class="border-b border-slate-50">
+                  <td class="py-4 px-5"><span class="font-mono font-bold text-slate-900">k2</span></td>
+                  <td class="py-4 px-5"><span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold">Ativa</span></td>
+                  <td class="py-4 px-5 font-mono text-slate-600">b71c••••••••9e04</td>
+                  <td class="py-4 px-5">04/12/2026 09:30</td>
+                  <td class="py-4 px-5">Novos backups</td>
+                  <td class="py-4 px-5"><button class="text-indigo-600 font-semibold hover:text-indigo-700">Detalhes</button></td>
+                </tr>
+                <tr>
+                  <td class="py-4 px-5"><span class="font-mono font-bold text-slate-900">k1</span></td>
+                  <td class="py-4 px-5"><span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 text-xs font-bold">Retida</span></td>
+                  <td class="py-4 px-5 font-mono text-slate-600">a3f9••••••••2c1d</td>
+                  <td class="py-4 px-5">04/12/2026 06:41</td>
+                  <td class="py-4 px-5">Restores antigos / retenção</td>
+                  <td class="py-4 px-5"><button class="text-slate-500 font-semibold hover:text-slate-700">Ver dependências</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="p-4 bg-amber-50 border-t border-amber-100 text-sm text-amber-900">
+            <b>Regra:</b> k1 só pode ser removida do chaveiro quando nenhum backup/kit com <code class="bg-white/70 px-1.5 py-0.5 rounded">key_id=k1</code> existir na retenção local, no Drive ou em kits exportados.
+          </div>
+        </div>
+
+        <!-- Rotation explanation -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-card p-5">
+          <div class="flex items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="font-bold text-lg">Rotação sem quebrar restores</h2>
+              <p class="text-sm text-slate-500">A rotação troca a chave ativa dos novos backups; os antigos continuam legíveis pelo `key_id` do header.</p>
+            </div>
+            <span class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold">Comando: rotate --id k2</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm border border-slate-200 rounded-xl overflow-hidden">
+              <thead>
+                <tr class="bg-slate-50 text-slate-500">
+                  <th class="text-left py-2.5 px-4 font-semibold">Item</th>
+                  <th class="text-left py-2.5 px-4 font-semibold">Antes</th>
+                  <th class="text-left py-2.5 px-4 font-semibold">Depois</th>
+                </tr>
+              </thead>
+              <tbody class="text-slate-700">
+                <tr class="border-t border-slate-100"><td class="py-2.5 px-4 font-medium">Chave ativa</td><td class="py-2.5 px-4 font-mono">k1</td><td class="py-2.5 px-4 font-mono font-bold text-emerald-700">k2</td></tr>
+                <tr class="border-t border-slate-100"><td class="py-2.5 px-4 font-medium">BACKUP_ENCRYPTION_KEY_ID</td><td class="py-2.5 px-4 font-mono">k1</td><td class="py-2.5 px-4 font-mono">k2</td></tr>
+                <tr class="border-t border-slate-100"><td class="py-2.5 px-4 font-medium">BACKUP_ENCRYPTION_KEYS</td><td class="py-2.5 px-4 font-mono">opcional</td><td class="py-2.5 px-4 font-mono">{ "k1": "...", "k2": "..." }</td></tr>
+                <tr class="border-t border-slate-100"><td class="py-2.5 px-4 font-medium">Backups novos</td><td class="py-2.5 px-4">k1</td><td class="py-2.5 px-4">k2</td></tr>
+                <tr class="border-t border-slate-100"><td class="py-2.5 px-4 font-medium">Backups antigos</td><td class="py-2.5 px-4">restauráveis com k1</td><td class="py-2.5 px-4 font-semibold text-emerald-700">continuam restauráveis com k1</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Audit -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-card p-5">
+          <h2 class="font-bold text-lg mb-4">Auditoria do cofre</h2>
+          <div class="space-y-3 text-sm">
+            <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 grid place-items-center shrink-0 mt-0.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg></div>
+              <div class="flex-1"><div class="font-semibold text-slate-900">Segredo revelado para restore</div><div class="text-slate-500">Marília · 04/12/2026 07:55 · motivo: “Teste de restore DR” · aprovação registrada</div></div>
+              <span class="px-2 py-1 rounded-md bg-slate-200 text-slate-600 text-xs font-bold">auditado</span>
+            </div>
+            <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 grid place-items-center shrink-0 mt-0.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></div>
+              <div class="flex-1"><div class="font-semibold text-slate-900">Rotação k1 → k2</div><div class="text-slate-500">Agente local · 04/12/2026 09:30 · k1 mantida no keyring</div></div>
+              <span class="px-2 py-1 rounded-md bg-slate-200 text-slate-600 text-xs font-bold">auditado</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Side -->
+      <div class="space-y-4">
+        <div class="bg-slate-900 text-white rounded-2xl p-5 shadow-card">
+          <div class="text-emerald-300 text-sm font-semibold">Como funciona</div>
+          <h3 class="text-xl font-bold mt-2">Restore com segurança</h3>
+          <div class="mt-4 space-y-3 text-sm text-slate-300">
+            <div class="flex gap-3"><span class="w-6 h-6 rounded-full bg-white/10 grid place-items-center text-xs font-bold shrink-0">1</span><p>Admin solicita “Revelar para restore” e informa motivo.</p></div>
+            <div class="flex gap-3"><span class="w-6 h-6 rounded-full bg-white/10 grid place-items-center text-xs font-bold shrink-0">2</span><p>Informa a <b class="text-white">passphrase mestra do cofre</b> (não armazenada).</p></div>
+            <div class="flex gap-3"><span class="w-6 h-6 rounded-full bg-white/10 grid place-items-center text-xs font-bold shrink-0">3</span><p>Sistema descriptografa em memória, exibe por tempo limitado e registra auditoria.</p></div>
+            <div class="flex gap-3"><span class="w-6 h-6 rounded-full bg-white/10 grid place-items-center text-xs font-bold shrink-0">4</span><p>Chave é usada no `RESTAURAR.ps1`/`descriptografar.js`; nada fica em log.</p></div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-card p-5">
+          <h3 class="font-bold text-slate-900">Controles obrigatórios</h3>
+          <div class="mt-4 space-y-3 text-sm">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="font-semibold">Passphrase mestra separada do login</div><div class="text-slate-500">Evita que reset de senha de login quebre o cofre.</div></div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="font-semibold">Recovery key corporativa</div><div class="text-slate-500">Gerada uma vez, guardada offline por 2 custodiante(s).</div></div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="font-semibold">Revelação auditada</div><div class="text-slate-500">Quem, quando, motivo, IP e fingerprint da chave revelada.</div></div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="font-semibold">Rotação com chaveiro</div><div class="text-slate-500">Novos backups em k2; k1 permanece até sair da retenção.</div></div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-rose-200 shadow-card p-5">
+          <div class="font-bold text-rose-700">Limites importantes</div>
+          <ul class="mt-3 space-y-2 text-sm text-slate-600">
+            <li class="flex gap-2"><span class="text-rose-500">•</span><span>Se perder a passphrase mestra <b>e</b> a recovery key, o segredo arquivado não pode ser recuperado.</span></li>
+            <li class="flex gap-2"><span class="text-rose-500">•</span><span>O banco guarda só ciphertext; isso é seguro, mas não substitui a custódia da passphrase/recovery.</span></li>
+            <li class="flex gap-2"><span class="text-rose-500">•</span><span>Não use a senha de login como única passphrase do cofre.</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reveal modal -->
+  <div id="revealModal" class="hidden fixed inset-0 z-50 backdrop p-4 md:p-8 overflow-y-auto">
+    <div class="max-w-2xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200 fade">
+      <div class="p-5 md:p-6 border-b border-slate-100 flex items-start justify-between gap-4">
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wide text-slate-400">Ação sensível</div>
+          <h2 class="text-xl font-black mt-1">Revelar chave para restore</h2>
+          <p class="text-sm text-slate-500 mt-1">A chave será descriptografada em memória e exibida por tempo limitado. A ação será auditada.</p>
+        </div>
+        <button onclick="closeModal('revealModal')" class="w-9 h-9 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50">✕</button>
+      </div>
+      <div class="p-5 md:p-6 space-y-4">
+        <div class="grid sm:grid-cols-2 gap-3">
+          <label class="block"><div class="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">Credencial</div><select class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"><option>Chave mestra de backup — k2 (ativa)</option><option>Chave mestra de backup — k1 (retida)</option></select></label>
+          <label class="block"><div class="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">Motivo</div><select class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"><option>Restore de desastre</option><option>Teste de DR</option><option>Validação de integridade</option></select></label>
+        </div>
+        <label class="block">
+          <div class="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">Passphrase mestra do cofre</div>
+          <input type="password" value="••••••••••••••••" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-mono" />
+          <div class="text-xs text-slate-500 mt-1">Não é a senha de login. Não é armazenada pelo InoveJuris.</div>
+        </label>
+        <div class="rounded-xl bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900">Ao revelar, registre o motivo e evite copiar a chave para canais inseguros. Preferencialmente use direto no `RESTAURAR.ps1`.</div>
+        <div class="rounded-xl bg-slate-950 text-slate-100 p-4 font-mono text-sm">
+          <div class="text-slate-400 text-xs mb-2">Prévia após desbloqueio (exemplo)</div>
+          BACKUP_ENCRYPTION_KEY=<span class="text-emerald-400">••••••••••••••••••••••••••••••••</span><br>
+          <span class="text-slate-400">key_id=k2 · fingerprint=b71c••••••••9e04 · expira em 60s</span>
+        </div>
+      </div>
+      <div class="p-4 border-t border-slate-100 flex justify-end gap-2">
+        <button onclick="closeModal('revealModal')" class="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold">Cancelar</button>
+        <button class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold">Desbloquear e auditar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Archive modal -->
+  <div id="archiveModal" class="hidden fixed inset-0 z-50 backdrop p-4 md:p-8 overflow-y-auto">
+    <div class="max-w-2xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200 fade">
+      <div class="p-5 md:p-6 border-b border-slate-100 flex items-start justify-between gap-4">
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wide text-slate-400">Arquivar segredo</div>
+          <h2 class="text-xl font-black mt-1">Salvar chave no cofre cifrado</h2>
+          <p class="text-sm text-slate-500 mt-1">O segredo será cifrado antes de ir ao banco. Somente metadados ficam legíveis.</p>
+        </div>
+        <button onclick="closeModal('archiveModal')" class="w-9 h-9 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50">✕</button>
+      </div>
+      <div class="p-5 md:p-6 space-y-4">
+        <div class="grid sm:grid-cols-2 gap-3">
+          <label class="block"><div class="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">Key ID</div><input class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-mono" value="k2" /></label>
+          <label class="block"><div class="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">Tipo</div><select class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"><option>BACKUP_ENCRYPTION_KEY</option></select></label>
+        </div>
+        <label class="block">
+          <div class="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">Segredo (será cifrado)</div>
+          <textarea rows="3" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-mono" placeholder="Cole a chave base64 gerada pelo scripts/backup-key.js"></textarea>
+          <div class="text-xs text-slate-500 mt-1">O valor não é salvo em log. O sistema calcula fingerprint e descarta o plaintext após cifrar.</div>
+        </label>
+        <label class="block">
+          <div class="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">Passphrase mestra do cofre</div>
+          <input type="password" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" placeholder="Passphrase forte, separada do login" />
+        </label>
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-sm text-slate-600"><b>Será armazenado:</b> key_id, fingerprint, algoritmo, datas, responsável, blob cifrado. <b>Não será armazenado:</b> segredo em texto puro, passphrase mestra.</div>
+      </div>
+      <div class="p-4 border-t border-slate-100 flex justify-end gap-2">
+        <button onclick="closeModal('archiveModal')" class="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold">Cancelar</button>
+        <button class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">Cifrar e arquivar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rotate modal -->
+  <div id="rotateModal" class="hidden fixed inset-0 z-50 backdrop p-4 md:p-8 overflow-y-auto">
+    <div class="max-w-2xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200 fade">
+      <div class="p-5 md:p-6 border-b border-slate-100 flex items-start justify-between gap-4">
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wide text-slate-400">Rotação</div>
+          <h2 class="text-xl font-black mt-1">Rotacionar chave de backup</h2>
+          <p class="text-sm text-slate-500 mt-1">Gera nova chave ativa, mantém chaves antigas no chaveiro para restores antigos.</p>
+        </div>
+        <button onclick="closeModal('rotateModal')" class="w-9 h-9 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50">✕</button>
+      </div>
+      <div class="p-5 md:p-6 space-y-4">
+        <div class="rounded-xl bg-slate-950 text-slate-100 p-4 font-mono text-sm">node scripts/backup-key.js rotate --id k2</div>
+        <div class="grid sm:grid-cols-2 gap-3 text-sm">
+          <div class="rounded-xl border border-slate-200 p-3 bg-slate-50"><div class="text-slate-400 text-xs font-bold uppercase">Novos backups</div><div class="font-semibold mt-1">Passam a usar k2</div></div>
+          <div class="rounded-xl border border-slate-200 p-3 bg-slate-50"><div class="text-slate-400 text-xs font-bold uppercase">Backups antigos</div><div class="font-semibold mt-1">Continuam restauráveis com k1</div></div>
+        </div>
+        <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 text-sm">
+          <input type="checkbox" checked class="mt-1 accent-emerald-600">
+          <span>Entendo que k1 deve permanecer no chaveiro até todos os backups/kits com `key_id=k1` saírem da retenção.</span>
+        </label>
+        <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 text-sm">
+          <input type="checkbox" checked class="mt-1 accent-emerald-600">
+          <span>Vou salvar o novo segredo no cofre e confirmar o fingerprint após a rotação.</span>
+        </label>
+      </div>
+      <div class="p-4 border-t border-slate-100 flex justify-end gap-2">
+        <button onclick="closeModal('rotateModal')" class="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold">Cancelar</button>
+        <button class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold">Planejar rotação</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function openModal(id){ document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id){ document.getElementById(id).classList.add('hidden'); }
+    ['revealModal','archiveModal','rotateModal'].forEach(id=>{
+      document.getElementById(id).addEventListener('click', e=>{ if(e.target.id===id) closeModal(id); });
+    });
+    document.addEventListener('keydown', e=>{ if(e.key==='Escape') ['revealModal','archiveModal','rotateModal'].forEach(closeModal); });
+  </script>
+</body>
+</html>

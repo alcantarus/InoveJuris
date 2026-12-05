@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InoveJuris · Mockup 04 · Neon Legal OS (Offline, detalhado)</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:#05060D;color:#E2E8F0;line-height:1.45}
+  .screen{display:none} .screen.active{display:block}
+  a{color:#A5B4FC;text-decoration:none} a:hover{text-decoration:underline}
+  .app{display:flex;min-height:100vh}
+  .sidebar{width:280px;flex-shrink:0;background:#0B1020;border-right:1px solid rgba(99,102,241,.25);padding:20px 16px;display:none}
+  @media(min-width:992px){.sidebar{display:flex;flex-direction:column}}
+  .brand{display:flex;align-items:center;gap:12px;padding-bottom:20px;margin-bottom:16px;border-bottom:1px solid rgba(99,102,241,.2)}
+  .brand-ico{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#6366F1,#8B5CF6,#22D3EE);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:18px}
+  .brand h1{margin:0;font-size:20px;color:#fff;letter-spacing:-.02em}
+  .brand small{display:block;font-size:10px;letter-spacing:.22em;color:#A5B4FC;margin-top:2px}
+  .nav-label{font-size:10px;letter-spacing:.18em;color:#64748B;text-transform:uppercase;padding:12px 10px 6px}
+  .nav-btn{width:100%;text-align:left;background:transparent;border:none;color:#CBD5E1;padding:10px 12px;border-radius:10px;cursor:pointer;font-size:14px;display:block}
+  .nav-btn:hover{background:rgba(99,102,241,.12)}
+  .nav-btn.on{background:rgba(99,102,241,.22);color:#C7D2FE;box-shadow:inset 3px 0 0 #818CF8}
+  .main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .topbar{position:sticky;top:0;z-index:10;background:rgba(5,6,13,.9);backdrop-filter:blur(8px);border-bottom:1px solid rgba(99,102,241,.2);padding:16px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .topbar h2{margin:0;font-size:20px;color:#fff}
+  .topbar .crumb{font-size:11px;color:#64748B;letter-spacing:.12em;text-transform:uppercase;margin-top:4px}
+  .topbar-spacer{flex:1}
+  .searchbox{max-width:320px;width:100%}
+  .searchbox input{width:100%;padding:8px 12px;border-radius:10px;border:1px solid rgba(148,163,184,.25);background:#111733;color:#E2E8F0;font-size:13px}
+  .avatar{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#6366F1,#8B5CF6);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px}
+  .content{padding:24px;max-width:1400px;width:100%;margin:0 auto}
+  .card{background:rgba(11,16,32,.85);border:1px solid rgba(148,163,184,.15);border-radius:16px;padding:20px;margin-bottom:20px}
+  .card h3{margin:0 0 16px 0;font-size:16px;color:#F8FAFC}
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:10px;border:1px solid #4F46E5;background:linear-gradient(135deg,#4F46E5,#7C3AED);color:#fff;cursor:pointer;font-weight:600;font-size:14px}
+  .btn:hover{filter:brightness(1.08)}
+  .btn-ghost{background:rgba(148,163,184,.08);border:1px solid rgba(148,163,184,.22);color:#CBD5E1}
+  .btn-sm{padding:6px 12px;font-size:12px;border-radius:8px}
+  .grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+  .kpi-label{font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:#64748B;font-weight:600}
+  .kpi-val{font-size:26px;font-weight:800;color:#fff;margin-top:8px;letter-spacing:-.02em}
+  .kpi-sub{font-size:12px;color:#94A3B8;margin-top:6px}
+  .kpi-sub.up{color:#6EE7B7}
+  .kpi-sub.warn{color:#FCD34D}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:#64748B;padding:10px 12px;border-bottom:1px solid rgba(148,163,184,.15)}
+  td{padding:14px 12px;border-bottom:1px solid rgba(148,163,184,.08);color:#CBD5E1;vertical-align:middle}
+  tr:hover td{background:rgba(99,102,241,.04)}
+  .pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:600}
+  .pill .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+  .pill-ok{background:rgba(16,185,129,.15);color:#6EE7B7}
+  .pill-lead{background:rgba(139,92,246,.15);color:#C4B5FD}
+  .pill-warn{background:rgba(245,158,11,.15);color:#FCD34D}
+  .pill-muted{background:rgba(100,116,139,.2);color:#94A3B8}
+  .act{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;border:1px solid transparent;margin-left:4px;cursor:pointer;font-size:11px;font-weight:700}
+  .act-v{background:rgba(16,185,129,.12);color:#6EE7B7;border-color:rgba(16,185,129,.3)}
+  .act-e{background:rgba(139,92,246,.12);color:#C4B5FD;border-color:rgba(139,92,246,.3)}
+  .act-x{background:rgba(244,63,94,.12);color:#FDA4AF;border-color:rgba(244,63,94,.3)}
+  .toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:16px}
+  .toolbar input,.toolbar select{padding:8px 12px;border-radius:10px;border:1px solid rgba(148,163,184,.25);background:#111733;color:#E2E8F0;font-size:13px;min-width:200px}
+  .section-title{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+  .section-title h1{margin:0;font-size:24px;color:#fff;letter-spacing:-.02em}
+  .section-title p{margin:6px 0 0 0;color:#94A3B8;font-size:14px}
+  .field label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:#64748B;margin-bottom:6px}
+  .field .val{color:#E2E8F0;font-size:14px}
+  .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background-image:radial-gradient(ellipse at 20% 20%,rgba(99,102,241,.15),transparent 50%),radial-gradient(ellipse at 80% 80%,rgba(139,92,246,.12),transparent 50%),linear-gradient(#05060D,#05060D)}
+  .login-box{width:100%;max-width:960px;display:grid;grid-template-columns:1fr 1fr;gap:0;border-radius:24px;overflow:hidden;border:1px solid rgba(99,102,241,.3);background:rgba(11,16,32,.9);box-shadow:0 0 60px rgba(99,102,241,.12)}
+  @media(max-width:900px){.login-box{grid-template-columns:1fr}}
+  .login-left{padding:48px 40px;border-right:1px solid rgba(99,102,241,.15)}
+  @media(max-width:900px){.login-left{border-right:none;border-bottom:1px solid rgba(99,102,241,.15)}}
+  .login-right{padding:48px 40px;background:rgba(8,12,28,.6)}
+  .login-brand{display:flex;align-items:center;gap:12px;margin-bottom:32px}
+  .login-brand .ico{width:48px;height:48px;border-radius:16px;background:linear-gradient(135deg,#6366F1,#8B5CF6,#22D3EE);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:20px}
+  .login-h{font-size:28px;font-weight:800;color:#fff;line-height:1.2;margin-bottom:16px}
+  .login-p{color:#94A3B8;font-size:14px;max-width:360px;margin-bottom:24px}
+  .login-list{list-style:none;padding:0;margin:0;font-size:14px;color:#CBD5E1}
+  .login-list li{padding:6px 0;padding-left:24px;position:relative}
+  .login-list li::before{content:"✓";position:absolute;left:0;color:#6EE7B7;font-weight:700}
+  .login-form h2{margin:0 0 8px 0;font-size:24px;color:#fff}
+  .login-form .sub{color:#94A3B8;font-size:14px;margin-bottom:28px}
+  .login-form .fg{margin-bottom:20px}
+  .login-form label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:#94A3B8;margin-bottom:8px}
+  .login-form input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid rgba(148,163,184,.25);background:#111733;color:#E2E8F0;font-size:14px}
+  .login-form input:focus{outline:none;border-color:#6366F1;box-shadow:0 0 0 3px rgba(99,102,241,.2)}
+  .login-row{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:24px;flex-wrap:wrap;gap:8px}
+  .login-row label{display:flex;align-items:center;gap:8px;color:#CBD5E1;cursor:pointer}
+  .muted{color:#94A3B8;font-size:13px}
+  .footer-note{margin-top:24px;padding-top:20px;border-top:1px solid rgba(148,163,184,.1);font-size:12px;color:#64748B}
+</style>
+</head>
+<body>
+<!-- LOGIN -->
+<div id="screen-login" class="screen active">
+  <div class="login-wrap">
+    <div class="login-box">
+      <div class="login-left">
+        <div class="login-brand"><div class="ico">IJ</div><div><div style="font-weight:700;color:#fff;font-size:20px">InoveJuris</div><div style="font-size:10px;letter-spacing:.25em;color:#A5B4FC">NEON LEGAL OS</div></div></div>
+        <h1 class="login-h">Experiência jurídica em alta performance.</h1>
+        <p class="login-p">CRM, contratos, documentos, prazos e indicadores em um cockpit tecnológico com IA, RBAC e auditoria.</p>
+        <ul class="login-list"><li>Cockpit operacional em tempo real</li><li>RBAC por módulo, ação e tenant</li><li>Auditoria e trilhas de atividade</li><li>Integrações e automações</li></ul>
+      </div>
+      <div class="login-right">
+        <div class="login-form">
+          <h2>Acessar Neon Legal OS</h2>
+          <p class="sub">Entre com suas credenciais corporativas</p>
+          <form onsubmit="return false;">
+            <div class="fg"><label>E-mail</label><input type="email" placeholder="advogado@escritorio.com.br"></div>
+            <div class="fg"><label>Senha</label><input type="password" placeholder="••••••••"></div>
+            <div class="login-row"><label><input type="checkbox"> Manter conectado</label><a href="#">Esqueci a senha</a></div>
+            <button type="button" class="btn" style="width:100%;justify-content:center;padding:14px" onclick="goApp('dashboard')">Entrar no sistema</button>
+          </form>
+          <div class="footer-note">Mockup 04 · Offline detalhado · Ambiente de demonstração</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- APP -->
+<div id="screen-app" class="screen">
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-ico">IJ</div><div><h1>InoveJuris</h1><small>NEON LEGAL OS</small></div></div>
+      <div class="nav-label">Operacional</div>
+      <button class="nav-btn on" data-nav="dashboard">Dashboard</button>
+      <button class="nav-btn" data-nav="clientes">Clientes</button>
+      <button class="nav-btn" data-nav="documentos">Documentos</button>
+      <button class="nav-btn" data-nav="advogados">Advogados</button>
+      <div class="nav-label">Gestão</div>
+      <button class="nav-btn" data-nav="relatorios">Relatórios</button>
+      <button class="nav-btn" data-nav="indicadores">Indicadores</button>
+      <div class="nav-label">Administração</div>
+      <button class="nav-btn" data-nav="rbac">Usuários · RBAC</button>
+      <button class="nav-btn" data-nav="configuracoes">Configurações</button>
+      <div style="margin-top:auto;padding-top:24px;border-top:1px solid rgba(148,163,184,.1);display:flex;align-items:center;gap:10px">
+        <div class="avatar">AJ</div>
+        <div style="min-width:0"><div style="font-size:13px;color:#fff;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Anderson J.</div><div style="font-size:11px;color:#64748B">Superadmin · Produção</div></div>
+      </div>
+    </aside>
+    <div class="main">
+      <header class="topbar">
+        <div><h2 id="topTitle">Dashboard</h2><div class="crumb" id="topCrumb">InoveJuris / Visão geral</div></div>
+        <div class="topbar-spacer"></div>
+        <div class="searchbox"><input type="text" placeholder="Buscar clientes, documentos... (⌘K)"></div>
+        <div class="avatar">AJ</div>
+      </header>
+      <div class="content">
+        <!-- DASHBOARD -->
+        <div id="view-dashboard" class="view">
+          <div class="section-title"><div><h1>Dashboard</h1><p>Visão geral do escritório · Produção</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm">Imprimir</button><button class="btn btn-ghost btn-sm">Exportar</button><button class="btn btn-sm">+ Novo registro</button></div></div>
+          <div class="grid4" style="margin-bottom:24px">
+            <div class="card" style="margin:0"><div class="kpi-label">Receita do mês</div><div class="kpi-val">R$ 128.430</div><div class="kpi-sub up">+18% vs mês anterior</div></div>
+            <div class="card" style="margin:0"><div class="kpi-label">Clientes ativos</div><div class="kpi-val">124</div><div class="kpi-sub">+12 este mês</div></div>
+            <div class="card" style="margin:0"><div class="kpi-label">Prazos críticos</div><div class="kpi-val">8</div><div class="kpi-sub warn">7 vencem em 7 dias</div></div>
+            <div class="card" style="margin:0"><div class="kpi-label">Documentos (IA)</div><div class="kpi-val">1.284</div><div class="kpi-sub">342 processados no mês</div></div>
+          </div>
+          <div class="grid2">
+            <div class="card"><h3>Últimos clientes</h3><table><thead><tr><th>Cliente</th><th>Status</th><th>Valor</th></tr></thead><tbody><tr><td style="color:#fff;font-weight:500">Maria Silva Santos</td><td><span class="pill pill-ok"><span class="dot"></span>Ativo</span></td><td>R$ 5.000</td></tr><tr><td style="color:#fff;font-weight:500">João Pedro Oliveira</td><td><span class="pill pill-lead"><span class="dot"></span>Lead</span></td><td>R$ 2.500</td></tr><tr><td style="color:#fff;font-weight:500">Empresa ABC Ltda</td><td><span class="pill pill-warn"><span class="dot"></span>Em análise</span></td><td>R$ 8.000</td></tr></tbody></table><div style="margin-top:12px"><a href="#" onclick="showView('clientes');return false;">Ver todos os clientes →</a></div></div>
+            <div class="card"><h3>Alertas rápidos</h3><ul style="margin:0;padding-left:18px;color:#CBD5E1;font-size:14px;line-height:2"><li>3 contratos aguardando assinatura</li><li>2 documentos pendentes de revisão</li><li>Backup agendado para 20h (verificar execução)</li></ul></div>
+          </div>
+        </div>
+        <!-- CLIENTES -->
+        <div id="view-clientes" class="view" style="display:none">
+          <div class="section-title"><div><h1>Clientes</h1><p>Gestão de clientes (CRUD) · RBAC aplicado</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm">Exportar CSV</button><button class="btn btn-sm">+ Novo cliente</button></div></div>
+          <div class="card"><div class="toolbar"><input type="text" placeholder="Buscar por nome, CPF/CNPJ, e-mail..."><select><option>Todos os status</option><option>Ativo</option><option>Lead</option><option>Inativo</option></select></div><table><thead><tr><th>Nome</th><th>CPF/CNPJ</th><th>Cidade/UF</th><th>Status</th><th style="text-align:right">Ações</th></tr></thead><tbody>
+            <tr><td style="color:#fff;font-weight:500">Maria Silva Santos</td><td>123.456.789-00</td><td>São Paulo/SP</td><td><span class="pill pill-ok"><span class="dot"></span>Ativo</span></td><td style="text-align:right"><button class="act act-v" title="Ver" onclick="showView('cliente-detalhe')">V</button><button class="act act-e" title="Editar">E</button><button class="act act-x" title="Excluir">X</button></td></tr>
+            <tr><td style="color:#fff;font-weight:500">João Pedro Oliveira</td><td>987.654.321-00</td><td>Campinas/SP</td><td><span class="pill pill-lead"><span class="dot"></span>Lead</span></td><td style="text-align:right"><button class="act act-v" onclick="showView('cliente-detalhe')">V</button><button class="act act-e">E</button><button class="act act-x">X</button></td></tr>
+            <tr><td style="color:#fff;font-weight:500">Empresa ABC Ltda</td><td>12.345.678/0001-99</td><td>Rio de Janeiro/RJ</td><td><span class="pill pill-warn"><span class="dot"></span>Em análise</span></td><td style="text-align:right"><button class="act act-v">V</button><button class="act act-e">E</button><button class="act act-x">X</button></td></tr>
+          </tbody></table></div>
+        </div>
+        <!-- CLIENTE DETALHE -->
+        <div id="view-cliente-detalhe" class="view" style="display:none">
+          <div style="margin-bottom:16px"><button class="btn btn-ghost btn-sm" onclick="showView('clientes')">← Voltar para clientes</button></div>
+          <div class="section-title"><div><h1>Maria Silva Santos</h1><p>Cliente desde 15/01/2025</p></div><span class="pill pill-ok"><span class="dot"></span>Ativo</span></div>
+          <div class="grid2">
+            <div class="card"><h3>Dados cadastrais</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px"><div class="field"><label>CPF</label><div class="val">123.456.789-00</div></div><div class="field"><label>E-mail</label><div class="val">maria@email.com</div></div><div class="field"><label>Telefone</label><div class="val">(11) 99999-0000</div></div><div class="field"><label>Cidade/UF</label><div class="val">São Paulo/SP</div></div></div></div>
+            <div class="card"><h3>Ações rápidas</h3><div style="display:flex;flex-direction:column;gap:10px"><button class="btn btn-sm" style="justify-content:center">+ Novo contrato</button><button class="btn btn-ghost btn-sm" style="justify-content:center">Upload documento</button><button class="btn btn-ghost btn-sm" style="justify-content:center">Ver histórico</button></div></div>
+          </div>
+          <div class="card"><h3>Contratos vinculados</h3><p class="muted">Nenhum contrato listado neste mock (exemplo).</p></div>
+        </div>
+        <!-- DOCUMENTOS -->
+        <div id="view-documentos" class="view" style="display:none">
+          <div class="section-title"><div><h1>Documentos</h1><p>GED, versões e busca inteligente</p></div><button class="btn btn-sm">Upload de arquivo</button></div>
+          <div class="card"><table><thead><tr><th>Nome</th><th>Cliente / Vínculo</th><th>Atualizado em</th><th>Status</th></tr></thead><tbody><tr><td style="color:#fff">Contrato_MariaSilva.pdf</td><td>Maria Silva Santos</td><td>04/12/2026 14:22</td><td><span class="pill pill-ok"><span class="dot"></span>OK</span></td></tr><tr><td style="color:#fff">Procuração_João.pdf</td><td>João Pedro Oliveira</td><td>01/12/2026 09:10</td><td><span class="pill pill-muted"><span class="dot"></span>Pendente</span></td></tr></tbody></table></div>
+        </div>
+        <!-- ADVOGADOS -->
+        <div id="view-advogados" class="view" style="display:none">
+          <div class="section-title"><div><h1>Advogados</h1><p>Equipe, OAB e vinculações</p></div><button class="btn btn-sm">+ Novo advogado</button></div>
+          <div class="card"><table><thead><tr><th>Nome</th><th>OAB</th><th>E-mail</th><th>Status</th></tr></thead><tbody><tr><td style="color:#fff;font-weight:500">Dr. Carlos Mendes</td><td>123456/SP</td><td>carlos@escritorio.com</td><td><span class="pill pill-ok"><span class="dot"></span>Ativo</span></td></tr><tr><td style="color:#fff;font-weight:500">Dra. Ana Paula</td><td>654321/RJ</td><td>ana@escritorio.com</td><td><span class="pill pill-ok"><span class="dot"></span>Ativo</span></td></tr></tbody></table></div>
+        </div>
+        <!-- RELATORIOS -->
+        <div id="view-relatorios" class="view" style="display:none">
+          <div class="section-title"><div><h1>Relatórios</h1><p>Exports e análises gerenciais</p></div></div>
+          <div class="grid2"><div class="card"><h3>Contas a receber</h3><p class="muted" style="margin-bottom:16px">Período, cliente, situação e export.</p><button class="btn btn-ghost btn-sm">Gerar relatório</button></div><div class="card"><h3>Contratos</h3><p class="muted" style="margin-bottom:16px">Resumo por status e advogado responsável.</p><button class="btn btn-ghost btn-sm">Gerar relatório</button></div><div class="card"><h3>Auditoria</h3><p class="muted" style="margin-bottom:16px">Trilha de ações e acessos (LGPD).</p><button class="btn btn-ghost btn-sm">Gerar relatório</button></div></div>
+        </div>
+        <!-- INDICADORES -->
+        <div id="view-indicadores" class="view" style="display:none">
+          <div class="section-title"><div><h1>Indicadores</h1><p>KPIs e performance do escritório</p></div></div>
+          <div class="grid4"><div class="card" style="margin:0"><div class="kpi-label">Taxa de fechamento</div><div class="kpi-val">68%</div><div class="kpi-sub up">+5pp no trimestre</div></div><div class="card" style="margin:0"><div class="kpi-label">Ticket médio</div><div class="kpi-val">R$ 4.200</div><div class="kpi-sub">Contratos ativos</div></div><div class="card" style="margin:0"><div class="kpi-label">Inadimplência</div><div class="kpi-val">3,2%</div><div class="kpi-sub warn">Monitorar</div></div><div class="card" style="margin:0"><div class="kpi-label">Docs processados (IA)</div><div class="kpi-val">342</div><div class="kpi-sub">Este mês</div></div></div>
+        </div>
+        <!-- RBAC -->
+        <div id="view-rbac" class="view" style="display:none">
+          <div class="section-title"><div><h1>Usuários · RBAC</h1><p>Papéis, permissões e acesso por módulo</p></div><button class="btn btn-sm">+ Novo usuário</button></div>
+          <div class="card"><table><thead><tr><th>Usuário</th><th>E-mail</th><th>Papel</th><th>Status</th></tr></thead><tbody><tr><td style="color:#fff;font-weight:500">Anderson J.</td><td>anderson@inove.com</td><td><span class="pill pill-lead"><span class="dot"></span>Superadmin</span></td><td><span class="pill pill-ok"><span class="dot"></span>Ativo</span></td></tr><tr><td style="color:#fff;font-weight:500">Maria Advogada</td><td>maria@escritorio.com</td><td><span class="pill pill-muted"><span class="dot"></span>Advogado</span></td><td><span class="pill pill-ok"><span class="dot"></span>Ativo</span></td></tr></tbody></table></div>
+        </div>
+        <!-- CONFIG -->
+        <div id="view-configuracoes" class="view" style="display:none">
+          <div class="section-title"><div><h1>Configurações</h1><p>Organização, preferências e integrações</p></div></div>
+          <div class="grid2"><div class="card"><h3>Organização</h3><div class="field" style="margin-bottom:14px"><label>Nome</label><div class="val">Inove Tecnologia</div></div><div class="field"><label>Ambiente</label><div class="val">Produção</div></div></div><div class="card"><h3>Aparência e sistema</h3><p class="muted">Tema, densidade, backups e integrações (mock). Aqui entrariam opções do Vault/backup conforme o sistema.</p></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var TITLES = {
+    dashboard:'Dashboard', clientes:'Clientes', 'cliente-detalhe':'Clientes · Detalhe', documentos:'Documentos',
+    advogados:'Advogados', relatorios:'Relatórios', indicadores:'Indicadores', rbac:'Usuários · RBAC', configuracoes:'Configurações'
+  };
+  var CRUMBS = {
+    dashboard:'Visão geral', clientes:'Cadastro e consulta', 'cliente-detalhe':'Ficha do cliente', documentos:'GED e arquivos',
+    advogados:'Equipe', relatorios:'Análises e exportações', indicadores:'KPIs', rbac:'Permissões', configuracoes:'Preferências'
+  };
+  window.goApp = function(view){
+    document.getElementById('screen-login').classList.remove('active');
+    document.getElementById('screen-login').style.display='none';
+    document.getElementById('screen-app').classList.add('active');
+    showView(view || 'dashboard');
+  };
+  window.showView = function(name){
+    document.querySelectorAll('.view').forEach(function(v){ v.style.display='none'; });
+    var el = document.getElementById('view-' + name);
+    if(el) el.style.display='block';
+    document.getElementById('topTitle').textContent = TITLES[name] || name;
+    document.getElementById('topCrumb').textContent = 'InoveJuris / ' + (CRUMBS[name] || name);
+    document.querySelectorAll('.nav-btn').forEach(function(b){
+      b.classList.remove('on');
+      if(b.getAttribute('data-nav') === name) b.classList.add('on');
+    });
+    if(name === 'cliente-detalhe'){
+      document.querySelectorAll('.nav-btn').forEach(function(b){ if(b.getAttribute('data-nav')==='clientes') b.classList.add('on'); });
+    }
+  };
+  document.querySelectorAll('.nav-btn').forEach(function(b){
+    b.addEventListener('click', function(){ showView(b.getAttribute('data-nav')); });
+  });
+})();
+</script>
+</body>
+</html>

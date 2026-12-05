@@ -77,7 +77,23 @@ async function main() {
     if (signErr) {
       console.log('SIGNED_ERR', signErr.message)
     } else {
-      console.log('SIGNED_OK', Boolean(signed?.signedUrl))
+      const signedUrl = signed?.signedUrl || ''
+      console.log('SIGNED_OK', Boolean(signedUrl))
+      try {
+        const u = new URL(signedUrl)
+        console.log('SIGNED_HOST', u.host)
+        console.log('SIGNED_PATH', u.pathname)
+      } catch {
+        console.log('SIGNED_URL_PARSE_FAIL')
+      }
+      try {
+        const res = await fetch(signedUrl)
+        const body = await res.text().catch(() => '')
+        console.log('SIGNED_FETCH_STATUS', res.status)
+        console.log('SIGNED_FETCH_BODY', body.slice(0, 200))
+      } catch (e) {
+        console.log('SIGNED_FETCH_ERR', e.message)
+      }
     }
   }
 }

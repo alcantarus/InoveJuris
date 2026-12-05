@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>InoveJuris — Mockup Padrão CRUD & UX</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            indigo: { 50: '#eff6ff', 600: '#4f46e5', 700: '#4338ca' },
+            emerald: { 50: '#ecfdf5', 600: '#059669', 700: '#047857' },
+            blue: { 50: '#eff6ff', 600: '#2563eb', 700: '#1d4ed8' },
+            rose: { 50: '#fff1f2', 600: '#e11d48', 700: '#be123c' },
+            slate: { 50: '#f8fafc', 100: '#f1f5f9', 200: '#e2e8f0', 400: '#94a3b8', 500: '#64748b', 600: '#475569', 900: '#0f172a' }
+          },
+          borderRadius: { xl: '0.75rem', '2xl': '1rem' },
+          boxShadow: { 'soft': '0 4px 20px -4px rgba(0,0,0,0.06)' }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #f8fafc; color: #0f172a; }
+    .sidebar-item.active { background-color: #eff6ff; color: #4f46e5; border-right: 3px solid #4f46e5; }
+    .sidebar-item { transition: all 0.2s; }
+    .sidebar-item:hover { background-color: #f1f5f9; }
+    .perm-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+    .perm-allowed { background: #ecfdf5; color: #047857; }
+    .perm-exception { background: #eff6ff; color: #1d4ed8; }
+    .perm-denied { background: #fff1f2; color: #be123c; }
+    .perm-none { background: #f1f5f9; color: #94a3b8; }
+    .btn-action { transition: all 0.15s; }
+    .btn-action:disabled { opacity: 0.5; cursor: not-allowed; }
+    .action-cell { display: flex; gap: 6px; justify-content: center; }
+    .action-icon { width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.15s; }
+    .action-icon:hover { transform: translateY(-1px); }
+    .action-icon.disabled { opacity: 0.4; cursor: not-allowed; }
+    .action-icon.allowed-view { background: #ecfdf5; color: #047857; }
+    .action-icon.allowed-edit { background: #eff6ff; color: #1d4ed8; }
+    .action-icon.allowed-delete { background: #fff1f2; color: #be123c; }
+    .action-icon.none { background: #f1f5f9; color: #94a3b8; }
+    .tab-btn { transition: all 0.2s; border-bottom: 2px solid transparent; }
+    .tab-btn.active { border-bottom-color: #4f46e5; color: #4f46e5; }
+    .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: #cbd5e1; transition: .2s; border-radius: 24px; }
+    .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background: white; transition: .2s; border-radius: 50%; }
+    input:checked + .slider { background: #4f46e5; }
+    input:checked + .slider:before { transform: translateX(20px); }
+    .empty-state { text-align: center; padding: 60px 20px; color: #94a3b8; }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- ======================== MOCKUP 1: DASHBOARD (SHELL AUTENTICADO) ======================== -->
+  <section class="max-w-7xl mx-auto px-4 py-8">
+    <div class="mb-8">
+      <h2 class="text-2xl font-bold text-slate-900 mb-1">Mockup 1 — Dashboard (Shell Autenticado)</h2>
+      <p class="text-slate-500 text-sm">Usuário: Anderson (Superadmin) · Ambiente: Produção · Empresa: Alcântara Advocacia</p>
+    </div>
+
+    <div class="flex flex-col lg:flex-row gap-6">
+      <!-- Sidebar -->
+      <aside class="lg:w-64 flex-shrink-0 bg-white border border-slate-200 rounded-2xl shadow-soft p-4 h-fit">
+        <div class="flex items-center gap-3 mb-8">
+          <div class="w-10 h-10 rounded-xl bg-indigo-100 flex items-center justify-center text-indigo-600 font-bold text-lg">IJ</div>
+          <div>
+            <div class="font-bold text-sm">InoveJuris</div>
+            <div class="text-xs text-slate-500">Gestão Jurídica Inteligente</div>
+          </div>
+        </div>
+
+        <nav class="space-y-1">
+          <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider px-3 mb-4">Navegação</div>
+          
+          <a href="#" class="sidebar-item active flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+            Dashboard
+          </a>
+          <a href="#" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-6c0-.71.055-1.423.148-2.11M14.747 4.747l.707.707M18.121 18.121l.707-.707M13.485 13.485l-.707.707M4.757 4.757l-.707.707"></path></svg>
+            Clientes
+          </a>
+          <a href="#" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777-.288a.25.25 0 1 1 .128.992l-.777.288a.25.25 0 0 1-.128-.992zM7.453 5.067l-.777.288a.25.25 0 0 1-.128-.992l.777-.288a.25.25 0 1 1 .128.992zM11.88 9.06l.777-.288a.25.25 0 1 1 .128.992l-.777.288a.25.25 0 0 1-.128-.992zM13.829 11.514l.777-.288a.25.25 0 1 1 .128.992l-.777.288a.25.25 0 0 1-.128-.992zM4.662 16.34l.777-.288a.25.25 0 0 1 .128.992l-.777.288a.25.25 0 0 1-.128-.992z"></path></svg>
+            Processos
+          </a>
+          <a href="#" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 btn-action disabled" title="Sem permissão">
+            <svg class="w-5 h-5 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.384-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+            Contratos
+          </a>
+          <a href="#" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+            Documentos
+          </a>
+          <div class="border-t border-slate-100 pt-4 mt-4 space-y-1">
+            <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider px-3 mb-2">Configurações</div>
+            <a href="#" class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+              Usuários & Empresas
+            </a>
+          </div>
+        </nav>
+      </aside>
+
+      <!-- Conteúdo Principal -->
+      <main class="flex-1 bg-white border border-slate-200 rounded-2xl shadow-soft p-6">
+        <div class="flex justify-between items-start mb-6">
+          <div>
+            <h1 class="text-xl font-bold text-slate-900">Dashboard</h1>
+            <p class="text-sm text-slate-500">Visão geral do escritório</p>
+          </div>
+          <div class="flex gap-2">
+            <button class="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-sm font-medium hover:bg-slate-200 transition">
+              Exportar
+            </button>
+            <button class="px-4 py-2 bg-indigo-600 text-white rounded-xl text-sm font-medium hover:bg-indigo-700 transition">
+              <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+              Novo registro
+            </button>
+          </div>
+        </div>
+
+        <!-- Cards de resumo -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-soft">
+            <div class="flex justify-between items-start mb-4">
+              <div class="w-12 h-12 rounded-xl bg-indigo-100 flex items-center justify-center text-indigo-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-6c0-.71.055-1.423.148-2.11M14.747 4.747l.707.707M18.121 18.121l.707-.707M13.485 13.485l-.707.707M4.757 4.757l-.707.707"></path></svg>
+              </div>
+              <span class="text-xs font-semibold text-slate-400 uppercase">Clientes ativos</span>
+            </div>
+            <div class="text-3xl font-bold text-slate-900">124</div>
+            <p class="text-xs text-emerald-600 mt-2 flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span> +12 este mês
+            </p>
+          </div>
+          <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-soft">
+            <div class="flex justify-between items-start mb-4">
+              <div class="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center text-blue-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+              </div>
+              <span class="text-xs font-semibold text-slate-400 uppercase">Processos</span>
+            </div>
+            <div class="text-3xl font-bold text-slate-900">87</div>
+            <p class="text-xs text-slate-500 mt-2">Em andamento</p>
+          </div>
+          <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-soft">
+            <div class="flex justify-between items-start mb-4">
+              <div class="w-12 h-12 rounded-xl bg-rose-100 flex items-center justify-center text-rose-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+              </div>
+              <span class="text-xs font-semibold text-slate-400 uppercase">Prazos vencendo</span>
+            </div>
+            <div class="text-3xl font-bold text-slate-900">8</div>
+            <p class="text-xs text-rose-600 mt-2">Nos próximos 7 dias</p>
+          </div>
+        </div>
+
+        <!-- Tabela de atividade recente -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-soft overflow-hidden">
+          <div class="p-6 border-b border-slate-100">
+            <h3 class="font-semibold text-slate-900">Atividade recente</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="bg-slate-50">
+                <tr>
+                  <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500">Usuário</th>
+                  <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500">Ação</th>
+                  <th class="px-6 py-3 text-left text-xs font-semibold text-slate-500">Módulo</th>
+                  <th class="px-6 py-3 text-right text-xs font-semibold text-slate-500">Hora</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr class="hover:bg-slate-50 transition">
+                  <td class="px-6 py-4">Anderson</td>
+                  <td class="px-6 py-4">Cadastrou cliente</td>
+                  <td class="px-6 py-4"><span class="perm-badge perm-allowed">Clientes · Criar</span></td>
+                  <td class="px-6 py-4 text-right text-slate-500">14:32</td>
+                </tr>
+                <tr class="hover:bg-slate-50 transition">
+                  <td class="px-6 py-4">Heitor</td>
+                  <td class="px-6 py-4">Tentou excluir cliente</td>
+                  <td class="px-6 py-4"><span class="perm-badge perm-denied">Clientes · Excluir</span></td>
+                  <td class="px-6 py-4 text-right text-slate-500">14:15</td>
+                </tr>
+                <tr class="hover:bg-slate-50 transition">
+                  <td class="px-6 py-4">Maria</td>
+                  <td class="px-6 py-4">Editou processo</td>
+                  <td class="px-6 py-4"><span class="perm-badge perm-exception">Processos · Editar (exceção)</span></td>
+                  <td class="px-6 py-4 text-right text-slate-500">13:48</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </section>
+
+  <!-- ======================== MOCKUP 2: TELAS DE CLIENTES (CRUD VISUAL) ======================== -->
+  <section class="max-w-7xl mx-auto px-4 py-8 mt-16 border-t border-slate-200 pt-12">
+    <div class="mb-8">
+      <h2 class="text-2xl font-bold text-slate-900 mb-1">Mockup 2 — Tela de Clientes (Padrão CRUD por Usuário)</h2>
+      <p class="text-slate-500 text-sm">Comparação: Estagiário José (somente leitura) vs Advogado José (CRUD completo)</p>
+    </div>
+
+    <!-- Seletor de perfil para demonstração -->
+    <div class="flex justify-between items-center mb-8">
+      <div>
+        <label class="block text-xs font-semibold text-slate-500 uppercase mb-2">Simular usuário:</label>
+        <div class="flex gap-3">
+          <button onclick="setPerfil('estagiario')" id="btn-estagiario" class="px-4 py-2 rounded-xl border border-indigo-300 text-indigo-700 font-medium bg-indigo-50 shadow-sm">
+            Estagiário José (só leitura)
+          </button>
+          <button onclick="setPerfil('advogado')" id="btn-advogado" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 font-medium bg-white hover:bg-slate-50 shadow-sm">
+            Advogado José (CRUD completo)
+          </button>
+        </div>
+      </div>
+      <div class="text-xs text-slate-400">Legenda: ● verde = permitido · ● azul = exceção concedida · ● vermelho = exceção negada · ○ cinza = sem permissão</div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      
+      <!-- Coluna Esquerda: Estagiário (somente leitura) -->
+      <div class="bg-white border border-slate-200 rounded-2xl shadow-soft overflow-hidden flex flex-col h-[600px]">
+        <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+          <div>
+            <h3 class="font-bold text-slate-900">Clientes</h3>
+            <p class="text-xs text-slate-500">Estagiário José · Permissão: Visualizar</p>
+          </div>
+          <div class="flex items-center gap-2 px-3 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-medium">
+            <span class="w-2 h-2 rounded-full bg-slate-400"></span> Somente leitura
+          </div>
+        </div>
+
+        <!-- Botão "Novo" oculto ou desabilitado -->
+        <div class="p-4 border-b border-slate-100">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-medium text-slate-600">Ações disponíveis</span>
+            <div class="flex gap-2">
+              <button class="btn-action px-4 py-2 bg-slate-200 text-slate-400 rounded-xl text-sm font-medium disabled:opacity-100 cursor-not-allowed" disabled title="Sem permissão para cadastrar">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                Novo Cliente
+              </button>
+            </div>
+          </div>
+          <div class="mt-2 p-3 bg-rose-50 border border-rose-100 rounded-lg">
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+              <span class="text-xs text-rose-700">Você não tem permissão para cadastrar clientes.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-6 overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="bg-slate-50 text-left">
+                <th class="px-4 py-3 text-xs font-semibold text-slate-500">Cliente</th>
+                <th class="px-4 py-3 text-xs font-semibold text-slate-500">E-mail</th>
+                <th class="px-4 py-3 text-xs font-semibold text-slate-500 text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr class="hover:bg-slate-50 transition">
+                <td class="px-4 py-3 font-medium text-slate-900">Maria Silva</td>
+                <td class="px-4 py-3 text-slate-600">maria@email.com</td>
+                <td class="px-4 py-3 text-right action-cell">
+                  <a href="#" class="action-icon allowed-view" title="Visualizar">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.482 7.743 7.744 5.108 12 5.108c4.253 0 8.518 2.635 9.542 6.89M16 12a2 2 0 11-4 0 2 2 0 004 0z"></path></svg>
+                  </a>
+                  <button class="action-icon none disabled" title="Sem permissão para editar" disabled>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.414l8.586-8.586z"></path></svg>
+                  </button>
+                  <button class="action-icon none disabled" title="Sem permissão para excluir" disabled>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                  </button>
+                </td>
+              </tr>
+              <tr class="hover:bg-slate-50 transition">
+                <td class="px-4 py-3 font-medium text-slate-900">João Pereira</td>
+                <td class="px-4 py-3 text-slate-600">joao@email.com</td>
+                <td class="px-4 py-3 text-right action-cell">
+                  <a href="#" class="action-icon allowed-view" title="Visualizar">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.482 7.743 7.744 5.108 12 5.108c4.253 0 8.518 2.635 9.542 6.89M16 12a2 2 0 11-4 0 2 2 0 004 0z"></path></svg>
+                  </a>
+                  <button class="action-icon none disabled" disabled title="Sem permissão para editar">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.414l8.586-8.586z"></path></svg>
+                  </button>
+                  <button class="action-icon none disabled" disabled title="Sem permissão para excluir">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="p-4 border-t border-slate-100 bg-slate-50 text-xs text-slate-500">
+          2 clientes · Página 1 de 1
+        </div>
+      </div>
+
+      <!-- Coluna Direita: Advogado (CRUD completo) -->
+      <div class="bg-white border border-slate-200 rounded-2xl shadow-soft overflow-hidden flex flex-col h-[600px]">
+        <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+          <div>
+            <h3 class="font-bold text-slate-900">Clientes</h3>
+            <p class="text-xs text-slate-500">Advogado José · Permissão: CRUD completo</p>
+          </div>
+          <div class="flex items-center gap-2 px-3 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-medium">
+            <span class="w-2 h-2 rounded-full bg-emerald-600"></span> Criar · Editar · Excluir
+          </div>
+        </div>
+
+        <div class="p-4 border-b border-slate-100">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-medium text-slate-600">Ações disponíveis</span>
+            <button class="btn-action px-4 py-2 bg-indigo-600 text-white rounded-xl text-sm font-medium hover:bg-indigo-700 transition shadow-sm">
+              <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+              Novo Cliente
+            </button>
+          </div>
+          <div class="mt-2 flex items-center gap-2 text-xs text-emerald-600">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span>Você tem permissão total sobre clientes.</span>
+          </div>
+        </div>
+
+        <div class="p-6 overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="bg-slate-50 text-left">
+                <th class="px-4 py-3 text-xs font-semibold text-slate-500">Cliente</th>
+                <th class="px-4 py-3 text-xs font-semibold text-slate-500">E-mail</th>
+                <th class="px-4 py-3 text-xs font-semibold text-slate-500 text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr class="hover:bg-slate-50 transition">
+                <td class="px-4 py-3 font-medium text-slate-900">Maria Silva</td>
+                <td class="px-4 py-3 text-slate-600">maria@email.com</td>
+                <td class="px-4 py-3 text-right action-cell">
+                  <a href="#" class="action-icon allowed-view" title="Visualizar">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.482 7.743 7.744 5.108 12 5.108c4.253 0 8.518 2.635 9.542 6.89M16 12a2 2 0 11-4 0 2 2 0 004 0z"></path></svg>
+                  </a>
+                  <a href="#" class="action-icon allowed-edit" title="Editar">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.414l8.586-8.586z"></path></svg>
+                  </a>
+                  <button class="action-icon allowed-delete" title="Excluir" onclick="alert('Excluir cliente Maria Silva')">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                  </button>
+                </td>
+              </tr>
+              <tr class="hover:bg-slate-50 transition">
+                <td class="px-4 py-3 font-medium text-slate-900">João Pereira</td>
+                <td class="px-4 py-3 text-slate-600">joao@email.com</td>
+                <td class="px-4 py-3 text-right action-cell">
+                  <a href="#" class="action-icon allowed-view" title="Visualizar">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.482 7.743 7.744 5.108 12 5.108c4.253 0 8.518 2.635 9.542 6.89M16 12a2 2 0 11-4 0 2 2 0 004 0z"></path></svg>
+                  </a>
+                  <a href="#" class="action-icon allowed-edit" title="Editar">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.414l8.586-8.586z"></path></svg>
+                  </a>
+                  <button class="action-icon allowed-delete" title="Excluir" onclick="alert('Excluir cliente João Pereira')">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="p-4 border-t border-slate-100 bg-slate-50 text-xs text-slate-500">
+          2 clientes · Página 1 de 1
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de exemplo (Novo Cliente) -->
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4" id="modal-novo-cliente" style="display:none;">
+      <div class="fixed inset-0 bg-black/40 backdrop-blur-sm" onclick="document.getElementById('modal-novo-cliente').style.display='none'"></div>
+      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 relative">
+        <button onclick="document.getElementById('modal-novo-cliente').style.display='none'" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+        <h3 class="text-lg font-bold text-slate-900 mb-6">Novo Cliente</h3>
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Nome completo</label>
+            <input type="text" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" placeholder="Maria Silva">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">CPF/CNPJ</label>
+            <input type="text" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" placeholder="000.000.000-00">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">E-mail</label>
+            <input type="email" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" placeholder="maria@email.com">
+          </div>
+        </div>
+        <div class="mt-8 flex justify-end gap-3">
+          <button onclick="document.getElementById('modal-novo-cliente').style.display='none'" class="px-6 py-2.5 text-slate-600 font-medium rounded-xl bg-slate-100 hover:bg-slate-200 transition">Cancelar</button>
+          <button class="px-6 py-2.5 bg-indigo-600 text-white font-medium rounded-xl hover:bg-indigo-700 transition shadow-lg shadow-indigo-200">Salvar cliente</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rodapé com princípios -->
+    <section class="mt-16 border-t border-slate-200 pt-12 pb-8">
+      <h3 class="text-lg font-bold text-slate-900 mb-6">Princípios adotados (regra de ouro para novos módulos)</h3>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-soft">
+          <div class="w-10 h-10 rounded-xl bg-indigo-100 flex items-center justify-center text-indigo-600 mb-4">1</div>
+          <h4 class="font-bold text-slate-900 mb-2">Botões condicionais</h4>
+          <p class="text-sm text-slate-600">O botão "Novo" só aparece se o usuário tem `modulo.create`. Senão, some ou mostre aviso.</p>
+        </div>
+        <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-soft">
+          <div class="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center text-blue-600 mb-4">2</div>
+          <h4 class="font-bold text-slate-900 mb-2">Ícones por ação</h4>
+          <p class="text-sm text-slate-600">👁️ verde = ler · ✏️ azul = editar · 🗑️ vermelho = excluir · cinza = sem permissão.</p>
+        </div>
+        <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-soft">
+          <div class="w-10 h-10 rounded-xl bg-rose-100 flex items-center justify-center text-rose-600 mb-4">3</div>
+          <h4 class="font-bold text-slate-900 mb-2">Falha fechada</h4>
+          <p class="text-sm text-slate-600">Salvar sempre verifica permissão antes de enviar ao banco. Toast amigável se negado.</p>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <script>
+    function setPerfil(perfil) {
+      const btnEst = document.getElementById('btn-estagiario');
+      const btnAdv = document.getElementById('btn-advogado');
+      
+      if (perfil === 'estagiario') {
+        btnEst.className = 'px-4 py-2 rounded-xl border border-indigo-300 text-indigo-700 font-medium bg-indigo-50 shadow-sm';
+        btnAdv.className = 'px-4 py-2 rounded-xl border border-slate-200 text-slate-700 font-medium bg-white hover:bg-slate-50 shadow-sm';
+      } else {
+        btnEst.className = 'px-4 py-2 rounded-xl border border-slate-200 text-slate-700 font-medium bg-white hover:bg-slate-50 shadow-sm';
+        btnAdv.className = 'px-4 py-2 rounded-xl border border-indigo-300 text-indigo-700 font-medium bg-indigo-50 shadow-sm';
+      }
+    }
+
+    // Abrir modal exemplo
+    document.querySelectorAll('button').forEach(btn => {
+      if (btn.textContent.includes('Novo Cliente')) {
+        btn.addEventListener('click', () => {
+          document.getElementById('modal-novo-cliente').style.display = 'flex';
+        });
+      }
+    });
+  </script>
+</body>
+</html>

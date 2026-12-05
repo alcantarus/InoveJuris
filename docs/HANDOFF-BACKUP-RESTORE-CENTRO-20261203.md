@@ -62,7 +62,7 @@ Mockup criado (não commitado): `mockup-backup-restore-inovejuris.html` na raiz 
 | Requisito | Status | Detalhe |
 |---|---:|---|
 | 1. Dump único completo + integridade | Parcial/Infra | Código pronto para pg_dump `-Fc` + SHA-256 + nome padrão. Precisa `DATABASE_URL` e `pg_dump` no runner. Fallback ZIP funciona. |
-| 2. Local + outra mídia | Parcial | Download local/pendrive pelo navegador OK. Google Drive: OAuth/conexão OK; **falta upload automático** do arquivo gerado. |
+| 2. Local + outra mídia | OK (Drive) | Download local/pendrive OK. Google Drive: upload automático implementado no manual, no cron e no agente local; retenção configurável. |
 | 3. Google Drive gratuito 15 GB | Viável | OAuth com escopo `drive.file` funciona com conta Google gratuita. Precisa app OAuth configurado no Google Cloud. |
 | 4. Tela intuitiva | OK | BackupCenterTab implementada conforme mockup. |
 | 5. Agendamento transparente | Parcial/Infra | UI + config + endpoint cron + vercel.json. Precisa `CRON_SECRET` e ambiente capaz de executar pg_dump/dump grande; Vercel serverless pode limitar. |
@@ -70,14 +70,13 @@ Mockup criado (não commitado): `mockup-backup-restore-inovejuris.html` na raiz 
 ## 4. Gaps / próximos passos (retomar em casa)
 
 ### P0 — fechar para MVP usável em produção
-1. **Upload automático Google Drive**
-   - Após gerar backup (manual e agendado), se `backup_google_drive` conectado e destino inclui `google_drive`, enviar arquivo para pasta `InoveJuris/Backups`.
-   - Usar refresh token para obter access token; criar pasta se não existir; upload `multipart` ou resumable (arquivos grandes).
-   - Gravar no histórico/manifesto: `drive_file_id`, `drive_web_view_link`, status por destino.
-   - Tratar expiração/revogação de token.
-2. **Retenção automática**
-   - Apagar backups antigos locais/nuvem conforme `retentionDays`.
-   - Cuidado: no modelo atual, “local” é download do usuário; retenção automática aplica-se a destinos gerenciados (Drive, storage servidor).
+1. **Upload automático Google Drive — CONCLUÍDO em 03/12/2026**
+   - Implementado em `lib/google-drive.ts` e integrado a `/api/backup/generate`, `/api/backup/run-scheduled` e `local-agent.js`.
+   - Renova refresh token, garante `InoveJuris/Backups`, usa multipart (≤5 MB) ou resumable (>5 MB), trata `invalid_grant` e grava `drive_*` em `backup_status`.
+   - Ver `docs/GOOGLE-DRIVE-UPLOAD.md`.
+2. **Retenção automática — CONCLUÍDO para o Drive em 03/12/2026**
+   - Exclui arquivos `backup-*` mais antigos que `retentionDays` (padrão 30) na pasta do Drive.
+   - “Local” segue como download do usuário; não há retenção automática no navegador.
 3. **Validação pg_dump real**
    - Configurar `DATABASE_URL`/`DIRECT_URL` seguro (Supabase direct connection).
    - Garantir `pg_dump` disponível onde o job roda.

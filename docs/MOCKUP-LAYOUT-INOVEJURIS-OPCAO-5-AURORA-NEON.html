@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InoveJuris · Mockup 05 · Aurora Neon</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: { sans: ['Inter','sans-serif'] },
+        colors: {
+          base: { 950:'#030712', 900:'#0b1224', 800:'#111c36' }
+        }
+      }
+    }
+  }
+</script>
+<style>
+  body{background:#030712;color:#E2E8F0;font-family:'Inter',sans-serif}
+  .screen{display:none!important} .screen.active{display:block!important}
+  .bg-grid{background-image:linear-gradient(rgba(148,163,184,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,.05) 1px,transparent 1px);background-size:40px 40px}
+  .glass{background:rgba(11,18,36,.75);border:1px solid rgba(99,102,241,.2);border-radius:1rem;backdrop-filter:blur(12px)}
+  .glass2{background:rgba(17,28,54,.8);border:1px solid rgba(139,92,246,.25);border-radius:1.25rem}
+  .input-dark{background:rgba(15,23,42,.6);border:1px solid rgba(148,163,184,.25);color:#E2E8F0;border-radius:.75rem;padding:.6rem .9rem;width:100%;font-size:.875rem}
+  .input-dark:focus{outline:none;border-color:#818CF8;box-shadow:0 0 0 3px rgba(129,140,248,.2)}
+  .btn-prim{background:linear-gradient(135deg,#6366F1,#A855F7);color:#fff;border-radius:.75rem;padding:.6rem 1.2rem;font-weight:600;border:none;cursor:pointer}
+  .btn-ghost{background:rgba(148,163,184,.08);border:1px solid rgba(148,163,184,.2);color:#CBD5E1;border-radius:.75rem;padding:.55rem 1.1rem;cursor:pointer}
+  .tbl{width:100%;border-collapse:collapse;font-size:.875rem}
+  .tbl th{text-align:left;font-size:.68rem;text-transform:uppercase;letter-spacing:.12em;color:#64748B;padding:.75rem 1rem;border-bottom:1px solid rgba(148,163,184,.12)}
+  .tbl td{padding:.9rem 1rem;border-bottom:1px solid rgba(148,163,184,.07);color:#CBD5E1}
+  .pill{display:inline-flex;align-items:center;gap:.35rem;padding:.2rem .65rem;border-radius:999px;font-size:.72rem;font-weight:600}
+  .pill .d{width:.4rem;height:.4rem;border-radius:999px;background:currentColor}
+  .pill-ok{background:rgba(16,185,129,.15);color:#6EE7B7}
+  .pill-lead{background:rgba(139,92,246,.15);color:#C4B5FD}
+  .pill-warn{background:rgba(245,158,11,.15);color:#FCD34D}
+  .kpi{background:rgba(11,18,36,.75);border:1px solid rgba(148,163,184,.15);border-radius:1rem;padding:1.25rem}
+  .kpi-l{font-size:.68rem;text-transform:uppercase;letter-spacing:.12em;color:#64748B;font-weight:600}
+  .kpi-v{font-size:1.75rem;font-weight:800;color:#F8FAFC;margin-top:.35rem}
+  .kpi-s{font-size:.75rem;color:#94A3B8;margin-top:.35rem}
+</style>
+</head>
+<body class="antialiased min-h-screen">
+<div id="shell" style="display:none;">
+  <aside class="fixed inset-y-0 left-0 w-64 hidden lg:flex flex-col border-r border-indigo-500/20 bg-[#0b1224]/95 backdrop-blur-xl">
+    <div class="p-6 flex items-center gap-3 border-b border-indigo-500/20">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-fuchsia-500 flex items-center justify-center text-white font-bold">IJ</div>
+      <div><div class="text-white font-bold">InoveJuris</div><div class="text-[10px] tracking-[0.2em] text-indigo-300">AURORA NEON</div></div>
+    </div>
+    <nav class="flex-1 p-4 space-y-1 text-sm">
+      <button class="nav-btn w-full text-left px-3 py-2 rounded-lg text-slate-300 hover:bg-indigo-500/10" data-nav="dashboard">Dashboard</button>
+      <button class="nav-btn w-full text-left px-3 py-2 rounded-lg text-slate-300 hover:bg-indigo-500/10" data-nav="clientes">Clientes</button>
+      <button class="nav-btn w-full text-left px-3 py-2 rounded-lg text-slate-300 hover:bg-indigo-500/10" data-nav="documentos">Documentos</button>
+      <button class="nav-btn w-full text-left px-3 py-2 rounded-lg text-slate-300 hover:bg-indigo-500/10" data-nav="advogados">Advogados</button>
+      <button class="nav-btn w-full text-left px-3 py-2 rounded-lg text-slate-300 hover:bg-indigo-500/10" data-nav="relatorios">Relatórios</button>
+      <button class="nav-btn w-full text-left px-3 py-2 rounded-lg text-slate-300 hover:bg-indigo-500/10" data-nav="indicadores">Indicadores</button>
+      <button class="nav-btn w-full text-left px-3 py-2 rounded-lg text-slate-300 hover:bg-indigo-500/10" data-nav="rbac">Usuários · RBAC</button>
+      <button class="nav-btn w-full text-left px-3 py-2 rounded-lg text-slate-300 hover:bg-indigo-500/10" data-nav="config">Configurações</button>
+    </nav>
+    <div class="p-4 border-t border-indigo-500/20 text-xs text-slate-400">Superadmin · Produção</div>
+  </aside>
+  <div class="lg:ml-64 min-h-screen">
+    <header class="sticky top-0 z-40 px-8 py-4 border-b border-indigo-500/20 bg-[#030712]/85 backdrop-blur-xl flex items-center gap-4">
+      <div class="flex-1"><div id="ttl" class="text-lg font-bold text-white">Dashboard</div><div id="crumb" class="text-[11px] text-slate-500 uppercase tracking-widest">InoveJuris / Aurora</div></div>
+    </header>
+    <main class="p-8 max-w-7xl mx-auto">
+      <!-- DASHBOARD -->
+      <section class="screen" id="scr-dashboard">
+        <div class="flex justify-between items-start mb-8 flex-wrap gap-4"><div><h1 class="text-2xl font-bold text-white">Dashboard</h1><p class="text-sm text-slate-400 mt-1">Cockpit Aurora Neon</p></div><div class="flex gap-2"><button class="btn-ghost">Exportar</button><button class="btn-prim">+ Novo</button></div></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-8">
+          <div class="kpi"><div class="kpi-l">Receita do mês</div><div class="kpi-v">R$ 128.430</div><div class="kpi-s text-emerald-400">+18%</div></div>
+          <div class="kpi"><div class="kpi-l">Clientes ativos</div><div class="kpi-v">124</div><div class="kpi-s text-indigo-400">+12</div></div>
+          <div class="kpi"><div class="kpi-l">Prazos críticos</div><div class="kpi-v">8</div><div class="kpi-s text-amber-400">7 dias</div></div>
+          <div class="kpi"><div class="kpi-l">Docs IA</div><div class="kpi-v">1.284</div><div class="kpi-s text-fuchsia-400">342 hoje</div></div>
+        </div>
+        <div class="glass overflow-hidden"><table class="tbl"><thead><tr><th>Cliente</th><th>Status</th><th>Valor</th></tr></thead><tbody><tr><td class="text-white font-medium">Maria Silva Santos</td><td><span class="pill pill-ok"><span class="d"></span>Ativo</span></td><td>R$ 5.000</td></tr><tr><td class="text-white font-medium">João Pedro Oliveira</td><td><span class="pill pill-lead"><span class="d"></span>Lead</span></td><td>R$ 2.500</td></tr></tbody></table></div>
+      </section>
+      <!-- CLIENTES -->
+      <section class="screen" id="scr-clientes">
+        <div class="flex justify-between items-start mb-6 flex-wrap gap-4"><div><h1 class="text-2xl font-bold text-white">Clientes</h1><p class="text-sm text-slate-400 mt-1">CRUD e filtros</p></div><button class="btn-prim">+ Novo cliente</button></div>
+        <div class="glass p-4 mb-4 flex flex-wrap gap-3"><input class="input-dark max-w-xs" placeholder="Buscar..."><select class="input-dark max-w-[180px]"><option>Todos</option></select></div>
+        <div class="glass overflow-hidden"><table class="tbl"><thead><tr><th>Nome</th><th>CPF/CNPJ</th><th>Cidade/UF</th><th>Status</th></tr></thead><tbody><tr><td class="text-white font-medium">Maria Silva Santos</td><td>123.456.789-00</td><td>São Paulo/SP</td><td><span class="pill pill-ok"><span class="d"></span>Ativo</span></td></tr><tr><td class="text-white font-medium">Empresa ABC Ltda</td><td>12.345.678/0001-99</td><td>Rio de Janeiro/RJ</td><td><span class="pill pill-warn"><span class="d"></span>Em análise</span></td></tr></tbody></table></div>
+      </section>
+      <!-- DOCUMENTOS -->
+      <section class="screen" id="scr-documentos"><div class="mb-6"><h1 class="text-2xl font-bold text-white">Documentos</h1><p class="text-sm text-slate-400 mt-1">GED e versões</p></div><div class="glass p-6 text-slate-400 text-sm">Lista de documentos, upload, busca e trilha de versões (mock).</div></section>
+      <!-- ADVOGADOS -->
+      <section class="screen" id="scr-advogados"><div class="mb-6"><h1 class="text-2xl font-bold text-white">Advogados</h1><p class="text-sm text-slate-400 mt-1">Equipe e OAB</p></div><div class="glass overflow-hidden"><table class="tbl"><thead><tr><th>Nome</th><th>OAB</th><th>Status</th></tr></thead><tbody><tr><td class="text-white font-medium">Dr. Carlos Mendes</td><td>123456/SP</td><td><span class="pill pill-ok"><span class="d"></span>Ativo</span></td></tr></tbody></table></div></section>
+      <!-- RELATORIOS -->
+      <section class="screen" id="scr-relatorios"><div class="mb-6"><h1 class="text-2xl font-bold text-white">Relatórios</h1><p class="text-sm text-slate-400 mt-1">Exports e análises</p></div><div class="glass p-6 text-slate-400 text-sm">Filtros por período, módulo e export CSV/PDF (mock).</div></section>
+      <!-- INDICADORES -->
+      <section class="screen" id="scr-indicadores"><div class="mb-6"><h1 class="text-2xl font-bold text-white">Indicadores</h1><p class="text-sm text-slate-400 mt-1">KPIs</p></div><div class="grid grid-cols-1 sm:grid-cols-3 gap-4"><div class="kpi"><div class="kpi-l">Fechamento</div><div class="kpi-v">68%</div></div><div class="kpi"><div class="kpi-l">Ticket médio</div><div class="kpi-v">R$ 4.200</div></div><div class="kpi"><div class="kpi-l">Inadimplência</div><div class="kpi-v">3,2%</div></div></div></section>
+      <!-- RBAC -->
+      <section class="screen" id="scr-rbac"><div class="mb-6"><h1 class="text-2xl font-bold text-white">Usuários · RBAC</h1><p class="text-sm text-slate-400 mt-1">Papéis e permissões</p></div><div class="glass overflow-hidden"><table class="tbl"><thead><tr><th>Usuário</th><th>Papel</th><th>Status</th></tr></thead><tbody><tr><td class="text-white font-medium">anderson@inove.com</td><td>Superadmin</td><td><span class="pill pill-ok"><span class="d"></span>Ativo</span></td></tr></tbody></table></div></section>
+      <!-- CONFIG -->
+      <section class="screen" id="scr-config"><div class="mb-6"><h1 class="text-2xl font-bold text-white">Configurações</h1><p class="text-sm text-slate-400 mt-1">Organização e integrações</p></div><div class="glass p-6 text-slate-400 text-sm">Preferências, tenant, backup e integrações (mock).</div></section>
+    </main>
+  </div>
+</div>
+<!-- LOGIN standalone -->
+<section class="screen active" id="scr-login-standalone">
+  <div class="min-h-screen flex items-center justify-center p-6 bg-grid" style="background-color:#030712;">
+    <div class="glass2 w-full max-w-md p-10">
+      <div class="flex items-center gap-3 mb-8"><div class="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500 to-fuchsia-500 flex items-center justify-center text-white font-bold">IJ</div><div><div class="text-white font-bold text-lg">InoveJuris</div><div class="text-[10px] tracking-[0.2em] text-indigo-300">AURORA NEON</div></div></div>
+      <h2 class="text-2xl font-bold text-white mb-2">Acessar</h2><p class="text-slate-400 text-sm mb-6">Entre com suas credenciais</p>
+      <form onsubmit="return false;" class="space-y-4"><div><label class="block text-[11px] text-slate-400 uppercase tracking-wider mb-2">E-mail</label><input class="input-dark" type="email" placeholder="voce@escritorio.com"></div><div><label class="block text-[11px] text-slate-400 uppercase tracking-wider mb-2">Senha</label><input class="input-dark" type="password" placeholder="••••••••"></div><button type="button" id="btnLogin" class="btn-prim w-full py-3">Entrar no sistema</button></form>
+    </div>
+  </div>
+</section>
+<script>
+  const TITLES5 = { dashboard:'Dashboard', clientes:'Clientes', documentos:'Documentos', advogados:'Advogados', relatorios:'Relatórios', indicadores:'Indicadores', rbac:'Usuários · RBAC', config:'Configurações' };
+  function showApp(id){
+    document.getElementById('scr-login-standalone').classList.remove('active');
+    document.getElementById('scr-login-standalone').style.display='none';
+    document.getElementById('shell').style.display='block';
+    document.querySelectorAll('#shell .screen').forEach(s=>s.classList.remove('active'));
+    const el = document.getElementById('scr-' + id);
+    if(el) el.classList.add('active');
+    document.getElementById('ttl').textContent = TITLES5[id]||id;
+    document.getElementById('crumb').textContent = 'InoveJuris / ' + (TITLES5[id]||id);
+    document.querySelectorAll('.nav-btn').forEach(b=>{ b.style.background='transparent'; if(b.dataset.nav===id) b.style.background='rgba(99,102,241,.18)'; });
+  }
+  document.getElementById('btnLogin').addEventListener('click', function(){ showApp('dashboard'); });
+  document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click', function(){ showApp(b.dataset.nav); }));
+</script>
+</body>
+</html>

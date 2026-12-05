@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>InoveJuris — Centro de Backup & Restore (Mockup)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: Inter, system-ui, sans-serif; background:#f1f5f9; }
+    .glass { backdrop-filter: blur(12px); background: rgba(255,255,255,.72); }
+    .pulse-dot { animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1; transform:scale(1)} 50%{opacity:.5; transform:scale(1.4)} }
+    .screen { display:none; } .screen.active { display:block; }
+    .tab.active { background:#0f172a; color:white; }
+    .tab { background:white; color:#334155; }
+    .toggle-on { background:#10b981; } .toggle-on .knob { transform:translateX(20px); }
+    .toggle-off { background:#cbd5e1; } .toggle-off .knob { transform:translateX(2px); }
+  </style>
+</head>
+<body class="text-slate-800">
+  <div class="max-w-7xl mx-auto p-4 md:p-6">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold mb-2">MOCKUP · PROPOSTA DE IMPLEMENTAÇÃO</div>
+        <h1 class="text-3xl md:text-4xl font-black tracking-tight text-slate-900">Centro de Backup & Restore</h1>
+        <p class="text-slate-500 mt-1">Proteção completa dos dados do InoveJuris — simples, automática e confiável.</p>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="showScreen('backup')" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white font-semibold shadow-lg shadow-slate-900/20 hover:bg-slate-800">Fazer backup agora</button>
+        <button onclick="showScreen('restore')" class="px-4 py-2.5 rounded-xl bg-white border border-slate-200 font-semibold hover:bg-slate-50">Restaurar</button>
+      </div>
+    </div>
+
+    <!-- Status hero -->
+    <div class="grid md:grid-cols-4 gap-4 mb-6">
+      <div class="md:col-span-2 rounded-2xl p-5 bg-slate-900 text-white relative overflow-hidden">
+        <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-emerald-500/20"></div>
+        <div class="absolute right-20 -bottom-16 w-40 h-40 rounded-full bg-indigo-500/20"></div>
+        <div class="relative">
+          <div class="flex items-center gap-2 text-emerald-300 text-sm font-semibold"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 pulse-dot"></span>Proteção ativa</div>
+          <div class="mt-3 text-2xl font-bold">Último backup completo</div>
+          <div class="text-slate-300 mt-1">Hoje, 03/12/2026 às 02:00 • automático</div>
+          <div class="mt-4 grid grid-cols-3 gap-3 text-sm">
+            <div class="bg-white/10 rounded-xl p-3"><div class="text-slate-400 text-xs">Arquivo</div><div class="font-semibold">1,24 GB</div></div>
+            <div class="bg-white/10 rounded-xl p-3"><div class="text-slate-400 text-xs">Integridade</div><div class="font-semibold text-emerald-300">Verificada ✓</div></div>
+            <div class="bg-white/10 rounded-xl p-3"><div class="text-slate-400 text-xs">Destinos</div><div class="font-semibold">2/2 ok</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="rounded-2xl p-5 bg-white border border-slate-200">
+        <div class="text-xs font-bold uppercase tracking-wide text-slate-400">Próximo agendado</div>
+        <div class="mt-2 text-2xl font-black text-slate-900">Hoje, 22:00</div>
+        <div class="text-sm text-slate-500 mt-1">Diário • Completo • Automático</div>
+        <div class="mt-4 flex items-center gap-2 text-xs text-emerald-700 bg-emerald-50 rounded-lg px-3 py-2 font-semibold">Sem intervenção necessária</div>
+      </div>
+      <div class="rounded-2xl p-5 bg-white border border-slate-200">
+        <div class="text-xs font-bold uppercase tracking-wide text-slate-400">Retenção</div>
+        <div class="mt-2 text-2xl font-black text-slate-900">30 dias</div>
+        <div class="text-sm text-slate-500 mt-1">12 backups disponíveis</div>
+        <div class="mt-4 h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full w-[40%] bg-indigo-500 rounded-full"></div></div>
+        <div class="text-xs text-slate-400 mt-1">4,8 GB de 15 GB (Google Drive)</div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="flex flex-wrap gap-2 mb-4">
+      <button class="tab active px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200" onclick="switchTab(this,'visao')">Visão geral</button>
+      <button class="tab px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200" onclick="switchTab(this,'agendamento')">Agendamento</button>
+      <button class="tab px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200" onclick="switchTab(this,'destinos')">Destinos</button>
+      <button class="tab px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200" onclick="switchTab(this,'historico')">Histórico</button>
+      <button class="tab px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200" onclick="switchTab(this,'restore')">Restore</button>
+    </div>
+
+    <!-- VISÃO GERAL -->
+    <div id="visao" class="screen active space-y-4">
+      <div class="grid lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 rounded-2xl bg-white border border-slate-200 p-5">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="font-bold text-lg">Backup em 1 clique</h2>
+              <p class="text-sm text-slate-500">Gera um arquivo único, completo e verificado.</p>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-slate-100 text-xs font-semibold text-slate-600">.dump completo</span>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div class="grid sm:grid-cols-2 gap-3 text-sm">
+              <label class="flex items-start gap-3 p-3 rounded-lg bg-white border border-slate-200"><input type="checkbox" checked class="mt-1 accent-emerald-600"><div><div class="font-semibold">Estrutura completa</div><div class="text-slate-500 text-xs">Tabelas, índices, constraints, sequences</div></div></label>
+              <label class="flex items-start gap-3 p-3 rounded-lg bg-white border border-slate-200"><input type="checkbox" checked class="mt-1 accent-emerald-600"><div><div class="font-semibold">Lógica do banco</div><div class="text-slate-500 text-xs">Functions, triggers, views, procedures</div></div></label>
+              <label class="flex items-start gap-3 p-3 rounded-lg bg-white border border-slate-200"><input type="checkbox" checked class="mt-1 accent-emerald-600"><div><div class="font-semibold">Dados/registros</div><div class="text-slate-500 text-xs">Todos os registros das tabelas selecionadas</div></div></label>
+              <label class="flex items-start gap-3 p-3 rounded-lg bg-white border border-slate-200"><input type="checkbox" checked class="mt-1 accent-emerald-600"><div><div class="font-semibold">Verificação de integridade</div><div class="text-slate-500 text-xs">Checksum SHA-256 + teste de leitura</div></div></label>
+            </div>
+            <div class="mt-4 flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
+              <div class="text-xs text-slate-500">Nome gerado: <span class="font-mono font-semibold text-slate-700">backup-03-12-2026-16-42-completo.dump</span></div>
+              <button onclick="simulateBackup()" class="px-5 py-3 rounded-xl bg-emerald-600 text-white font-bold hover:bg-emerald-700 shadow-lg shadow-emerald-600/20">Gerar backup completo</button>
+            </div>
+            <div id="backupProgress" class="hidden mt-4">
+              <div class="flex justify-between text-xs text-slate-500 mb-1"><span id="backupStep">Preparando dump...</span><span id="backupPct">0%</span></div>
+              <div class="h-2.5 bg-slate-200 rounded-full overflow-hidden"><div id="backupBar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width:0%"></div></div>
+              <div id="backupDone" class="hidden mt-3 p-3 rounded-lg bg-emerald-50 text-emerald-800 text-sm font-semibold">✓ Backup concluído, verificado e enviado para 2 destinos.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-white border border-slate-200 p-5">
+          <h2 class="font-bold text-lg mb-4">Saúde da proteção</h2>
+          <div class="space-y-3">
+            <div class="flex items-center justify-between p-3 rounded-xl bg-emerald-50 border border-emerald-100"><div><div class="font-semibold text-sm">Último backup</div><div class="text-xs text-slate-500">Há 14 horas</div></div><span class="text-emerald-700 font-bold text-sm">OK</span></div>
+            <div class="flex items-center justify-between p-3 rounded-xl bg-emerald-50 border border-emerald-100"><div><div class="font-semibold text-sm">Integridade</div><div class="text-xs text-slate-500">SHA-256 válido</div></div><span class="text-emerald-700 font-bold text-sm">OK</span></div>
+            <div class="flex items-center justify-between p-3 rounded-xl bg-emerald-50 border border-emerald-100"><div><div class="font-semibold text-sm">Google Drive</div><div class="text-xs text-slate-500">Conectado</div></div><span class="text-emerald-700 font-bold text-sm">OK</span></div>
+            <div class="flex items-center justify-between p-3 rounded-xl bg-amber-50 border border-amber-100"><div><div class="font-semibold text-sm">Cópia local</div><div class="text-xs text-slate-500">Download manual disponível</div></div><span class="text-amber-700 font-bold text-sm">Ação</span></div>
+          </div>
+          <div class="mt-4 p-3 rounded-xl bg-slate-900 text-white text-sm">
+            <div class="font-semibold">Recomendação</div>
+            <div class="text-slate-300 text-xs mt-1">Ative o agendamento diário + Google Drive para proteção sem intervenção.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AGENDAMENTO -->
+    <div id="agendamento" class="screen space-y-4">
+      <div class="rounded-2xl bg-white border border-slate-200 p-5">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-5">
+          <div>
+            <h2 class="font-bold text-lg">Agendamento automático</h2>
+            <p class="text-sm text-slate-500">Configure uma vez. O InoveJuris cuida do resto.</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="text-sm font-semibold text-slate-600">Agendamento ativo</span>
+            <button id="schedToggle" onclick="toggleSched()" class="toggle-on w-12 h-7 rounded-full relative transition"><span class="knob absolute top-1 w-5 h-5 bg-white rounded-full shadow transition-transform"></span></button>
+          </div>
+        </div>
+        <div class="grid md:grid-cols-3 gap-4">
+          <label class="block"><div class="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">Frequência</div>
+            <select class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"><option>Diário</option><option selected>A cada 12 horas</option><option>Semanal</option><option>Mensal</option></select></label>
+          <label class="block"><div class="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">Horário</div>
+            <input type="time" value="02:00" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"></label>
+          <label class="block"><div class="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">Retenção</div>
+            <select class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"><option>7 dias</option><option selected>30 dias</option><option>90 dias</option><option>365 dias</option></select></label>
+        </div>
+        <div class="mt-4 grid sm:grid-cols-3 gap-3">
+          <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200"><input type="checkbox" checked class="mt-1 accent-emerald-600"><div><div class="font-semibold text-sm">Enviar para nuvem</div><div class="text-xs text-slate-500">Google Drive / OneDrive</div></div></label>
+          <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200"><input type="checkbox" checked class="mt-1 accent-emerald-600"><div><div class="font-semibold text-sm">Verificar integridade</div><div class="text-xs text-slate-500">Checksum + teste de leitura</div></div></label>
+          <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200"><input type="checkbox" checked class="mt-1 accent-emerald-600"><div><div class="font-semibold text-sm">Avisar por e-mail</div><div class="text-xs text-slate-500">Só em falha ou resumo diário</div></div></label>
+        </div>
+        <div class="mt-5 p-4 rounded-xl bg-indigo-50 border border-indigo-100 text-sm text-indigo-900">
+          <b>Modo transparente:</b> após configurado, o backup roda automaticamente no servidor/agente, sem depender de alguém abrir o sistema. Se falhar, o sistema re-tenta e envia alerta.
+        </div>
+      </div>
+    </div>
+
+    <!-- DESTINOS -->
+    <div id="destinos" class="screen space-y-4">
+      <div class="grid md:grid-cols-2 gap-4">
+        <div class="rounded-2xl bg-white border border-slate-200 p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-3"><div class="w-11 h-11 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-700 font-black">PC</div><div><div class="font-bold">Este dispositivo / download</div><div class="text-xs text-slate-500">Computador, notebook, tablet ou celular</div></div></div>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">Disponível</span>
+          </div>
+          <p class="text-sm text-slate-600">O arquivo .dump é gerado e disponibilizado para download imediato. Você pode salvar em pasta local, HD externo ou pendrive.</p>
+          <div class="mt-4 p-3 rounded-xl bg-slate-50 text-xs text-slate-500"><b>Observação:</b> por segurança do navegador, o usuário escolhe onde salvar (incluindo pendrive). O sistema sugere o nome padrão.</div>
+        </div>
+
+        <div class="rounded-2xl bg-white border border-emerald-200 p-5 ring-1 ring-emerald-100">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-3"><div class="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center"><svg width="24" height="24" viewBox="0 0 87.3 78"><path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/><path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44a9.06 9.06 0 0 0 -1.2 4.5h27.5z" fill="#00ac47"/><path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335"/><path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/><path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/><path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/></svg></div><div><div class="font-bold">Google Drive</div><div class="text-xs text-slate-500">Conta Google pessoal ou Workspace</div></div></div>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">Conectado</span>
+          </div>
+          <p class="text-sm text-slate-600">Funciona com conta Google gratuita (15 GB). O backup é enviado para uma pasta <span class="font-mono text-xs bg-slate-100 px-1 rounded">InoveJuris/Backups</span>.</p>
+          <div class="mt-4 flex gap-2"><button class="px-3 py-2 rounded-lg border border-slate-200 text-sm font-semibold">Gerenciar</button><button class="px-3 py-2 rounded-lg border border-slate-200 text-sm font-semibold">Testar envio</button></div>
+        </div>
+
+        <div class="rounded-2xl bg-white border border-slate-200 p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-3"><div class="w-11 h-11 rounded-xl bg-sky-50 flex items-center justify-center text-sky-700 font-black">☁</div><div><div class="font-bold">OneDrive / Hotmail</div><div class="text-xs text-slate-500">Conta Microsoft pessoal</div></div></div>
+            <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">Opcional</span>
+          </div>
+          <p class="text-sm text-slate-600">Alternativa para quem usa Outlook/Hotmail. Conexão via OAuth Microsoft.</p>
+          <div class="mt-4"><button class="px-3 py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold">Conectar OneDrive</button></div>
+        </div>
+
+        <div class="rounded-2xl bg-white border border-slate-200 p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-3"><div class="w-11 h-11 rounded-xl bg-violet-50 flex items-center justify-center text-violet-700 font-black">S3</div><div><div class="font-bold">S3 compatível / outro</div><div class="text-xs text-slate-500">AWS S3, Backblaze B2, Wasabi, MinIO</div></div></div>
+            <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">Avançado</span>
+          </div>
+          <p class="text-sm text-slate-600">Para escritórios que já têm storage próprio. Configuração por chave de acesso.</p>
+          <div class="mt-4"><button class="px-3 py-2 rounded-lg border border-slate-200 text-sm font-semibold">Configurar</button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTÓRICO -->
+    <div id="historico" class="screen">
+      <div class="rounded-2xl bg-white border border-slate-200 overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex items-center justify-between"><div><h2 class="font-bold text-lg">Histórico de backups</h2><p class="text-sm text-slate-500">Todos os backups com verificação e destinos.</p></div><button class="px-3 py-2 rounded-lg border border-slate-200 text-sm font-semibold">Exportar lista</button></div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide"><tr><th class="px-4 py-3 text-left">Arquivo</th><th class="px-4 py-3 text-left">Data</th><th class="px-4 py-3 text-left">Tipo</th><th class="px-4 py-3 text-left">Tamanho</th><th class="px-4 py-3 text-left">Integridade</th><th class="px-4 py-3 text-left">Destinos</th><th class="px-4 py-3 text-left">Ações</th></tr></thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr><td class="px-4 py-3 font-mono text-xs">backup-03-12-2026-02-00-completo.dump</td><td class="px-4 py-3">03/12/2026 02:00</td><td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold">Auto</span></td><td class="px-4 py-3">1,24 GB</td><td class="px-4 py-3"><span class="text-emerald-700 font-semibold">SHA-256 OK</span></td><td class="px-4 py-3">Local, Drive</td><td class="px-4 py-3"><button class="text-indigo-600 font-semibold mr-3">Baixar</button><button class="text-slate-600 font-semibold">Restaurar</button></td></tr>
+              <tr><td class="px-4 py-3 font-mono text-xs">backup-02-12-2026-22-00-completo.dump</td><td class="px-4 py-3">02/12/2026 22:00</td><td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold">Auto</span></td><td class="px-4 py-3">1,23 GB</td><td class="px-4 py-3"><span class="text-emerald-700 font-semibold">SHA-256 OK</span></td><td class="px-4 py-3">Local, Drive</td><td class="px-4 py-3"><button class="text-indigo-600 font-semibold mr-3">Baixar</button><button class="text-slate-600 font-semibold">Restaurar</button></td></tr>
+              <tr><td class="px-4 py-3 font-mono text-xs">backup-02-12-2026-16-10-completo.dump</td><td class="px-4 py-3">02/12/2026 16:10</td><td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold">Manual</span></td><td class="px-4 py-3">1,23 GB</td><td class="px-4 py-3"><span class="text-emerald-700 font-semibold">SHA-256 OK</span></td><td class="px-4 py-3">Local</td><td class="px-4 py-3"><button class="text-indigo-600 font-semibold mr-3">Baixar</button><button class="text-slate-600 font-semibold">Restaurar</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESTORE -->
+    <div id="restore" class="screen space-y-4">
+      <div class="grid lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 rounded-2xl bg-white border border-slate-200 p-5">
+          <h2 class="font-bold text-lg">Restaurar backup</h2>
+          <p class="text-sm text-slate-500 mb-4">Fluxo guiado, com validação antes de qualquer alteração.</p>
+          <div class="space-y-3">
+            <div class="flex gap-3 p-4 rounded-xl border border-emerald-200 bg-emerald-50"><div class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-sm">1</div><div><div class="font-semibold">Selecionar origem</div><div class="text-sm text-slate-600">Histórico, arquivo local, Google Drive ou OneDrive.</div></div></div>
+            <div class="flex gap-3 p-4 rounded-xl border border-slate-200"><div class="w-8 h-8 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-sm">2</div><div><div class="font-semibold">Validar integridade</div><div class="text-sm text-slate-600">Checksum SHA-256, versão, compatibilidade e preview do conteúdo.</div></div></div>
+            <div class="flex gap-3 p-4 rounded-xl border border-slate-200"><div class="w-8 h-8 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-sm">3</div><div><div class="font-semibold">Escolher modo</div><div class="text-sm text-slate-600">Restaurar completo, somente estrutura, ou somente dados/tabelas selecionadas.</div></div></div>
+            <div class="flex gap-3 p-4 rounded-xl border border-slate-200"><div class="w-8 h-8 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center font-bold text-sm">4</div><div><div class="font-semibold">Confirmar com segurança</div><div class="text-sm text-slate-600">Exige confirmação explícita, senha/reautenticação e backup pré-restore automático.</div></div></div>
+          </div>
+          <div class="mt-5 p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-900">
+            <b>Proteção:</b> antes de restaurar, o sistema gera automaticamente um "backup de segurança pré-restore". Se algo falhar, há ponto de retorno.
+          </div>
+        </div>
+        <div class="rounded-2xl bg-slate-900 text-white p-5">
+          <h3 class="font-bold">Modos de restore</h3>
+          <div class="mt-4 space-y-3 text-sm">
+            <div class="p-3 rounded-xl bg-white/10"><div class="font-semibold">Completo</div><div class="text-slate-300 text-xs mt-1">Estrutura + dados + funções + triggers + views. Substitui o estado do banco.</div></div>
+            <div class="p-3 rounded-xl bg-white/10"><div class="font-semibold">Somente estrutura</div><div class="text-slate-300 text-xs mt-1">Recria schema sem sobrescrever registros.</div></div>
+            <div class="p-3 rounded-xl bg-white/10"><div class="font-semibold">Seletivo</div><div class="text-slate-300 text-xs mt-1">Escolha tabelas específicas para restaurar.</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function switchTab(btn, id) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+    function showScreen(id) { document.querySelectorAll('.tab').forEach((t,i)=>{ if((id==='restore'&&i===4)||(id==='backup'&&i===0)) t.click(); }); }
+    function toggleSched() { const el=document.getElementById('schedToggle'); el.classList.toggle('toggle-on'); el.classList.toggle('toggle-off'); }
+    function simulateBackup() {
+      const wrap=document.getElementById('backupProgress'); wrap.classList.remove('hidden');
+      const bar=document.getElementById('backupBar'); const pct=document.getElementById('backupPct'); const step=document.getElementById('backupStep'); const done=document.getElementById('backupDone');
+      done.classList.add('hidden');
+      const steps=['Preparando dump...','Exportando estrutura...','Exportando dados...','Exportando funções/triggers/views...','Gerando SHA-256...','Enviando para Google Drive...','Finalizando...'];
+      let i=0; bar.style.width='0%'; pct.textContent='0%';
+      const timer=setInterval(()=>{ i++; const p=Math.min(100, Math.round(i/steps.length*100)); bar.style.width=p+'%'; pct.textContent=p+'%'; step.textContent=steps[Math.min(i-1,steps.length-1)];
+        if(i>=steps.length){ clearInterval(timer); done.classList.remove('hidden'); step.textContent='Concluído'; }
+      }, 700);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InoveJuris · Mockup 01 — Opção 1 · Command Center</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: { sans: ['Inter','sans-serif'] },
+        colors: {
+          ink: { 950:'#04060D', 900:'#0A0F1E', 800:'#101830', 700:'#1A2440' },
+          cyan: { 300:'#67E8F9', 400:'#22D3EE', 500:'#06B6D4' },
+          violet: { 300:'#C4B5FD', 400:'#A78BFA', 500:'#8B5CF6' },
+          emerald: { 300:'#6EE7B7', 400:'#34D399', 500:'#10B981' },
+          rose: { 300:'#FDA4AF', 400:'#FB7185', 500:'#F43F5E', 600:'#E11D48' },
+          amber: { 300:'#FCD34D', 400:'#FBBF24', 500:'#F59E0B' },
+          slate: { 300:'#CBD5E1', 400:'#94A3B8', 500:'#64748B', 600:'#475569', 700:'#334155', 800:'#1E293B', 900:'#0F172A', 950:'#020617' }
+        },
+        borderRadius: { xl:'0.75rem', '2xl':'1rem', '3xl':'1.5rem' },
+        boxShadow: { glow:'0 0 44px -8px rgba(34,211,238,.55)', panel:'0 24px 60px -24px rgba(2,6,23,.9)' }
+      }
+    }
+  }
+</script>
+<style>
+  body { background:#04060D; color:#CBD5E1; font-family:'Inter',sans-serif; }
+  .screen { display:none !important; }
+  .screen.active { display:block !important; }
+  .bg-grid { background-image:linear-gradient(rgba(148,163,184,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,.055) 1px,transparent 1px); background-size:42px 42px; }
+  .no-scrollbar::-webkit-scrollbar { display:none; }
+  .no-scrollbar { -ms-overflow-style:none; scrollbar-width:none; }
+  .glass { background:rgba(13,20,38,.72); border:1px solid rgba(148,163,184,.14); backdrop-filter:blur(14px); border-radius:1rem; }
+  .glass-strong { background:rgba(10,15,30,.92); border:1px solid rgba(148,163,184,.16); backdrop-filter:blur(18px); border-radius:1.25rem; }
+  .text-mute { color:#8EA0BF; }
+  .text-hi { color:#F1F5F9; }
+  .text-dim { color:#64748B; }
+  .input-dark { background:rgba(148,163,184,.07); border:1px solid rgba(148,163,184,.2); color:#E2E8F0; border-radius:.75rem; padding:.6rem .9rem; width:100%; font-size:.875rem; transition:.2s; }
+  .input-dark::placeholder { color:#64748B; }
+  .input-dark:focus { outline:none; border-color:#22D3EE; box-shadow:0 0 0 3px rgba(34,211,238,.18); }
+  .btn-prim { background:linear-gradient(135deg,#06B6D4,#8B5CF6); color:#fff; border-radius:.75rem; padding:.6rem 1.25rem; font-weight:600; font-size:.875rem; transition:.2s; box-shadow:0 8px 24px -8px rgba(139,92,246,.7); }
+  .btn-prim:hover { transform:translateY(-1px); box-shadow:0 12px 30px -8px rgba(34,211,238,.8); }
+  .btn-ghost { background:rgba(148,163,184,.08); border:1px solid rgba(148,163,184,.16); color:#CBD5E1; border-radius:.75rem; padding:.55rem 1.1rem; font-weight:500; font-size:.875rem; transition:.2s; }
+  .btn-ghost:hover { background:rgba(148,163,184,.14); }
+  .btn-danger { background:rgba(244,63,94,.12); border:1px solid rgba(244,63,94,.35); color:#FDA4AF; border-radius:.75rem; padding:.55rem 1.1rem; font-weight:500; font-size:.875rem; transition:.2s; }
+  .tbl { width:100%; border-collapse:collapse; font-size:.875rem; }
+  .tbl th { text-align:left; font-size:.68rem; text-transform:uppercase; letter-spacing:.12em; color:#64748B; font-weight:600; padding:.75rem 1rem; border-bottom:1px solid rgba(148,163,184,.12); }
+  .tbl td { padding:.9rem 1rem; border-bottom:1px solid rgba(148,163,184,.07); color:#CBD5E1; }
+  .tbl tr:hover td { background:rgba(148,163,184,.04); }
+  .pill { display:inline-flex; align-items:center; gap:.4rem; padding:.22rem .7rem; border-radius:999px; font-size:.72rem; font-weight:600; }
+  .pill .dot { width:.5rem; height:.5rem; border-radius:999px; background:currentColor; }
+  .pill-cyan { background:rgba(6,182,212,.12); color:#67E8F9; }
+  .pill-violet { background:rgba(139,92,246,.14); color:#C4B5FD; }
+  .pill-emerald { background:rgba(16,185,129,.12); color:#6EE7B7; }
+  .pill-rose { background:rgba(244,63,94,.12); color:#FDA4AF; }
+  .pill-amber { background:rgba(245,158,11,.12); color:#FCD34D; }
+  .pill-slate { background:rgba(100,116,139,.16); color:#94A3B8; }
+  .avatar { width:.6rem; height:.6rem; border-radius:999px; display:inline-flex; align-items:center; justify-content:center; font-size:.65rem; font-weight:700; color:#fff; }
+  .act-btn { width:2.25rem; height:2.25rem; border-radius:.65rem; display:inline-flex; align-items:center; justify-content:center; transition:.18s; border:1px solid transparent; }
+  .act-view { background:rgba(16,185,129,.12); color:#6EE7B7; border-color:rgba(16,185,129,.3); }
+  .act-edit { background:rgba(139,92,246,.12); color:#C4B5FD; border-color:rgba(139,92,246,.3); }
+  .act-del { background:rgba(244,63,94,.12); color:#FDA4AF; border-color:rgba(244,63,94,.3); }
+  .act-none { background:rgba(100,116,139,.12); color:#64748B; border-color:rgba(100,116,139,.2); cursor:not-allowed; }
+  .tab-btn { padding:.55rem 1.1rem; border-radius:.75rem; font-size:.875rem; font-weight:500; color:#8EA0BF; border:1px solid transparent; transition:.2s; background:transparent; cursor:pointer; }
+  .tab-btn.active { background:rgba(139,92,246,.14); color:#C4B5FD; border-color:rgba(139,92,246,.35); }
+</style>
+</head>
+<body class="bg-[#04060D] text-[#CBD5E1] antialiased min-h-screen">
+
+<!-- ===================== SHELL (Tela autenticada) ===================== -->
+<div id="app-shell" style="display:none;">
+  <aside class="fixed inset-y-0 left-0 top-0 z-50 w-72 hidden lg:flex flex-col bg-[#0A0F1E] backdrop-blur-xl border-r border-white/10">
+    <div class="p-6 flex items-center gap-3 border-b border-white/5">
+      <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-cyan-400 to-violet-600 flex items-center justify-center text-white font-bold text-lg shadow-lg shadow-cyan-500/30">IJ</div>
+      <div>
+        <div class="text-white font-bold tracking-tight text-lg">InoveJuris</div>
+        <div class="text-[10px] tracking-[0.25em] text-cyan-400 font-semibold">COMMAND CENTER</div>
+      </div>
+      <button class="ml-auto text-slate-500 hover:text-slate-300"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+    </div>
+    <nav class="flex-1 overflow-y-auto px-4 py-5 no-scrollbar">
+      <div class="text-[10px] uppercase tracking-[0.2em] text-slate-500 px-3 mb-3">Operacional</div>
+      <button data-nav="dashboard" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-white/5 text-left w-full">
+        <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 13l4-4m0 0l7-7m0 0l7 7M3 11v8a2 2 0 002 2h12a2 2 0 002-2v-8l-4-4m-7-4v9"/></svg>
+        <span class="flex-1">Dashboard</span><span class="text-[9px] font-bold tracking-widest text-emerald-400">LIVE</span>
+      </button>
+      <button data-nav="clientes" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-white/5 text-left w-full">
+        <svg class="w-5 h-5 text-violet-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-6c0-.71.055-1.423.148-2.11M14.747 4.747l.707.707M18.121 18.121l.707-.707M13.485 13.485l-.707.707M4.757 4.757l-.707.707"/></svg>
+        <span class="flex-1">Clientes</span>
+      </button>
+      <button data-nav="documentos" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-white/5 text-left w-full">
+        <svg class="w-5 h-5 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        <span class="flex-1">Documentos</span>
+      </button>
+      <button data-nav="advogados" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-white/5 text-left w-full">
+        <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l2-2m0 0l2 2m-2-2v6m0-6v6m12-4l-7-3v10l7-3 7 3v-10l-7-3z"/></svg>
+        <span class="flex-1">Advogados</span>
+      </button>
+      <div class="text-[10px] uppercase tracking-[0.2em] text-slate-500 px-3 my-4">Inteligência</div>
+      <button data-nav="indicadores" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-white/5 text-left w-full">
+        <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19l-7 14V5L9 19z"/></svg>
+        <span class="flex-1">Indicadores</span>
+      </button>
+      <button data-nav="relatorios" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-white/5 text-left w-full">
+        <svg class="w-5 h-5 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V5m0 14H4a1 1 0 01-1-1v-3a1 1 0 011-1h4m6-4v14m6-10V3a1 1 0 00-1-1h-4m-6 16h6a2 2 0 002 2v2a2 2 0 01-2 2H8a2 2 0 01-2-2v-2a2 2 0 002-2h6z"/></svg>
+        <span class="flex-1">Relatórios</span>
+      </button>
+      <div class="text-[10px] uppercase tracking-[0.2em] text-slate-500 px-3 my-4">Administração</div>
+      <button data-nav="rbac" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-white/5 text-left w-full">
+        <svg class="w-5 h-5 text-fuchsia-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 002 12c0 6.5 5.25 11.25 11.618 11.25S23 18.5 23 12a11.955 11.955 0 01-8.618-3.056z"/></svg>
+        <span class="flex-1">Usuários · RBAC</span>
+      </button>
+      <button data-nav="configuracoes" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-white/5 text-left w-full">
+        <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-1.756.426-1.756 2.924 0 3.35a1.724 1.724 0 00 1.066 2.573c-.94 1.543.826 3.31 2.37 2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span class="flex-1">Configurações</span>
+      </button>
+    </nav>
+    <div class="p-4 border-t border-white/5">
+      <div class="flex items-center gap-3 px-2 py-2 rounded-xl bg-white/5 border border-white/5">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-400 to-violet-600 flex items-center justify-center text-white text-xs font-bold">AJ</div>
+        <div class="min-w-0">
+          <div class="text-sm text-white font-semibold truncate">Anderson J.</div>
+          <div class="text-[11px] text-slate-500 truncate">Superadmin · Produção</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lg:ml-72 min-h-screen">
+    <header class="sticky top-0 z-40 flex items-center gap-4 px-8 py-4 border-b border-white/5 bg-[#04060D] backdrop-blur-xl">
+      <div class="flex-1">
+        <div id="topbar-title" class="text-lg font-bold text-white">Dashboard</div>
+        <div id="topbar-crumb" class="text-[11px] text-slate-500 uppercase tracking-widest">InoveJuris / Visão geral</div>
+      </div>
+      <div class="relative w-80">
+        <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle stroke-linecap="round" stroke-width="2" cx="11" cy="11" r="8"/><path stroke-linecap="round" stroke-width="2" d="M21 21l-4.35-4.35"/></svg>
+        <input class="w-full bg-white/5 border border-white/10 rounded-xl pl-9 pr-16 py-2 text-sm text-slate-200 placeholder:text-slate-500 focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20 outline-none" placeholder="Buscar clientes, documentos, processos...">
+        <kbd class="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-slate-500 border border-white/10 rounded-md px-1.5 py-0.5 bg-white/5">⌘K</kbd>
+      </div>
+      <button class="relative w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-300 hover:bg-white/10">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.48 0"/></svg>
+        <span class="absolute top-2 right-2 w-2 h-2 bg-rose-500 rounded-full"></span>
+      </button>
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 to-violet-600 flex items-center justify-center text-white text-xs font-bold">AJ</div>
+    </header>
+    <main class="p-8 max-w-7xl mx-auto">
+
+<!-- ===================== TELAS ===================== -->
+<section class="screen active" id="scr-login">
+  <div class="min-h-screen flex items-center justify-center p-6 relative overflow-hidden bg-[#04060D]">
+    <div class="absolute inset-0 bg-grid"></div>
+    <div class="absolute -top-48 -left-48 w-[540px] h-[540px] bg-cyan-500/10 rounded-full blur-[130px]"></div>
+    <div class="absolute top-1/3 -right-48 w-[540px] h-[540px] bg-violet-600/12 rounded-full blur-[130px]"></div>
+    <div class="absolute bottom-[-200px] left-1/3 w-[420px] h-[420px] bg-indigo-600/10 rounded-full blur-[110px]"></div>
+    <div class="relative z-10 w-full max-w-5xl grid lg:grid-cols-2 overflow-hidden rounded-[2rem] glass-strong shadow-panel">
+      <div class="p-10 lg:p-12 bg-[#0A0F1E] border-r border-white/5">
+        <div class="flex items-center gap-3 mb-12">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-cyan-400 to-violet-600 flex items-center justify-center text-white font-bold text-lg shadow-lg shadow-cyan-500/30">IJ</div>
+          <div>
+            <div class="text-white font-bold tracking-tight text-lg">InoveJuris</div>
+            <div class="text-[10px] tracking-[0.25em] text-cyan-400 font-semibold">COMMAND CENTER</div>
+          </div>
+        </div>
+        <h1 class="text-3xl font-bold text-white leading-tight mb-4">A operação jurídica, em tempo real.</h1>
+        <p class="text-slate-400 text-sm mb-8">CRM, contratos, prazos e indicadores unificados com inteligência artificial para escritórios modernos.</p>
+        <div class="space-y-3 text-sm text-slate-300">
+          <div class="flex items-center gap-3"><span class="text-emerald-400">✓</span> Pipeline de contratos com alertas de vigência automáticos</div>
+          <div class="flex items-center gap-3"><span class="text-emerald-400">✓</span> Prazos monitorados por radar com antecedência inteligente</div>
+          <div class="flex items-center gap-3"><span class="text-emerald-400">✓</span> RBAC granular por módulo, ação e escopo de organização</div>
+        </div>
+      </div>
+      <div class="p-10 lg:p-12">
+        <h2 class="text-2xl font-bold text-white mb-1">Bem-vindo de volta</h2>
+        <p class="text-slate-400 text-sm mb-8">Acesse o Command Center do InoveJuris</p>
+        <form class="space-y-5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">E-mail</label>
+            <input class="input-dark" type="email" placeholder="advogado@escritorio.com.br" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">Senha</label>
+            <input class="input-dark" type="password" placeholder="••••••••" />
+          </div>
+          <div class="flex items-center justify-between text-sm">
+            <label class="flex items-center gap-2 text-slate-300"><input type="checkbox" class="accent-cyan-400"> Lembrar acesso</label>
+            <a href="#" class="text-cyan-400 hover:text-cyan-300">Esqueci a senha</a>
+          </div>
+          <button class="w-full py-3 rounded-xl text-white font-semibold bg-gradient-to-r from-cyan-500 to-violet-600 shadow-lg shadow-cyan-500/30 hover:shadow-cyan-400/50 transition">Entrar no Command Center</button>
+        </form>
+        <div class="my-6 flex items-center gap-4"><div class="flex-1 h-px bg-white/10"></div><span class="text-xs text-slate-500">ou</span><div class="flex-1 h-px bg-white/10"></div></div>
+        <button class="w-full py-3 rounded-xl border border-white/10 bg-white/5 text-slate-200 font-medium hover:bg-white/10 transition">Entrar com Google Workspace</button>
+        <p class="mt-6 text-center text-xs text-slate-500">SSO · MFA · Auditoria em tempo real · LGPD</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="scr-dashboard">
+  <div class="flex justify-between items-start mb-8">
+    <div>
+      <h1 class="text-2xl font-bold text-white">Dashboard</h1>
+      <p class="text-sm text-mute mt-1">Visão Command Center · Alcântara Advocacia · Produção</p>
+    </div>
+    <div class="flex gap-2">
+      <button class="btn-ghost">Imprimir</button>
+      <button class="btn-ghost">Exportar</button>
+      <button class="btn-prim">+ Novo registro</button>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+    <div class="glass p-5">
+      <div class="flex items-center justify-between mb-3"><span class="text-[11px] font-semibold text-mute uppercase tracking-wider">Receita do mês</span><span class="pill pill-emerald"><span class="dot"></span> +18%</span></div>
+      <div class="text-2xl font-bold text-white">R$ 128.430</div>
+      <svg viewBox="0 0 100 30" class="w-full h-8 mt-3"><defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#22D3EE" stop-opacity=".5"/><stop offset="100%" stop-color="#22D3EE" stop-opacity="0"/></linearGradient></defs><path d="M0,22 L12,20 L24,21 L36,14 L48,16 L60,9 L72,11 L84,5 L100,6 L100,30 L0,30 Z" fill="url(#sg)"/><path d="M0,22 L12,20 L24,21 L36,14 L48,16 L60,9 L72,11 L84,5 L100,6" stroke="#22D3EE" stroke-width="2" fill="none"/></svg>
+    </div>
+    <div class="glass p-5">
+      <div class="flex items-center justify-between mb-3"><span class="text-[11px] font-semibold text-mute uppercase tracking-wider">Clientes ativos</span><span class="pill pill-violet"><span class="dot"></span> +12</span></div>
+      <div class="text-2xl font-bold text-white">124</div>
+      <svg viewBox="0 0 100 30" class="w-full h-8 mt-3"><defs><linearGradient id="sg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8B5CF6" stop-opacity=".5"/><stop offset="100%" stop-color="#8B5CF6" stop-opacity="0"/></linearGradient></defs><path d="M0,26 L10,24 L20,25 L30,18 L40,20 L50,12 L60,14 L70,8 L80,10 L90,4 L100,5 L100,30 L0,30 Z" fill="url(#sg2)"/><path d="M0,26 L10,24 L20,25 L30,18 L40,20 L50,12 L60,14 L70,8 L80,10 L90,4 L100,5" stroke="#8B5CF6" stroke-width="2" fill="none"/></svg>
+    </div>
+    <div class="glass p-5">
+      <div class="flex items-center justify-between mb-3"><span class="text-[11px] font-semibold text-mute uppercase tracking-wider">Prazos críticos</span><span class="pill pill-rose"><span class="dot"></span> 8</span></div>
+      <div class="text-2xl font-bold text-white">8</div>
+      <svg viewBox="0 0 100 30" class="w-full h-8 mt-3"><defs><linearGradient id="sg3" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F43F5E" stop-opacity=".5"/><stop offset="100%" stop-color="#F43F5E" stop-opacity="0"/></linearGradient></defs><path d="M0,8 L15,12 L30,7 L45,10 L60,4 L75,7 L90,3 L100,4 L100,30 L0,30 Z" fill="url(#sg3)"/><path d="M0,8 L15,12 L30,7 L45,10 L60,4 L75,7 L90,3 L100,4" stroke="#F43F5E" stroke-width="2" fill="none"/></svg>
+    </div>
+    <div class="glass p-5">
+      <div class="flex items-center justify-between mb-3"><span class="text-[11px] font-semibold text-mute uppercase tracking-wider">Documentos IA</span><span class="pill pill-cyan"><span class="dot"></span> 342</span></div>
+      <div class="text-2xl font-bold text-white">1.284</div>
+      <svg viewBox="0 0 100 30" class="w-full h-8 mt-3"><defs><linearGradient id="sg4" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#06B6D4" stop-opacity=".5"/><stop offset="100%" stop-color="#06B6D4" stop-opacity="0"/></linearGradient></defs><path d="M0,20 L12,18 L24,19 L36,12 L48,14 L60,8 L72,10 L84,5 L100,6 L100,30 L0,30 Z" fill="url(#sg4)"/><path d="M0,20 L12,18 L24,19 L36,12 L48,14 L60,8 L72,10 L84,5 L100,6" stroke="#06B6D4" stroke-width="2" fill="none"/></svg>
+    </div>
+  </div>
+
+  <div class="grid lg:grid-cols-3 gap-4 mb-6">
+    <div class="lg:col-span-2 glass p-6">
+      <div class="flex justify-between items-center mb-6">
+        <div><h3 class="text-white font-semibold">Receita · últimos 12 meses</h3><p class="text-xs text-mute mt-0.5">Faturamento consolidado com contratos ativos</p></div>
+        <span class="pill pill-emerald"><span class="dot"></span> Consolidado</span>
+      </div>
+      <svg viewBox="0 0 600 220" class="w-full h-56">
+        <defs>
+          <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#8B5CF6" stop-opacity=".45"/>
+            <stop offset="100%" stop-color="#8B5CF6" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <g stroke="rgba(148,163,184,.08)">
+          <line x1="0" y1="40" x2="600" y2="40"/><line x1="0" y1="90" x2="600" y2="90"/><line x1="0" y1="140" x2="600" y2="140"/>
+        </g>
+        <path d="M0,170 C60,160 90,140 140,132 C190,124 230,140 290,118 C340,98 380,108 430,84 C480,60 530,66 580,38 L600,30 L600,220 L0,220 Z" fill="url(#area)"/>
+        <path d="M0,170 C60,160 90,140 140,132 C190,124 230,140 290,118 C340,98 380,108 430,84 C480,60 530,66 580,38 L600,30" stroke="#8B5CF6" stroke-width="2.5" fill="none"/>
+        <circle cx="580" cy="38" r="5" fill="#8B5CF6"/><circle cx="580" cy="38" r="9" fill="#8B5CF6" opacity=".25"/>
+      </svg>
+      <div class="flex justify-between text-xs text-mute mt-2"><span>Jan</span><span>Fev</span><span>Mar</span><span>Abr</span><span>Mai</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Out</span><span>Nov</span><span>Dez</span></div>
+    </div>
+    <div class="glass p-6">
+      <h3 class="text-white font-semibold mb-5">Radar de prazos</h3>
+      <div class="space-y-4">
+        <div>
+          <div class="flex justify-between text-sm mb-1.5"><span class="text-slate-300">Cliente</span><span class="text-white font-semibold">Maria Silva</span></div>
+          <div class="h-2 rounded-full bg-white/5 overflow-hidden"><div class="h-full w-[82%] rounded-full bg-gradient-to-r from-rose-400 to-rose-600"></div></div>
+          <div class="flex justify-between text-[11px] text-mute mt-1"><span>Vence em</span><span class="text-rose-400 font-semibold">12 abr · 03 dias</span></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-sm mb-1.5"><span class="text-slate-300">Cliente</span><span class="text-white font-semibold">João Pereira</span></div>
+          <div class="h-2 rounded-full bg-white/5 overflow-hidden"><div class="h-full w-[64%] rounded-full bg-gradient-to-r from-amber-400 to-amber-600"></div></div>
+          <div class="flex justify-between text-[11px] text-mute mt-1"><span>Vence em</span><span class="text-amber-400 font-semibold">18 abr · 09 dias</span></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-sm mb-1.5"><span class="text-slate-300">Cliente</span><span class="text-white font-semibold">Ana Souza</span></div>
+          <div class="h-2 rounded-full bg-white/5 overflow-hidden"><div class="h-full w-[31%] rounded-full bg-gradient-to-r from-cyan-400 to-cyan-600"></div></div>
+          <div class="flex justify-between text-[11px] text-mute mt-1"><span>Vence em</span><span class="text-cyan-400 font-semibold">02 mai · 27 dias</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="glass p-6">
+    <h3 class="text-white font-semibold mb-5">Atividade em tempo real</h3>
+    <div class="grid md:grid-cols-4 gap-4">
+      <div class="p-4 rounded-xl bg-white/5 border border-white/5"><div class="text-sm text-white font-semibold">Anderson J.</div><div class="text-xs text-mute mt-1">Atualizou contrato <span class="text-cyan-400">#CTR-1042</span></div><div class="text-[11px] text-slate-500 mt-2">Agora há 2 min</div></div>
+      <div class="p-4 rounded-xl bg-white/5 border border-white/5"><div class="text-sm text-white font-semibold">Maria S.</div><div class="text-xs text-mute mt-1">Enviou documento <span class="text-cyan-400">CTR-1042</span> para revisão</div><div class="text-[11px] text-slate-500 mt-2">Agora há 18 min</div></div>
+      <div class="p-4 rounded-xl bg-white/5 border border-white/5"><div class="text-sm text-white font-semibold">Equipe jurídica</div><div class="text-xs text-mute mt-1">Novo prazo crítico identificado para <span class="text-cyan-400">João Pereira</span></div><div class="text-[11px] text-slate-500 mt-2">Agora há 41 min</div></div>
+      <div class="p-4 rounded-xl bg-white/5 border border-white/5"><div class="text-sm text-white font-semibold">Heitor R.</div><div class="text-xs text-mute mt-1">Cadastrou cliente <span class="text-cyan-400">Ana Souza</span></div><div class="text-[11px] text-slate-500 mt-2">Agora há 1 h</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="scr-clientes">
+  <div class="flex justify-between items-start mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-white">Clientes</h1>
+      <p class="text-sm text-mute mt-1">Cadastro e relacionamento com advogados</p>
+    </div>
+    <div class="flex gap-2">
+      <button class="btn-ghost">Imprimir</button>
+      <button class="btn-ghost">Exportar</button>
+      <button class="btn-prim">+ Novo cliente</button>
+    </div>
+  </div>
+
+  <div class="flex items-center gap-3 mb-6">
+    <div class="relative flex-1 max-w-md"><svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle stroke-linecap="round" stroke-width="2" cx="11" cy="11" r="8"/><path stroke-linecap="round" stroke-width="2" d="M21 21l-4.35-4.35"/></svg><input class="w-full bg-white/5 border border-white/10 rounded-xl pl-9 pr-4 py-2.5 text-sm text-slate-200 placeholder:text-slate-500 focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20 outline-none" placeholder="Buscar por nome, CPF/CNPJ ou e-mail..."></div>
+    <select class="bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-slate-200 focus:border-cyan-400/60 outline-none"><option>Todos os status</option><option class="text-emerald-400">Ativo</option><option class="text-slate-400">Inativo</option><option class="text-rose-400">Suspenso</option></select>
+  </div>
+
+  <div class="glass overflow-hidden">
+    <table class="tbl">
+      <thead><tr>
+        <th>Cliente</th><th>Contato</th><th>Status</th><th>Processos</th><th>Documentos</th><th>Último movimento</th><th class="text-right">Ações</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td><div class="flex items-center gap-3"><span class="avatar bg-cyan-500/20 text-cyan-300">MS</span><div><div class="text-white font-semibold">Maria Silva</div><div class="text-xs text-mute">CPF 123.456.789-00</div></div></div></td>
+          <td><div class="text-slate-300">maria@email.com</div><div class="text-xs text-mute">(77) 99999-0001</div></td>
+          <td><span class="pill pill-emerald"><span class="dot"></span>Ativo</span></td>
+          <td class="text-slate-300">3</td>
+          <td class="text-slate-300">12</td>
+          <td class="text-slate-300 text-sm">Contrato assinado · 12 mar</td>
+          <td class="text-right"><div class="flex gap-2 justify-end">
+            <button class="act-btn act-view" title="Visualizar"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.482 7.743 7.744 5.108 12 5.108c4.253 0 8.518 2.635 9.542 6.89M16 12a2 2 0 11-4 0 2 2 0 004 0z"/></svg></button>
+            <button class="act-btn act-edit" title="Alterar"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.414l8.586-8.586z"/></svg></button>
+            <button class="act-btn act-del" title="Excluir"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td><div class="flex items-center gap-3"><span class="avatar bg-violet-500/20 text-violet-300">JP</span><div><div class="text-white font-semibold">João Pereira</div><div class="text-xs text-mute">CPF 987.654.321-00</div></div></div></td>
+          <td><div class="text-slate-300">joao@email.com</div><div class="text-xs text-mute">(77) 98888-0002</div></td>
+          <td><span class="pill pill-cyan"><span class="dot"></span>Ativo</span></td>
+          <td class="text-slate-300">2</td>
+          <td class="text-slate-300">7</td>
+          <td class="text-slate-300 text-sm">Mandado cumprido · 02 mar</td>
+          <td class="text-right"><div class="flex gap-2 justify-end">
+            <button class="act-btn act-view" title="Visualizar"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.482 7.743 7.744 5.108 12 5.108c4.253 0 8.518 2.635 9.542 6.89M16 12a2 2 0 11-4 0 2 2 0 004 0z"/></svg></button>
+            <button class="act-btn act-edit" title="Alterar"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.414l8.586-8.586z"/></svg></button>
+            <button class="act-btn act-del" title="Excluir"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>
+          </div></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="p-4 border-t border-white/5 flex justify-between text-xs text-mute"><span>Mostrando 2 de 124 registros</span><div class="flex gap-2"><button class="btn-ghost px-3 py-1.5 text-xs">Anterior</button><button class="btn-ghost px-3 py-1.5 text-xs">Próximo</button></div></div>
+  </div>
+</section>
+
+<section class="screen" id="scr-cliente">
+  <div class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" id="drawer-overlay"></div>
+  <div class="fixed top-0 right-0 h-full w-full max-w-2xl z-[60] bg-[#0A0F1E] border-l border-white/10 shadow-2xl overflow-y-auto" id="drawer-cliente">
+    <div class="sticky top-0 z-10 flex items-center justify-between p-6 bg-[#0A0F1E] backdrop-blur-xl border-b border-white/5">
+      <div><h2 class="text-xl font-bold text-white">Editar cliente</h2><p class="text-xs text-mute mt-0.5">CTR vinculado: #CTR-1042 · Maria Silva</p></div>
+      <button class="w-10 h-10 rounded-xl bg-white/5 border border-white/10 text-slate-300" onclick="document.getElementById('drawer-cliente').style.display='none'">✕</button>
+    </div>
+    <div class="p-6 space-y-6">
+      <div class="glass p-6 space-y-4">
+        <h4 class="text-white font-semibold text-sm">Dados da vítima</h4>
+        <div class="grid md:grid-cols-2 gap-4">
+          <input class="input-dark" placeholder="Nome completo" value="Maria Silva"/>
+          <input class="input-dark" placeholder="CPF/CNPJ" value="123.456.789-00"/>
+          <input class="input-dark" placeholder="E-mail" value="maria@email.com"/>
+          <input class="input-dark" placeholder="Telefone"/>
+        </div>
+        <input class="input-dark" placeholder="Endereço"/>
+      </div>
+      <div class="glass p-6 space-y-4">
+        <h4 class="text-white font-semibold text-sm">Vínculos</h4>
+        <div class="flex items-center justify-between"><span class="text-sm text-slate-300">Advogado responsável</span><select class="bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-slate-200"><option>Anderson J. · OAB</option></select></div>
+        <div class="flex items-center justify-between"><span class="text-sm text-slate-300">Contrato ativo</span><span class="pill pill-emerald"><span class="dot"></span>CTR-1042</span></div>
+        <div class="flex items-center justify-between"><span class="text-sm text-slate-300">Status</span><span class="pill pill-cyan"><span class="dot"></span>Ativo</span></div>
+      </div>
+      <div class="glass p-6 space-y-4">
+        <h4 class="text-white font-semibold text-sm">Observações</h4>
+        <textarea class="input-dark" rows="4" placeholder="Contexto do caso, medidas, estratégia..."></textarea>
+      </div>
+    </div>
+    <div class="sticky bottom-0 flex justify-end gap-3 p-6 bg-[#0A0F1E] border-t border-white/5">
+      <button class="btn-ghost" onclick="document.getElementById('drawer-cliente').style.display='none'">Cancelar</button>
+      <button class="btn-prim">Salvar alterações</button>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="scr-documentos">
+  <div class="flex justify-between items-start mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-white">Documentos</h1>
+      <p class="text-sm text-mute mt-1">Gestão documental com fluxo de revisão</p>
+    </div>
+    <div class="flex gap-2">
+      <button class="btn-ghost">Imprimir</button>
+      <button class="btn-prim">+ Novo documento</button>
+    </div>
+  </div>
+  <div class="grid md:grid-cols-4 gap-4 mb-6">
+    <div class="glass p-5"><div class="text-[11px] font-semibold text-mute uppercase tracking-wider">Total</div><div class="text-2xl font-bold text-white mt-1">342</div></div>
+    <div class="glass p-5"><div class="text-[11px] font-semibold text-mute uppercase tracking-wider">Rascunhos</div><div class="text-2xl font-bold text-white mt-1">18</div></div>
+    <div class="glass p-5"><div class="text-[11px] font-semibold text-mute uppercase tracking-wider">Em revisão</div><div class="text-2xl font-bold text-white mt-1">24</div></div>
+    <div class="glass p-5"><div class="text-[11px] font-semibold text-mute uppercase tracking-wider">Aprovados</div><div class="text-2xl font-bold text-white mt-1">300</div></div>
+  </div>
+  <div class="glass overflow-hidden">
+    <table class="tbl">
+      <thead><tr><th>Documento</th><th>Tipo</th><th>Cliente</th><th>Status</th><th>Tamanho</th><th>Atualizado</th><th class="text-right">Ações</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="text-white font-semibold">CTR-1042 · Contrato de Honorários</td>
+          <td><span class="pill pill-violet"><span class="dot"></span>Contrato</span></td>
+          <td class="text-slate-300">Maria Silva</td>
+          <td><span class="pill pill-cyan"><span class="dot"></span>Em revisão</span></td>
+          <td class="text-slate-300">248 KB</td>
+          <td class="text-slate-300 text-sm">Hoje, 09:14</td>
+          <td class="text-right"><div class="flex gap-2 justify-end">
+            <button class="act-btn act-view" title="Visualizar"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.482 7.743 7.744 5.108 12 5.108c4.253 0 8.518 2.635 9.542 6.89M16 12a2 2 0 11-4 0 2 2 0 004 0z"/></svg></button>
+            <button class="act-btn act-del" title="Excluir"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>
+          </div></td>
+        </tr>
+        <tr>
+          <td class="text-white font-semibold">PET-221 · Petição Inicial</td>
+          <td><span class="pill pill-amber"><span class="dot"></span>Processo</span></td>
+          <td class="text-slate-300">João Pereira</td>
+          <td><span class="pill pill-emerald"><span class="dot"></span>Aprovado</span></td>
+          <td class="text-slate-300">1,2 MB</td>
+          <td class="text-slate-300 text-sm">Ontem, 18:40</td>
+          <td class="text-right"><div class="flex gap-2 justify-end">
+            <button class="act-btn act-view" title="Visualizar"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.482 7.743 7.744 5.108 12 5.108c4.253 0 8.518 2.635 9.542 6.89M16 12a2 2 0 11-4 0 2 2 0 004 0z"/></svg></button>
+            <button class="act-btn act-del" title="Excluir"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button>
+          </div></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="screen" id="scr-advogados">
+  <div class="flex justify-between items-start mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-white">Advogados</h1>
+      <p class="text-sm text-mute mt-1">Equipe jurídica e especialidades</p>
+    </div>
+    <div class="flex gap-2"><button class="btn-ghost">Imprimir</button><button class="btn-prim">+ Novo advogado</button></div>
+  </div>
+  <div class="grid md:grid-cols-3 gap-4">
+    <div class="glass p-6">
+      <div class="flex items-center gap-4 mb-4">
+        <span class="avatar bg-cyan-500/20 text-cyan-300 w-12 h-12 text-sm">AJ</span>
+        <div><div class="text-white font-bold">Anderson J.</div><div class="text-xs text-mute">OAB · 112.345</div></div>
+        <span class="pill pill-emerald ml-auto"><span class="dot"></span>Ativo</span>
+      </div>
+      <div class="text-sm text-slate-300">Especialidade: Direito Civil</div>
+      <div class="flex justify-between text-xs text-mute mt-3 pt-3 border-t border-white/5"><span>CRM ativos</span><span class="text-white font-semibold">9</span></div>
+      <div class="flex justify-between text-xs text-mute mt-2"><span>Prazos abertos</span><span class="text-white font-semibold">4</span></div>
+    </div>
+    <div class="glass p-6">
+      <div class="flex items-center gap-4 mb-4">
+        <span class="avatar bg-violet-500/20 text-violet-300 w-12 h-12 text-sm">HR</span>
+        <div><div class="text-white font-bold">Heitor R.</div><div class="text-xs text-mute">OAB · 109.876</div></div>
+        <span class="pill pill-emerald ml-auto"><span class="dot"></span>Ativo</span>
+      </div>
+      <div class="text-sm text-slate-300">Especialidade: Direito do Consumidor</div>
+      <div class="flex justify-between text-xs text-mute mt-3 pt-3 border-t border-white/5"><span>CRM ativos</span><span class="text-white font-semibold">6</span></div>
+      <div class="flex justify-between text-xs text-mute mt-2"><span>Prazos abertos</span><span class="text-white font-semibold">2</span></div>
+    </div>
+    <div class="glass p-6">
+      <div class="flex items-center gap-4 mb-4">
+        <span class="avatar bg-amber-500/20 text-amber-300 w-12 h-12 text-sm">MC</span>
+        <div><div class="text-white font-bold">Mariana C.</div><div class="text-xs text-mute">OAB · 118.902</div></div>
+        <span class="pill pill-slate ml-auto"><span class="dot"></span>Inativo</span>
+      </div>
+      <div class="text-sm text-slate-300">Especialidade: Direito Trabalhista</div>
+      <div class="flex justify-between text-xs text-mute mt-3 pt-3 border-t border-white/5"><span>CRM ativos</span><span class="text-white font-semibold">0</span></div>
+      <div class="flex justify-between text-xs text-mute mt-2"><span>Prazos abertos</span><span class="text-white font-semibold">0</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="scr-relatorios">
+  <div class="flex justify-between items-start mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-white">Relatórios</h1>
+      <p class="text-sm text-mute mt-1">Geração, impressão e exportação</p>
+    </div>
+    <div class="flex gap-2"><button class="btn-ghost">Salvar relatório</button><button class="btn-ghost">Imprimir</button><button class="btn-prim">Exportar</button></div>
+  </div>
+  <div class="flex flex-wrap gap-4 mb-6">
+    <div><div class="text-[11px] font-semibold text-mute uppercase tracking-wider mb-2">Período</div><select class="bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-slate-200"><option>Último mês</option><option>Último trimestre</option><option>2026</option></select></div>
+    <div><div class="text-[11px] font-semibold text-mute uppercase tracking-wider mb-2">Módulo</div><select class="bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-slate-200"><option>Financeiro</option><option>Clientes</option><option>Processos</option><option>Documentos</option></select></div>
+    <div><div class="text-[11px] font-semibold text-mute uppercase tracking-wider mb-2">Formato</div><select class="bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-slate-200"><option>PDF</option><option>XLSX</option><option>CSV</option></select></div>
+  </div>
+  <div class="glass">
+    <div class="p-6 border-b border-white/5 flex justify-between items-center">
+      <div><h3 class="text-white font-semibold">Relatório executivo · Receita Q1</h3><p class="text-xs text-mute mt-0.5">Gerado em 05/12/2026 · por Anderson J.</p></div>
+      <span class="pill pill-emerald"><span class="dot"></span>Concluído</span>
+    </div>
+    <div class="p-6">
+      <table class="tbl">
+        <thead><tr><th>Cliente</th><th>Contrato</th><th>Valor recebido</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td class="text-white">Maria Silva</td><td class="text-slate-300">#CTR-1042</td><td class="text-white font-semibold">R$ 24.500,00</td><td><span class="pill pill-emerald"><span class="dot"></span>Recebido</span></td></tr>
+          <tr><td class="text-white">João Pereira</td><td class="text-slate-300">#CTR-1021</td><td class="text-white font-semibold">R$ 18.200,00</td><td><span class="pill pill-emerald"><span class="dot"></span>Recebido</span></td></tr>
+          <tr><td class="text-white">Ana Souza</td><td class="text-slate-300">#CTR-1055</td><td class="text-white font-semibold">R$ 9.800,00</td><td><span class="pill pill-amber"><span class="dot"></span>Pendente</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="p-6 border-t border-white/5 flex justify-between text-sm"><span class="text-mute">Total do período</span><span class="text-white font-bold text-lg">R$ 52.500,00</span></div>
+  </div>
+</section>
+
+<section class="screen" id="scr-indicadores">
+  <div class="flex justify-between items-start mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-white">Indicadores</h1>
+      <p class="text-sm text-mute mt-1">Métricas de performance do escritório</p>
+    </div>
+    <button class="btn-prim">+ Nova métrica</button>
+  </div>
+  <div class="grid md:grid-cols-4 gap-4 mb-6">
+    <div class="glass p-5"><div class="text-[11px] font-semibold text-mute uppercase tracking-wider">Conversão</div><div class="text-3xl font-bold text-white mt-1">24%</div><div class="text-xs text-emerald-400 mt-1">+3pp vs mês anterior</div></div>
+    <div class="glass p-5"><div class="text-[11px] font-semibold text-mute uppercase tracking-wider">Tempo médio de ciclo</div><div class="text-3xl font-bold text-white mt-1">38 dias</div><div class="text-xs text-rose-400 mt-1">-6 dias · meta 45</div></div>
+    <div class="glass p-5"><div class="text-[11px] font-semibold text-mute uppercase tracking-wider">CSAT atendimento</div><div class="text-3xl font-bold text-white mt-1">4,9/5</div><div class="text-xs text-emerald-400 mt-1">NPS 62</div></div>
+    <div class="glass p-5"><div class="text-[11px] font-semibold text-mute uppercase tracking-wider">Custo por contrato</div><div class="text-3xl font-bold text-white mt-1">R$ 2.140</div><div class="text-xs text-rose-400 mt-1">+8% · revisão necessária</div></div>
+  </div>
+  <div class="grid lg:grid-cols-3 gap-4">
+    <div class="lg:col-span-2 glass p-6">
+      <h3 class="text-white font-semibold mb-5">Eficiência por fase do pipeline</h3>
+      <div class="flex items-end gap-4 h-52">
+        <div class="flex-1 flex flex-col items-center gap-2"><div class="w-full bg-gradient-to-t from-cyan-500/60 to-cyan-400 rounded-t-lg" style="height:42%"></div><span class="text-xs text-mute">Prospecção</span></div>
+        <div class="flex-1 flex flex-col items-center gap-2"><div class="w-full bg-gradient-to-t from-violet-500/60 to-violet-400 rounded-t-lg" style="height:68%"></div><span class="text-xs text-mute">Negociação</span></div>
+        <div class="flex-1 flex flex-col items-center gap-2"><div class="w-full bg-gradient-to-t from-indigo-500/60 to-indigo-400 rounded-t-lg" style="height:81%"></div><span class="text-xs text-mute">Fechamento</span></div>
+        <div class="flex-1 flex flex-col items-center gap-2"><div class="w-full bg-gradient-to-t from-fuchsia-500/60 to-fuchsia-400 rounded-t-lg" style="height:95%"></div><span class="text-xs text-mute">Onboarding</span></div>
+      </div>
+    </div>
+    <div class="glass p-6">
+      <h3 class="text-white font-semibold mb-5">Ranking de indicadores</h3>
+      <div class="space-y-4">
+        <div class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-cyan-500/15 text-cyan-300 font-bold text-sm flex items-center justify-center">1</span><div class="flex-1"><div class="text-sm text-white">Precisão da IA</div><div class="text-xs text-mute">Documentos analisados</div></div><div class="text-sm font-bold text-emerald-400">97%</div></div>
+        <div class="flex items-center gap-3"><span class="w-8 h-8 rounded-lg bg-violet-500/15 text-violet-300 font-bold text-sm flex items-center justify-center">2</span><div class="flex-1"><div class="text-sm text-white">Precisão da IA</div><div class="text-xs text-mute">Prazos preditos</div></div><div class="text-sm font-bold text-emerald-400">94%</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="scr-rbac">
+  <div class="flex justify-between items-start mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-white">Usuários, Organizações e Permissões</h1>
+      <p class="text-sm text-mute mt-1">Controle de acesso baseado em RBAC</p>
+    </div>
+    <button class="btn-prim">+ Convidar usuário</button>
+  </div>
+  <div class="flex gap-2 mb-6">
+    <button class="tab-btn active" data-tab="rbac-users">Usuários</button>
+    <button class="tab-btn" data-tab="rbac-orgs">Organizações</button>
+    <button class="tab-btn" data-tab="rbac-matrix">Matriz de permissões</button>
+  </div>
+  <div id="rbac-panel-users" class="glass p-6">
+    <table class="tbl">
+      <thead><tr><th>Usuário</th><th>E-mail</th><th>Perfil</th><th>Status</th><th>Último acesso</th><th class="text-right">Ações</th></tr></thead>
+      <tbody>
+        <tr><td><div class="flex items-center gap-3"><span class="avatar bg-cyan-500/20 text-cyan-300">AJ</span><span class="text-white font-semibold">Anderson J.</span></div></td><td class="text-slate-300">anderson@alcantara.com</td><td><span class="pill pill-violet"><span class="dot"></span>Superadmin</span></td><td><span class="pill pill-emerald"><span class="dot"></span>Ativo</span></td><td class="text-slate-300 text-sm">Agora há 5 min</td><td class="text-right"><button class="act-btn act-edit" title="Alterar"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.414l8.586-8.586z"/></svg></button><button class="act-btn act-del" title="Excluir"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button></td></tr>
+        <tr><td><div class="flex items-center gap-3"><span class="avatar bg-violet-500/20 text-violet-300">HR</span><div><div class="text-white font-semibold">Heitor R.</div><div class="text-xs text-mute">Advogado</div></div></div></td><td class="text-slate-300">heitor@alcantara.com</td><td><span class="pill pill-cyan"><span class="dot"></span>Advogado</span></td><td><span class="pill pill-emerald"><span class="dot"></span>Ativo</span></td><td class="text-slate-300 text-sm">Agora há 2 h</td><td class="text-right"><button class="act-btn act-edit" title="Alterar"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.414l8.586-8.586z"/></svg></button><button class="act-btn act-del" title="Excluir"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div id="rbac-panel-orgs" class="glass p-6 mt-6 hidden">
+    <h3 class="text-white font-semibold mb-4">Organizações / Tenants</h3>
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="p-5 rounded-xl bg-white/5 border border-white/5"><div class="text-white font-semibold">Alcântara Advocacia</div><div class="text-xs text-mute mt-1">CNPJ 00.000.000/0001-00 · Produção</div><div class="flex gap-2 mt-3"><span class="pill pill-cyan"><span class="dot"></span>Ativa</span></div></div>
+      <div class="p-5 rounded-xl bg-white/5 border border-white/5"><div class="text-white font-semibold">Inovatech Consultoria</div><div class="text-xs text-mute mt-1">CNPJ 11.111.111/0001-22 · Homologação</div><div class="flex gap-2 mt-3"><span class="pill pill-amber"><span class="dot"></span>Ativa</span></div></div>
+    </div>
+  </div>
+  <div id="rbac-panel-matrix" class="glass p-6 mt-6 hidden">
+    <h3 class="text-white font-semibold mb-5">Matriz de permissões</h3>
+    <table class="tbl">
+      <thead><tr><th>Módulo</th><th>Criar</th><th>Alterar</th><th>Excluir</th><th>Visualizar</th></tr></thead>
+      <tbody>
+        <tr><td class="text-white">Clientes</td><td class="text-emerald-400">✓</td><td class="text-emerald-400">✓</td><td class="text-rose-400">✓</td><td class="text-emerald-400">✓</td></tr>
+        <tr><td class="text-white">Documentos</td><td class="text-emerald-400">✓</td><td class="text-emerald-400">✓</td><td class="text-rose-400">✓</td><td class="text-emerald-400">✓</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="screen" id="scr-configuracoes">
+  <div class="flex justify-between items-start mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-white">Configurações</h1>
+      <p class="text-sm text-mute mt-1">Preferências do ambiente</p>
+    </div>
+    <div class="flex gap-2"><button class="btn-ghost">Imprimir</button><button class="btn-prim">Salvar alterações</button></div>
+  </div>
+  <div class="grid lg:grid-cols-2 gap-4">
+    <div class="glass p-6 space-y-4">
+      <h3 class="text-white font-semibold">Geral</h3>
+      <div><label class="block text-[11px] font-semibold text-mute uppercase tracking-wider mb-2">Nome da empresa</label><input class="input-dark" value="Alcântara Advocacia"/></div>
+      <div><label class="block text-[11px] font-semibold text-mute uppercase tracking-wider mb-2">Slogan</label><input class="input-dark" value="Especialistas em injunções propostas"/></div>
+    </div>
+    <div class="glass p-6 space-y-4">
+      <h3 class="text-white font-semibold">Segurança</h3>
+      <div class="flex items-center justify-between"><span class="text-sm text-slate-300">Expiração de sessão</span><select class="bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-slate-200"><option>30 minutos</option><option>60 minutos</option><option>8 horas</option></select></div>
+      <div class="flex items-center justify-between"><span class="text-sm text-slate-300">MFA obrigatório</span><button class="w-12 h-7 rounded-full bg-emerald-500/30 border border-emerald-400/40 relative"><span class="absolute right-1 top-1 w-5 h-5 rounded-full bg-emerald-400"></span></button></div>
+    </div>
+  </div>
+</section>
+
+    </main>
+  </div>
+</div>
+
+<script>
+  const TITLES = { dashboard:'Dashboard', clientes:'Clientes', cliente:'Clientes · Detalhe', documentos:'Documentos', advogados:'Advogados', relatorios:'Relatórios', indicadores:'Indicadores', rbac:'Usuários · RBAC', configuracoes:'Configurações' };
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    const el = document.getElementById('scr-' + id);
+    if (el) { el.classList.add('active'); document.getElementById('topbar-title').textContent = TITLES[id] || id; }
+    document.getElementById('topbar-crumb').textContent = 'InoveJuris / ' + (TITLES[id] || id);
+    const shell = document.getElementById('app-shell');
+    shell.style.display = (id === 'login') ? 'none' : 'flex';
+    // nav active state
+    document.querySelectorAll('[data-nav]').forEach(b => b.classList.remove('bg-cyan-500/15','text-cyan-300'));
+    const navBtn = document.querySelector('[data-nav="' + id + '"]');
+    if (navBtn) navBtn.classList.add('bg-cyan-500/15','text-cyan-300');
+  }
+  document.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', () => showScreen(b.dataset.nav)));
+  function showTab(tab) {
+    document.querySelectorAll('[data-tab]').forEach(b => b.classList.remove('active','bg-cyan-500/15','text-cyan-300'));
+    const b = document.querySelector('[data-tab="' + tab + '"]');
+    if (b) b.classList.add('active','bg-cyan-500/15','text-cyan-300');
+    document.getElementById('rbac-panel-users').classList.toggle('hidden', tab !== 'rbac-users');
+    document.getElementById('rbac-panel-orgs').classList.toggle('hidden', tab !== 'rbac-orgs');
+    document.getElementById('rbac-panel-matrix').classList.toggle('hidden', tab !== 'rbac-matrix');
+  }
+  document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+  showScreen('login');
+</script>
+</body>
+</html>

@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>InoveJuris · Cofre de Credenciais Críticas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          boxShadow: { card: '0 1px 2px rgba(15,23,42,.04), 0 8px 24px rgba(15,23,42,.04)' }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: Inter, sans-serif; background: #f1f5f9; }
+    .modal-backdrop { background: rgba(15,23,42,.55); backdrop-filter: blur(4px); }
+    .fade-in { animation: fadeIn .18s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="text-slate-900">
+  <div class="max-w-7xl mx-auto p-4 md:p-6 lg:p-8">
+    <!-- Header -->
+    <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 mb-6">
+      <div>
+        <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-[.18em] text-slate-400 mb-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          Configurações · Segurança
+        </div>
+        <h1 class="text-3xl font-black tracking-tight text-slate-900">Cofre de credenciais críticas</h1>
+        <p class="text-slate-500 mt-2 max-w-3xl">Custódia, rastreabilidade e procedimento de recuperação para segredos que <span class="font-semibold text-slate-700">não podem ser perdidos</span>. O sistema guarda apenas metadados e evidências de custódia — nunca o valor secreto.</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50">Exportar relatório</button>
+        <button onclick="openModal()" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800 shadow-sm">+ Registrar credencial</button>
+      </div>
+    </div>
+
+    <!-- Security banner -->
+    <div class="mb-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 md:p-5 flex gap-4">
+      <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 grid place-items-center shrink-0">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+      </div>
+      <div class="flex-1">
+        <div class="font-bold text-amber-950">Regra de ouro: segredo fora do banco, metadado dentro</div>
+        <p class="text-sm text-amber-900/80 mt-1">Chaves de criptografia, tokens de recuperação e senhas mestras <b>não</b> são salvas no Supabase. O banco guarda apenas identificação, fingerprint, responsável, local de custódia, datas e evidência de conferência. Isso evita circularidade: se o banco for perdido, a chave de restauração continua acessível no cofre corporativo.</p>
+      </div>
+      <div class="hidden md:flex items-center">
+        <span class="px-3 py-1.5 rounded-lg bg-white border border-amber-200 text-xs font-bold text-amber-800">LGPD · Segurança por desenho</span>
+      </div>
+    </div>
+
+    <!-- Summary cards -->
+    <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-card">
+        <div class="text-xs font-bold uppercase tracking-wide text-slate-400">Credenciais críticas</div>
+        <div class="mt-2 flex items-end justify-between">
+          <div class="text-3xl font-black">4</div>
+          <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 grid place-items-center">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
+        </div>
+        <div class="text-sm text-slate-500 mt-2">2 backup · 1 OAuth · 1 infraestrutura</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-card">
+        <div class="text-xs font-bold uppercase tracking-wide text-slate-400">Custódia confirmada</div>
+        <div class="mt-2 flex items-end justify-between">
+          <div class="text-3xl font-black text-emerald-600">3</div>
+          <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 grid place-items-center">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
+          </div>
+        </div>
+        <div class="text-sm text-slate-500 mt-2">Última conferência há 2 dias</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-card">
+        <div class="text-xs font-bold uppercase tracking-wide text-slate-400">Atenção necessária</div>
+        <div class="mt-2 flex items-end justify-between">
+          <div class="text-3xl font-black text-amber-600">1</div>
+          <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 grid place-items-center">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+          </div>
+        </div>
+        <div class="text-sm text-slate-500 mt-2">Custódia sem conferência há 90+ dias</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-card">
+        <div class="text-xs font-bold uppercase tracking-wide text-slate-400">Rotação programada</div>
+        <div class="mt-2 flex items-end justify-between">
+          <div class="text-3xl font-black text-slate-900">180d</div>
+          <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 grid place-items-center">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          </div>
+        </div>
+        <div class="text-sm text-slate-500 mt-2">Política recomendada para chaves mestras</div>
+      </div>
+    </div>
+
+    <div class="grid xl:grid-cols-3 gap-6">
+      <!-- Main list -->
+      <div class="xl:col-span-2 space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-card overflow-hidden">
+          <div class="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div>
+              <h2 class="font-bold text-lg text-slate-900">Credenciais registradas</h2>
+              <p class="text-sm text-slate-500">Apenas metadados. O valor secreto fica no gerenciador de senhas corporativo ou cofre offline aprovado.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <select class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-600">
+                <option>Todas as categorias</option>
+                <option>Backup</option>
+                <option>OAuth / APIs</option>
+                <option>Infraestrutura</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="divide-y divide-slate-100">
+            <!-- Item 1 -->
+            <div class="p-5 hover:bg-slate-50/60 transition">
+              <div class="flex flex-col lg:flex-row lg:items-start gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 grid place-items-center shrink-0">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h3 class="font-bold text-slate-900">Chave mestra de backup — produção</h3>
+                    <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-bold uppercase tracking-wide">Ativa</span>
+                    <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold uppercase tracking-wide">AES-256-GCM</span>
+                    <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-bold uppercase tracking-wide">k1</span>
+                  </div>
+                  <p class="text-sm text-slate-500 mt-1">Descriptografa dumps `.enc`, globais e storage do InoveJuris. Sem esta chave, a restauração é impossível.</p>
+                  <div class="mt-4 grid sm:grid-cols-2 xl:grid-cols-4 gap-3 text-sm">
+                    <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                      <div class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Fingerprint</div>
+                      <div class="font-mono font-semibold text-slate-800 mt-1">a3f9••••••••2c1d</div>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                      <div class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Custódia</div>
+                      <div class="font-semibold text-slate-800 mt-1">1Password · Cofre Jurídico</div>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                      <div class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Responsáveis</div>
+                      <div class="font-semibold text-slate-800 mt-1">Marília + Alcântara</div>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                      <div class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Última conferência</div>
+                      <div class="font-semibold text-emerald-700 mt-1">02/12/2026 · OK</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex lg:flex-col gap-2 shrink-0">
+                  <button onclick="openModal()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-white">Detalhes</button>
+                  <button class="px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-white">Confirmar custódia</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Item 2 -->
+            <div class="p-5 hover:bg-slate-50/60 transition">
+              <div class="flex flex-col lg:flex-row lg:items-start gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-700 grid place-items-center shrink-0">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h3 class="font-bold text-slate-900">Google OAuth Client Secret — Backup</h3>
+                    <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-bold uppercase tracking-wide">Ativo</span>
+                    <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold uppercase tracking-wide">OAuth 2.0</span>
+                  </div>
+                  <p class="text-sm text-slate-500 mt-1">Usado para refresh token do Drive. O valor fica no provedor de secrets; aqui só referência e custódia.</p>
+                  <div class="mt-4 grid sm:grid-cols-2 xl:grid-cols-4 gap-3 text-sm">
+                    <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                      <div class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Referência</div>
+                      <div class="font-mono font-semibold text-slate-800 mt-1">GOCSPX••••••••Q7m</div>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                      <div class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Custódia</div>
+                      <div class="font-semibold text-slate-800 mt-1">Vercel Env + 1Password</div>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                      <div class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Responsável</div>
+                      <div class="font-semibold text-slate-800 mt-1">Alcântara</div>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                      <div class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Última conferência</div>
+                      <div class="font-semibold text-emerald-700 mt-1">28/11/2026 · OK</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex lg:flex-col gap-2 shrink-0">
+                  <button class="px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-white">Detalhes</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Item 3 -->
+            <div class="p-5 hover:bg-slate-50/60 transition">
+              <div class="flex flex-col lg:flex-row lg:items-start gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-700 grid place-items-center shrink-0">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h3 class="font-bold text-slate-900">Credencial de conexão do banco (DR)</h3>
+                    <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 text-[11px] font-bold uppercase tracking-wide">Conferir custódia</span>
+                    <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold uppercase tracking-wide">Infra</span>
+                  </div>
+                  <p class="text-sm text-slate-500 mt-1">Credencial usada pelo agente local para dump/restore. Metadados registrados; segredo apenas no cofre e no `.env.local` da máquina do agente.</p>
+                  <div class="mt-4 grid sm:grid-cols-2 xl:grid-cols-4 gap-3 text-sm">
+                    <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                      <div class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Referência</div>
+                      <div class="font-mono font-semibold text-slate-800 mt-1">db••••••••pooler</div>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                      <div class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Custódia</div>
+                      <div class="font-semibold text-slate-800 mt-1">1Password · Infra</div>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                      <div class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Responsável</div>
+                      <div class="font-semibold text-slate-800 mt-1">Marília</div>
+                    </div>
+                    <div class="rounded-xl bg-amber-50 border border-amber-200 p-3">
+                      <div class="text-[11px] font-bold uppercase tracking-wide text-amber-600">Última conferência</div>
+                      <div class="font-semibold text-amber-800 mt-1">há 97 dias</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex lg:flex-col gap-2 shrink-0">
+                  <button class="px-3 py-2 rounded-xl bg-amber-600 text-white text-sm font-semibold hover:bg-amber-700">Confirmar agora</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Audit / procedure -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-card p-5">
+          <div class="flex items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="font-bold text-lg text-slate-900">Últimas confirmações de custódia</h2>
+              <p class="text-sm text-slate-500">Evidência operacional: quem conferiu, quando e onde o segredo está guardado. Sem valor secreto.</p>
+            </div>
+            <button class="text-sm font-semibold text-indigo-600 hover:text-indigo-700">Ver trilha completa</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="text-left text-slate-400 border-b border-slate-100">
+                  <th class="py-2 pr-4 font-semibold">Data</th>
+                  <th class="py-2 pr-4 font-semibold">Credencial</th>
+                  <th class="py-2 pr-4 font-semibold">Ação</th>
+                  <th class="py-2 pr-4 font-semibold">Responsável</th>
+                  <th class="py-2 pr-4 font-semibold">Resultado</th>
+                </tr>
+              </thead>
+              <tbody class="text-slate-700">
+                <tr class="border-b border-slate-50">
+                  <td class="py-3 pr-4">02/12/2026 09:14</td>
+                  <td class="py-3 pr-4 font-medium">Chave mestra de backup — produção</td>
+                  <td class="py-3 pr-4">Custódia conferida</td>
+                  <td class="py-3 pr-4">Marília</td>
+                  <td class="py-3 pr-4"><span class="px-2 py-1 rounded-md bg-emerald-50 text-emerald-700 text-xs font-bold">OK</span></td>
+                </tr>
+                <tr class="border-b border-slate-50">
+                  <td class="py-3 pr-4">02/12/2026 09:12</td>
+                  <td class="py-3 pr-4 font-medium">Chave mestra de backup — produção</td>
+                  <td class="py-3 pr-4">Fingerprint validado</td>
+                  <td class="py-3 pr-4">Agente local</td>
+                  <td class="py-3 pr-4"><span class="px-2 py-1 rounded-md bg-emerald-50 text-emerald-700 text-xs font-bold">OK</span></td>
+                </tr>
+                <tr>
+                  <td class="py-3 pr-4">28/11/2026 17:40</td>
+                  <td class="py-3 pr-4 font-medium">Google OAuth Client Secret — Backup</td>
+                  <td class="py-3 pr-4">Custódia conferida</td>
+                  <td class="py-3 pr-4">Alcântara</td>
+                  <td class="py-3 pr-4"><span class="px-2 py-1 rounded-md bg-emerald-50 text-emerald-700 text-xs font-bold">OK</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Side column -->
+      <div class="space-y-4">
+        <div class="bg-slate-900 text-white rounded-2xl p-5 shadow-card">
+          <div class="flex items-center gap-2 text-emerald-300 text-sm font-semibold">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
+            Modelo recomendado
+          </div>
+          <h3 class="text-xl font-bold mt-3">Custódia fora do banco</h3>
+          <div class="mt-4 space-y-3 text-sm text-slate-300">
+            <div class="flex gap-3"><span class="w-6 h-6 rounded-full bg-white/10 text-white grid place-items-center text-xs font-bold shrink-0">1</span><p><b class="text-white">Segredo</b> no gerenciador de senhas corporativo (1Password/Bitwarden/Vaultwarden) com acesso por função.</p></div>
+            <div class="flex gap-3"><span class="w-6 h-6 rounded-full bg-white/10 text-white grid place-items-center text-xs font-bold shrink-0">2</span><p><b class="text-white">Metadados</b> no InoveJuris: key_id, fingerprint, responsável, local, data, política de rotação.</p></div>
+            <div class="flex gap-3"><span class="w-6 h-6 rounded-full bg-white/10 text-white grid place-items-center text-xs font-bold shrink-0">3</span><p><b class="text-white">Cópia offline</b> em envelope lacrado/cofre físico, apenas para desastre maior.</p></div>
+            <div class="flex gap-3"><span class="w-6 h-6 rounded-full bg-white/10 text-white grid place-items-center text-xs font-bold shrink-0">4</span><p><b class="text-white">Conferência periódica</b>: validar fingerprint sem expor a chave.</p></div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-card p-5">
+          <h3 class="font-bold text-slate-900">Política de custódia</h3>
+          <div class="mt-4 space-y-3 text-sm">
+            <label class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <input type="checkbox" checked disabled class="mt-1 accent-emerald-600">
+              <div><div class="font-semibold text-slate-800">Nunca salvar segredo no banco</div><div class="text-slate-500">Apenas fingerprint, key_id e metadados.</div></div>
+            </label>
+            <label class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <input type="checkbox" checked disabled class="mt-1 accent-emerald-600">
+              <div><div class="font-semibold text-slate-800">Duas pessoas responsáveis</div><div class="text-slate-500">Evita ponto único de falha humana.</div></div>
+            </label>
+            <label class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <input type="checkbox" checked disabled class="mt-1 accent-emerald-600">
+              <div><div class="font-semibold text-slate-800">Conferência trimestral</div><div class="text-slate-500">Validar que a custódia continua acessível.</div></div>
+            </label>
+            <label class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <input type="checkbox" checked disabled class="mt-1 accent-emerald-600">
+              <div><div class="font-semibold text-slate-800">Rotação com chaveiro</div><div class="text-slate-500">Novos backups usam chave nova; antigas ficam no keyring até sair da retenção.</div></div>
+            </label>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-rose-200 shadow-card p-5">
+          <div class="flex items-center gap-2 text-rose-700 font-bold">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>
+            O que não fazer
+          </div>
+          <ul class="mt-3 space-y-2 text-sm text-slate-600">
+            <li class="flex gap-2"><span class="text-rose-500 mt-0.5">•</span><span>Salvar `BACKUP_ENCRYPTION_KEY` em `system_settings`, tabela, log ou chat.</span></li>
+            <li class="flex gap-2"><span class="text-rose-500 mt-0.5">•</span><span>Colocar a chave no mesmo kit/Drive dos backups criptografados.</span></li>
+            <li class="flex gap-2"><span class="text-rose-500 mt-0.5">•</span><span>Depender de uma única pessoa ou de um único dispositivo.</span></li>
+            <li class="flex gap-2"><span class="text-rose-500 mt-0.5">•</span><span>Rotacionar sem guardar a chave antiga até o fim da retenção.</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal" class="hidden fixed inset-0 z-50 modal-backdrop p-4 md:p-8 overflow-y-auto">
+    <div class="max-w-3xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200 fade-in">
+      <div class="p-5 md:p-6 border-b border-slate-100 flex items-start justify-between gap-4">
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wide text-slate-400">Detalhes da credencial</div>
+          <h2 class="text-xl font-black text-slate-900 mt-1">Chave mestra de backup — produção</h2>
+          <p class="text-sm text-slate-500 mt-1">Registro de custódia. O valor secreto não é exibido nem armazenado pelo InoveJuris.</p>
+        </div>
+        <button onclick="closeModal()" class="w-9 h-9 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 grid place-items-center">✕</button>
+      </div>
+
+      <div class="p-5 md:p-6 space-y-5">
+        <div class="grid sm:grid-cols-3 gap-3">
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Key ID</div>
+            <div class="font-mono font-bold text-slate-900 mt-1">k1</div>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Fingerprint</div>
+            <div class="font-mono font-bold text-slate-900 mt-1">a3f9••••••••2c1d</div>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Algoritmo</div>
+            <div class="font-bold text-slate-900 mt-1">AES-256-GCM + HKDF</div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+          <div class="font-bold text-emerald-900">Onde o segredo fica</div>
+          <div class="mt-3 grid sm:grid-cols-2 gap-3 text-sm">
+            <div class="bg-white/80 rounded-xl border border-emerald-100 p-3">
+              <div class="text-xs font-bold uppercase tracking-wide text-emerald-700">Principal</div>
+              <div class="font-semibold text-slate-900 mt-1">1Password — Cofre “InoveJuris / Jurídico”</div>
+              <div class="text-slate-500 mt-1">Acesso: Marília, Alcântara. MFA obrigatório.</div>
+            </div>
+            <div class="bg-white/80 rounded-xl border border-emerald-100 p-3">
+              <div class="text-xs font-bold uppercase tracking-wide text-emerald-700">Contingência offline</div>
+              <div class="font-semibold text-slate-900 mt-1">Envelope lacrado — cofre físico</div>
+              <div class="text-slate-500 mt-1">Somente para desastre maior. Conferência semestral.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-4">
+          <div class="rounded-2xl border border-slate-200 p-4">
+            <div class="font-bold text-slate-900 mb-3">Metadados registrados</div>
+            <dl class="space-y-2 text-sm">
+              <div class="flex justify-between gap-4"><dt class="text-slate-500">Criada em</dt><dd class="font-medium text-slate-800">04/12/2026 06:41</dd></div>
+              <div class="flex justify-between gap-4"><dt class="text-slate-500">Última rotação</dt><dd class="font-medium text-slate-800">—</dd></div>
+              <div class="flex justify-between gap-4"><dt class="text-slate-500">Próxima revisão</dt><dd class="font-medium text-slate-800">04/03/2027</dd></div>
+              <div class="flex justify-between gap-4"><dt class="text-slate-500">Uso</dt><dd class="font-medium text-slate-800">Backups locais + Drive</dd></div>
+              <div class="flex justify-between gap-4"><dt class="text-slate-500">Impacto se perder</dt><dd class="font-bold text-rose-600">Crítico / irrecuperável</dd></div>
+            </dl>
+          </div>
+          <div class="rounded-2xl border border-slate-200 p-4">
+            <div class="font-bold text-slate-900 mb-3">Procedimento seguro</div>
+            <ol class="space-y-2 text-sm text-slate-600">
+              <li class="flex gap-2"><span class="font-bold text-slate-400">1.</span><span>Gerar com <code class="bg-slate-100 px-1.5 py-0.5 rounded">node scripts/backup-key.js init</code>.</span></li>
+              <li class="flex gap-2"><span class="font-bold text-slate-400">2.</span><span>Salvar o segredo no gerenciador de senhas; registrar aqui só fingerprint/key_id.</span></li>
+              <li class="flex gap-2"><span class="font-bold text-slate-400">3.</span><span>Conferir com <code class="bg-slate-100 px-1.5 py-0.5 rounded">fingerprint</code> antes de apagar qualquer backup antigo.</span></li>
+              <li class="flex gap-2"><span class="font-bold text-slate-400">4.</span><span>Rotacionar com <code class="bg-slate-100 px-1.5 py-0.5 rounded">rotate --id k2</code> e manter k1 até fim da retenção.</span></li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div>
+            <div class="font-semibold text-slate-900">Confirmação de custódia</div>
+            <div class="text-sm text-slate-500">Registra que o responsável verificou a existência do segredo no cofre aprovado, sem digitar o segredo no sistema.</div>
+          </div>
+          <div class="flex gap-2">
+            <button class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50">Registrar conferência</button>
+            <button class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800">Ver plano de rotação</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function openModal() { document.getElementById('modal').classList.remove('hidden'); }
+    function closeModal() { document.getElementById('modal').classList.add('hidden'); }
+    document.getElementById('modal').addEventListener('click', (e) => { if (e.target.id === 'modal') closeModal(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+  </script>
+</body>
+</html>

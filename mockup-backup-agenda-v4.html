@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InoveJuris · Centro de Backup — Agenda múltipla (V4)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: Inter, system-ui, sans-serif; background: #f1f5f9; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 1rem; }
+    .tab { background: #fff; color: #334155; border: 1px solid #e2e8f0; }
+    .tab.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .switch { width: 46px; height: 26px; border-radius: 999px; position: relative; transition: background .2s; background: #cbd5e1; flex: none; }
+    .switch.on { background: #10b981; }
+    .switch .knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(15,23,42,.25); }
+    .switch.on .knob { transform: translateX(20px); }
+    .switch:disabled { opacity: .45; cursor: not-allowed; }
+    .day-dot { width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; border: 1px solid #e2e8f0; color: #94a3b8; background: #fff; }
+    .day-dot.on { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+    .day-chip { border: 1px solid #e2e8f0; background: #fff; color: #475569; }
+    .day-chip.on { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+    .seg { border: 1px solid #e2e8f0; background: #fff; color: #475569; }
+    .seg.on { background: #0f172a; border-color: #0f172a; color: #fff; }
+    .rule { transition: opacity .2s, background .2s, border-color .2s; }
+    .rule.paused { opacity: .58; background: #f8fafc; }
+    .rule.conflict { border-color: #fca5a5 !important; box-shadow: 0 0 0 3px #fee2e2; }
+    .modal { display: none; }
+    .modal.open { display: block; }
+    .toast { transform: translateY(16px); opacity: 0; transition: all .25s; pointer-events: none; }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .bar { background: #e0e7ff; border-radius: 6px 6px 3px 3px; transition: height .25s; }
+    .scroll-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scroll-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    @media (max-width: 640px) {
+      .hide-mobile { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 pb-16">
+    <header class="flex items-start justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-slate-900 text-white grid place-items-center font-black text-lg">IJ</div>
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">InoveJuris</div>
+          <h1 class="text-xl sm:text-2xl font-black text-slate-900 leading-tight">Centro de Backup</h1>
+        </div>
+      </div>
+      <div class="hidden sm:flex items-center gap-2 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-100 px-3 py-2 rounded-full">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        Agente online · DESKTOP-72DOPA4
+      </div>
+    </header>
+
+    <div class="mt-4 flex flex-wrap items-center gap-2">
+      <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">Proposta V4 · agenda múltipla</span>
+      <span class="text-xs text-slate-500">Mockup interativo — nada é gravado. Clique, edite e teste os conflitos.</span>
+    </div>
+
+    <!-- Tabs -->
+    <div class="mt-5 flex flex-wrap gap-2">
+      <button class="tab px-4 py-2 rounded-xl text-sm font-semibold">Visão geral</button>
+      <button class="tab px-4 py-2 rounded-xl text-sm font-semibold">Backup</button>
+      <button class="tab active px-4 py-2 rounded-xl text-sm font-semibold">Agendamento</button>
+      <button class="tab px-4 py-2 rounded-xl text-sm font-semibold">Destinos</button>
+      <button class="tab px-4 py-2 rounded-xl text-sm font-semibold">Histórico</button>
+      <button class="tab px-4 py-2 rounded-xl text-sm font-semibold">Restore</button>
+    </div>
+
+    <!-- Summary -->
+    <div class="mt-4 grid sm:grid-cols-2 lg:grid-cols-4 gap-3" id="summary"></div>
+
+    <!-- Legacy import -->
+    <div id="legacy-banner" class="mt-4 p-4 rounded-2xl bg-indigo-50 border border-indigo-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="text-sm text-indigo-900">
+        <b>9 regras antigas</b> ainda estão ativas no agente (00:00, 08:00, 10:00 … 22:00).
+        Elas continuam valendo até você salvar uma nova agenda.
+      </div>
+      <button onclick="importLegacy()" class="shrink-0 px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700">
+        Importar para o novo editor
+      </button>
+    </div>
+
+    <!-- Main -->
+    <div class="mt-4 grid lg:grid-cols-3 gap-4">
+      <!-- Schedules -->
+      <div class="lg:col-span-2 card p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="font-bold text-lg text-slate-900">Horários programados</h2>
+            <p class="text-sm text-slate-500">Cada horário tem dias, tipo e estado próprios.</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2 text-sm font-semibold text-slate-600">
+              <span id="master-label">Agenda ativa</span>
+              <button id="master-switch" class="switch on" role="switch" aria-checked="true" aria-label="Agenda ativa" onclick="toggleMaster()">
+                <span class="knob"></span>
+              </button>
+            </div>
+            <button onclick="openEditor()" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 inline-flex items-center gap-1.5">
+              <i data-lucide="plus" class="w-4 h-4"></i> Adicionar horário
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-4 flex flex-wrap gap-2" id="presets"></div>
+
+        <div class="mt-4 space-y-3" id="rules"></div>
+
+        <div class="mt-4 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-start gap-2">
+          <i data-lucide="info" class="w-4 h-4 text-slate-400 mt-0.5 shrink-0"></i>
+          <span>O agente local executa no fuso <b>America/Sao_Paulo</b>. Se a máquina estiver desligada no horário, a execução não é recuperada depois. Se um backup anterior ainda estiver rodando, o próximo entra na fila em vez de ser descartado.</span>
+        </div>
+      </div>
+
+      <!-- Side -->
+      <div class="space-y-4">
+        <div class="card p-5">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-slate-900">Próximas execuções</h2>
+            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">7 dias</span>
+          </div>
+          <div class="mt-3 space-y-2.5" id="next-runs"></div>
+        </div>
+
+        <div class="card p-5">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-slate-900">Densidade semanal</h2>
+            <span class="text-xs text-slate-500" id="weekly-total"></span>
+          </div>
+          <div class="mt-4 flex items-end justify-between gap-1.5 h-24" id="weekly-bars"></div>
+          <div class="mt-2 grid grid-cols-7 gap-1.5 text-center text-[10px] font-bold text-slate-400">
+            <span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-slate-900 text-white p-5">
+          <div class="flex items-center gap-2 text-sm font-bold"><i data-lucide="wand-2" class="w-4 h-4 text-emerald-300"></i> O que melhora</div>
+          <ul class="mt-3 space-y-2 text-xs text-slate-300">
+            <li class="flex gap-2"><span class="text-emerald-300">✓</span> Vários horários por dia, cada um com seus dias.</li>
+            <li class="flex gap-2"><span class="text-emerald-300">✓</span> Tipo por horário: completo, só banco ou só Storage.</li>
+            <li class="flex gap-2"><span class="text-emerald-300">✓</span> Pausar uma regra sem excluir.</li>
+            <li class="flex gap-2"><span class="text-emerald-300">✓</span> Prévia das próximas execuções e mapa semanal.</li>
+            <li class="flex gap-2"><span class="text-emerald-300">✓</span> Conflito de horário detectado antes de salvar.</li>
+            <li class="flex gap-2"><span class="text-emerald-300">✓</span> Fila: atraso não descarta a próxima execução.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Technical note -->
+    <details class="mt-4 card p-5">
+      <summary class="font-bold text-slate-900 cursor-pointer select-none">Como isso será gravado (detalhes técnicos)</summary>
+      <div class="mt-3 text-sm text-slate-600 space-y-2">
+        <p>A agenda volta para <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">backup_schedules</code> como uma lista. Cada item:</p>
+        <pre class="bg-slate-900 text-slate-200 rounded-xl p-4 text-xs overflow-x-auto">{ id, name, time: "23:30", days: [0,1,2,3,4,5,6], mode: "completo", enabled: true }</pre>
+        <p>O agente gera o cron a partir de <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">time</code> + <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">days</code>. As preferências globais (Drive, retenção, integridade, alerta) continuam valendo; o campo <b>mode</b> só sobrescreve o tipo daquele horário.</p>
+        <p>O interruptor “Agenda ativa” usa <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">backup_preferences.schedule_enabled</code>. Pausar uma regra usa <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">enabled: false</code>. Sem migração de schema.</p>
+        <p class="text-xs text-slate-500">Compatibilidade: as 9 regras atuais (dias + horário) são lidas e importadas sem alteração. Regras com <code>cron</code> continuam aceitas.</p>
+      </div>
+    </details>
+
+    <div class="mt-4 text-center text-[11px] text-slate-400">
+      Mockup estático para aprovação · os botões simulam a interação · nenhuma configuração é enviada ao servidor
+    </div>
+  </div>
+
+  <!-- Editor modal -->
+  <div id="modal" class="modal fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="closeEditor()"></div>
+    <div class="relative z-10 mx-auto mt-8 mb-8 w-[min(580px,calc(100%-1.5rem))] bg-white rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-lg text-slate-900" id="modal-title">Novo horário</h3>
+          <p class="text-xs text-slate-500">O restante das opções segue as preferências salvas.</p>
+        </div>
+        <button onclick="closeEditor()" class="w-8 h-8 rounded-lg hover:bg-slate-100 grid place-items-center text-slate-500" aria-label="Fechar">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="px-5 py-4 space-y-4 max-h-[70vh] overflow-y-auto scroll-thin">
+        <div class="grid sm:grid-cols-2 gap-3">
+          <label class="block">
+            <div class="text-[11px] font-bold uppercase tracking-wide text-slate-400 mb-1">Nome (opcional)</div>
+            <input id="draft-name" type="text" placeholder="Ex.: Fechamento do dia" maxlength="40" oninput="draft.name=this.value" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
+          </label>
+          <label class="block">
+            <div class="text-[11px] font-bold uppercase tracking-wide text-slate-400 mb-1">Horário</div>
+            <input id="draft-time" type="time" oninput="draft.time=this.value;updateDraftPreview()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
+          </label>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <div class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Dias da semana</div>
+            <div class="flex gap-1.5 text-[11px] font-semibold" id="draft-presets"></div>
+          </div>
+          <div class="flex flex-wrap gap-2" id="draft-days"></div>
+        </div>
+
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wide text-slate-400 mb-1.5">Tipo deste horário</div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="draft-modes"></div>
+          <p class="text-[11px] text-slate-500 mt-2">“Padrão” usa o modo salvo em Backup. Os demais sobrescrevem só este horário.</p>
+        </div>
+
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+          <div class="flex items-center justify-between">
+            <div class="text-xs font-bold text-slate-700 flex items-center gap-1.5"><i data-lucide="calendar-clock" class="w-3.5 h-3.5"></i> Próximas execuções</div>
+            <span class="text-[10px] font-mono text-slate-400" id="draft-cron"></span>
+          </div>
+          <div class="mt-2 text-xs text-slate-600 space-y-1" id="draft-preview"></div>
+        </div>
+
+        <div id="draft-error" class="hidden rounded-xl bg-red-50 border border-red-200 px-3 py-2.5 text-xs font-semibold text-red-700"></div>
+        <div id="draft-warning" class="hidden rounded-xl bg-amber-50 border border-amber-200 px-3 py-2.5 text-xs font-semibold text-amber-800"></div>
+      </div>
+
+      <div class="px-5 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-3">
+        <label class="flex items-center gap-2 text-sm font-semibold text-slate-700 cursor-pointer">
+          <input id="draft-enabled" type="checkbox" checked onchange="draft.enabled=this.checked" class="accent-emerald-600" />
+          Regra ativa
+        </label>
+        <div class="flex gap-2">
+          <button onclick="closeEditor()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-white">Cancelar</button>
+          <button onclick="saveDraft()" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 inline-flex items-center gap-1.5">
+            <i data-lucide="check" class="w-4 h-4"></i> Salvar horário
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] px-4 py-3 rounded-xl bg-slate-900 text-white text-sm font-semibold shadow-2xl"></div>
+
+  <script>
+    const DAYS = [
+      { i: 0, letter: 'D', label: 'Domingo' },
+      { i: 1, letter: 'S', label: 'Segunda' },
+      { i: 2, letter: 'T', label: 'Terça' },
+      { i: 3, letter: 'Q', label: 'Quarta' },
+      { i: 4, letter: 'Q', label: 'Quinta' },
+      { i: 5, letter: 'S', label: 'Sexta' },
+      { i: 6, letter: 'S', label: 'Sábado' },
+    ];
+
+    const MODES = {
+      padrao:   { label: 'Padrão',          short: 'Padrão',  tone: 'slate' },
+      completo: { label: 'Completo',        short: 'Completo', tone: 'emerald' },
+      banco:    { label: 'Somente banco',   short: 'Banco',   tone: 'indigo' },
+      storage:  { label: 'Somente Storage', short: 'Storage', tone: 'amber' },
+    };
+
+    const TONES = {
+      emerald: 'bg-emerald-50 text-emerald-700 border-emerald-100',
+      indigo:  'bg-indigo-50 text-indigo-700 border-indigo-100',
+      amber:   'bg-amber-50 text-amber-800 border-amber-100',
+      slate:   'bg-slate-100 text-slate-600 border-slate-200',
+      red:     'bg-red-50 text-red-700 border-red-100',
+    };
+
+    let master = true;
+    let editingId = null;
+    let draft = null;
+
+    let schedules = [
+      { id: 1, name: 'Fechamento do dia', time: '23:30', days: [0,1,2,3,4,5,6], mode: 'completo', enabled: true },
+      { id: 2, name: 'Meio-dia (só banco)', time: '12:00', days: [1,2,3,4,5], mode: 'banco', enabled: true },
+      { id: 3, name: 'Manhã', time: '06:00', days: [1,3,5], mode: 'completo', enabled: true },
+      { id: 4, name: 'Fim de tarde', time: '18:00', days: [1,2,3,4,5], mode: 'banco', enabled: false },
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    const pad = (n) => String(n).padStart(2, '0');
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const minutes = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+
+    function daysLabel(days) {
+      const set = [...new Set(days)].sort((a,b)=>a-b);
+      if (set.length === 7) return 'Todos os dias';
+      if (set.length === 5 && [1,2,3,4,5].every(d=>set.includes(d))) return 'Dias úteis';
+      if (set.length === 2 && set.includes(0) && set.includes(6)) return 'Fim de semana';
+      if (set.length === 0) return 'Nenhum dia';
+      return set.map(d => DAYS[d].label.slice(0,3)).join(', ');
+    }
+
+    function cronFor(rule) {
+      const [h, m] = rule.time.split(':').map(Number);
+      const days = [...new Set(rule.days)].sort((a,b)=>a-b);
+      const dow = days.length === 7 ? '*' : days.join(',');
+      return `${pad(m)} ${pad(h)} * * ${dow}`;
+    }
+
+    function occurrences(rule, count = 3, from = new Date()) {
+      const [h, m] = rule.time.split(':').map(Number);
+      const out = [];
+      for (let offset = 0; offset < 28 && out.length < count; offset++) {
+        const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + offset, h, m, 0, 0);
+        if (d <= from) continue;
+        if (!rule.days.includes(d.getDay())) continue;
+        out.push(d);
+      }
+      return out;
+    }
+
+    function nextRuns(limit = 6) {
+      if (!master) return [];
+      const now = new Date();
+      const horizon = new Date(now.getTime() + 7 * 86400000);
+      const items = [];
+      for (const rule of schedules.filter(r => r.enabled)) {
+        // No maximo 2 ocorrencias por regra para a lista nao ficar repetitiva.
+        for (const date of occurrences(rule, 2, now)) {
+          if (date <= horizon) items.push({ date, rule });
+        }
+      }
+      items.sort((a, b) => a.date - b.date);
+      return items.slice(0, limit);
+    }
+
+    function formatWhen(date) {
+      if (!date) return '—';
+      const today = new Date(); today.setHours(0,0,0,0);
+      const target = new Date(date); target.setHours(0,0,0,0);
+      const diff = Math.round((target - today) / 86400000);
+      const prefix = diff === 0 ? 'Hoje' : diff === 1 ? 'Amanhã' : date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+      return `${prefix}, ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+
+    function conflicts() {
+      const ids = new Set();
+      const list = schedules.filter(r => r.enabled);
+      for (let i = 0; i < list.length; i++) {
+        for (let j = i + 1; j < list.length; j++) {
+          const a = list[i], b = list[j];
+          if (a.time === b.time && a.days.some(d => b.days.includes(d))) {
+            ids.add(a.id); ids.add(b.id);
+          }
+        }
+      }
+      return ids;
+    }
+
+    function nearConflicts(rule) {
+      const target = minutes(rule.time);
+      return schedules.find(r => r.id !== rule.id && r.enabled && Math.abs(minutes(r.time) - target) <= 10 && r.time !== rule.time);
+    }
+
+    function pill(mode) {
+      const m = MODES[mode] || MODES.padrao;
+      return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${TONES[m.tone]}">${m.short}</span>`;
+    }
+
+    function render() {
+      renderSummary();
+      renderRules();
+      renderNextRuns();
+      renderWeekly();
+      renderPresets();
+      $('master-switch').classList.toggle('on', master);
+      $('master-switch').setAttribute('aria-checked', String(master));
+      $('master-label').textContent = master ? 'Agenda ativa' : 'Agenda pausada';
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderSummary() {
+      const enabled = schedules.filter(r => r.enabled);
+      const active = master ? enabled.length : 0;
+      const weekly = master ? enabled.reduce((sum, r) => sum + r.days.length, 0) : 0;
+      const next = nextRuns(1)[0];
+      const clash = conflicts().size;
+      const cards = [
+        `<div class="card p-4">
+          <div class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Horários ativos</div>
+          <div class="mt-1 text-2xl font-black text-slate-900">${active}</div>
+          <div class="text-xs text-slate-500 mt-0.5">${weekly} execuções por semana</div>
+        </div>`,
+        `<div class="card p-4">
+          <div class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Próxima execução</div>
+          <div class="mt-1 text-2xl font-black text-slate-900">${next ? formatWhen(next.date) : '—'}</div>
+          <div class="text-xs text-slate-500 mt-0.5">${next ? esc(next.rule.name) + ' · ' + MODES[next.rule.mode].short : (master ? 'Nenhum horário ativo' : 'Agenda pausada')}</div>
+        </div>`,
+        `<div class="card p-4">
+          <div class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Conflitos</div>
+          <div class="mt-1 text-2xl font-black ${clash ? 'text-red-600' : 'text-emerald-600'}">${clash ? clash + ' regra(s)' : '0'}</div>
+          <div class="text-xs text-slate-500 mt-0.5">${clash ? 'mesmo horário e dia sobrepostos' : 'nenhum horário duplicado'}</div>
+        </div>`,
+        `<div class="card p-4">
+          <div class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Fuso do agente</div>
+          <div class="mt-1 text-2xl font-black text-slate-900">Brasília</div>
+          <div class="text-xs text-slate-500 mt-0.5">America/Sao_Paulo · máquina local</div>
+        </div>`,
+      ];
+      $('summary').innerHTML = cards.join('');
+    }
+
+    function renderPresets() {
+      $('presets').innerHTML = `
+        <button onclick="applyPreset('uteis')" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 hover:bg-slate-100">+ Dias úteis 12:00</button>
+        <button onclick="applyPreset('tres')" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 hover:bg-slate-100">+ 3x ao dia</button>
+        <button onclick="applyPreset('fim')" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 hover:bg-slate-100">+ Fim de semana</button>
+      `;
+    }
+
+    function renderRules() {
+      const clash = conflicts();
+      const sorted = [...schedules].sort((a, b) => minutes(a.time) - minutes(b.time));
+
+      $('rules').innerHTML = sorted.map(rule => {
+        const next = rule.enabled && master ? occurrences(rule, 1)[0] : null;
+        const conflict = clash.has(rule.id);
+        return `
+          <div class="rule card p-4 ${rule.enabled ? '' : 'paused'} ${conflict ? 'conflict' : ''}">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+              <button onclick="openEditor(${rule.id})" class="sm:w-20 text-left shrink-0 group">
+                <div class="text-2xl font-black tabular-nums text-slate-900 group-hover:text-indigo-600">${rule.time}</div>
+                <div class="text-[10px] font-semibold ${next ? 'text-emerald-700' : 'text-slate-400'}">${next ? formatWhen(next) : (rule.enabled ? 'agenda pausada' : 'pausado')}</div>
+              </button>
+
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-bold text-slate-900 truncate">${esc(rule.name)}</span>
+                  ${pill(rule.mode)}
+                  ${conflict ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${TONES.red}">conflito</span>` : ''}
+                </div>
+                <div class="mt-2 flex items-center gap-2 flex-wrap">
+                  <span class="text-xs text-slate-500 font-medium">${daysLabel(rule.days)}</span>
+                  <span class="text-slate-300">·</span>
+                  <span class="text-[10px] font-mono text-slate-400">${cronFor(rule)}</span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1 sm:gap-1.5">
+                <button onclick="toggleRule(${rule.id})" class="switch ${rule.enabled ? 'on' : ''}" role="switch" aria-checked="${rule.enabled}" aria-label="Ativar ${esc(rule.name)}">
+                  <span class="knob"></span>
+                </button>
+                <button onclick="openEditor(${rule.id})" class="w-8 h-8 rounded-lg hover:bg-slate-100 grid place-items-center text-slate-500" aria-label="Editar">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button onclick="duplicateRule(${rule.id})" class="w-8 h-8 rounded-lg hover:bg-slate-100 grid place-items-center text-slate-500" aria-label="Duplicar">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                </button>
+                <button onclick="deleteRule(${rule.id})" class="w-8 h-8 rounded-lg hover:bg-red-50 grid place-items-center text-slate-400 hover:text-red-600" aria-label="Excluir">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="mt-3 flex items-center gap-1.5">
+              ${DAYS.map(d => `<span class="day-dot ${rule.days.includes(d.i) ? 'on' : ''}" title="${d.label}">${d.letter}</span>`).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (schedules.length === 0) {
+        $('rules').innerHTML = `
+          <div class="text-center py-10 border border-dashed border-slate-300 rounded-xl">
+            <div class="text-sm font-semibold text-slate-700">Nenhum horário programado</div>
+            <div class="text-xs text-slate-500 mt-1">Adicione o primeiro horário para o agente executar automaticamente.</div>
+            <button onclick="openEditor()" class="mt-3 px-3.5 py-2 rounded-lg bg-emerald-600 text-white text-sm font-bold">Adicionar horário</button>
+          </div>`;
+      }
+    }
+
+    function renderNextRuns() {
+      const list = nextRuns(6);
+      if (!list.length) {
+        $('next-runs').innerHTML = `<div class="text-sm text-slate-500 py-3">${master ? 'Nenhum horário ativo. Ative uma regra ou adicione um horário.' : 'Agenda pausada no momento.'}</div>`;
+        return;
+      }
+      $('next-runs').innerHTML = list.map(item => `
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-100 grid place-items-center shrink-0">
+            <i data-lucide="clock" class="w-4 h-4 text-indigo-600"></i>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="text-sm font-semibold text-slate-800 truncate">${esc(item.rule.name)}</div>
+            <div class="text-[11px] text-slate-500">${formatWhen(item.date)} · ${MODES[item.rule.mode].short}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderWeekly() {
+      const counts = DAYS.map(d => master ? schedules.filter(r => r.enabled && r.days.includes(d.i)).length : 0);
+      const max = Math.max(1, ...counts);
+      const total = counts.reduce((a, b) => a + b, 0);
+      $('weekly-total').textContent = `${total} execuções`;
+      $('weekly-bars').innerHTML = counts.map((count, index) => `
+        <div class="flex-1 flex flex-col items-center justify-end gap-1 h-full">
+          <span class="text-[10px] font-bold ${count ? 'text-indigo-600' : 'text-slate-300'}">${count}</span>
+          <div class="w-full bar ${count ? '' : 'opacity-40'}" style="height:${count ? 12 + (count / max) * 58 : 6}px"></div>
+        </div>
+      `).join('');
+    }
+
+    function toggleMaster() {
+      master = !master;
+      render();
+      toast(master ? 'Agenda ativada (simulação).' : 'Agenda pausada (simulação).');
+    }
+
+    function toggleRule(id) {
+      const rule = schedules.find(r => r.id === id);
+      if (!rule) return;
+      rule.enabled = !rule.enabled;
+      render();
+      toast(rule.enabled ? `“${rule.name}” ativado.` : `“${rule.name}” pausado.`);
+    }
+
+    function deleteRule(id) {
+      const rule = schedules.find(r => r.id === id);
+      if (!rule) return;
+      if (!confirm(`Excluir o horário “${rule.name}” (${rule.time})?`)) return;
+      schedules = schedules.filter(r => r.id !== id);
+      render();
+      toast('Horário excluído (simulação).');
+    }
+
+    function duplicateRule(id) {
+      const rule = schedules.find(r => r.id === id);
+      if (!rule) return;
+      const copy = { ...rule, id: Date.now(), name: `${rule.name} (cópia)`, enabled: false };
+      schedules.push(copy);
+      render();
+      toast('Horário duplicado e pausado para ajuste.');
+    }
+
+    function applyPreset(type) {
+      const additions = [];
+      if (type === 'uteis') {
+        additions.push({ name: 'Meio-dia', time: '12:00', days: [1,2,3,4,5], mode: 'banco' });
+      }
+      if (type === 'tres') {
+        additions.push({ name: 'Manhã', time: '06:00', days: [0,1,2,3,4,5,6], mode: 'completo' });
+        additions.push({ name: 'Meio-dia', time: '12:00', days: [0,1,2,3,4,5,6], mode: 'banco' });
+        additions.push({ name: 'Fim do dia', time: '18:00', days: [0,1,2,3,4,5,6], mode: 'completo' });
+      }
+      if (type === 'fim') {
+        additions.push({ name: 'Fim de semana', time: '08:00', days: [0,6], mode: 'completo' });
+      }
+
+      let added = 0;
+      for (const item of additions) {
+        const clash = schedules.find(r => r.time === item.time && r.days.some(d => item.days.includes(d)));
+        if (clash) continue;
+        schedules.push({ ...item, id: Date.now() + Math.random(), enabled: true });
+        added++;
+      }
+      render();
+      toast(added ? `${added} horário(s) adicionado(s) (simulação).` : 'Os horários do preset já existem.');
+    }
+
+    function importLegacy() {
+      const times = ['00:00','08:00','10:00','12:00','14:00','16:00','18:00','20:00','22:00'];
+      schedules = times.map((time, index) => ({
+        id: Date.now() + index,
+        name: index === 0 ? 'Backup da madrugada' : `Backup ${time}`,
+        time,
+        days: [0,1,2,3,4,5,6],
+        mode: index === 0 || index === times.length - 1 ? 'completo' : 'banco',
+        enabled: true,
+      }));
+      $('legacy-banner').classList.add('hidden');
+      render();
+      toast('9 regras importadas. Edite ou exclua o que não usar.');
+    }
+
+    /* ---------------- Editor ---------------- */
+
+    function openEditor(id) {
+      editingId = id ?? null;
+      const base = id ? schedules.find(r => r.id === id) : { name: '', time: '02:00', days: [1,2,3,4,5], mode: 'padrao', enabled: true };
+      draft = { ...base, days: [...base.days] };
+
+      $('modal-title').textContent = id ? 'Editar horário' : 'Novo horário';
+      $('draft-name').value = draft.name;
+      $('draft-time').value = draft.time;
+      $('draft-enabled').checked = draft.enabled;
+      $('modal').classList.add('open');
+      renderDraftDays();
+      renderDraftModes();
+      renderDraftPresets();
+      updateDraftPreview();
+      setTimeout(() => $('draft-name').focus(), 50);
+    }
+
+    function closeEditor() {
+      $('modal').classList.remove('open');
+      editingId = null;
+      draft = null;
+    }
+
+    function renderDraftPresets() {
+      $('draft-presets').innerHTML = `
+        <button onclick="setDraftDays([0,1,2,3,4,5,6])" class="text-indigo-600 hover:underline">Todos</button>
+        <span class="text-slate-300">|</span>
+        <button onclick="setDraftDays([1,2,3,4,5])" class="text-indigo-600 hover:underline">Úteis</button>
+        <span class="text-slate-300">|</span>
+        <button onclick="setDraftDays([])" class="text-slate-500 hover:underline">Limpar</button>
+      `;
+    }
+
+    function renderDraftDays() {
+      $('draft-days').innerHTML = DAYS.map(d => `
+        <button onclick="toggleDraftDay(${d.i})" class="day-chip ${draft.days.includes(d.i) ? 'on' : ''} px-3 py-2 rounded-xl text-xs font-bold">
+          ${d.label}
+        </button>
+      `).join('');
+    }
+
+    function setDraftDays(days) {
+      draft.days = days;
+      renderDraftDays();
+      updateDraftPreview();
+    }
+
+    function toggleDraftDay(day) {
+      draft.days = draft.days.includes(day)
+        ? draft.days.filter(d => d !== day)
+        : [...draft.days, day].sort((a, b) => a - b);
+      renderDraftDays();
+      updateDraftPreview();
+    }
+
+    function renderDraftModes() {
+      $('draft-modes').innerHTML = Object.entries(MODES).map(([key, value]) => `
+        <button onclick="setDraftMode('${key}')" class="seg ${draft.mode === key ? 'on' : ''} px-2 py-2 rounded-xl text-xs font-bold">
+          ${value.short}
+        </button>
+      `).join('');
+    }
+
+    function setDraftMode(mode) {
+      draft.mode = mode;
+      renderDraftModes();
+      updateDraftPreview();
+    }
+
+    function updateDraftPreview() {
+      const error = $('draft-error');
+      const warning = $('draft-warning');
+      error.classList.add('hidden');
+      warning.classList.add('hidden');
+
+      if (!draft.days.length) {
+        error.textContent = 'Selecione pelo menos um dia da semana.';
+        error.classList.remove('hidden');
+      }
+
+      const duplicate = schedules.find(r =>
+        r.id !== draft.id && r.enabled && r.time === draft.time &&
+        r.days.some(d => draft.days.includes(d))
+      );
+      if (duplicate) {
+        error.textContent = `Já existe “${duplicate.name}” às ${duplicate.time} em um dia sobreposto. Ajuste o horário ou os dias.`;
+        error.classList.remove('hidden');
+      }
+
+      const near = schedules.find(r =>
+        r.id !== draft.id && r.enabled && r.time !== draft.time &&
+        Math.abs(minutes(r.time) - minutes(draft.time)) <= 10
+      );
+      if (near && !duplicate) {
+        warning.textContent = `Atenção: “${near.name}” está a menos de 10 minutos (${near.time}). Se um backup atrasar, o próximo entra na fila.`;
+        warning.classList.remove('hidden');
+      }
+
+      const preview = draft.days.length
+        ? occurrences({ ...draft, enabled: true }, 3)
+        : [];
+      $('draft-cron').textContent = draft.days.length ? cronFor(draft) : '';
+      $('draft-preview').innerHTML = preview.length
+        ? preview.map(d => `<div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>${formatWhen(d)}</div>`).join('')
+        : '<div class="text-slate-400">Escolha os dias para ver as próximas execuções.</div>';
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function saveDraft() {
+      draft.name = (draft.name || '').trim() || `Backup ${draft.time}`;
+      draft.days = [...new Set(draft.days)].sort((a, b) => a - b);
+      draft.time = draft.time || '02:00';
+
+      if (!draft.days.length) {
+        toast('Selecione pelo menos um dia.', true);
+        return;
+      }
+
+      const duplicate = schedules.find(r =>
+        r.id !== draft.id && r.enabled && r.time === draft.time &&
+        r.days.some(d => draft.days.includes(d))
+      );
+      if (duplicate) {
+        toast(`Conflito com “${duplicate.name}” (${duplicate.time}).`, true);
+        return;
+      }
+
+      if (editingId) {
+        schedules = schedules.map(r => r.id === editingId ? { ...draft, id: editingId } : r);
+        toast('Horário atualizado (simulação).');
+      } else {
+        schedules.push({ ...draft, id: Date.now() });
+        toast('Horário adicionado (simulação).');
+      }
+      closeEditor();
+      render();
+    }
+
+    function toast(message, isError = false) {
+      const el = $('toast');
+      el.textContent = message;
+      el.className = `toast show fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] px-4 py-3 rounded-xl text-white text-sm font-semibold shadow-2xl ${isError ? 'bg-red-600' : 'bg-slate-900'}`;
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => { el.className = el.className.replace(' show', ''); }, 2600);
+    }
+
+    render();
+    if (location.hash === '#editor') openEditor(2);
+  </script>
+</body>
+</html>
