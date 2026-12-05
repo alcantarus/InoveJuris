@@ -1043,7 +1043,9 @@ export default function ClientesPage() {
         <ClientSlideOver 
           client={selectedClient} 
           isOpen={!!selectedClient} 
-          onClose={() => setSelectedClient(null)} 
+          onClose={() => setSelectedClient(null)}
+          onEdit={(client) => { setSelectedClient(null); handleOpenModal(client as any) }}
+          onDelete={(client) => { setSelectedClient(null); handleDelete({ preventDefault() {}, stopPropagation() {} } as any, client.id) }}
         />
         
         <Modal 

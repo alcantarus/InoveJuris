@@ -53,40 +53,40 @@ export function ClientStatsWidget({
   const healthScore = total > 0 ? Math.round((clients.filter(c => c.name && c.email && c.document).length / total) * 100) : 0;
 
   const stats = [
-    { id: 'total', label: 'Total Clientes', value: total, icon: Users, color: 'text-indigo-600', bg: 'bg-indigo-50' },
+    { id: 'total', label: 'Total Clientes', value: total, icon: Users, color: 'text-blue-600', bg: 'bg-blue-50' },
     { id: 'minors', label: 'Menores de Idade', value: minors, icon: UserMinus, color: 'text-amber-600', bg: 'bg-amber-50' },
     { id: 'assisted', label: 'Assistidos', value: assisted, icon: UserCheck, color: 'text-emerald-600', bg: 'bg-emerald-50' },
     { id: 'health', label: 'Saúde do Cadastro', value: `${healthScore}%`, icon: ShieldAlert, color: 'text-rose-600', bg: 'bg-rose-50' },
   ];
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+    <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-4">
       {stats.map((stat) => (
         <div 
           key={stat.id} 
           className={cn(
-            "bg-white p-6 rounded-2xl border shadow-sm flex items-center gap-4 cursor-pointer transition-all",
-            selectedFilter === stat.id ? "border-indigo-500 ring-2 ring-indigo-500/20" : "border-slate-200 hover:shadow-md"
+            "relative cursor-pointer overflow-hidden rounded-2xl border bg-white p-5 shadow-[0_10px_30px_rgba(20,35,70,.06)] transition-all hover:shadow-lg",
+            selectedFilter === stat.id ? "border-blue-500 ring-2 ring-blue-500/15" : "border-[#e3e8f2]"
           )}
           onClick={() => onFilterChange(selectedFilter === stat.id ? null : stat.id)}
         >
-          <div className={`p-3 rounded-xl ${stat.bg} ${stat.color}`}>
-            <stat.icon size={24} />
-          </div>
-          <div className="flex-1">
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-bold text-slate-500 uppercase tracking-wider">{stat.label}</p>
-              <button 
-                onClick={(e) => { e.stopPropagation(); toggleVisibility(stat.label); }}
-                className="text-slate-400 hover:text-slate-600 transition-colors"
-              >
-                {isVisible(stat.label) ? <Eye size={16} /> : <EyeOff size={16} />}
-              </button>
+          <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
+          <div className="flex items-start justify-between">
+            <div className={cn("grid h-10 w-10 place-items-center rounded-[10px]", stat.bg, stat.color)}>
+              <stat.icon size={19} />
             </div>
-            <p className="text-2xl font-bold text-slate-900">
-              {isVisible(stat.label) ? stat.value : '••••••'}
-            </p>
+            <button 
+              onClick={(e) => { e.stopPropagation(); toggleVisibility(stat.label); }}
+              className="text-slate-400 transition-colors hover:text-slate-600"
+              title="Mostrar/ocultar valor"
+            >
+              {isVisible(stat.label) ? <Eye size={15} /> : <EyeOff size={15} />}
+            </button>
           </div>
+          <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">{stat.label}</p>
+          <p className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">
+            {isVisible(stat.label) ? stat.value : '••••••'}
+          </p>
         </div>
       ))}
     </div>

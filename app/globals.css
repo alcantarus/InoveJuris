@@ -304,3 +304,45 @@ body {
 .syn-scroll::-webkit-scrollbar-track { background: transparent; }
 .syn-scroll::-webkit-scrollbar-thumb { background: #cbd8ea; border-radius: 10px; }
 .syn-scroll::-webkit-scrollbar-thumb:hover { background: #a9bcd6; }
+
+/* SYNAPSE grid: aplica o padrao das listas (clientes, contratos, processos,
+   financeiro, documentos, etc.) em todas as tabelas dos modulos. */
+main table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12.5px;
+}
+main thead th {
+  padding: 10px 14px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #6f83a0;
+  background: linear-gradient(180deg, #f9fbfe, #f3f7fb);
+  border-bottom: 1px solid #dfe8f3;
+  white-space: nowrap;
+}
+main tbody td {
+  padding: 11px 14px;
+  border-bottom: 1px solid #e8eef5;
+  color: #556a80;
+  vertical-align: middle;
+}
+main tbody tr {
+  transition: background 0.15s;
+}
+main tbody tr:hover td {
+  background: #f6faff;
+}
+
+/* Botoes primarios no gradiente SYNAPSE */
+main button.bg-indigo-600,
+main a.bg-indigo-600 {
+  background-image: linear-gradient(135deg, #2563eb, #06b6d4);
+}
+main button.bg-indigo-600:hover,
+main a.bg-indigo-600:hover {
+  background-image: linear-gradient(135deg, #1d4ed8, #0891b2);
+}

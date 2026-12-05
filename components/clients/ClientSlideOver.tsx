@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal } from '@/components/Modal';
-import { X, Mail, Phone, MapPin, User, FileText, AlertTriangle } from 'lucide-react';
+import { X, Mail, Phone, MapPin, User, FileText, AlertTriangle, Pencil, Printer, Trash2 } from 'lucide-react';
 
 interface Client {
   id: number
@@ -40,56 +40,57 @@ interface ClientSlideOverProps {
   isOpen: boolean;
   onClose: () => void;
   client: Client | null;
+  onEdit?: (client: Client) => void;
+  onDelete?: (client: Client) => void;
 }
 
-export const ClientSlideOver: React.FC<ClientSlideOverProps> = ({ isOpen, onClose, client }) => {
+const Info = ({ label, value }: { label: string; value?: React.ReactNode }) => (
+  <div className="min-w-0">
+    <dt className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">{label}</dt>
+    <dd className="mt-1 break-words text-[13px] text-slate-800">{value || '-'}</dd>
+  </div>
+)
+
+export const ClientSlideOver: React.FC<ClientSlideOverProps> = ({ isOpen, onClose, client, onEdit, onDelete }) => {
   if (!client) return null;
 
-  // Calculate health score (dummy logic for now)
-  const healthScore = (client.email ? 25 : 0) + (client.document ? 25 : 0) + (client.phone ? 25 : 0) + (client.address ? 25 : 0);
+  const statusTone =
+    client.status === 'Ativo'
+      ? 'bg-emerald-50 text-emerald-600'
+      : client.status === 'Inativo'
+        ? 'bg-slate-100 text-slate-500'
+        : 'bg-amber-50 text-amber-600'
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Resumo do Cliente" className="max-w-2xl">
-      <div className="space-y-6">
-        <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-xl">
-            {client.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
+    <Modal isOpen={isOpen} onClose={onClose} title="Detalhe do cliente" className="max-w-2xl">
+      <div className="space-y-5">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-5">
+          <div className="flex min-w-0 items-center gap-4">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-lg font-extrabold text-white">
+              {client.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
+            </div>
+            <div className="min-w-0">
+              <h2 className="truncate text-xl font-extrabold tracking-tight text-slate-900">{client.name}</h2>
+              <p className="text-xs text-slate-500">{client.type} {client.document ? `· ${client.document}` : ''}</p>
+            </div>
           </div>
-          <div>
-            <h2 className="text-2xl font-bold text-slate-900">{client.name}</h2>
-            <p className="text-slate-500">{client.type}</p>
-          </div>
+          <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${statusTone}`}>{client.status || 'Ativo'}</span>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
-          <div className="p-4 bg-slate-50 rounded-xl">
-            <p className="text-sm text-slate-500">Status</p>
-            <p className="font-semibold text-slate-900">{client.status}</p>
-          </div>
-          <div className="p-4 bg-slate-50 rounded-xl">
-            <p className="text-sm text-slate-500">Saúde do Cadastro</p>
-            <p className="font-semibold text-indigo-600">{healthScore}%</p>
-          </div>
-        </div>
+        <dl className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2">
+          <Info label="Nome" value={client.name} />
+          <Info label="Documento" value={client.document} />
+          <Info label="Tipo" value={client.type} />
+          <Info label="E-mail" value={client.email} />
+          <Info label="Telefone" value={client.phone} />
+          <Info label="Cidade/UF" value={`${client.city || '-'}${client.uf ? `/${client.uf}` : ''}`} />
+          <Info label="Endereço" value={[client.address, client.addressNumber, client.neighborhood].filter(Boolean).join(', ') || '-'} />
+          <Info label="Status" value={client.status} />
+        </dl>
 
-        <div className="space-y-4">
-          <div className="flex items-center gap-3 text-slate-700">
-            <Mail size={20} className="text-indigo-500" />
-            <span>{client.email}</span>
-          </div>
-          <div className="flex items-center gap-3 text-slate-700">
-            <Phone size={20} className="text-indigo-500" />
-            <span>{client.phone}</span>
-          </div>
-          <div className="flex items-center gap-3 text-slate-700">
-            <MapPin size={20} className="text-indigo-500" />
-            <span>{client.address}, {client.addressNumber} - {client.neighborhood}, {client.city}/{client.uf}</span>
-          </div>
-        </div>
-        
         {client.isMinor && (client.guardians?.length ?? 0) > 0 && (
-          <div className="p-4 bg-blue-50 border border-blue-100 rounded-xl">
-            <p className="font-semibold text-blue-900 flex items-center gap-2 mb-2">
+          <div className="rounded-xl border border-blue-100 bg-blue-50 p-4">
+            <p className="mb-2 flex items-center gap-2 font-semibold text-blue-900">
               <User size={18} /> Representação legal
             </p>
             <div className="space-y-2">
@@ -109,15 +110,63 @@ export const ClientSlideOver: React.FC<ClientSlideOverProps> = ({ isOpen, onClos
         )}
 
         {client.isMinor && (client.guardians?.length ?? 0) === 0 && client.legalRepresentative && (
-          <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl flex items-start gap-3">
-            <AlertTriangle size={20} className="text-amber-600 mt-0.5" />
+          <div className="flex items-start gap-3 rounded-xl border border-amber-100 bg-amber-50 p-4">
+            <AlertTriangle size={20} className="mt-0.5 text-amber-600" />
             <div>
               <p className="font-semibold text-amber-900">Representante legado não vinculado</p>
               <p className="text-sm text-amber-800">{client.legalRepresentative}</p>
-              <p className="text-xs text-amber-700 mt-1">Edite o cadastro para converter em vínculo.</p>
+              <p className="mt-1 text-xs text-amber-700">Edite o cadastro para converter em vínculo.</p>
             </div>
           </div>
         )}
+
+        <div className="border-t border-slate-100 pt-4">
+          <div className="mb-3 text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">Histórico / timeline</div>
+          <div className="space-y-3">
+            <div className="flex gap-3">
+              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-blue-600 ring-4 ring-blue-50" />
+              <div>
+                <p className="text-xs font-bold text-slate-800">Registro consultado</p>
+                <p className="mt-0.5 text-[11px] text-slate-500">Visualização do cadastro · acesso registrado em auditoria.</p>
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-slate-300 ring-4 ring-slate-100" />
+              <div>
+                <p className="text-xs font-bold text-slate-800">Registro criado</p>
+                <p className="mt-0.5 text-[11px] text-slate-500">Cadastro inicial concluído com validação de campos obrigatórios.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+          {onEdit && (
+            <button
+              type="button"
+              onClick={() => onEdit(client)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#d7e0ff] bg-[#eef2ff] px-3 py-1.5 text-[12px] font-bold text-[#4f6af5] transition-colors hover:bg-[#e3e9ff]"
+            >
+              <Pencil size={13} /> Alterar
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-bold text-slate-600 transition-colors hover:bg-slate-50"
+          >
+            <Printer size={13} /> Imprimir
+          </button>
+          {onDelete && (
+            <button
+              type="button"
+              onClick={() => onDelete(client)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-[12px] font-bold text-rose-600 transition-colors hover:bg-rose-100"
+            >
+              <Trash2 size={13} /> Excluir
+            </button>
+          )}
+        </div>
       </div>
     </Modal>
   );

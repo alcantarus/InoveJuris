@@ -10,6 +10,7 @@ import { ShieldAlert, Search, Bell } from 'lucide-react'
 
 import { GPSNotificationChecker } from '@/components/GPSNotificationChecker'
 import { GlobalPrivacyToggle } from '@/components/GlobalPrivacyToggle'
+import { WorkspaceTabs } from '@/components/WorkspaceTabs'
 
 export default function DashboardLayout({
   children,
@@ -90,20 +91,21 @@ export default function DashboardLayout({
       <GPSNotificationChecker />
       <Sidebar />
       <div className="flex min-h-screen flex-col lg:ml-64">
-        <header className="sticky top-0 z-30 hidden h-[62px] items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur lg:flex">
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new Event('open-global-search'))}
-            className="flex h-9 w-full max-w-[340px] items-center gap-2 rounded-[10px] border border-slate-200 bg-slate-50 px-3 text-left text-xs text-slate-400 transition-colors hover:border-slate-300 hover:bg-white"
-            title="Busca global (Ctrl+K)"
-          >
-            <Search size={14} />
-            <span className="truncate">Buscar no sistema...</span>
-            <kbd className="ml-auto rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[9px] font-bold text-slate-400">
-              Ctrl K
-            </kbd>
-          </button>
+        <header className="sticky top-0 z-30 hidden h-[62px] items-stretch gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur lg:flex">
+          <WorkspaceTabs />
           <div className="ml-auto flex items-center gap-2 pr-[210px] sm:pr-[310px]">
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event('open-global-search'))}
+              className="flex h-9 w-[220px] items-center gap-2 rounded-[10px] border border-slate-200 bg-slate-50 px-3 text-left text-xs text-slate-400 transition-colors hover:border-slate-300 hover:bg-white"
+              title="Busca global (Ctrl+K)"
+            >
+              <Search size={14} />
+              <span className="truncate">Buscar no sistema...</span>
+              <kbd className="ml-auto rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[9px] font-bold text-slate-400">
+                Ctrl K
+              </kbd>
+            </button>
             <Link
               href="/notificacoes"
               title="Notificações"
