@@ -8,6 +8,7 @@ import {
   Plus, 
   Trash2, 
   Edit2,
+  Pencil,
   AlertTriangle,
   Briefcase,
   Stethoscope
@@ -17,7 +18,7 @@ import { motion } from 'motion/react'
 import { Modal } from '@/components/Modal'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/lib/auth'
-import { formatDate, removeAccents } from '@/lib/utils'
+import { cn, formatDate, removeAccents } from '@/lib/utils'
 import { getAppEnv } from '@/lib/env'
 import { BtnAcao } from '@/components/BtnAcao'
 
@@ -96,6 +97,7 @@ export default function ProdutosPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [isAreaModalOpen, setIsAreaModalOpen] = useState(false)
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
   const [editingProduct, setEditingProduct] = useState<Product | null>(null)
   const [mounted, setMounted] = useState(false)
 
@@ -324,6 +326,26 @@ export default function ProdutosPage() {
           </BtnAcao>
         </div>
 
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {[
+            { label: 'Total de Produtos', value: products.length, hint: 'cadastrados' },
+            { label: 'Áreas do Direito', value: lawAreas.length, hint: 'categorias' },
+            { label: 'Resultados da Busca', value: filteredProducts.length, hint: 'filtrados' },
+            {
+              label: 'Novos (30 dias)',
+              value: products.filter(p => p.created_at && (Date.now() - new Date(p.created_at).getTime()) < 30 * 24 * 60 * 60 * 1000).length,
+              hint: 'período',
+            },
+          ].map((kpi) => (
+            <div key={kpi.label} className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
+              <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">{kpi.label}</p>
+              <p className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900">{kpi.value}</p>
+              <p className="mt-1 text-[11px] text-slate-400">{kpi.hint}</p>
+            </div>
+          ))}
+        </div>
+
         {!isSupabaseConfigured && (
           <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-center gap-3 text-amber-800">
             <AlertTriangle className="text-amber-500 shrink-0" size={20} />
@@ -362,7 +384,8 @@ export default function ProdutosPage() {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: index * 0.05 }}
                     key={product.id} 
-                    className="hover:bg-slate-50/50 transition-colors group"
+                    className={cn("cursor-pointer transition-colors group", selectedProduct?.id === product.id ? "bg-[#eef5ff]" : "hover:bg-slate-50/50")}
+                    onClick={() => setSelectedProduct(product)}
                   >
                     <td className="p-4">
                       <div className="font-medium text-slate-900">{product.name}</div>
@@ -428,6 +451,61 @@ export default function ProdutosPage() {
             </div>
           )}
         </div>
+
+        {selectedProduct && (
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 p-5">
+              <div className="min-w-0">
+                <h3 className="font-bold text-slate-900">Detalhe</h3>
+                <p className="truncate text-xs text-slate-500">{selectedProduct.name}</p>
+              </div>
+              <span className="shrink-0 rounded-full bg-[#edf5ff] px-2.5 py-1 text-[10px] font-bold text-[#2563eb]">
+                {getProductAreaName(selectedProduct)}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
+              <div>
+                <p className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">Produto</p>
+                <p className="mt-1 text-[13px] text-slate-800">{selectedProduct.name}</p>
+              </div>
+              <div>
+                <p className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">Área do Direito</p>
+                <p className="mt-1 text-[13px] text-slate-800">{getProductAreaName(selectedProduct)}</p>
+              </div>
+              <div>
+                <p className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">Data de Cadastro</p>
+                <p className="mt-1 text-[13px] text-slate-800">{formatDate(selectedProduct.created_at)}</p>
+              </div>
+              <div>
+                <p className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">Identificador</p>
+                <p className="mt-1 text-[13px] text-slate-800">#{selectedProduct.id}</p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2 border-t border-slate-100 p-4">
+              <button
+                type="button"
+                onClick={() => handleOpenModal(selectedProduct)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#d7e0ff] bg-[#eef2ff] px-3 py-1.5 text-[12px] font-bold text-[#4f6af5] transition-colors hover:bg-[#e3e9ff]"
+              >
+                <Pencil size={13} /> Alterar
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedProduct(null)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-bold text-slate-600 transition-colors hover:bg-slate-50"
+              >
+                Fechar
+              </button>
+              <button
+                type="button"
+                onClick={(e) => { handleDelete(e, selectedProduct.id); setSelectedProduct(null) }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-[12px] font-bold text-rose-600 transition-colors hover:bg-rose-100"
+              >
+                <Trash2 size={13} /> Excluir
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Modal de Produto */}
         <Modal 
