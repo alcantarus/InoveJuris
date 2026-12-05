@@ -455,3 +455,10 @@ main table tbody tr:hover td { background: #f6faff !important; }
   box-shadow: 0 0 0 3px rgba(37, 99, 235, .10) !important;
   outline: none !important;
 }
+
+/* SYNAPSE: harmoniza chips/icones indigo remanescentes (modulos legados) */
+main .bg-indigo-50 { background-color: #edf5ff !important; }
+main .bg-indigo-100 { background-color: #e3eeff !important; }
+main .text-indigo-600, main .text-indigo-700 { color: #2563eb !important; }
+main .border-indigo-200 { border-color: #cfe2ff !important; }
+main .bg-indigo-500 { background-color: #3b82f6 !important; }
