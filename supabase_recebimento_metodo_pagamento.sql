@@ -156,10 +156,7 @@ BEGIN
 
   v_saldo := (v_installment.amount - COALESCE(v_installment."amountPaid", 0));
 
-  IF p_amount_paid > v_saldo + 0.01 THEN
-    RAISE EXCEPTION 'O valor (%) é maior que o saldo da parcela (%).',
-      p_amount_paid, v_saldo;
-  END IF;
+  -- Permite pagamento maior que o saldo (ajustado).
 
   v_is_partial := p_amount_paid < v_saldo - 0.01;
 

@@ -108,18 +108,25 @@ export async function GET() {
     }
 
     // Catalogo primeiro; completa com logs antigos que ainda nao estao nele.
-    const seen = new Set(
-      catalog.map((item) => `${item.file_name || ''}|${item.created_at || ''}`)
-    )
-    const merged = [
-      ...catalog,
-      ...logs.filter((item) => {
-        const key = `${item.file_name || ''}|${item.created_at || ''}`
-        if (seen.has(key)) return false
-        seen.add(key)
-        return true
-      }),
-    ].sort((a, b) => {
+    // O agente grava o mesmo backup no catalogo (rico) e em backup_logs
+    // (minimo, sem tamanho/SHA/destinos). Os timestamps dos dois registros
+    // nao sao identicos, entao a dedup por file_name+created_at exato nao
+    // reconhecia a duplicata e a UI mostrava uma linha "fantasma" com "-".
+    // Consideramos o mesmo backup quando o file_name e igual e os horarios
+    // estao proximos (mesmo backup, gravado em sequencia pelo agente).
+    const isSameBackup = (a: HistoryItem, b: HistoryItem) => {
+      if (!a.file_name || !b.file_name || a.file_name !== b.file_name) return false
+      const ta = a.created_at ? Date.parse(a.created_at) : NaN
+      const tb = b.created_at ? Date.parse(b.created_at) : NaN
+      if (!Number.isFinite(ta) || !Number.isFinite(tb)) return true
+      return Math.abs(ta - tb) <= 5 * 60 * 1000
+    }
+    const accepted: HistoryItem[] = []
+    for (const item of [...catalog, ...logs]) {
+      if (accepted.some((existing) => isSameBackup(existing, item))) continue
+      accepted.push(item)
+    }
+    const merged = accepted.sort((a, b) => {
       const ta = a.created_at ? Date.parse(a.created_at) : 0
       const tb = b.created_at ? Date.parse(b.created_at) : 0
       return tb - ta

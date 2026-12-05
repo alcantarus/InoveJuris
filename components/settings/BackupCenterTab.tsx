@@ -2462,7 +2462,7 @@ export function BackupCenterTab() {
       )}
 
       {tab === 'historico' && (
-        <div className="rounded-2xl bg-white border border-slate-200 overflow-hidden">
+        <div className="rounded-2xl bg-white border border-slate-200 overflow-hidden min-w-0">
           <div className="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
             <div>
               <h2 className="font-bold text-lg text-slate-900">Histórico e catálogo</h2>
@@ -2505,8 +2505,89 @@ export function BackupCenterTab() {
               </button>
             </div>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          {/* Mobile: cards empilhados (a tabela cortava as colunas) */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {filteredHistory.map((item, index) => (
+              <div key={item.id || `${item.file_name}-${index}`} className="p-4 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="font-mono text-xs break-all" title={item.file_name || ''}>
+                    {item.file_name || '-'}
+                  </span>
+                  <Pill tone={item.type === 'manual' ? 'slate' : 'indigo'}>
+                    {TYPE_LABELS[String(item.type || '').toLowerCase()] || item.type || '-'}
+                  </Pill>
+                </div>
+                <div className="text-xs text-slate-500">{fmtDate(item.created_at)}</div>
+                <div className="grid grid-cols-3 gap-2 text-xs">
+                  <div>
+                    <div className="text-[10px] uppercase tracking-wide text-slate-400">Tamanho</div>
+                    <div className="font-medium text-slate-700">{fmtBytes(item.size_bytes)}</div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] uppercase tracking-wide text-slate-400">Integridade</div>
+                    <div className="font-medium">
+                      {item.integrity_verified ? (
+                        <span className="text-emerald-700 font-semibold">SHA-256 OK</span>
+                      ) : item.status === 'error' ? (
+                        <span className="text-red-600 font-semibold">Falha</span>
+                      ) : item.sha256 ? (
+                        <span className="text-slate-700">SHA-256</span>
+                      ) : (
+                        <span className="text-slate-400">-</span>
+                      )}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] uppercase tracking-wide text-slate-400">Destinos</div>
+                    <div className="font-medium text-slate-700">
+                      {Array.isArray(item.destinations) && item.destinations.length
+                        ? item.destinations
+                            .map((d) =>
+                              d === 'google_drive' ? 'Drive' : d === 'local' ? 'Local' : d
+                            )
+                            .join(' + ')
+                        : '-'}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  {item.drive_link && (
+                    <a
+                      href={item.drive_link}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-indigo-600 font-semibold hover:underline inline-flex items-center gap-1 text-sm"
+                    >
+                      <ExternalLink size={12} /> Drive
+                    </a>
+                  )}
+                  {item.status === 'success' && item.file_name && (
+                    <button
+                      onClick={() => {
+                        setKitSource(item.file_name || '')
+                        setTab('backup')
+                        void generateKit(item.file_name || '')
+                      }}
+                      disabled={kit?.status === 'pending' || kit?.status === 'running'}
+                      className="text-slate-600 font-semibold hover:underline disabled:opacity-50 text-sm"
+                    >
+                      Kit portátil
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+            {filteredHistory.length === 0 && (
+              <div className="px-4 py-8 text-center text-slate-500 text-sm">
+                {historyLoading
+                  ? 'Carregando...'
+                  : 'Nenhum backup encontrado com os filtros atuais.'}
+              </div>
+            )}
+          </div>
+          {/* Desktop/tablet: tabela com largura minima e rolagem horizontal */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full min-w-[880px] text-sm">
               <thead className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide">
                 <tr>
                   <th className="px-4 py-3 text-left">Arquivo</th>
@@ -2521,17 +2602,20 @@ export function BackupCenterTab() {
               <tbody className="divide-y divide-slate-100">
                 {filteredHistory.map((item, index) => (
                   <tr key={item.id || `${item.file_name}-${index}`}>
-                    <td className="px-4 py-3 font-mono text-xs max-w-[280px] truncate">
+                    <td
+                      className="px-4 py-3 font-mono text-xs whitespace-nowrap"
+                      title={item.file_name || ''}
+                    >
                       {item.file_name || '-'}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">{fmtDate(item.created_at)}</td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 whitespace-nowrap">
                       <Pill tone={item.type === 'manual' ? 'slate' : 'indigo'}>
                         {TYPE_LABELS[String(item.type || '').toLowerCase()] || item.type || '-'}
                       </Pill>
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">{fmtBytes(item.size_bytes)}</td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 whitespace-nowrap">
                       {item.integrity_verified ? (
                         <span className="text-emerald-700 font-semibold">SHA-256 OK</span>
                       ) : item.status === 'error' ? (
@@ -2542,7 +2626,7 @@ export function BackupCenterTab() {
                         <span className="text-slate-400">-</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-xs">
+                    <td className="px-4 py-3 text-xs whitespace-nowrap">
                       {Array.isArray(item.destinations) && item.destinations.length
                         ? item.destinations
                             .map((d) =>
@@ -2570,7 +2654,7 @@ export function BackupCenterTab() {
                             void generateKit(item.file_name || '')
                           }}
                           disabled={kit?.status === 'pending' || kit?.status === 'running'}
-                          className="text-slate-600 font-semibold hover:underline disabled:opacity-50"
+                          className="text-slate-700 font-semibold hover:underline disabled:opacity-50"
                         >
                           Kit portátil
                         </button>

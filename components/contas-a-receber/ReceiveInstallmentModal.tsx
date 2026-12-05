@@ -85,10 +85,6 @@ export const ReceiveInstallmentModal = React.memo(function ReceiveInstallmentMod
       toast.error('Informe um valor maior que zero.')
       return
     }
-    if (valor > saldo + 0.01) {
-      toast.error('O valor não pode ser maior que o saldo da parcela.')
-      return
-    }
 
     const isPartial = valor < saldo - 0.01
     setProcessing(true)

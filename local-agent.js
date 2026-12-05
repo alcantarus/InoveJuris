@@ -485,6 +485,9 @@ let assinaturaAgendamentos = '';
 let filaBackups = [];
 let processandoFila = false;
 const agendamentosNaFila = new Set();
+let recuperandoAgendamentos = false;
+const tentativasRecuperacao = new Set();
+let sincronizandoDrive = false;
 
 function pastaBackup() {
   return process.platform === 'win32'
@@ -1043,6 +1046,146 @@ async function lerRegras() {
   return regras;
 }
 
+function partesBrasilia(data = new Date()) {
+  const local = new Date(
+    data.toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' })
+  );
+  const pad = (n) => String(n).padStart(2, '0');
+  return {
+    ano: local.getFullYear(),
+    mes: pad(local.getMonth() + 1),
+    dia: pad(local.getDate()),
+    hora: pad(local.getHours()),
+    minuto: pad(local.getMinutes()),
+  };
+}
+
+function existeBackupLocalDoCarimbo(carimbo) {
+  try {
+    const pasta = pastaBackup();
+    if (!fs.existsSync(pasta)) return false;
+    return fs
+      .readdirSync(pasta)
+      .some((nome) => nome.startsWith(`backup-${carimbo}-`));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Dispara um backup agendado (usado pelo cron e pela recuperacao de horarios
+ * perdidos). Cria backup_request para a UI acompanhar; se ja houver pedido
+ * manual/rodando, cai para a fila interna. O backup local e gerado antes de
+ * qualquer tentativa de upload ao Drive, entao a falta de login/conexao com
+ * o Google nunca impede a copia local.
+ */
+async function dispararBackupAgendado(escopos, mode, metaExtra = {}) {
+  const principal = escopos[0] || {
+    environment: defaultEnvironment,
+    organizationId: null,
+  };
+  const nomes = escopos.map((escopo) => escopo.name).join(', ');
+  const opcoes = await lerPreferenciasBackup(
+    principal.environment,
+    principal.organizationId
+  );
+  const opcoesRegra = { ...opcoes };
+  if (mode !== 'padrao') opcoesRegra.mode = mode;
+  if (opcoesRegra.mode === 'banco') {
+    opcoesRegra.include_storage = false;
+  } else if (opcoesRegra.mode === 'storage') {
+    opcoesRegra.include_storage = true;
+  }
+
+  const meta = {
+    schedule_id: principal.id || null,
+    schedule_name: nomes,
+    scheduled_for: metaExtra.scheduled_for || new Date().toISOString(),
+    schedule_mode: mode,
+    recuperado: Boolean(metaExtra.recuperado),
+  };
+
+  const pedido = await criarSolicitacaoAgendada(escopos, opcoesRegra, meta);
+  if (pedido.created) {
+    void processarSolicitacaoBackup();
+    return;
+  }
+
+  if (pedido.reason === 'busy') {
+    console.log(
+      `Backup agendado em fila (request ${pedido.status} existente): ${nomes}`
+    );
+  }
+  return enfileirarBackup(
+    escopos,
+    opcoesRegra,
+    criarProgressoAgendado(escopos),
+    'auto',
+    meta
+  );
+}
+
+/**
+ * Recupera horarios de hoje que nao executaram porque o agente estava
+ * desligado/suspenso (cron nao dispara horario perdido). So olha o dia
+ * corrente, com tolerancia de 3 minutos para deixar o cron normal disparar
+ * primeiro, e so quando nao existe arquivo local daquele carimbo.
+ */
+async function recuperarAgendamentosPerdidos(regras) {
+  if (recuperandoAgendamentos || !Array.isArray(regras) || regras.length === 0) {
+    return;
+  }
+  recuperandoAgendamentos = true;
+  try {
+    const agora = new Date();
+    const partes = partesBrasilia(agora);
+    const dowHoje = new Date(
+      Date.UTC(partes.ano, Number(partes.mes) - 1, Number(partes.dia))
+    ).getUTCDay();
+
+    const porChave = new Map();
+    for (const regra of regras) {
+      const chave = `${regra.cronExpression}|${regra.mode}`;
+      const atual = porChave.get(chave) || [];
+      atual.push(regra);
+      porChave.set(chave, atual);
+    }
+
+    for (const [chave, escopos] of porChave.entries()) {
+      const [cronExpression, mode] = chave.split('|');
+      const principal = escopos[0];
+      if (!principal || !principal.time) continue;
+      if (Array.isArray(principal.days) && !principal.days.includes(dowHoje)) {
+        continue;
+      }
+      const agendado = new Date(
+        `${partes.ano}-${partes.mes}-${partes.dia}T${principal.time}:00-03:00`
+      );
+      if (Number.isNaN(agendado.getTime())) continue;
+      if (agora.getTime() - agendado.getTime() < 3 * 60 * 1000) continue;
+
+      const carimbo = carimboBrasilia(agendado);
+      const chaveTentativa = `${carimbo}|${cronExpression}|${mode}`;
+      if (tentativasRecuperacao.has(chaveTentativa)) continue;
+      tentativasRecuperacao.add(chaveTentativa);
+
+      if (existeBackupLocalDoCarimbo(carimbo)) continue;
+
+      console.log(
+        `[recuperacao] Horario ${principal.time} de hoje (${carimbo}) nao executou; recuperando agora (backup local primeiro, Drive depois).`
+      );
+      await dispararBackupAgendado(escopos, mode, {
+        scheduled_for: agendado.toISOString(),
+        recuperado: true,
+      });
+    }
+  } catch (error) {
+    console.error('ERRO ao recuperar agendamentos perdidos:', error.message);
+  } finally {
+    recuperandoAgendamentos = false;
+  }
+}
+
 /**
  * Rele as regras a cada minuto. O mesmo pg_dump cobre todas as empresas, entao
  * as regras com o mesmo cron e modo sao agrupadas para nao rodar em duplicidade.
@@ -1056,6 +1199,10 @@ async function agendarBackups() {
   try {
     const regras = await lerRegras();
     if (regras === null) return;
+
+    // Recupera horarios de hoje perdidos (agente desligado/suspenso no
+    // disparo). Nao bloqueia o reagendamento das tarefas.
+    void recuperarAgendamentosPerdidos(regras);
 
     // So reage quando o conjunto de regras muda. Recriar as tarefas a cada
     // minuto poderia perder o disparo se o horario coincidisse com a recarga.
@@ -1100,60 +1247,14 @@ async function agendarBackups() {
           const agora = new Date().toLocaleString('pt-BR', {
             timeZone: 'America/Sao_Paulo',
           });
-          const nomes = escopos.map((escopo) => escopo.name).join(', ');
           console.log(
             `[${agora}] Disparando backup agendado (${cronExpression} · ${mode})...`
           );
-          const principal = escopos[0] || {
-            environment: defaultEnvironment,
-            organizationId: null,
-          };
-          lerPreferenciasBackup(
-            principal.environment,
-            principal.organizationId
-          )
-            .then(async (opcoes) => {
-              const opcoesRegra = { ...opcoes };
-              if (mode !== 'padrao') opcoesRegra.mode = mode;
-              if (opcoesRegra.mode === 'banco') {
-                opcoesRegra.include_storage = false;
-              } else if (opcoesRegra.mode === 'storage') {
-                opcoesRegra.include_storage = true;
-              }
-
-              const meta = {
-                schedule_id: principal.id || null,
-                schedule_name: nomes,
-                scheduled_for: new Date().toISOString(),
-                schedule_mode: mode,
-              };
-
-              // Publica como backup_request (pending) para a Visão Geral mostrar
-              // o mesmo progresso do backup manual. O poller pega na hora.
-              const pedido = await criarSolicitacaoAgendada(escopos, opcoesRegra, meta);
-              if (pedido.created) {
-                void processarSolicitacaoBackup();
-                return;
-              }
-
-              // Fallback: já existe pedido manual rodando/pendente ou falha ao
-              // criar request — executa direto (fila/dedupe preservadas).
-              if (pedido.reason === 'busy') {
-                console.log(
-                  `Backup agendado em fila (request ${pedido.status} existente): ${nomes}`
-                );
-              }
-              return enfileirarBackup(
-                escopos,
-                opcoesRegra,
-                criarProgressoAgendado(escopos),
-                'auto',
-                meta
-              );
-            })
-            .catch((erro) =>
-              console.error('ERRO ao iniciar backup agendado:', erro.message)
-            );
+          // Publica como backup_request (pending) para a Visão Geral mostrar
+          // o mesmo progresso do backup manual. O poller pega na hora.
+          void dispararBackupAgendado(escopos, mode).catch((erro) =>
+            console.error('ERRO ao iniciar backup agendado:', erro.message)
+          );
         },
         { timezone: 'America/Sao_Paulo' }
       );
@@ -2014,6 +2115,195 @@ async function enviarArquivosParaDrive(
   }
 }
 
+async function gravarResumoSyncDrive(environment, organizationId, resumo) {
+  try {
+    await supabase.from('system_settings').upsert(
+      {
+        key: 'backup_drive_sync',
+        value: resumo,
+        environment,
+        organization_id: organizationId || null,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'key,environment,organization_id' }
+    );
+  } catch (error) {
+    console.error('Aviso: resumo de sincronizacao nao gravado:', error.message);
+  }
+}
+
+/**
+ * Reconciliacao local x Drive: compara os arquivos de backup em C:\Backups
+ * com a pasta do Drive e envia o que estiver faltando (com conferência de
+ * MD5). Roda na inicializacao do agente, periodicamente e apos cada backup,
+ * entao quando o login do Google e (re)feito os backups locais feitos sem
+ * Drive sao enviados na sequencia. So sincroniza carimbos dos ultimos 8 dias
+ * para nao ressuscitar arquivos que a retencao GFS removeu do Drive.
+ */
+async function sincronizarBackupsLocaisDrive(origem = 'periodico') {
+  if (sincronizandoDrive || backupEmAndamento) return null;
+  if (typeof fetch !== 'function') return null;
+  sincronizandoDrive = true;
+
+  const pasta = pastaBackup();
+  const resumo = {
+    origem,
+    sincronizado_em: new Date().toISOString(),
+    agente: os.hostname(),
+    login_drive: false,
+    pasta_local: pasta,
+    janela_dias: 8,
+    locais: 0,
+    na_janela: 0,
+    no_drive: 0,
+    enviados: [],
+    divergentes: [],
+    falhas: [],
+    motivo: null,
+  };
+
+  try {
+    if (!fs.existsSync(pasta)) {
+      resumo.motivo = 'pasta_local_inexistente';
+      return resumo;
+    }
+
+    const limiteData = Date.now() - resumo.janela_dias * 24 * 60 * 60 * 1000;
+    const nomesLocais = fs
+      .readdirSync(pasta)
+      .filter((nome) => {
+        const carimbo = carimboDeNomeBackup(nome);
+        if (!carimbo) return false;
+        if (!/^backup-.*-(completo\.(dump|sql)|globais\.sql|storage\.zip)(\.enc)?$/.test(nome) && !nome.endsWith('-manifesto.json')) {
+          return false;
+        }
+        const data = dataDoCarimbo(carimbo);
+        return data && data.getTime() >= limiteData;
+      })
+      .sort();
+    resumo.locais = nomesLocais.length;
+    resumo.na_janela = nomesLocais.length;
+    if (!nomesLocais.length) {
+      console.log('[sync-drive] Nenhum backup local na janela de sincronizacao.');
+      return resumo;
+    }
+
+    const row = await buscarCredenciaisDrive(defaultEnvironment, null);
+    if (!row) {
+      resumo.motivo = 'drive_nao_conectado';
+      console.log(
+        '[sync-drive] Google Drive nao conectado; backups locais preservados e sincronizacao adiada ate o login.'
+      );
+      await gravarResumoSyncDrive(defaultEnvironment, null, resumo);
+      return resumo;
+    }
+
+    const envSync = row.environment || defaultEnvironment;
+    const orgSync = row.organization_id || null;
+    const credenciais = lerValorConfiguracao(row.value);
+    if (credenciais.revoked) {
+      resumo.motivo = 'drive_revogado';
+      console.log(
+        '[sync-drive] Google Drive revogado/desconectado; reconecte na UI para sincronizar os backups locais.'
+      );
+      await gravarResumoSyncDrive(envSync, orgSync, resumo);
+      return resumo;
+    }
+
+    let token;
+    try {
+      token = await obterTokenDrive(credenciais, row);
+    } catch (tokenError) {
+      resumo.motivo = 'token_invalido';
+      resumo.erro = tokenError.message;
+      console.error(
+        '[sync-drive] Sem login valido no Google Drive; sincronizacao adiada:',
+        tokenError.message
+      );
+      await gravarResumoSyncDrive(envSync, orgSync, resumo);
+      return resumo;
+    }
+    resumo.login_drive = true;
+
+    try {
+      await repararPastasDrive(token, credenciais, row);
+    } catch (reparoError) {
+      console.error('Aviso: consolidacao de pastas (sync) falhou:', reparoError.message);
+    }
+
+    const folderId = await garantirPastaBackupDrive(token, credenciais, row);
+    const driveArquivos = await listarArquivosBackupDrive(token, folderId);
+    const porNome = new Map();
+    for (const arquivo of driveArquivos) {
+      if (arquivo?.name && !porNome.has(arquivo.name)) porNome.set(arquivo.name, arquivo);
+    }
+
+    const MAX_ENVIO_POR_CICLO = 50;
+    for (const nome of nomesLocais) {
+      const caminho = path.join(pasta, nome);
+      const remoto = porNome.get(nome);
+      let tamanhoLocal = null;
+      try {
+        tamanhoLocal = fs.statSync(caminho).size;
+      } catch {
+        continue;
+      }
+      if (remoto) {
+        resumo.no_drive += 1;
+        if (remoto.size && Number(remoto.size) !== tamanhoLocal) {
+          resumo.divergentes.push({
+            name: nome,
+            local_size: tamanhoLocal,
+            drive_size: Number(remoto.size),
+          });
+        }
+        continue;
+      }
+      if (resumo.enviados.length + resumo.falhas.length >= MAX_ENVIO_POR_CICLO) {
+        resumo.motivo = 'limite_do_ciclo';
+        console.log(
+          `[sync-drive] Limite de ${MAX_ENVIO_POR_CICLO} envios por ciclo atingido; o restante vai no proximo ciclo.`
+        );
+        break;
+      }
+      try {
+        const md5Local = await md5Arquivo(caminho);
+        const enviado = await enviarArquivoDrive(token, caminho, nome, folderId);
+        const md5Confere = enviado.md5Checksum
+          ? enviado.md5Checksum.toLowerCase() === md5Local.toLowerCase()
+          : null;
+        resumo.enviados.push({
+          name: nome,
+          id: enviado.id,
+          link: enviado.link,
+          md5_verified: md5Confere,
+        });
+        console.log(
+          `[sync-drive] Enviado ${nome} (faltava no Drive; MD5 ${md5Confere === null ? 'nao informado' : md5Confere ? 'OK' : 'DIVERGENTE'}).`
+        );
+        if (md5Confere === false) {
+          resumo.divergentes.push({ name: nome, local_size: tamanhoLocal, md5: 'divergente' });
+        }
+      } catch (uploadError) {
+        resumo.falhas.push({ name: nome, erro: uploadError.message });
+        console.error(`[sync-drive] Falha ao enviar ${nome}:`, uploadError.message);
+      }
+    }
+
+    console.log(
+      `[sync-drive] Comparacao local x Drive (${origem}): ${resumo.locais} local(is) na janela, ${resumo.no_drive} ja no Drive, ${resumo.enviados.length} enviado(s) agora, ${resumo.falhas.length} falha(s), ${resumo.divergentes.length} divergente(s).`
+    );
+    await gravarResumoSyncDrive(envSync, orgSync, resumo);
+    return resumo;
+  } catch (error) {
+    resumo.erro = error.message;
+    console.error('[sync-drive] Erro na sincronizacao local x Drive:', error.message);
+    return resumo;
+  } finally {
+    sincronizandoDrive = false;
+  }
+}
+
 function carimboBrasilia(data = new Date()) {
   const local = new Date(
     data.toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' })
@@ -2525,11 +2815,14 @@ async function backupStorage(pasta, carimbo, onProgress) {
   };
 }
 
-async function registrarLog(escopo, status, fileName, message) {
+async function registrarLog(escopo, status, fileName, message, createdAt) {
   const row = {
     status: status === 'SUCCESS' ? 'success' : 'error',
     file_name: fileName || 'backup',
     message,
+    // Mesmo instante gravado no catalogo: evita linha duplicada ("-") no
+    // historico quando a API faz a mescla catalogo + backup_logs.
+    created_at: createdAt || new Date().toISOString(),
     environment: escopo.environment,
     organization_id: escopo.organizationId,
   };
@@ -2539,7 +2832,12 @@ async function registrarLog(escopo, status, fileName, message) {
 
   // Fallback para instalacoes antigas sem environment/organization_id.
   const retry = await supabase.from('backup_logs').insert([
-    { status: row.status, file_name: row.file_name, message: row.message },
+    {
+      status: row.status,
+      file_name: row.file_name,
+      message: row.message,
+      created_at: row.created_at,
+    },
   ]);
   if (retry.error) {
     console.error(`Erro ao registrar backup_logs: ${retry.error.message}`);
@@ -3385,6 +3683,7 @@ async function executarBackupAgora(
 
     await Promise.all(
       escoposUnicos.map(async (escopo) => {
+        const registradoEm = new Date().toISOString();
         await registrarStatus(
           escopo,
           resultado.status,
@@ -3396,7 +3695,8 @@ async function executarBackupAgora(
           escopo,
           resultado.status,
           extras.file_name,
-          mensagemLog
+          mensagemLog,
+          registradoEm
         );
         await registrarCatalogo(escopo, {
           id: `${Date.now()}-${escopo.environment}-${
@@ -3405,7 +3705,7 @@ async function executarBackupAgora(
           file_name: extras.file_name,
           status: resultado.status === 'SUCCESS' ? 'success' : 'error',
           message: mensagemLog,
-          created_at: new Date().toISOString(),
+          created_at: registradoEm,
           environment: escopo.environment,
           organization_id: escopo.organizationId,
           size_bytes: extras.size_bytes,
@@ -3433,6 +3733,10 @@ async function executarBackupAgora(
     }
 
     backupEmAndamento = false;
+
+    // Compara local x Drive ao fim de cada backup: o que foi feito sem login
+    // (ou que faltou na nuvem) e enviado em seguida. Nao bloqueia o retorno.
+    void sincronizarBackupsLocaisDrive('pos-backup');
   }
 
   return resultado;
@@ -4508,6 +4812,9 @@ async function iniciarAgente() {
   // Kit portatil de restauracao: consulta a cada 15 segundos.
   setInterval(processarSolicitacaoKit, 15000);
   setInterval(registrarHeartbeatAgente, 30000);
+  // Reconciliacao local x Drive a cada 5 minutos: apos o login/reconexao do
+  // Google, os backups locais que ficaram de fora sobem automaticamente.
+  setInterval(() => void sincronizarBackupsLocaisDrive('periodico'), 5 * 60 * 1000);
 
   console.log(
     'Agente de Backup (InoveJuris) iniciado. Ambiente padrao:',
@@ -4517,6 +4824,7 @@ async function iniciarAgente() {
   void agendarBackups();
   void processarSolicitacaoBackup();
   void processarSolicitacaoKit();
+  void sincronizarBackupsLocaisDrive('inicio');
 }
 
 void iniciarAgente();
