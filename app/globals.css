@@ -368,3 +368,90 @@ main .rounded-3xl.bg-white {
   border-color: #e3e8f2;
   box-shadow: 0 10px 30px rgba(20, 35, 70, 0.06), 0 2px 6px rgba(20, 35, 70, 0.04);
 }
+
+/* ===== SYNAPSE definitivo: grid, glyphs e controles em todo o sistema ===== */
+main table thead th {
+  padding: 10px 14px !important;
+  font-size: 9.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: .1em !important;
+  text-transform: uppercase !important;
+  color: #6f83a0 !important;
+  background: linear-gradient(180deg, #f9fbfe, #f3f7fb) !important;
+  border-bottom: 1px solid #dfe8f3 !important;
+  white-space: nowrap;
+}
+main table tbody td {
+  padding: 11px 14px !important;
+  border-bottom: 1px solid #e8eef5 !important;
+  color: #556a80;
+  vertical-align: middle;
+}
+main table tbody tr:hover td { background: #f6faff !important; }
+
+/* Glyphs coloridos por acao (botoes e atalhos, dentro e fora de modais) */
+:is(main, .fixed) :is(button, a) > svg[class*="lucide-"] {
+  padding: 2px;
+  border-radius: 5px;
+  box-sizing: content-box;
+}
+:is(main, .fixed) :is(button, a) > svg.lucide-plus,
+:is(main, .fixed) :is(button, a) > svg.lucide-file-text,
+:is(main, .fixed) :is(button, a) > svg.lucide-file-plus,
+:is(main, .fixed) :is(button, a) > svg.lucide-upload,
+:is(main, .fixed) :is(button, a) > svg.lucide-download { color: #7c5cff; background: #f3f0ff; }
+:is(main, .fixed) :is(button, a) > svg.lucide-pencil,
+:is(main, .fixed) :is(button, a) > svg.lucide-square-pen,
+:is(main, .fixed) :is(button, a) > svg.lucide-edit,
+:is(main, .fixed) :is(button, a) > svg.lucide-tag,
+:is(main, .fixed) :is(button, a) > svg.lucide-tags,
+:is(main, .fixed) :is(button, a) > svg.lucide-list-checks,
+:is(main, .fixed) :is(button, a) > svg.lucide-clipboard-check,
+:is(main, .fixed) :is(button, a) > svg.lucide-user-plus { color: #3b82f6; background: #e8efff; }
+:is(main, .fixed) :is(button, a) > svg.lucide-trash-2,
+:is(main, .fixed) :is(button, a) > svg.lucide-trash,
+:is(main, .fixed) :is(button, a) > svg.lucide-x,
+:is(main, .fixed) :is(button, a) > svg.lucide-ban { color: #ef4444; background: #fff0f2; }
+:is(main, .fixed) :is(button, a) > svg.lucide-printer,
+:is(main, .fixed) :is(button, a) > svg.lucide-search,
+:is(main, .fixed) :is(button, a) > svg.lucide-filter,
+:is(main, .fixed) :is(button, a) > svg.lucide-funnel { color: #475569; background: #f1f5f9; }
+:is(main, .fixed) :is(button, a) > svg.lucide-eye,
+:is(main, .fixed) :is(button, a) > svg.lucide-send,
+:is(main, .fixed) :is(button, a) > svg.lucide-forward,
+:is(main, .fixed) :is(button, a) > svg.lucide-refresh-cw,
+:is(main, .fixed) :is(button, a) > svg.lucide-refresh-ccw { color: #0891b2; background: #eafbff; }
+:is(main, .fixed) :is(button, a) > svg.lucide-dollar-sign,
+:is(main, .fixed) :is(button, a) > svg.lucide-banknote,
+:is(main, .fixed) :is(button, a) > svg.lucide-wallet,
+:is(main, .fixed) :is(button, a) > svg.lucide-hand-coins,
+:is(main, .fixed) :is(button, a) > svg.lucide-check,
+:is(main, .fixed) :is(button, a) > svg.lucide-check-circle,
+:is(main, .fixed) :is(button, a) > svg.lucide-check-circle-2,
+:is(main, .fixed) :is(button, a) > svg.lucide-circle-check,
+:is(main, .fixed) :is(button, a) > svg.lucide-badge-check { color: #16a34a; background: #eaf8ef; }
+:is(main, .fixed) :is(button, a) > svg.lucide-clock,
+:is(main, .fixed) :is(button, a) > svg.lucide-timer,
+:is(main, .fixed) :is(button, a) > svg.lucide-alarm-clock,
+:is(main, .fixed) :is(button, a) > svg.lucide-calendar,
+:is(main, .fixed) :is(button, a) > svg.lucide-calendar-days,
+:is(main, .fixed) :is(button, a) > svg.lucide-calendar-clock,
+:is(main, .fixed) :is(button, a) > svg.lucide-undo-2,
+:is(main, .fixed) :is(button, a) > svg.lucide-rotate-ccw,
+:is(main, .fixed) :is(button, a) > svg.lucide-bell,
+:is(main, .fixed) :is(button, a) > svg.lucide-history { color: #d97706; background: #fff7e6; }
+
+/* Botoes primarios legados no gradiente SYNAPSE (inclusive em modais) */
+:is(main, .fixed) :is(button, a).bg-indigo-600 {
+  background-image: linear-gradient(135deg, #2563eb, #06b6d4);
+}
+:is(main, .fixed) :is(button, a).bg-indigo-600:hover {
+  background-image: linear-gradient(135deg, #1d4ed8, #0891b2);
+}
+
+/* Campos de formulario com foco SYNAPSE */
+:is(main, .fixed) :is(input, select, textarea):focus {
+  border-color: #93c5fd !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, .10) !important;
+  outline: none !important;
+}

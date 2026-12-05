@@ -42,7 +42,6 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/lib/auth'
 import { useSettings } from '@/components/providers/SettingsProvider'
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
-import { GlobalPrivacyToggle } from '@/components/GlobalPrivacyToggle'
 import { LiquidityGapCard } from '@/components/dashboard/dynamic/LiquidityGapCard'
 import { StuckProcessesCard } from '@/components/dashboard/dynamic/StuckProcessesCard'
 import { DefaultRiskCard } from '@/components/dashboard/dynamic/DefaultRiskCard'
@@ -771,8 +770,6 @@ export default function Page() {
           </div>
           
           <div className="flex flex-wrap items-center gap-3">
-            <GlobalPrivacyToggle />
-
             <MemoBirthdayChecker />
 
             {/* Filters */}

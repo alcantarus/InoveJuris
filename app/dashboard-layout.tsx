@@ -94,6 +94,7 @@ export default function DashboardLayout({
         <header className="sticky top-0 z-30 hidden h-[62px] items-stretch gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur lg:flex">
           <WorkspaceTabs />
           <div className="ml-auto flex items-center gap-2 pr-[210px] sm:pr-[310px]">
+            <GlobalPrivacyToggle compact />
             <button
               type="button"
               onClick={() => window.dispatchEvent(new Event('open-global-search'))}
@@ -123,11 +124,9 @@ export default function DashboardLayout({
         </header>
         <main className="mt-16 flex-1 p-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-4 md:p-6 lg:mt-0 lg:p-8">
           <div className="mx-auto w-full min-w-0 max-w-7xl">
-            {pathname !== '/' && (
-              <div className="mb-3 flex justify-end">
-                <GlobalPrivacyToggle compact />
-              </div>
-            )}
+            <div className="mb-3 flex justify-end lg:hidden">
+              <GlobalPrivacyToggle compact />
+            </div>
             {children}
           </div>
         </main>

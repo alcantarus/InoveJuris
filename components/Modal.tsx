@@ -47,20 +47,23 @@ export function Modal({ isOpen, onClose, title, children, className }: ModalProp
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             className={cn(
-              "fixed inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 top-[max(0.75rem,env(safe-area-inset-top))] sm:top-1/2 sm:-translate-y-1/2 w-[calc(100%-1.5rem)] max-w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[calc(100dvh-1.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] sm:max-h-[85dvh]",
+              "fixed inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 top-[max(0.75rem,env(safe-area-inset-top))] sm:top-1/2 sm:-translate-y-1/2 w-[calc(100%-1.5rem)] max-w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] bg-white rounded-2xl border border-slate-200 shadow-[0_30px_80px_-20px_rgba(20,35,50,.28)] overflow-hidden flex flex-col max-h-[calc(100dvh-1.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] sm:max-h-[85dvh]",
               zIndexClass,
               defaultMaxWidth,
               extraClasses
             )}
           >
-            <div className="flex items-center justify-between p-4 sm:p-6 border-b border-slate-100 shrink-0">
-              <h3 className="text-lg sm:text-xl font-bold text-slate-900 pr-2 leading-tight break-words">{title}</h3>
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 p-4 pr-3 shrink-0 sm:p-5">
+              <h3 className="flex min-w-0 items-center gap-2.5 pr-2 text-lg font-extrabold leading-tight tracking-tight text-slate-900 break-words sm:text-xl">
+                <span className="h-5 w-1 shrink-0 rounded-full bg-gradient-to-b from-blue-600 to-cyan-500" />
+                <span className="truncate">{title}</span>
+              </h3>
               <button
                 onClick={onClose}
-                className="p-2 text-slate-500 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors shrink-0"
+                className="shrink-0 rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
                 aria-label="Fechar"
               >
-                <X size={20} />
+                <X size={18} />
               </button>
             </div>
             <div className="p-4 sm:p-6 overflow-y-auto overflow-x-hidden overscroll-contain pb-[max(1rem,env(safe-area-inset-bottom))] min-w-0">
