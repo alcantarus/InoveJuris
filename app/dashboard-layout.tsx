@@ -11,6 +11,7 @@ import { ShieldAlert, Search, Bell } from 'lucide-react'
 import { GPSNotificationChecker } from '@/components/GPSNotificationChecker'
 import { GlobalPrivacyToggle } from '@/components/GlobalPrivacyToggle'
 import { WorkspaceTabs } from '@/components/WorkspaceTabs'
+import { SynapseGlyphs } from '@/components/SynapseGlyphs'
 
 export default function DashboardLayout({
   children,
@@ -89,6 +90,7 @@ export default function DashboardLayout({
   return (
     <div className="min-h-screen">
       <GPSNotificationChecker />
+      <SynapseGlyphs />
       <Sidebar />
       <div className="flex min-h-screen flex-col lg:ml-64">
         <header className="sticky top-0 z-30 hidden h-[62px] items-stretch gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur lg:flex">
