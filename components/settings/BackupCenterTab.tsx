@@ -278,6 +278,33 @@ function Pill({
   )
 }
 
+function HistoryStatusPill({ item }: { item: HistoryItem }) {
+  const st = String(item.status || '').toLowerCase()
+  if (st === 'error') {
+    return (
+      <span title={item.message || ''}>
+        <Pill tone="red">Falha</Pill>
+      </span>
+    )
+  }
+  if (st === 'success') return <Pill tone="emerald">Sucesso</Pill>
+  return <Pill tone="slate">{item.status || '-'}</Pill>
+}
+
+function HistoryIntegrity({ item }: { item: HistoryItem }) {
+  if (item.integrity_verified) {
+    return <span className="text-emerald-700 font-semibold">SHA-256 OK</span>
+  }
+  if (item.sha256) {
+    return <span className="text-slate-600">SHA-256</span>
+  }
+  return (
+    <span className="text-slate-400" title="Sem SHA-256 registrado (nada para verificar)">
+      -
+    </span>
+  )
+}
+
 export function BackupCenterTab() {
   const { settings, updateSetting, refreshSettings } = useSettings()
   const { can } = useAuth()
@@ -2513,9 +2540,12 @@ export function BackupCenterTab() {
                   <span className="font-mono text-xs break-all" title={item.file_name || ''}>
                     {item.file_name || '-'}
                   </span>
-                  <Pill tone={item.type === 'manual' ? 'slate' : 'indigo'}>
-                    {TYPE_LABELS[String(item.type || '').toLowerCase()] || item.type || '-'}
-                  </Pill>
+                  <div className="flex flex-wrap justify-end gap-1.5">
+                    <HistoryStatusPill item={item} />
+                    <Pill tone={item.type === 'manual' ? 'slate' : 'indigo'}>
+                      {TYPE_LABELS[String(item.type || '').toLowerCase()] || item.type || '-'}
+                    </Pill>
+                  </div>
                 </div>
                 <div className="text-xs text-slate-500">{fmtDate(item.created_at)}</div>
                 <div className="grid grid-cols-3 gap-2 text-xs">
@@ -2526,15 +2556,7 @@ export function BackupCenterTab() {
                   <div>
                     <div className="text-[10px] uppercase tracking-wide text-slate-400">Integridade</div>
                     <div className="font-medium">
-                      {item.integrity_verified ? (
-                        <span className="text-emerald-700 font-semibold">SHA-256 OK</span>
-                      ) : item.status === 'error' ? (
-                        <span className="text-red-600 font-semibold">Falha</span>
-                      ) : item.sha256 ? (
-                        <span className="text-slate-700">SHA-256</span>
-                      ) : (
-                        <span className="text-slate-400">-</span>
-                      )}
+                      <HistoryIntegrity item={item} />
                     </div>
                   </div>
                   <div>
@@ -2587,11 +2609,12 @@ export function BackupCenterTab() {
           </div>
           {/* Desktop/tablet: tabela com largura minima e rolagem horizontal */}
           <div className="hidden md:block overflow-x-auto">
-            <table className="w-full min-w-[880px] text-sm">
+            <table className="w-full min-w-[960px] text-sm">
               <thead className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide">
                 <tr>
                   <th className="px-4 py-3 text-left">Arquivo</th>
                   <th className="px-4 py-3 text-left">Data</th>
+                  <th className="px-4 py-3 text-left">Status</th>
                   <th className="px-4 py-3 text-left">Tipo</th>
                   <th className="px-4 py-3 text-left">Tamanho</th>
                   <th className="px-4 py-3 text-left">Integridade</th>
@@ -2610,21 +2633,16 @@ export function BackupCenterTab() {
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">{fmtDate(item.created_at)}</td>
                     <td className="px-4 py-3 whitespace-nowrap">
+                      <HistoryStatusPill item={item} />
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap">
                       <Pill tone={item.type === 'manual' ? 'slate' : 'indigo'}>
                         {TYPE_LABELS[String(item.type || '').toLowerCase()] || item.type || '-'}
                       </Pill>
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">{fmtBytes(item.size_bytes)}</td>
                     <td className="px-4 py-3 whitespace-nowrap">
-                      {item.integrity_verified ? (
-                        <span className="text-emerald-700 font-semibold">SHA-256 OK</span>
-                      ) : item.status === 'error' ? (
-                        <span className="text-red-600 font-semibold">Falha</span>
-                      ) : item.sha256 ? (
-                        <span className="text-slate-600">SHA-256</span>
-                      ) : (
-                        <span className="text-slate-400">-</span>
-                      )}
+                      <HistoryIntegrity item={item} />
                     </td>
                     <td className="px-4 py-3 text-xs whitespace-nowrap">
                       {Array.isArray(item.destinations) && item.destinations.length
@@ -2664,7 +2682,7 @@ export function BackupCenterTab() {
                 ))}
                 {filteredHistory.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
+                    <td colSpan={8} className="px-4 py-8 text-center text-slate-500">
                       {historyLoading
                         ? 'Carregando...'
                         : 'Nenhum backup encontrado com os filtros atuais.'}
