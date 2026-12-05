@@ -24,7 +24,7 @@ export function KPICard({
 }: KPICardProps) {
   usePrivacyVersion();
   const colorClasses = {
-    indigo: 'bg-indigo-50 text-indigo-600',
+    indigo: 'bg-blue-50 text-blue-600',
     emerald: 'bg-emerald-50 text-emerald-600',
     amber: 'bg-amber-50 text-amber-600',
     rose: 'bg-rose-50 text-rose-600',
@@ -32,17 +32,18 @@ export function KPICard({
   };
 
   return (
-    <div className={cn("bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3 sm:gap-4 relative group", className)}>
-      <div className={cn("w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0", colorClasses[color])}>
-        <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
+    <div className={cn("relative flex items-center gap-3 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06)] transition-all hover:shadow-lg sm:gap-4 sm:p-5", className)}>
+      <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
+      <div className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] sm:h-11 sm:w-11", colorClasses[color])}>
+        <Icon className="h-5 w-5 sm:h-5 sm:w-5" />
       </div>
-      <div className="flex-1 min-w-0">
+      <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <p className="text-[11px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider truncate">{title}</p>
+          <p className="truncate text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500 sm:text-[10.5px]">{title}</p>
           {onToggleVisibility && (
             <button 
               onClick={(e) => { e.preventDefault(); onToggleVisibility(); }}
-              className="p-1 text-slate-300 hover:text-indigo-600 hover:bg-indigo-50 rounded transition-all"
+              className="rounded p-1 text-slate-300 transition-all hover:bg-[#edf5ff] hover:text-blue-600"
               title={isVisible ? "Ocultar valor" : "Mostrar valor"}
             >
               {isVisible ? <Eye size={12} /> : <EyeOff size={12} />}
@@ -50,7 +51,7 @@ export function KPICard({
           )}
         </div>
         <p className={cn(
-          "text-xl sm:text-2xl font-bold text-slate-900 break-words leading-tight transition-all duration-300",
+          "text-xl font-extrabold leading-tight tracking-tight text-slate-900 break-words transition-all duration-300 sm:text-2xl",
           !isVisible && "blur-md select-none"
         )}>
           {isVisible ? value : '••••••'}
