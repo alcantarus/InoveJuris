@@ -347,20 +347,6 @@ function LoginPageContent() {
                     {isLoading ? <ChevronRight size={18} /> : <ArrowRight size={18} />}
                   </button>
 
-                  <div className="flex items-center gap-3">
-                    <span className="h-px flex-1 bg-slate-200" />
-                    <span className="text-[11px] text-slate-400">ou</span>
-                    <span className="h-px flex-1 bg-slate-200" />
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => { setEmail('demo@inovejuris.com.br'); setPassword('demo1234') }}
-                    className="flex w-full items-center justify-center gap-2 rounded-[10px] border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50"
-                  >
-                    <CheckCircle2 size={16} className="text-blue-600" />
-                    Acessar demonstração
-                  </button>
                 </motion.form>
               ) : (
                 <motion.div
