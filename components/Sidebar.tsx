@@ -248,6 +248,19 @@ export function Sidebar() {
           >
             <Search size={22} />
           </button>
+          <Link
+            href="/notificacoes"
+            onClick={() => setIsMobileOpen(false)}
+            className="relative rounded-lg p-2 text-slate-600 transition-colors hover:bg-slate-50"
+            title="Notificações"
+          >
+            <Bell size={22} />
+            {unreadCount > 0 && (
+              <span className="absolute right-0.5 top-0.5 grid min-h-[15px] min-w-[15px] place-items-center rounded-full bg-rose-500 px-1 text-[8px] font-bold leading-none text-white ring-2 ring-white">
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            )}
+          </Link>
           <button 
             className="p-2 text-slate-600 hover:bg-slate-50 rounded-lg transition-colors"
             onClick={() => setIsMobileOpen(!isMobileOpen)}

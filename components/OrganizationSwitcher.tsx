@@ -89,10 +89,7 @@ export function OrganizationSwitcher() {
   if (!active) return null
 
   return (
-    <div
-      ref={ref}
-      className="fixed right-3 top-[15px] z-[1100] hidden w-auto lg:block"
-    >
+    <div ref={ref} className="relative hidden w-auto shrink-0 lg:block">
       <button
         onClick={() => setOpen((v) => !v)}
         disabled={busy}
@@ -117,7 +114,7 @@ export function OrganizationSwitcher() {
       </button>
 
       {open && (
-        <div className="absolute right-2 top-9 w-[280px] rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
+        <div className="absolute right-0 top-9 z-50 w-[280px] rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
           <p className="px-2 py-1.5 text-[9px] font-extrabold uppercase tracking-widest text-slate-400">
             Empresa ativa
           </p>

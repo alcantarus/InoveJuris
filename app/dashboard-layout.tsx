@@ -2,14 +2,15 @@
 
 import React, { useEffect, useState, useMemo } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
-import Link from 'next/link'
 import { Sidebar } from '@/components/Sidebar'
 import { useAuth } from '@/lib/auth'
 import { MENU_PERMISSION } from '@/lib/permissions'
-import { ShieldAlert, Search, Bell } from 'lucide-react'
+import { ShieldAlert, Search } from 'lucide-react'
 
 import { GPSNotificationChecker } from '@/components/GPSNotificationChecker'
 import { GlobalPrivacyToggle } from '@/components/GlobalPrivacyToggle'
+import { NotificationBell } from '@/components/NotificationBell'
+import { OrganizationSwitcher } from '@/components/OrganizationSwitcher'
 import { WorkspaceTabs } from '@/components/WorkspaceTabs'
 import { SynapseGlyphs } from '@/components/SynapseGlyphs'
 
@@ -95,8 +96,9 @@ export default function DashboardLayout({
       <div className="flex min-h-screen flex-col lg:ml-64">
         <header className="sticky top-0 z-30 hidden h-[62px] items-stretch gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur lg:flex">
           <WorkspaceTabs />
-          <div className="ml-auto flex items-center gap-2 pr-[210px] sm:pr-[310px]">
+          <div className="ml-auto flex items-center gap-2">
             <GlobalPrivacyToggle compact />
+            <OrganizationSwitcher />
             <button
               type="button"
               onClick={() => window.dispatchEvent(new Event('open-global-search'))}
@@ -109,13 +111,7 @@ export default function DashboardLayout({
                 Ctrl K
               </kbd>
             </button>
-            <Link
-              href="/notificacoes"
-              title="Notificações"
-              className="grid h-9 w-9 place-items-center rounded-[10px] border border-slate-200 bg-white text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-800"
-            >
-              <Bell size={16} />
-            </Link>
+            <NotificationBell />
             <div
               className="grid h-9 w-9 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-[11px] font-extrabold text-white"
               title={user?.name}
