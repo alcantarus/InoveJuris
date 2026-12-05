@@ -13,6 +13,7 @@ import { NotificationBell } from '@/components/NotificationBell'
 import { OrganizationSwitcher } from '@/components/OrganizationSwitcher'
 import { WorkspaceTabs } from '@/components/WorkspaceTabs'
 import { SynapseGlyphs } from '@/components/SynapseGlyphs'
+import { UserMenu } from '@/components/UserMenu'
 
 export default function DashboardLayout({
   children,
@@ -112,12 +113,7 @@ export default function DashboardLayout({
               </kbd>
             </button>
             <NotificationBell />
-            <div
-              className="grid h-9 w-9 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-[11px] font-extrabold text-white"
-              title={user?.name}
-            >
-              {initials}
-            </div>
+            <UserMenu initials={initials} />
           </div>
         </header>
         <main className="mt-16 flex-1 p-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-4 md:p-6 lg:mt-0 lg:p-8">
