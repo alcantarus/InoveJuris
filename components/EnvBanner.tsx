@@ -24,7 +24,7 @@ export function EnvBanner() {
   // Indicador compacto (canto inferior direito) no lugar da tarja de topo.
   if (env === 'production') {
     return (
-      <div className="fixed bottom-4 right-4 z-[1000] flex h-6 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 text-[9px] font-extrabold uppercase tracking-wide text-emerald-700 shadow-sm">
+      <div className="fixed bottom-4 right-4 z-[1000] hidden h-6 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 text-[9px] font-extrabold uppercase tracking-wide text-emerald-700 shadow-sm sm:flex">
         <ShieldCheck size={11} />
         Produção
       </div>
@@ -33,7 +33,7 @@ export function EnvBanner() {
 
   if (env === 'test') {
     return (
-      <div className="fixed bottom-4 right-4 z-[1000] flex h-6 items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 text-[9px] font-extrabold uppercase tracking-wide text-amber-700 shadow-sm">
+      <div className="fixed bottom-4 right-4 z-[1000] hidden h-6 items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 text-[9px] font-extrabold uppercase tracking-wide text-amber-700 shadow-sm sm:flex">
         <AlertTriangle size={11} />
         Homologação
       </div>

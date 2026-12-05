@@ -760,7 +760,7 @@ export default function Page() {
             <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/80">
               InoveJuris · SYNAPSE
             </div>
-            <h1 className="mt-1 text-3xl font-extrabold tracking-tight">
+            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
               {greeting}, {user?.name?.split(' ')[0] || 'Doutor(a)'} 👋
             </h1>
             <p className="mt-1 flex items-center gap-2 text-sm text-white/90">

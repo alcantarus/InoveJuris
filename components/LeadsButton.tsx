@@ -25,7 +25,7 @@ export function LeadsButton() {
     <Link
       href={canAccessLeads ? "/leads" : "#"}
       className={cn(
-        "fixed bottom-24 right-6 bg-indigo-600 text-white p-4 rounded-full shadow-lg shadow-indigo-600/30 hover:bg-indigo-700 transition-all hover:scale-105 z-50 flex items-center justify-center",
+        "fixed bottom-20 right-4 z-50 flex items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 p-3 text-white shadow-lg shadow-blue-600/30 transition-all hover:scale-105 hover:brightness-110 sm:bottom-24 sm:right-6 sm:p-4",
         !canAccessLeads && "opacity-50 pointer-events-none cursor-not-allowed grayscale"
       )}
       title={canAccessLeads ? "Gestão de Leads" : "Permissão negada"}
