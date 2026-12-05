@@ -29,6 +29,7 @@ import {
   EyeOff,
   Scale,
   Gift,
+  Printer,
   Stethoscope
 } from 'lucide-react'
 import { DiseaseSelector } from '@/components/diseases/DiseaseSelector'
@@ -315,6 +316,7 @@ export default function FinanceiroPage() {
   const [estornoReason, setEstornoReason] = useState('')
   const [estornoObs, setEstornoObs] = useState('')
   const [editingContract, setEditingContract] = useState<Contract | null>(null)
+  const [selectedContractPanel, setSelectedContractPanel] = useState<Contract | null>(null)
   
   // Cancel Contract State
   const [cancelModalOpen, setCancelModalOpen] = useState(false)
@@ -1407,9 +1409,10 @@ export default function FinanceiroPage() {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: index * 0.05 }}
                     key={contract.id} 
+                    onClick={() => setSelectedContractPanel(contract)}
                     className={cn(
-                      "transition-colors group",
-                      rowColors,
+                      "cursor-pointer transition-colors group",
+                      selectedContractPanel?.id === contract.id ? "bg-[#eef5ff] hover:bg-[#eef5ff]" : rowColors,
                       contract.status === 'Cancelado' && "opacity-60 line-through"
                     )}
                   >
@@ -1706,6 +1709,129 @@ export default function FinanceiroPage() {
             </div>
           )}
         </div>
+
+        {selectedContractPanel && (() => {
+          const contract = selectedContractPanel
+          const productName = contract.product_id != null
+            ? (productMap.get(contract.product_id)?.name || 'Produto não vinculado')
+            : (contract.product || 'Produto não vinculado')
+          const lawyerName = lawyers.find(l => l.id === contract.lawyer_id)?.users?.name || '-'
+          const contractInstallments = contract.installments || []
+          const paidInstallments = contractInstallments.filter(i => Number(i.amountPaid || 0) > 0 || i.status === 'Quitado').length
+          const totalInstallments = contractInstallments.length || Number(contract.installmentsCount || 0)
+          const statusTone = contract.status === 'Aberto'
+            ? 'bg-blue-50 text-blue-600'
+            : contract.status === 'Parcial'
+              ? 'bg-indigo-50 text-indigo-600'
+              : getStatusColor(contract.status)
+          const initials = (contract.clients?.name || 'C')
+            .split(' ')
+            .filter(Boolean)
+            .map(n => n[0])
+            .join('')
+            .slice(0, 2)
+            .toUpperCase()
+          const detailFields = [
+            { label: 'Cliente', value: contract.clients?.name || '-' },
+            { label: 'Produto', value: productName },
+            { label: 'Status', value: contract.status || '-' },
+            { label: 'Data do Contrato', value: contract.contractDate ? formatDate(contract.contractDate) : '-' },
+            { label: 'Data do Lançamento', value: contract.launchDate ? formatDate(contract.launchDate) : '-' },
+            { label: 'Valor do Contrato', value: formatCurrency(Number(contract.contractValue || 0), isVisible('finance_table_value')) },
+            { label: 'Parcelas', value: `${totalInstallments} parcela(s) · ${paidInstallments} paga(s)` },
+            { label: 'Comissão', value: `${Number(contract.commissionPercent || 0)}% · ${formatCurrency(Number(contract.commissionValue || 0))}` },
+            { label: 'Valor a Receber', value: formatCurrency(Number(contract.amountReceivable || 0), isVisible('finance_table_receivable')) },
+            { label: 'Valor Recebido', value: formatCurrency(Number(contract.amountReceived || 0), isVisible('finance_total_received')) },
+            { label: 'Número do Processo', value: contract.processNumber || '-' },
+            { label: 'Advogado Responsável', value: lawyerName },
+            { label: 'Observações', value: contract.observations || '-' },
+          ]
+
+          return (
+            <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
+                <div className="flex min-w-0 items-center gap-4">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-sm font-extrabold text-white">
+                    {initials}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">Detalhe</div>
+                    <h2 className="truncate text-base font-extrabold tracking-tight text-slate-900">
+                      {contract.clients?.name || 'Cliente não vinculado'}
+                    </h2>
+                    <p className="truncate text-[11px] text-slate-500">
+                      Contrato #{contract.contractNumber || contract.id}
+                      {contract.processNumber ? ` · Processo ${contract.processNumber}` : ''}
+                    </p>
+                  </div>
+                </div>
+                <span className={cn('shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold', statusTone)}>
+                  {contract.status || 'Aberto'}
+                </span>
+              </div>
+
+              <dl className="grid grid-cols-1 gap-x-8 gap-y-4 px-5 py-5 sm:grid-cols-2">
+                {detailFields.map((field) => (
+                  <div key={field.label} className="min-w-0">
+                    <dt className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">{field.label}</dt>
+                    <dd className="mt-1 break-words text-[13px] text-slate-800">{field.value}</dd>
+                  </div>
+                ))}
+              </dl>
+
+              <div className="border-t border-slate-100 px-5 py-4">
+                <div className="mb-3 text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">Histórico / timeline</div>
+                <div className="space-y-3">
+                  <div className="flex gap-3">
+                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-blue-600 ring-4 ring-blue-50" />
+                    <div>
+                      <p className="text-xs font-bold text-slate-800">Registro atualizado</p>
+                      <p className="mt-0.5 text-[11px] text-slate-500">Última atualização registrada para este contrato.</p>
+                    </div>
+                  </div>
+                  <div className="flex gap-3">
+                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-slate-300 ring-4 ring-slate-100" />
+                    <div>
+                      <p className="text-xs font-bold text-slate-800">Registro criado</p>
+                      <p className="mt-0.5 text-[11px] text-slate-500">Cadastro inicial do contrato concluído.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-2 border-t border-slate-100 px-5 py-4">
+                <button
+                  type="button"
+                  onClick={() => handleOpenModal(contract)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#d7e0ff] bg-[#eef2ff] px-3 py-1.5 text-[12px] font-bold text-[#4f6af5] transition-colors hover:bg-[#e3e9ff]"
+                >
+                  <Edit2 size={13} /> Alterar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-bold text-slate-600 transition-colors hover:bg-slate-50"
+                >
+                  <Printer size={13} /> Imprimir
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => handleCancelClick(e, contract)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-[12px] font-bold text-rose-600 transition-colors hover:bg-rose-100"
+                >
+                  <Trash2 size={13} /> Excluir
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedContractPanel(null)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-bold text-slate-600 transition-colors hover:bg-slate-50"
+                >
+                  <X size={13} /> Fechar
+                </button>
+              </div>
+            </div>
+          )
+        })()}
 
         <Modal 
           isOpen={isModalOpen} 
