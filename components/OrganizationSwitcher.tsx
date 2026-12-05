@@ -91,7 +91,7 @@ export function OrganizationSwitcher() {
   return (
     <div
       ref={ref}
-      className="fixed right-3 top-[15px] z-[1100] w-auto"
+      className="fixed right-3 top-[15px] z-[1100] hidden w-auto lg:block"
     >
       <button
         onClick={() => setOpen((v) => !v)}

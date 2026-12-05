@@ -36,6 +36,7 @@ import {
   Check,
   MessageCircle,
   MapPin,
+  Search,
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'motion/react'
 import Image from 'next/image'
@@ -94,7 +95,7 @@ export function Sidebar() {
       icon: Scale,
       title: 'Processos',
       description: 'Prazos, publicações e andamentos sob controle.',
-      tone: 'bg-indigo-50 text-indigo-600',
+      tone: 'bg-[#edf5ff] text-[#2563eb]',
     },
     {
       icon: Wallet,
@@ -225,7 +226,7 @@ export function Sidebar() {
         <div className="flex items-center gap-2">
           <div className={cn(
             "p-1.5 rounded-lg text-white",
-            isProduction ? "bg-indigo-600" : "bg-brand"
+            isProduction ? "bg-gradient-to-br from-blue-600 to-cyan-500" : "bg-brand"
           )}>
             <Scale size={20} />
           </div>
@@ -233,18 +234,27 @@ export function Sidebar() {
             <span className="font-bold text-lg text-slate-800 leading-none">InoveJuris</span>
             <span className={cn(
               "text-[10px] font-bold uppercase tracking-tighter mt-0.5",
-              isProduction ? "text-indigo-600" : "text-amber-600"
+              isProduction ? "text-cyan-600" : "text-amber-600"
             )}>
               {envName}
             </span>
           </div>
         </div>
-        <button 
-          className="p-2 text-slate-600 hover:bg-slate-50 rounded-lg transition-colors"
-          onClick={() => setIsMobileOpen(!isMobileOpen)}
-        >
-          {isMobileOpen ? <X size={24} /> : <Menu size={24} />}
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            className="rounded-lg p-2 text-slate-600 transition-colors hover:bg-slate-50"
+            onClick={() => window.dispatchEvent(new Event('open-global-search'))}
+            title="Buscar no sistema"
+          >
+            <Search size={22} />
+          </button>
+          <button 
+            className="p-2 text-slate-600 hover:bg-slate-50 rounded-lg transition-colors"
+            onClick={() => setIsMobileOpen(!isMobileOpen)}
+          >
+            {isMobileOpen ? <X size={24} /> : <Menu size={24} />}
+          </button>
+        </div>
       </div>
 
       {/* Mobile Sidebar Overlay */}
@@ -262,7 +272,7 @@ export function Sidebar() {
 
       {/* Sidebar Container */}
       <aside className={cn(
-        "fixed left-0 top-0 bottom-0 bg-white border-r border-slate-200 z-40 transition-all duration-300 ease-in-out",
+        "fixed left-0 bottom-0 top-16 bg-white border-r border-slate-200 z-40 transition-all duration-300 ease-in-out lg:top-0",
         isOpen ? "w-64" : "w-20",
         isMobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
       )}>
@@ -415,20 +425,20 @@ export function Sidebar() {
               aria-label="Sobre o InoveJuris"
             >
               {/* Header */}
-              <div className="relative h-36 shrink-0 overflow-hidden bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950">
-                <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-indigo-500/20 blur-3xl" />
+              <div className="relative h-36 shrink-0 overflow-hidden bg-gradient-to-br from-[#0f1f3f] via-[#152b52] to-[#0b2a4a]">
+                <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-cyan-400/15 blur-3xl" />
                 <div className="absolute -bottom-20 -left-12 h-40 w-40 rounded-full bg-sky-500/10 blur-3xl" />
                 <div className="relative z-10 flex h-full items-center justify-between px-6 sm:px-8">
                   <div className="flex items-center gap-4">
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/15 backdrop-blur">
-                      <Scale size={24} className="text-indigo-300" />
+                      <Scale size={24} className="text-cyan-300" />
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
                         <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                          Inove<span className="text-indigo-400">Juris</span>
+                          Inove<span className="text-cyan-300">Juris</span>
                         </h2>
-                        <span className="rounded-full bg-indigo-400/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-indigo-200 ring-1 ring-indigo-300/20">
+                        <span className="rounded-full bg-cyan-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-cyan-200 ring-1 ring-cyan-300/20">
                           v1.0.0
                         </span>
                       </div>
@@ -451,7 +461,7 @@ export function Sidebar() {
               {/* Content */}
               <div className="overflow-y-auto bg-slate-50/70 p-6 sm:p-8">
                 {/* License */}
-                <div className="rounded-2xl border border-indigo-100 bg-white p-4 shadow-sm sm:p-5">
+                <div className="rounded-2xl border border-[#d7e6ff] bg-white p-4 shadow-sm sm:p-5">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex min-w-0 items-center gap-4">
                       <div className="relative h-14 w-28 shrink-0 sm:h-16 sm:w-36">
@@ -464,7 +474,7 @@ export function Sidebar() {
                         />
                       </div>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-indigo-500">
+                        <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#2563eb]">
                           <BadgeCheck size={13} /> Licenciado para
                         </div>
                         <p className="mt-1 text-sm font-semibold text-slate-800">Escritório licenciado</p>
@@ -480,8 +490,8 @@ export function Sidebar() {
                 {/* Intro + features */}
                 <div className="mt-6">
                   <div className="flex items-start gap-3">
-                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50">
-                      <Sparkles size={17} className="text-indigo-600" />
+                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#edf5ff]">
+                      <Sparkles size={17} className="text-[#2563eb]" />
                     </div>
                     <p className="text-sm leading-relaxed text-slate-600">
                       Uma plataforma completa para a rotina do escritório: processos, financeiro e clientes em um só lugar, com informações organizadas e acesso controlado.
@@ -494,7 +504,7 @@ export function Sidebar() {
                       return (
                         <div
                           key={feature.title}
-                          className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-indigo-200"
+                          className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-[#cfe2ff]"
                         >
                           <div className={`mb-3 flex h-9 w-9 items-center justify-center rounded-lg ${feature.tone}`}>
                             <Icon size={17} />
@@ -514,7 +524,7 @@ export function Sidebar() {
                       Desenvolvido por
                     </p>
                     <div className="mt-4 flex items-center gap-3">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 text-sm font-bold text-white shadow-md">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 text-sm font-bold text-white shadow-md">
                         IT
                       </div>
                       <div>

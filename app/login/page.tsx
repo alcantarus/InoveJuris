@@ -14,7 +14,9 @@ import {
   Eye,
   EyeOff,
   ShieldCheck,
-  Beaker,
+  Zap,
+  BarChart3,
+  ArrowRight,
 } from 'lucide-react'
 import { useAuth, Organization } from '@/lib/auth'
 import { AppEnv } from '@/lib/env'
@@ -24,7 +26,7 @@ import { Suspense } from 'react'
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-slate-50 flex items-center justify-center text-slate-500">Carregando...</div>}>
+    <Suspense fallback={<div className="min-h-screen bg-[#f3f7fb] flex items-center justify-center text-slate-500">Carregando...</div>}>
       <LoginPageContent />
     </Suspense>
   )
@@ -165,281 +167,284 @@ function LoginPageContent() {
     }
   }
 
-  const benefits = [
-    { text: 'Vínculo por empresa, com cargo diferente em cada uma', tone: 'emerald' },
-    { text: 'Homologação unificada com permissões definidas por você', tone: 'amber' },
-    { text: 'Troca de empresa com JWT re-assinado', tone: 'indigo' },
-    { text: 'Auditoria de acessos e alterações', tone: 'emerald' },
+  const brandFeatures = [
+    { icon: ShieldCheck, title: 'Segurança & RBAC', desc: 'Permissões por perfil e trilha de auditoria.' },
+    { icon: Zap, title: 'Operação ágil', desc: 'Processos, prazos e publicações em um só lugar.' },
+    { icon: BarChart3, title: 'Visão gerencial', desc: 'Indicadores e financeiro para decidir com confiança.' },
   ]
 
-  const toneMap: Record<string, string> = {
-    emerald: 'bg-emerald-100 text-emerald-700',
-    amber: 'bg-amber-100 text-amber-700',
-    indigo: 'bg-indigo-100 text-indigo-700',
-  }
-
   return (
-    <div
-      className="relative min-h-screen overflow-hidden text-slate-900"
-      style={{
-        background:
-          'radial-gradient(760px 520px at 8% 0%, rgba(16,185,129,.16) 0%, transparent 55%), radial-gradient(700px 500px at 95% 15%, rgba(245,158,11,.14) 0%, transparent 55%), radial-gradient(620px 520px at 55% 105%, rgba(79,70,229,.14) 0%, transparent 55%), #f6f8fd',
-      }}
-    >
-      <div className="pointer-events-none absolute -left-24 top-1/3 h-80 w-80 rounded-full bg-emerald-400/10 blur-3xl" />
-      <div className="pointer-events-none absolute right-1/4 -bottom-24 h-96 w-96 rounded-full bg-indigo-400/10 blur-3xl" />
-
-      <div className="relative flex min-h-screen flex-col lg:flex-row">
+    <div className="min-h-screen bg-[#f3f7fb] text-slate-900">
+      <div className="flex min-h-screen flex-col lg:flex-row">
         {/* Painel de marca */}
-        <section className="flex flex-col justify-between border-b border-slate-200/80 bg-white/60 px-8 py-10 backdrop-blur-sm lg:w-[45%] lg:border-b-0 lg:border-r lg:px-16 lg:py-14">
-          <div>
+        <section className="relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-[#0f1f3f] via-[#152b52] to-[#0b2a4a] px-6 py-6 text-white sm:px-10 lg:w-[46%] lg:px-14 lg:py-12">
+          <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-cyan-400/15 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 -left-16 h-72 w-72 rounded-full bg-blue-500/20 blur-3xl" />
+
+          <div className="relative">
             <div className="flex items-center gap-3">
-              <div className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 shadow-lg shadow-indigo-500/25">
+              <div className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-blue-500 to-cyan-400 shadow-[0_10px_24px_-8px_rgba(6,182,212,.6)]">
                 <Scale size={21} className="text-white" />
               </div>
               <div>
-                <span className="block text-lg font-extrabold tracking-tight text-slate-900">InoveJuris</span>
-                <span className="block text-[10px] font-bold uppercase tracking-widest text-emerald-600">Gestão jurídica inteligente</span>
+                <span className="block text-lg font-extrabold tracking-tight">InoveJuris</span>
+                <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-300">SYNAPSE</span>
               </div>
             </div>
 
-            <h1 className="mt-14 text-4xl font-extrabold leading-[1.1] tracking-tight text-slate-900 sm:mt-20 sm:text-5xl">
-              Um usuário.
+            <p className="mt-6 text-[11px] font-bold uppercase tracking-[0.2em] text-cyan-300/90 lg:mt-10">
+              Plataforma SaaS jurídica
+            </p>
+            <h1 className="mt-3 text-2xl font-extrabold leading-[1.12] tracking-tight sm:text-4xl">
+              Excelência jurídica,
               <br />
-              <span className="bg-gradient-to-r from-emerald-500 via-indigo-500 to-amber-500 bg-clip-text text-transparent">
-                Vários escritórios.
+              <span className="bg-gradient-to-r from-cyan-300 to-blue-300 bg-clip-text text-transparent">
+                com clareza.
               </span>
             </h1>
-
-            <p className="mt-5 max-w-md text-sm leading-relaxed text-slate-600 sm:text-base">
-              Vínculos por empresa, cargos diferentes em cada uma e uma homologação
-              com permissões definidas por você.
+            <p className="mt-3 hidden max-w-md text-sm leading-relaxed text-slate-300 sm:block lg:mt-4">
+              Organize processos, clientes e finanças com uma interface elegante,
+              confiável e pensada para o dia a dia do escritório.
             </p>
 
-            <ul className="mt-9 space-y-3">
-              {benefits.map((item) => (
-                <li key={item.text} className="flex items-start gap-3 text-sm text-slate-700">
-                  <span className={cn('mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md', toneMap[item.tone])}>
-                    <CheckCircle2 size={14} />
+            <ul className="mt-9 hidden space-y-4 sm:block">
+              {brandFeatures.map((item) => (
+                <li key={item.title} className="flex items-start gap-3">
+                  <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/5 text-cyan-300">
+                    <item.icon size={15} />
                   </span>
-                  <span>{item.text}</span>
+                  <span>
+                    <span className="block text-[13px] font-bold text-white">{item.title}</span>
+                    <span className="block text-xs text-slate-400">{item.desc}</span>
+                  </span>
                 </li>
               ))}
             </ul>
-
-            <div className="mt-10 flex max-w-md gap-3">
-              <div className="flex-1 rounded-xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-3 shadow-sm">
-                <div className="flex items-center gap-2 text-emerald-700">
-                  <ShieldCheck size={16} />
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider">Produção</span>
-                </div>
-                <p className="mt-1 text-sm font-bold text-slate-800">Dados reais</p>
-              </div>
-              <div className="flex-1 rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-3 shadow-sm">
-                <div className="flex items-center gap-2 text-amber-700">
-                  <Beaker size={16} />
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider">Homologação</span>
-                </div>
-                <p className="mt-1 text-sm font-bold text-slate-800">Testes seguros</p>
-              </div>
-            </div>
           </div>
 
-          <p className="mt-12 text-[11px] text-slate-400">Multi-tenant · item 4 do roadmap</p>
+          <div className="relative mt-10 hidden lg:block">
+            <p className="max-w-sm text-[13px] italic leading-relaxed text-slate-300">
+              "A tecnologia certa devolve tempo ao jurídico para o que importa:
+              estratégia e cliente."
+            </p>
+            <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+              InoveJuris · SYNAPSE
+            </p>
+          </div>
         </section>
 
         {/* Card de acesso */}
-        <section className="flex flex-1 items-center justify-center px-5 py-10">
+        <section className="flex flex-1 items-center justify-center px-4 py-8 sm:px-6">
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            className="w-full max-w-[480px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-400/20"
+            className="w-full max-w-[460px]"
           >
-            <div className="h-1 w-full bg-gradient-to-r from-emerald-500 via-indigo-500 to-amber-500" />
-            <div className="p-7">
-              <div className="mb-5 rounded-lg border border-indigo-100 bg-indigo-50 px-3 py-2">
-                <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-indigo-600">
-                  Etapa {loginStep === 'credentials' ? '1' : '2'} de 2 ·{' '}
-                  {loginStep === 'credentials' ? 'Identidade' : 'Empresa ativa'}
-                </p>
-              </div>
-
-              <h2 className="text-2xl font-bold text-slate-900">
-                {loginStep === 'credentials' ? 'Acessar o sistema' : 'Selecione a Empresa'}
-              </h2>
-              <p className="mt-1.5 mb-6 text-sm text-slate-500">
-                {loginStep === 'credentials'
-                  ? 'Uma conta para todos os seus vínculos.'
-                  : `Olá, ${validatedUser?.name}. Em qual empresa deseja trabalhar?`}
-              </p>
-
-              {infoMessage && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  className="mb-5 flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-amber-800"
-                >
-                  <AlertTriangle className="shrink-0" size={19} />
-                  <p className="text-sm font-medium">{infoMessage}</p>
-                </motion.div>
-              )}
-
-              {error && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  className="mb-5 flex items-center gap-3 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-rose-700"
-                >
-                  <AlertCircle className="shrink-0" size={19} />
-                  <p className="text-sm font-medium">{error}</p>
-                </motion.div>
-              )}
-
-              <AnimatePresence mode="wait">
-                {loginStep === 'credentials' ? (
-                  <motion.form
-                    key="step-credentials"
-                    initial={{ opacity: 0, x: -16 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: 16 }}
-                    onSubmit={handleValidate}
-                    className="space-y-5"
-                  >
-                    <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-slate-600">E-mail</label>
-                      <div className="relative">
-                        <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={17} />
-                        <input
-                          type="email"
-                          required
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-slate-900 placeholder-slate-400 outline-none transition-all focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/15"
-                          placeholder="seu@email.com"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-slate-600">Senha</label>
-                      <div className="relative">
-                        <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={17} />
-                        <input
-                          type={showPassword ? 'text' : 'password'}
-                          required
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-12 text-slate-900 placeholder-slate-400 outline-none transition-all focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/15"
-                          placeholder="••••••••"
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword((v) => !v)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700"
-                          title={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                        >
-                          {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-                        </button>
-                      </div>
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={isLoading}
-                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 py-3 px-4 font-bold text-white shadow-lg shadow-indigo-500/20 transition-all hover:brightness-110 focus:ring-4 focus:ring-indigo-500/15 disabled:opacity-60"
-                    >
-                      {isLoading ? 'Validando...' : 'Continuar'}
-                      {!isLoading && <ChevronRight size={18} />}
-                    </button>
-
-                    <div className="flex items-center gap-3">
-                      <span className="h-px flex-1 bg-slate-200" />
-                      <span className="text-[11px] text-slate-400">Sessão de 10 minutos</span>
-                      <span className="h-px flex-1 bg-slate-200" />
-                    </div>
-                  </motion.form>
-                ) : (
-                  <motion.div
-                    key="step-organization"
-                    initial={{ opacity: 0, x: 16 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -16 }}
-                    className="space-y-3"
-                  >
-                    {(() => {
-                      const producao = organizations.filter((org) => !org.is_demo)
-                      const homologacao = organizations.filter((org) => org.is_demo)
-
-                      const renderOrg = (org: Organization) => {
-                        const ativa = org.id === selectedOrgId
-                        return (
-                          <button
-                            key={org.id}
-                            onClick={() => setSelectedOrgId(org.id)}
-                            className={cn(
-                              'flex w-full items-center gap-3 rounded-xl border p-3 text-left shadow-sm transition-all',
-                              ativa
-                                ? 'border-indigo-500 bg-indigo-50/60 ring-2 ring-indigo-500/15'
-                                : 'border-slate-200 bg-white hover:border-slate-300'
-                            )}
-                          >
-                            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-xs font-extrabold text-white shadow-md shadow-indigo-500/25">
-                              {initials(org.name)}
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-sm font-extrabold text-slate-900">{org.name}</p>
-                              <p className="text-[11px] text-slate-500">{org.role_key}</p>
-                            </div>
-                            <span className={cn(
-                              'h-2.5 w-2.5 shrink-0 rounded-full',
-                              org.is_demo ? 'bg-amber-500' : 'bg-emerald-600'
-                            )} />
-                            {ativa && <CheckCircle2 className="shrink-0 text-indigo-600" size={17} />}
-                          </button>
-                        )
-                      }
-
-                      return (
-                        <>
-                          {producao.length > 0 && (
-                            <>
-                              <p className="pt-1 text-[10px] font-extrabold uppercase tracking-widest text-emerald-600">
-                                Produção
-                              </p>
-                              <div className="space-y-2">{producao.map(renderOrg)}</div>
-                            </>
-                          )}
-                          {homologacao.length > 0 && (
-                            <>
-                              <p className="pt-2 text-[10px] font-extrabold uppercase tracking-widest text-amber-600">
-                                Homologação
-                              </p>
-                              <div className="space-y-2">{homologacao.map(renderOrg)}</div>
-                            </>
-                          )}
-                        </>
-                      )
-                    })()}
-
-                    <div className="flex gap-3 pt-2">
-                      <button
-                        onClick={() => setLoginStep('credentials')}
-                        className="flex-1 rounded-xl border border-slate-200 py-3 px-4 font-semibold text-slate-600 transition-all hover:bg-slate-50"
-                      >
-                        Voltar
-                      </button>
-                      <button
-                        onClick={handleOrganizationConfirm}
-                        disabled={isLoading || !selectedOrgId}
-                        className="flex-[2] rounded-xl bg-gradient-to-r from-emerald-600 to-indigo-600 py-3 px-4 font-bold text-white shadow-lg shadow-indigo-500/20 transition-all hover:brightness-110 disabled:opacity-60"
-                      >
-                        {isLoading ? 'Entrando...' : 'Entrar na empresa'}
-                      </button>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-emerald-700">
+                Ambiente seguro
+              </span>
             </div>
+
+            <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">
+              {loginStep === 'credentials' ? 'Acesse sua conta' : 'Selecione a empresa'}
+            </h2>
+            <p className="mt-1.5 mb-6 text-sm text-slate-500">
+              {loginStep === 'credentials'
+                ? 'Entre para continuar no InoveJuris.'
+                : `Olá, ${validatedUser?.name}. Em qual empresa deseja trabalhar?`}
+            </p>
+
+            {infoMessage && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                className="mb-5 flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-amber-800"
+              >
+                <AlertTriangle className="shrink-0" size={19} />
+                <p className="text-sm font-medium">{infoMessage}</p>
+              </motion.div>
+            )}
+
+            {error && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                className="mb-5 flex items-center gap-3 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-rose-700"
+              >
+                <AlertCircle className="shrink-0" size={19} />
+                <p className="text-sm font-medium">{error}</p>
+              </motion.div>
+            )}
+
+            <AnimatePresence mode="wait">
+              {loginStep === 'credentials' ? (
+                <motion.form
+                  key="step-credentials"
+                  initial={{ opacity: 0, x: -16 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 16 }}
+                  onSubmit={handleValidate}
+                  className="space-y-5"
+                >
+                  <div>
+                    <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">E-mail</label>
+                    <div className="relative">
+                      <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+                      <input
+                        type="email"
+                        required
+                        className="w-full rounded-[10px] border border-slate-200 bg-white py-3 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 outline-none transition-all focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
+                        placeholder="marilia@almeidacosta.adv.br"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <label className="block text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">Senha</label>
+                      <span className="text-[11px] font-semibold text-blue-600">Esqueci minha senha</span>
+                    </div>
+                    <div className="relative">
+                      <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        required
+                        className="w-full rounded-[10px] border border-slate-200 bg-white py-3 pl-10 pr-12 text-sm text-slate-900 placeholder-slate-400 outline-none transition-all focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
+                        placeholder="••••••••"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700"
+                        title={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                      >
+                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <label className="flex items-center gap-2 text-xs font-medium text-slate-600">
+                    <input type="checkbox" className="h-3.5 w-3.5 rounded border-slate-300 accent-blue-600" />
+                    Manter conectado neste dispositivo
+                  </label>
+
+                  <button
+                    type="submit"
+                    disabled={isLoading}
+                    className="flex w-full items-center justify-between gap-2 rounded-[10px] bg-gradient-to-r from-blue-600 to-cyan-500 px-5 py-3 font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 focus:ring-4 focus:ring-blue-500/15 disabled:opacity-60"
+                  >
+                    <span>{isLoading ? 'Validando...' : 'Entrar no sistema'}</span>
+                    {isLoading ? <ChevronRight size={18} /> : <ArrowRight size={18} />}
+                  </button>
+
+                  <div className="flex items-center gap-3">
+                    <span className="h-px flex-1 bg-slate-200" />
+                    <span className="text-[11px] text-slate-400">ou</span>
+                    <span className="h-px flex-1 bg-slate-200" />
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => { setEmail('demo@inovejuris.com.br'); setPassword('demo1234') }}
+                    className="flex w-full items-center justify-center gap-2 rounded-[10px] border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50"
+                  >
+                    <CheckCircle2 size={16} className="text-blue-600" />
+                    Acessar demonstração
+                  </button>
+                </motion.form>
+              ) : (
+                <motion.div
+                  key="step-organization"
+                  initial={{ opacity: 0, x: 16 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -16 }}
+                  className="space-y-3"
+                >
+                  {(() => {
+                    const producao = organizations.filter((org) => !org.is_demo)
+                    const homologacao = organizations.filter((org) => org.is_demo)
+
+                    const renderOrg = (org: Organization) => {
+                      const ativa = org.id === selectedOrgId
+                      return (
+                        <button
+                          key={org.id}
+                          onClick={() => setSelectedOrgId(org.id)}
+                          className={cn(
+                            'flex w-full items-center gap-3 rounded-xl border p-3 text-left shadow-sm transition-all',
+                            ativa
+                              ? 'border-blue-500 bg-[#edf5ff] ring-2 ring-blue-500/15'
+                              : 'border-slate-200 bg-white hover:border-slate-300'
+                          )}
+                        >
+                          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 text-xs font-extrabold text-white shadow-md shadow-blue-500/25">
+                            {initials(org.name)}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-extrabold text-slate-900">{org.name}</p>
+                            <p className="text-[11px] text-slate-500">{org.role_key}</p>
+                          </div>
+                          <span className={cn(
+                            'h-2.5 w-2.5 shrink-0 rounded-full',
+                            org.is_demo ? 'bg-amber-500' : 'bg-emerald-600'
+                          )} />
+                          {ativa && <CheckCircle2 className="shrink-0 text-blue-600" size={17} />}
+                        </button>
+                      )
+                    }
+
+                    return (
+                      <>
+                        {producao.length > 0 && (
+                          <>
+                            <p className="pt-1 text-[10px] font-extrabold uppercase tracking-widest text-emerald-600">
+                              Produção
+                            </p>
+                            <div className="space-y-2">{producao.map(renderOrg)}</div>
+                          </>
+                        )}
+                        {homologacao.length > 0 && (
+                          <>
+                            <p className="pt-2 text-[10px] font-extrabold uppercase tracking-widest text-amber-600">
+                              Homologação
+                            </p>
+                            <div className="space-y-2">{homologacao.map(renderOrg)}</div>
+                          </>
+                        )}
+                      </>
+                    )
+                  })()}
+
+                  <div className="flex gap-3 pt-2">
+                    <button
+                      onClick={() => setLoginStep('credentials')}
+                      className="flex-1 rounded-[10px] border border-slate-200 bg-white py-3 px-4 font-semibold text-slate-600 transition-all hover:bg-slate-50"
+                    >
+                      Voltar
+                    </button>
+                    <button
+                      onClick={handleOrganizationConfirm}
+                      disabled={isLoading || !selectedOrgId}
+                      className="flex-[2] rounded-[10px] bg-gradient-to-r from-blue-600 to-cyan-500 py-3 px-4 font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:opacity-60"
+                    >
+                      {isLoading ? 'Entrando...' : 'Entrar na empresa'}
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <p className="mt-6 text-center text-[11px] leading-relaxed text-slate-400">
+              Ao entrar, você concorda com os termos de uso e política de privacidade.
+              <br />
+              InoveJuris · SYNAPSE
+            </p>
           </motion.div>
         </section>
       </div>
