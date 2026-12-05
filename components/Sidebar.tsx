@@ -219,7 +219,7 @@ export function Sidebar() {
     <>
       {/* Mobile Header */}
       <div className={cn(
-        "lg:hidden fixed top-8 left-0 right-0 h-16 border-b z-50 flex items-center px-4 justify-between transition-colors",
+        "lg:hidden fixed top-0 left-0 right-0 h-16 border-b z-50 flex items-center px-4 justify-between transition-colors",
         isProduction ? "bg-white border-slate-200" : "bg-amber-50 border-amber-200"
       )}>
         <div className="flex items-center gap-2">
@@ -262,47 +262,54 @@ export function Sidebar() {
 
       {/* Sidebar Container */}
       <aside className={cn(
-        "fixed left-0 bottom-0 bg-white border-r border-slate-200 z-40 transition-all duration-300 ease-in-out",
-        "top-24 lg:top-6",
+        "fixed left-0 top-0 bottom-0 bg-white border-r border-slate-200 z-40 transition-all duration-300 ease-in-out",
         isOpen ? "w-64" : "w-20",
         isMobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
       )}>
         <div className="flex flex-col h-full overflow-hidden">
           {/* Logo */}
-          <div className="hidden lg:flex p-3 items-center gap-3 border-b border-slate-100 shrink-0">
-            <div className={cn(
-              "p-1.5 rounded-lg text-white transition-colors",
-              isProduction ? "bg-indigo-600" : "bg-brand"
-            )}>
-              <Briefcase size={18} />
-            </div>
+          <div className="hidden lg:flex h-[72px] px-4 items-center gap-3 border-b border-slate-100 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsOpen((v) => !v)}
+              title={isOpen ? 'Recolher menu' : 'Expandir menu'}
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]"
+            >
+              <Scale size={17} />
+            </button>
             {isOpen && (
               <motion.div 
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 className="flex flex-col"
               >
-                <span className="font-bold text-base tracking-tight text-slate-800 leading-none">InoveJuris</span>
-                <span className={cn(
-                  "text-[9px] font-bold uppercase tracking-tighter mt-0.5",
-                  isProduction ? "text-indigo-600" : "text-amber-600"
-                )}>
-                  {envName}
+                <span className="font-extrabold text-[15px] tracking-tight text-slate-900 leading-none">InoveJuris</span>
+                <span className="text-[9px] font-bold uppercase tracking-[0.14em] mt-1 text-slate-400">
+                  SYNAPSE
                 </span>
               </motion.div>
+            )}
+            {isOpen && (
+              <button
+                onClick={() => setIsOpen(false)}
+                className="ml-auto rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                title="Recolher menu"
+              >
+                <Menu size={15} />
+              </button>
             )}
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 px-2 py-2 space-y-1 overflow-y-auto custom-scrollbar">
+          <nav className="flex-1 px-3 py-2 space-y-1 overflow-y-auto syn-scroll">
             {Object.entries(groupedNavItems).map(([group, items]) => (
               <div key={group}>
                 {isOpen && (
-                  <h3 className="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-0.5 px-2">
+                  <h3 className="text-[9.5px] font-extrabold text-slate-400 uppercase tracking-[0.14em] mt-3 mb-1.5 px-2">
                     {group}
                   </h3>
                 )}
-                <div className="space-y-0">
+                <div className="space-y-0.5">
                   {items.map((item) => {
                     const isActive = pathname === item.href
                     return (
@@ -311,15 +318,16 @@ export function Sidebar() {
                         href={item.href}
                         onClick={() => setIsMobileOpen(false)}
                         className={cn(
-                          (item as any).isChild ? "flex items-center gap-2 pl-8 pr-2 py-1 rounded-lg transition-all duration-200 group text-xs" : "flex items-center gap-2 px-2 py-1 rounded-lg transition-all duration-200 group text-xs",
+                          "relative flex items-center gap-2.5 rounded-[10px] border transition-all duration-200 group",
+                          (item as any).isChild ? "pl-8 pr-2.5 py-1.5 text-xs" : "px-2.5 py-2 text-[12.5px] font-semibold",
                           isActive 
-                            ? "bg-indigo-50 text-indigo-600 font-medium" 
-                            : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                            ? "border-[#d7e6ff] bg-[#edf5ff] text-[#2563eb] font-bold before:absolute before:-left-3 before:top-1/2 before:h-[18px] before:w-[3px] before:-translate-y-1/2 before:rounded-r before:bg-[#2563eb]" 
+                            : "border-transparent text-slate-500 hover:bg-slate-50 hover:text-slate-900"
                         )}
                       >
-                        <item.icon size={14} className={cn(
+                        <item.icon size={15} className={cn(
                           "shrink-0",
-                          isActive ? "text-indigo-600" : "text-slate-500 group-hover:text-slate-600"
+                          isActive ? "text-[#2563eb]" : "text-slate-400 group-hover:text-slate-600"
                         )} />
                         {isOpen && <span>{item.name}</span>}
                         {item.name === 'Notificações' && unreadCount > 0 && (
@@ -352,28 +360,34 @@ export function Sidebar() {
           </nav>
 
           {/* Footer */}
-          <div className="p-3 pb-6 lg:pb-3 border-t border-slate-200 bg-slate-50/50 flex flex-col shrink-0">
+          <div className="p-3 pb-6 lg:pb-3 border-t border-slate-200 flex flex-col gap-2 shrink-0">
             {isOpen && user && (
-              <div className="flex items-center gap-3 mb-3 p-1">
-                <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold shrink-0">
-                  {user.name?.charAt(0).toUpperCase() || 'U'}
+              <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-2.5">
+                <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-[11px] font-extrabold text-white">
+                  {user.name?.split(' ').map((p: string) => p.charAt(0)).slice(0, 2).join('').toUpperCase() || 'U'}
                 </div>
-                <div className="flex flex-col overflow-hidden">
-                  <span className="text-sm font-semibold text-slate-700 truncate">{user.name}</span>
-                  <span className="text-xs text-slate-500 truncate">{user.role_name === 'admin' ? 'Administrador' : 'Usuário'}</span>
+                <div className="flex min-w-0 flex-col overflow-hidden">
+                  <span className="truncate text-[12px] font-bold text-slate-800">{user.name}</span>
+                  <span className="truncate text-[10px] text-slate-500">{user.role_name === 'admin' ? 'Administrador' : 'Usuário'}</span>
                 </div>
+                <span className={cn(
+                  "ml-auto shrink-0 rounded-full border px-2 py-0.5 text-[9px] font-extrabold",
+                  isProduction ? "border-emerald-200 bg-emerald-50 text-emerald-600" : "border-amber-200 bg-amber-50 text-amber-600"
+                )}>
+                  {isProduction ? 'PROD' : envName}
+                </span>
               </div>
             )}
-            
+
             <button 
               onClick={logout}
               className={cn(
-                "flex items-center gap-2 px-3 py-2 w-full rounded-lg text-slate-600 bg-white border border-slate-200 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 transition-all duration-200 group text-sm font-medium",
+                "group flex w-full items-center gap-2 rounded-[10px] border border-slate-200 bg-white px-3 py-2 text-[12.5px] font-semibold text-slate-500 transition-all duration-200 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600",
                 !isOpen && "justify-center px-0 border-transparent bg-transparent hover:bg-rose-50"
               )}
               title="Sair do Sistema"
             >
-              <LogOut size={16} className="shrink-0 text-slate-500 group-hover:text-rose-500" />
+              <LogOut size={15} className="shrink-0 text-slate-400 group-hover:text-rose-500" />
               {isOpen && <span>Sair do Sistema</span>}
             </button>
           </div>

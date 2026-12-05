@@ -91,13 +91,13 @@ export function OrganizationSwitcher() {
   return (
     <div
       ref={ref}
-      className="fixed right-0 top-0 z-[1100] h-8 w-[200px] sm:w-[300px]"
+      className="fixed right-3 top-[15px] z-[1100] w-auto"
     >
       <button
         onClick={() => setOpen((v) => !v)}
         disabled={busy}
         className={cn(
-          'flex h-8 w-full items-center justify-center gap-1.5 border-l border-white/40 bg-white/15 px-2 text-[11px] font-extrabold text-white backdrop-blur-sm transition-colors hover:bg-white/25',
+          'flex h-8 w-full items-center justify-center gap-1.5 rounded-[10px] border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-600 shadow-sm transition-colors hover:bg-slate-50',
           busy && 'opacity-70'
         )}
         title="Trocar empresa ativa"
@@ -107,7 +107,7 @@ export function OrganizationSwitcher() {
         ) : (
           <span
             className={cn(
-              'h-2 w-2 rounded-full ring-1 ring-white/60',
+              'h-2 w-2 rounded-full ring-1 ring-slate-200',
               activeIsDemo ? 'bg-amber-100' : 'bg-emerald-200'
             )}
           />

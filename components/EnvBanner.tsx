@@ -21,20 +21,21 @@ export function EnvBanner() {
 
   const env = getAppEnv();
 
+  // Indicador compacto (canto inferior direito) no lugar da tarja de topo.
   if (env === 'production') {
     return (
-      <div className="fixed top-0 left-0 right-0 bg-emerald-600 text-white py-1 pl-4 pr-[200px] sm:pr-[300px] text-center text-xs font-bold flex items-center justify-center gap-2 shadow-sm z-[1000] h-8">
-        <ShieldCheck size={14} />
-        AMBIENTE DE PRODUÇÃO
+      <div className="fixed bottom-4 right-4 z-[1000] flex h-6 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 text-[9px] font-extrabold uppercase tracking-wide text-emerald-700 shadow-sm">
+        <ShieldCheck size={11} />
+        Produção
       </div>
     )
   }
 
   if (env === 'test') {
     return (
-      <div className="fixed top-0 left-0 right-0 bg-amber-500 text-white py-1 pl-4 pr-[200px] sm:pr-[300px] text-center text-xs font-bold flex items-center justify-center gap-2 shadow-sm z-[1000] animate-pulse h-8">
-        <AlertTriangle size={14} />
-        AMBIENTE DE TESTES - HOMOLOGAÇÃO
+      <div className="fixed bottom-4 right-4 z-[1000] flex h-6 items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 text-[9px] font-extrabold uppercase tracking-wide text-amber-700 shadow-sm">
+        <AlertTriangle size={11} />
+        Homologação
       </div>
     )
   }

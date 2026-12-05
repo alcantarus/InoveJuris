@@ -262,3 +262,45 @@ body[data-privacy-hidden='true'] button:not([data-privacy-master]):not([data-pri
   pointer-events: none;
   cursor: not-allowed;
 }
+/* ================= SYNAPSE layout theme ================= */
+:root {
+  --primary-color: 37 99 235; /* blue-600 */
+  --syn-blue: #2563eb;
+  --syn-cyan: #06b6d4;
+  --syn-ink: #16263f;
+  --syn-line: #e3e8f2;
+}
+
+body {
+  background:
+    radial-gradient(1200px 500px at 15% -10%, rgba(37, 99, 235, 0.10), transparent 60%),
+    radial-gradient(900px 400px at 90% 0%, rgba(6, 182, 212, 0.08), transparent 55%),
+    #f3f7fb;
+}
+
+::selection {
+  background: rgba(37, 99, 235, 0.18);
+}
+
+.syn-card {
+  background: #fff;
+  border: 1px solid var(--syn-line);
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(20, 35, 70, 0.06), 0 2px 6px rgba(20, 35, 70, 0.04);
+}
+
+.syn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.syn-scroll::-webkit-scrollbar { width: 6px; height: 8px; }
+.syn-scroll::-webkit-scrollbar-track { background: transparent; }
+.syn-scroll::-webkit-scrollbar-thumb { background: #cbd8ea; border-radius: 10px; }
+.syn-scroll::-webkit-scrollbar-thumb:hover { background: #a9bcd6; }

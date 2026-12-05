@@ -113,8 +113,9 @@ const StatCard = ({ label, value, change, trend, icon: Icon, color, bg }: any) =
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm hover:shadow-md transition-all group"
+      className="syn-card group relative overflow-hidden p-5 transition-all hover:shadow-lg"
     >
+      <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
       <div className="flex items-start justify-between mb-4">
         <div className={cn("p-3 rounded-2xl", bg, color)}>
           <Icon size={24} />
@@ -126,7 +127,7 @@ const StatCard = ({ label, value, change, trend, icon: Icon, color, bg }: any) =
           {isVisible(label) ? <Eye size={18} /> : <EyeOff size={18} />}
         </button>
       </div>
-      <p className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">{label}</p>
+      <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">{label}</p>
       <div className="text-3xl font-bold text-slate-900 tracking-tight overflow-hidden whitespace-nowrap" ref={textContainerRef}>
         <AutoResizeText 
           text={isVisible(label) ? value : '••••••'}
@@ -753,13 +754,18 @@ export default function Page() {
   return (
     <DashboardLayout>
       <div className="space-y-8">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-700 via-blue-600 to-cyan-500 p-6 text-white shadow-[0_18px_40px_-16px_rgba(37,99,235,.45)]">
+          <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
+          <div className="relative flex flex-col justify-between gap-5 md:flex-row md:items-end">
           <div>
-            <h1 className="text-3xl font-bold text-slate-900 tracking-tight">
-              {greeting}, {user?.name?.split(' ')[0] || 'Doutor(a)'}.
+            <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/80">
+              InoveJuris · SYNAPSE
+            </div>
+            <h1 className="mt-1 text-3xl font-extrabold tracking-tight">
+              {greeting}, {user?.name?.split(' ')[0] || 'Doutor(a)'} 👋
             </h1>
-            <p className="text-slate-500 mt-1 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <p className="mt-1 flex items-center gap-2 text-sm text-white/90">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-300" />
               Visão em tempo real do seu escritório
             </p>
           </div>
@@ -770,7 +776,7 @@ export default function Page() {
             <MemoBirthdayChecker />
 
             {/* Filters */}
-            <div className="flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+            <div className="flex items-center gap-2 rounded-xl border border-white/25 bg-white/95 p-1.5 shadow-sm">
               <div className="pl-3 text-slate-400">
                 <Filter size={16} />
               </div>
@@ -800,11 +806,12 @@ export default function Page() {
             <button 
               onClick={generateRuleBasedInsight}
               disabled={isGeneratingInsight}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-2xl shadow-lg shadow-indigo-200 font-medium text-sm flex items-center gap-2 transition-all active:scale-95"
+              className="flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-bold text-blue-700 shadow-sm transition-all hover:bg-blue-50 active:scale-95"
             >
               {isGeneratingInsight ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
               Gerar Insights
             </button>
+          </div>
           </div>
         </div>
 

@@ -24,8 +24,13 @@ export function GlobalSearch() {
         setIsOpen(false)
       }
     }
+    const handleOpen = () => setIsOpen(true)
     window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
+    window.addEventListener('open-global-search', handleOpen)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener('open-global-search', handleOpen)
+    }
   }, [])
 
   useEffect(() => {
@@ -68,7 +73,7 @@ export function GlobalSearch() {
             initial={{ scale: 0.95, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.95, opacity: 0 }}
-            className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden"
+            className="w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
             onClick={e => e.stopPropagation()}
           >
             <div className="flex items-center px-4 border-b border-slate-100">
@@ -87,7 +92,7 @@ export function GlobalSearch() {
                   }
                 }}
               />
-              {loading && <Loader2 className="animate-spin text-indigo-600" size={20} />}
+              {loading && <Loader2 className="animate-spin text-blue-600" size={20} />}
             </div>
             <div className="p-2 max-h-96 overflow-y-auto">
               {results.length === 0 && query.length >= 3 && !loading && (
@@ -102,7 +107,7 @@ export function GlobalSearch() {
                     setQuery('')
                     setResults([])
                   }}
-                  className="w-full px-3 py-3 text-left flex items-center gap-3 hover:bg-slate-50 rounded-xl transition-colors"
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors hover:bg-[#edf5ff]"
                 >
                   {result.type === 'client' ? (
                     <User size={18} className="text-indigo-500" />

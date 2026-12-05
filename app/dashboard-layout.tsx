@@ -2,10 +2,11 @@
 
 import React, { useEffect, useState, useMemo } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
+import Link from 'next/link'
 import { Sidebar } from '@/components/Sidebar'
 import { useAuth } from '@/lib/auth'
 import { MENU_PERMISSION } from '@/lib/permissions'
-import { ShieldAlert } from 'lucide-react'
+import { ShieldAlert, Search, Bell } from 'lucide-react'
 
 import { GPSNotificationChecker } from '@/components/GPSNotificationChecker'
 import { GlobalPrivacyToggle } from '@/components/GlobalPrivacyToggle'
@@ -44,50 +45,91 @@ export default function DashboardLayout({
   if (loading || !user || hasPermission === null) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+        <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
       </div>
     )
   }
 
+  const initials =
+    user?.name
+      ?.split(' ')
+      .map((part: string) => part.charAt(0))
+      .slice(0, 2)
+      .join('')
+      .toUpperCase() || 'U'
+
   if (hasPermission === false) {
     return (
-      <div className="min-h-screen flex flex-col lg:flex-row">
+      <div className="min-h-screen">
         <Sidebar />
-        <main className="flex-1 lg:ml-64 p-4 md:p-6 lg:p-8 transition-all duration-300 mt-16 lg:mt-6 flex items-center justify-center">
-          <div className="max-w-md w-full bg-white p-8 rounded-2xl border border-slate-200 shadow-sm text-center">
-            <div className="w-16 h-16 bg-rose-50 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-4">
-              <ShieldAlert size={32} />
+        <div className="flex min-h-screen flex-col lg:ml-64">
+          <main className="flex flex-1 items-center justify-center p-4 pt-20 md:p-6 lg:p-8 lg:pt-8">
+            <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-rose-50 text-rose-600">
+                <ShieldAlert size={32} />
+              </div>
+              <h2 className="mb-2 text-2xl font-bold text-slate-900">Acesso Negado</h2>
+              <p className="mb-6 text-slate-600">
+                Você não tem permissão para acessar este módulo. Entre em contato com o administrador para solicitar acesso.
+              </p>
+              <button
+                onClick={() => router.push('/')}
+                className="rounded-xl bg-blue-600 px-6 py-2 font-medium text-white shadow-sm transition-colors hover:bg-blue-700"
+              >
+                Voltar ao Início
+              </button>
             </div>
-            <h2 className="text-2xl font-bold text-slate-900 mb-2">Acesso Negado</h2>
-            <p className="text-slate-600 mb-6">
-              Você não tem permissão para acessar este módulo. Entre em contato com o administrador para solicitar acesso.
-            </p>
-            <button 
-              onClick={() => router.push('/')}
-              className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition-colors shadow-sm"
-            >
-              Voltar ao Início
-            </button>
-          </div>
-        </main>
+          </main>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row">
+    <div className="min-h-screen">
       <GPSNotificationChecker />
       <Sidebar />
-      <main className="flex-1 lg:ml-64 p-3 sm:p-4 md:p-6 lg:p-8 transition-all duration-300 mt-24 lg:mt-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <div className="max-w-7xl mx-auto w-full min-w-0">
-          {pathname !== '/' && (
-            <div className="flex justify-end mb-3">
-              <GlobalPrivacyToggle compact />
+      <div className="flex min-h-screen flex-col lg:ml-64">
+        <header className="sticky top-0 z-30 hidden h-[62px] items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur lg:flex">
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event('open-global-search'))}
+            className="flex h-9 w-full max-w-[340px] items-center gap-2 rounded-[10px] border border-slate-200 bg-slate-50 px-3 text-left text-xs text-slate-400 transition-colors hover:border-slate-300 hover:bg-white"
+            title="Busca global (Ctrl+K)"
+          >
+            <Search size={14} />
+            <span className="truncate">Buscar no sistema...</span>
+            <kbd className="ml-auto rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[9px] font-bold text-slate-400">
+              Ctrl K
+            </kbd>
+          </button>
+          <div className="ml-auto flex items-center gap-2 pr-[210px] sm:pr-[310px]">
+            <Link
+              href="/notificacoes"
+              title="Notificações"
+              className="grid h-9 w-9 place-items-center rounded-[10px] border border-slate-200 bg-white text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-800"
+            >
+              <Bell size={16} />
+            </Link>
+            <div
+              className="grid h-9 w-9 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-[11px] font-extrabold text-white"
+              title={user?.name}
+            >
+              {initials}
             </div>
-          )}
-          {children}
-        </div>
-      </main>
+          </div>
+        </header>
+        <main className="mt-16 flex-1 p-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-4 md:p-6 lg:mt-0 lg:p-8">
+          <div className="mx-auto w-full min-w-0 max-w-7xl">
+            {pathname !== '/' && (
+              <div className="mb-3 flex justify-end">
+                <GlobalPrivacyToggle compact />
+              </div>
+            )}
+            {children}
+          </div>
+        </main>
+      </div>
     </div>
   )
 }

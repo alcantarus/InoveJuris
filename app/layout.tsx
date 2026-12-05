@@ -1,4 +1,4 @@
-import { JetBrains_Mono, Playfair_Display, Geist } from 'next/font/google'
+import { JetBrains_Mono, Playfair_Display, Plus_Jakarta_Sans } from 'next/font/google'
 import './globals.css'
 import { EnvBanner } from '@/components/EnvBanner'
 import { OrganizationSwitcher } from '@/components/OrganizationSwitcher'
@@ -14,7 +14,7 @@ import { AuthProvider } from '@/lib/auth'
 import { cookies } from 'next/headers'
 import { cn } from "@/lib/utils";
 
-const geist = Geist({subsets:['latin'],variable:'--font-sans'})
+const jakarta = Plus_Jakarta_Sans({subsets:['latin'],variable:'--font-sans'})
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
@@ -53,7 +53,7 @@ export default async function RootLayout({
   const appEnv = (envCookie as any) || 'production';
 
   return (
-    <html lang="pt-BR" className={cn(jetbrainsMono.variable, playfairDisplay.variable, "font-sans", geist.variable)} data-env={appEnv}>
+    <html lang="pt-BR" className={cn(jetbrainsMono.variable, playfairDisplay.variable, "font-sans", jakarta.variable)} data-env={appEnv}>
       {/* A chave do Gemini nao e mais injetada no cliente. */}
       <body className="font-sans antialiased bg-slate-50 text-slate-900 overflow-x-hidden" suppressHydrationWarning>
         <GeminiLegacyCleanup />
