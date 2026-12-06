@@ -25,6 +25,16 @@ export default function DashboardLayout({
   const pathname = usePathname()
 
   const inCrud = crudMode
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+
+  useEffect(() => {
+    const onToggle = (event: Event) => {
+      const detail = (event as CustomEvent<{ collapsed?: boolean }>).detail
+      setSidebarCollapsed(Boolean(detail?.collapsed))
+    }
+    window.addEventListener('ij-sidebar-toggle', onToggle)
+    return () => window.removeEventListener('ij-sidebar-toggle', onToggle)
+  }, [])
 
   const hasPermission = useMemo(() => {
     if (!user) return null
@@ -66,7 +76,7 @@ export default function DashboardLayout({
     return (
       <div className="min-h-screen">
         <Sidebar />
-        <div className="flex min-h-screen flex-col lg:ml-64">
+        <div className={sidebarCollapsed ? 'flex min-h-screen flex-col lg:ml-20' : 'flex min-h-screen flex-col lg:ml-64'}>
           <main className="flex flex-1 items-center justify-center p-4 pt-20 md:p-6 lg:p-8 lg:pt-8">
             <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
               <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-rose-50 text-rose-600">
@@ -94,7 +104,7 @@ export default function DashboardLayout({
       <GPSNotificationChecker />
       <SynapseGlyphs />
       <Sidebar />
-      <div className="flex min-h-screen flex-col lg:ml-64">
+      <div className={sidebarCollapsed ? 'flex min-h-screen flex-col lg:ml-20' : 'flex min-h-screen flex-col lg:ml-64'}>
         <header className="sticky top-0 z-30 hidden h-[62px] items-stretch gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur lg:flex">
           <WorkspaceTabs />
           <div className="ml-auto flex items-center gap-2">

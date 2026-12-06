@@ -50,6 +50,10 @@ import { Globe } from 'lucide-react'
 export function Sidebar() {
   const pathname = usePathname()
   const [isOpen, setIsOpen] = React.useState(true)
+  // Avisa o layout para o conteudo ocupar o espaco da sidebar recolhida.
+  React.useEffect(() => {
+    window.dispatchEvent(new CustomEvent('ij-sidebar-toggle', { detail: { collapsed: !isOpen } }))
+  }, [isOpen])
   const [isMobileOpen, setIsMobileOpen] = React.useState(false)
   const [isAboutOpen, setIsAboutOpen] = React.useState(false)
   const [copiedPhone, setCopiedPhone] = React.useState(false)
