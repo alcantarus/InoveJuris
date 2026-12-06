@@ -67,8 +67,8 @@ const ProductActions = ({
       type="button"
       onClick={() => onEdit(product)}
       className={touchOptimized
-        ? "inline-flex items-center justify-center min-h-[40px] min-w-[40px] p-2.5 text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 bg-slate-50 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-        : "p-2 text-slate-600 md:text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 bg-slate-50 md:bg-transparent rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"}
+        ? "inline-flex items-center justify-center min-h-[40px] min-w-[40px] p-2.5 text-slate-600 hover:text-blue-600 hover:bg-blue-50 bg-slate-50 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+        : "p-2 text-slate-600 md:text-slate-400 hover:text-blue-600 hover:bg-blue-50 bg-slate-50 md:bg-transparent rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"}
       title="Editar Produto"
       aria-label="Editar Produto"
     >
@@ -319,7 +319,7 @@ export default function ProdutosPage() {
             slug="products.create"
             type="button"
             onClick={() => handleOpenModal()}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Plus size={20} />
             Novo Produto
@@ -360,7 +360,7 @@ export default function ProdutosPage() {
           <input 
             type="text" 
             placeholder="Buscar por nome ou área..." 
-            className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all shadow-sm"
+            className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all shadow-sm"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
@@ -391,7 +391,7 @@ export default function ProdutosPage() {
                       <div className="font-medium text-slate-900">{product.name}</div>
                     </td>
                     <td className="p-4">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700">
                         {getProductAreaName(product)}
                       </span>
                     </td>
@@ -422,7 +422,7 @@ export default function ProdutosPage() {
                   <span className="font-medium">{product.name}</span>
                 </CardField>
                 <CardField label="Área do Direito">
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700">
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700">
                     {getProductAreaName(product)}
                   </span>
                 </CardField>
@@ -520,7 +520,7 @@ export default function ProdutosPage() {
               <input 
                 required
                 type="text" 
-                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                 value={formData.name || ''}
                 onChange={e => setFormData({ ...formData, name: e.target.value })}
                 placeholder="Ex: Salário-Maternidade, Divórcio, etc."
@@ -531,7 +531,7 @@ export default function ProdutosPage() {
               <label className="block text-sm font-medium text-slate-700 mb-1">Área do Direito</label>
               <select 
                 required
-                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                 value={formData.law_area_id || ''}
                 onChange={e => setFormData({ ...formData, law_area_id: Number(e.target.value) })}
               >
@@ -562,7 +562,7 @@ export default function ProdutosPage() {
               <BtnAcao
                 slug={editingProduct ? 'products.update' : 'products.create'}
                 type="submit"
-                className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                className="px-6 py-2 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {editingProduct ? 'Salvar Alterações' : 'Cadastrar Produto'}
               </BtnAcao>
@@ -583,7 +583,7 @@ export default function ProdutosPage() {
               <input 
                 required
                 type="text" 
-                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                 value={areaName}
                 onChange={e => setAreaName(e.target.value)}
                 placeholder="Ex: Previdenciário, Trabalhista..."
@@ -601,7 +601,7 @@ export default function ProdutosPage() {
               <BtnAcao
                 slug="products.create"
                 type="submit"
-                className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                className="px-6 py-2 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 Cadastrar Área
               </BtnAcao>

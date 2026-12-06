@@ -224,7 +224,7 @@ function ClientCombobox({ clients, value, onChange }: { clients: {id: number, na
       <div className="relative">
         <input
           type="text"
-          className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none pl-10"
+          className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none pl-10"
           placeholder="Buscar cliente por nome ou CPF/CNPJ..."
           value={searchTerm}
           onChange={(e) => {
@@ -1168,7 +1168,7 @@ export default function FinanceiroPage() {
             title="Contratos Ativos" 
             value={contracts.filter(c => c.status === 'Aberto' || c.status === 'Parcial').length} 
             icon={FileText} 
-            color="indigo" 
+            color="blue" 
             isVisible={isVisible('contracts_active')}
             onToggleVisibility={() => toggleVisibility('contracts_active')}
           />
@@ -1201,7 +1201,7 @@ export default function FinanceiroPage() {
           <BtnAcao
             slug="contracts.create"
             onClick={() => handleOpenModal()}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus size={20} />
             Novo Contrato
@@ -1228,7 +1228,7 @@ export default function FinanceiroPage() {
                   <p className="text-sm font-medium text-slate-500">Total Recebido</p>
                   <button 
                     onClick={(e) => { e.preventDefault(); toggleVisibility('finance_total_received'); }} 
-                    className="p-1 text-slate-400 hover:text-indigo-600 transition-colors"
+                    className="p-1 text-slate-400 hover:text-blue-600 transition-colors"
                     title={isVisible('finance_total_received') ? "Ocultar valor" : "Mostrar valor"}
                   >
                     {isVisible('finance_total_received') ? <Eye size={14} /> : <EyeOff size={14} />}
@@ -1242,7 +1242,7 @@ export default function FinanceiroPage() {
           </div>
           <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
             <div className="flex items-center gap-4">
-              <div className="bg-indigo-100 p-3 rounded-xl text-indigo-600">
+              <div className="bg-blue-100 p-3 rounded-xl text-blue-600">
                 <Clock size={24} />
               </div>
               <div>
@@ -1250,7 +1250,7 @@ export default function FinanceiroPage() {
                   <p className="text-sm font-medium text-slate-500">A Receber</p>
                   <button 
                     onClick={(e) => { e.preventDefault(); toggleVisibility('finance_total_receivable'); }} 
-                    className="p-1 text-slate-400 hover:text-indigo-600 transition-colors"
+                    className="p-1 text-slate-400 hover:text-blue-600 transition-colors"
                     title={isVisible('finance_total_receivable') ? "Ocultar valor" : "Mostrar valor"}
                   >
                     {isVisible('finance_total_receivable') ? <Eye size={14} /> : <EyeOff size={14} />}
@@ -1291,7 +1291,7 @@ export default function FinanceiroPage() {
             <input 
               type="text" 
               placeholder="Buscar por cliente ou produto..." 
-              className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all shadow-sm"
+              className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all shadow-sm"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -1319,32 +1319,32 @@ export default function FinanceiroPage() {
             <table className="w-full text-left border-collapse hidden md:table min-w-[800px]">
               <thead>
                 <tr className="bg-slate-50/50 border-b border-slate-200 text-sm text-slate-500">
-                  <th className="p-4 font-medium cursor-pointer hover:text-indigo-600" onClick={() => requestSort('client')}>
+                  <th className="p-4 font-medium cursor-pointer hover:text-blue-600" onClick={() => requestSort('client')}>
                     Cliente / Produto {getSortIcon('client')}
                   </th>
-                  <th className="p-4 font-medium cursor-pointer hover:text-indigo-600" onClick={() => requestSort('data')}>
+                  <th className="p-4 font-medium cursor-pointer hover:text-blue-600" onClick={() => requestSort('data')}>
                     Data {getSortIcon('data')}
                   </th>
-                  <th className="p-4 font-medium cursor-pointer hover:text-indigo-600" onClick={() => requestSort('valor')}>
+                  <th className="p-4 font-medium cursor-pointer hover:text-blue-600" onClick={() => requestSort('valor')}>
                     <div className="flex items-center gap-1">
                       Valor {getSortIcon('valor')}
                       <button 
                         onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleVisibility('finance_table_value'); }} 
-                        className="p-1 text-slate-400 hover:text-indigo-600 transition-colors"
+                        className="p-1 text-slate-400 hover:text-blue-600 transition-colors"
                       >
                         {isVisible('finance_table_value') ? <Eye size={12} /> : <EyeOff size={12} />}
                       </button>
                     </div>
                   </th>
-                  <th className="p-4 font-medium cursor-pointer hover:text-indigo-600" onClick={() => requestSort('vencimento')}>
+                  <th className="p-4 font-medium cursor-pointer hover:text-blue-600" onClick={() => requestSort('vencimento')}>
                     Próximo Vencimento {getSortIcon('vencimento')}
                   </th>
-                  <th className="p-4 font-medium cursor-pointer hover:text-indigo-600" onClick={() => requestSort('receber')}>
+                  <th className="p-4 font-medium cursor-pointer hover:text-blue-600" onClick={() => requestSort('receber')}>
                     <div className="flex items-center gap-1">
                       A Receber {getSortIcon('receber')}
                       <button 
                         onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleVisibility('finance_table_receivable'); }} 
-                        className="p-1 text-slate-400 hover:text-indigo-600 transition-colors"
+                        className="p-1 text-slate-400 hover:text-blue-600 transition-colors"
                       >
                         {isVisible('finance_table_receivable') ? <Eye size={12} /> : <EyeOff size={12} />}
                       </button>
@@ -1443,7 +1443,7 @@ export default function FinanceiroPage() {
                             rowStatus === 'Estornado' ? "bg-red-100 text-red-800 border-red-200" :
                             rowStatus === 'Prorrogado' ? "bg-amber-100 text-amber-800 border-amber-200" :
                             rowStatus === 'Quitado' ? "bg-emerald-100 text-emerald-800 border-emerald-200" :
-                            "bg-indigo-100 text-indigo-800 border-indigo-200"
+                            "bg-blue-100 text-blue-800 border-blue-200"
                           )}>
                             {rowStatus}
                           </span>
@@ -1462,7 +1462,7 @@ export default function FinanceiroPage() {
                         </div>
                       )}
                       {contract.inssNB && (
-                        <div className="text-[10px] font-bold text-indigo-600 mt-1 flex items-center gap-1 uppercase tracking-wider">
+                        <div className="text-[10px] font-bold text-blue-600 mt-1 flex items-center gap-1 uppercase tracking-wider">
                           <FileText size={10} />
                           NB: {contract.inssNB}
                         </div>
@@ -1483,7 +1483,7 @@ export default function FinanceiroPage() {
                       </div>
                     </td>
                     <td className="p-4">
-                      <div className="font-medium text-indigo-600">
+                      <div className="font-medium text-blue-600">
                         {formatCurrency(contract.amountReceivable, isVisible('finance_table_receivable'))}
                       </div>
                     </td>
@@ -1566,7 +1566,7 @@ export default function FinanceiroPage() {
                             "p-2 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed",
                             contract.status === 'Cancelado'
                               ? "text-slate-300 cursor-not-allowed"
-                              : "text-slate-600 md:text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 bg-slate-50 md:bg-transparent"
+                              : "text-slate-600 md:text-slate-400 hover:text-blue-600 hover:bg-blue-50 bg-slate-50 md:bg-transparent"
                           )}
                           title={contract.status === 'Cancelado' ? "Contrato cancelado não pode ser editado" : "Editar Contrato"}
                         >
@@ -1662,7 +1662,7 @@ export default function FinanceiroPage() {
                       <span className="font-medium text-slate-500">Data:</span> {formatDate(contract.launchDate)}
                     </div>
                     {contract.inssNB && (
-                      <div className="text-sm text-indigo-600 font-bold">
+                      <div className="text-sm text-blue-600 font-bold">
                         <span className="font-medium text-slate-500">NB:</span> {contract.inssNB}
                       </div>
                     )}
@@ -1722,7 +1722,7 @@ export default function FinanceiroPage() {
           const statusTone = contract.status === 'Aberto'
             ? 'bg-blue-50 text-blue-600'
             : contract.status === 'Parcial'
-              ? 'bg-indigo-50 text-indigo-600'
+              ? 'bg-blue-50 text-blue-600'
               : getStatusColor(contract.status)
           const initials = (contract.clients?.name || 'C')
             .split(' ')
@@ -1859,7 +1859,7 @@ export default function FinanceiroPage() {
                   <label className="block text-sm font-medium text-slate-700 mb-1">Produto</label>
                   <select 
                     required
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                     value={formData.product_id || ''}
                     onChange={e => handleProductChange(e.target.value ? Number(e.target.value) : null)}
                   >
@@ -1879,7 +1879,7 @@ export default function FinanceiroPage() {
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">Status do Contrato</label>
                   <select 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                     value={formData.status || 'Aberto'}
                     onChange={e => {
                       if (e.target.value === 'Cancelado') {
@@ -1902,7 +1902,7 @@ export default function FinanceiroPage() {
                   <label className="block text-sm font-medium text-slate-700 mb-1">Data do Lançamento</label>
                   <input 
                     type="date" 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                     value={formData.launchDate || ''}
                     onChange={e => setFormData({ ...formData, launchDate: e.target.value })}
                   />
@@ -1911,7 +1911,7 @@ export default function FinanceiroPage() {
                   <label className="block text-sm font-medium text-slate-700 mb-1">Data do Contrato</label>
                   <input 
                     type="date" 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                     value={formData.contractDate || ''}
                     onChange={e => setFormData({ ...formData, contractDate: e.target.value })}
                   />
@@ -1929,7 +1929,7 @@ export default function FinanceiroPage() {
                   <label className="block text-sm font-medium text-slate-700 mb-1">Número do Processo Judicial</label>
                   <input 
                     type="text" 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                     value={formData.processNumber || ''}
                     onChange={e => setFormData({ ...formData, processNumber: formatProcessNumber(e.target.value) })}
                     placeholder="0000000-00.0000.0.00.0000"
@@ -1954,7 +1954,7 @@ export default function FinanceiroPage() {
                       <label className="block text-sm font-medium text-slate-700 mb-1">Nascimento do Recém-Nascido</label>
                       <input 
                         type="date" 
-                        className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                        className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                         value={formData.rn_birth_date || ''}
                         onChange={e => setFormData({ ...formData, rn_birth_date: e.target.value })}
                       />
@@ -1974,7 +1974,7 @@ export default function FinanceiroPage() {
                         }}
                         className="w-full h-[42px] flex items-center justify-center gap-2 px-4 py-2 bg-white text-slate-900 border-2 border-slate-200 rounded-xl font-bold hover:bg-slate-50 hover:border-slate-300 transition-all shadow-sm active:scale-95"
                       >
-                        <Gift size={18} className="text-indigo-600" />
+                        <Gift size={18} className="text-blue-600" />
                         <span className="leading-tight text-xs uppercase tracking-wider">Gerar<br/>Card</span>
                       </button>
                     </div>
@@ -1982,7 +1982,7 @@ export default function FinanceiroPage() {
                       <label className="block text-sm font-medium text-slate-700 mb-1">Nome do Recém-Nascido</label>
                       <input 
                         type="text" 
-                        className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                        className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                         value={formData.rn_name || ''}
                         onChange={e => setFormData({ ...formData, rn_name: e.target.value })}
                       />
@@ -1990,7 +1990,7 @@ export default function FinanceiroPage() {
                     <div>
                       <label className="block text-sm font-medium text-slate-700 mb-1">Sexo do Recém-Nascido</label>
                       <select 
-                        className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none bg-white"
+                        className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white"
                         value={formData.rn_sex || ''}
                         onChange={e => setFormData({ ...formData, rn_sex: e.target.value })}
                       >
@@ -2005,7 +2005,7 @@ export default function FinanceiroPage() {
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">Advogado Responsável</label>
                   <select 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none bg-white"
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white"
                     value={formData.lawyer_id || ''}
                     onChange={e => setFormData({ ...formData, lawyer_id: e.target.value ? Number(e.target.value) : null })}
                   >
@@ -2019,7 +2019,7 @@ export default function FinanceiroPage() {
                   <label className="block text-sm font-medium text-slate-700 mb-1">Número do Benefício/NB</label>
                   <input 
                     type="text" 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                     value={formData.inssNB || ''}
                     onChange={e => {
                       let v = e.target.value.replace(/\D/g, '');
@@ -2209,7 +2209,7 @@ export default function FinanceiroPage() {
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">Valor do Contrato</label>
                   <CurrencyInput 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none disabled:bg-slate-50 disabled:text-slate-500"
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none disabled:bg-slate-50 disabled:text-slate-500"
                     value={formData.contractValue || 0}
                     onChange={(val: number) => setFormData({ ...formData, contractValue: val })}
                   />
@@ -2217,7 +2217,7 @@ export default function FinanceiroPage() {
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">Base Comissão</label>
                   <CurrencyInput 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                     value={formData.base_comissao || 0}
                     onChange={(val: number) => setFormData({ ...formData, base_comissao: val })}
                   />
@@ -2225,7 +2225,7 @@ export default function FinanceiroPage() {
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">Forma de Pagamento</label>
                   <select 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none disabled:bg-slate-50 disabled:text-slate-500"
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none disabled:bg-slate-50 disabled:text-slate-500"
                     value={formData.paymentMethod}
                     onChange={e => setFormData({ ...formData, paymentMethod: e.target.value })}
                   >
@@ -2239,7 +2239,7 @@ export default function FinanceiroPage() {
                     <button 
                       type="button" 
                       onClick={generateInstallments}
-                      className="w-full px-4 py-2 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="w-full px-4 py-2 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       Gerar Parcela Única
                     </button>
@@ -2248,7 +2248,7 @@ export default function FinanceiroPage() {
                     <button 
                       type="button" 
                       onClick={generateInstallments}
-                      className="w-full px-4 py-2 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="w-full px-4 py-2 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {formData.paymentMethod === 'À Prazo' ? 'Gerar Vencimento' : 'Gerar Parcelas'}
                     </button>
@@ -2265,7 +2265,7 @@ export default function FinanceiroPage() {
                     <input 
                       type="number" 
                       min="2" max="12"
-                      className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                      className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                       value={formData.installmentsCount || ''}
                       onChange={e => setFormData({ ...formData, installmentsCount: Number(e.target.value) })}
                     />
@@ -2286,7 +2286,7 @@ export default function FinanceiroPage() {
                       {/* Summary Card */}
                   <div className="mb-6">
                     <div className="flex flex-col overflow-hidden rounded-xl shadow-sm bg-white border border-slate-200">
-                      <div className="h-32 w-full bg-gradient-to-br from-indigo-600 to-blue-700 relative flex flex-col justify-end p-5">
+                      <div className="h-32 w-full bg-gradient-to-br from-blue-600 to-blue-700 relative flex flex-col justify-end p-5">
                         <p className="text-white/80 text-xs font-medium uppercase tracking-wider">Status: {formData.status || 'Aberto'}</p>
                         <div className="overflow-hidden whitespace-nowrap" ref={containerRef}>
                           <AutoResizeText 
@@ -2299,10 +2299,10 @@ export default function FinanceiroPage() {
                       <div className="flex flex-col gap-3 p-5">
                         <div className="flex justify-between items-center">
                           <span className="text-slate-500 text-sm font-medium">Saldo Remanescente</span>
-                          <span className="text-indigo-600 font-bold text-lg">{formatCurrency(financialSummary.saldoRemanescente)}</span>
+                          <span className="text-blue-600 font-bold text-lg">{formatCurrency(financialSummary.saldoRemanescente)}</span>
                         </div>
                         <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                          <div className="bg-indigo-600 h-full transition-all" style={{ width: `${Math.min(100, (financialSummary.liquidado / (financialSummary.total || 1)) * 100)}%` }}></div>
+                          <div className="bg-blue-600 h-full transition-all" style={{ width: `${Math.min(100, (financialSummary.liquidado / (financialSummary.total || 1)) * 100)}%` }}></div>
                         </div>
                         <div className="flex justify-between text-[10px] text-slate-400 uppercase font-bold tracking-widest">
                           <span>Liquidado: {formatCurrency(financialSummary.liquidado)}</span>
@@ -2342,7 +2342,7 @@ export default function FinanceiroPage() {
                                   <td className="px-4 py-3">
                                     <input 
                                       type="date" 
-                                      className="text-xs font-medium px-2 py-1 border border-transparent hover:border-slate-200 rounded bg-transparent focus:bg-white focus:border-indigo-500 outline-none transition-all" 
+                                      className="text-xs font-medium px-2 py-1 border border-transparent hover:border-slate-200 rounded bg-transparent focus:bg-white focus:border-blue-500 outline-none transition-all" 
                                       value={inst.dueDate} 
                                       onChange={e => updateInstallment(idx, 'dueDate', e.target.value)} 
                                     />
@@ -2351,7 +2351,7 @@ export default function FinanceiroPage() {
                                     <CurrencyInput 
                                       value={inst.amount} 
                                       onChange={(val: number) => updateInstallment(idx, 'amount', val)} 
-                                      className="w-24 text-sm bg-transparent border-b border-transparent hover:border-slate-200 focus:border-indigo-500 outline-none" 
+                                      className="w-24 text-sm bg-transparent border-b border-transparent hover:border-slate-200 focus:border-blue-500 outline-none" 
                                     />
                                   </td>
                                   <td className="px-4 py-3 font-semibold text-slate-900">
@@ -2361,7 +2361,7 @@ export default function FinanceiroPage() {
                                     <span className={cn(
                                       "inline-flex items-center px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider",
                                       displayStatus === 'Quitado' ? "bg-emerald-100 text-emerald-700" :
-                                      displayStatus === 'Parcial' ? "bg-indigo-100 text-indigo-700" :
+                                      displayStatus === 'Parcial' ? "bg-blue-100 text-blue-700" :
                                       displayStatus === 'Atrasada' ? "bg-rose-100 text-rose-700" :
                                       displayStatus === 'Prorrogado' ? "bg-amber-100 text-amber-700" :
                                       displayStatus === 'Antecipado' ? "bg-blue-100 text-blue-700" :
@@ -2510,25 +2510,25 @@ export default function FinanceiroPage() {
               <h3 className="text-lg font-semibold text-slate-900 mb-4 border-b pb-2">Checklist & INSS</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <label className="flex items-center gap-2 p-3 border rounded-xl cursor-pointer hover:bg-slate-50">
-                  <input type="checkbox" className="w-4 h-4 text-indigo-600 rounded" checked={formData.contractSigned} onChange={e => setFormData({...formData, contractSigned: e.target.checked})} />
+                  <input type="checkbox" className="w-4 h-4 text-blue-600 rounded" checked={formData.contractSigned} onChange={e => setFormData({...formData, contractSigned: e.target.checked})} />
                   <span className="text-sm font-medium text-slate-700">Contrato Assinado?</span>
                 </label>
                 <label className="flex items-center gap-2 p-3 border rounded-xl cursor-pointer hover:bg-slate-50">
-                  <input type="checkbox" className="w-4 h-4 text-indigo-600 rounded" checked={formData.proxySigned} onChange={e => setFormData({...formData, proxySigned: e.target.checked})} />
+                  <input type="checkbox" className="w-4 h-4 text-blue-600 rounded" checked={formData.proxySigned} onChange={e => setFormData({...formData, proxySigned: e.target.checked})} />
                   <span className="text-sm font-medium text-slate-700">Procuração Assinada?</span>
                 </label>
                 {formData.product?.toLowerCase().includes('maternidade') && (
                   <></>
                 )}
                 <label className="flex items-center gap-2 p-3 border rounded-xl cursor-pointer hover:bg-slate-50">
-                  <input type="checkbox" className="w-4 h-4 text-indigo-600 rounded" checked={formData.inssDeferred} onChange={e => setFormData({...formData, inssDeferred: e.target.checked})} />
+                  <input type="checkbox" className="w-4 h-4 text-blue-600 rounded" checked={formData.inssDeferred} onChange={e => setFormData({...formData, inssDeferred: e.target.checked})} />
                   <span className="text-sm font-medium text-slate-700">Deferimento INSS?</span>
                 </label>
                 <div>
                   <input 
                     type="text" 
                     placeholder="Requerimento/Protocolo INSS"
-                    className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                    className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                     value={formData.inssProtocol || ''}
                     onChange={e => setFormData({ ...formData, inssProtocol: e.target.value })}
                   />
@@ -2544,7 +2544,7 @@ export default function FinanceiroPage() {
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-1">Indicador</label>
                     <select 
-                      className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                      className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                       value={formData.indicator_id || ''}
                       onChange={e => setFormData({ ...formData, indicator_id: e.target.value ? Number(e.target.value) : null })}
                     >
@@ -2557,7 +2557,7 @@ export default function FinanceiroPage() {
                     <input 
                       type="number" 
                       step="0.01"
-                      className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                      className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                       value={formData.commissionPercent || ''}
                       onChange={e => setFormData({ ...formData, commissionPercent: Number(e.target.value) })}
                     />
@@ -2579,7 +2579,7 @@ export default function FinanceiroPage() {
               <label className="block text-sm font-medium text-slate-700 mb-1">Observações</label>
               <textarea 
                 rows={3}
-                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none resize-none"
+                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none resize-none"
                 value={formData.observations || ''}
                 onChange={e => setFormData({ ...formData, observations: e.target.value })}
               />
@@ -2596,7 +2596,7 @@ export default function FinanceiroPage() {
               <BtnAcao
                 slug={editingContract ? 'contracts.update' : 'contracts.create'}
                 type="submit"
-                className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-6 py-2 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {editingContract ? 'Salvar Alterações' : 'Criar Contrato'}
               </BtnAcao>
@@ -2619,7 +2619,7 @@ export default function FinanceiroPage() {
 
               <div className="mb-6 p-5 bg-slate-50 rounded-2xl border border-slate-200">
                 <div className="flex items-center gap-4">
-                  <div className="h-12 w-12 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-600">
+                  <div className="h-12 w-12 rounded-full bg-blue-50 flex items-center justify-center text-blue-600">
                     <FileText size={24} />
                   </div>
                   <div className="flex-1">
@@ -2647,7 +2647,7 @@ export default function FinanceiroPage() {
                 <div>
                   <label className="block text-sm font-bold text-slate-700 mb-2">Motivo do Estorno</label>
                   <select 
-                    className="w-full h-14 px-4 rounded-xl border border-slate-200 bg-white text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all"
+                    className="w-full h-14 px-4 rounded-xl border border-slate-200 bg-white text-slate-900 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
                     value={estornoReason}
                     onChange={(e) => setEstornoReason(e.target.value)}
                   >
@@ -2661,7 +2661,7 @@ export default function FinanceiroPage() {
                 <div>
                   <label className="block text-sm font-bold text-slate-700 mb-2">Observações adicionais (Opcional)</label>
                   <textarea 
-                    className="w-full p-4 rounded-xl border border-slate-200 bg-white text-slate-900 min-h-[120px] focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all resize-none" 
+                    className="w-full p-4 rounded-xl border border-slate-200 bg-white text-slate-900 min-h-[120px] focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all resize-none" 
                     placeholder="Descreva o motivo detalhadamente..."
                     value={estornoObs}
                     onChange={(e) => setEstornoObs(e.target.value)}

@@ -33,7 +33,7 @@ const PAYMENT_METHODS = [
 
 function SortIcon({ columnKey, sortConfig }: { columnKey: string, sortConfig: { key: string | null, direction: 'asc' | 'desc' } | null }) {
   if (sortConfig?.key !== columnKey) return <span className="ml-1 text-slate-300">↕</span>;
-  return sortConfig.direction === 'asc' ? <span className="ml-1 text-indigo-600">↑</span> : <span className="ml-1 text-indigo-600">↓</span>;
+  return sortConfig.direction === 'asc' ? <span className="ml-1 text-blue-600">↑</span> : <span className="ml-1 text-blue-600">↓</span>;
 }
 
 export default function ContasAReceberPage() {
@@ -765,7 +765,7 @@ export default function ContasAReceberPage() {
             title="Total a Receber" 
             value={formatCurrency(receivableKpis.totalToReceive, isVisible('receivable_total'))} 
             icon={DollarSign} 
-            color="indigo" 
+            color="blue" 
             isVisible={isVisible('receivable_total')}
             onToggleVisibility={() => toggleVisibility('receivable_total')}
           />
@@ -798,7 +798,7 @@ export default function ContasAReceberPage() {
           <BtnAcao
             slug="receivables.create"
             type="button"
-            className="w-full sm:w-auto px-4 py-2 bg-indigo-600 text-white rounded-xl text-sm font-medium hover:bg-indigo-700 transition flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-full sm:w-auto px-4 py-2 bg-blue-600 text-white rounded-xl text-sm font-medium hover:bg-blue-700 transition flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Plus size={20} />
             Novo Título
@@ -814,7 +814,7 @@ export default function ContasAReceberPage() {
                 <p className="text-sm text-slate-500">Total Recebido</p>
                 <button 
                   onClick={() => toggleVisibility('receivable_summary_received')} 
-                  className="text-slate-400 hover:text-indigo-600 transition-colors"
+                  className="text-slate-400 hover:text-blue-600 transition-colors"
                 >
                   {isVisible('receivable_summary_received') ? <Eye size={14} /> : <EyeOff size={14} />}
                 </button>
@@ -831,7 +831,7 @@ export default function ContasAReceberPage() {
                 <p className="text-sm text-slate-500">A Receber</p>
                 <button 
                   onClick={() => toggleVisibility('receivable_summary_to_receive')} 
-                  className="text-slate-400 hover:text-indigo-600 transition-colors"
+                  className="text-slate-400 hover:text-blue-600 transition-colors"
                 >
                   {isVisible('receivable_summary_to_receive') ? <Eye size={14} /> : <EyeOff size={14} />}
                 </button>
@@ -867,7 +867,7 @@ export default function ContasAReceberPage() {
             <input
               type="text"
               placeholder="Buscar por cliente ou processo..."
-              className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -925,7 +925,7 @@ export default function ContasAReceberPage() {
                       Valor Contrato <SortIcon sortConfig={sortConfig} columnKey="contract_value" />
                       <button 
                         onClick={(e) => { e.stopPropagation(); toggleVisibility('receivable_table_value'); }} 
-                        className="p-1 text-slate-400 hover:text-indigo-600 transition-colors ml-1"
+                        className="p-1 text-slate-400 hover:text-blue-600 transition-colors ml-1"
                         title={isVisible('receivable_table_value') ? "Ocultar valor" : "Mostrar valor"}
                       >
                         {isVisible('receivable_table_value') ? <Eye size={12} /> : <EyeOff size={12} />}
@@ -937,7 +937,7 @@ export default function ContasAReceberPage() {
                       Recebido <SortIcon sortConfig={sortConfig} columnKey="amount_received" />
                       <button 
                         onClick={(e) => { e.stopPropagation(); toggleVisibility('receivable_table_received'); }} 
-                        className="p-1 text-slate-400 hover:text-indigo-600 transition-colors ml-1"
+                        className="p-1 text-slate-400 hover:text-blue-600 transition-colors ml-1"
                         title={isVisible('receivable_table_received') ? "Ocultar valor" : "Mostrar valor"}
                       >
                         {isVisible('receivable_table_received') ? <Eye size={12} /> : <EyeOff size={12} />}
@@ -949,7 +949,7 @@ export default function ContasAReceberPage() {
                       A Receber <SortIcon sortConfig={sortConfig} columnKey="amount_to_receive" />
                       <button 
                         onClick={(e) => { e.stopPropagation(); toggleVisibility('receivable_table_to_receive'); }} 
-                        className="p-1 text-slate-400 hover:text-indigo-600 transition-colors ml-1"
+                        className="p-1 text-slate-400 hover:text-blue-600 transition-colors ml-1"
                         title={isVisible('receivable_table_to_receive') ? "Ocultar valor" : "Mostrar valor"}
                       >
                         {isVisible('receivable_table_to_receive') ? <Eye size={12} /> : <EyeOff size={12} />}
@@ -1022,7 +1022,7 @@ export default function ContasAReceberPage() {
                           "font-medium text-xs uppercase tracking-wider",
                           (rowStatus === 'Cancelado' || rowStatus === 'Pro Bono')
                             ? "text-slate-400 cursor-not-allowed" 
-                            : "text-indigo-600 hover:text-indigo-800"
+                            : "text-blue-600 hover:text-blue-800"
                         )} 
                         onClick={() => openContract(c)}
                         disabled={rowStatus === 'Cancelado' || rowStatus === 'Pro Bono'}
@@ -1085,7 +1085,7 @@ export default function ContasAReceberPage() {
                       <div className="min-w-0">
                         <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide flex items-center gap-1">
                           Valor Contrato
-                          <button onClick={() => toggleVisibility('receivable_table_value')} className="text-slate-400 hover:text-indigo-600" title={isVisible('receivable_table_value') ? "Ocultar valor" : "Mostrar valor"}>
+                          <button onClick={() => toggleVisibility('receivable_table_value')} className="text-slate-400 hover:text-blue-600" title={isVisible('receivable_table_value') ? "Ocultar valor" : "Mostrar valor"}>
                             {isVisible('receivable_table_value') ? <Eye size={11} /> : <EyeOff size={11} />}
                           </button>
                         </div>
@@ -1094,7 +1094,7 @@ export default function ContasAReceberPage() {
                       <div className="min-w-0">
                         <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide flex items-center gap-1">
                           Recebido
-                          <button onClick={() => toggleVisibility('receivable_table_received')} className="text-slate-400 hover:text-indigo-600" title={isVisible('receivable_table_received') ? "Ocultar valor" : "Mostrar valor"}>
+                          <button onClick={() => toggleVisibility('receivable_table_received')} className="text-slate-400 hover:text-blue-600" title={isVisible('receivable_table_received') ? "Ocultar valor" : "Mostrar valor"}>
                             {isVisible('receivable_table_received') ? <Eye size={11} /> : <EyeOff size={11} />}
                           </button>
                         </div>
@@ -1106,7 +1106,7 @@ export default function ContasAReceberPage() {
                       <div className="min-w-0">
                         <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide flex items-center gap-1">
                           A Receber
-                          <button onClick={() => toggleVisibility('receivable_table_to_receive')} className="text-slate-400 hover:text-indigo-600" title={isVisible('receivable_table_to_receive') ? "Ocultar valor" : "Mostrar valor"}>
+                          <button onClick={() => toggleVisibility('receivable_table_to_receive')} className="text-slate-400 hover:text-blue-600" title={isVisible('receivable_table_to_receive') ? "Ocultar valor" : "Mostrar valor"}>
                             {isVisible('receivable_table_to_receive') ? <Eye size={11} /> : <EyeOff size={11} />}
                           </button>
                         </div>
@@ -1122,7 +1122,7 @@ export default function ContasAReceberPage() {
                       <button
                         className={cn(
                           "min-h-[40px] px-4 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider",
-                          actionDisabled ? "bg-slate-100 text-slate-400" : "bg-indigo-50 text-indigo-700"
+                          actionDisabled ? "bg-slate-100 text-slate-400" : "bg-blue-50 text-blue-700"
                         )}
                         onClick={() => openContract(c)}
                         disabled={actionDisabled}
@@ -1195,7 +1195,7 @@ export default function ContasAReceberPage() {
                     <th className="p-4 w-10">
                       <input 
                         type="checkbox" 
-                        className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" 
+                        className="rounded border-slate-300 text-blue-600 focus:ring-blue-500" 
                         checked={installments.some(i => isBatchEligible(i.status)) && selectedInstallments.length === installments.filter(i => isBatchEligible(i.status)).length}
                         onChange={(e) => {
                           if (e.target.checked) {
@@ -1213,7 +1213,7 @@ export default function ContasAReceberPage() {
                         Valor
                         <button 
                           onClick={(e) => { e.stopPropagation(); toggleVisibility('receivable_installment_value'); }} 
-                          className="p-1 text-slate-400 hover:text-indigo-600 transition-colors ml-1"
+                          className="p-1 text-slate-400 hover:text-blue-600 transition-colors ml-1"
                           title={isVisible('receivable_installment_value') ? "Ocultar valor" : "Mostrar valor"}
                         >
                           {isVisible('receivable_installment_value') ? <Eye size={12} /> : <EyeOff size={12} />}
@@ -1225,7 +1225,7 @@ export default function ContasAReceberPage() {
                         Pago
                         <button 
                           onClick={(e) => { e.stopPropagation(); toggleVisibility('receivable_installment_paid'); }} 
-                          className="p-1 text-slate-400 hover:text-indigo-600 transition-colors ml-1"
+                          className="p-1 text-slate-400 hover:text-blue-600 transition-colors ml-1"
                           title={isVisible('receivable_installment_paid') ? "Ocultar valor" : "Mostrar valor"}
                         >
                           {isVisible('receivable_installment_paid') ? <Eye size={12} /> : <EyeOff size={12} />}
@@ -1237,7 +1237,7 @@ export default function ContasAReceberPage() {
                         A Receber
                         <button 
                           onClick={(e) => { e.stopPropagation(); toggleVisibility('receivable_installment_balance'); }} 
-                          className="p-1 text-slate-400 hover:text-indigo-600 transition-colors ml-1"
+                          className="p-1 text-slate-400 hover:text-blue-600 transition-colors ml-1"
                           title={isVisible('receivable_installment_balance') ? "Ocultar valor" : "Mostrar valor"}
                         >
                           {isVisible('receivable_installment_balance') ? <Eye size={12} /> : <EyeOff size={12} />}
@@ -1269,7 +1269,7 @@ export default function ContasAReceberPage() {
                       <td className="p-4">
                         <input 
                           type="checkbox" 
-                          className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 disabled:opacity-50" 
+                          className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 disabled:opacity-50" 
                           checked={selectedInstallments.includes(i.id)} 
                           disabled={!isBatchEligible(i.status)}
                           onChange={() => toggleSelection(i.id)} 
@@ -1374,7 +1374,7 @@ export default function ContasAReceberPage() {
                         <BtnAcao
                           slug="receivables.update"
                           type="button"
-                          className={cn("text-indigo-600 hover:text-indigo-800 font-medium text-xs uppercase tracking-wider disabled:text-slate-300 disabled:cursor-not-allowed", (i.status === 'Quitado' || i.status?.toLowerCase() === 'cancelada') && "pointer-events-none")}
+                          className={cn("text-blue-600 hover:text-blue-800 font-medium text-xs uppercase tracking-wider disabled:text-slate-300 disabled:cursor-not-allowed", (i.status === 'Quitado' || i.status?.toLowerCase() === 'cancelada') && "pointer-events-none")}
                           disabled={i.status === 'Quitado' || i.status?.toLowerCase() === 'cancelada'}
                           onClick={() => openAdjustModal(i)}
                         >
@@ -1453,7 +1453,7 @@ export default function ContasAReceberPage() {
                         <label className="flex items-center gap-3 min-w-0">
                           <input
                             type="checkbox"
-                            className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 disabled:opacity-50 h-5 w-5 shrink-0"
+                            className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 disabled:opacity-50 h-5 w-5 shrink-0"
                             checked={selectedInstallments.includes(i.id)}
                             disabled={!isBatchEligible(i.status)}
                             onChange={() => toggleSelection(i.id)}
@@ -1533,7 +1533,7 @@ export default function ContasAReceberPage() {
                         <div className="min-w-0">
                           <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide flex items-center gap-1">
                             Valor
-                            <button onClick={() => toggleVisibility('receivable_installment_value')} className="text-slate-400 hover:text-indigo-600" title={isVisible('receivable_installment_value') ? "Ocultar valor" : "Mostrar valor"}>
+                            <button onClick={() => toggleVisibility('receivable_installment_value')} className="text-slate-400 hover:text-blue-600" title={isVisible('receivable_installment_value') ? "Ocultar valor" : "Mostrar valor"}>
                               {isVisible('receivable_installment_value') ? <Eye size={11} /> : <EyeOff size={11} />}
                             </button>
                           </div>
@@ -1542,7 +1542,7 @@ export default function ContasAReceberPage() {
                         <div className="min-w-0">
                           <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide flex items-center gap-1">
                             Pago
-                            <button onClick={() => toggleVisibility('receivable_installment_paid')} className="text-slate-400 hover:text-indigo-600" title={isVisible('receivable_installment_paid') ? "Ocultar valor" : "Mostrar valor"}>
+                            <button onClick={() => toggleVisibility('receivable_installment_paid')} className="text-slate-400 hover:text-blue-600" title={isVisible('receivable_installment_paid') ? "Ocultar valor" : "Mostrar valor"}>
                               {isVisible('receivable_installment_paid') ? <Eye size={11} /> : <EyeOff size={11} />}
                             </button>
                           </div>
@@ -1551,7 +1551,7 @@ export default function ContasAReceberPage() {
                         <div className="min-w-0">
                           <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide flex items-center gap-1">
                             A Receber
-                            <button onClick={() => toggleVisibility('receivable_installment_balance')} className="text-slate-400 hover:text-indigo-600" title={isVisible('receivable_installment_balance') ? "Ocultar valor" : "Mostrar valor"}>
+                            <button onClick={() => toggleVisibility('receivable_installment_balance')} className="text-slate-400 hover:text-blue-600" title={isVisible('receivable_installment_balance') ? "Ocultar valor" : "Mostrar valor"}>
                               {isVisible('receivable_installment_balance') ? <Eye size={11} /> : <EyeOff size={11} />}
                             </button>
                           </div>
@@ -1581,7 +1581,7 @@ export default function ContasAReceberPage() {
                         <BtnAcao
                           slug="receivables.update"
                           type="button"
-                          className={cn("min-h-[40px] px-3 py-2 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed", isClosed && "pointer-events-none opacity-40")}
+                          className={cn("min-h-[40px] px-3 py-2 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed", isClosed && "pointer-events-none opacity-40")}
                           disabled={isClosed}
                           onClick={() => openAdjustModal(i)}
                         >Ajustar previsão</BtnAcao>
@@ -1924,7 +1924,7 @@ export default function ContasAReceberPage() {
                 <BtnAcao
                   slug="receivables.update"
                   type="button"
-                  className="flex-1 bg-indigo-600 text-white p-2 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-1 bg-blue-600 text-white p-2 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
                   disabled={!adjustDate || !adjustReason}
                   onClick={async () => {
                     const reason = adjustNotes.trim() ? `${adjustReason} - ${adjustNotes.trim()}` : adjustReason

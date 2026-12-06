@@ -213,7 +213,7 @@ export function BirthdayChecker({ className = '' }: { className?: string }) {
           onClick={() => setIsOpen(true)}
           title="Ver aniversariantes de hoje"
           aria-label={`Aniversariantes de hoje: ${pendingBirthdays.length} pendente(s)`}
-          className={`relative inline-flex items-center gap-1.5 overflow-hidden rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-slate-500 transition-colors hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600 ${className}`}
+          className={`relative inline-flex items-center gap-1.5 overflow-hidden rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-slate-500 transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600 ${className}`}
         >
           <canvas
             ref={triggerCanvasRef}
@@ -224,7 +224,7 @@ export function BirthdayChecker({ className = '' }: { className?: string }) {
             <Gift className="h-4 w-4" />
             <span className="text-xs font-medium">Aniversariantes</span>
             {pendingBirthdays.length > 0 && (
-              <span className="ml-0.5 rounded-full bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-600">
+              <span className="ml-0.5 rounded-full bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-600">
                 {pendingBirthdays.length}
               </span>
             )}
@@ -251,7 +251,7 @@ export function BirthdayChecker({ className = '' }: { className?: string }) {
               className="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] relative z-10"
             >
               {/* Header com gradiente */}
-              <div className="relative bg-gradient-to-br from-indigo-600 to-violet-700 px-6 py-6 text-white overflow-hidden">
+              <div className="relative bg-gradient-to-br from-blue-600 to-violet-700 px-6 py-6 text-white overflow-hidden">
                 <div className="absolute top-0 right-0 p-4 opacity-10 pointer-events-none">
                   <Gift size={120} />
                 </div>
@@ -273,7 +273,7 @@ export function BirthdayChecker({ className = '' }: { className?: string }) {
                         <PartyPopper className="w-4 h-4 text-yellow-300" />
                       </button>
                     </h3>
-                    <p className="text-indigo-100 text-sm flex items-center gap-2">
+                    <p className="text-blue-100 text-sm flex items-center gap-2">
                       <Calendar className="w-4 h-4" />
                       {todayString}
                     </p>
@@ -303,18 +303,18 @@ export function BirthdayChecker({ className = '' }: { className?: string }) {
                             initial={{ opacity: 0, height: 0, marginBottom: 0 }}
                             animate={{ opacity: 1, height: 'auto', marginBottom: 12 }}
                             exit={{ opacity: 0, height: 0, marginBottom: 0, scale: 0.9 }}
-                            className="group flex items-center justify-between p-4 bg-white border border-slate-200 rounded-xl hover:border-indigo-300 hover:shadow-md transition-all overflow-hidden cursor-pointer"
+                            className="group flex items-center justify-between p-4 bg-white border border-slate-200 rounded-xl hover:border-blue-300 hover:shadow-md transition-all overflow-hidden cursor-pointer"
                             onClick={() => {
                               console.log('Clicou em Gerar Card para:', client.name);
                               setSelectedClient(client);
                             }}
                           >
                             <div className="flex items-center gap-4">
-                              <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-lg">
+                              <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-lg">
                                 {(client.name || 'C').charAt(0)}
                               </div>
                               <div>
-                                <h4 className="font-semibold text-slate-900 group-hover:text-indigo-700 transition-colors">{client.name}</h4>
+                                <h4 className="font-semibold text-slate-900 group-hover:text-blue-700 transition-colors">{client.name}</h4>
                                 <p className="text-sm text-slate-500 font-medium">🎉 {client.age} anos</p>
                               </div>
                             </div>
@@ -325,7 +325,7 @@ export function BirthdayChecker({ className = '' }: { className?: string }) {
                                     e.stopPropagation();
                                     setSelectedClient(client);
                                   }}
-                                  className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-indigo-600 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition-colors shadow-sm"
+                                  className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors shadow-sm"
                                   title="Reimprimir"
                                 >
                                   <Printer className="w-4 h-4" />
@@ -334,7 +334,7 @@ export function BirthdayChecker({ className = '' }: { className?: string }) {
                               ) : (
                                 <button
                                   onClick={() => setSelectedClient(client)}
-                                  className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors shadow-sm"
+                                  className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
                                 >
                                   <ImageIcon className="w-4 h-4" />
                                   Gerar Card
@@ -397,7 +397,7 @@ export function BirthdayChecker({ className = '' }: { className?: string }) {
                                   </div>
                                   <button
                                     onClick={() => setSelectedClient(client)}
-                                    className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors"
+                                    className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors"
                                     title="Gerar novamente"
                                   >
                                     <ImageIcon className="w-3 h-3" />

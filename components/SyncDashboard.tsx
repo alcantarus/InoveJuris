@@ -102,7 +102,7 @@ export default function SyncDashboard() {
                 <td className="p-2">
                   <button 
                     onClick={() => syncProcess(item.process_id, item.process_number)}
-                    className="px-3 py-1 bg-indigo-600 text-white rounded-md text-xs hover:bg-indigo-700"
+                    className="px-3 py-1 bg-blue-600 text-white rounded-md text-xs hover:bg-blue-700"
                   >
                     Sincronizar Agora
                   </button>
@@ -125,7 +125,7 @@ export default function SyncDashboard() {
             <SyncCardField label="Ação">
               <button
                 onClick={() => syncProcess(item.process_id, item.process_number)}
-                className="px-3 py-2 min-h-[40px] bg-indigo-600 text-white rounded-md text-xs hover:bg-indigo-700"
+                className="px-3 py-2 min-h-[40px] bg-blue-600 text-white rounded-md text-xs hover:bg-blue-700"
               >
                 Sincronizar Agora
               </button>

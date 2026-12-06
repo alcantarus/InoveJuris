@@ -197,7 +197,7 @@ export default function PublicacoesPage() {
               slug="publicacoes.create"
               type="button"
               onClick={() => setSyncOpen(true)}
-              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <RefreshCw size={16} /> Sincronizar DJEN
             </BtnAcao>
@@ -208,7 +208,7 @@ export default function PublicacoesPage() {
           <KPICard title="A triar" value={counts['A triar']} icon={Inbox} color="amber" />
           <KPICard title="Triadas" value={counts.Triada} icon={CheckCircle2} color="emerald" />
           <KPICard title="Ignoradas" value={counts.Ignorada} icon={EyeOff} color="slate" />
-          <KPICard title="Todas" value={total} icon={Archive} color="indigo" />
+          <KPICard title="Todas" value={total} icon={Archive} color="blue" />
         </div>
 
         <motion.div

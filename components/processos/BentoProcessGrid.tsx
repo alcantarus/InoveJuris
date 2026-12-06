@@ -81,7 +81,7 @@ export function BentoProcessGrid({ processes, onEdit, onDelete, onSync, syncingI
                   {process.court === 'INSS' ? <FileText size={20} /> : <Scale size={20} />}
                 </div>
                 <div className="min-w-0">
-                  <Link href={`/processos/${process.id}`} className="font-bold text-slate-900 leading-tight hover:text-indigo-600 hover:underline block truncate">
+                  <Link href={`/processos/${process.id}`} className="font-bold text-slate-900 leading-tight hover:text-blue-600 hover:underline block truncate">
                     {process.number}
                   </Link>
                   <p className="text-xs text-slate-500 truncate">{process.phase || process.court}</p>

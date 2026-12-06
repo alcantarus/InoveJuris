@@ -6,7 +6,7 @@ export function ClientActions({ client, onEdit, onDelete, onBirthday }: { client
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <button className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors">
+        <button className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors">
           <MoreVertical size={18} />
         </button>
       </DropdownMenu.Trigger>

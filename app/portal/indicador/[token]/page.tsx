@@ -8,7 +8,7 @@ import { Header } from '@/components/portal/Header'
 import { KPICard } from '@/components/portal/KPICard'
 import { CommissionTable } from '@/components/portal/CommissionTable'
 import { CommissionChart } from '@/components/portal/CommissionChart'
-import { DollarSign, TrendingUp } from 'lucide-react'
+import { DollarSign, TrendingUp, Loader2, AlertTriangle, Scale } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils'
 import { usePrivacyVersion } from '@/lib/usePrivacyVersion'
 import { GlobalPrivacyToggle } from '@/components/GlobalPrivacyToggle'
@@ -142,8 +142,34 @@ export default function PortalIndicadorPage() {
     return () => setAccessToken(null)
   }, [token])
 
-  if (loading) return <div className="p-6">Carregando...</div>
-  if (errorMsg) return <div className="p-6 text-red-600 font-medium">{errorMsg}</div>
+  if (loading) {
+    return (
+      <main className="flex min-h-screen items-center justify-center px-4 py-10">
+        <div className="flex w-full max-w-sm flex-col items-center gap-4 rounded-2xl border border-[#e3e8f2] bg-white px-8 py-10 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
+          <div className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)]">
+            <Loader2 className="animate-spin" size={24} />
+          </div>
+          <p className="text-sm font-medium text-slate-500">Carregando portal...</p>
+          <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">InoveJuris · SYNAPSE</span>
+        </div>
+      </main>
+    )
+  }
+
+  if (errorMsg) {
+    return (
+      <main className="flex min-h-screen items-center justify-center px-4 py-10">
+        <div className="w-full max-w-md rounded-2xl border border-[#e3e8f2] bg-white p-6 text-center shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-8">
+          <div className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)]">
+            <AlertTriangle size={26} />
+          </div>
+          <h1 className="text-lg font-extrabold tracking-tight text-slate-900">Acesso indisponível</h1>
+          <p className="mt-2 text-sm text-slate-500">{errorMsg}</p>
+          <p className="mt-6 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">InoveJuris · SYNAPSE</p>
+        </div>
+      </main>
+    )
+  }
 
   const indicatorName = data.length > 0 ? data[0].indicator_name : 'Indicador';
   const activeData = data.filter(d => !d.isEmpty && d.contract_status !== 'Cancelado');
@@ -153,21 +179,36 @@ export default function PortalIndicadorPage() {
   const displayData = data.filter(d => !d.isEmpty);
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6 md:p-10">
-      <div className="max-w-7xl mx-auto space-y-8">
+    <main className="min-h-screen px-4 py-6 text-slate-900 sm:px-6 md:py-10 lg:px-8">
+      <div className="mx-auto w-full max-w-7xl space-y-6 md:space-y-8">
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
+              <Scale size={20} />
+            </div>
+            <div className="leading-tight">
+              <span className="block text-base font-extrabold tracking-tight text-slate-900">InoveJuris</span>
+              <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-600">SYNAPSE</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="hidden rounded-full border border-[#e3e8f2] bg-white px-3 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500 sm:inline-flex">
+              Portal do indicador
+            </span>
+            <GlobalPrivacyToggle compact />
+          </div>
+        </header>
+
         <Header name={indicatorName} />
 
-        <div className="flex justify-end">
-          <GlobalPrivacyToggle compact />
-        </div>
-
         {warningMsg && (
-          <div className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3 text-sm text-amber-800">
+          <div className="flex gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            <AlertTriangle className="mt-0.5 shrink-0" size={16} />
             {warningMsg}
           </div>
         )}
         
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-3">
           <KPICard 
             title="Total de Comissões" 
             value={formatCurrency(totalCommissions)} 
@@ -192,17 +233,26 @@ export default function PortalIndicadorPage() {
             <CommissionChart data={displayData} />
             <CommissionTable data={displayData} />
             
-            <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-8">
-              <h3 className="text-xl font-bold text-slate-950 mb-6">Próximos Recebimentos</h3>
-              <p className="text-slate-500">Nenhum recebimento previsto para os próximos 30 dias.</p>
-            </div>
+            <section className="rounded-2xl border border-[#e3e8f2] bg-white p-5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-8">
+              <div className="flex items-center gap-2.5">
+                <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
+                  <DollarSign size={16} />
+                </span>
+                <h3 className="text-base font-bold text-slate-900">Próximos recebimentos</h3>
+              </div>
+              <p className="mt-4 text-sm text-slate-500">Nenhum recebimento previsto para os próximos 30 dias.</p>
+            </section>
           </>
         ) : (
-          <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-8 text-center">
-            <p className="text-slate-500">Nenhuma comissão registrada até o momento.</p>
-          </div>
+          <section className="rounded-2xl border border-[#e3e8f2] bg-white p-8 text-center shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
+            <p className="text-sm text-slate-500">Nenhuma comissão registrada até o momento.</p>
+          </section>
         )}
+
+        <p className="pb-2 text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+          InoveJuris · SYNAPSE
+        </p>
       </div>
-    </div>
+    </main>
   )
 }

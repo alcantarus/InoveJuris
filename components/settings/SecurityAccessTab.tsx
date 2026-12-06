@@ -114,8 +114,8 @@ export function SecurityAccessTab() {
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
               <div className="flex-shrink-0">
-                <div className="h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center">
-                  <Clock className="h-5 w-5 text-indigo-600" />
+                <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
+                  <Clock className="h-5 w-5 text-blue-600" />
                 </div>
               </div>
               <div>
@@ -145,13 +145,13 @@ export function SecurityAccessTab() {
                       step={timeoutUnit === 'minutes' ? 0.5 : 5}
                       value={timeoutValue}
                       onChange={(e) => setTimeoutValue(e.target.value)}
-                      className="block w-full px-3 py-2 text-base border-slate-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md border bg-white"
+                      className="block w-full px-3 py-2 text-base border-slate-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md border bg-white"
                     />
                     <select
                       aria-label="Unidade do tempo limite"
                       value={timeoutUnit}
                       onChange={(e) => setTimeoutUnit(e.target.value as DurationUnit)}
-                      className="block w-32 px-2 py-2 text-sm border-slate-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 rounded-md border bg-white"
+                      className="block w-32 px-2 py-2 text-sm border-slate-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 rounded-md border bg-white"
                     >
                       <option value="seconds">segundos</option>
                       <option value="minutes">minutos</option>
@@ -177,13 +177,13 @@ export function SecurityAccessTab() {
                       step={warningUnit === 'minutes' ? 0.5 : 5}
                       value={warningValue}
                       onChange={(e) => setWarningValue(e.target.value)}
-                      className="block w-full px-3 py-2 text-base border-slate-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md border bg-white"
+                      className="block w-full px-3 py-2 text-base border-slate-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md border bg-white"
                     />
                     <select
                       aria-label="Unidade do aviso"
                       value={warningUnit}
                       onChange={(e) => setWarningUnit(e.target.value as DurationUnit)}
-                      className="block w-32 px-2 py-2 text-sm border-slate-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 rounded-md border bg-white"
+                      className="block w-32 px-2 py-2 text-sm border-slate-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 rounded-md border bg-white"
                     >
                       <option value="seconds">segundos</option>
                       <option value="minutes">minutos</option>
@@ -215,7 +215,7 @@ export function SecurityAccessTab() {
               slug="settings.update"
               onClick={handleSavePolicies}
               disabled={isSaving}
-              className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSaving ? 'Salvando...' : 'Salvar Políticas'}
             </BtnAcao>
@@ -230,8 +230,8 @@ export function SecurityAccessTab() {
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <div className="flex-shrink-0">
-              <div className="h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center">
-                <Smartphone className="h-5 w-5 text-indigo-600" />
+              <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
+                <Smartphone className="h-5 w-5 text-blue-600" />
               </div>
             </div>
             <div>
@@ -239,7 +239,7 @@ export function SecurityAccessTab() {
               <p className="text-sm text-slate-600">Use o Google Authenticator ou Authy.</p>
             </div>
           </div>
-          <button className="px-3 py-1.5 text-sm font-medium text-indigo-600 bg-indigo-50 rounded-md hover:bg-indigo-100 transition-colors">
+          <button className="px-3 py-1.5 text-sm font-medium text-blue-600 bg-blue-50 rounded-md hover:bg-blue-100 transition-colors">
             Configurar
           </button>
         </div>
@@ -250,12 +250,12 @@ export function SecurityAccessTab() {
         description="Gerencie os dispositivos que estão atualmente conectados à sua conta."
       >
         <div className="space-y-4">
-          <div className="flex items-center justify-between p-4 border border-indigo-200 bg-indigo-50 rounded-lg">
+          <div className="flex items-center justify-between p-4 border border-blue-200 bg-blue-50 rounded-lg">
             <div className="flex items-center space-x-3">
-              <Monitor className="h-6 w-6 text-indigo-600" />
+              <Monitor className="h-6 w-6 text-blue-600" />
               <div>
-                <p className="text-sm font-medium text-slate-900">Mac OS • Chrome <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-indigo-100 text-indigo-800">Atual</span></p>
-                <p className="text-xs text-indigo-600">São Paulo, BR • IP: 192.168.1.1</p>
+                <p className="text-sm font-medium text-slate-900">Mac OS • Chrome <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">Atual</span></p>
+                <p className="text-xs text-blue-600">São Paulo, BR • IP: 192.168.1.1</p>
               </div>
             </div>
           </div>
@@ -274,7 +274,7 @@ export function SecurityAccessTab() {
           </div>
 
           <div className="pt-2">
-            <button className="text-sm text-indigo-600 hover:text-indigo-700 font-medium">
+            <button className="text-sm text-blue-600 hover:text-blue-700 font-medium">
               Encerrar todas as outras sessões
             </button>
           </div>
@@ -286,9 +286,9 @@ export function SecurityAccessTab() {
         description="Crie perfis de acesso personalizados para sua equipe."
       >
         <div className="space-y-4">
-          <div className="p-4 border border-indigo-100 bg-indigo-50 rounded-lg">
+          <div className="p-4 border border-blue-100 bg-blue-50 rounded-lg">
             <div className="flex items-center space-x-3 mb-3">
-              <Shield className="h-6 w-6 text-indigo-600" />
+              <Shield className="h-6 w-6 text-blue-600" />
               <div>
                 <p className="text-sm font-medium text-slate-900">Controle de Acesso Baseado em Perfis</p>
                 <p className="text-xs text-slate-600">Gerencie permissões detalhadas para Advogados, Estagiários, Financeiro, etc.</p>
@@ -303,7 +303,7 @@ export function SecurityAccessTab() {
                 const profilesTabBtn = document.querySelector('button[id="profiles"]') as HTMLButtonElement;
                 if (profilesTabBtn) profilesTabBtn.click();
               }}
-              className="w-full px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 transition-colors"
+              className="w-full px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 transition-colors"
             >
               Ir para Gestão de Perfis
             </button>

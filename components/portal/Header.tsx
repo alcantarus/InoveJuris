@@ -26,7 +26,7 @@ export function Header({ name }: { name: string }) {
           </div>
         </div>
       </div>
-      <p className="text-lg text-slate-600 mt-6">Olá, <span className="font-semibold text-indigo-600">{name}</span>. Bem-vindo ao seu painel de resultados.</p>
+      <p className="text-lg text-slate-600 mt-6">Olá, <span className="font-semibold text-blue-600">{name}</span>. Bem-vindo ao seu painel de resultados.</p>
     </header>
   )
 }

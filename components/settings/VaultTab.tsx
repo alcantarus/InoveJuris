@@ -266,7 +266,7 @@ export function VaultTab() {
       {/* Hero */}
       <div className="relative overflow-hidden rounded-3xl bg-slate-950 text-white p-6 md:p-8 shadow-xl">
         <div className="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-emerald-500/15 blur-2xl" />
-        <div className="absolute right-24 -bottom-20 w-72 h-72 rounded-full bg-indigo-500/15 blur-2xl" />
+        <div className="absolute right-24 -bottom-20 w-72 h-72 rounded-full bg-blue-500/15 blur-2xl" />
         <div className="relative flex flex-col xl:flex-row xl:items-end xl:justify-between gap-6">
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/10 text-emerald-300 text-xs font-bold uppercase tracking-[.18em]">
@@ -297,7 +297,7 @@ export function VaultTab() {
         </div>
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
           <div className="text-xs font-bold uppercase tracking-wide text-slate-400">Keyring</div>
-          <div className="mt-2 flex items-end justify-between"><div className="text-3xl font-black text-slate-900">{vault?.keys.length || 0}</div><div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 grid place-items-center"><KeyRound size={20} /></div></div>
+          <div className="mt-2 flex items-end justify-between"><div className="text-3xl font-black text-slate-900">{vault?.keys.length || 0}</div><div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 grid place-items-center"><KeyRound size={20} /></div></div>
           <div className="text-sm text-slate-500 mt-2">{retained} retida(s) para restores antigos</div>
         </div>
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
@@ -315,7 +315,7 @@ export function VaultTab() {
       {/* Two layers + flow */}
       <div className="grid lg:grid-cols-2 gap-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center gap-2 mb-3"><span className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold uppercase tracking-wide">Camada 1 · Runtime</span><span className="text-xs text-slate-400">Agente automático</span></div>
+          <div className="flex items-center gap-2 mb-3"><span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold uppercase tracking-wide">Camada 1 · Runtime</span><span className="text-xs text-slate-400">Agente automático</span></div>
           <h3 className="font-bold text-slate-900 text-lg">O backup agendado usa o .env.local</h3>
           <p className="text-sm text-slate-500 mt-2">O agente lê <code className="bg-slate-100 px-1 rounded">BACKUP_ENCRYPTION_KEY</code> do <code className="bg-slate-100 px-1 rounded">.env.local</code> e criptografa os backups sozinho. Não pede senha.</p>
           <div className="mt-4 rounded-xl bg-slate-50 border border-slate-200 p-4 text-sm text-slate-600 space-y-2">
@@ -435,10 +435,10 @@ export function VaultTab() {
                 <label className="block"><div className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">Confirmar frase secreta</div><input type="password" value={passphrase2} onChange={(e) => setPassphrase2(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" placeholder="Repita a frase secreta" /></label>
               </div>
 
-              <div className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-4 space-y-3">
+              <div className="rounded-2xl border border-blue-200 bg-blue-50/50 p-4 space-y-3">
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-                  <div><div className="font-semibold text-slate-900 flex items-center gap-2"><ShieldCheck size={16} className="text-indigo-600" /> Recovery key corporativa (obrigatória)</div><div className="text-xs text-slate-500 mt-0.5">�0 a chave reserva caso a frase secreta seja esquecida. Mostrada uma vez.</div></div>
-                  <button type="button" onClick={() => { setRecoveryGenerated(generateRecoveryKey()); setRecoveryAck(false) }} className="px-3 py-2 rounded-lg bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700">Gerar recovery key</button>
+                  <div><div className="font-semibold text-slate-900 flex items-center gap-2"><ShieldCheck size={16} className="text-blue-600" /> Recovery key corporativa (obrigatória)</div><div className="text-xs text-slate-500 mt-0.5">�0 a chave reserva caso a frase secreta seja esquecida. Mostrada uma vez.</div></div>
+                  <button type="button" onClick={() => { setRecoveryGenerated(generateRecoveryKey()); setRecoveryAck(false) }} className="px-3 py-2 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700">Gerar recovery key</button>
                 </div>
                 {recoveryGenerated ? (
                   <div className="rounded-xl bg-slate-950 text-slate-100 p-4">
@@ -449,7 +449,7 @@ export function VaultTab() {
                       <span>Salvei esta recovery key em local seguro offline (gerenciador de senhas/cofre físico). Entendo que ela não será exibida novamente.</span>
                     </label>
                   </div>
-                ) : <div className="text-sm text-indigo-900/80">Clique em �SGerar recovery key⬝ para continuar. Ela é obrigatória.</div>}
+                ) : <div className="text-sm text-blue-900/80">Clique em �SGerar recovery key⬝ para continuar. Ela é obrigatória.</div>}
               </div>
 
               <div className="grid sm:grid-cols-2 gap-3">

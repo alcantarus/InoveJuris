@@ -48,7 +48,7 @@ export function VariablesDictionary({ isOpen, onClose }: VariablesDictionaryProp
     >
       <div className="space-y-6 pb-20">
         {/* Header / Intro */}
-        <div className="bg-indigo-50 p-4 rounded-xl border border-indigo-100 text-sm text-indigo-800 flex gap-3">
+        <div className="bg-blue-50 p-4 rounded-xl border border-blue-100 text-sm text-blue-800 flex gap-3">
           <BookOpen className="shrink-0 mt-0.5" size={18} />
           <div>
             <p className="font-medium mb-1">Como usar:</p>
@@ -69,7 +69,7 @@ export function VariablesDictionary({ isOpen, onClose }: VariablesDictionaryProp
             placeholder="Buscar variável (ex: nome, cpf, processo...)"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
+            className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
           />
         </div>
 
@@ -124,7 +124,7 @@ export function VariablesDictionary({ isOpen, onClose }: VariablesDictionaryProp
                                 "p-2 rounded-lg transition-all shrink-0",
                                 copiedTag === variable.tag 
                                   ? "bg-emerald-100 text-emerald-700" 
-                                  : "bg-white border border-slate-200 text-slate-400 hover:text-indigo-600 hover:border-indigo-200 hover:bg-indigo-50 opacity-0 group-hover:opacity-100 focus:opacity-100"
+                                  : "bg-white border border-slate-200 text-slate-400 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 opacity-0 group-hover:opacity-100 focus:opacity-100"
                               )}
                               title="Copiar variável"
                             >

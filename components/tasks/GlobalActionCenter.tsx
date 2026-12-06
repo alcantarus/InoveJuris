@@ -109,7 +109,7 @@ export default function GlobalActionCenter() {
         slug="tasks.create"
         type="button"
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 right-6 p-4 bg-indigo-600 text-white rounded-full shadow-lg hover:bg-indigo-700 transition-all z-50 group disabled:opacity-40 disabled:cursor-not-allowed"
+        className="fixed bottom-6 right-6 p-4 bg-blue-600 text-white rounded-full shadow-lg hover:bg-blue-700 transition-all z-50 group disabled:opacity-40 disabled:cursor-not-allowed"
         title="Novo Compromisso"
       >
         <Plus size={24} className="group-hover:rotate-90 transition-transform" />
@@ -124,7 +124,7 @@ export default function GlobalActionCenter() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Ex: Reunião com Cliente, Preparar Petição..."
-              className="w-full p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+              className="w-full p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all"
             />
           </div>
 
@@ -137,7 +137,7 @@ export default function GlobalActionCenter() {
                 type="date"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
-                className="w-full p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+                className="w-full p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all"
               />
             </div>
             <div className="space-y-2">
@@ -148,7 +148,7 @@ export default function GlobalActionCenter() {
                 type="time"
                 value={dueTime}
                 onChange={(e) => setDueTime(e.target.value)}
-                className="w-full p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+                className="w-full p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all"
               />
             </div>
             <div className="space-y-2">
@@ -158,7 +158,7 @@ export default function GlobalActionCenter() {
               <select
                 value={priority}
                 onChange={(e) => setPriority(parseInt(e.target.value, 10))}
-                className="w-full p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+                className="w-full p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all"
               >
                 <option value={1}>Baixa</option>
                 <option value={2}>Média</option>
@@ -180,7 +180,7 @@ export default function GlobalActionCenter() {
           <button
             onClick={handleSave}
             disabled={loading}
-            className="w-full p-4 bg-indigo-600 text-white rounded-2xl font-bold hover:bg-indigo-700 shadow-lg shadow-indigo-100 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full p-4 bg-blue-600 text-white rounded-2xl font-bold hover:bg-blue-700 shadow-lg shadow-blue-100 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {loading ? <Loader2 className="animate-spin" size={20} /> : <Plus size={20} />}
             Criar Compromisso

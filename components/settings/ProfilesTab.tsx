@@ -149,7 +149,7 @@ export function ProfilesTab() {
   if (loading) {
     return (
       <div className="flex items-center justify-center p-12">
-        <Loader2 className="w-8 h-8 text-indigo-600 animate-spin" />
+        <Loader2 className="w-8 h-8 text-blue-600 animate-spin" />
       </div>
     );
   }
@@ -173,7 +173,7 @@ export function ProfilesTab() {
             setEditingRole({ id: '', name: '', description: '', permissions: [] });
             setIsModalOpen(true);
           }}
-          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors text-sm font-medium"
+          className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
         >
           <Plus size={18} />
           Novo Perfil
@@ -202,8 +202,8 @@ export function ProfilesTab() {
                       className={`
                         flex items-center justify-between p-3 rounded-xl border transition-all text-left
                         ${hasPerm 
-                          ? 'bg-indigo-50 border-indigo-200 text-indigo-700' 
-                          : 'bg-white border-slate-200 text-slate-600 hover:border-indigo-300'
+                          ? 'bg-blue-50 border-blue-200 text-blue-700' 
+                          : 'bg-white border-slate-200 text-slate-600 hover:border-blue-300'
                         }
                         ${role.name === 'Administrador' ? 'opacity-80 cursor-default' : ''}
                       `}
@@ -212,7 +212,7 @@ export function ProfilesTab() {
                         <span className="text-xs font-bold uppercase tracking-wider">{perm.description}</span>
                         <span className="text-[10px] opacity-60 font-mono">{perm.slug}</span>
                       </div>
-                      {hasPerm ? <Check size={16} className="text-indigo-600" /> : <X size={16} className="text-slate-300" />}
+                      {hasPerm ? <Check size={16} className="text-blue-600" /> : <X size={16} className="text-slate-300" />}
                     </BtnAcao>
                   );
                 })}
@@ -227,7 +227,7 @@ export function ProfilesTab() {
                         setEditingRole(role);
                         setIsModalOpen(true);
                       }}
-                      className="text-sm text-indigo-600 hover:text-indigo-800 font-medium"
+                      className="text-sm text-blue-600 hover:text-blue-800 font-medium"
                     >
                       Editar Nome/Descrição
                     </BtnAcao>
@@ -272,7 +272,7 @@ export function ProfilesTab() {
                   required
                   value={editingRole.name}
                   onChange={e => setEditingRole({ ...editingRole, name: e.target.value })}
-                  className="w-full px-4 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none"
+                  className="w-full px-4 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
                   placeholder="Ex: Advogado Sênior"
                 />
               </div>
@@ -282,7 +282,7 @@ export function ProfilesTab() {
                   rows={3}
                   value={editingRole.description}
                   onChange={e => setEditingRole({ ...editingRole, description: e.target.value })}
-                  className="w-full px-4 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none resize-none"
+                  className="w-full px-4 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none resize-none"
                   placeholder="Descreva as responsabilidades deste perfil..."
                 />
               </div>
@@ -297,7 +297,7 @@ export function ProfilesTab() {
                 <BtnAcao 
                   requireSuperadmin
                   type="submit"
-                  className="px-6 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 shadow-sm"
+                  className="px-6 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 shadow-sm"
                 >
                   Salvar Perfil
                 </BtnAcao>

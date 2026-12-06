@@ -66,15 +66,15 @@ export function DataImportTab() {
             </div>
           </div>
 
-          <div className="mt-4 flex justify-center px-6 pt-5 pb-6 border-2 border-indigo-300 border-dashed rounded-md bg-indigo-50 hover:bg-indigo-100 transition-colors cursor-pointer">
+          <div className="mt-4 flex justify-center px-6 pt-5 pb-6 border-2 border-blue-300 border-dashed rounded-md bg-blue-50 hover:bg-blue-100 transition-colors cursor-pointer">
             <div className="space-y-1 text-center">
               {file ? (
-                <FileArchive className="mx-auto h-12 w-12 text-indigo-500" />
+                <FileArchive className="mx-auto h-12 w-12 text-blue-500" />
               ) : (
-                <UploadCloud className="mx-auto h-12 w-12 text-indigo-500" />
+                <UploadCloud className="mx-auto h-12 w-12 text-blue-500" />
               )}
               <div className="flex text-sm text-slate-600 justify-center">
-                <label htmlFor="file-upload" className="relative cursor-pointer bg-transparent rounded-md font-medium text-indigo-600 hover:text-indigo-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-indigo-500">
+                <label htmlFor="file-upload" className="relative cursor-pointer bg-transparent rounded-md font-medium text-blue-600 hover:text-blue-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-blue-500">
                   <span>{file ? file.name : 'Selecionar arquivo ZIP'}</span>
                   <input id="file-upload" name="file-upload" type="file" className="sr-only" accept=".zip,.json" onChange={handleFileChange} />
                 </label>
@@ -90,7 +90,7 @@ export function DataImportTab() {
                 requireSuperadmin
                 onClick={handleImport}
                 disabled={uploading}
-                className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50"
+                className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
               >
                 {uploading ? (
                   <>

@@ -153,7 +153,7 @@ export function DeadlineEditModal({
               value={description}
               onChange={e => setDescription(e.target.value)}
               placeholder="Ex.: Perícia médica judicial"
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400"
+              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400"
             />
           </div>
 

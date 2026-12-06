@@ -26,13 +26,13 @@ function applyLayoutTheme(id: LayoutThemeId) {
 
 export function AppearanceTab() {
   const { settings, updateSetting } = useSettings();
-  const [primaryColor, setPrimaryColor] = useState(settings.appearance?.primary_color || 'indigo');
+  const [primaryColor, setPrimaryColor] = useState(settings.appearance?.primary_color || 'blue');
   const [layoutTheme, setLayoutTheme] = useState<LayoutThemeId>(DEFAULT_LAYOUT_THEME);
   const [isSaving, setIsSaving] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
 
   useEffect(() => {
-    setPrimaryColor(settings.appearance?.primary_color || 'indigo');
+    setPrimaryColor(settings.appearance?.primary_color || 'blue');
   }, [settings]);
 
   useEffect(() => {
@@ -133,7 +133,7 @@ export function AppearanceTab() {
             <label className="mb-2 block text-sm font-semibold text-[#16263f]">Cor Primária</label>
             <div className="flex items-center space-x-3">
               {[
-                { name: 'indigo', color: 'bg-indigo-600' },
+                { name: 'blue', color: 'bg-blue-600' },
                 { name: 'emerald', color: 'bg-emerald-600' },
                 { name: 'rose', color: 'bg-rose-600' },
                 { name: 'amber', color: 'bg-amber-500' },
@@ -166,7 +166,7 @@ export function AppearanceTab() {
           slug="settings.update"
           onClick={handleSave}
           disabled={isSaving}
-          className="rounded-xl bg-indigo-600 px-6 py-2 font-medium text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-xl bg-blue-600 px-6 py-2 font-medium text-white shadow-sm transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isSaving ? 'Salvando...' : 'Salvar Alterações'}
         </BtnAcao>

@@ -59,7 +59,7 @@ export const LiquidityGapCard = ({ gap, isVisible, toggleVisibility }: { gap: nu
           </h3>
           <button 
             onClick={toggleVisibility}
-            className="p-1 text-slate-400 hover:text-indigo-600 transition-colors"
+            className="p-1 text-slate-400 hover:text-blue-600 transition-colors"
             title={isVisible ? "Ocultar valor" : "Mostrar valor"}
           >
             {isVisible ? <Eye size={18} /> : <EyeOff size={18} />}
@@ -86,7 +86,7 @@ export const LiquidityGapCard = ({ gap, isVisible, toggleVisibility }: { gap: nu
       >
         {loading ? (
           <div className="flex justify-center py-10">
-            <Loader2 className="animate-spin text-indigo-600" size={32} />
+            <Loader2 className="animate-spin text-blue-600" size={32} />
           </div>
         ) : (
           <div className="space-y-4">

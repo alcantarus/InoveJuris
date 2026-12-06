@@ -248,13 +248,13 @@ export default function TodayFocusWidget() {
     }
   };
 
-  if (loading) return <div className="p-6 bg-white rounded-3xl border border-slate-200 shadow-sm flex justify-center"><Loader2 className="animate-spin text-indigo-600" /></div>;
+  if (loading) return <div className="p-6 bg-white rounded-3xl border border-slate-200 shadow-sm flex justify-center"><Loader2 className="animate-spin text-blue-600" /></div>;
 
   return (
     <div className="p-6 bg-white rounded-3xl border border-slate-200 shadow-sm">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-bold text-slate-900">Meu Foco de Hoje</h3>
-        <span className="text-xs font-medium text-indigo-600 bg-indigo-50 px-2 py-1 rounded-full">
+        <span className="text-xs font-medium text-blue-600 bg-blue-50 px-2 py-1 rounded-full">
           {tasks.length} pendentes
         </span>
       </div>
@@ -268,7 +268,7 @@ export default function TodayFocusWidget() {
               <li 
                 key={task.id} 
                 className={cn(
-                  "flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100 group hover:border-indigo-200 transition-all duration-200",
+                  "flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100 group hover:border-blue-200 transition-all duration-200",
                   isCompleting ? "scale-95 grayscale opacity-50" : ""
                 )}
               >
@@ -297,14 +297,14 @@ export default function TodayFocusWidget() {
                       setEditTaskPriority(task.priority === 3 ? 'high' : task.priority === 2 ? 'medium' : 'low');
                       setIsEditTaskModalOpen(true);
                     }}
-                    className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-white rounded-lg transition-colors"
+                    className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-white rounded-lg transition-colors"
                     title="Editar tarefa"
                   >
                     <Edit2 size={16} />
                   </button>
                   <button 
                     onClick={() => postponeTask(task.id)}
-                    className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-white rounded-lg transition-colors"
+                    className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-white rounded-lg transition-colors"
                     title="Adiar para amanhã/aguardando"
                   >
                     <Clock size={16} />
@@ -325,7 +325,7 @@ export default function TodayFocusWidget() {
               type="text" 
               value={editTaskTitle}
               onChange={(e) => setEditTaskTitle(e.target.value)}
-              className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+              className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
               placeholder="O que precisa ser feito?"
             />
           </div>
@@ -377,7 +377,7 @@ export default function TodayFocusWidget() {
             </button>
             <button 
               onClick={updateTask}
-              className="flex-1 py-3 px-4 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-200"
+              className="flex-1 py-3 px-4 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-colors shadow-lg shadow-blue-200"
             >
               Salvar Alterações
             </button>

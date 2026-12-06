@@ -68,7 +68,7 @@ export function TrustedDevicesTab() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
       </div>
     );
   }
@@ -109,7 +109,7 @@ export function TrustedDevicesTab() {
                 <li key={device.id} className="p-4 sm:px-6 hover:bg-slate-50 transition-colors">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-4">
-                      <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg shrink-0">
+                      <div className="p-2 bg-blue-50 text-blue-600 rounded-lg shrink-0">
                         {isMobile ? <Smartphone size={24} /> : <Monitor size={24} />}
                       </div>
                       <div>

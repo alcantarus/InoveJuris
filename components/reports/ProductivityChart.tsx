@@ -93,7 +93,7 @@ export default function ProductivityChart() {
   if (loading) {
     return (
       <div className="h-[300px] flex items-center justify-center bg-white rounded-3xl border border-slate-200 shadow-sm">
-        <Loader2 className="animate-spin text-indigo-600" />
+        <Loader2 className="animate-spin text-blue-600" />
       </div>
     );
   }

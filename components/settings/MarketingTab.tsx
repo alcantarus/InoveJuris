@@ -103,7 +103,7 @@ const TemplateCards = React.memo(function TemplateCards({
                 </span>
               </div>
               <div className="flex gap-2">
-                <button onClick={() => onEdit(template)} className="p-1.5 text-slate-400 hover:text-indigo-600 rounded-md hover:bg-indigo-50 transition-colors">
+                <button onClick={() => onEdit(template)} className="p-1.5 text-slate-400 hover:text-blue-600 rounded-md hover:bg-blue-50 transition-colors">
                   <Edit2 className="w-4 h-4" />
                 </button>
                 <BtnAcao slug="settings.update" type="button" onClick={() => onDelete(template)} className="p-1.5 text-slate-400 hover:text-rose-600 rounded-md hover:bg-rose-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Excluir template">
@@ -135,7 +135,7 @@ const MessageCards = React.memo(function MessageCards({
         </div>
       ) : (
         messages.map(msg => (
-          <div key={msg.id} className="flex items-start justify-between p-4 bg-white border border-slate-200 rounded-xl hover:border-indigo-300 transition-colors">
+          <div key={msg.id} className="flex items-start justify-between p-4 bg-white border border-slate-200 rounded-xl hover:border-blue-300 transition-colors">
             <div className="pr-8">
               <p className="text-slate-700 leading-relaxed">{msg.content}</p>
               <span className={`inline-block mt-2 text-xs px-2 py-1 rounded-full ${msg.is_active ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'}`}>
@@ -143,7 +143,7 @@ const MessageCards = React.memo(function MessageCards({
               </span>
             </div>
             <div className="flex gap-2 shrink-0">
-              <button onClick={() => onEdit(msg)} className="p-1.5 text-slate-400 hover:text-indigo-600 rounded-md hover:bg-indigo-50 transition-colors">
+              <button onClick={() => onEdit(msg)} className="p-1.5 text-slate-400 hover:text-blue-600 rounded-md hover:bg-blue-50 transition-colors">
                 <Edit2 className="w-4 h-4" />
               </button>
               <BtnAcao slug="settings.update" type="button" onClick={() => onDelete(msg.id)} className="p-1.5 text-slate-400 hover:text-rose-600 rounded-md hover:bg-rose-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Excluir mensagem">
@@ -182,7 +182,7 @@ const MessageEditor = React.memo(function MessageEditor({
           value={content}
           onChange={e => setContent(e.target.value)}
           rows={4}
-          className="w-full border-slate-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+          className="w-full border-slate-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
           placeholder="Digite a mensagem de felicitação..."
         />
       </div>
@@ -196,7 +196,7 @@ const MessageEditor = React.memo(function MessageEditor({
         </button>
         <button
           onClick={() => onSave(content)}
-          className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 flex items-center gap-2"
+          className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 flex items-center gap-2"
         >
           <Save className="w-4 h-4" />
           Salvar Mensagem
@@ -624,7 +624,7 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
         <div className="flex gap-3">
           <button 
             onClick={fetchData}
-            className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 transition-colors text-sm font-medium"
+            className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors text-sm font-medium"
           >
             Tentar Novamente
           </button>
@@ -643,7 +643,7 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
             onClick={() => setActiveSubTab('templates')}
             className={`w-1/2 py-4 px-1 text-center border-b-2 font-medium text-sm ${
               activeSubTab === 'templates'
-                ? 'border-indigo-500 text-indigo-600'
+                ? 'border-blue-500 text-blue-600'
                 : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
             }`}
           >
@@ -654,7 +654,7 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
             onClick={() => setActiveSubTab('messages')}
             className={`w-1/2 py-4 px-1 text-center border-b-2 font-medium text-sm ${
               activeSubTab === 'messages'
-                ? 'border-indigo-500 text-indigo-600'
+                ? 'border-blue-500 text-blue-600'
                 : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
             }`}
           >
@@ -675,7 +675,7 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
               <div className="flex gap-2">
                 <button
                   onClick={() => setEditingTemplate({})}
-                  className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors text-sm font-medium"
+                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
                 >
                   <Plus className="w-4 h-4" />
                   Nova Arte
@@ -697,7 +697,7 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
                         type="text" 
                         value={editingTemplate.name || ''}
                         onChange={e => setEditingTemplate({...editingTemplate, name: e.target.value})}
-                        className="w-full border-slate-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                        className="w-full border-slate-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
                         placeholder="Ex: Fundo Escuro Elegante"
                       />
                     </div>
@@ -709,7 +709,7 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
                             type="text" 
                             value={editingTemplate.image_url || ''}
                             onChange={e => setEditingTemplate({...editingTemplate, image_url: e.target.value})}
-                            className="w-full border-slate-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                            className="w-full border-slate-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
                             placeholder="https://..."
                           />
                         </div>
@@ -734,7 +734,7 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
                             type="text" 
                             value={editingTemplate.text_color || '#ffffff'}
                             onChange={e => setEditingTemplate({...editingTemplate, text_color: e.target.value})}
-                            className="flex-1 border-slate-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                            className="flex-1 border-slate-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
                           />
                         </div>
                       </div>
@@ -743,7 +743,7 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
                         <select 
                           value={editingTemplate.text_align || 'center'}
                           onChange={e => setEditingTemplate({...editingTemplate, text_align: e.target.value as any})}
-                          className="w-full border-slate-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                          className="w-full border-slate-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
                         >
                           <option value="left">Esquerda</option>
                           <option value="center">Centro</option>
@@ -755,7 +755,7 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
                         <select 
                           value={editingTemplate.name_font || 'serif'}
                           onChange={e => setEditingTemplate({...editingTemplate, name_font: e.target.value})}
-                          className="w-full border-slate-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                          className="w-full border-slate-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
                         >
                           <option value="serif">Serif (Clássica)</option>
                           <option value="sans-serif">Sans-Serif (Moderna)</option>
@@ -768,7 +768,7 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
                         <select 
                           value={editingTemplate.msg_font || 'sans-serif'}
                           onChange={e => setEditingTemplate({...editingTemplate, msg_font: e.target.value})}
-                          className="w-full border-slate-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                          className="w-full border-slate-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
                         >
                           <option value="serif">Serif (Clássica)</option>
                           <option value="sans-serif">Sans-Serif (Moderna)</option>
@@ -945,7 +945,7 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
                   </button>
                   <button 
                     onClick={saveTemplate}
-                    className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 flex items-center gap-2"
+                    className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 flex items-center gap-2"
                   >
                     <Save className="w-4 h-4" />
                     Salvar Arte
@@ -979,7 +979,7 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
                 </button>
                 <button
                   onClick={() => setEditingMessage({})}
-                  className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors text-sm font-medium"
+                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
                 >
                   <Plus className="w-4 h-4" />
                   Nova Mensagem

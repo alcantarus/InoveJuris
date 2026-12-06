@@ -574,7 +574,7 @@ function RelatoriosPageContent() {
           key: 'category',
           label: 'Categoria',
           cellClassName: 'text-slate-600',
-          value: <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs bg-indigo-50 text-indigo-700">{item.categoryName}</span>
+          value: <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs bg-blue-50 text-blue-700">{item.categoryName}</span>
         },
         {
           key: 'amount',
@@ -806,7 +806,7 @@ function RelatoriosPageContent() {
                 setSelectedGps(item)
                 setIsPaymentModalOpen(true)
               }}
-              className="inline-flex items-center px-3 py-1.5 min-h-[40px] md:min-h-0 bg-indigo-50 text-indigo-600 hover:bg-indigo-100 rounded-lg text-xs font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className="inline-flex items-center px-3 py-1.5 min-h-[40px] md:min-h-0 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg text-xs font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               Registrar
             </BtnAcao>
@@ -850,7 +850,7 @@ function RelatoriosPageContent() {
       { key: 'contractValue', label: 'Valor Contrato', cellClassName: 'text-slate-600', value: formatCurrency(item.contractValue, isVisible('reports_commissions')) },
       { key: 'base', label: 'Base Comissão', cellClassName: 'text-slate-600', value: formatCurrency(item.base_comissao, isVisible('reports_commissions')) },
       { key: 'percent', label: '%', cellClassName: 'text-slate-600 font-medium', value: formatPercent(item.commissionPercent, isVisible('reports_commissions')) },
-      { key: 'commission', label: 'Comissão', cellClassName: 'text-indigo-600 font-bold', value: formatCurrency(item.commissionValue, isVisible('reports_commissions')) },
+      { key: 'commission', label: 'Comissão', cellClassName: 'text-blue-600 font-bold', value: formatCurrency(item.commissionValue, isVisible('reports_commissions')) },
       {
         key: 'status',
         label: 'Status',
@@ -1369,16 +1369,16 @@ function RelatoriosPageContent() {
             onClick={() => setActiveReport('deadlines')}
             className={`p-3 sm:p-4 rounded-2xl border text-left transition-all ${
               activeReport === 'deadlines'
-                ? 'bg-indigo-50 border-indigo-200 ring-2 ring-indigo-500/20'
-                : 'bg-white border-[#e3e8f2] hover:border-indigo-200 hover:bg-[#f6faff]'
+                ? 'bg-blue-50 border-blue-200 ring-2 ring-blue-500/20'
+                : 'bg-white border-[#e3e8f2] hover:border-blue-200 hover:bg-[#f6faff]'
             }`}
           >
             <div className={`grid h-10 w-10 place-items-center rounded-[10px] mb-2 sm:mb-3 ${
-              activeReport === 'deadlines' ? 'bg-indigo-200 text-indigo-700' : 'bg-slate-100 text-slate-500'
+              activeReport === 'deadlines' ? 'bg-blue-200 text-blue-700' : 'bg-slate-100 text-slate-500'
             }`}>
               <Clock size={20} />
             </div>
-            <h3 className={`font-bold ${activeReport === 'deadlines' ? 'text-indigo-900' : 'text-slate-700'}`}>
+            <h3 className={`font-bold ${activeReport === 'deadlines' ? 'text-blue-900' : 'text-slate-700'}`}>
               Prazos Processuais
             </h3>
             <p className="hidden sm:block text-sm text-slate-500 mt-1">
@@ -1757,7 +1757,7 @@ function RelatoriosPageContent() {
                           <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Pendente</span>
                           <button 
                             onClick={(e) => { e.preventDefault(); toggleVisibility('reports_total_pendente'); }} 
-                            className="p-1 text-slate-400 hover:text-indigo-600 transition-colors"
+                            className="p-1 text-slate-400 hover:text-blue-600 transition-colors"
                             title={isVisible('reports_total_pendente') ? "Ocultar valor" : "Mostrar valor"}
                           >
                             {isVisible('reports_total_pendente') ? <Eye size={14} /> : <EyeOff size={14} />}
@@ -1777,21 +1777,21 @@ function RelatoriosPageContent() {
                     <div className="bg-white p-4 sm:p-5 rounded-2xl border border-blue-100 shadow-sm flex items-center justify-between">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 mb-1">
-                          <span className="text-xs font-semibold text-indigo-600 uppercase tracking-wider block">Vencendo este mês</span>
+                          <span className="text-xs font-semibold text-blue-600 uppercase tracking-wider block">Vencendo este mês</span>
                           <button 
                             onClick={(e) => { e.preventDefault(); toggleVisibility('reports_vencendo'); }} 
-                            className="p-1 text-slate-400 hover:text-indigo-600 transition-colors"
+                            className="p-1 text-slate-400 hover:text-blue-600 transition-colors"
                             title={isVisible('reports_vencendo') ? "Ocultar valor" : "Mostrar valor"}
                           >
                             {isVisible('reports_vencendo') ? <Eye size={14} /> : <EyeOff size={14} />}
                           </button>
                         </div>
-                        <h3 className="text-xl sm:text-2xl font-extrabold text-indigo-600 truncate leading-none" title={formatCurrency(vencendoEsteMes, isVisible('reports_vencendo'))}>
+                        <h3 className="text-xl sm:text-2xl font-extrabold text-blue-600 truncate leading-none" title={formatCurrency(vencendoEsteMes, isVisible('reports_vencendo'))}>
                           {formatCurrency(vencendoEsteMes, isVisible('reports_vencendo'))}
                         </h3>
-                        <span className="text-[11px] text-indigo-400 mt-1 block">Previsão corrente</span>
+                        <span className="text-[11px] text-blue-400 mt-1 block">Previsão corrente</span>
                       </div>
-                      <div className="p-2.5 sm:p-3 rounded-xl bg-indigo-50 text-indigo-600 ml-3 shrink-0">
+                      <div className="p-2.5 sm:p-3 rounded-xl bg-blue-50 text-blue-600 ml-3 shrink-0">
                         <Calendar className="w-5 h-5" />
                       </div>
                     </div>
@@ -1803,7 +1803,7 @@ function RelatoriosPageContent() {
                           <span className="text-xs font-semibold text-rose-500 uppercase tracking-wider block">Total em Atraso</span>
                           <button 
                             onClick={(e) => { e.preventDefault(); toggleVisibility('reports_atraso'); }} 
-                            className="p-1 text-slate-400 hover:text-indigo-600 transition-colors"
+                            className="p-1 text-slate-400 hover:text-blue-600 transition-colors"
                             title={isVisible('reports_atraso') ? "Ocultar valor" : "Mostrar valor"}
                           >
                             {isVisible('reports_atraso') ? <Eye size={14} /> : <EyeOff size={14} />}
@@ -1826,7 +1826,7 @@ function RelatoriosPageContent() {
                           <span className="text-xs font-semibold text-amber-600 uppercase tracking-wider block">Saldos Residuais</span>
                           <button 
                             onClick={(e) => { e.preventDefault(); toggleVisibility('reports_residuais'); }} 
-                            className="p-1 text-slate-400 hover:text-indigo-600 transition-colors"
+                            className="p-1 text-slate-400 hover:text-blue-600 transition-colors"
                             title={isVisible('reports_residuais') ? "Ocultar valor" : "Mostrar valor"}
                           >
                             {isVisible('reports_residuais') ? <Eye size={14} /> : <EyeOff size={14} />}
@@ -1855,7 +1855,7 @@ function RelatoriosPageContent() {
                       placeholder="Pesquisar por cliente ou nº do processo..."
                       value={aReceberSearch}
                       onChange={(e) => setAReceberSearch(e.target.value)}
-                      className="w-full bg-white border border-slate-200 px-4 py-2.5 pl-9 rounded-xl text-xs font-medium text-slate-800 placeholder-slate-400 focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-500 outline-none shadow-2xs"
+                      className="w-full bg-white border border-slate-200 px-4 py-2.5 pl-9 rounded-xl text-xs font-medium text-slate-800 placeholder-slate-400 focus:ring-2 focus:ring-blue-500/25 focus:border-blue-500 outline-none shadow-2xs"
                     />
                     <svg className="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -1869,7 +1869,7 @@ function RelatoriosPageContent() {
                         type="checkbox"
                         checked={aReceberShowAllPeriods}
                         onChange={(e) => setAReceberShowAllPeriods(e.target.checked)}
-                        className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 cursor-pointer"
+                        className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer"
                       />
                       <span>Exibir Todos os Períodos (Passados e Futuros)</span>
                     </label>
@@ -1925,8 +1925,8 @@ function RelatoriosPageContent() {
                         className={cn(
                           "flex-1 sm:flex-none px-3 py-1.5 rounded-full text-xs font-semibold transition-all text-center",
                           aReceberStatusFilter === 'pending'
-                            ? "bg-indigo-600 text-white shadow-2xs"
-                            : "text-slate-600 hover:text-indigo-600"
+                            ? "bg-blue-600 text-white shadow-2xs"
+                            : "text-slate-600 hover:text-blue-600"
                         )}
                       >
                         A Vencer
@@ -1982,7 +1982,7 @@ function RelatoriosPageContent() {
                       {recebimentosData.length}
                     </div>
                   </div>
-                  <div className="w-11 h-11 sm:w-12 sm:h-12 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center shrink-0">
+                  <div className="w-11 h-11 sm:w-12 sm:h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center shrink-0">
                     <BarChart3 size={22} />
                   </div>
                 </div>
@@ -2000,7 +2000,7 @@ function RelatoriosPageContent() {
                       { title: 'Total Pago', value: gpsKpis.totalPago, color: '#10b981', active: false },
                       { title: 'Total Geral', value: gpsKpis.totalGeral, color: '#6366f1', active: false }
                     ].map((item, index) => (
-                      <div key={index} className={`bg-white p-4 rounded-2xl shadow-sm border ${item.active ? 'border-indigo-500 ring-1 ring-indigo-500' : 'border-slate-200'} flex items-center justify-between`}>
+                      <div key={index} className={`bg-white p-4 rounded-2xl shadow-sm border ${item.active ? 'border-blue-500 ring-1 ring-blue-500' : 'border-slate-200'} flex items-center justify-between`}>
                         <div className="flex flex-col">
                           <div className="text-xs font-medium text-slate-500 mb-1">{item.title}</div>
                           <div className="text-lg sm:text-xl font-bold text-slate-900">{formatCurrency(item.value, isVisible('reports_gps'))}</div>
@@ -2186,7 +2186,7 @@ function RelatoriosPageContent() {
                 <CurrencyInput
                   value={paymentValue}
                   onChange={setPaymentValue}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                 />
               </div>
 
@@ -2196,7 +2196,7 @@ function RelatoriosPageContent() {
                   type="date"
                   value={paymentDate}
                   onChange={(e) => setPaymentDate(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                 />
               </div>
 
@@ -2211,7 +2211,7 @@ function RelatoriosPageContent() {
                   slug="contracts.update"
                   type="button"
                   onClick={handleRegisterPayment}
-                  className="px-4 py-2 text-sm font-semibold bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="px-4 py-2 text-sm font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Confirmar Pagamento
                 </BtnAcao>

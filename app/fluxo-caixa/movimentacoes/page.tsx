@@ -71,7 +71,7 @@ const TransactionTypeIcon = ({ type }: { type: string }) => (
   <>
     {type === 'income' && <TrendingUp size={14} className="text-emerald-500 shrink-0" />}
     {type === 'expense' && <TrendingDown size={14} className="text-rose-500 shrink-0" />}
-    {type === 'transfer' && <ArrowRightLeft size={14} className="text-indigo-500 shrink-0" />}
+    {type === 'transfer' && <ArrowRightLeft size={14} className="text-blue-500 shrink-0" />}
   </>
 )
 
@@ -83,7 +83,7 @@ const formatTransactionAmount = (transaction: Transaction, isVisible: (key: stri
 
 const getTransactionAmountColor = (transaction: Transaction) =>
   transaction.type === 'income' ? 'text-emerald-600' :
-  transaction.type === 'expense' ? 'text-rose-600' : 'text-indigo-600'
+  transaction.type === 'expense' ? 'text-rose-600' : 'text-blue-600'
 
 /** Same touch-friendly actions used by the desktop table and the mobile cards. */
 const TransactionActions = ({
@@ -104,10 +104,10 @@ const TransactionActions = ({
 
   return (
     <div className={cn("flex items-center gap-2 sm:gap-2.5", className)}>
-      <BtnAcao slug="cashflow.update" type="button" onClick={() => onEdit(transaction)} className={cn(buttonClass, "hover:text-indigo-600 hover:bg-indigo-50 disabled:opacity-40 disabled:cursor-not-allowed")} title="Editar descrição" aria-label="Editar descrição">
+      <BtnAcao slug="cashflow.update" type="button" onClick={() => onEdit(transaction)} className={cn(buttonClass, "hover:text-blue-600 hover:bg-blue-50 disabled:opacity-40 disabled:cursor-not-allowed")} title="Editar descrição" aria-label="Editar descrição">
         <Pencil size={16} />
       </BtnAcao>
-      <BtnAcao slug="cashflow.update" type="button" onClick={() => onReclassify(transaction)} className={cn(buttonClass, "hover:text-indigo-600 hover:bg-indigo-50 disabled:opacity-40 disabled:cursor-not-allowed")} title="Reclassificar conta/categoria" aria-label="Reclassificar conta/categoria">
+      <BtnAcao slug="cashflow.update" type="button" onClick={() => onReclassify(transaction)} className={cn(buttonClass, "hover:text-blue-600 hover:bg-blue-50 disabled:opacity-40 disabled:cursor-not-allowed")} title="Reclassificar conta/categoria" aria-label="Reclassificar conta/categoria">
         <RefreshCw size={16} />
       </BtnAcao>
       <BtnAcao slug="cashflow.delete" type="button" onClick={() => onDelete(transaction)} className={cn(buttonClass, "hover:text-rose-600 hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed")} title="Excluir movimentação" aria-label="Excluir movimentação">
@@ -585,7 +585,7 @@ export default function MovimentacoesPage() {
               <input 
                 type="text" 
                 placeholder="Buscar por descrição..." 
-                className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
               />
@@ -613,7 +613,7 @@ export default function MovimentacoesPage() {
             </div>
 
             <select 
-              className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 outline-none focus:border-indigo-500"
+              className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 outline-none focus:border-blue-500"
               value={typeFilter}
               onChange={e => setTypeFilter(e.target.value)}
             >
@@ -624,7 +624,7 @@ export default function MovimentacoesPage() {
             </select>
 
             <select 
-              className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 outline-none focus:border-indigo-500"
+              className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 outline-none focus:border-blue-500"
               value={accountFilter}
               onChange={e => setAccountFilter(e.target.value)}
             >
@@ -635,7 +635,7 @@ export default function MovimentacoesPage() {
             </select>
 
             <select 
-              className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 outline-none focus:border-indigo-500"
+              className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 outline-none focus:border-blue-500"
               value={categoryFilter}
               onChange={e => setCategoryFilter(e.target.value)}
             >
@@ -655,7 +655,7 @@ export default function MovimentacoesPage() {
               slug="cashflow.create"
               type="button"
               onClick={() => setIsModalOpen(true)}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-sm w-full sm:w-auto disabled:opacity-40 disabled:cursor-not-allowed"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors shadow-sm w-full sm:w-auto disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Plus size={20} />
               Novo Lançamento
@@ -681,7 +681,7 @@ export default function MovimentacoesPage() {
                 {loading ? (
                   <tr>
                     <td colSpan={6} className="px-6 py-12 text-center">
-                      <div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
+                      <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
                     </td>
                   </tr>
                 ) : filteredTransactions.map((transaction) => (
@@ -732,7 +732,7 @@ export default function MovimentacoesPage() {
           <div className="md:hidden divide-y divide-slate-100">
             {loading ? (
               <div className="p-12 text-center">
-                <div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
+                <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
               </div>
             ) : filteredTransactions.length === 0 ? (
               <div className="p-12 text-center text-slate-400">Nenhuma movimentação encontrada.</div>
@@ -835,7 +835,7 @@ export default function MovimentacoesPage() {
               <label className="block text-sm font-medium text-slate-700 mb-1">Conta Bancária</label>
               <select 
                 required
-                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                 value={reclassifyAccountId}
                 onChange={e => setReclassifyAccountId(e.target.value)}
               >
@@ -850,7 +850,7 @@ export default function MovimentacoesPage() {
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">Categoria Financeira</label>
                 <select 
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                   value={reclassifyCategoryId}
                   onChange={e => setReclassifyCategoryId(e.target.value)}
                 >
@@ -875,7 +875,7 @@ export default function MovimentacoesPage() {
               <BtnAcao
                 slug="cashflow.update"
                 type="submit"
-                className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
+                className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 Salvar Reclassificação
               </BtnAcao>
@@ -897,7 +897,7 @@ export default function MovimentacoesPage() {
               <input
                 required
                 type="text"
-                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                 value={editDescription}
                 onChange={e => setEditDescription(e.target.value)}
                 placeholder="Ex: Presente Aniversário Janaina"
@@ -915,7 +915,7 @@ export default function MovimentacoesPage() {
               <BtnAcao
                 slug="cashflow.update"
                 type="submit"
-                className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
+                className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 Salvar descrição
               </BtnAcao>

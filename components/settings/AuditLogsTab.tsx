@@ -124,18 +124,18 @@ export function AuditLogsTab() {
             </div>
             <input
               type="text"
-              className="block w-full pl-10 sm:text-sm border-slate-300 rounded-md py-2 px-3 border focus:ring-indigo-500 focus:border-indigo-500 bg-white"
+              className="block w-full pl-10 sm:text-sm border-slate-300 rounded-md py-2 px-3 border focus:ring-blue-500 focus:border-blue-500 bg-white"
               placeholder="Buscar por usuário, ação ou tabela..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
           <div className="flex space-x-2 w-full sm:w-auto">
-            <button className="flex items-center justify-center px-4 py-2 border border-slate-300 rounded-md shadow-sm text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 w-full sm:w-auto">
+            <button className="flex items-center justify-center px-4 py-2 border border-slate-300 rounded-md shadow-sm text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 w-full sm:w-auto">
               <Filter className="h-4 w-4 mr-2 text-slate-600" />
               Filtrar
             </button>
-            <button className="flex items-center justify-center px-4 py-2 border border-slate-300 rounded-md shadow-sm text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 w-full sm:w-auto">
+            <button className="flex items-center justify-center px-4 py-2 border border-slate-300 rounded-md shadow-sm text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 w-full sm:w-auto">
               <Download className="h-4 w-4 mr-2 text-slate-600" />
               Exportar
             </button>
@@ -145,7 +145,7 @@ export function AuditLogsTab() {
         <div className="overflow-hidden shadow ring-1 ring-black ring-opacity-5 md:rounded-lg">
           {loading ? (
             <div className="p-12 flex justify-center bg-white">
-              <div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+              <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
             </div>
           ) : filteredLogs.length === 0 ? (
             <div className="p-12 text-center text-slate-500 bg-white">
@@ -235,7 +235,7 @@ export function AuditLogsTab() {
           <div className="flex items-center gap-4">
             <a 
               href="/auditoria" 
-              className="text-sm font-medium text-indigo-600 hover:text-indigo-700 flex items-center gap-1"
+              className="text-sm font-medium text-blue-600 hover:text-blue-700 flex items-center gap-1"
             >
               Ver todos os logs
               <ArrowRight size={14} />

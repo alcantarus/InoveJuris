@@ -87,9 +87,9 @@ export function GuardianPicker({ excludeId, initialQuery = '', onSelect }: Guard
           }}
           onFocus={() => setOpen(true)}
           placeholder="Pesquisar responsável pelo nome..."
-          className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400"
+          className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400"
         />
-        {loading && <Loader2 size={15} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-indigo-500" />}
+        {loading && <Loader2 size={15} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-blue-500" />}
       </div>
 
       {open && results.length > 0 && (
@@ -103,9 +103,9 @@ export function GuardianPicker({ excludeId, initialQuery = '', onSelect }: Guard
                 setOpen(false)
                 setQuery('')
               }}
-              className="w-full flex items-center gap-2 px-3 py-2.5 text-left text-sm text-slate-700 hover:bg-indigo-50"
+              className="w-full flex items-center gap-2 px-3 py-2.5 text-left text-sm text-slate-700 hover:bg-blue-50"
             >
-              <UserCheck size={15} className="text-indigo-500 shrink-0" />
+              <UserCheck size={15} className="text-blue-500 shrink-0" />
               <span className="min-w-0 flex-1 truncate font-semibold">{client.name}</span>
               {client.document && <span className="text-xs font-mono text-slate-400 shrink-0">{client.document}</span>}
             </button>

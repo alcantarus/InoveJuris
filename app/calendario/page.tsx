@@ -215,7 +215,7 @@ export default function CalendarioPage() {
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
           <KPICard title="Hoje" value={counts.hoje} icon={Clock3} color="amber" />
           <KPICard title="Vencidos" value={counts.vencidos} icon={AlertTriangle} color="rose" />
-          <KPICard title="7 dias" value={counts['7dias']} icon={CalendarClock} color="indigo" />
+          <KPICard title="7 dias" value={counts['7dias']} icon={CalendarClock} color="blue" />
           <KPICard title="Neste mês" value={monthItems.length} icon={CalendarCheck2} color="emerald" />
         </div>
 
@@ -303,11 +303,11 @@ export default function CalendarioPage() {
               <style>{`
                 .cal-synapse .grid-cols-7 > button { border-color: #e8eef5; }
                 .cal-synapse .grid-cols-7 > button:hover { background-color: #f6faff; }
-                .cal-synapse .grid-cols-7 > button span.bg-indigo-600 {
+                .cal-synapse .grid-cols-7 > button span.bg-blue-600 {
                   background-color: #2563eb;
                   box-shadow: 0 8px 18px -8px rgba(37, 99, 235, .55);
                 }
-                .cal-synapse .grid-cols-7 > button.ring-indigo-300 {
+                .cal-synapse .grid-cols-7 > button.ring-blue-300 {
                   --tw-ring-color: #93c5fd;
                   background-color: #eff6ff;
                 }

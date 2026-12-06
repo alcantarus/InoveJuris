@@ -51,7 +51,7 @@ export function ContractNumberBadge({
     <span className={cn('inline-flex flex-wrap items-center gap-1.5 align-middle no-underline', className)}>
       {primary && (
         <span
-          className="group inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-indigo-600 to-indigo-500 px-2 py-1 text-[11px] font-bold leading-none tracking-wide text-white shadow-sm ring-1 ring-inset ring-white/20"
+          className="group inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-blue-600 to-blue-500 px-2 py-1 text-[11px] font-bold leading-none tracking-wide text-white shadow-sm ring-1 ring-inset ring-white/20"
           title={`Número do contrato: ${copyValue}`}
         >
           <Hash className="h-3 w-3 opacity-80" strokeWidth={2.5} />

@@ -99,7 +99,7 @@ export const ReverseInstallmentModal = React.memo(function ReverseInstallmentMod
             type="text"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500"
+            className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-blue-500"
             placeholder="Ex: Pagamento devolvido"
           />
         </div>
@@ -111,7 +111,7 @@ export const ReverseInstallmentModal = React.memo(function ReverseInstallmentMod
           <select
             value={accountId}
             onChange={(e) => setAccountId(e.target.value)}
-            className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-indigo-500"
+            className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-blue-500"
           >
             <option value="">Selecione uma conta...</option>
             {bankAccounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}

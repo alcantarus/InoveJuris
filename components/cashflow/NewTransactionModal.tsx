@@ -100,7 +100,7 @@ export const NewTransactionModal = React.memo(function NewTransactionModal({
             onClick={() => setFormData({ ...formData, type: 'transfer' })}
             className={cn(
               "flex flex-col items-center justify-center gap-1 p-3 rounded-xl border-2 transition-all",
-              formData.type === 'transfer' ? "border-indigo-500 bg-indigo-50 text-indigo-700" : "border-slate-100 text-slate-500"
+              formData.type === 'transfer' ? "border-blue-500 bg-blue-50 text-blue-700" : "border-slate-100 text-slate-500"
             )}
           >
             <ArrowRightLeft size={20} />
@@ -114,7 +114,7 @@ export const NewTransactionModal = React.memo(function NewTransactionModal({
             <input
               required
               type="date"
-              className="w-full min-w-0 px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none text-sm"
+              className="w-full min-w-0 px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
               value={formData.date}
               onChange={e => setFormData({ ...formData, date: e.target.value })}
             />
@@ -124,7 +124,7 @@ export const NewTransactionModal = React.memo(function NewTransactionModal({
             <input
               required
               type="text"
-              className="w-full min-w-0 px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none text-sm"
+              className="w-full min-w-0 px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
               value={displayAmount}
               onChange={(e) => {
                 const value = e.target.value.replace(/\D/g, '')
@@ -141,7 +141,7 @@ export const NewTransactionModal = React.memo(function NewTransactionModal({
           <input
             required
             type="text"
-            className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+            className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
             value={formData.description}
             onChange={e => setFormData({ ...formData, description: e.target.value })}
             placeholder="Ex: Pagamento Aluguel, Honorários Cliente X"
@@ -155,7 +155,7 @@ export const NewTransactionModal = React.memo(function NewTransactionModal({
             </label>
             <select
               required
-              className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+              className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
               value={formData.account_id}
               onChange={e => setFormData({ ...formData, account_id: e.target.value })}
             >
@@ -171,7 +171,7 @@ export const NewTransactionModal = React.memo(function NewTransactionModal({
               <label className="block text-sm font-medium text-slate-700 mb-1">Conta de Destino</label>
               <select
                 required
-                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                 value={formData.destination_account_id}
                 onChange={e => setFormData({ ...formData, destination_account_id: e.target.value })}
               >
@@ -185,7 +185,7 @@ export const NewTransactionModal = React.memo(function NewTransactionModal({
             <div className="min-w-0">
               <label className="block text-sm font-medium text-slate-700 mb-1">Categoria</label>
               <select
-                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                 value={formData.category_id}
                 onChange={e => setFormData({ ...formData, category_id: e.target.value })}
               >
@@ -208,7 +208,7 @@ export const NewTransactionModal = React.memo(function NewTransactionModal({
           </button>
           <button
             type="submit"
-            className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-md"
+            className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors shadow-md"
           >
             Salvar Lançamento
           </button>

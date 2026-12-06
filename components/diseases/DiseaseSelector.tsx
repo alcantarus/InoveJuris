@@ -47,9 +47,9 @@ export function DiseaseSelector({ selectedDiseases, onDiseaseSelect, onDiseaseRe
     <div className="relative w-full">
       <div className="flex flex-wrap gap-2 mb-2">
         {selectedDiseases.map((disease) => (
-          <span key={disease.id} className="flex items-center gap-1 bg-indigo-100 text-indigo-800 px-2 py-1 rounded-md text-sm">
+          <span key={disease.id} className="flex items-center gap-1 bg-blue-100 text-blue-800 px-2 py-1 rounded-md text-sm">
             {disease.cid_code} - {disease.description}
-            <button onClick={() => onDiseaseRemove(disease.id)} className="hover:text-indigo-900">
+            <button onClick={() => onDiseaseRemove(disease.id)} className="hover:text-blue-900">
               <X size={14} />
             </button>
           </span>
@@ -59,7 +59,7 @@ export function DiseaseSelector({ selectedDiseases, onDiseaseSelect, onDiseaseRe
         <Search className="absolute left-3 top-2.5 text-slate-400" size={18} />
         <input
           type="text"
-          className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+          className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
           placeholder="Buscar doença por CID ou descrição..."
           value={searchTerm}
           onChange={(e) => {

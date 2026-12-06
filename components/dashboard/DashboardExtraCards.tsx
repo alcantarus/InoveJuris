@@ -101,7 +101,7 @@ export default function DashboardExtraCards({ data, isVisible, toggleVisibility,
               <p className="text-xs text-slate-500">A Receber</p>
               <AutoResizeText 
                 text={formatCurrency(totalReceivable, isVisible('dashboard_finance'))}
-                className="text-lg font-bold text-indigo-600"
+                className="text-lg font-bold text-blue-600"
                 containerRef={financeRef}
               />
             </div>

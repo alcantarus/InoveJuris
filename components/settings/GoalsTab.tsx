@@ -91,7 +91,7 @@ export function GoalsTab() {
               <input
                 type="text"
                 id="monthly_revenue"
-                className="focus:ring-indigo-500 focus:border-indigo-500 block w-full pl-10 sm:text-sm border-slate-300 rounded-md py-2 px-3 border bg-white"
+                className="focus:ring-blue-500 focus:border-blue-500 block w-full pl-10 sm:text-sm border-slate-300 rounded-md py-2 px-3 border bg-white"
                 value={monthlyRevenue}
                 onChange={handleRevenueChange}
                 onBlur={handleRevenueBlur}
@@ -116,7 +116,7 @@ export function GoalsTab() {
               <input
                 type="number"
                 id="win_rate"
-                className="focus:ring-indigo-500 focus:border-indigo-500 block w-full pl-10 sm:text-sm border-slate-300 rounded-md py-2 px-3 border bg-white"
+                className="focus:ring-blue-500 focus:border-blue-500 block w-full pl-10 sm:text-sm border-slate-300 rounded-md py-2 px-3 border bg-white"
                 value={winRateTarget}
                 onChange={(e) => setWinRateTarget(Number(e.target.value))}
               />
@@ -132,7 +132,7 @@ export function GoalsTab() {
               <input
                 type="number"
                 id="lead_time"
-                className="focus:ring-indigo-500 focus:border-indigo-500 block w-full pl-10 sm:text-sm border-slate-300 rounded-md py-2 px-3 border bg-white"
+                className="focus:ring-blue-500 focus:border-blue-500 block w-full pl-10 sm:text-sm border-slate-300 rounded-md py-2 px-3 border bg-white"
                 value={leadTimeTarget}
                 onChange={(e) => setLeadTimeTarget(Number(e.target.value))}
               />
@@ -146,14 +146,14 @@ export function GoalsTab() {
         title="Gargalos e Alertas"
         description="Configurações de monitoramento de eficiência."
       >
-        <div className="flex items-center justify-between p-4 bg-indigo-50 rounded-xl border border-indigo-100">
+        <div className="flex items-center justify-between p-4 bg-blue-50 rounded-xl border border-blue-100">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-indigo-100 text-indigo-600 rounded-lg">
+            <div className="p-2 bg-blue-100 text-blue-600 rounded-lg">
               <Zap size={20} />
             </div>
             <div>
-              <p className="text-sm font-bold text-indigo-900">Monitoramento Automático</p>
-              <p className="text-xs text-indigo-700">O sistema alertará automaticamente quando processos excederem o Lead Time alvo.</p>
+              <p className="text-sm font-bold text-blue-900">Monitoramento Automático</p>
+              <p className="text-xs text-blue-700">O sistema alertará automaticamente quando processos excederem o Lead Time alvo.</p>
             </div>
           </div>
         </div>
@@ -170,7 +170,7 @@ export function GoalsTab() {
           slug="settings.update"
           onClick={handleSave}
           disabled={isSaving}
-          className="flex items-center px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium shadow-sm disabled:opacity-50 disabled:cursor-not-allowed gap-2"
+          className="flex items-center px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium shadow-sm disabled:opacity-50 disabled:cursor-not-allowed gap-2"
         >
           {isSaving ? (
             <>

@@ -168,7 +168,7 @@ export default function BirthdayWidget() {
   if (birthdays.length === 0) return null
 
   return (
-    <div ref={cardRef} className="relative overflow-hidden bg-gradient-to-br from-white via-white to-indigo-50/70 p-6 rounded-3xl border border-indigo-100 shadow-sm ring-1 ring-indigo-100/60">
+    <div ref={cardRef} className="relative overflow-hidden bg-gradient-to-br from-white via-white to-blue-50/70 p-6 rounded-3xl border border-blue-100 shadow-sm ring-1 ring-blue-100/60">
       {/* Confete contido no card (disparo único ao abrir). */}
       <canvas
         ref={confettiCanvasRef}
@@ -178,7 +178,7 @@ export default function BirthdayWidget() {
 
       <div className="relative z-10 flex items-center justify-between mb-6">
         <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-          <PartyPopper className="text-indigo-600" />
+          <PartyPopper className="text-blue-600" />
           Aniversariantes de Hoje
         </h2>
         <div className="flex items-center gap-2">
@@ -186,7 +186,7 @@ export default function BirthdayWidget() {
             <PartyPopper className="h-3.5 w-3.5" />
             Hoje!
           </span>
-          <span className="bg-indigo-100 text-indigo-700 text-xs font-bold px-2 py-1 rounded-full">
+          <span className="bg-blue-100 text-blue-700 text-xs font-bold px-2 py-1 rounded-full">
             {birthdays.length}
           </span>
         </div>
@@ -199,7 +199,7 @@ export default function BirthdayWidget() {
             className="flex items-center justify-between p-4 bg-slate-50 border border-slate-200 rounded-xl"
           >
             <div className="flex items-center gap-3 min-w-0 flex-grow">
-              <div className="w-9 h-9 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-sm flex-shrink-0">
+              <div className="w-9 h-9 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-sm flex-shrink-0">
                 {client.name.charAt(0)}
               </div>
               <div className="min-w-0 flex-grow">
@@ -214,8 +214,8 @@ export default function BirthdayWidget() {
                 className={cn(
                   "p-1.5 rounded-lg transition-colors",
                   generatedCards.includes(client.id) 
-                    ? "text-indigo-600 bg-indigo-50 hover:bg-indigo-100"
-                    : "text-white bg-indigo-600 hover:bg-indigo-700"
+                    ? "text-blue-600 bg-blue-50 hover:bg-blue-100"
+                    : "text-white bg-blue-600 hover:bg-blue-700"
                 )}
               >
                 {generatedCards.includes(client.id) ? <Printer className="w-4 h-4" /> : <ImageIcon className="w-4 h-4" />}

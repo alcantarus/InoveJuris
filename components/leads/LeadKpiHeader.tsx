@@ -17,7 +17,7 @@ export function LeadKpiHeader({ leads }: KpiProps) {
   
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-      <KpiCard title="Leads Ativos" value={activeLeads} icon={Users} color="text-indigo-600" />
+      <KpiCard title="Leads Ativos" value={activeLeads} icon={Users} color="text-blue-600" />
       <KpiCard title="Taxa de Conversão" value={formatPercent(conversionRate, true, 0)} icon={Target} color="text-emerald-600" />
       <KpiCard title="Tempo Médio Resposta" value="2h" icon={Clock} color="text-amber-600" />
     </div>

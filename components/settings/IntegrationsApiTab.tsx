@@ -111,7 +111,7 @@ export function IntegrationsApiTab() {
               <input 
                 type="text" 
                 id="smtp-host" 
-                className="mt-1 block w-full sm:text-sm border-slate-300 rounded-md py-2 px-3 border focus:ring-indigo-500 focus:border-indigo-500 bg-white" 
+                className="mt-1 block w-full sm:text-sm border-slate-300 rounded-md py-2 px-3 border focus:ring-blue-500 focus:border-blue-500 bg-white" 
                 placeholder="smtp.gmail.com" 
                 value={smtp.host}
                 onChange={(e) => setSmtp({ ...smtp, host: e.target.value })}
@@ -122,7 +122,7 @@ export function IntegrationsApiTab() {
               <input 
                 type="number" 
                 id="smtp-port" 
-                className="mt-1 block w-full sm:text-sm border-slate-300 rounded-md py-2 px-3 border focus:ring-indigo-500 focus:border-indigo-500 bg-white" 
+                className="mt-1 block w-full sm:text-sm border-slate-300 rounded-md py-2 px-3 border focus:ring-blue-500 focus:border-blue-500 bg-white" 
                 placeholder="587" 
                 value={smtp.port}
                 onChange={(e) => setSmtp({ ...smtp, port: e.target.value })}
@@ -133,7 +133,7 @@ export function IntegrationsApiTab() {
               <input 
                 type="text" 
                 id="smtp-user" 
-                className="mt-1 block w-full sm:text-sm border-slate-300 rounded-md py-2 px-3 border focus:ring-indigo-500 focus:border-indigo-500 bg-white" 
+                className="mt-1 block w-full sm:text-sm border-slate-300 rounded-md py-2 px-3 border focus:ring-blue-500 focus:border-blue-500 bg-white" 
                 placeholder="seuemail@empresa.com" 
                 value={smtp.user}
                 onChange={(e) => setSmtp({ ...smtp, user: e.target.value })}
@@ -144,7 +144,7 @@ export function IntegrationsApiTab() {
               <input 
                 type="password" 
                 id="smtp-pass" 
-                className="mt-1 block w-full sm:text-sm border-slate-300 rounded-md py-2 px-3 border focus:ring-indigo-500 focus:border-indigo-500 bg-white" 
+                className="mt-1 block w-full sm:text-sm border-slate-300 rounded-md py-2 px-3 border focus:ring-blue-500 focus:border-blue-500 bg-white" 
                 placeholder={settings.smtp_config?.has_password ? 'Senha salva — deixe em branco para manter' : 'Informe a senha'}
                 value={smtp.pass}
                 onChange={(e) => setSmtp({ ...smtp, pass: e.target.value })}
@@ -163,7 +163,7 @@ export function IntegrationsApiTab() {
               type="button"
               onClick={handleTestSmtp}
               disabled={isTesting}
-              className="px-4 py-2 text-sm font-medium text-indigo-600 bg-indigo-50 rounded-md hover:bg-indigo-100 transition-colors flex items-center disabled:opacity-50"
+              className="px-4 py-2 text-sm font-medium text-blue-600 bg-blue-50 rounded-md hover:bg-blue-100 transition-colors flex items-center disabled:opacity-50"
             >
               <Mail className="h-4 w-4 mr-2" />
               {isTesting ? 'Testando...' : 'Testar Conexão SMTP'}
@@ -179,7 +179,7 @@ export function IntegrationsApiTab() {
                 slug="settings.update"
                 onClick={handleSaveSmtp}
                 disabled={isSaving}
-                className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md hover:bg-indigo-700 transition-colors disabled:opacity-50"
+                className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 transition-colors disabled:opacity-50"
               >
                 {isSaving ? 'Salvando...' : 'Salvar Configurações'}
               </BtnAcao>
@@ -206,7 +206,7 @@ export function IntegrationsApiTab() {
               <Switch initialChecked={true} />
             </div>
           </div>
-          <button className="text-sm text-indigo-600 font-medium hover:text-indigo-700">
+          <button className="text-sm text-blue-600 font-medium hover:text-blue-700">
             + Adicionar Webhook
           </button>
         </div>
@@ -235,7 +235,7 @@ export function IntegrationsApiTab() {
               Revogar
             </button>
           </div>
-          <button className="text-sm text-indigo-600 font-medium hover:text-indigo-700">
+          <button className="text-sm text-blue-600 font-medium hover:text-blue-700">
             + Gerar Nova Chave
           </button>
         </div>
@@ -259,9 +259,9 @@ export function IntegrationsApiTab() {
               {notificationEvents.map((item) => (
                 <tr key={item.event}>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900">{item.event}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-center"><input type="checkbox" className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-slate-300 rounded" defaultChecked={item.email} /></td>
-                  <td className="px-6 py-4 whitespace-nowrap text-center"><input type="checkbox" className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-slate-300 rounded" defaultChecked={item.sistema} /></td>
-                  <td className="px-6 py-4 whitespace-nowrap text-center"><input type="checkbox" className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-slate-300 rounded" defaultChecked={item.sms} /></td>
+                  <td className="px-6 py-4 whitespace-nowrap text-center"><input type="checkbox" className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-slate-300 rounded" defaultChecked={item.email} /></td>
+                  <td className="px-6 py-4 whitespace-nowrap text-center"><input type="checkbox" className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-slate-300 rounded" defaultChecked={item.sistema} /></td>
+                  <td className="px-6 py-4 whitespace-nowrap text-center"><input type="checkbox" className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-slate-300 rounded" defaultChecked={item.sms} /></td>
                 </tr>
               ))}
             </tbody>
@@ -275,17 +275,17 @@ export function IntegrationsApiTab() {
               </NotificationCardField>
               <NotificationCardField label="E-mail">
                 <label className="flex items-center min-h-[40px]">
-                  <input type="checkbox" className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-slate-300 rounded" defaultChecked={item.email} />
+                  <input type="checkbox" className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-slate-300 rounded" defaultChecked={item.email} />
                 </label>
               </NotificationCardField>
               <NotificationCardField label="Sistema">
                 <label className="flex items-center min-h-[40px]">
-                  <input type="checkbox" className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-slate-300 rounded" defaultChecked={item.sistema} />
+                  <input type="checkbox" className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-slate-300 rounded" defaultChecked={item.sistema} />
                 </label>
               </NotificationCardField>
               <NotificationCardField label="SMS">
                 <label className="flex items-center min-h-[40px]">
-                  <input type="checkbox" className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-slate-300 rounded" defaultChecked={item.sms} />
+                  <input type="checkbox" className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-slate-300 rounded" defaultChecked={item.sms} />
                 </label>
               </NotificationCardField>
             </div>

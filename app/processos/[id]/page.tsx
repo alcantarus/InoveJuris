@@ -52,7 +52,7 @@ function DataField({ label, value, icon: Icon }: { label: string; value: React.R
     <div className="bg-slate-50 rounded-xl p-3 min-w-0">
       <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">{label}</p>
       <div className="flex items-start gap-2 text-sm text-slate-800 break-words">
-        {Icon && <Icon size={15} className="text-indigo-400 shrink-0 mt-0.5" />}
+        {Icon && <Icon size={15} className="text-blue-400 shrink-0 mt-0.5" />}
         <span className="min-w-0">{value || '—'}</span>
       </div>
     </div>
@@ -306,7 +306,7 @@ export default function ProcessoDetalhePage() {
     return (
       <DashboardLayout>
         <div className="flex items-center justify-center py-20">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent" />
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
         </div>
       </DashboardLayout>
     )
@@ -318,7 +318,7 @@ export default function ProcessoDetalhePage() {
         <div className="max-w-lg mx-auto mt-16 text-center">
           <FileText className="mx-auto text-slate-300" size={48} />
           <h1 className="mt-4 text-xl font-bold text-slate-900">Processo não encontrado</h1>
-          <Link href="/processos" className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-indigo-600 hover:underline">
+          <Link href="/processos" className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-blue-600 hover:underline">
             <ArrowLeft size={15} /> Voltar para Processos
           </Link>
         </div>
@@ -342,7 +342,7 @@ export default function ProcessoDetalhePage() {
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div className="min-w-0">
             <div className="flex items-center gap-1 text-xs text-slate-500 flex-wrap">
-              <Link href="/processos" className="hover:text-indigo-600 hover:underline">Processos</Link>
+              <Link href="/processos" className="hover:text-blue-600 hover:underline">Processos</Link>
               <ChevronRight size={12} />
               <span className="font-mono">{process.number}</span>
             </div>
@@ -385,7 +385,7 @@ export default function ProcessoDetalhePage() {
             <button
               onClick={handleSync}
               disabled={syncing}
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-60"
+              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-60"
             >
               <RefreshCw size={16} className={syncing ? 'animate-spin' : ''} />
               {syncing ? 'Sincronizando...' : 'Sincronizar movimentações'}
@@ -396,7 +396,7 @@ export default function ProcessoDetalhePage() {
         {/* Dados do processo — modelo 06-processo.md */}
         <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
           <div className="flex items-center gap-2 mb-4">
-            <Scale size={18} className="text-indigo-600" />
+            <Scale size={18} className="text-blue-600" />
             <h2 className="text-sm font-bold text-slate-900">Dados do processo</h2>
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -424,7 +424,7 @@ export default function ProcessoDetalhePage() {
                 onClick={handleSaveNotes}
                 disabled={savingNotes}
                 title="Salvar anotações"
-                className="shrink-0 p-2.5 rounded-xl border border-slate-200 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 disabled:opacity-50"
+                className="shrink-0 p-2.5 rounded-xl border border-slate-200 text-slate-500 hover:text-blue-600 hover:bg-blue-50 disabled:opacity-50"
               >
                 <Save size={16} />
               </BtnAcao>
@@ -436,14 +436,14 @@ export default function ProcessoDetalhePage() {
         <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
           <div className="flex items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-2">
-              <CalendarClock size={18} className="text-indigo-600" />
+              <CalendarClock size={18} className="text-blue-600" />
               <h2 className="text-sm font-bold text-slate-900">Próximo prazo</h2>
             </div>
             {nextDeadline && (
               <span className={cn(
                 'px-2 py-1 rounded-lg text-[10px] font-bold',
                 days !== null && days < 0 ? 'bg-rose-100 text-rose-700' :
-                days === 0 ? 'bg-amber-100 text-amber-700' : 'bg-indigo-50 text-indigo-700'
+                days === 0 ? 'bg-amber-100 text-amber-700' : 'bg-blue-50 text-blue-700'
               )}>
                 {days !== null && days < 0 ? `Vencido há ${Math.abs(days!)} dias` : days === 0 ? 'Vence hoje' : `Em ${days} dias`}
               </span>
@@ -461,7 +461,7 @@ export default function ProcessoDetalhePage() {
                     Vencimento: <strong>{formatDate(nextDeadline.deadline_date)}</strong> · Responsável: {responsible}
                   </p>
                   {nextDeadline.business_days != null && (
-                    <p className="text-xs text-indigo-600 mt-1 font-semibold">{nextDeadline.business_days} dias úteis</p>
+                    <p className="text-xs text-blue-600 mt-1 font-semibold">{nextDeadline.business_days} dias úteis</p>
                   )}
                 </div>
                 <BtnAcao
@@ -469,7 +469,7 @@ export default function ProcessoDetalhePage() {
                   type="button"
                   onClick={() => setEditingDeadline({ ...nextDeadline, processNumber: process.number, clientName: process.client })}
                   title="Editar data ou descrição do prazo"
-                  className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold text-slate-600 hover:text-blue-600 hover:bg-blue-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Pencil size={15} /> Editar
                 </BtnAcao>
@@ -489,7 +489,7 @@ export default function ProcessoDetalhePage() {
                     'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-colors',
                     confirmed
                       ? 'bg-emerald-50 text-emerald-700 cursor-default'
-                      : 'bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-60'
+                      : 'bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-60'
                   )}
                 >
                   {confirmed ? <CheckCircle2 size={16} /> : <ShieldCheck size={16} />}
@@ -510,9 +510,9 @@ export default function ProcessoDetalhePage() {
               </div>
 
               {nextDeadline.calculation_memory && (
-                <div className="mt-4 p-3 rounded-xl border border-indigo-100 bg-indigo-50/60">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-indigo-500 mb-1">Memória de cálculo</p>
-                  <p className="text-xs text-indigo-900 whitespace-pre-wrap">{nextDeadline.calculation_memory}</p>
+                <div className="mt-4 p-3 rounded-xl border border-blue-100 bg-blue-50/60">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-blue-500 mb-1">Memória de cálculo</p>
+                  <p className="text-xs text-blue-900 whitespace-pre-wrap">{nextDeadline.calculation_memory}</p>
                 </div>
               )}
             </>
@@ -523,13 +523,13 @@ export default function ProcessoDetalhePage() {
         <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
           <div className="flex items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-2">
-              <Clock size={18} className="text-indigo-600" />
+              <Clock size={18} className="text-blue-600" />
               <h2 className="text-sm font-bold text-slate-900">Prazos do processo</h2>
               <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">
                 {process.process_deadlines.length}
               </span>
             </div>
-            <Link href="/prazos" className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:underline">
+            <Link href="/prazos" className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:underline">
               Ver todos <ArrowUpRight size={13} />
             </Link>
           </div>
@@ -559,7 +559,7 @@ export default function ProcessoDetalhePage() {
                         type="button"
                         onClick={() => setEditingDeadline({ ...deadline, processNumber: process.number, clientName: process.client })}
                         title="Editar prazo"
-                        className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         <Pencil size={13} />
                       </BtnAcao>
@@ -578,7 +578,7 @@ export default function ProcessoDetalhePage() {
                           type="button"
                           onClick={() => handleConfirm(deadline)}
                           disabled={confirmingId === deadline.id}
-                          className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-[10px] font-bold hover:bg-indigo-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-[10px] font-bold hover:bg-blue-100 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           {confirmingId === deadline.id ? '...' : 'Confirmar'}
                         </BtnAcao>
@@ -595,7 +595,7 @@ export default function ProcessoDetalhePage() {
         <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
           <div className="flex items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-2">
-              <User size={18} className="text-indigo-600" />
+              <User size={18} className="text-blue-600" />
               <h2 className="text-sm font-bold text-slate-900">Partes</h2>
             </div>
             <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">público</span>
@@ -606,7 +606,7 @@ export default function ProcessoDetalhePage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {parties.map((party, index) => (
                 <div key={`${party.name}-${index}`} className="flex items-start gap-3 p-3 rounded-xl border border-slate-100 bg-slate-50/60">
-                  <div className="h-9 w-9 shrink-0 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-bold">
+                  <div className="h-9 w-9 shrink-0 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center text-xs font-bold">
                     {party.name.slice(0, 2).toUpperCase()}
                   </div>
                   <div className="min-w-0">
@@ -623,7 +623,7 @@ export default function ProcessoDetalhePage() {
         <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-2">
-              <History size={18} className="text-indigo-600" />
+              <History size={18} className="text-blue-600" />
               <h2 className="text-sm font-bold text-slate-900">Andamentos e publicações</h2>
             </div>
             <span className="text-[11px] text-slate-500">

@@ -57,7 +57,7 @@ export function CompliancePrivacyTab() {
         description="Defina regras automáticas para retenção/expurgo. (Configuração avançada por categoria ainda em evolução.)"
         footer={
           <div className="flex justify-end">
-            <button className="flex items-center justify-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700" disabled>
+            <button className="flex items-center justify-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700" disabled>
               <Save className="h-4 w-4 mr-2" />
               Salvar Políticas
             </button>
@@ -126,7 +126,7 @@ export function CompliancePrivacyTab() {
                 </div>
                 <input type="text" id="search-user" className="block w-full pl-10 sm:text-sm border-slate-300 rounded-md py-2 px-3 border" placeholder="Em breve" disabled />
               </div>
-              <button className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-300" disabled>Buscar</button>
+              <button className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-300" disabled>Buscar</button>
             </div>
           </div>
           <div className="text-xs text-slate-500">A versão atual cobre self-service da conta autenticada. Atendimento de DSAR de clientes/terceiros exige mapeamento de campos, base legal e procedimento operacional.</div>

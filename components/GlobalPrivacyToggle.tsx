@@ -28,7 +28,7 @@ export function GlobalPrivacyToggle({ compact = false }: GlobalPrivacyToggleProp
           'inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold shadow-sm transition-all',
           isGloballyHidden
             ? 'border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100'
-            : 'border-slate-200 bg-white text-slate-500 hover:border-indigo-300 hover:text-indigo-600'
+            : 'border-slate-200 bg-white text-slate-500 hover:border-blue-300 hover:text-blue-600'
         )}
       >
         {isGloballyHidden ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -49,7 +49,7 @@ export function GlobalPrivacyToggle({ compact = false }: GlobalPrivacyToggleProp
         'inline-flex items-center gap-2 rounded-2xl border px-4 py-2 text-sm font-semibold shadow-sm transition-all active:scale-95',
         isGloballyHidden
           ? 'border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100'
-          : 'border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:text-indigo-600 hover:shadow-md'
+          : 'border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-600 hover:shadow-md'
       )}
     >
       {isGloballyHidden ? <EyeOff size={18} /> : <Eye size={18} />}

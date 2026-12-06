@@ -48,7 +48,7 @@ export default function TaskIntelligence({ taskTitle, onAddSubtasks }: TaskIntel
     <button
       onClick={generateSubtasks}
       disabled={loading}
-      className="flex items-center gap-2 text-sm text-indigo-600 hover:text-indigo-800 font-medium transition-colors"
+      className="flex items-center gap-2 text-sm text-blue-600 hover:text-blue-800 font-medium transition-colors"
     >
       {loading ? <Loader2 className="animate-spin" size={16} /> : <Sparkles size={16} />}
       Sugerir sub-tarefas com IA

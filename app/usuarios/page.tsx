@@ -48,7 +48,7 @@ const ROLE_LABELS: Record<string, string> = {
 const ROLE_TONES: Record<string, string> = {
   admin: 'border-blue-200 bg-blue-50 text-blue-700',
   lawyer: 'border-cyan-200 bg-cyan-50 text-cyan-700',
-  assistant: 'border-indigo-200 bg-indigo-50 text-indigo-700',
+  assistant: 'border-blue-200 bg-blue-50 text-blue-700',
   viewer: 'border-slate-200 bg-slate-50 text-slate-600',
 }
 

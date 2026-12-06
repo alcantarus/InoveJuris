@@ -266,9 +266,9 @@ export default function PrazosPage() {
         <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
           <KPICard title="Vencidos" value={counts.vencidos} icon={AlertTriangle} color="rose" />
           <KPICard title="Hoje" value={counts.hoje} icon={Clock3} color="amber" />
-          <KPICard title="Próximos 7 dias" value={counts['7dias']} icon={CalendarClock} color="indigo" />
+          <KPICard title="Próximos 7 dias" value={counts['7dias']} icon={CalendarClock} color="blue" />
           <KPICard title="Próximos 30 dias" value={counts['30dias']} icon={CalendarDays} color="slate" />
-          <KPICard title="Em aberto" value={counts.vencidos + counts.hoje + counts['7dias'] + counts['30dias'] + counts.aberto} icon={FolderOpen} color="indigo" />
+          <KPICard title="Em aberto" value={counts.vencidos + counts.hoje + counts['7dias'] + counts['30dias'] + counts.aberto} icon={FolderOpen} color="blue" />
           <KPICard title="Concluídos" value={counts.concluido} icon={CheckCircle2} color="emerald" />
         </div>
 

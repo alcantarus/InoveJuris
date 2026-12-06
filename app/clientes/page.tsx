@@ -176,7 +176,7 @@ function ClientCombobox({ value, onChange, placeholder, excludeId }: { value: st
       <div className="relative">
         <input
           type="text"
-          className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none pl-10"
+          className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none pl-10"
           placeholder={placeholder || "Buscar cliente..."}
           value={searchTerm}
           onChange={(e) => {
@@ -737,7 +737,7 @@ export default function ClientesPage() {
         <BtnAcao
           slug="clients.create"
           onClick={() => handleOpenModal()}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
         >
             <Plus size={20} />
             Novo Cliente
@@ -761,7 +761,7 @@ export default function ClientesPage() {
             <input 
               type="text" 
               placeholder="Buscar por nome, email, CPF, CNPJ ou TAG..."
-              className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+              className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -813,7 +813,7 @@ export default function ClientesPage() {
                   <tr>
                     <td colSpan={4} className="px-6 py-12 text-center text-slate-500">
                       <div className="flex flex-col items-center gap-2">
-                        <Loader2 className="animate-spin text-indigo-600" size={24} />
+                        <Loader2 className="animate-spin text-blue-600" size={24} />
                         <p>Buscando clientes...</p>
                       </div>
                     </td>
@@ -844,7 +844,7 @@ export default function ClientesPage() {
                                 <span className="text-[10px] text-slate-500 flex items-center gap-1"><Phone size={10} /> {client.phone}</span>
                               </div>
                               <div className="flex items-center gap-2">
-                                <span className="text-[10px] font-medium text-indigo-600 bg-indigo-50 px-1.5 rounded">{client.document}</span>
+                                <span className="text-[10px] font-medium text-blue-600 bg-blue-50 px-1.5 rounded">{client.document}</span>
                                 {client.tags && client.tags.length > 0 && (
                                   <span className="text-[10px] text-slate-400 truncate italic">
                                     {client.tags.join(', ')}
@@ -910,10 +910,10 @@ export default function ClientesPage() {
                           <button onClick={(e) => { e.stopPropagation(); setSelectedBirthdayClient(client); }} className="text-amber-500 hover:text-amber-600 p-1 hover:bg-amber-50 rounded transition-colors" title="Card Aniversário">
                             <Gift size={14} />
                           </button>
-                          <Link href={`/clientes/${client.id}`} className="text-indigo-500 hover:text-indigo-600 p-1 hover:bg-indigo-50 rounded transition-colors" title="Ver Perfil" onClick={(e) => e.stopPropagation()}>
+                          <Link href={`/clientes/${client.id}`} className="text-blue-500 hover:text-blue-600 p-1 hover:bg-blue-50 rounded transition-colors" title="Ver Perfil" onClick={(e) => e.stopPropagation()}>
                             <User size={14} />
                           </Link>
-                          <BtnAcao slug="clients.update" onClick={(e) => { e.stopPropagation(); handleOpenModal(client); }} className="text-slate-500 hover:text-indigo-600 p-1 hover:bg-slate-100 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Editar">
+                          <BtnAcao slug="clients.update" onClick={(e) => { e.stopPropagation(); handleOpenModal(client); }} className="text-slate-500 hover:text-blue-600 p-1 hover:bg-slate-100 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Editar">
                             <Edit2 size={14} />
                           </BtnAcao>
                           <BtnAcao slug="clients.delete" onClick={(e) => { e.stopPropagation(); handleDelete(e as any, client.id); }} className="text-slate-500 hover:text-rose-600 p-1 hover:bg-rose-50 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Excluir">
@@ -939,7 +939,7 @@ export default function ClientesPage() {
             <div className="md:hidden divide-y divide-slate-100">
               {isLoading ? (
                 <div className="p-12 text-center text-slate-500">
-                  <Loader2 className="animate-spin text-indigo-600 mx-auto" size={24} />
+                  <Loader2 className="animate-spin text-blue-600 mx-auto" size={24} />
                   <p>Buscando clientes...</p>
                 </div>
               ) : (
@@ -947,7 +947,7 @@ export default function ClientesPage() {
                   <div key={client.id} className="p-4 space-y-3">
                     <div className="flex justify-between items-start">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-sm shrink-0">
+                        <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-sm shrink-0">
                           {client.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
                         </div>
                         <div>
@@ -984,7 +984,7 @@ export default function ClientesPage() {
                       </button>
                       <Link 
                         href={`/clientes/${client.id}`}
-                        className="px-3 py-1.5 bg-indigo-50 text-indigo-600 rounded-lg text-xs font-medium hover:bg-indigo-100"
+                        className="px-3 py-1.5 bg-blue-50 text-blue-600 rounded-lg text-xs font-medium hover:bg-blue-100"
                       >
                         Ver Perfil
                       </Link>
@@ -1097,7 +1097,7 @@ export default function ClientesPage() {
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">Tipo de Cliente</label>
                   <select 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                     value={formData.type}
                     onChange={e => setFormData({ ...formData, type: e.target.value, document: '' })}
                   >
@@ -1110,7 +1110,7 @@ export default function ClientesPage() {
                   <input 
                     required
                     type="text" 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                     value={formData.name || ''}
                     onChange={e => setFormData({ ...formData, name: e.target.value })}
                   />
@@ -1127,7 +1127,7 @@ export default function ClientesPage() {
                     type="text" 
                     className={cn(
                       "w-full px-4 py-2 border rounded-xl focus:ring-2 outline-none transition-all",
-                      errors.document ? "border-rose-500 focus:ring-rose-500/20" : "border-slate-200 focus:ring-indigo-500/20 focus:border-indigo-500"
+                      errors.document ? "border-rose-500 focus:ring-rose-500/20" : "border-slate-200 focus:ring-blue-500/20 focus:border-blue-500"
                     )}
                     value={formData.document || ''}
                     onChange={e => handleDocumentChange(e.target.value)}
@@ -1139,7 +1139,7 @@ export default function ClientesPage() {
                   <label className="block text-sm font-medium text-slate-700 mb-1">E-mail</label>
                   <input 
                     type="email" 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                     value={formData.email || ''}
                     onChange={e => setFormData({ ...formData, email: e.target.value })}
                   />
@@ -1149,7 +1149,7 @@ export default function ClientesPage() {
                   <input 
                     required
                     type="text" 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                     value={formData.phone || ''}
                     onChange={e => setFormData({ ...formData, phone: formatPhone(e.target.value) })}
                     placeholder="(00) 00000-0000"
@@ -1162,7 +1162,7 @@ export default function ClientesPage() {
                   <label className="block text-sm font-medium text-slate-700 mb-1">Tags (separadas por vírgula)</label>
                   <input 
                     type="text" 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                     value={formData.tags?.join(', ') || ''}
                     onChange={e => setFormData({ ...formData, tags: e.target.value.split(',').map(t => t.trim()).filter(Boolean) })}
                     placeholder="ex: vip, urgente, inss"
@@ -1172,7 +1172,7 @@ export default function ClientesPage() {
                   <label className="block text-sm font-medium text-slate-700 mb-1">Último Contato</label>
                   <input 
                     type="date" 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                     value={formData.last_contact_at || ''}
                     onChange={e => setFormData({ ...formData, last_contact_at: e.target.value })}
                   />
@@ -1181,7 +1181,7 @@ export default function ClientesPage() {
                   <label className="block text-sm font-medium text-slate-700 mb-1">Próximo Follow-up</label>
                   <input 
                     type="date" 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                     value={formData.next_follow_up_at || ''}
                     onChange={e => setFormData({ ...formData, next_follow_up_at: e.target.value })}
                   />
@@ -1196,13 +1196,13 @@ export default function ClientesPage() {
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1 flex items-center gap-2">
                     CEP
-                    {isSearchingCEP && <Loader2 size={14} className="animate-spin text-indigo-600" />}
+                    {isSearchingCEP && <Loader2 size={14} className="animate-spin text-blue-600" />}
                   </label>
                   <input 
                     type="text" 
                     className={cn(
                       "w-full px-4 py-2 border rounded-xl focus:ring-2 outline-none transition-all",
-                      errors.cep ? "border-rose-500 focus:ring-rose-500/20" : "border-slate-200 focus:ring-indigo-500/20 focus:border-indigo-500"
+                      errors.cep ? "border-rose-500 focus:ring-rose-500/20" : "border-slate-200 focus:ring-blue-500/20 focus:border-blue-500"
                     )}
                     value={formData.cep || ''}
                     onChange={e => handleCEPChange(e.target.value)}
@@ -1215,7 +1215,7 @@ export default function ClientesPage() {
                   <label className="block text-sm font-medium text-slate-700 mb-1">Endereço</label>
                   <input 
                     type="text" 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                     value={formData.address || ''}
                     onChange={e => setFormData({ ...formData, address: e.target.value })}
                   />
@@ -1225,7 +1225,7 @@ export default function ClientesPage() {
                   <input 
                     id="addressNumber"
                     type="text" 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                     value={formData.addressNumber || ''}
                     onChange={e => setFormData({ ...formData, addressNumber: e.target.value })}
                   />
@@ -1237,7 +1237,7 @@ export default function ClientesPage() {
                   <label className="block text-sm font-medium text-slate-700 mb-1">Complemento</label>
                   <input 
                     type="text" 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                     value={formData.addressComplement || ''}
                     onChange={e => setFormData({ ...formData, addressComplement: e.target.value })}
                   />
@@ -1246,7 +1246,7 @@ export default function ClientesPage() {
                   <label className="block text-sm font-medium text-slate-700 mb-1">Bairro</label>
                   <input 
                     type="text" 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                     value={formData.neighborhood || ''}
                     onChange={e => setFormData({ ...formData, neighborhood: e.target.value })}
                   />
@@ -1259,7 +1259,7 @@ export default function ClientesPage() {
                   <input 
                     required
                     type="text" 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                     value={formData.city || ''}
                     onChange={e => setFormData({ ...formData, city: e.target.value })}
                   />
@@ -1269,7 +1269,7 @@ export default function ClientesPage() {
                   <input 
                     type="text" 
                     maxLength={2}
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none uppercase"
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none uppercase"
                     value={formData.uf || ''}
                     onChange={e => setFormData({ ...formData, uf: e.target.value.toUpperCase() })}
                   />
@@ -1285,7 +1285,7 @@ export default function ClientesPage() {
                   <div>
                     <label className="block text-sm font-medium text-slate-700 mb-1">Estado Civil</label>
                     <select 
-                      className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                      className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                       value={formData.civilStatus}
                       onChange={e => setFormData({ ...formData, civilStatus: e.target.value })}
                     >
@@ -1300,7 +1300,7 @@ export default function ClientesPage() {
                     <label className="block text-sm font-medium text-slate-700 mb-1">Profissão</label>
                     <input 
                       type="text" 
-                      className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                      className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                       value={formData.profession || ''}
                       onChange={e => setFormData({ ...formData, profession: e.target.value })}
                     />
@@ -1309,7 +1309,7 @@ export default function ClientesPage() {
                     <label className="block text-sm font-medium text-slate-700 mb-1">Data de Nascimento</label>
                     <input 
                       type="date" 
-                      className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                      className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                       value={formData.birthDate || ''}
                       onChange={e => setFormData({ ...formData, birthDate: e.target.value })}
                     />
@@ -1321,7 +1321,7 @@ export default function ClientesPage() {
                     <label className="block text-sm font-medium text-slate-700 mb-1">Senha Meu INSS</label>
                     <input 
                       type="text" 
-                      className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                      className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                       value={formData.inssPassword || ''}
                       onChange={e => setFormData({ ...formData, inssPassword: e.target.value })}
                     />
@@ -1332,7 +1332,7 @@ export default function ClientesPage() {
                       type="text" 
                       className={cn(
                         "w-full px-4 py-2 border rounded-xl focus:ring-2 outline-none transition-all",
-                        errors.pis ? "border-rose-500 focus:ring-rose-500/20" : "border-slate-200 focus:ring-indigo-500/20 focus:border-indigo-500"
+                        errors.pis ? "border-rose-500 focus:ring-rose-500/20" : "border-slate-200 focus:ring-blue-500/20 focus:border-blue-500"
                       )}
                       value={formData.pisNisNit || ''}
                       onChange={e => handlePISChange(e.target.value)}
@@ -1344,7 +1344,7 @@ export default function ClientesPage() {
                     <label className="flex items-center gap-2 cursor-pointer">
                       <input 
                         type="checkbox" 
-                        className="w-4 h-4 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500"
+                        className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500"
                         checked={formData.isMinor}
                         onChange={e => setFormData({ ...formData, isMinor: e.target.checked })}
                       />
@@ -1360,7 +1360,7 @@ export default function ClientesPage() {
                     className="mt-4 p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-4"
                   >
                     <div className="flex items-start gap-2">
-                      <Link2 size={18} className="text-indigo-600 mt-0.5 shrink-0" />
+                      <Link2 size={18} className="text-blue-600 mt-0.5 shrink-0" />
                       <div>
                         <p className="text-sm font-semibold text-slate-900">Vínculos de Representação Legal</p>
                         <p className="text-xs text-slate-500">
@@ -1402,7 +1402,7 @@ export default function ClientesPage() {
                             setGuardianType(next)
                             setGuardianLabel(RELATIONSHIP_TEXT[next])
                           }}
-                          className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400"
+                          className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400"
                         >
                           {Object.entries(RELATIONSHIP_LABELS).map(([value, label]) => (
                             <option key={value} value={value}>{label}</option>
@@ -1414,7 +1414,7 @@ export default function ClientesPage() {
                         <input
                           value={guardianLabel}
                           onChange={event => setGuardianLabel(event.target.value)}
-                          className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400"
+                          className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400"
                           placeholder="Ex.: mãe, genitora, tutor"
                         />
                       </div>
@@ -1423,7 +1423,7 @@ export default function ClientesPage() {
                         <select
                           value={guardianshipType}
                           onChange={event => setGuardianshipType(event.target.value)}
-                          className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400"
+                          className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400"
                         >
                           <option value="">Não informado</option>
                           <option value="poder paternal">Poder paternal</option>
@@ -1437,7 +1437,7 @@ export default function ClientesPage() {
                       <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
                         <input
                           type="checkbox"
-                          className="w-4 h-4 text-indigo-600 border-slate-300 rounded"
+                          className="w-4 h-4 text-blue-600 border-slate-300 rounded"
                           checked={guardianPrimary}
                           onChange={event => setGuardianPrimary(event.target.checked)}
                         />
@@ -1474,7 +1474,7 @@ export default function ClientesPage() {
                           setGuardianPrimary(false)
                           setGuardianError('')
                         }}
-                        className="inline-flex min-h-[40px] items-center justify-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
+                        className="inline-flex min-h-[40px] items-center justify-center gap-2 px-4 py-2 rounded-xl bg-blue-600 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50"
                       >
                         <Plus size={15} /> Adicionar vínculo
                       </button>
@@ -1492,7 +1492,7 @@ export default function ClientesPage() {
                               <p className="text-sm font-semibold text-slate-900 break-words">
                                 {link.guardian_name || `Cliente #${link.related_client_id}`}
                                 {link.is_primary && (
-                                  <span className="ml-2 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold">
+                                  <span className="ml-2 px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold">
                                     Principal
                                   </span>
                                 )}
@@ -1537,11 +1537,11 @@ export default function ClientesPage() {
             {/* Status e Documentação */}
             <div>
               <h3 className="text-sm font-semibold text-slate-900 mb-4 pb-2 border-b border-slate-100">Status e Documentação</h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 p-4 bg-indigo-50/50 rounded-xl border border-indigo-100">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 p-4 bg-blue-50/50 rounded-xl border border-blue-100">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input 
                     type="checkbox" 
-                    className="w-4 h-4 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500"
+                    className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500"
                     checked={formData.contractSigned}
                     onChange={e => setFormData({ ...formData, contractSigned: e.target.checked })}
                   />
@@ -1550,7 +1550,7 @@ export default function ClientesPage() {
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input 
                     type="checkbox" 
-                    className="w-4 h-4 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500"
+                    className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500"
                     checked={formData.proxySigned}
                     onChange={e => setFormData({ ...formData, proxySigned: e.target.checked })}
                   />
@@ -1559,7 +1559,7 @@ export default function ClientesPage() {
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">Status</label>
                   <select 
-                    className="w-full px-4 py-1.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none bg-white"
+                    className="w-full px-4 py-1.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white"
                     value={formData.status}
                     onChange={e => setFormData({ ...formData, status: e.target.value })}
                   >
@@ -1585,7 +1585,7 @@ export default function ClientesPage() {
               <BtnAcao
                 slug={editingClient ? 'clients.update' : 'clients.create'}
                 type="submit"
-                className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {editingClient ? 'Salvar Alterações' : 'Criar Cliente'}
               </BtnAcao>

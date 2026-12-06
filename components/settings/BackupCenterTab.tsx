@@ -155,11 +155,11 @@ const SCHEDULE_MODE_LABELS: Record<BackupScheduleMode, string> = {
 
 const SCHEDULE_MODE_TONES: Record<
   BackupScheduleMode,
-  'slate' | 'emerald' | 'indigo' | 'amber'
+  'slate' | 'emerald' | 'blue' | 'amber'
 > = {
   padrao: 'slate',
   completo: 'emerald',
-  banco: 'indigo',
+  banco: 'blue',
   storage: 'amber',
 }
 
@@ -258,7 +258,7 @@ function Pill({
   tone,
   children,
 }: {
-  tone: 'emerald' | 'red' | 'amber' | 'slate' | 'indigo' | 'orange'
+  tone: 'emerald' | 'red' | 'amber' | 'slate' | 'blue' | 'orange'
   children: React.ReactNode
 }) {
   const tones: Record<string, string> = {
@@ -266,7 +266,7 @@ function Pill({
     red: 'bg-red-50 text-red-700 border-red-100',
     amber: 'bg-amber-50 text-amber-800 border-amber-100',
     slate: 'bg-slate-100 text-slate-600 border-slate-200',
-    indigo: 'bg-indigo-50 text-indigo-700 border-indigo-100',
+    blue: 'bg-blue-50 text-blue-700 border-blue-100',
     orange: 'bg-orange-50 text-orange-700 border-orange-100',
   }
   return (
@@ -945,7 +945,7 @@ export function BackupCenterTab() {
           </div>
           <div
             className={`text-sm font-black ${
-              isError ? 'text-red-600' : isDone ? 'text-emerald-600' : 'text-indigo-600'
+              isError ? 'text-red-600' : isDone ? 'text-emerald-600' : 'text-blue-600'
             }`}
           >
             {progressPercent}%
@@ -954,7 +954,7 @@ export function BackupCenterTab() {
         <div className="h-3 bg-slate-200 rounded-full overflow-hidden">
           <div
             className={`h-full rounded-full transition-all duration-300 ${
-              isError ? 'bg-red-500' : isDone ? 'bg-emerald-500' : 'bg-indigo-500'
+              isError ? 'bg-red-500' : isDone ? 'bg-emerald-500' : 'bg-blue-500'
             }`}
             style={{ width: `${progressPercent}%` }}
           />
@@ -977,7 +977,7 @@ export function BackupCenterTab() {
                     tone === 'done'
                       ? 'bg-emerald-500'
                       : tone === 'active'
-                        ? 'bg-indigo-500 ring-4 ring-indigo-100'
+                        ? 'bg-blue-500 ring-4 ring-blue-100'
                         : 'bg-slate-300'
                   }`}
                 />
@@ -1039,7 +1039,7 @@ export function BackupCenterTab() {
             <tr key={item.id || `${item.file_name}-${index}`}>
               <td className="px-3 py-2 font-mono text-xs">{item.file_name || '-'}</td>
               <td className="px-3 py-2">
-                <Pill tone={item.type === 'manual' ? 'slate' : 'indigo'}>
+                <Pill tone={item.type === 'manual' ? 'slate' : 'blue'}>
                   {TYPE_LABELS[String(item.type || '').toLowerCase()] || item.type || '-'}
                 </Pill>
               </td>
@@ -1085,7 +1085,7 @@ export function BackupCenterTab() {
       <div className="grid md:grid-cols-4 gap-4">
         <div className="md:col-span-2 rounded-2xl p-5 bg-slate-900 text-white relative overflow-hidden">
           <div className="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-emerald-500/20" />
-          <div className="absolute right-20 -bottom-16 w-40 h-40 rounded-full bg-indigo-500/20" />
+          <div className="absolute right-20 -bottom-16 w-40 h-40 rounded-full bg-blue-500/20" />
           <div className="relative">
             <div className="flex items-center gap-2 text-sm font-semibold">
               <span
@@ -1179,7 +1179,7 @@ export function BackupCenterTab() {
             {retentionLabel(prefs.retention)}
           </div>
           <div className="mt-3 h-2 bg-slate-100 rounded-full overflow-hidden">
-            <div className="h-full w-[46%] bg-indigo-500 rounded-full" />
+            <div className="h-full w-[46%] bg-blue-500 rounded-full" />
           </div>
           <div className="text-xs text-slate-400 mt-1">{history.length} backups no catálogo</div>
         </div>
@@ -1426,7 +1426,7 @@ export function BackupCenterTab() {
               </div>
               <button
                 onClick={() => setTab('historico')}
-                className="text-sm font-semibold text-indigo-600 hover:underline"
+                className="text-sm font-semibold text-blue-600 hover:underline"
               >
                 Ver todos
               </button>
@@ -1588,7 +1588,7 @@ export function BackupCenterTab() {
                 </button>
               </div>
 
-              <div className="mt-4 p-4 rounded-xl bg-indigo-50 border border-indigo-100 text-sm text-indigo-900">
+              <div className="mt-4 p-4 rounded-xl bg-blue-50 border border-blue-100 text-sm text-blue-900">
                 <b>Fila segura:</b> a UI grava{' '}
                 <span className="font-mono bg-white/70 px-1 rounded">backup_request</span> com as
                 opções escolhidas; o agente pega em até 30s, executa, reporta o progresso e devolve o
@@ -1728,7 +1728,7 @@ export function BackupCenterTab() {
                     href={kit.kit_link}
                     target="_blank"
                     rel="noreferrer"
-                    className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline"
+                    className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline"
                   >
                     <ExternalLink size={12} /> Abrir kit no Drive
                   </a>
@@ -1769,7 +1769,7 @@ export function BackupCenterTab() {
               <button
                 onClick={importLegacySchedules}
                 disabled={!canManage || savingSchedules}
-                className="shrink-0 px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700 disabled:opacity-50"
+                className="shrink-0 px-3.5 py-2 rounded-xl bg-blue-600 text-white text-sm font-bold hover:bg-blue-700 disabled:opacity-50"
               >
                 Importar para o novo editor
               </button>
@@ -1981,7 +1981,7 @@ export function BackupCenterTab() {
                       <div
                         className={`mt-1 h-7 rounded-md grid place-items-center text-xs font-bold ${
                           weekCounts[day]
-                            ? 'bg-indigo-100 text-indigo-700'
+                            ? 'bg-blue-100 text-blue-700'
                             : 'bg-white border border-slate-200 text-slate-300'
                         }`}
                       >
@@ -2009,7 +2009,7 @@ export function BackupCenterTab() {
                 </span>
                 <button
                   onClick={() => setTab('backup')}
-                  className="font-semibold text-indigo-600 hover:underline"
+                  className="font-semibold text-blue-600 hover:underline"
                 >
                   Ver preferências do backup
                 </button>
@@ -2035,7 +2035,7 @@ export function BackupCenterTab() {
                         key={`${run.schedule.id}-${run.date.getTime()}`}
                         className="flex items-center gap-3 p-2.5 rounded-xl border border-slate-200"
                       >
-                        <div className="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-700 grid place-items-center shrink-0">
+                        <div className="w-9 h-9 rounded-lg bg-blue-50 text-blue-700 grid place-items-center shrink-0">
                           <CalendarDays size={16} />
                         </div>
                         <div className="min-w-0 flex-1">
@@ -2210,7 +2210,7 @@ export function BackupCenterTab() {
                             }
                             className={`w-9 h-9 rounded-lg text-sm font-bold border transition ${
                               active
-                                ? 'bg-indigo-600 text-white border-indigo-600'
+                                ? 'bg-blue-600 text-white border-blue-600'
                                 : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'
                             }`}
                           >
@@ -2542,7 +2542,7 @@ export function BackupCenterTab() {
                   </span>
                   <div className="flex flex-wrap justify-end gap-1.5">
                     <HistoryStatusPill item={item} />
-                    <Pill tone={item.type === 'manual' ? 'slate' : 'indigo'}>
+                    <Pill tone={item.type === 'manual' ? 'slate' : 'blue'}>
                       {TYPE_LABELS[String(item.type || '').toLowerCase()] || item.type || '-'}
                     </Pill>
                   </div>
@@ -2578,7 +2578,7 @@ export function BackupCenterTab() {
                       href={item.drive_link}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-indigo-600 font-semibold hover:underline inline-flex items-center gap-1 text-sm"
+                      className="text-blue-600 font-semibold hover:underline inline-flex items-center gap-1 text-sm"
                     >
                       <ExternalLink size={12} /> Drive
                     </a>
@@ -2636,7 +2636,7 @@ export function BackupCenterTab() {
                       <HistoryStatusPill item={item} />
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
-                      <Pill tone={item.type === 'manual' ? 'slate' : 'indigo'}>
+                      <Pill tone={item.type === 'manual' ? 'slate' : 'blue'}>
                         {TYPE_LABELS[String(item.type || '').toLowerCase()] || item.type || '-'}
                       </Pill>
                     </td>
@@ -2659,7 +2659,7 @@ export function BackupCenterTab() {
                           href={item.drive_link}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-indigo-600 font-semibold mr-3 hover:underline inline-flex items-center gap-1"
+                          className="text-blue-600 font-semibold mr-3 hover:underline inline-flex items-center gap-1"
                         >
                           <ExternalLink size={12} /> Drive
                         </a>

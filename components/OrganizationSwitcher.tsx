@@ -127,7 +127,7 @@ export function OrganizationSwitcher() {
                 disabled={busy}
                 className={cn(
                   'flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-xs transition-colors',
-                  isActive ? 'bg-indigo-50' : 'hover:bg-slate-50',
+                  isActive ? 'bg-blue-50' : 'hover:bg-slate-50',
                   busy && 'cursor-not-allowed opacity-60'
                 )}
               >
@@ -150,7 +150,7 @@ export function OrganizationSwitcher() {
                 <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
                   {org.role_key}
                 </span>
-                {isActive && <span className="h-2 w-2 shrink-0 rounded-full bg-indigo-500" />}
+                {isActive && <span className="h-2 w-2 shrink-0 rounded-full bg-blue-500" />}
               </button>
             )
           })}

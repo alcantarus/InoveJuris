@@ -79,7 +79,7 @@ export const UserTable: React.FC<UserTableProps> = ({ users, onEdit, onDelete, o
                   <div className="text-sm text-slate-500">{user.email}</div>
                   {user.role_name && (
                     <div className="mt-1">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-indigo-100 text-indigo-800">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
                         {user.role_name}
                       </span>
                     </div>
@@ -130,7 +130,7 @@ export const UserTable: React.FC<UserTableProps> = ({ users, onEdit, onDelete, o
                     <button 
                       onClick={() => isEditable && onEdit(user)}
                       disabled={!isEditable}
-                      className={`p-2 rounded-lg transition-colors ${isEditable ? 'text-slate-600 md:text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 bg-slate-50 md:bg-transparent' : 'text-slate-300 cursor-not-allowed'}`}
+                      className={`p-2 rounded-lg transition-colors ${isEditable ? 'text-slate-600 md:text-slate-400 hover:text-blue-600 hover:bg-blue-50 bg-slate-50 md:bg-transparent' : 'text-slate-300 cursor-not-allowed'}`}
                       title={isEditable ? "Editar Usuário" : "Você não tem permissão para alterar este usuário"}
                     >
                       <Edit2 size={18} />
@@ -172,7 +172,7 @@ export const UserTable: React.FC<UserTableProps> = ({ users, onEdit, onDelete, o
                 <div className="text-sm text-slate-500">{user.email}</div>
                 {user.role_name && (
                   <div className="mt-1">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-indigo-100 text-indigo-800">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
                       {user.role_name}
                     </span>
                   </div>
@@ -185,7 +185,7 @@ export const UserTable: React.FC<UserTableProps> = ({ users, onEdit, onDelete, o
                 <button 
                   onClick={() => isEditable && onEdit(user)} 
                   disabled={!isEditable}
-                  className={`p-2 ${isEditable ? 'text-slate-600 hover:text-indigo-600' : 'text-slate-300 cursor-not-allowed'}`} 
+                  className={`p-2 ${isEditable ? 'text-slate-600 hover:text-blue-600' : 'text-slate-300 cursor-not-allowed'}`} 
                   title={isEditable ? "Editar" : "Sem permissão"}
                 >
                   <Edit2 size={18} />

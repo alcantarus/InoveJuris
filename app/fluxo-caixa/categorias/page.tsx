@@ -200,7 +200,7 @@ export default function CategoriasFinanceirasPage() {
             slug="cashflow.create"
             type="button"
             onClick={() => handleOpenModal()}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed md:w-auto"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed md:w-auto"
           >
             <Plus size={20} />
             Nova Categoria
@@ -241,7 +241,7 @@ export default function CategoriasFinanceirasPage() {
                     >
                       <FileText size={16} />
                     </Link>
-                    <BtnAcao slug="cashflow.update" type="button" onClick={() => handleOpenModal(category)} className="p-2 text-slate-600 md:text-slate-400 hover:text-indigo-600 bg-slate-50 md:bg-transparent rounded-lg disabled:opacity-40 disabled:cursor-not-allowed"><Edit2 size={16} /></BtnAcao>
+                    <BtnAcao slug="cashflow.update" type="button" onClick={() => handleOpenModal(category)} className="p-2 text-slate-600 md:text-slate-400 hover:text-blue-600 bg-slate-50 md:bg-transparent rounded-lg disabled:opacity-40 disabled:cursor-not-allowed"><Edit2 size={16} /></BtnAcao>
                     <BtnAcao slug="cashflow.delete" type="button" onClick={() => handleDelete(category.id)} className="p-2 text-slate-600 md:text-slate-400 hover:text-rose-600 bg-slate-50 md:bg-transparent rounded-lg disabled:opacity-40 disabled:cursor-not-allowed"><Trash2 size={16} /></BtnAcao>
                   </div>
                 </div>
@@ -285,7 +285,7 @@ export default function CategoriasFinanceirasPage() {
                     >
                       <FileText size={16} />
                     </Link>
-                    <BtnAcao slug="cashflow.update" type="button" onClick={() => handleOpenModal(category)} className="p-2 text-slate-600 md:text-slate-400 hover:text-indigo-600 bg-slate-50 md:bg-transparent rounded-lg disabled:opacity-40 disabled:cursor-not-allowed"><Edit2 size={16} /></BtnAcao>
+                    <BtnAcao slug="cashflow.update" type="button" onClick={() => handleOpenModal(category)} className="p-2 text-slate-600 md:text-slate-400 hover:text-blue-600 bg-slate-50 md:bg-transparent rounded-lg disabled:opacity-40 disabled:cursor-not-allowed"><Edit2 size={16} /></BtnAcao>
                     <BtnAcao slug="cashflow.delete" type="button" onClick={() => handleDelete(category.id)} className="p-2 text-slate-600 md:text-slate-400 hover:text-rose-600 bg-slate-50 md:bg-transparent rounded-lg disabled:opacity-40 disabled:cursor-not-allowed"><Trash2 size={16} /></BtnAcao>
                   </div>
                 </div>
@@ -308,7 +308,7 @@ export default function CategoriasFinanceirasPage() {
               <input 
                 required
                 type="text" 
-                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                 value={formData.name}
                 onChange={e => setFormData({ ...formData, name: e.target.value })}
                 placeholder="Ex: Aluguel, Honorários, Marketing"
@@ -358,7 +358,7 @@ export default function CategoriasFinanceirasPage() {
               <BtnAcao
                 slug={editingCategory ? 'cashflow.update' : 'cashflow.create'}
                 type="submit"
-                className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
+                className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {editingCategory ? 'Salvar Alterações' : 'Criar Categoria'}
               </BtnAcao>

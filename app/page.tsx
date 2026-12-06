@@ -147,7 +147,7 @@ const MemoStatCard = React.memo(StatCard)
 const SectionHeader = ({ id, title, subtitle }: { id: string; title: string; subtitle?: string }) => (
   <div id={id} className="scroll-mt-28 pt-2">
     <div className="flex items-center gap-3">
-      <div className="h-8 w-1 rounded-full bg-indigo-600" />
+      <div className="h-8 w-1 rounded-full bg-blue-600" />
       <div>
         <h2 className="text-xl font-bold text-slate-900">{title}</h2>
         {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
@@ -726,7 +726,7 @@ export default function Page() {
   }
 
   const stats = [
-    { label: 'Processos Ativos', value: activeProcesses.toString(), change: '+12% vs mês anterior', trend: 'up', icon: FileText, color: 'bg-indigo-500', show: can('processes.read') },
+    { label: 'Processos Ativos', value: activeProcesses.toString(), change: '+12% vs mês anterior', trend: 'up', icon: FileText, color: 'bg-blue-500', show: can('processes.read') },
     { label: 'Ticket Médio', value: formatCurrency(averageTicket), change: 'Meta: R$ 5.000,00', trend: 'neutral', icon: DollarSign, color: 'bg-violet-500', show: can('contracts.read') },
     { label: 'Impacto Social', value: formatCurrency(socialImpactValue), change: `${proBonoCount} contratos`, trend: 'neutral', icon: Heart, color: 'bg-rose-500', show: can('contracts.read') },
     { label: 'Financiados', value: financedCount.toString(), change: `Saldo: ${formatCurrency(financedBalance)}`, trend: 'neutral', icon: TrendingUp, color: 'bg-blue-500', show: can('contracts.read') },
@@ -801,7 +801,7 @@ export default function Page() {
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-8">
           {[
             { label: 'Novo Cliente', icon: Users, href: '/clientes', color: 'text-blue-600', bg: 'bg-blue-50', border: 'border-blue-100', show: can('clients.read') },
-            { label: 'Novo Processo', icon: FileText, href: '/processos', color: 'text-indigo-600', bg: 'bg-indigo-50', border: 'border-indigo-100', show: can('processes.read') },
+            { label: 'Novo Processo', icon: FileText, href: '/processos', color: 'text-blue-600', bg: 'bg-blue-50', border: 'border-blue-100', show: can('processes.read') },
             { label: 'Publicações', icon: Newspaper, href: '/publicacoes', color: 'text-sky-600', bg: 'bg-sky-50', border: 'border-sky-100', show: can('publicacoes.read') },
             { label: 'Prazos', icon: CalendarClock, href: '/prazos', color: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-100', show: can('prazos.read') },
             { label: 'Lançar Receita', icon: DollarSign, href: '/contas-a-receber', color: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-100', show: can('receivables.read') },
@@ -889,7 +889,7 @@ export default function Page() {
                     <p className="text-xs font-medium text-slate-700 mb-3 truncate">{d.description}</p>
                     <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
                       <div 
-                        className={cn("h-full transition-all duration-500", isCritical ? "bg-rose-500" : "bg-indigo-500")} 
+                        className={cn("h-full transition-all duration-500", isCritical ? "bg-rose-500" : "bg-blue-500")} 
                         style={{ width: `${progress}%` }} 
                       />
                     </div>
@@ -918,7 +918,7 @@ export default function Page() {
                 <div className="flex items-center justify-between mb-8 relative z-10">
                   <div>
                     <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                      <Target className="text-indigo-600" size={20} />
+                      <Target className="text-blue-600" size={20} />
                       Meta Mensal
                       <button 
                         onClick={() => toggleVisibility('dashboard_goal')}
@@ -944,7 +944,7 @@ export default function Page() {
                     transition={{ duration: 1.5, ease: "easeOut" }}
                     className={cn(
                       "h-full transition-all duration-1000 relative",
-                      goalProgress > 100 ? "bg-emerald-500" : goalProgress > 80 ? "bg-emerald-500" : goalProgress > 40 ? "bg-indigo-500" : "bg-amber-500"
+                      goalProgress > 100 ? "bg-emerald-500" : goalProgress > 80 ? "bg-emerald-500" : goalProgress > 40 ? "bg-blue-500" : "bg-amber-500"
                     )}
                   >
                     <div className="absolute inset-0 bg-white/20 animate-[shimmer_2s_infinite]" style={{ backgroundImage: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.5), transparent)' }} />
@@ -985,12 +985,12 @@ export default function Page() {
             
             <div className="flex items-center justify-between mb-6 relative z-10">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-indigo-500/20 rounded-lg border border-indigo-500/30">
-                  <BrainCircuit size={20} className="text-indigo-400" />
+                <div className="p-2 bg-blue-500/20 rounded-lg border border-blue-500/30">
+                  <BrainCircuit size={20} className="text-blue-400" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold tracking-wider uppercase text-indigo-200">Parecer Virtual</h3>
-                  <p className="text-[10px] text-indigo-400 font-mono uppercase tracking-widest">System Analysis Active</p>
+                  <h3 className="text-sm font-bold tracking-wider uppercase text-blue-200">Parecer Virtual</h3>
+                  <p className="text-[10px] text-blue-400 font-mono uppercase tracking-widest">System Analysis Active</p>
                 </div>
               </div>
               <button 
@@ -998,15 +998,15 @@ export default function Page() {
                 disabled={isGeneratingInsight}
                 className="p-2 bg-white/5 hover:bg-white/10 rounded-lg border border-white/10 transition-all active:scale-95"
               >
-                {isGeneratingInsight ? <Loader2 size={16} className="animate-spin text-indigo-300" /> : <RotateCcw size={16} className="text-indigo-300" />}
+                {isGeneratingInsight ? <Loader2 size={16} className="animate-spin text-blue-300" /> : <RotateCcw size={16} className="text-blue-300" />}
               </button>
             </div>
 
             <div className="relative z-10 flex-1 overflow-y-auto custom-scrollbar font-mono text-xs">
               {aiInsight ? (
-                <div className="text-indigo-100 leading-relaxed whitespace-pre-wrap">
+                <div className="text-blue-100 leading-relaxed whitespace-pre-wrap">
                   {aiInsight.split('\n').map((line, i) => (
-                    <p key={i} className="mb-3 last:mb-0 border-l-2 border-indigo-500/30 pl-3">{line}</p>
+                    <p key={i} className="mb-3 last:mb-0 border-l-2 border-blue-500/30 pl-3">{line}</p>
                   ))}
                 </div>
               ) : (
@@ -1088,23 +1088,23 @@ export default function Page() {
               href="/processos"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:border-indigo-300 transition-colors"
+              className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:border-blue-300 transition-colors"
             >
               <div className="flex items-center gap-3 mb-6">
-                <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
+                <div className="p-2 bg-blue-50 text-blue-600 rounded-lg">
                   <Scale size={20} />
                 </div>
                 <h3 className="text-lg font-bold text-slate-900">Gargalos na Justiça</h3>
               </div>
               
               <div className="space-y-4">
-                <div className="flex items-center justify-between p-4 bg-indigo-50 rounded-xl border border-indigo-100">
+                <div className="flex items-center justify-between p-4 bg-blue-50 rounded-xl border border-blue-100">
                   <div>
-                    <p className="text-xs font-bold text-indigo-600 uppercase tracking-wider">Aguardando Andamento</p>
-                    <h4 className="text-2xl font-bold text-indigo-700">{stuckInJudicial}</h4>
+                    <p className="text-xs font-bold text-blue-600 uppercase tracking-wider">Aguardando Andamento</p>
+                    <h4 className="text-2xl font-bold text-blue-700">{stuckInJudicial}</h4>
                   </div>
                   <div className="text-right">
-                    <p className="text-[10px] text-indigo-500 font-medium leading-tight">Contratos com processo<br/>aberto sem conclusão</p>
+                    <p className="text-[10px] text-blue-500 font-medium leading-tight">Contratos com processo<br/>aberto sem conclusão</p>
                   </div>
                 </div>
                 
@@ -1138,7 +1138,7 @@ export default function Page() {
                   <h3 className="text-lg font-bold text-slate-900">Parcelas em Atraso</h3>
                   <button 
                     onClick={(e) => { e.preventDefault(); toggleVisibility('dashboard_overdue'); }} 
-                    className="p-1 text-slate-400 hover:text-indigo-600 transition-colors"
+                    className="p-1 text-slate-400 hover:text-blue-600 transition-colors"
                     title={isVisible('dashboard_overdue') ? "Ocultar valor" : "Mostrar valor"}
                   >
                     {isVisible('dashboard_overdue') ? <Eye size={16} /> : <EyeOff size={16} />}
@@ -1229,13 +1229,13 @@ export default function Page() {
                 <h3 className="text-lg font-bold text-slate-900">Pipeline de Receita Futura</h3>
                 <button 
                   onClick={(e) => { e.preventDefault(); toggleVisibility('pipeline_revenue'); }} 
-                  className="p-1 text-slate-400 hover:text-indigo-600 transition-colors"
+                  className="p-1 text-slate-400 hover:text-blue-600 transition-colors"
                   title={isVisible('pipeline_revenue') ? "Ocultar valor" : "Mostrar valor"}
                 >
                   {isVisible('pipeline_revenue') ? <Eye size={16} /> : <EyeOff size={16} />}
                 </button>
               </div>
-              <div className="p-2 bg-indigo-50 rounded-lg text-indigo-600">
+              <div className="p-2 bg-blue-50 rounded-lg text-blue-600">
                 <Target size={20} />
               </div>
             </div>
@@ -1243,7 +1243,7 @@ export default function Page() {
             <div className="flex-1 space-y-6">
               <div>
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Êxito Estimado ({formatPercent(currentWinRate)})</p>
-                <h4 className="text-3xl font-bold text-indigo-600 tracking-tight">
+                <h4 className="text-3xl font-bold text-blue-600 tracking-tight">
                   {formatCurrency(estimatedFutureRevenue, isVisible('pipeline_revenue'))}
                 </h4>
                 <p className="text-xs text-slate-500 mt-1">
@@ -1265,7 +1265,7 @@ export default function Page() {
                           initial={{ width: 0 }}
                           animate={{ width: `${area.percent}%` }}
                           transition={{ duration: 1, delay: 0.5 + (idx * 0.1) }}
-                          className={cn("h-full rounded-full", idx === 0 ? "bg-indigo-500" : idx === 1 ? "bg-cyan-500" : "bg-violet-500")}
+                          className={cn("h-full rounded-full", idx === 0 ? "bg-blue-500" : idx === 1 ? "bg-cyan-500" : "bg-violet-500")}
                         />
                       </div>
                     </div>
@@ -1293,7 +1293,7 @@ export default function Page() {
           <motion.div 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-gradient-to-br from-indigo-600 to-violet-700 p-6 rounded-2xl border border-indigo-500 shadow-xl lg:col-span-2 text-white relative overflow-hidden"
+            className="bg-gradient-to-br from-blue-600 to-violet-700 p-6 rounded-2xl border border-blue-500 shadow-xl lg:col-span-2 text-white relative overflow-hidden"
           >
             <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
               <Sparkles size={120} />
@@ -1328,12 +1328,12 @@ export default function Page() {
             <div className="relative z-10 min-h-[100px]">
               {aiInsight ? (
                 <div className="prose prose-invert prose-sm max-w-none">
-                  <p className="text-indigo-50 leading-relaxed whitespace-pre-wrap">{aiInsight}</p>
+                  <p className="text-blue-50 leading-relaxed whitespace-pre-wrap">{aiInsight}</p>
                 </div>
               ) : (
                 <div className="flex flex-col items-center justify-center py-8 gap-3">
                   <div className="w-8 h-8 border-4 border-white/30 border-t-white rounded-full animate-spin" />
-                  <p className="text-sm font-medium text-indigo-100">Gerando insights estratégicos...</p>
+                  <p className="text-sm font-medium text-blue-100">Gerando insights estratégicos...</p>
                 </div>
               )}
             </div>
@@ -1382,7 +1382,7 @@ export default function Page() {
             </div>
             
             {churnRiskProcesses.length > 0 && (
-              <button className="w-full mt-4 py-2 text-xs font-bold text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors">
+              <button className="w-full mt-4 py-2 text-xs font-bold text-blue-600 hover:bg-blue-50 rounded-lg transition-colors">
                 Ver todos os riscos
               </button>
             )}
@@ -1422,7 +1422,7 @@ export default function Page() {
           >
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-lg font-bold text-slate-900">Atividades Recentes</h3>
-              <div className="p-2 bg-indigo-50 rounded-lg text-indigo-500">
+              <div className="p-2 bg-blue-50 rounded-lg text-blue-500">
                 <Clock size={20} />
               </div>
             </div>

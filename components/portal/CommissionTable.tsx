@@ -64,7 +64,7 @@ export function CommissionTable({ data }: CommissionTableProps) {
           return (
             <div key={s.contract_id} className={cn("border border-slate-100 rounded-2xl overflow-hidden", isCancelado && "opacity-75")}>
               <div 
-                className={cn("grid grid-cols-1 md:grid-cols-6 gap-4 p-6 transition-all items-center cursor-pointer", isCancelado ? "bg-red-50/50" : "hover:bg-indigo-50/30")}
+                className={cn("grid grid-cols-1 md:grid-cols-6 gap-4 p-6 transition-all items-center cursor-pointer", isCancelado ? "bg-red-50/50" : "hover:bg-blue-50/30")}
                 onClick={() => toggleRow(s.contract_id)}
               >
                 <div className={cn(isCancelado && "line-through text-slate-500")}>
@@ -97,7 +97,7 @@ export function CommissionTable({ data }: CommissionTableProps) {
                       </span>
                     ) : (
                       <>
-                        <p className={`text-lg font-bold ${isPaid ? 'text-slate-400' : 'text-indigo-600'}`}>
+                        <p className={`text-lg font-bold ${isPaid ? 'text-slate-400' : 'text-blue-600'}`}>
                           {formatCurrency(Number(s.remaining_balance || 0))}
                         </p>
                         <span className={`inline-block px-3 py-1 rounded-full text-xs font-bold ${isPaid ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
@@ -116,7 +116,7 @@ export function CommissionTable({ data }: CommissionTableProps) {
                     <h4 className="font-semibold text-slate-900">Histórico de Pagamentos</h4>
                     <button 
                       onClick={() => generatePDF(s)}
-                      className="flex items-center gap-2 text-sm text-indigo-600 hover:text-indigo-800 font-medium"
+                      className="flex items-center gap-2 text-sm text-blue-600 hover:text-blue-800 font-medium"
                     >
                       <FileText size={16} />
                       Baixar Comprovante

@@ -448,7 +448,7 @@ export default function LawyersPage() {
                         className={cn(
                           "flex-1 py-2 text-xs font-bold rounded-lg border transition-all",
                           !formData.is_manual 
-                            ? "bg-indigo-50 border-indigo-200 text-indigo-700" 
+                            ? "bg-blue-50 border-blue-200 text-blue-700" 
                             : "bg-white border-slate-200 text-slate-500 hover:bg-slate-50"
                         )}
                       >
@@ -460,7 +460,7 @@ export default function LawyersPage() {
                         className={cn(
                           "flex-1 py-2 text-xs font-bold rounded-lg border transition-all",
                           formData.is_manual 
-                            ? "bg-indigo-50 border-indigo-200 text-indigo-700" 
+                            ? "bg-blue-50 border-blue-200 text-blue-700" 
                             : "bg-white border-slate-200 text-slate-500 hover:bg-slate-50"
                         )}
                       >
@@ -473,7 +473,7 @@ export default function LawyersPage() {
                     <div>
                       <label className="block text-sm font-medium text-slate-700 mb-1">Usuário Vinculado</label>
                       <select 
-                        className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all"
+                        className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 transition-all"
                         value={formData.user_id || ''}
                         onChange={(e) => setFormData({...formData, user_id: e.target.value || undefined})}
                         required
@@ -494,7 +494,7 @@ export default function LawyersPage() {
                       <label className="block text-sm font-medium text-slate-700 mb-1">Nome do Advogado</label>
                       <input 
                         type="text" 
-                        className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all"
+                        className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 transition-all"
                         placeholder="Digite o nome completo..."
                         value={formData.name}
                         onChange={(e) => setFormData({...formData, name: e.target.value})}
@@ -507,7 +507,7 @@ export default function LawyersPage() {
                     <div>
                       <label className="block text-sm font-medium text-slate-700 mb-1">UF da OAB</label>
                       <select
-                        className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all"
+                        className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 transition-all"
                         value={formData.uf_oab}
                         onChange={(e) => setFormData({...formData, uf_oab: e.target.value})}
                         required
@@ -523,7 +523,7 @@ export default function LawyersPage() {
                         inputMode="numeric"
                         pattern="[0-9]*"
                         maxLength={10}
-                        className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all"
+                        className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 transition-all"
                         placeholder="Ex.: 84503"
                         value={formData.oab_number}
                         onChange={(e) => setFormData({...formData, oab_number: e.target.value.replace(/\D/g, '')})}
@@ -534,7 +534,7 @@ export default function LawyersPage() {
                       <label className="block text-sm font-medium text-slate-700 mb-1">Especialidade</label>
                       <input 
                         type="text" 
-                        className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all"
+                        className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 transition-all"
                         placeholder="Ex: Cível, Penal..."
                         value={formData.specialty}
                         onChange={(e) => setFormData({...formData, specialty: e.target.value})}
@@ -558,7 +558,7 @@ export default function LawyersPage() {
                       />
                       <input 
                         type="text" 
-                        className="flex-1 px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 transition-all font-mono text-sm"
+                        className="flex-1 px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 transition-all font-mono text-sm"
                         value={formData.color_code}
                         onChange={(e) => setFormData({...formData, color_code: e.target.value})}
                       />
@@ -569,7 +569,7 @@ export default function LawyersPage() {
                     <label className="flex items-center gap-3 cursor-pointer">
                       <input 
                         type="checkbox" 
-                        className="w-5 h-5 text-indigo-600 rounded-lg border-slate-300 focus:ring-indigo-500"
+                        className="w-5 h-5 text-blue-600 rounded-lg border-slate-300 focus:ring-blue-500"
                         checked={formData.is_partner}
                         onChange={(e) => setFormData({...formData, is_partner: e.target.checked})}
                       />
@@ -590,7 +590,7 @@ export default function LawyersPage() {
                     </button>
                     <button 
                       type="submit"
-                      className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition-all font-medium shadow-sm"
+                      className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-all font-medium shadow-sm"
                     >
                       {editingLawyer ? 'Salvar Alterações' : 'Cadastrar Advogado'}
                     </button>

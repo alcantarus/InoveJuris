@@ -1373,146 +1373,186 @@ export default function SetupPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
-      <div className="max-w-4xl w-full mb-4 flex justify-start">
-        <Link href="/" className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg hover:bg-slate-50 transition-colors font-medium text-sm shadow-sm">
-          <ArrowLeft size={16} />
-          Voltar ao Início
-        </Link>
-      </div>
-      <div className="max-w-4xl w-full bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-200">
-        <div className="bg-indigo-600 p-6 text-white flex items-center gap-4">
-          <div className="bg-white/20 p-3 rounded-xl">
-            <Database size={32} />
+    <main className="min-h-screen px-4 py-6 text-slate-900 sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 shadow-sm transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
+          >
+            <ArrowLeft size={15} />
+            Voltar ao início
+          </Link>
+          <div className="flex items-center gap-2.5">
+            <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
+              <Database size={18} />
+            </div>
+            <div className="leading-tight">
+              <span className="block text-sm font-extrabold tracking-tight text-slate-900">InoveJuris</span>
+              <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-600">SYNAPSE</span>
+            </div>
           </div>
-          <div>
-            <h1 className="text-2xl font-bold">Configuração do Banco de Dados</h1>
-            <p className="text-indigo-100">Diagnóstico e Reparo de Estrutura</p>
-          </div>
-        </div>
+        </header>
 
-        <div className="p-8 space-y-6">
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-6 mb-6">
-            <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-              <CheckCircle2 className="text-emerald-600" />
-              Diagnóstico de Conexão
-            </h2>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <p className="text-sm font-medium text-slate-500 uppercase tracking-wider mb-1">Ambiente Atual</p>
-                <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg font-bold text-sm ${
-                  env === 'production' 
-                    ? 'bg-indigo-100 text-indigo-700' 
-                    : 'bg-amber-100 text-amber-700'
-                }`}>
-                  {env === 'production' ? 'PRODUÇÃO' : 'TESTES'}
+        <div className="overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
+          <div className="border-b border-[#eef2f9] px-5 py-6 sm:px-8">
+            <div className="flex items-start gap-4">
+              <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
+                <Database size={22} />
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">Configuração do banco de dados</h1>
+                <p className="mt-1 text-sm text-slate-500">Diagnóstico e reparo de estrutura do ambiente.</p>
+              </div>
+            </div>
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              {['Conexão', 'Diagnóstico', 'Script SQL'].map((step, index) => (
+                <span
+                  key={step}
+                  className={
+                    index === 0
+                      ? 'inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.08em] text-white shadow-[0_6px_14px_-6px_rgba(37,99,235,.55)]'
+                      : 'inline-flex items-center gap-1.5 rounded-full border border-[#e3e8f2] bg-[#f6faff] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500'
+                  }
+                >
+                  <span className={index === 0 ? 'text-white/80' : 'text-slate-400'}>{index + 1}</span>
+                  {step}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-6 px-5 py-6 sm:px-8">
+            <section className="rounded-2xl border border-[#e3e8f2] bg-[#f9fbfe] p-5 sm:p-6">
+              <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
+                <CheckCircle2 className="text-emerald-600" size={18} />
+                Diagnóstico de conexão
+              </h2>
+
+              <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">
+                <div>
+                  <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Ambiente atual</p>
+                  <div className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-bold ${
+                    env === 'production'
+                      ? 'border-blue-100 bg-blue-50 text-blue-700'
+                      : 'border-amber-200 bg-amber-50 text-amber-700'
+                  }`}>
+                    <span className={`h-1.5 w-1.5 rounded-full ${env === 'production' ? 'bg-blue-500' : 'bg-amber-500'}`} />
+                    {env === 'production' ? 'PRODUÇÃO' : 'TESTES'}
+                  </div>
+                </div>
+
+                <div className="md:col-span-2">
+                  <label htmlFor="setup-supabase-url" className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
+                    URL do Supabase {config.isCustom ? '(personalizada)' : '(padrão)'}
+                  </label>
+                  <input
+                    id="setup-supabase-url"
+                    type="text"
+                    value={customUrl}
+                    onChange={(e) => setCustomUrl(e.target.value)}
+                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 font-mono text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
+                    placeholder="https://sua-url.supabase.co"
+                  />
+                </div>
+
+                <div className="md:col-span-2">
+                  <label htmlFor="setup-supabase-key" className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
+                    Chave Anon {config.isCustom ? '(personalizada)' : '(padrão)'}
+                  </label>
+                  <input
+                    id="setup-supabase-key"
+                    type="text"
+                    value={customKey}
+                    onChange={(e) => setCustomKey(e.target.value)}
+                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 font-mono text-sm text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
+                    placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                  />
                 </div>
               </div>
 
-              <div className="md:col-span-2">
-                <p className="text-sm font-medium text-slate-500 uppercase tracking-wider mb-1">
-                  URL do Supabase {config.isCustom ? '(Personalizada)' : '(Padrão)'}
-                </p>
-                <input 
-                  type="text" 
-                  value={customUrl} 
-                  onChange={(e) => setCustomUrl(e.target.value)}
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none font-mono text-sm"
-                  placeholder="https://sua-url.supabase.co"
-                />
-              </div>
-
-              <div className="md:col-span-2">
-                <p className="text-sm font-medium text-slate-500 uppercase tracking-wider mb-1">
-                  Chave Anon {config.isCustom ? '(Personalizada)' : '(Padrão)'}
-                </p>
-                <input 
-                  type="text" 
-                  value={customKey} 
-                  onChange={(e) => setCustomKey(e.target.value)}
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none font-mono text-sm"
-                  placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                />
-              </div>
-            </div>
-
-            <div className="mt-6 pt-6 border-t border-slate-200 flex flex-wrap gap-3">
-              <button 
-                onClick={handleSaveConfig}
-                className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium text-sm"
-              >
-                Salvar Configuração Personalizada
-              </button>
-              {config.isCustom && (
-                <button 
-                  onClick={handleClearConfig}
-                  className="px-4 py-2 bg-rose-100 text-rose-700 rounded-lg hover:bg-rose-200 transition-colors font-medium text-sm"
+              <div className="mt-6 flex flex-wrap gap-2.5 border-t border-[#e3e8f2] pt-5">
+                <button
+                  onClick={handleSaveConfig}
+                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-xs font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110"
                 >
-                  Restaurar Padrão
+                  <CheckCircle2 size={15} />
+                  Salvar configuração
                 </button>
-              )}
-              <div className="w-full my-2 border-t border-slate-100"></div>
-              <button 
-                onClick={handleVerifyIntegrity}
-                disabled={verifying}
-                className="px-4 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 transition-colors font-medium text-sm flex items-center gap-2"
-              >
-                {verifying ? <div className="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" /> : <Database size={16} />}
-                Verificar Integridade das Tabelas
-              </button>
-              <button 
-                onClick={handleConfigureDatabase}
-                className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors font-medium text-sm flex items-center gap-2"
-              >
-                <CheckCircle2 size={16} />
-                Configurar Banco de Dados (Abrir Supabase)
-              </button>
-            </div>
-          </div>
+                {config.isCustom && (
+                  <button
+                    onClick={handleClearConfig}
+                    className="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-100"
+                  >
+                    Restaurar padrão
+                  </button>
+                )}
+                <button
+                  onClick={handleVerifyIntegrity}
+                  disabled={verifying}
+                  className="inline-flex items-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2 text-xs font-semibold text-slate-600 shadow-sm transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {verifying ? <div className="h-4 w-4 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" /> : <Database size={15} />}
+                  Verificar integridade
+                </button>
+                <button
+                  onClick={handleConfigureDatabase}
+                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-xs font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110"
+                >
+                  <CheckCircle2 size={15} />
+                  Configurar banco de dados
+                </button>
+              </div>
+            </section>
 
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex gap-3 text-amber-800">
-            <AlertTriangle className="shrink-0 mt-0.5" />
-            <div>
-              <p className="font-bold">Atenção: Tabelas não encontradas</p>
-              <p className="text-sm mt-1">
-                O sistema detectou que as tabelas necessárias para o funcionamento (Contas, Categorias, Clientes, etc.) não existem no banco de dados atual. 
-                Isso é comum em novos ambientes de teste ou produção.
-              </p>
+            <div className="flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-800">
+              <AlertTriangle className="mt-0.5 shrink-0" size={18} />
+              <div>
+                <p className="text-sm font-bold">Atenção: tabelas não encontradas</p>
+                <p className="mt-1 text-sm text-amber-700">
+                  O sistema detectou que as tabelas necessárias para o funcionamento (Contas, Categorias, Clientes, etc.) não existem no banco de dados atual.
+                  Isso é comum em novos ambientes de teste ou produção.
+                </p>
+              </div>
             </div>
-          </div>
 
-          <div className="space-y-4">
-            <h2 className="text-lg font-semibold text-slate-900">Como corrigir:</h2>
-            <ol className="list-decimal list-inside space-y-2 text-slate-600 ml-2">
-              <li>Copie o script SQL abaixo clicando no botão &quot;Copiar SQL&quot;.</li>
-              <li>Acesse o painel do seu projeto Supabase (Produção ou Teste, dependendo de onde está o erro).</li>
-              <li>Vá até a seção <strong>SQL Editor</strong>.</li>
-              <li>Cole o script e clique em <strong>Run</strong>.</li>
-              <li>Após a execução com sucesso, recarregue esta aplicação.</li>
-            </ol>
-          </div>
+            <section className="space-y-3">
+              <h2 className="text-sm font-bold text-slate-900">Como corrigir</h2>
+              <ol className="list-decimal space-y-1.5 pl-5 text-sm text-slate-500">
+                <li>Copie o script SQL abaixo clicando no botão &quot;Copiar SQL&quot;.</li>
+                <li>Acesse o painel do seu projeto Supabase (Produção ou Teste, dependendo de onde está o erro).</li>
+                <li>Vá até a seção <strong className="text-slate-700">SQL Editor</strong>.</li>
+                <li>Cole o script e clique em <strong className="text-slate-700">Run</strong>.</li>
+                <li>Após a execução com sucesso, recarregue esta aplicação.</li>
+              </ol>
+            </section>
 
-          <div className="relative">
-            <div className="absolute top-4 right-4 z-10">
-              <button 
-                onClick={handleCopy}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg font-bold transition-all shadow-sm ${
-                  copied 
-                    ? 'bg-emerald-500 text-white' 
-                    : 'bg-white text-slate-700 hover:bg-slate-50 border border-slate-200'
-                }`}
-              >
-                {copied ? <CheckCircle2 size={18} /> : <Copy size={18} />}
-                {copied ? 'Copiado!' : 'Copiar SQL'}
-              </button>
+            <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900">
+              <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-2.5">
+                <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">setup.sql</span>
+                <button
+                  onClick={handleCopy}
+                  className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
+                    copied
+                      ? 'bg-emerald-500 text-white'
+                      : 'border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10'
+                  }`}
+                >
+                  {copied ? <CheckCircle2 size={15} /> : <Copy size={15} />}
+                  {copied ? 'Copiado!' : 'Copiar SQL'}
+                </button>
+              </div>
+              <pre className="syn-scroll max-h-96 overflow-auto p-5 text-xs leading-relaxed text-slate-300 sm:text-sm">
+                {SQL_SCRIPT}
+              </pre>
             </div>
-            <pre className="bg-slate-900 text-slate-300 p-6 rounded-xl overflow-auto h-96 text-sm font-mono leading-relaxed border border-slate-800">
-              {SQL_SCRIPT}
-            </pre>
           </div>
         </div>
+
+        <p className="pb-2 text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+          InoveJuris · SYNAPSE
+        </p>
       </div>
-    </div>
+    </main>
   )
 }

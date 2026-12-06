@@ -262,7 +262,7 @@ export default function ContasBancariasPage() {
             slug="cashflow.create"
             type="button"
             onClick={() => handleOpenModal()}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed md:w-auto"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed md:w-auto"
           >
             <Plus size={20} />
             Nova Conta
@@ -297,7 +297,7 @@ export default function ContasBancariasPage() {
                     slug="cashflow.update"
                     type="button"
                     onClick={() => handleOpenModal(account)}
-                    className="p-2 text-slate-600 md:text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 bg-slate-50 md:bg-transparent rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="p-2 text-slate-600 md:text-slate-400 hover:text-blue-600 hover:bg-blue-50 bg-slate-50 md:bg-transparent rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                     title="Editar Conta"
                   >
                     <Edit2 size={16} />
@@ -358,7 +358,7 @@ export default function ContasBancariasPage() {
               <p className="text-slate-500 mt-1">Cadastre sua primeira conta bancária ou caixa para começar.</p>
               <button 
                 onClick={() => handleOpenModal()}
-                className="mt-6 inline-flex items-center gap-2 text-indigo-600 font-semibold hover:text-indigo-700"
+                className="mt-6 inline-flex items-center gap-2 text-blue-600 font-semibold hover:text-blue-700"
               >
                 <Plus size={20} />
                 Cadastrar agora
@@ -378,7 +378,7 @@ export default function ContasBancariasPage() {
               <input 
                 required
                 type="text" 
-                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                 value={formData.name}
                 onChange={e => setFormData({ ...formData, name: e.target.value })}
                 placeholder="Ex: Itaú, Caixa, Pix, Dinheiro"
@@ -388,7 +388,7 @@ export default function ContasBancariasPage() {
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Tipo de Conta</label>
               <select 
-                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                 value={formData.type}
                 onChange={e => setFormData({ ...formData, type: e.target.value })}
               >
@@ -409,7 +409,7 @@ export default function ContasBancariasPage() {
                     required
                     type="number" 
                     step="0.01"
-                    className="w-full pl-12 pr-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                    className="w-full pl-12 pr-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                     value={formData.initial_balance}
                     onChange={e => setFormData({ ...formData, initial_balance: Number(e.target.value) })}
                   />
@@ -429,7 +429,7 @@ export default function ContasBancariasPage() {
               <BtnAcao
                 slug={editingAccount ? 'cashflow.update' : 'cashflow.create'}
                 type="submit"
-                className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
+                className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {editingAccount ? 'Salvar Alterações' : 'Criar Conta'}
               </BtnAcao>

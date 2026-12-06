@@ -109,7 +109,7 @@ export default function DashboardCharts({
                   <h3 className="text-lg font-bold text-slate-900">Evolução da Receita (Últimos 6 meses)</h3>
                   <button 
                     onClick={(e) => { e.preventDefault(); toggleVisibility('dashboard_revenue_evolution'); }} 
-                    className="p-1 text-slate-400 hover:text-indigo-600 transition-colors"
+                    className="p-1 text-slate-400 hover:text-blue-600 transition-colors"
                     title={isVisible('dashboard_revenue_evolution') ? "Ocultar valor" : "Mostrar valor"}
                   >
                     {isVisible('dashboard_revenue_evolution') ? <Eye size={16} /> : <EyeOff size={16} />}
@@ -206,7 +206,7 @@ export default function DashboardCharts({
                   <h3 className="text-lg font-bold text-slate-900">Projeção de Fluxo de Caixa (12 Meses)</h3>
                   <button 
                     onClick={(e) => { e.preventDefault(); toggleVisibility('dashboard_cashflow_projection'); }} 
-                    className="p-1 text-slate-400 hover:text-indigo-600 transition-colors"
+                    className="p-1 text-slate-400 hover:text-blue-600 transition-colors"
                     title={isVisible('dashboard_cashflow_projection') ? "Ocultar valor" : "Mostrar valor"}
                   >
                     {isVisible('dashboard_cashflow_projection') ? <Eye size={16} /> : <EyeOff size={16} />}
@@ -214,7 +214,7 @@ export default function DashboardCharts({
                 </div>
                 <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   <div className="flex items-center gap-1">
-                    <div className="w-2 h-2 rounded-full bg-indigo-500" />
+                    <div className="w-2 h-2 rounded-full bg-blue-500" />
                     <span>Recorrente</span>
                   </div>
                   <div className="flex items-center gap-1">
@@ -258,7 +258,7 @@ export default function DashboardCharts({
                     <h3 className="text-lg font-bold text-slate-900">Rentabilidade por Área</h3>
                     <button 
                       onClick={(e) => { e.preventDefault(); toggleVisibility('dashboard_profitability'); }} 
-                      className="p-1 text-slate-400 hover:text-indigo-600 transition-colors"
+                      className="p-1 text-slate-400 hover:text-blue-600 transition-colors"
                       title={isVisible('dashboard_profitability') ? "Ocultar valor" : "Mostrar valor"}
                     >
                       {isVisible('dashboard_profitability') ? <Eye size={16} /> : <EyeOff size={16} />}
@@ -429,7 +429,7 @@ export default function DashboardCharts({
                   </div>
                   <div className="w-full h-1.5 bg-slate-100 rounded-full mt-2 overflow-hidden">
                     <div 
-                      className="h-full bg-indigo-500 transition-all duration-1000" 
+                      className="h-full bg-blue-500 transition-all duration-1000" 
                       style={{ width: `${Math.min((leadTime / 365) * 100, 100)}%` }} 
                     />
                   </div>

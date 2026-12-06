@@ -287,7 +287,7 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
             type="button"
             data-privacy-exempt
             onClick={() => setExpanded(previous => !previous)}
-            className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-indigo-50 text-indigo-700 text-sm font-bold hover:bg-indigo-100 transition-colors"
+            className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-blue-50 text-blue-700 text-sm font-bold hover:bg-blue-100 transition-colors"
           >
             {expanded ? <EyeOff size={15} /> : <BookOpen size={15} />}
             {expanded ? 'Ocultar texto' : 'Ler o texto'}
@@ -299,7 +299,7 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
           )}
           {publication.link && (
             <a href={publication.link} target="_blank" rel="noopener noreferrer"
-              className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 hover:underline">
+              className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:underline">
               Abrir inteiro teor no tribunal <ExternalLink size={12} />
             </a>
           )}
@@ -324,7 +324,7 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
               {publication.status === 'A triar' ? (
                 <>
                   <button type="button" onClick={() => setMode('deadline')}
-                    className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">
+                    className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700">
                     <CalendarPlus size={15} /> Criar prazo
                   </button>
                   <button type="button" onClick={() => setMode('ignore')}
@@ -351,7 +351,7 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
                 <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Motivo da decisão</span>
                 <textarea rows={3} value={notes} onChange={e => setNotes(e.target.value)}
                   placeholder="Ex.: publicação já acompanhada em outro processo, sem prazo para esta parte..."
-                  className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400 resize-y" />
+                  className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400 resize-y" />
               </label>
               <div className="flex gap-2">
                 <button type="button" onClick={handleIgnore} disabled={saving}
@@ -372,7 +372,7 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
                 <label className="block">
                   <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Processo *</span>
                   <select value={processId} onChange={e => setProcessId(e.target.value)}
-                    className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-indigo-400">
+                    className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-blue-400">
                     <option value="">Selecione o processo</option>
                     {processes.map(option => (
                       <option key={option.id} value={option.id}>{option.number} — {option.client}</option>
@@ -382,7 +382,7 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
                 <label className="block">
                   <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Advogado responsável</span>
                   <select value={lawyerId} onChange={e => setLawyerId(e.target.value)}
-                    className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-indigo-400">
+                    className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-blue-400">
                     <option value="">Não atribuído</option>
                     {lawyers.map(option => (
                       <option key={option.id} value={option.id}>{option.name}</option>
@@ -395,32 +395,32 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
                 <label className="block">
                   <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Dias úteis (sugestão)</span>
                   <input type="number" min={1} max={60} value={days} onChange={e => changeDays(e.target.value)}
-                    className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400" />
+                    className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400" />
                 </label>
                 <label className="block sm:col-span-2">
                   <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Vencimento confirmado *</span>
                   <input type="date" value={deadlineDate} onChange={e => setDeadlineDate(e.target.value)}
-                    className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400" />
+                    className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400" />
                 </label>
               </div>
 
               <label className="block">
                 <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Descrição do prazo</span>
                 <input value={description} onChange={e => setDescription(e.target.value)}
-                  className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400" />
+                  className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400" />
               </label>
 
               <label className="block">
                 <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Importância</span>
                 <input value={importance} onChange={e => setImportance(e.target.value)} placeholder="Ex.: 5 dias"
-                  className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400" />
+                  className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400" />
               </label>
 
               <label className="block">
                 <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Confirmação expressa do advogado *</span>
                 <textarea rows={3} value={justification} onChange={e => setJustification(e.target.value)}
                   placeholder="Descreva a leitura e o motivo do prazo. Este campo registra a confirmação responsável."
-                  className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400 resize-y" />
+                  className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400 resize-y" />
               </label>
 
               <p className={cn('text-[11px] text-slate-500')}>
@@ -431,7 +431,7 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
 
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={handleCreateDeadline} disabled={saving}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-60">
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-60">
                   <CheckCircle2 size={15} /> {saving ? 'Criando...' : 'Confirmar e criar prazo'}
                 </button>
                 <button type="button" onClick={() => setMode('view')}

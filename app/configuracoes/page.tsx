@@ -70,7 +70,7 @@ export default function SettingsPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
       </div>
     );
   }
@@ -86,7 +86,7 @@ export default function SettingsPage() {
         <p className="text-slate-500">Você não tem permissão para acessar as configurações do sistema.</p>
         <button
           onClick={() => router.push('/')}
-          className="text-indigo-600 hover:text-indigo-800 font-medium"
+          className="text-blue-600 hover:text-blue-800 font-medium"
         >
           Voltar para o Dashboard
         </button>

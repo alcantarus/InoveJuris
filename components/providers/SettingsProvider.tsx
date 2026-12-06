@@ -58,7 +58,7 @@ const defaultSettings: SystemSettings = {
   session_timeout: { enabled: false, seconds: 1800, warning_seconds: 300, minutes: 30, warning_minutes: 5 },
   maintenance_mode: { enabled: false },
   general_preferences: { timezone: 'America/Sao_Paulo', date_format: 'DD/MM/YYYY' },
-  appearance: { theme: 'light', primary_color: 'indigo' },
+  appearance: { theme: 'light', primary_color: 'blue' },
   dashboard_goals: { 
     monthly_revenue: 150000, 
     win_rate_target: 80, 
@@ -187,7 +187,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     root.classList.remove('dark');
 
     // Apply primary color (as a CSS variable)
-    const primaryColor = settings.appearance?.primary_color || 'indigo';
+    const primaryColor = settings.appearance?.primary_color || 'blue';
     root.style.setProperty('--primary-color', `var(--color-${primaryColor}-600)`);
     root.style.setProperty('--primary-color-hover', `var(--color-${primaryColor}-700)`);
   }, [settings.appearance]);

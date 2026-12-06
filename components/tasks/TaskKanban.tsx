@@ -80,7 +80,7 @@ function SortableColumn({ column, tasks, onAddTask, onRename, onDelete, onEditTa
           <div className="flex items-center gap-1 lg:opacity-0 lg:group-hover/column:opacity-100 transition-opacity" onPointerDown={(e) => e.stopPropagation()}>
             <BtnAcao slug="tasks.update" type="button"
               onClick={() => onRename(column.id, column.title, column.color)}
-              className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               title="Editar coluna"
             >
               <Edit2 size={14} />
@@ -108,7 +108,7 @@ function SortableColumn({ column, tasks, onAddTask, onRename, onDelete, onEditTa
         </SortableContext>
         <BtnAcao slug="tasks.create" type="button"
           onClick={() => onAddTask(column.id)}
-          className="w-full py-2 flex items-center justify-center text-slate-400 hover:text-indigo-600 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          className="w-full py-2 flex items-center justify-center text-slate-400 hover:text-blue-600 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <Plus size={18} className="mr-1" /> Adicionar Ação
         </BtnAcao>
@@ -174,7 +174,7 @@ function SortableTask({ task, onEdit, onDelete, onComplete }: { task: Task, onEd
         <div className="flex items-center gap-1 opacity-100 lg:opacity-0 lg:group-hover/task:opacity-100 transition-opacity">
           <BtnAcao slug="tasks.update" type="button"
             onClick={(e) => { e.stopPropagation(); onEdit(task); }}
-            className="p-1 text-slate-300 hover:text-indigo-500 hover:bg-indigo-50 rounded-full transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="p-1 text-slate-300 hover:text-blue-500 hover:bg-blue-50 rounded-full transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             title="Editar tarefa"
             onPointerDown={(e) => e.stopPropagation()}
           >
@@ -539,7 +539,7 @@ export default function TaskKanban() {
     return () => clearInterval(interval);
   }, [tasks]);
 
-  if (loading) return <div className="flex justify-center p-8"><Loader2 className="animate-spin text-indigo-600" /></div>;
+  if (loading) return <div className="flex justify-center p-8"><Loader2 className="animate-spin text-blue-600" /></div>;
 
   const activeColumns = columns.filter(c => c.id !== completedColumnId);
   const completedTasks = tasks.filter(t => t.kanban_column_id === completedColumnId);
@@ -582,7 +582,7 @@ export default function TaskKanban() {
           </SortableContext>
           <BtnAcao slug="tasks.update" type="button"
             onClick={() => addColumn('Nova Coluna')}
-            className="p-4 rounded-2xl border-2 border-dashed border-slate-300 w-[280px] shrink-0 flex flex-col items-center justify-center text-slate-500 hover:border-indigo-400 hover:text-indigo-600 transition-all duration-200 hover:bg-indigo-50 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="p-4 rounded-2xl border-2 border-dashed border-slate-300 w-[280px] shrink-0 flex flex-col items-center justify-center text-slate-500 hover:border-blue-400 hover:text-blue-600 transition-all duration-200 hover:bg-blue-50 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Plus size={24} className="mr-2" /> Adicionar Coluna
           </BtnAcao>
@@ -620,7 +620,7 @@ export default function TaskKanban() {
               <option value="high">Alta</option>
             </select>
           </div>
-          <button onClick={addTask} className="w-full bg-indigo-600 text-white p-3 rounded-xl font-bold hover:bg-indigo-700">
+          <button onClick={addTask} className="w-full bg-blue-600 text-white p-3 rounded-xl font-bold hover:bg-blue-700">
             Salvar Ação
           </button>
         </div>
@@ -635,7 +635,7 @@ export default function TaskKanban() {
               type="text" 
               value={editTaskTitle}
               onChange={(e) => setEditTaskTitle(e.target.value)}
-              className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+              className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
               placeholder="O que precisa ser feito?"
             />
           </div>
@@ -687,7 +687,7 @@ export default function TaskKanban() {
             </button>
             <button 
               onClick={updateTask}
-              className="flex-1 py-3 px-4 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-200"
+              className="flex-1 py-3 px-4 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-colors shadow-lg shadow-blue-200"
             >
               Salvar Alterações
             </button>
@@ -704,7 +704,7 @@ export default function TaskKanban() {
               type="text" 
               value={tempTitle}
               onChange={(e) => setTempTitle(e.target.value)}
-              className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+              className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
               placeholder="Ex: Em Andamento"
             />
           </div>
@@ -737,7 +737,7 @@ export default function TaskKanban() {
                   renameColumn(editingColumnId, tempTitle, tempColor);
                 }
               }}
-              className="flex-1 py-3 px-4 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-200"
+              className="flex-1 py-3 px-4 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-colors shadow-lg shadow-blue-200"
             >
               Salvar Alterações
             </button>

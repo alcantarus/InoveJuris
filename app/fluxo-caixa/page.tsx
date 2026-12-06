@@ -221,7 +221,7 @@ export default function FluxoCaixaPage() {
   })
 
   const stats = [
-    { label: 'Saldo Total', value: totalBalance, icon: Wallet, color: 'bg-indigo-500', trend: 'neutral' },
+    { label: 'Saldo Total', value: totalBalance, icon: Wallet, color: 'bg-blue-500', trend: 'neutral' },
     { label: 'Entradas (Mês)', value: monthlyIncome, icon: TrendingUp, color: 'bg-emerald-500', trend: 'up' },
     { label: 'Saídas (Mês)', value: monthlyExpense, icon: TrendingDown, color: 'bg-rose-500', trend: 'down' },
     { label: 'Receitas Previstas', value: receitasPrevistas, icon: ArrowUpRight, color: 'bg-sky-500', trend: 'up' },
@@ -261,7 +261,7 @@ export default function FluxoCaixaPage() {
           </Link>
           <Link 
             href="/fluxo-caixa/movimentacoes"
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-indigo-700 active:scale-95"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-blue-700 active:scale-95"
           >
             <Plus size={18} />
             Nova Movimentação
@@ -437,7 +437,7 @@ export default function FluxoCaixaPage() {
                 </h3>
                 <button 
                   onClick={(e) => { e.preventDefault(); toggleVisibility('cashflow_all'); }} 
-                  className="p-1.5 text-slate-300 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all"
+                  className="p-1.5 text-slate-300 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all"
                   title={isVisible('cashflow_all') ? "Ocultar valor" : "Mostrar valor"}
                 >
                   {isVisible('cashflow_all') ? <Eye size={16} /> : <EyeOff size={16} />}
@@ -468,7 +468,7 @@ export default function FluxoCaixaPage() {
               </div>
               <Link 
                 href="/fluxo-caixa/movimentacoes" 
-                className="inline-flex items-center gap-2 rounded-xl bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-600 transition-all hover:bg-indigo-100"
+                className="inline-flex items-center gap-2 rounded-xl bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-600 transition-all hover:bg-blue-100"
               >
                 Ver Tudo
                 <ChevronRight size={16} />
@@ -585,7 +585,7 @@ export default function FluxoCaixaPage() {
           <div className="flex items-center justify-center border-t border-slate-100 bg-slate-50/50 p-6">
             <Link 
               href="/fluxo-caixa/movimentacoes" 
-              className="text-xs font-black text-slate-400 uppercase tracking-[0.2em] hover:text-indigo-600 transition-all flex items-center gap-2"
+              className="text-xs font-black text-slate-400 uppercase tracking-[0.2em] hover:text-blue-600 transition-all flex items-center gap-2"
             >
               Ver Histórico Completo de Transações
               <ChevronRight size={14} />

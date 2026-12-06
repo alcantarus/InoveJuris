@@ -110,7 +110,7 @@ export function GlobalSearch() {
                   className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors hover:bg-[#edf5ff]"
                 >
                   {result.type === 'client' ? (
-                    <User size={18} className="text-indigo-500" />
+                    <User size={18} className="text-blue-500" />
                   ) : result.type === 'process' ? (
                     <Scale size={18} className="text-emerald-500" />
                   ) : (

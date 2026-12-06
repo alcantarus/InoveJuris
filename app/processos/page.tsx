@@ -727,7 +727,7 @@ export default function ProcessosPage() {
               <BtnAcao
                 slug="processes.create"
                 onClick={() => handleOpenModal('judicial')}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Scale size={20} />
                 <span className="hidden sm:inline">Novo Judicial</span>
@@ -747,7 +747,7 @@ export default function ProcessosPage() {
                 className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-2.5 text-sm font-bold text-slate-700 shadow-sm transition-all hover:bg-[#f6faff]"
                 title={isVisible('process_all') ? "Ocultar valores" : "Mostrar valores"}
               >
-                {isVisible('process_all') ? <Eye size={18} className="text-indigo-600" /> : <EyeOff size={18} className="text-slate-400" />}
+                {isVisible('process_all') ? <Eye size={18} className="text-blue-600" /> : <EyeOff size={18} className="text-slate-400" />}
                 <span className="hidden sm:inline">{isVisible('process_all') ? "Ocultar Valores" : "Mostrar Valores"}</span>
               </button>
             </div>
@@ -811,7 +811,7 @@ export default function ProcessosPage() {
                   setResponsibleFilter('')
                   setUrgencyFilter('all')
                 }}
-                className="rounded-full px-3 py-1.5 text-xs font-bold text-indigo-600 transition-colors hover:bg-indigo-50"
+                className="rounded-full px-3 py-1.5 text-xs font-bold text-blue-600 transition-colors hover:bg-blue-50"
               >
                 Limpar filtros
               </button>
@@ -855,7 +855,7 @@ export default function ProcessosPage() {
                 <input 
                   required
                   type="text" 
-                  className="flex-1 px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  className="flex-1 px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                   placeholder={modalMode === 'previdenciario' ? "000.000.000-0" : "0000000-00.0000.0.00.0000"}
                   value={formData.number}
                   onChange={e => setFormData({ ...formData, number: e.target.value })}
@@ -878,7 +878,7 @@ export default function ProcessosPage() {
               <div className="relative">
                 <div 
                   onClick={() => setIsClientDropdownOpen(!isClientDropdownOpen)}
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white cursor-pointer flex items-center justify-between"
+                  className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white cursor-pointer flex items-center justify-between"
                 >
                   <span className={formData.client ? 'text-slate-900' : 'text-slate-400'}>
                     {formData.client || 'Selecione um cliente...'}
@@ -894,7 +894,7 @@ export default function ProcessosPage() {
                         <input 
                           type="text"
                           placeholder="Buscar cliente..."
-                          className="w-full pl-8 pr-4 py-1.5 text-sm border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                          className="w-full pl-8 pr-4 py-1.5 text-sm border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                           value={clientSearch}
                           onChange={e => setClientSearch(e.target.value)}
                           autoFocus
@@ -917,7 +917,7 @@ export default function ProcessosPage() {
                                   setIsClientDropdownOpen(false)
                                   setClientSearch('')
                                 }}
-                                className="px-4 py-2 text-sm text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 cursor-pointer transition-colors"
+                                className="px-4 py-2 text-sm text-slate-700 hover:bg-blue-50 hover:text-blue-600 cursor-pointer transition-colors"
                               >
                                 {c.name}
                               </div>
@@ -941,7 +941,7 @@ export default function ProcessosPage() {
                 <input 
                   required
                   type="text" 
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                   value={formData.court}
                   onChange={e => setFormData({ ...formData, court: e.target.value })}
                 />
@@ -954,7 +954,7 @@ export default function ProcessosPage() {
                 <input
                   type="text"
                   placeholder="Ex.: Instrução"
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                   value={formData.phase}
                   onChange={e => setFormData({ ...formData, phase: e.target.value })}
                 />
@@ -964,7 +964,7 @@ export default function ProcessosPage() {
                 <input
                   type="text"
                   placeholder="Ex.: São Paulo/SP"
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                   value={formData.comarca}
                   onChange={e => setFormData({ ...formData, comarca: e.target.value })}
                 />
@@ -974,7 +974,7 @@ export default function ProcessosPage() {
                 <input
                   type="text"
                   placeholder="Ex.: TJSP"
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                   value={formData.tribunal}
                   onChange={e => setFormData({ ...formData, tribunal: e.target.value })}
                 />
@@ -983,7 +983,7 @@ export default function ProcessosPage() {
                 <label className="block text-sm font-medium text-slate-700 mb-1">Distribuição</label>
                 <input
                   type="date"
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                   value={formData.distribution_date}
                   onChange={e => setFormData({ ...formData, distribution_date: e.target.value })}
                 />
@@ -993,7 +993,7 @@ export default function ProcessosPage() {
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Advogado Responsável</label>
               <select 
-                className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white"
+                className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white"
                 value={formData.lawyer_id || ''}
                 onChange={e => setFormData({ ...formData, lawyer_id: e.target.value ? Number(e.target.value) : null })}
               >
@@ -1009,7 +1009,7 @@ export default function ProcessosPage() {
                 <label className="block text-sm font-medium text-slate-700 mb-1">Tipo</label>
                 {modalMode === 'previdenciario' ? (
                   <select 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                     value={formData.type}
                     onChange={e => setFormData({ ...formData, type: e.target.value })}
                   >
@@ -1025,7 +1025,7 @@ export default function ProcessosPage() {
                   </select>
                 ) : (
                   <select 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                     value={formData.type}
                     onChange={e => setFormData({ ...formData, type: e.target.value })}
                   >
@@ -1042,7 +1042,7 @@ export default function ProcessosPage() {
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">Prioridade</label>
                 <select 
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                   value={formData.priority}
                   onChange={e => setFormData({ ...formData, priority: e.target.value })}
                 >
@@ -1057,7 +1057,7 @@ export default function ProcessosPage() {
                 <label className="block text-sm font-medium text-slate-700 mb-1">Status</label>
                 {modalMode === 'previdenciario' ? (
                   <select 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                     value={formData.status}
                     onChange={e => setFormData({ ...formData, status: e.target.value })}
                   >
@@ -1070,7 +1070,7 @@ export default function ProcessosPage() {
                   </select>
                 ) : (
                   <select 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                    className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                     value={formData.status}
                     onChange={e => setFormData({ ...formData, status: e.target.value })}
                   >
@@ -1086,7 +1086,7 @@ export default function ProcessosPage() {
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">Risco (Probabilidade)</label>
                 <select 
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                   value={formData.risk_assessment || 'Possível'}
                   onChange={e => setFormData({ ...formData, risk_assessment: e.target.value })}
                 >
@@ -1100,7 +1100,7 @@ export default function ProcessosPage() {
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Valor da Causa (R$)</label>
               <CurrencyInput 
-                className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                 value={formData.case_value || 0}
                 onChange={(val: number) => setFormData({ ...formData, case_value: val })}
               />
@@ -1110,7 +1110,7 @@ export default function ProcessosPage() {
               <label className="block text-sm font-medium text-slate-700 mb-1">Tags (separadas por vírgula)</label>
               <input 
                 type="text"
-                className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                 placeholder="Ex: Urgente, Alvará, Recurso"
                 value={formData.tags.join(', ')}
                 onChange={e => setFormData({ ...formData, tags: e.target.value.split(',').map(tag => tag.trim()).filter(Boolean) })}
@@ -1121,7 +1121,7 @@ export default function ProcessosPage() {
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">Fonte de Cadastro</label>
                 <select
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white"
+                  className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white"
                   value={formData.source}
                   onChange={e => setFormData({ ...formData, source: e.target.value })}
                 >
@@ -1137,7 +1137,7 @@ export default function ProcessosPage() {
                   type="checkbox"
                   checked={formData.secret_justice}
                   onChange={e => setFormData({ ...formData, secret_justice: e.target.checked })}
-                  className="accent-indigo-600"
+                  className="accent-blue-600"
                 />
                 <span className="text-sm font-medium text-slate-700">Segredo de justiça</span>
               </label>
@@ -1148,7 +1148,7 @@ export default function ProcessosPage() {
                 Partes <span className="text-xs font-normal text-slate-400">(uma por linha: Nome | Papel | Tipo)</span>
               </label>
               <textarea
-                className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 font-mono text-xs"
+                className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-mono text-xs"
                 rows={3}
                 placeholder={'Construtora Aurora Ltda | Cliente | PJ\nBanco Meridional S.A. | Parte adversa | PJ'}
                 value={formData.parties}
@@ -1159,7 +1159,7 @@ export default function ProcessosPage() {
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Notas Internas</label>
               <textarea 
-                className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                 rows={3}
                 value={formData.internal_notes || ''}
                 onChange={e => setFormData({ ...formData, internal_notes: e.target.value })}
@@ -1176,7 +1176,7 @@ export default function ProcessosPage() {
                     ...formData,
                     deadlines: [...formData.deadlines, { deadline_date: '', description: '', status: 'Pendente' }]
                   })}
-                  className="text-xs font-bold text-indigo-600 hover:text-indigo-700 flex items-center gap-1"
+                  className="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1"
                 >
                   <Plus size={14} /> Adicionar Prazo
                 </button>
@@ -1189,7 +1189,7 @@ export default function ProcessosPage() {
                       <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Data</label>
                       <input 
                         type="date"
-                        className="w-full px-2 py-1.5 text-sm border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500/20"
+                        className="w-full px-2 py-1.5 text-sm border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500/20"
                         value={d.deadline_date}
                         onChange={e => {
                           const newDeadlines = [...formData.deadlines]
@@ -1202,7 +1202,7 @@ export default function ProcessosPage() {
                       <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Hora</label>
                       <input 
                         type="time"
-                        className="w-full px-2 py-1.5 text-sm border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500/20"
+                        className="w-full px-2 py-1.5 text-sm border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500/20"
                         value={d.deadline_time || ''}
                         onChange={e => {
                           const newDeadlines = [...formData.deadlines]
@@ -1216,7 +1216,7 @@ export default function ProcessosPage() {
                       <input 
                         type="text"
                         placeholder="Ex: Contestação"
-                        className="w-full px-2 py-1.5 text-sm border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500/20"
+                        className="w-full px-2 py-1.5 text-sm border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500/20"
                         value={d.description}
                         onChange={e => {
                           const newDeadlines = [...formData.deadlines]
@@ -1256,7 +1256,7 @@ export default function ProcessosPage() {
               <BtnAcao
                 slug={editingProcess ? 'processes.update' : 'processes.create'}
                 type="submit"
-                className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {editingProcess ? 'Salvar Alterações' : 'Criar Processo'}
               </BtnAcao>

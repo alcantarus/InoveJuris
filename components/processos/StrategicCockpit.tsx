@@ -60,7 +60,7 @@ export function StrategicCockpit({ processes, isVisible, children }: { processes
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-indigo-600">Carteira do escritório</p>
+        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-600">Carteira do escritório</p>
         <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#e3e8f2] bg-white px-3 py-1.5 text-xs font-bold text-slate-600 shadow-sm">
           <ArrowUpRight size={14} className="text-blue-600" /> Dados do DataJud sob demanda
         </span>
@@ -71,7 +71,7 @@ export function StrategicCockpit({ processes, isVisible, children }: { processes
           title="Ativos"
           value={`${active.length} de ${processes.length}`}
           icon={BriefcaseBusiness}
-          color="indigo"
+          color="blue"
         />
         <KPICard
           title="Com prazo em 7 dias"

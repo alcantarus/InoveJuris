@@ -637,7 +637,7 @@ export default function DocumentosPage() {
         />
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <KPICard title="Modelos salvos" value={templates.length} icon={FileText} color="indigo" />
+          <KPICard title="Modelos salvos" value={templates.length} icon={FileText} color="blue" />
           <KPICard title="Clientes cadastrados" value={clients.length} icon={Users} color="emerald" />
           <KPICard title="Categorias de modelos" value={templateCategories.length} icon={FolderOpen} color="amber" />
           <KPICard title="Variáveis detectadas" value={tags.length} icon={Tag} color="slate" />
@@ -727,7 +727,7 @@ export default function DocumentosPage() {
                                         />
                                         <div className="flex flex-col items-center">
                                             {isRepairing ? (
-                                                <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-indigo-600 mb-4"></div>
+                                                <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600 mb-4"></div>
                                             ) : (
                                                 <Upload className="w-10 h-10 text-slate-400 mb-4" />
                                             )}
@@ -828,7 +828,7 @@ export default function DocumentosPage() {
                     />
                     <label 
                       htmlFor="file-upload-input"
-                      className="mt-6 inline-block px-6 py-2 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 cursor-pointer"
+                      className="mt-6 inline-block px-6 py-2 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 cursor-pointer"
                     >
                       Selecionar Arquivo
                     </label>
@@ -859,7 +859,7 @@ export default function DocumentosPage() {
                     type="button"
                     onClick={handleSaveTemplate}
                     disabled={isSaving || !templateName}
-                    className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 font-semibold text-white transition-all hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 font-semibold text-white transition-all hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {isSaving ? (
                       <span className="animate-pulse">Salvando...</span>
@@ -1346,7 +1346,7 @@ export default function DocumentosPage() {
                     slug="doc_generation.create"
                     onClick={handleGenerate}
                     disabled={isGenerating || !selectedTemplateId || !selectedClientId}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3.5 font-bold text-white shadow-lg shadow-blue-500/20 transition-all hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3.5 font-bold text-white shadow-lg shadow-blue-500/20 transition-all hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {isGenerating ? (
                       <>

@@ -58,7 +58,7 @@ export function GPSDashboardCard() {
   return (
     <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:shadow-md transition-all" onClick={handleRedirect}>
       <div className="flex items-center gap-3 mb-6">
-        <div className="p-2 bg-indigo-50 text-indigo-600 rounded-xl">
+        <div className="p-2 bg-blue-50 text-blue-600 rounded-xl">
           <Calendar size={24} />
         </div>
         <h3 className="text-lg font-bold text-slate-900">Previsão de Vencimento GPS</h3>
@@ -86,7 +86,7 @@ export function GPSDashboardCard() {
           <span className="text-[9px] uppercase font-bold text-slate-500">16-30 dias</span>
         </div>
         <div className="flex flex-col items-center gap-1">
-          <span className="text-xl font-bold text-indigo-600">{counts.d30plus}</span>
+          <span className="text-xl font-bold text-blue-600">{counts.d30plus}</span>
           <span className="text-[9px] uppercase font-bold text-slate-500">30+ dias</span>
         </div>
       </div>

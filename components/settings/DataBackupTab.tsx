@@ -160,14 +160,14 @@ export function DataBackupTab() {
       >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <motion.div whileHover={{ scale: 1.02 }} className="p-4 bg-slate-50 rounded-lg border border-slate-200 flex items-center gap-3">
-            <Database className="h-6 w-6 text-indigo-500" />
+            <Database className="h-6 w-6 text-blue-500" />
             <div>
               <p className="text-xs font-semibold text-slate-500 uppercase">Nome do Banco</p>
               <p className="text-sm font-medium text-slate-900">{dbStatus.name}</p>
             </div>
           </motion.div>
           <motion.div whileHover={{ scale: 1.02 }} className="p-4 bg-slate-50 rounded-lg border border-slate-200 flex items-center gap-3">
-            <HardDrive className="h-6 w-6 text-indigo-500" />
+            <HardDrive className="h-6 w-6 text-blue-500" />
             <div>
               <p className="text-xs font-semibold text-slate-500 uppercase">Tamanho</p>
               <p className="text-sm font-medium text-slate-900">{dbStatus.size}</p>
@@ -183,7 +183,7 @@ export function DataBackupTab() {
             </div>
           </motion.div>
           <motion.div whileHover={{ scale: 1.02 }} className="p-4 bg-slate-50 rounded-lg border border-slate-200 flex items-center gap-3">
-            <Clock className="h-6 w-6 text-indigo-500" />
+            <Clock className="h-6 w-6 text-blue-500" />
             <div>
               <p className="text-xs font-semibold text-slate-500 uppercase">Último Backup</p>
               <p className="text-sm font-medium text-slate-900">
@@ -218,7 +218,7 @@ export function DataBackupTab() {
                   const currentSchedules = settings.backup_schedules || [];
                   updateSetting('backup_schedules', [...currentSchedules, { id: Date.now(), days: [], time: '02:00' }]);
                 }}
-                className="text-sm text-indigo-600 hover:text-indigo-800 font-medium"
+                className="text-sm text-blue-600 hover:text-blue-800 font-medium"
               >
                 + Adicionar Regra
               </BtnAcao>
@@ -263,7 +263,7 @@ export function DataBackupTab() {
                             updateSetting('backup_schedules', newSchedules);
                           }}
                           className={`px-2 py-1 rounded text-xs font-medium transition-colors ${
-                            isSelected ? 'bg-indigo-600 text-white' : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
+                            isSelected ? 'bg-blue-600 text-white' : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
                           }`}
                         >
                           {dia}
@@ -304,7 +304,7 @@ export function DataBackupTab() {
                 }
               }}
               disabled={loading}
-              className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50"
+              className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
             >
               {loading ? (
                 <>

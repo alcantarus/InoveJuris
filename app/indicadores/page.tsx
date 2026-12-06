@@ -693,7 +693,7 @@ export default function IndicadoresPage() {
                 <input 
                   required
                   type="text" 
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                   value={formData.name || ''}
                   onChange={e => setFormData({ ...formData, name: e.target.value })}
                 />
@@ -704,7 +704,7 @@ export default function IndicadoresPage() {
                 <input 
                   required
                   type="text" 
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                   value={formData.cpf || ''}
                   onChange={e => setFormData({ ...formData, cpf: formatCPF(e.target.value) })}
                   placeholder="000.000.000-00"
@@ -716,7 +716,7 @@ export default function IndicadoresPage() {
                 <input 
                   required
                   type="text" 
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                   value={formData.phone || ''}
                   onChange={e => setFormData({ ...formData, phone: formatPhone(e.target.value) })}
                   placeholder="(00) 00000-0000"
@@ -727,7 +727,7 @@ export default function IndicadoresPage() {
                 <label className="block text-sm font-medium text-slate-700 mb-1">E-mail</label>
                 <input 
                   type="email" 
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                   value={formData.email || ''}
                   onChange={e => setFormData({ ...formData, email: e.target.value })}
                 />
@@ -737,7 +737,7 @@ export default function IndicadoresPage() {
                 <label className="block text-sm font-medium text-slate-700 mb-1">Data de Nascimento</label>
                 <input 
                   type="date" 
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                   value={formData.data_nascimento || ''}
                   onChange={e => setFormData({ ...formData, data_nascimento: e.target.value })}
                 />
@@ -746,7 +746,7 @@ export default function IndicadoresPage() {
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">Tipo de Chave PIX</label>
                 <select 
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none bg-white"
+                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white"
                   value={pixKeyType}
                   onChange={e => {
                     setPixKeyType(e.target.value)
@@ -766,7 +766,7 @@ export default function IndicadoresPage() {
                 <input 
                   required
                   type={pixKeyType === 'E-mail' ? 'email' : 'text'} 
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                   value={formData.pixKey || ''}
                   onChange={e => handlePixKeyChange(e.target.value)}
                   placeholder={
@@ -791,7 +791,7 @@ export default function IndicadoresPage() {
               <BtnAcao
                 slug={editingIndicator ? 'indicators.update' : 'indicators.create'}
                 type="submit"
-                className="px-6 py-2 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                className="px-6 py-2 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {editingIndicator ? 'Salvar Alterações' : 'Cadastrar Indicador'}
               </BtnAcao>
@@ -1008,7 +1008,7 @@ export default function IndicadoresPage() {
                   <select
                     value={tempLinkDuration}
                     onChange={(e) => setTempLinkDuration(e.target.value)}
-                    className="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
+                    className="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
                   >
                     <option value="24">24 Horas</option>
                     <option value="48">48 Horas</option>
@@ -1018,7 +1018,7 @@ export default function IndicadoresPage() {
                     slug="indicators.update"
                     type="button"
                     onClick={generateTempLink}
-                    className="flex items-center justify-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors font-medium whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="flex items-center justify-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <Plus size={16} />
                     Gerar

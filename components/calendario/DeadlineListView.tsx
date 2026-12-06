@@ -50,7 +50,7 @@ function DeadlineActions({ item, onEdit, onDelete, mobile = false }: {
           type="button"
           onClick={() => onEdit(item)}
           title="Editar prazo"
-          className={cn(baseClass, sizeClass, 'text-slate-500 hover:text-indigo-600 hover:bg-indigo-50')}
+          className={cn(baseClass, sizeClass, 'text-slate-500 hover:text-blue-600 hover:bg-blue-50')}
         >
           <Pencil size={14} />
           {mobile && 'Editar prazo'}
@@ -71,7 +71,7 @@ function DeadlineActions({ item, onEdit, onDelete, mobile = false }: {
         <Link
           href={`/processos/${item.process_id}`}
           title="Abrir processo"
-          className={cn(baseClass, sizeClass, 'text-indigo-600 hover:bg-indigo-50')}
+          className={cn(baseClass, sizeClass, 'text-blue-600 hover:bg-blue-50')}
         >
           <ArrowUpRight size={14} />
           {mobile && 'Abrir processo'}

@@ -161,12 +161,12 @@ export function SyncModal({ isOpen, onClose, onSynced }: SyncModalProps) {
           <label className="block">
             <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">De</span>
             <input type="date" value={form.startDate} onChange={e => update('startDate', e.target.value)}
-              className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400" />
+              className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400" />
           </label>
           <label className="block">
             <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Até</span>
             <input type="date" value={form.endDate} onChange={e => update('endDate', e.target.value)}
-              className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400" />
+              className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400" />
           </label>
         </div>
 
@@ -174,7 +174,7 @@ export function SyncModal({ isOpen, onClose, onSynced }: SyncModalProps) {
           <label className="block">
             <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Tribunal (opcional)</span>
             <input list="djen-tribunais" value={form.tribunal} onChange={e => update('tribunal', e.target.value)}
-              placeholder="Todos" className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400" />
+              placeholder="Todos" className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400" />
             <datalist id="djen-tribunais">
               {COMMON_TRIBUNALS.map(tribunal => <option key={tribunal} value={tribunal} />)}
             </datalist>
@@ -182,7 +182,7 @@ export function SyncModal({ isOpen, onClose, onSynced }: SyncModalProps) {
           <label className="block">
             <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Número do processo (opcional)</span>
             <input value={form.processNumber} onChange={e => update('processNumber', e.target.value)}
-              placeholder="CNJ com ou sem máscara" className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400" />
+              placeholder="CNJ com ou sem máscara" className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400" />
           </label>
         </div>
 
@@ -194,7 +194,7 @@ export function SyncModal({ isOpen, onClose, onSynced }: SyncModalProps) {
             </div>
             {lawyers.length > 1 && (
               <button type="button" onClick={toggleAll} disabled={loadingLawyers || validSelectedLawyers.length === 0}
-                className="text-[11px] font-semibold text-indigo-600 hover:underline disabled:opacity-50">
+                className="text-[11px] font-semibold text-blue-600 hover:underline disabled:opacity-50">
                 {allSelected ? 'Limpar seleção' : 'Selecionar todos'}
               </button>
             )}
@@ -229,7 +229,7 @@ export function SyncModal({ isOpen, onClose, onSynced }: SyncModalProps) {
                       'flex items-start gap-2 px-3 py-2 text-sm',
                       lawyer.valid ? 'cursor-pointer hover:bg-[#f6faff]' : 'opacity-60 cursor-not-allowed'
                     )}>
-                    <input type="checkbox" className="mt-0.5 accent-indigo-600" checked={selectedLawyerIds.includes(lawyer.id)}
+                    <input type="checkbox" className="mt-0.5 accent-blue-600" checked={selectedLawyerIds.includes(lawyer.id)}
                       disabled={!lawyer.valid} onChange={() => toggleLawyer(lawyer.id)} />
                     <span>
                       <span className="block text-slate-700">{lawyer.label}</span>
@@ -247,7 +247,7 @@ export function SyncModal({ isOpen, onClose, onSynced }: SyncModalProps) {
         <label className="block">
           <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Páginas por advogado (máx. 20)</span>
           <input type="number" min={1} max={20} value={form.maxPages} onChange={e => update('maxPages', e.target.value)}
-            className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400" />
+            className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400" />
         </label>
 
         {result && (
@@ -272,7 +272,7 @@ export function SyncModal({ isOpen, onClose, onSynced }: SyncModalProps) {
             Fechar
           </button>
           <button type="button" onClick={handleSync} disabled={saving || loadingLawyers || validSelectedLawyers.length === 0}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-60">
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-60">
             <RefreshCw size={15} className={saving ? 'animate-spin' : ''} />
             {saving ? 'Sincronizando...' : 'Buscar no DJEN'}
           </button>
@@ -349,7 +349,7 @@ export function NewPublicationModal({ isOpen, onClose, onCreated, processOptions
           <label className="block">
             <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Origem</span>
             <select value={form.source} onChange={e => update('source', e.target.value)}
-              className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-indigo-400">
+              className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-blue-400">
               <option value="Comunica PJe">Comunica PJe</option>
               <option value="E-mail">E-mail</option>
               <option value="DJEN">DJEN</option>
@@ -358,14 +358,14 @@ export function NewPublicationModal({ isOpen, onClose, onCreated, processOptions
           <label className="block">
             <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Disponibilização</span>
             <input type="date" value={form.publication_date} onChange={e => update('publication_date', e.target.value)}
-              className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400" />
+              className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400" />
           </label>
         </div>
 
         <label className="block">
           <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Processo cadastrado (opcional)</span>
           <select value={form.process_id} onChange={e => update('process_id', e.target.value)}
-            className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-indigo-400">
+            className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-blue-400">
             <option value="">Não vincular agora</option>
             {processOptions.map(option => (
               <option key={option.id} value={option.id}>{option.number} — {option.client}</option>
@@ -377,12 +377,12 @@ export function NewPublicationModal({ isOpen, onClose, onCreated, processOptions
           <label className="block">
             <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">CNJ (quando não vinculado)</span>
             <input value={form.process_number} onChange={e => update('process_number', e.target.value)}
-              className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400" />
+              className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400" />
           </label>
           <label className="block">
             <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Importância (opcional)</span>
             <input value={form.importance} onChange={e => update('importance', e.target.value)} placeholder="Ex.: 5 dias"
-              className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400" />
+              className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400" />
           </label>
         </div>
 
@@ -390,19 +390,19 @@ export function NewPublicationModal({ isOpen, onClose, onCreated, processOptions
           <label className="block">
             <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Tribunal</span>
             <input value={form.court} onChange={e => update('court', e.target.value)}
-              className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400" />
+              className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400" />
           </label>
           <label className="block">
             <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Órgão / Unidade</span>
             <input value={form.unit} onChange={e => update('unit', e.target.value)}
-              className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400" />
+              className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400" />
           </label>
         </div>
 
         <label className="block">
           <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Teor da publicação</span>
           <textarea rows={6} value={form.content} onChange={e => update('content', e.target.value)}
-            className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400 resize-y" />
+            className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400 resize-y" />
         </label>
 
         <div className="flex justify-end gap-2 pt-2">
@@ -411,7 +411,7 @@ export function NewPublicationModal({ isOpen, onClose, onCreated, processOptions
             Cancelar
           </button>
           <button type="button" onClick={handleSave} disabled={saving}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-60">
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-60">
             <Save size={15} /> {saving ? 'Salvando...' : 'Adicionar à fila'}
           </button>
         </div>

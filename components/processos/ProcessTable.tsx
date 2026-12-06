@@ -51,7 +51,7 @@ function deadlineLabel(process: Process): { text: string; className: string } {
   const days = daysUntilDate(next.deadline_date)
   if (days < 0) return { text: `${formatDate(next.deadline_date)} · vencido`, className: 'text-rose-600' }
   if (days === 0) return { text: `${formatDate(next.deadline_date)} · hoje`, className: 'text-amber-600' }
-  if (days <= 7) return { text: `${formatDate(next.deadline_date)} · ${days}d`, className: 'text-indigo-600' }
+  if (days <= 7) return { text: `${formatDate(next.deadline_date)} · ${days}d`, className: 'text-blue-600' }
   return { text: formatDate(next.deadline_date), className: 'text-slate-600' }
 }
 
@@ -99,7 +99,7 @@ function DeadlineInfo({ deadline, className }: { deadline: ProcessRowData['deadl
 function ResponsibleInfo({ responsible, clamp = true }: { responsible: string; clamp?: boolean }) {
   return (
     <div className="flex items-center gap-2 min-w-0">
-      <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-[10px] font-bold text-indigo-700">
+      <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-[10px] font-bold text-blue-700">
         {initials(responsible)}
       </span>
       <span className={cn('text-slate-700', clamp && 'line-clamp-1')}>{responsible}</span>
@@ -154,7 +154,7 @@ export function ProcessTable({ processes, lawyers, isVisible, syncingId, onEdit,
                       <div className="min-w-0">
                         <Link
                           href={`/processos/${process.id}`}
-                          className="font-semibold text-slate-900 hover:text-indigo-600 hover:underline line-clamp-1"
+                          className="font-semibold text-slate-900 hover:text-blue-600 hover:underline line-clamp-1"
                         >
                           {process.client || 'Cliente não informado'}
                         </Link>
@@ -225,7 +225,7 @@ export function ProcessTable({ processes, lawyers, isVisible, syncingId, onEdit,
                     <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">Cliente / CNJ</p>
                     <Link
                       href={`/processos/${process.id}`}
-                      className="mt-0.5 block break-words text-sm font-semibold text-slate-900 hover:text-indigo-600 hover:underline"
+                      className="mt-0.5 block break-words text-sm font-semibold text-slate-900 hover:text-blue-600 hover:underline"
                     >
                       {process.client || 'Cliente não informado'}
                     </Link>
@@ -260,14 +260,14 @@ export function ProcessTable({ processes, lawyers, isVisible, syncingId, onEdit,
                   <div className="mt-2 grid grid-cols-2 gap-2">
                     <Link
                       href={`/processos/${process.id}`}
-                      className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg bg-indigo-50 px-3 text-sm font-bold text-indigo-700 transition-colors hover:bg-indigo-100"
+                      className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg bg-blue-50 px-3 text-sm font-bold text-blue-700 transition-colors hover:bg-blue-100"
                     >
                       Abrir <ArrowUpRight size={14} />
                     </Link>
                     <button
                       onClick={() => onSync(process)}
                       disabled={syncingId === process.id}
-                      className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-slate-50 px-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-indigo-50 disabled:opacity-50"
+                      className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-slate-50 px-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-blue-50 disabled:opacity-50"
                     >
                       <RefreshCw size={15} className={syncingId === process.id ? 'animate-spin' : ''} />
                       {syncingId === process.id ? 'Sincronizando' : 'Sincronizar'}
@@ -275,7 +275,7 @@ export function ProcessTable({ processes, lawyers, isVisible, syncingId, onEdit,
                     <BtnAcao
                       slug="processes.update"
                       onClick={() => onEdit(process)}
-                      className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-slate-50 px-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-indigo-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-slate-50 px-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-blue-50 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <Edit2 size={15} /> Editar
                     </BtnAcao>

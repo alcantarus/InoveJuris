@@ -40,7 +40,7 @@ function PaymentFieldsInner({ contractId, mobile, onPay }: PaymentFieldsProps) {
         onChange={(e) => setDescription(e.target.value)}
       />
       <button
-        className={mobile ? 'w-full min-h-[40px] px-3 py-2 bg-indigo-600 text-white text-sm rounded hover:bg-indigo-700' : 'px-3 py-1 bg-indigo-600 text-white text-sm rounded hover:bg-indigo-700'}
+        className={mobile ? 'w-full min-h-[40px] px-3 py-2 bg-blue-600 text-white text-sm rounded hover:bg-blue-700' : 'px-3 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700'}
         onClick={() => onPay(contractId, value, description)}
       >
         Pagar

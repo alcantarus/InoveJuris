@@ -383,7 +383,7 @@ export function BirthdayCardGenerator({
         description: isIOSDevice()
           ? 'No iPhone, o arquivo pode estar em Arquivos → Downloads. Use Compartilhar para enviar ou salvar.'
           : 'O arquivo foi salvo no destino de downloads do navegador.',
-        icon: <PartyPopper className="w-5 h-5 text-indigo-600" />
+        icon: <PartyPopper className="w-5 h-5 text-blue-600" />
       })
     } catch (error) {
       console.error('Erro ao gerar cartão:', error)
@@ -423,7 +423,7 @@ export function BirthdayCardGenerator({
       void registerLog()
       celebrateAndNotify()
       toast.success('Cartão compartilhado!', {
-        icon: <PartyPopper className="w-5 h-5 text-indigo-600" />
+        icon: <PartyPopper className="w-5 h-5 text-blue-600" />
       })
     } catch (error) {
       console.error('Erro ao compartilhar cartão:', error)
@@ -471,7 +471,7 @@ export function BirthdayCardGenerator({
 
               {isLoadingData ? (
                 <div className="flex-1 flex flex-col items-center justify-center p-12 text-slate-400">
-                  <Loader2 className="w-10 h-10 animate-spin text-indigo-600 mb-4" />
+                  <Loader2 className="w-10 h-10 animate-spin text-blue-600 mb-4" />
                   <p className="font-medium">Preparando recursos...</p>
                 </div>
               ) : (
@@ -480,7 +480,7 @@ export function BirthdayCardGenerator({
                   {/* Nome do Cliente */}
                   <div className="space-y-4">
                     <div className="flex items-center gap-2 text-slate-900 font-bold text-sm uppercase tracking-wider">
-                      <User className="w-4 h-4 text-indigo-600" />
+                      <User className="w-4 h-4 text-blue-600" />
                       <span>Nome no Cartão</span>
                     </div>
                     <div className="relative">
@@ -488,7 +488,7 @@ export function BirthdayCardGenerator({
                         type="text"
                         value={customName}
                         onChange={(e) => setCustomName(e.target.value)}
-                        className="w-full p-4 border border-slate-200 rounded-2xl text-sm text-slate-700 focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none shadow-sm transition-all bg-slate-50"
+                        className="w-full p-4 border border-slate-200 rounded-2xl text-sm text-slate-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none shadow-sm transition-all bg-slate-50"
                         placeholder="Nome que aparecerá no cartão..."
                       />
                     </div>
@@ -497,7 +497,7 @@ export function BirthdayCardGenerator({
                   {/* Seleção de Arte */}
               <div className="space-y-4">
                 <div className="flex items-center gap-2 text-slate-900 font-bold text-sm uppercase tracking-wider">
-                  <ImageIcon className="w-4 h-4 text-indigo-600" />
+                  <ImageIcon className="w-4 h-4 text-blue-600" />
                   <span>Escolha o Tema</span>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
@@ -507,8 +507,8 @@ export function BirthdayCardGenerator({
                       onClick={() => setSelectedTemplate(template)}
                       className={`group relative aspect-square rounded-2xl overflow-hidden border-2 transition-all duration-300 ${
                         selectedTemplate.id === template.id 
-                          ? 'border-indigo-600 ring-4 ring-indigo-600/10 shadow-xl scale-[1.02]' 
-                          : 'border-slate-200 hover:border-indigo-300 hover:shadow-md'
+                          ? 'border-blue-600 ring-4 ring-blue-600/10 shadow-xl scale-[1.02]' 
+                          : 'border-slate-200 hover:border-blue-300 hover:shadow-md'
                       }`}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -518,10 +518,10 @@ export function BirthdayCardGenerator({
                         className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
                         crossOrigin="anonymous"
                       />
-                      <div className={`absolute inset-0 transition-opacity duration-300 ${selectedTemplate.id === template.id ? 'bg-indigo-900/20' : 'bg-black/0 group-hover:bg-black/10'}`} />
+                      <div className={`absolute inset-0 transition-opacity duration-300 ${selectedTemplate.id === template.id ? 'bg-blue-900/20' : 'bg-black/0 group-hover:bg-black/10'}`} />
                       
                       {selectedTemplate.id === template.id && (
-                        <div className="absolute top-2 right-2 bg-indigo-600 text-white p-1.5 rounded-full shadow-lg">
+                        <div className="absolute top-2 right-2 bg-blue-600 text-white p-1.5 rounded-full shadow-lg">
                           <Check className="w-3 h-3" />
                         </div>
                       )}
@@ -533,7 +533,7 @@ export function BirthdayCardGenerator({
               {/* Seleção de Mensagem */}
               <div className="space-y-4">
                 <div className="flex items-center gap-2 text-slate-900 font-bold text-sm uppercase tracking-wider">
-                  <Type className="w-4 h-4 text-indigo-600" />
+                  <Type className="w-4 h-4 text-blue-600" />
                   <span>Mensagem Personalizada</span>
                 </div>
                 
@@ -543,7 +543,7 @@ export function BirthdayCardGenerator({
                     id="ghostMode"
                     checked={isGhostMode}
                     onChange={(e) => setIsGhostMode(e.target.checked)}
-                    className="w-4 h-4 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500"
+                    className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500"
                   />
                   <label htmlFor="ghostMode" className="text-sm text-slate-700 font-medium">
                     Gerar card sem mensagem (Template Mídia Social)
@@ -555,7 +555,7 @@ export function BirthdayCardGenerator({
                     value={selectedMessage}
                     onChange={(e) => setSelectedMessage(e.target.value)}
                     disabled={isGhostMode}
-                    className="w-full p-5 border border-slate-200 rounded-2xl text-sm text-slate-700 focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none resize-none h-32 shadow-sm transition-all bg-slate-50 disabled:opacity-50"
+                    className="w-full p-5 border border-slate-200 rounded-2xl text-sm text-slate-700 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none resize-none h-32 shadow-sm transition-all bg-slate-50 disabled:opacity-50"
                     placeholder="Escreva uma mensagem personalizada..."
                   />
                   <div className="absolute bottom-4 right-4 text-xs text-slate-400 font-medium pointer-events-none">
@@ -574,11 +574,11 @@ export function BirthdayCardGenerator({
                       onClick={() => setSelectedMessage(msg)}
                       className={`relative p-4 border rounded-xl cursor-pointer transition-all duration-200 ${
                         selectedMessage === msg 
-                          ? 'border-indigo-600 bg-indigo-50 shadow-sm' 
-                          : 'border-slate-200 bg-white hover:border-indigo-300 hover:shadow-sm'
+                          ? 'border-blue-600 bg-blue-50 shadow-sm' 
+                          : 'border-slate-200 bg-white hover:border-blue-300 hover:shadow-sm'
                       }`}
                     >
-                      <p className={`text-xs leading-relaxed line-clamp-2 ${selectedMessage === msg ? 'text-indigo-900 font-medium' : 'text-slate-600'}`}>
+                      <p className={`text-xs leading-relaxed line-clamp-2 ${selectedMessage === msg ? 'text-blue-900 font-medium' : 'text-slate-600'}`}>
                         {msg}
                       </p>
                     </div>
@@ -612,7 +612,7 @@ export function BirthdayCardGenerator({
             <button
               onClick={handleDownload}
               disabled={isGenerating || isLoadingData || !isArtReady}
-              className="flex-1 flex items-center justify-center px-6 py-4 text-base font-bold text-white bg-indigo-600 rounded-2xl hover:bg-indigo-700 disabled:opacity-50 transition-all shadow-lg shadow-indigo-600/20 hover:shadow-indigo-600/40 hover:-translate-y-0.5"
+              className="flex-1 flex items-center justify-center px-6 py-4 text-base font-bold text-white bg-blue-600 rounded-2xl hover:bg-blue-700 disabled:opacity-50 transition-all shadow-lg shadow-blue-600/20 hover:shadow-blue-600/40 hover:-translate-y-0.5"
             >
               {isGenerating ? (
                 <>
@@ -649,7 +649,7 @@ export function BirthdayCardGenerator({
           <div className="flex-1 flex items-center justify-center p-8 md:p-12 overflow-y-auto">
             <div className="relative group">
               {/* Glow Effect */}
-              <div className="absolute -inset-1 bg-gradient-to-r from-indigo-500 to-violet-500 rounded-lg blur opacity-20 group-hover:opacity-40 transition duration-1000"></div>
+              <div className="absolute -inset-1 bg-gradient-to-r from-blue-500 to-violet-500 rounded-lg blur opacity-20 group-hover:opacity-40 transition duration-1000"></div>
               
               {/* O Cartão (O que será renderizado no PNG) */}
               <div
