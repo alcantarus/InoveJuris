@@ -950,7 +950,7 @@ export default function DocumentosPage() {
                     ) : (
                       <>
                         <Check size={16} />
-                        Salvar Modelo
+                        Salvar
                       </>
                     )}
                   </BtnAcao>

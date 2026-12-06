@@ -10,8 +10,10 @@ import {
   Scale,
   Search,
   Shield,
+  Settings2,
   Trash2,
   User as UserIcon,
+  UserPlus,
   Check,
   X,
   type LucideIcon,
@@ -64,9 +66,35 @@ const LAWYER_FILTERS: { id: LawyerFilter; label: string }[] = [
   { id: 'pending', label: 'OAB pendente' },
 ]
 
+// Padrão visual SYNAPSE das telas cadastrais: labels pequenas em caixa alta,
+// inputs com foco azul suave, seções em card e rodapé fixo de ações.
+const LABEL_CLASS = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
 const FIELD_CLASS =
-  'w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:bg-slate-50'
-const LABEL_CLASS = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500'
+  'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:bg-slate-50'
+const SYNAPSE_SECTION_ICON =
+  'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
+
+function FormSection({
+  title,
+  icon: Icon,
+  children,
+}: {
+  title: string
+  icon: LucideIcon
+  children: React.ReactNode
+}) {
+  return (
+    <section className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
+      <div className="mb-3 flex items-center gap-2.5 border-b border-slate-100 pb-2.5">
+        <span className={SYNAPSE_SECTION_ICON}>
+          <Icon size={16} />
+        </span>
+        <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-600">{title}</h4>
+      </div>
+      <div className="space-y-4">{children}</div>
+    </section>
+  )
+}
 
 const lawyerDisplayName = (lawyer: Lawyer) => lawyer.users?.name || lawyer.name || 'Advogado sem nome'
 
@@ -682,9 +710,9 @@ export default function LawyersPage() {
           title={editingLawyer ? 'Editar Advogado' : 'Novo Advogado'}
           className="max-w-2xl"
         >
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-4">
             {editingLawyer && (
-              <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div className="flex items-center gap-3 rounded-2xl border border-[#e3e8f2] bg-white p-4">
                 <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-white">
                   <UserIcon size={18} />
                 </div>
@@ -695,148 +723,158 @@ export default function LawyersPage() {
               </div>
             )}
 
-            {!editingLawyer && (
-              <div>
-                <span className={LABEL_CLASS}>Origem do cadastro</span>
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setFormData({ ...formData, is_manual: false })}
-                    className={cn(
-                      'flex-1 rounded-xl border px-3 py-2 text-xs font-bold transition-all',
-                      !formData.is_manual
-                        ? 'border-blue-200 bg-blue-50 text-blue-700'
-                        : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'
-                    )}
-                  >
-                    Vincular Usuário
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFormData({ ...formData, is_manual: true })}
-                    className={cn(
-                      'flex-1 rounded-xl border px-3 py-2 text-xs font-bold transition-all',
-                      formData.is_manual
-                        ? 'border-blue-200 bg-blue-50 text-blue-700'
-                        : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'
-                    )}
-                  >
-                    Cadastro Manual
-                  </button>
-                </div>
-              </div>
+            {(!editingLawyer || formData.is_manual) && (
+              <FormSection title={editingLawyer ? 'Dados do advogado' : 'Origem do cadastro'} icon={UserPlus}>
+                {!editingLawyer && (
+                  <div>
+                    <span className={LABEL_CLASS}>Origem do cadastro</span>
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setFormData({ ...formData, is_manual: false })}
+                        className={cn(
+                          'flex-1 rounded-xl border px-3 py-2 text-xs font-bold transition-all',
+                          !formData.is_manual
+                            ? 'border-blue-200 bg-blue-50 text-blue-700'
+                            : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'
+                        )}
+                      >
+                        Vincular Usuário
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFormData({ ...formData, is_manual: true })}
+                        className={cn(
+                          'flex-1 rounded-xl border px-3 py-2 text-xs font-bold transition-all',
+                          formData.is_manual
+                            ? 'border-blue-200 bg-blue-50 text-blue-700'
+                            : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'
+                        )}
+                      >
+                        Cadastro Manual
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {!editingLawyer && !formData.is_manual && (
+                  <div>
+                    <label className={LABEL_CLASS}>Usuário Vinculado</label>
+                    <select
+                      className={FIELD_CLASS}
+                      value={formData.user_id || ''}
+                      onChange={(e) => setFormData({ ...formData, user_id: e.target.value || undefined })}
+                      required
+                    >
+                      <option value="">Selecione um usuário...</option>
+                      {users.map(u => (
+                        <option key={u.id} value={u.id}>{u.name} ({u.email})</option>
+                      ))}
+                    </select>
+                    <p className="mt-1 text-[10px] italic text-slate-500">
+                      O advogado deve ter um usuário cadastrado para acessar o sistema.
+                    </p>
+                  </div>
+                )}
+
+                {formData.is_manual && (
+                  <div>
+                    <label className={LABEL_CLASS}>Nome do Advogado</label>
+                    <input
+                      type="text"
+                      className={FIELD_CLASS}
+                      placeholder="Digite o nome completo..."
+                      value={formData.name}
+                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                      required
+                    />
+                  </div>
+                )}
+              </FormSection>
             )}
 
-            {!editingLawyer && !formData.is_manual && (
-              <div>
-                <label className={LABEL_CLASS}>Usuário Vinculado</label>
-                <select
-                  className={FIELD_CLASS}
-                  value={formData.user_id || ''}
-                  onChange={(e) => setFormData({ ...formData, user_id: e.target.value || undefined })}
-                  required
-                >
-                  <option value="">Selecione um usuário...</option>
-                  {users.map(u => (
-                    <option key={u.id} value={u.id}>{u.name} ({u.email})</option>
-                  ))}
-                </select>
-                <p className="mt-1 text-[10px] italic text-slate-500">
-                  O advogado deve ter um usuário cadastrado para acessar o sistema.
-                </p>
-              </div>
-            )}
-
-            {formData.is_manual && (
-              <div>
-                <label className={LABEL_CLASS}>Nome do Advogado</label>
-                <input
-                  type="text"
-                  className={FIELD_CLASS}
-                  placeholder="Digite o nome completo..."
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  required
-                />
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div>
-                <label className={LABEL_CLASS}>UF da OAB</label>
-                <select
-                  className={FIELD_CLASS}
-                  value={formData.uf_oab}
-                  onChange={(e) => setFormData({ ...formData, uf_oab: e.target.value })}
-                  required
-                >
-                  <option value="">UF</option>
-                  {BRAZILIAN_STATES.map(uf => <option key={uf} value={uf}>{uf}</option>)}
-                </select>
-              </div>
-              <div>
-                <label className={LABEL_CLASS}>Número da OAB</label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  maxLength={10}
-                  className={FIELD_CLASS}
-                  placeholder="Ex.: 84503"
-                  value={formData.oab_number}
-                  onChange={(e) => setFormData({ ...formData, oab_number: e.target.value.replace(/\D/g, '') })}
-                  required
-                />
-              </div>
-              <div>
-                <label className={LABEL_CLASS}>Especialidade</label>
-                <input
-                  type="text"
-                  className={FIELD_CLASS}
-                  placeholder="Ex: Cível, Penal..."
-                  value={formData.specialty}
-                  onChange={(e) => setFormData({ ...formData, specialty: e.target.value })}
-                />
-              </div>
-            </div>
-            <p className="-mt-2 text-[11px] text-slate-500">
-              UF e número são usados para capturar somente as publicações deste advogado no DJEN.
-            </p>
-
-            <div>
-              <label className={cn(LABEL_CLASS, 'flex items-center gap-2')}>
-                <Palette size={14} /> Cor de Identificação
-              </label>
-              <div className="flex items-center gap-3">
-                <input
-                  type="color"
-                  className="h-10 w-12 cursor-pointer rounded-lg border border-slate-200 bg-white p-0.5"
-                  value={formData.color_code}
-                  onChange={(e) => setFormData({ ...formData, color_code: e.target.value })}
-                />
-                <input
-                  type="text"
-                  className={cn(FIELD_CLASS, 'flex-1 font-mono')}
-                  value={formData.color_code}
-                  onChange={(e) => setFormData({ ...formData, color_code: e.target.value })}
-                />
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
-              <label className="flex cursor-pointer items-center gap-3">
-                <input
-                  type="checkbox"
-                  className="h-5 w-5 rounded-lg border-slate-300 text-blue-600 focus:ring-blue-500"
-                  checked={formData.is_partner}
-                  onChange={(e) => setFormData({ ...formData, is_partner: e.target.checked })}
-                />
+            <FormSection title="OAB" icon={Shield}>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div>
-                  <span className="block text-sm font-bold text-slate-800">Sócio do Escritório</span>
-                  <span className="text-xs text-slate-500">Define privilégios em relatórios financeiros</span>
+                  <label className={LABEL_CLASS}>UF da OAB</label>
+                  <select
+                    className={FIELD_CLASS}
+                    value={formData.uf_oab}
+                    onChange={(e) => setFormData({ ...formData, uf_oab: e.target.value })}
+                    required
+                  >
+                    <option value="">UF</option>
+                    {BRAZILIAN_STATES.map(uf => <option key={uf} value={uf}>{uf}</option>)}
+                  </select>
                 </div>
-              </label>
-            </div>
+                <div>
+                  <label className={LABEL_CLASS}>Número da OAB</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    maxLength={10}
+                    className={FIELD_CLASS}
+                    placeholder="Ex.: 84503"
+                    value={formData.oab_number}
+                    onChange={(e) => setFormData({ ...formData, oab_number: e.target.value.replace(/\D/g, '') })}
+                    required
+                  />
+                </div>
+                <div>
+                  <label className={LABEL_CLASS}>Especialidade</label>
+                  <input
+                    type="text"
+                    className={FIELD_CLASS}
+                    placeholder="Ex: Cível, Penal..."
+                    value={formData.specialty}
+                    onChange={(e) => setFormData({ ...formData, specialty: e.target.value })}
+                  />
+                </div>
+              </div>
+              <p className="text-[11px] text-slate-500">
+                UF e número são usados para capturar somente as publicações deste advogado no DJEN.
+              </p>
+            </FormSection>
+
+            <FormSection title="Identificação" icon={Palette}>
+              <div>
+                <label className={cn(LABEL_CLASS, 'flex items-center gap-2')}>
+                  Cor de Identificação
+                </label>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="color"
+                    className="h-10 w-12 cursor-pointer rounded-lg border border-slate-200 bg-white p-0.5"
+                    value={formData.color_code}
+                    onChange={(e) => setFormData({ ...formData, color_code: e.target.value })}
+                  />
+                  <input
+                    type="text"
+                    className={cn(FIELD_CLASS, 'flex-1 font-mono')}
+                    value={formData.color_code}
+                    onChange={(e) => setFormData({ ...formData, color_code: e.target.value })}
+                  />
+                </div>
+              </div>
+            </FormSection>
+
+            <FormSection title="Informações adicionais" icon={Settings2}>
+              <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
+                <label className="flex cursor-pointer items-center gap-3">
+                  <input
+                    type="checkbox"
+                    className="h-5 w-5 rounded-lg border-slate-300 text-blue-600 focus:ring-blue-500"
+                    checked={formData.is_partner}
+                    onChange={(e) => setFormData({ ...formData, is_partner: e.target.checked })}
+                  />
+                  <div>
+                    <span className="block text-sm font-bold text-slate-800">Sócio do Escritório</span>
+                    <span className="text-xs text-slate-500">Define privilégios em relatórios financeiros</span>
+                  </div>
+                </label>
+              </div>
+            </FormSection>
 
             <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
               <button
@@ -852,7 +890,7 @@ export default function LawyersPage() {
                 className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
               >
                 <Check size={16} />
-                {editingLawyer ? 'Salvar' : 'Cadastrar Advogado'}
+                Salvar
               </button>
             </div>
           </form>

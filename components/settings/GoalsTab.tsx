@@ -180,7 +180,7 @@ export function GoalsTab() {
           ) : (
             <>
               <Save size={18} />
-              Salvar Metas
+              Salvar
             </>
           )}
         </BtnAcao>

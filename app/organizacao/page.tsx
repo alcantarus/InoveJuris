@@ -2195,7 +2195,7 @@ export default function OrganizacaoPage() {
                         {onboardingSaving ? 'Criando...' : 'Criar sem admin inicial'}
                       </BtnAcao>
                       <BtnAcao slug="members.manage" onClick={() => void saveOnboarding()} disabled={onboardingSaving} className={SYNAPSE_PRIMARY}>
-                        {onboardingSaving ? 'Criando...' : 'Concluir onboarding'}
+                        {onboardingSaving ? 'Salvando...' : 'Salvar'}
                       </BtnAcao>
                     </>
                   )}
@@ -2303,7 +2303,7 @@ export default function OrganizacaoPage() {
                   Cancelar
                 </button>
                 <BtnAcao slug="members.manage" onClick={() => void saveOffice()} disabled={officeSaving} className={SYNAPSE_PRIMARY}>
-                  {officeSaving ? 'Salvando…' : officeEditingId ? 'Salvar' : 'Criar organização'}
+                  {officeSaving ? 'Salvando…' : 'Salvar'}
                 </BtnAcao>
               </div>
             </div>
@@ -2693,7 +2693,7 @@ export default function OrganizacaoPage() {
                     </button>
                   ) : (
                     <BtnAcao slug="members.manage" onClick={() => void saveAll()} disabled={saving} className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-1 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none sm:px-4">
-                      <Check size={15} /> {saving ? 'Salvando…' : 'Salvar tudo'}
+                      <Check size={15} /> {saving ? 'Salvando…' : 'Salvar'}
                     </BtnAcao>
                   )}
                 </div>

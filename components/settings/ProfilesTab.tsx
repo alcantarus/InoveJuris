@@ -5,6 +5,15 @@ import { Card } from '../ui/Card';
 import { Shield, Plus, Save, Trash2, Check, X, Loader2, Info } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { BtnAcao } from '@/components/BtnAcao';
+import {
+  FormSection,
+  ModalFooter,
+  SETTINGS_INPUT,
+  SETTINGS_LABEL,
+  SETTINGS_PRIMARY,
+  SETTINGS_SECONDARY,
+  SETTINGS_SECTION_ICON,
+} from './SettingsForm';
 
 interface Permission {
   id: string;
@@ -254,54 +263,72 @@ export function ProfilesTab() {
 
       {/* Modal for Create/Edit Role */}
       {isModalOpen && editingRole && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
-            <div className="p-6 border-b border-slate-100 flex items-center justify-between">
-              <h3 className="text-lg font-bold text-slate-900">
-                {editingRole.id ? 'Editar Perfil' : 'Novo Perfil'}
-              </h3>
-              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600">
-                <X size={20} />
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-3 backdrop-blur-sm sm:items-center sm:p-4">
+          <div className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl sm:max-h-[85dvh]">
+            <div className="flex items-start justify-between gap-4 border-b border-slate-100 p-5 sm:p-6">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className={SETTINGS_SECTION_ICON}>
+                  <Shield size={16} />
+                </span>
+                <div className="min-w-0">
+                  <h3 className="truncate text-lg font-bold text-slate-900">
+                    {editingRole.id ? 'Editar Perfil' : 'Novo Perfil'}
+                  </h3>
+                  <p className="text-xs text-slate-500">Defina o nome e a descrição deste perfil de acesso.</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="shrink-0 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+                aria-label="Fechar"
+              >
+                <X size={18} />
               </button>
             </div>
-            <form onSubmit={handleSaveRole} className="p-6 space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Nome do Perfil</label>
-                <input 
-                  type="text"
-                  required
-                  value={editingRole.name}
-                  onChange={e => setEditingRole({ ...editingRole, name: e.target.value })}
-                  className="w-full px-4 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none"
-                  placeholder="Ex: Advogado Sênior"
-                />
+            <form onSubmit={handleSaveRole} className="flex min-h-0 flex-1 flex-col">
+              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
+                <FormSection title="Dados do perfil" icon={Shield}>
+                  <div>
+                    <label className={SETTINGS_LABEL}>Nome do Perfil</label>
+                    <input 
+                      type="text"
+                      required
+                      value={editingRole.name}
+                      onChange={e => setEditingRole({ ...editingRole, name: e.target.value })}
+                      className={SETTINGS_INPUT}
+                      placeholder="Ex: Advogado Sênior"
+                    />
+                  </div>
+                  <div>
+                    <label className={SETTINGS_LABEL}>Descrição</label>
+                    <textarea 
+                      rows={3}
+                      value={editingRole.description}
+                      onChange={e => setEditingRole({ ...editingRole, description: e.target.value })}
+                      className={`${SETTINGS_INPUT} resize-none`}
+                      placeholder="Descreva as responsabilidades deste perfil..."
+                    />
+                  </div>
+                </FormSection>
               </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Descrição</label>
-                <textarea 
-                  rows={3}
-                  value={editingRole.description}
-                  onChange={e => setEditingRole({ ...editingRole, description: e.target.value })}
-                  className="w-full px-4 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none resize-none"
-                  placeholder="Descreva as responsabilidades deste perfil..."
-                />
-              </div>
-              <div className="flex items-center justify-end gap-3 pt-4">
+              <ModalFooter className="px-4 sm:px-6">
                 <button 
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 rounded-lg"
+                  className={SETTINGS_SECONDARY}
                 >
+                  <X size={16} />
                   Cancelar
                 </button>
                 <BtnAcao 
                   requireSuperadmin
                   type="submit"
-                  className="px-6 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 shadow-sm"
+                  className={SETTINGS_PRIMARY}
                 >
-                  Salvar Perfil
+                  <Check size={16} />
+                  Salvar
                 </BtnAcao>
-              </div>
+              </ModalFooter>
             </form>
           </div>
         </div>

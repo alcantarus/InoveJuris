@@ -503,7 +503,7 @@ export default function PrazosPage() {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title="Novo prazo"
-        className="sm:max-w-2xl"
+        className="max-w-2xl"
       >
         <div className="space-y-4">
           <FormSection title="Processo / Cliente" icon={FolderOpen}>
@@ -564,7 +564,7 @@ export default function PrazosPage() {
               disabled={saving}
               className={SYNAPSE_PRIMARY}
             >
-              {saving ? 'Salvando...' : (<><Check size={16} /> Salvar prazo</>)}
+              {saving ? 'Salvando...' : (<><Check size={16} /> Salvar</>)}
             </BtnAcao>
           </div>
         </div>

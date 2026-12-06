@@ -23,7 +23,8 @@ import {
   Trash2,
   Edit2,
   Link as LinkIcon,
-  Check
+  Check,
+  type LucideIcon
 } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/lib/auth'
@@ -33,6 +34,36 @@ import { formatCurrency, formatDate, cn, getTodayBR } from '@/lib/utils'
 import { usePrivacyVersion } from '@/lib/usePrivacyVersion'
 import { motion } from 'motion/react'
 import { BtnAcao } from '@/components/BtnAcao'
+
+// Padrão visual SYNAPSE das telas cadastrais: labels pequenas em caixa alta,
+// inputs com foco azul suave, seções em card e rodapé fixo de ações.
+const SYNAPSE_LABEL = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
+const SYNAPSE_INPUT =
+  'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:bg-slate-50'
+const SYNAPSE_SECTION_ICON =
+  'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
+
+function FormSection({
+  title,
+  icon: Icon,
+  children,
+}: {
+  title: string
+  icon: LucideIcon
+  children: React.ReactNode
+}) {
+  return (
+    <section className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
+      <div className="mb-3 flex items-center gap-2.5 border-b border-slate-100 pb-2.5">
+        <span className={SYNAPSE_SECTION_ICON}>
+          <Icon size={16} />
+        </span>
+        <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-600">{title}</h4>
+      </div>
+      <div className="space-y-4">{children}</div>
+    </section>
+  )
+}
 
 export default function ClientProfilePage() {
   usePrivacyVersion()
@@ -732,9 +763,9 @@ export default function ClientProfilePage() {
           <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-md overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-xl"
+            className="w-full max-w-2xl overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-xl"
           >
-            <div className="flex items-center justify-between border-b border-[#e8eef5] p-6">
+            <div className="flex items-center justify-between border-b border-[#e8eef5] p-4 sm:p-6">
               <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Registrar Interação</h2>
               <button 
                 onClick={() => setShowInteractionModal(false)}
@@ -744,50 +775,52 @@ export default function ClientProfilePage() {
               </button>
             </div>
             
-            <form onSubmit={handleAddInteraction} className="p-6 space-y-4">
-              <div>
-                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Tipo de Interação</label>
-                <select 
-                  className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 outline-none"
-                  value={newInteraction.type}
-                  onChange={e => setNewInteraction({...newInteraction, type: e.target.value})}
-                  required
-                >
-                  <option value="Call">Ligação</option>
-                  <option value="WhatsApp">WhatsApp</option>
-                  <option value="Email">E-mail</option>
-                  <option value="Meeting">Reunião</option>
-                </select>
-              </div>
-              
-              <div>
-                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Data</label>
-                <input 
-                  type="date" 
-                  className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 outline-none"
-                  value={newInteraction.date}
-                  onChange={e => setNewInteraction({...newInteraction, date: e.target.value})}
-                  required
-                />
-              </div>
+            <form onSubmit={handleAddInteraction} className="space-y-4 p-4 sm:p-6">
+              <FormSection title="Dados da interação" icon={MessageCircle}>
+                <div>
+                  <label className={SYNAPSE_LABEL}>Tipo de Interação</label>
+                  <select 
+                    className={SYNAPSE_INPUT}
+                    value={newInteraction.type}
+                    onChange={e => setNewInteraction({...newInteraction, type: e.target.value})}
+                    required
+                  >
+                    <option value="Call">Ligação</option>
+                    <option value="WhatsApp">WhatsApp</option>
+                    <option value="Email">E-mail</option>
+                    <option value="Meeting">Reunião</option>
+                  </select>
+                </div>
+                
+                <div>
+                  <label className={SYNAPSE_LABEL}>Data</label>
+                  <input 
+                    type="date" 
+                    className={SYNAPSE_INPUT}
+                    value={newInteraction.date}
+                    onChange={e => setNewInteraction({...newInteraction, date: e.target.value})}
+                    required
+                  />
+                </div>
 
-              <div>
-                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Anotações</label>
-                <textarea 
-                  className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 outline-none resize-none"
-                  rows={4}
-                  value={newInteraction.notes}
-                  onChange={e => setNewInteraction({...newInteraction, notes: e.target.value})}
-                  placeholder="Descreva os detalhes da interação..."
-                  required
-                ></textarea>
-              </div>
+                <div>
+                  <label className={SYNAPSE_LABEL}>Anotações</label>
+                  <textarea 
+                    className={cn(SYNAPSE_INPUT, 'resize-none')}
+                    rows={4}
+                    value={newInteraction.notes}
+                    onChange={e => setNewInteraction({...newInteraction, notes: e.target.value})}
+                    placeholder="Descreva os detalhes da interação..."
+                    required
+                  ></textarea>
+                </div>
+              </FormSection>
 
-              <div className="pt-4 flex justify-end gap-3">
+              <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
                 <button 
                   type="button"
                   onClick={() => setShowInteractionModal(false)}
-                  className="rounded-xl px-4 py-2 font-semibold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
+                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
                 >
                   Cancelar
                 </button>
@@ -795,10 +828,10 @@ export default function ClientProfilePage() {
                   slug="clients.update"
                   type="submit"
                   disabled={isSubmittingInteraction}
-                  className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-6 py-2 font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:opacity-70"
+                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
                 >
                   <Check size={15} strokeWidth={3} />
-                  {isSubmittingInteraction ? 'Salvando...' : 'Salvar Interação'}
+                  {isSubmittingInteraction ? 'Salvando...' : 'Salvar'}
                 </BtnAcao>
               </div>
             </form>
@@ -812,9 +845,9 @@ export default function ClientProfilePage() {
           <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-md overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-xl"
+            className="w-full max-w-2xl overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-xl"
           >
-            <div className="flex items-center justify-between border-b border-[#e8eef5] p-6">
+            <div className="flex items-center justify-between border-b border-[#e8eef5] p-4 sm:p-6">
               <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Vincular Processo</h2>
               <button 
                 onClick={() => setShowLinkProcessModal(false)}
@@ -824,35 +857,37 @@ export default function ClientProfilePage() {
               </button>
             </div>
             
-            <div className="p-6 space-y-4">
-              <div>
-                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Selecione o Processo</label>
-                <select 
-                  className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 outline-none"
-                  value={selectedProcessId}
-                  onChange={e => setSelectedProcessId(e.target.value)}
-                >
-                  <option value="">Selecione um processo...</option>
-                  {availableProcesses.map(proc => (
-                    <option key={proc.id} value={proc.id}>{proc.number} - {proc.type}</option>
-                  ))}
-                </select>
-              </div>
+            <div className="space-y-4 p-4 sm:p-6">
+              <FormSection title="Processo" icon={LinkIcon}>
+                <div>
+                  <label className={SYNAPSE_LABEL}>Selecione o Processo</label>
+                  <select 
+                    className={SYNAPSE_INPUT}
+                    value={selectedProcessId}
+                    onChange={e => setSelectedProcessId(e.target.value)}
+                  >
+                    <option value="">Selecione um processo...</option>
+                    {availableProcesses.map(proc => (
+                      <option key={proc.id} value={proc.id}>{proc.number} - {proc.type}</option>
+                    ))}
+                  </select>
+                </div>
+              </FormSection>
 
-              <div className="pt-4 flex justify-end gap-3">
+              <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
                 <button 
                   type="button"
                   onClick={() => setShowLinkProcessModal(false)}
-                  className="rounded-xl px-4 py-2 font-semibold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
+                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
                 >
                   Cancelar
                 </button>
                 <button 
                   onClick={handleLinkProcess}
                   disabled={isLinkingProcess || !selectedProcessId}
-                  className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-6 py-2 font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:opacity-70"
+                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
                 >
-                  {isLinkingProcess ? 'Vinculando...' : 'Vincular'}
+                  {isLinkingProcess ? 'Vinculando...' : 'Salvar'}
                 </button>
               </div>
             </div>
@@ -864,9 +899,9 @@ export default function ClientProfilePage() {
           <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-sm overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-xl"
+            className="w-full max-w-2xl overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-xl"
           >
-            <div className="flex items-center justify-between border-b border-[#e8eef5] p-6">
+            <div className="flex items-center justify-between border-b border-[#e8eef5] p-4 sm:p-6">
               <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Adicionar Tag</h2>
               <button 
                 onClick={() => setShowTagModal(false)}
@@ -876,24 +911,26 @@ export default function ClientProfilePage() {
               </button>
             </div>
             
-            <form onSubmit={handleAddTag} className="p-6 space-y-4">
-              <div>
-                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Nome da Tag</label>
-                <input 
-                  type="text" 
-                  className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 outline-none"
-                  value={newTag}
-                  onChange={e => setNewTag(e.target.value)}
-                  placeholder="Ex: Prioridade Alta"
-                  required
-                />
-              </div>
+            <form onSubmit={handleAddTag} className="space-y-4 p-4 sm:p-6">
+              <FormSection title="Tag" icon={Tag}>
+                <div>
+                  <label className={SYNAPSE_LABEL}>Nome da Tag</label>
+                  <input 
+                    type="text" 
+                    className={SYNAPSE_INPUT}
+                    value={newTag}
+                    onChange={e => setNewTag(e.target.value)}
+                    placeholder="Ex: Prioridade Alta"
+                    required
+                  />
+                </div>
+              </FormSection>
 
-              <div className="pt-4 flex justify-end gap-3">
+              <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
                 <button 
                   type="button"
                   onClick={() => setShowTagModal(false)}
-                  className="rounded-xl px-4 py-2 font-semibold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
+                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
                 >
                   Cancelar
                 </button>
@@ -901,10 +938,10 @@ export default function ClientProfilePage() {
                   slug="clients.update"
                   type="submit"
                   disabled={isAddingTag}
-                  className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-6 py-2 font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:opacity-70"
+                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
                 >
                   <Check size={15} strokeWidth={3} />
-                  {isAddingTag ? 'Salvando...' : 'Salvar Tag'}
+                  {isAddingTag ? 'Salvando...' : 'Salvar'}
                 </BtnAcao>
               </div>
             </form>

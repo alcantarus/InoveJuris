@@ -843,7 +843,7 @@ export default function IndicadoresPage() {
                 className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
               >
                 <Check size={16} />
-                {editingIndicator ? 'Salvar' : 'Cadastrar Indicador'}
+                Salvar
               </BtnAcao>
             </div>
           </form>
@@ -854,7 +854,7 @@ export default function IndicadoresPage() {
           isOpen={commissionsModalOpen}
           onClose={() => setCommissionsModalOpen(false)}
           title={`Comissões - ${selectedIndicator?.name}`}
-          className="max-w-4xl"
+          className="max-w-3xl"
         >
           <div className="space-y-6">
             <div className="relative flex flex-col gap-3 overflow-hidden rounded-xl border border-[#e3e8f2] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -1013,6 +1013,25 @@ export default function IndicadoresPage() {
                 )}
               </div>
             </div>
+
+            <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
+              <button
+                type="button"
+                onClick={() => setCommissionsModalOpen(false)}
+                className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 sm:min-w-[140px] sm:flex-none"
+              >
+                <X size={16} />
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => setCommissionsModalOpen(false)}
+                className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 sm:min-w-[140px] sm:flex-none"
+              >
+                <Check size={16} />
+                Salvar
+              </button>
+            </div>
           </div>
         </Modal>
 
@@ -1021,7 +1040,7 @@ export default function IndicadoresPage() {
           isOpen={isAccessModalOpen}
           onClose={() => setIsAccessModalOpen(false)}
           title={`Gerenciar Acessos - ${selectedIndicatorForAccess?.name}`}
-          className="max-w-4xl"
+          className="max-w-3xl"
         >
           <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1220,6 +1239,25 @@ export default function IndicadoresPage() {
                   )}
                 </div>
               </div>
+            </div>
+
+            <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
+              <button
+                type="button"
+                onClick={() => setIsAccessModalOpen(false)}
+                className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 sm:min-w-[140px] sm:flex-none"
+              >
+                <X size={16} />
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsAccessModalOpen(false)}
+                className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 sm:min-w-[140px] sm:flex-none"
+              >
+                <Check size={16} />
+                Salvar
+              </button>
             </div>
           </div>
         </Modal>

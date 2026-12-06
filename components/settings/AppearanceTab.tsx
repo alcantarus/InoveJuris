@@ -168,7 +168,7 @@ export function AppearanceTab() {
           disabled={isSaving}
           className="rounded-xl bg-blue-600 px-6 py-2 font-medium text-white shadow-sm transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {isSaving ? 'Salvando...' : 'Salvar Alterações'}
+          {isSaving ? 'Salvando...' : 'Salvar'}
         </BtnAcao>
       </div>
     </div>

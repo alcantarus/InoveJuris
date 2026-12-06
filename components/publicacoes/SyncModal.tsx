@@ -463,7 +463,7 @@ export function NewPublicationModal({ isOpen, onClose, onCreated, processOptions
           </button>
           <button type="button" onClick={handleSave} disabled={saving}
             className={SYNAPSE_PRIMARY}>
-            <Save size={16} /> {saving ? 'Salvando...' : 'Adicionar à fila'}
+            <Save size={16} /> {saving ? 'Salvando...' : 'Salvar'}
           </button>
         </div>
       </div>

@@ -1959,12 +1959,12 @@ export default function FinanceiroPage() {
           isOpen={isModalOpen} 
           onClose={() => setIsModalOpen(false)} 
           title={editingContract ? 'Editar Contrato' : 'Novo Contrato'}
-          className="max-w-4xl"
+          className="max-w-3xl"
         >
-          <form onSubmit={handleSubmit} className="space-y-8">
+          <form onSubmit={handleSubmit} className="space-y-4">
             {/* Seção 1: Dados Básicos */}
-            <div>
-              <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-3">
+            <section className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
+              <div className="mb-3 flex items-center gap-2.5 border-b border-slate-100 pb-2.5">
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
                   <FileText size={16} />
                 </span>
@@ -2163,11 +2163,11 @@ export default function FinanceiroPage() {
                   />
                 </div>
               </div>
-            </div>
+            </section>
 
             {/* Seção 2: Financeiro */}
-            <div>
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+            <section className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-2.5">
                 <div className="flex items-center gap-2.5">
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
                     <Wallet size={16} />
@@ -2543,11 +2543,11 @@ export default function FinanceiroPage() {
 
             </div>
           )}
-        </div>
+        </section>
 
             {/* Seção 3: Checklist INSS e Documentos */}
-            <div>
-              <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-3">
+            <section className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
+              <div className="mb-3 flex items-center gap-2.5 border-b border-slate-100 pb-2.5">
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
                   <CheckCircle2 size={16} />
                 </span>
@@ -2579,12 +2579,12 @@ export default function FinanceiroPage() {
                   />
                 </div>
               </div>
-            </div>
+            </section>
 
             {/* Seção 4: Indicador e Comissões */}
             {!formData.isProBono && (
-              <div>
-                <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-3">
+              <section className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
+                <div className="mb-3 flex items-center gap-2.5 border-b border-slate-100 pb-2.5">
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
                     <DollarSign size={16} />
                   </span>
@@ -2621,11 +2621,17 @@ export default function FinanceiroPage() {
                     />
                   </div>
                 </div>
-              </div>
+              </section>
             )}
 
             {/* Observações */}
-            <div>
+            <section className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
+              <div className="mb-3 flex items-center gap-2.5 border-b border-slate-100 pb-2.5">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
+                  <FileText size={16} />
+                </span>
+                <h3 className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-600">Observações</h3>
+              </div>
               <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Observações</label>
               <textarea 
                 rows={3}
@@ -2633,7 +2639,7 @@ export default function FinanceiroPage() {
                 value={formData.observations || ''}
                 onChange={e => setFormData({ ...formData, observations: e.target.value })}
               />
-            </div>
+            </section>
 
             <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
               <button 
@@ -2650,7 +2656,7 @@ export default function FinanceiroPage() {
                 className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
               >
                 <Check size={16} />
-                {editingContract ? 'Salvar' : 'Criar Contrato'}
+                Salvar
               </BtnAcao>
             </div>
           </form>

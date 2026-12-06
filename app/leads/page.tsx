@@ -716,8 +716,8 @@ export default function LeadsPage() {
                 onClick={editingLead ? saveLead : addLead}
                 className={SYNAPSE_PRIMARY}
               >
-                {editingLead ? <Save size={16} /> : <Plus size={16} />}
-                {editingLead ? 'Salvar' : 'Registrar Lead'}
+                <Save size={16} />
+                Salvar
               </BtnAcao>
             </div>
           }
@@ -1011,7 +1011,7 @@ export default function LeadsPage() {
               Cancelar
             </button>
             <BtnAcao slug="leads.update" type="button" onClick={handleCallComplete} className={SYNAPSE_PRIMARY}>
-              <Save size={16} /> Salvar Feedback
+              <Save size={16} /> Salvar
             </BtnAcao>
           </div>
         }

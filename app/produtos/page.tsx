@@ -48,14 +48,39 @@ interface Product {
 }
 
 const FIELD_CLASS =
-  'w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:bg-slate-50'
-const LABEL_CLASS = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500'
+  'w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:bg-slate-50'
+const LABEL_CLASS = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
 const MODAL_FOOTER_CLASS =
   'sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4'
 const MODAL_CANCEL_BTN_CLASS =
   'inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none'
 const MODAL_SAVE_BTN_CLASS =
   'inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none'
+
+const SECTION_ICON =
+  'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
+
+function FormSection({
+  title,
+  icon: Icon,
+  children,
+}: {
+  title: string
+  icon: LucideIcon
+  children: React.ReactNode
+}) {
+  return (
+    <section className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
+      <div className="mb-3 flex items-center gap-2.5 border-b border-slate-100 pb-2.5">
+        <span className={SECTION_ICON}>
+          <Icon size={16} />
+        </span>
+        <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-600">{title}</h4>
+      </div>
+      <div className="space-y-4">{children}</div>
+    </section>
+  )
+}
 
 /** Labeled row shared by all mobile record cards in this page. */
 const CardField = ({ label, children }: { label: string, children: React.ReactNode }) => (
@@ -783,49 +808,50 @@ export default function ProdutosPage() {
           isOpen={isModalOpen} 
           onClose={() => setIsModalOpen(false)} 
           title={editingProduct ? 'Editar Produto' : 'Novo Produto'}
-          className="max-w-xl"
+          className="max-w-2xl"
         >
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-              <label className={LABEL_CLASS}>Nome do Produto</label>
-              <input 
-                required
-                type="text" 
-                className={FIELD_CLASS}
-                value={formData.name || ''}
-                onChange={e => setFormData({ ...formData, name: e.target.value })}
-                placeholder="Ex: Salário-Maternidade, Divórcio, etc."
-              />
-            </div>
-            
-            <div>
-              <label className={LABEL_CLASS}>Área do Direito</label>
-              <select 
-                required
-                className={FIELD_CLASS}
-                value={formData.law_area_id || ''}
-                onChange={e => setFormData({ ...formData, law_area_id: Number(e.target.value) })}
-              >
-                <option value="">Selecione uma área...</option>
-                {lawAreas.map(area => (
-                  <option key={area.id} value={area.id}>{area.name}</option>
-                ))}
-              </select>
-              {lawAreas.length === 0 && (
-                <p className="mt-1 text-[11px] text-amber-600">
-                  Nenhuma área cadastrada. Cadastre uma área antes de salvar o produto.
-                </p>
-              )}
-            </div>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <FormSection title="Dados do produto" icon={Briefcase}>
+              <div>
+                <label className={LABEL_CLASS}>Nome do Produto</label>
+                <input 
+                  required
+                  type="text" 
+                  className={FIELD_CLASS}
+                  value={formData.name || ''}
+                  onChange={e => setFormData({ ...formData, name: e.target.value })}
+                  placeholder="Ex: Salário-Maternidade, Divórcio, etc."
+                />
+              </div>
+              
+              <div>
+                <label className={LABEL_CLASS}>Área do Direito</label>
+                <select 
+                  required
+                  className={FIELD_CLASS}
+                  value={formData.law_area_id || ''}
+                  onChange={e => setFormData({ ...formData, law_area_id: Number(e.target.value) })}
+                >
+                  <option value="">Selecione uma área...</option>
+                  {lawAreas.map(area => (
+                    <option key={area.id} value={area.id}>{area.name}</option>
+                  ))}
+                </select>
+                {lawAreas.length === 0 && (
+                  <p className="mt-1 text-[11px] text-amber-600">
+                    Nenhuma área cadastrada. Cadastre uma área antes de salvar o produto.
+                  </p>
+                )}
+              </div>
+            </FormSection>
 
-            <div>
-              <label className={LABEL_CLASS}>Doenças (CIDs)</label>
+            <FormSection title="Doenças (CIDs)" icon={Stethoscope}>
               <DiseaseSelector 
                 selectedDiseases={selectedDiseases}
                 onDiseaseSelect={(d) => setSelectedDiseases(prev => [...prev, d])}
                 onDiseaseRemove={(id) => setSelectedDiseases(prev => prev.filter(d => d.id !== id))}
               />
-            </div>
+            </FormSection>
 
             <div className={MODAL_FOOTER_CLASS}>
               <button 
@@ -840,7 +866,7 @@ export default function ProdutosPage() {
                 type="submit"
                 className={MODAL_SAVE_BTN_CLASS}
               >
-                <Check size={16} /> {editingProduct ? 'Salvar' : 'Cadastrar'}
+                <Check size={16} /> Salvar
               </BtnAcao>
             </div>
           </form>
@@ -851,9 +877,9 @@ export default function ProdutosPage() {
           isOpen={isAreaModalOpen} 
           onClose={() => setIsAreaModalOpen(false)} 
           title="Áreas do Direito"
-          className="max-w-lg"
+          className="max-w-2xl"
         >
-          <div className="space-y-5">
+          <div className="space-y-4">
             <button
               type="button"
               onClick={() => setIsAreaModalOpen(false)}
@@ -862,27 +888,29 @@ export default function ProdutosPage() {
               <ArrowLeft size={14} /> Voltar para Produtos
             </button>
 
-            <form id="area-create-form" onSubmit={handleCreateArea} className="space-y-1.5">
-              <label className={LABEL_CLASS}>Nova Área</label>
-              <input 
-                required
-                autoFocus
-                type="text" 
-                className={cn(FIELD_CLASS, areaError && 'border-rose-400 focus:border-rose-400 focus:ring-rose-500/20')}
-                value={areaName}
-                onChange={e => { setAreaName(e.target.value); if (areaError) setAreaError('') }}
-                placeholder="Ex: Previdenciário, Trabalhista..."
-              />
-              {areaError && (
-                <p className="flex items-center gap-1.5 text-xs font-medium text-rose-600">
-                  <AlertTriangle size={13} /> {areaError}
-                </p>
-              )}
-            </form>
+            <FormSection title="Cadastrar área" icon={Scale}>
+              <form id="area-create-form" onSubmit={handleCreateArea} className="space-y-1.5">
+                <label className={LABEL_CLASS}>Nova Área</label>
+                <input 
+                  required
+                  autoFocus
+                  type="text" 
+                  className={cn(FIELD_CLASS, areaError && 'border-rose-400 focus:border-rose-400 focus:ring-rose-500/20')}
+                  value={areaName}
+                  onChange={e => { setAreaName(e.target.value); if (areaError) setAreaError('') }}
+                  placeholder="Ex: Previdenciário, Trabalhista..."
+                />
+                {areaError && (
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-rose-600">
+                    <AlertTriangle size={13} /> {areaError}
+                  </p>
+                )}
+              </form>
+            </FormSection>
 
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Áreas cadastradas</span>
+            <FormSection title="Áreas cadastradas" icon={Briefcase}>
+              <div className="space-y-2">
+              <div className="flex items-center justify-end gap-2">
                 <span className="syn-pill border border-slate-200 bg-slate-50 text-slate-500">
                   {filteredLawAreas.length} de {lawAreas.length}
                 </span>
@@ -979,7 +1007,8 @@ export default function ProdutosPage() {
                   <p className="p-6 text-center text-xs text-slate-500">Nenhuma área encontrada.</p>
                 )}
               </div>
-            </div>
+              </div>
+            </FormSection>
 
             {areaListError && (
               <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700">
@@ -1003,7 +1032,7 @@ export default function ProdutosPage() {
                 disabled={!areaName.trim()}
                 className={MODAL_SAVE_BTN_CLASS}
               >
-                <Check size={16} /> Cadastrar
+                <Check size={16} /> Salvar
               </BtnAcao>
             </div>
           </div>
@@ -1014,9 +1043,9 @@ export default function ProdutosPage() {
           isOpen={isDiseaseModalOpen} 
           onClose={() => setIsDiseaseModalOpen(false)} 
           title="Nova Doença"
-          className="max-w-xl"
+          className="max-w-2xl"
         >
-          <form onSubmit={handleCreateDisease} className="space-y-5">
+          <form onSubmit={handleCreateDisease} className="space-y-4">
             <button
               type="button"
               onClick={() => setIsDiseaseModalOpen(false)}
@@ -1025,45 +1054,47 @@ export default function ProdutosPage() {
               <ArrowLeft size={14} /> Voltar para Produtos
             </button>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div className="sm:col-span-1">
-                <label className={LABEL_CLASS}>CID</label>
-                <input 
-                  required
-                  autoFocus
-                  type="text" 
-                  className={FIELD_CLASS}
-                  value={diseaseForm.cid_code}
-                  onChange={e => { setDiseaseForm({ ...diseaseForm, cid_code: e.target.value.toUpperCase() }); if (diseaseError) setDiseaseError('') }}
-                  placeholder="Ex: M54.5"
-                />
+            <FormSection title="Dados da doença" icon={Stethoscope}>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div className="sm:col-span-1">
+                  <label className={LABEL_CLASS}>CID</label>
+                  <input 
+                    required
+                    autoFocus
+                    type="text" 
+                    className={FIELD_CLASS}
+                    value={diseaseForm.cid_code}
+                    onChange={e => { setDiseaseForm({ ...diseaseForm, cid_code: e.target.value.toUpperCase() }); if (diseaseError) setDiseaseError('') }}
+                    placeholder="Ex: M54.5"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className={LABEL_CLASS}>Descrição</label>
+                  <input 
+                    required
+                    type="text" 
+                    className={FIELD_CLASS}
+                    value={diseaseForm.description}
+                    onChange={e => { setDiseaseForm({ ...diseaseForm, description: e.target.value }); if (diseaseError) setDiseaseError('') }}
+                    placeholder="Ex: Dor lombar baixa"
+                  />
+                </div>
               </div>
-              <div className="sm:col-span-2">
-                <label className={LABEL_CLASS}>Descrição</label>
-                <input 
-                  required
-                  type="text" 
-                  className={FIELD_CLASS}
-                  value={diseaseForm.description}
-                  onChange={e => { setDiseaseForm({ ...diseaseForm, description: e.target.value }); if (diseaseError) setDiseaseError('') }}
-                  placeholder="Ex: Dor lombar baixa"
-                />
-              </div>
-            </div>
 
-            <div>
-              <label className={LABEL_CLASS}>CIDs Acessórios (separados por vírgula)</label>
-              <input 
-                type="text" 
-                className={FIELD_CLASS}
-                value={diseaseForm.accessory_cids}
-                onChange={e => setDiseaseForm({ ...diseaseForm, accessory_cids: e.target.value })}
-                placeholder="Ex: M54.4, M51.2"
-              />
-              <p className="mt-1 text-[11px] text-slate-500">
-                Opcional. Use vírgula para separar mais de um CID.
-              </p>
-            </div>
+              <div>
+                <label className={LABEL_CLASS}>CIDs Acessórios (separados por vírgula)</label>
+                <input 
+                  type="text" 
+                  className={FIELD_CLASS}
+                  value={diseaseForm.accessory_cids}
+                  onChange={e => setDiseaseForm({ ...diseaseForm, accessory_cids: e.target.value })}
+                  placeholder="Ex: M54.4, M51.2"
+                />
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Opcional. Use vírgula para separar mais de um CID.
+                </p>
+              </div>
+            </FormSection>
 
             {diseaseError && (
               <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700">
@@ -1085,7 +1116,7 @@ export default function ProdutosPage() {
                 type="submit"
                 className={MODAL_SAVE_BTN_CLASS}
               >
-                <Check size={16} /> Cadastrar
+                <Check size={16} /> Salvar
               </BtnAcao>
             </div>
           </form>

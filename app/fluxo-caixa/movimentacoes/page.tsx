@@ -87,6 +87,27 @@ const getTransactionAmountColor = (transaction: Transaction) =>
   transaction.type === 'income' ? 'text-emerald-600' :
   transaction.type === 'expense' ? 'text-rose-600' : 'text-blue-600'
 
+const SECTION_ICON =
+  'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
+
+const FormSection = ({
+  title,
+  icon,
+  children,
+}: {
+  title: string
+  icon: React.ReactNode
+  children: React.ReactNode
+}) => (
+  <section className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
+    <div className="mb-3 flex items-center gap-2.5 border-b border-slate-100 pb-2.5">
+      <span className={SECTION_ICON}>{icon}</span>
+      <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-600">{title}</h4>
+    </div>
+    <div className="space-y-4">{children}</div>
+  </section>
+)
+
 /** Same touch-friendly actions used by the desktop table and the mobile cards. */
 const TransactionActions = ({
   transaction, onEdit, onReclassify, onDelete, className = '', touchOptimized = false
@@ -790,6 +811,7 @@ export default function MovimentacoesPage() {
           isOpen={confirmModalOpen}
           onClose={() => setConfirmModalOpen(false)}
           title="Atenção: Saldo Insuficiente"
+          className="max-w-2xl"
         >
           <div className="space-y-6">
             <div className="flex items-start gap-3 rounded-xl border border-rose-100 bg-rose-50 p-4">
@@ -828,14 +850,16 @@ export default function MovimentacoesPage() {
           isOpen={isReclassifyModalOpen}
           onClose={() => setIsReclassifyModalOpen(false)}
           title="Reclassificar Movimentação"
+          className="max-w-2xl"
         >
-          <form onSubmit={handleReclassifySubmit} className="space-y-5">
+          <form onSubmit={handleReclassifySubmit} className="space-y-4">
             <div>
               <p className="mb-4 rounded-xl border border-slate-100 bg-slate-50 p-3 text-sm text-slate-600">
                 Alterando classificação para: <strong className="text-slate-900">{reclassifyingTx?.description}</strong> ({formatCurrency(reclassifyingTx?.amount || 0)})
               </p>
             </div>
 
+            <FormSection title="Classificação" icon={<Tag size={16} />}>
             <div>
               <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Conta Bancária</label>
               <select 
@@ -868,6 +892,7 @@ export default function MovimentacoesPage() {
                 </select>
               </div>
             )}
+            </FormSection>
 
             <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
               <button 
@@ -894,8 +919,10 @@ export default function MovimentacoesPage() {
           isOpen={isEditModalOpen}
           onClose={() => setIsEditModalOpen(false)}
           title="Editar descrição do lançamento"
+          className="max-w-2xl"
         >
-          <form onSubmit={handleEditSubmit} className="space-y-5">
+          <form onSubmit={handleEditSubmit} className="space-y-4">
+            <FormSection title="Descrição do lançamento" icon={<FileText size={16} />}>
             <div>
               <p className="mb-4 rounded-xl border border-slate-100 bg-slate-50 p-3 text-sm text-slate-600">
                 Lançamento: <strong className="text-slate-900">{formatDate(editingTx?.date || '')} • {formatCurrency(editingTx?.amount || 0)}</strong>
@@ -911,6 +938,7 @@ export default function MovimentacoesPage() {
               />
               <p className="mt-2 text-xs text-slate-500">Apenas a descrição será alterada. Valor, data, tipo, conta e categoria permanecem inalterados.</p>
             </div>
+            </FormSection>
             <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
               <button
                 type="button"

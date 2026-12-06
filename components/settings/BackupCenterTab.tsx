@@ -30,6 +30,15 @@ import {
 } from 'lucide-react'
 import { Card } from '../ui/Card'
 import { BtnAcao } from '@/components/BtnAcao'
+import {
+  FormSection,
+  ModalFooter,
+  SETTINGS_INPUT,
+  SETTINGS_LABEL,
+  SETTINGS_PRIMARY,
+  SETTINGS_SECONDARY,
+  SETTINGS_SECTION_ICON,
+} from './SettingsForm'
 import { useAuth } from '@/lib/auth'
 import { useSettings } from '../providers/SettingsProvider'
 import { toast } from 'sonner'
@@ -2125,91 +2134,100 @@ export function BackupCenterTab() {
           {scheduleEditorOpen && scheduleDraft && (
             <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
               <div
-                className="absolute inset-0 bg-slate-900/50"
+                className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm"
                 onClick={closeScheduleEditor}
               />
-              <div className="relative w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl max-h-[92vh] flex flex-col">
-                <div className="flex items-start justify-between gap-3 p-5 border-b border-slate-100">
-                  <div>
-                    <h3 className="font-bold text-lg text-slate-900">
-                      {scheduleList.some((item) => item.id === scheduleDraft.id)
-                        ? 'Editar horário'
-                        : 'Novo horário'}
-                    </h3>
-                    <p className="text-xs text-slate-500">
-                      O agente executa no fuso America/Sao_Paulo.
-                    </p>
+              <div className="relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl border border-[#e3e8f2] bg-white shadow-2xl sm:max-w-2xl sm:rounded-2xl">
+                <div className="flex items-start justify-between gap-3 border-b border-slate-100 p-5">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className={SETTINGS_SECTION_ICON}>
+                      <CalendarClock size={16} />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-lg font-bold text-slate-900">
+                        {scheduleList.some((item) => item.id === scheduleDraft.id)
+                          ? 'Editar horário'
+                          : 'Novo horário'}
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        O agente executa no fuso America/Sao_Paulo.
+                      </p>
+                    </div>
                   </div>
                   <button
                     onClick={closeScheduleEditor}
-                    className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                    className="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                    aria-label="Fechar"
                   >
                     <X size={18} />
                   </button>
                 </div>
 
-                <div className="p-5 space-y-4 overflow-y-auto">
-                  <label className="block">
-                    <div className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">
-                      Nome
-                    </div>
-                    <input
-                      type="text"
-                      value={scheduleDraft.name}
-                      maxLength={40}
-                      placeholder={`Backup ${scheduleDraft.time}`}
-                      onChange={(event) =>
-                        setScheduleDraft((prev) =>
-                          prev ? { ...prev, name: event.target.value } : prev
-                        )
-                      }
-                      className="w-full rounded-xl border border-[#e3e8f2] px-3 py-2.5 text-sm"
-                    />
-                  </label>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <label className="block">
-                      <div className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">
-                        Horário
-                      </div>
+                <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+                  <FormSection title="Identificação" icon={CalendarClock}>
+                    <div>
+                      <label className={SETTINGS_LABEL}>
+                        Nome
+                      </label>
                       <input
-                        type="time"
-                        value={scheduleDraft.time}
+                        type="text"
+                        value={scheduleDraft.name}
+                        maxLength={40}
+                        placeholder={`Backup ${scheduleDraft.time}`}
                         onChange={(event) =>
                           setScheduleDraft((prev) =>
-                            prev ? { ...prev, time: event.target.value } : prev
+                            prev ? { ...prev, name: event.target.value } : prev
                           )
                         }
-                        className="w-full rounded-xl border border-[#e3e8f2] px-3 py-2.5 text-sm"
+                        className={SETTINGS_INPUT}
                       />
-                    </label>
-                    <div>
-                      <div className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">
-                        Estado
-                      </div>
-                      <label className="flex items-center gap-2 p-2.5 rounded-xl border border-[#e3e8f2] cursor-pointer">
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className={SETTINGS_LABEL}>
+                          Horário
+                        </label>
                         <input
-                          type="checkbox"
-                          checked={scheduleDraft.enabled}
+                          type="time"
+                          value={scheduleDraft.time}
                           onChange={(event) =>
                             setScheduleDraft((prev) =>
-                              prev ? { ...prev, enabled: event.target.checked } : prev
+                              prev ? { ...prev, time: event.target.value } : prev
                             )
                           }
-                          className="accent-emerald-600"
+                          className={SETTINGS_INPUT}
                         />
-                        <span className="text-sm font-semibold text-slate-700">
-                          {scheduleDraft.enabled ? 'Ativo' : 'Pausado'}
-                        </span>
-                      </label>
+                      </div>
+                      <div>
+                        <div className={SETTINGS_LABEL}>
+                          Estado
+                        </div>
+                        <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-[#e3e8f2] p-2.5">
+                          <input
+                            type="checkbox"
+                            checked={scheduleDraft.enabled}
+                            onChange={(event) =>
+                              setScheduleDraft((prev) =>
+                                prev ? { ...prev, enabled: event.target.checked } : prev
+                              )
+                            }
+                            className="accent-emerald-600"
+                          />
+                          <span className="text-sm font-semibold text-slate-700">
+                            {scheduleDraft.enabled ? 'Ativo' : 'Pausado'}
+                          </span>
+                        </label>
+                      </div>
                     </div>
-                  </div>
+                  </FormSection>
 
-                  <div>
-                    <div className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">
-                      Dias da semana
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
+                  <FormSection title="Recorrência" icon={CalendarDays}>
+                    <div>
+                      <div className={SETTINGS_LABEL}>
+                        Dias da semana
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
                       {BACKUP_SCHEDULE_DAY_LETTERS.map((letter, day) => {
                         const active = scheduleDraft.days.includes(day)
                         return (
@@ -2263,13 +2281,15 @@ export function BackupCenterTab() {
                           : scheduleDaysLabel(scheduleDraft.days)}
                       </span>
                     </div>
-                  </div>
-
-                  <div>
-                    <div className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">
-                      Tipo deste horário
                     </div>
-                    <div className="grid grid-cols-2 gap-2">
+                  </FormSection>
+
+                  <FormSection title="Conteúdo do backup" icon={FileArchive}>
+                    <div>
+                      <div className={SETTINGS_LABEL}>
+                        Tipo deste horário
+                      </div>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       {BACKUP_SCHEDULE_MODES.map((mode) => (
                         <label
                           key={mode}
@@ -2308,7 +2328,8 @@ export function BackupCenterTab() {
                         </label>
                       ))}
                     </div>
-                  </div>
+                    </div>
+                  </FormSection>
 
                   {draftConflicts.length > 0 && (
                     <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-900">
@@ -2325,26 +2346,27 @@ export function BackupCenterTab() {
                   )}
                 </div>
 
-                <div className="p-4 border-t border-slate-100 flex items-center justify-end gap-2">
+                <ModalFooter className="px-4 sm:px-5">
                   <button
                     onClick={closeScheduleEditor}
-                    className="px-4 py-2 rounded-xl border border-[#e3e8f2] text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                    className={SETTINGS_SECONDARY}
                   >
+                    <X size={16} />
                     Cancelar
                   </button>
                   <button
                     onClick={saveScheduleDraft}
                     disabled={!canManage || savingSchedules}
-                    className="px-4 py-2 rounded-xl bg-gradient-to-br from-[#2563eb] to-[#06b6d4] text-white text-sm font-bold hover:from-[#1d4ed8] hover:to-[#0891b2] disabled:opacity-50 inline-flex items-center gap-2"
+                    className={SETTINGS_PRIMARY}
                   >
                     {savingSchedules ? (
-                      <Loader2 size={14} className="animate-spin" />
+                      <Loader2 size={16} className="animate-spin" />
                     ) : (
-                      <CheckCircle2 size={14} />
+                      <CheckCircle2 size={16} />
                     )}
-                    Salvar horário
+                    Salvar
                   </button>
-                </div>
+                </ModalFooter>
               </div>
             </div>
           )}

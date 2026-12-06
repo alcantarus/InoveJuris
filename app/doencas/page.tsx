@@ -26,6 +26,32 @@ const MODAL_CANCEL_BTN_CLASS =
 const MODAL_SAVE_BTN_CLASS =
   'inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none'
 
+const FORM_LABEL = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
+const SECTION_ICON =
+  'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
+
+function FormSection({
+  title,
+  icon: Icon,
+  children,
+}: {
+  title: string
+  icon: LucideIcon
+  children: React.ReactNode
+}) {
+  return (
+    <section className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
+      <div className="mb-3 flex items-center gap-2.5 border-b border-slate-100 pb-2.5">
+        <span className={SECTION_ICON}>
+          <Icon size={16} />
+        </span>
+        <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-600">{title}</h4>
+      </div>
+      <div className="space-y-4">{children}</div>
+    </section>
+  )
+}
+
 /** Labeled row shared by all mobile record cards in this page. */
 const CardField = ({ label, children }: { label: string, children: React.ReactNode }) => (
   <div className="min-w-0">
@@ -336,9 +362,9 @@ export default function DoencasPage() {
           isOpen={isModalOpen} 
           onClose={() => setIsModalOpen(false)} 
           title={editingDisease ? 'Editar Doença' : 'Nova Doença'}
-          className="max-w-xl"
+          className="max-w-2xl"
         >
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-4">
             <button
               type="button"
               onClick={() => setIsModalOpen(false)}
@@ -346,43 +372,45 @@ export default function DoencasPage() {
             >
               <ArrowLeft size={14} /> Voltar para Produtos
             </button>
-            <div>
-              <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">CID</label>
-              <input
-                required
-                autoFocus
-                type="text"
-                className={cn(
-                  'w-full rounded-xl border px-4 py-2.5 text-sm outline-none transition-all focus:ring-2',
-                  formError ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-500/20' : 'border-[#e3e8f2] focus:border-blue-400 focus:ring-blue-500/20'
-                )}
-                value={formData.cid_code || ''}
-                onChange={e => { setFormData({ ...formData, cid_code: e.target.value }); if (formError) setFormError('') }}
-                placeholder="Ex: M54.5"
-              />
-            </div>
-            <div>
-              <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Descrição</label>
-              <input
-                required
-                type="text"
-                className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2.5 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
-                value={formData.description || ''}
-                onChange={e => { setFormData({ ...formData, description: e.target.value }); if (formError) setFormError('') }}
-                placeholder="Ex: Dor lombar baixa"
-              />
-            </div>
-            <div>
-              <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">CIDs Acessórios (separados por vírgula)</label>
-              <input
-                type="text"
-                className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2.5 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
-                value={formData.accessory_cids?.join(', ') || ''}
-                onChange={e => setFormData({ ...formData, accessory_cids: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })}
-                placeholder="Ex: M54.4, M51.2"
-              />
-              <p className="mt-1 text-[11px] text-slate-500">Opcional. Use vírgula para separar mais de um CID.</p>
-            </div>
+            <FormSection title="Dados da doença" icon={Stethoscope}>
+              <div>
+                <label className={FORM_LABEL}>CID</label>
+                <input
+                  required
+                  autoFocus
+                  type="text"
+                  className={cn(
+                    'w-full rounded-xl border px-4 py-2.5 text-sm outline-none transition-all focus:ring-4',
+                    formError ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-500/20' : 'border-[#e3e8f2] bg-white focus:border-blue-400 focus:ring-blue-500/10'
+                  )}
+                  value={formData.cid_code || ''}
+                  onChange={e => { setFormData({ ...formData, cid_code: e.target.value }); if (formError) setFormError('') }}
+                  placeholder="Ex: M54.5"
+                />
+              </div>
+              <div>
+                <label className={FORM_LABEL}>Descrição</label>
+                <input
+                  required
+                  type="text"
+                  className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm outline-none transition-all focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
+                  value={formData.description || ''}
+                  onChange={e => { setFormData({ ...formData, description: e.target.value }); if (formError) setFormError('') }}
+                  placeholder="Ex: Dor lombar baixa"
+                />
+              </div>
+              <div>
+                <label className={FORM_LABEL}>CIDs Acessórios (separados por vírgula)</label>
+                <input
+                  type="text"
+                  className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm outline-none transition-all focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
+                  value={formData.accessory_cids?.join(', ') || ''}
+                  onChange={e => setFormData({ ...formData, accessory_cids: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })}
+                  placeholder="Ex: M54.4, M51.2"
+                />
+                <p className="mt-1 text-[11px] text-slate-500">Opcional. Use vírgula para separar mais de um CID.</p>
+              </div>
+            </FormSection>
 
             {formError && (
               <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700">
@@ -404,7 +432,7 @@ export default function DoencasPage() {
                 type="submit"
                 className={MODAL_SAVE_BTN_CLASS}
               >
-                <Check size={16} /> {editingDisease ? 'Salvar' : 'Cadastrar'}
+                <Check size={16} /> Salvar
               </BtnAcao>
             </div>
           </form>

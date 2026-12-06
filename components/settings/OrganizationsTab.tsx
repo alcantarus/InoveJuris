@@ -1,8 +1,17 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Users, Plus, Pencil, Ban, ShieldCheck, AlertCircle, Loader2, Search, Eye, X } from 'lucide-react'
+import { Users, Plus, Pencil, Ban, ShieldCheck, AlertCircle, Loader2, Search, Eye, X, Settings2, Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import {
+  FormSection,
+  ModalFooter,
+  SETTINGS_INPUT,
+  SETTINGS_LABEL,
+  SETTINGS_PRIMARY,
+  SETTINGS_SECONDARY,
+  SETTINGS_SECTION_ICON,
+} from './SettingsForm'
 
 type Member = {
   user_id: number
@@ -333,106 +342,163 @@ export function OrganizationsTab() {
       </div>
 
       {inviteOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-3 backdrop-blur-sm sm:items-center sm:p-4">
           <form
             onSubmit={(e) => void handleInvite(e)}
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+            className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl sm:max-h-[85dvh]"
           >
-            <h2 className="text-lg font-bold text-slate-900">Convidar membro</h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Informe o e-mail de um usuário já cadastrado no sistema.
-            </p>
-            <label className="mt-5 block text-xs font-semibold text-slate-600">E-mail</label>
-            <input
-              type="email"
-              required
-              value={inviteEmail}
-              onChange={(e) => setInviteEmail(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
-              placeholder="nome@escritorio.com.br"
-            />
-            <label className="mt-4 block text-xs font-semibold text-slate-600">Cargo nesta empresa</label>
-            <select
-              value={inviteRole}
-              onChange={(e) => setInviteRole(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
-            >
-              {ROLES.map((role) => (
-                <option key={role.value} value={role.value}>{role.label}</option>
-              ))}
-            </select>
-            <div className="mt-6 flex gap-3">
+            <div className="flex items-start justify-between gap-4 border-b border-slate-100 p-5 sm:p-6">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className={SETTINGS_SECTION_ICON}>
+                  <Users size={16} />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="text-lg font-bold text-slate-900">Convidar membro</h2>
+                  <p className="text-xs text-slate-500">
+                    Informe o e-mail de um usuário já cadastrado no sistema.
+                  </p>
+                </div>
+              </div>
               <button
                 type="button"
                 onClick={() => setInviteOpen(false)}
-                className="flex-1 rounded-lg border border-slate-200 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+                className="shrink-0 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+                aria-label="Fechar"
               >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
+              <FormSection title="Convite" icon={Users}>
+                <div>
+                  <label className={SETTINGS_LABEL}>E-mail</label>
+                  <input
+                    type="email"
+                    required
+                    value={inviteEmail}
+                    onChange={(e) => setInviteEmail(e.target.value)}
+                    className={SETTINGS_INPUT}
+                    placeholder="nome@escritorio.com.br"
+                  />
+                </div>
+                <div>
+                  <label className={SETTINGS_LABEL}>Cargo nesta empresa</label>
+                  <select
+                    value={inviteRole}
+                    onChange={(e) => setInviteRole(e.target.value)}
+                    className={SETTINGS_INPUT}
+                  >
+                    {ROLES.map((role) => (
+                      <option key={role.value} value={role.value}>{role.label}</option>
+                    ))}
+                  </select>
+                </div>
+              </FormSection>
+            </div>
+            <ModalFooter className="px-4 sm:px-6">
+              <button
+                type="button"
+                onClick={() => setInviteOpen(false)}
+                className={SETTINGS_SECONDARY}
+              >
+                <X size={16} />
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={busy}
-                className="flex-[2] rounded-lg bg-blue-600 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60"
+                className={SETTINGS_PRIMARY}
               >
-                {busy ? 'Enviando...' : 'Convidar'}
+                <Check size={16} />
+                {busy ? 'Salvando...' : 'Salvar'}
               </button>
-            </div>
+            </ModalFooter>
           </form>
         </div>
       )}
 
       {editMember && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-3 backdrop-blur-sm sm:items-center sm:p-4">
           <form
             onSubmit={(e) => void handleChangeRole(e)}
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+            className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl sm:max-h-[85dvh]"
           >
-            <h2 className="text-lg font-bold text-slate-900">Alterar cargo</h2>
-            <p className="mt-1 text-sm text-slate-500">{editMember.name} · {editMember.email}</p>
-            <label className="mt-5 block text-xs font-semibold text-slate-600">Novo cargo</label>
-            <select
-              value={editRole}
-              onChange={(e) => setEditRole(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
-            >
-              {ROLES.map((role) => (
-                <option key={role.value} value={role.value}>{role.label}</option>
-              ))}
-            </select>
-            <div className="mt-6 flex gap-3">
+            <div className="flex items-start justify-between gap-4 border-b border-slate-100 p-5 sm:p-6">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className={SETTINGS_SECTION_ICON}>
+                  <ShieldCheck size={16} />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="text-lg font-bold text-slate-900">Alterar cargo</h2>
+                  <p className="truncate text-xs text-slate-500">{editMember.name} · {editMember.email}</p>
+                </div>
+              </div>
               <button
                 type="button"
                 onClick={() => setEditMember(null)}
-                className="flex-1 rounded-lg border border-slate-200 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+                className="shrink-0 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+                aria-label="Fechar"
               >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
+              <FormSection title="Cargo do membro" icon={ShieldCheck}>
+                <div>
+                  <label className={SETTINGS_LABEL}>Novo cargo</label>
+                  <select
+                    value={editRole}
+                    onChange={(e) => setEditRole(e.target.value)}
+                    className={SETTINGS_INPUT}
+                  >
+                    {ROLES.map((role) => (
+                      <option key={role.value} value={role.value}>{role.label}</option>
+                    ))}
+                  </select>
+                </div>
+              </FormSection>
+            </div>
+            <ModalFooter className="px-4 sm:px-6">
+              <button
+                type="button"
+                onClick={() => setEditMember(null)}
+                className={SETTINGS_SECONDARY}
+              >
+                <X size={16} />
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={busy}
-                className="flex-[2] rounded-lg bg-blue-600 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60"
+                className={SETTINGS_PRIMARY}
               >
+                <Check size={16} />
                 {busy ? 'Salvando...' : 'Salvar'}
               </button>
-            </div>
+            </ModalFooter>
           </form>
         </div>
       )}
 
       {permTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-            <div className="border-b border-slate-200 p-6">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-3 backdrop-blur-sm sm:items-center sm:p-4">
+          <div className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl sm:max-h-[88dvh]">
+            <div className="border-b border-slate-100 p-5 sm:p-6">
               <div className="flex items-start justify-between gap-4">
-                <div>
-                  <h2 className="text-lg font-bold text-slate-900">Definir acesso à homologação</h2>
-                  <p className="mt-1 text-sm text-slate-500">
-                    {permTarget.name} · {permTarget.email}. Escolha função por função — não há perfis prontos.
-                  </p>
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className={SETTINGS_SECTION_ICON}>
+                    <ShieldCheck size={16} />
+                  </span>
+                  <div className="min-w-0">
+                    <h2 className="text-lg font-bold text-slate-900">Definir acesso à homologação</h2>
+                    <p className="mt-1 text-sm text-slate-500">
+                      {permTarget.name} · {permTarget.email}. Escolha função por função — não há perfis prontos.
+                    </p>
+                  </div>
                 </div>
                 <button
                   onClick={() => setPermTarget(null)}
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+                  className="shrink-0 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
                   aria-label="Fechar"
                 >
                   <X size={18} />
@@ -446,7 +512,7 @@ export function OrganizationsTab() {
                     value={permSearch}
                     onChange={(e) => setPermSearch(e.target.value)}
                     placeholder="Buscar funcionalidade..."
-                    className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm outline-none focus:border-blue-500"
+                    className={`${SETTINGS_INPUT} py-2 pl-9 pr-3`}
                   />
                 </div>
                 <button
@@ -470,18 +536,17 @@ export function OrganizationsTab() {
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-6">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
               {PERMISSION_GROUPS.map((group) => {
                 const items = group.items.filter((item) =>
                   item.label.toLowerCase().includes(permSearch.toLowerCase())
                 )
                 if (items.length === 0) return null
+                const GroupIcon =
+                  group.label === 'Administração' ? ShieldCheck : group.label === 'Operação' ? Settings2 : Eye
                 return (
-                  <div key={group.label} className="mb-6">
-                    <h3 className="mb-2 text-[11px] font-extrabold uppercase tracking-widest text-blue-600">
-                      {group.label}
-                    </h3>
-                    <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+                  <FormSection key={group.label} title={group.label} icon={GroupIcon}>
+                    <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-[#e3e8f2]">
                       {items.map((item) => {
                         const enabled = permKeys.includes(item.key)
                         return (
@@ -505,12 +570,12 @@ export function OrganizationsTab() {
                         )
                       })}
                     </div>
-                  </div>
+                  </FormSection>
                 )
               })}
 
               {permPreview && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+                <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
                   <p className="flex items-center gap-2 text-sm font-bold text-amber-800">
                     <Eye size={16} /> Prévia — como {permTarget.name} verá a homologação
                   </p>
@@ -539,27 +604,29 @@ export function OrganizationsTab() {
               )}
             </div>
 
-            <div className="flex flex-wrap justify-end gap-3 border-t border-slate-200 p-6">
+            <ModalFooter className="flex-wrap px-4 sm:px-6">
               <button
                 onClick={() => setPermPreview((v) => !v)}
-                className="mr-auto flex items-center gap-2 rounded-lg border border-amber-200 px-3 py-2.5 text-sm font-semibold text-amber-700 hover:bg-amber-50"
+                className="mr-auto flex h-10 items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/60 px-3 text-sm font-semibold text-amber-700 transition-colors hover:bg-amber-100"
               >
                 <Eye size={16} /> {permPreview ? 'Ocultar prévia' : 'Ver como ele vê'}
               </button>
               <button
                 onClick={() => setPermTarget(null)}
-                className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+                className={SETTINGS_SECONDARY}
               >
+                <X size={16} />
                 Cancelar
               </button>
               <button
                 onClick={() => void savePermissions()}
                 disabled={permBusy}
-                className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60"
+                className={SETTINGS_PRIMARY}
               >
-                {permBusy ? 'Salvando...' : 'Salvar permissões'}
+                <Check size={16} />
+                {permBusy ? 'Salvando...' : 'Salvar'}
               </button>
-            </div>
+            </ModalFooter>
           </div>
         </div>
       )}

@@ -5,7 +5,7 @@ import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
 import { Modal } from '@/components/Modal'
 import { KPICard } from '@/components/ui/KPICard'
-import { DollarSign, Search, Calendar, CheckCircle2, Clock, AlertCircle, Plus, Receipt, Download, FileText, History, Eye, EyeOff, ArrowUp, ArrowDown, ChevronsUpDown, Layers, RotateCcw, GitMerge, Printer, X, Check } from 'lucide-react'
+import { DollarSign, Search, Calendar, CalendarClock, CheckCircle2, Clock, AlertCircle, Plus, Receipt, Download, FileText, History, Eye, EyeOff, ArrowUp, ArrowDown, ChevronsUpDown, Layers, RotateCcw, GitMerge, Printer, X, Check } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useAuth } from '@/lib/auth'
 import { supabase, processContractCancellation } from '@/lib/supabase'
@@ -31,6 +31,27 @@ const PAYMENT_METHODS = [
   'Cheque',
   'Outro',
 ] as const
+
+const SECTION_ICON =
+  'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
+
+const FormSection = ({
+  title,
+  icon,
+  children,
+}: {
+  title: string
+  icon: React.ReactNode
+  children: React.ReactNode
+}) => (
+  <section className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
+    <div className="mb-3 flex items-center gap-2.5 border-b border-slate-100 pb-2.5">
+      <span className={SECTION_ICON}>{icon}</span>
+      <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-600">{title}</h4>
+    </div>
+    <div className="space-y-4">{children}</div>
+  </section>
+)
 
 // Cores de situação preservadas do sistema, agora em pills com dot.
 const STATUS_TONES: Record<string, { pill: string; dot: string }> = {
@@ -2002,6 +2023,7 @@ export default function ContasAReceberPage() {
               ? `Recebimento em Lote · ${batchStep + 1} de ${batchQueue.length}`
               : 'Recebimento em Lote'
           }
+          className="max-w-2xl"
         >
           {batchCurrentInstallment ? (
             <div className="space-y-6">
@@ -2040,7 +2062,7 @@ export default function ContasAReceberPage() {
                 </p>
               </div>
 
-              <div className="space-y-4">
+              <FormSection title="Dados do recebimento" icon={<Receipt size={16} />}>
                 <div>
                   <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
                     Valor a Receber
@@ -2103,7 +2125,7 @@ export default function ContasAReceberPage() {
                     className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                   />
                 </div>
-              </div>
+              </FormSection>
 
               <div className="flex items-center justify-between text-sm">
                 <span className="text-slate-500">
@@ -2120,7 +2142,7 @@ export default function ContasAReceberPage() {
 
               <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
                 <button
-                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
                   onClick={() => closeBatchWizard()}
                   disabled={batchProcessing}
                 >
@@ -2135,11 +2157,7 @@ export default function ContasAReceberPage() {
                   onClick={handleBatchConfirm}
                 >
                   <Check size={16} />
-                  {batchProcessing
-                    ? 'Processando...'
-                    : batchStep + 1 >= batchQueue.length
-                      ? 'Confirmar recebimento'
-                      : 'Confirmar e próxima'}
+                  {batchProcessing ? 'Processando...' : 'Salvar'}
                 </button>
               </div>
 
@@ -2155,9 +2173,9 @@ export default function ContasAReceberPage() {
           )}
         </Modal>
 
-        <Modal isOpen={prorogueModalOpen} onClose={() => setProrogueModalOpen(false)} title="Prorrogar Parcela">
+        <Modal isOpen={prorogueModalOpen} onClose={() => setProrogueModalOpen(false)} title="Prorrogar Parcela" className="max-w-2xl">
           {activeInstallment && (
-            <div className="space-y-5">
+            <div className="space-y-4">
               <div className="rounded-2xl border border-[#e3e8f2] bg-slate-50/60 p-4">
                 <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Parcela</p>
                 <p className="mt-1 text-sm font-bold text-slate-900">{getInstallmentLabel(activeInstallment)}</p>
@@ -2166,15 +2184,17 @@ export default function ContasAReceberPage() {
                   <p className="mt-2 text-xs text-slate-500">Data original: {formatDate(activeInstallment.original_due_date)}</p>
                 )}
               </div>
-              <div>
-                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Nova Data de Vencimento</label>
-                <input type="date" value={prorogueDate} onChange={(e) => setProrogueDate(e.target.value)} className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10" />
-              </div>
+              <FormSection title="Nova data" icon={<CalendarClock size={16} />}>
+                <div>
+                  <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Nova Data de Vencimento</label>
+                  <input type="date" value={prorogueDate} onChange={(e) => setProrogueDate(e.target.value)} className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10" />
+                </div>
+              </FormSection>
               <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
                 <button
                   type="button"
                   onClick={() => setProrogueModalOpen(false)}
-                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
                 >
                   <X size={16} />
                   Cancelar
@@ -2214,15 +2234,15 @@ export default function ContasAReceberPage() {
                   fetchContracts()
                   fetchDashboardMetrics()
                 }
-              }}><Check size={16} /> Confirmar Prorrogação</BtnAcao>
+              }}><Check size={16} /> Salvar</BtnAcao>
               </div>
             </div>
           )}
         </Modal>
 
-        <Modal isOpen={adjustModalOpen} onClose={() => setAdjustModalOpen(false)} title="Ajustar previsão de recebimento">
+        <Modal isOpen={adjustModalOpen} onClose={() => setAdjustModalOpen(false)} title="Ajustar previsão de recebimento" className="max-w-2xl">
           {activeInstallment && (
-            <div className="space-y-5">
+            <div className="space-y-4">
               <div className="relative overflow-hidden rounded-2xl border border-[#e3e8f2] bg-slate-50/60 p-4">
                 <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
                 <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Parcela {getInstallmentLabel(activeInstallment)}</p>
@@ -2235,6 +2255,7 @@ export default function ContasAReceberPage() {
                 </div>
               </div>
 
+              <FormSection title="Ajuste de previsão" icon={<CalendarClock size={16} />}>
               <div>
                 <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Nova data prevista de recebimento *</label>
                 <input type="date" value={adjustDate} onChange={(e) => setAdjustDate(e.target.value)} className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10" />
@@ -2257,6 +2278,7 @@ export default function ContasAReceberPage() {
                 <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Observação (opcional)</label>
                 <textarea value={adjustNotes} onChange={(e) => setAdjustNotes(e.target.value)} rows={3} className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10" placeholder="Detalhes do ajuste, nº do despacho, informação do INSS etc." />
               </div>
+              </FormSection>
 
               <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-2 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4">
                 {activeInstallment.original_due_date && String(activeInstallment.original_due_date).split('T')[0] !== String(activeInstallment.dueDate || '').split('T')[0] && (
@@ -2302,7 +2324,7 @@ export default function ContasAReceberPage() {
                 <button
                   type="button"
                   onClick={() => setAdjustModalOpen(false)}
-                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
                 >
                   <X size={16} />
                   Cancelar

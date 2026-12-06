@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react'
 import { Modal } from '@/components/Modal'
-import { ArrowRightLeft, Check, TrendingDown, TrendingUp, X } from 'lucide-react'
+import { ArrowRightLeft, Calendar, Check, Landmark, TrendingDown, TrendingUp, X } from 'lucide-react'
 import { formatCurrencyEditable, getTodayBR } from '@/lib/utils'
 
 export interface NewTransactionData {
@@ -34,13 +34,25 @@ const LABEL = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] te
 const INPUT =
   'w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10'
 
-const SectionTitle = ({ children }: { children: React.ReactNode }) => (
-  <div className="mb-3 flex items-center gap-2">
-    <span className="h-4 w-1 rounded-full bg-gradient-to-b from-blue-600 to-cyan-500" />
-    <span className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-600">
-      {children}
-    </span>
-  </div>
+const SECTION_ICON =
+  'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
+
+const FormSection = ({
+  title,
+  icon,
+  children,
+}: {
+  title: string
+  icon: React.ReactNode
+  children: React.ReactNode
+}) => (
+  <section className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
+    <div className="mb-3 flex items-center gap-2.5 border-b border-slate-100 pb-2.5">
+      <span className={SECTION_ICON}>{icon}</span>
+      <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-600">{title}</h4>
+    </div>
+    <div className="space-y-4">{children}</div>
+  </section>
 )
 
 type Props = {
@@ -100,18 +112,18 @@ export const NewTransactionModal = React.memo(function NewTransactionModal({
   )
 
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} title="Novo Lançamento Financeiro">
-      <form onSubmit={handleSubmit} className="min-w-0 space-y-6">
-        <div>
-          <SectionTitle>Tipo de lançamento</SectionTitle>
+    <Modal isOpen={isOpen} onClose={handleClose} title="Novo Lançamento Financeiro" className="max-w-2xl">
+      <form onSubmit={handleSubmit} className="min-w-0 space-y-4">
+        <FormSection title="Tipo de lançamento" icon={<ArrowRightLeft size={16} />}>
           <div className="grid grid-cols-3 gap-2">
             {typeButton('income', 'Receita', <TrendingUp size={20} />, 'border-emerald-400 bg-emerald-50 text-emerald-700 shadow-[0_8px_18px_-10px_rgba(16,185,129,.55)]')}
             {typeButton('expense', 'Despesa', <TrendingDown size={20} />, 'border-rose-400 bg-rose-50 text-rose-700 shadow-[0_8px_18px_-10px_rgba(244,63,94,.55)]')}
             {typeButton('transfer', 'Transferência', <ArrowRightLeft size={20} />, 'border-blue-400 bg-blue-50 text-blue-700 shadow-[0_8px_18px_-10px_rgba(37,99,235,.55)]')}
           </div>
-        </div>
+        </FormSection>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <FormSection title="Dados do lançamento" icon={<Calendar size={16} />}>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="min-w-0">
             <label className={LABEL}>Data</label>
             <input
@@ -149,10 +161,10 @@ export const NewTransactionModal = React.memo(function NewTransactionModal({
               placeholder="Ex: Pagamento Aluguel, Honorários Cliente X"
             />
           </div>
-        </div>
+          </div>
+        </FormSection>
 
-        <div className="border-t border-slate-100 pt-5">
-          <SectionTitle>Classificação</SectionTitle>
+        <FormSection title="Classificação" icon={<Landmark size={16} />}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="min-w-0">
               <label className={LABEL}>
@@ -202,7 +214,7 @@ export const NewTransactionModal = React.memo(function NewTransactionModal({
               </div>
             )}
           </div>
-        </div>
+        </FormSection>
 
         <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
           <button

@@ -23,6 +23,15 @@ import {
 import { toast } from 'sonner'
 import { useAuth } from '@/lib/auth'
 import {
+  FormSection,
+  ModalFooter,
+  SETTINGS_INPUT,
+  SETTINGS_LABEL,
+  SETTINGS_PRIMARY,
+  SETTINGS_SECONDARY,
+  SETTINGS_SECTION_ICON,
+} from './SettingsForm'
+import {
   decryptVaultSecret,
   decryptWithRecoveryKey,
   encryptVaultSecret,
@@ -407,33 +416,57 @@ export function VaultTab() {
       {archiveOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm p-4 md:p-8 overflow-y-auto" onClick={() => setArchiveOpen(false)}>
           <div className="max-w-3xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200" onClick={(e) => e.stopPropagation()}>
-            <div className="p-5 md:p-6 border-b border-slate-100 flex items-start justify-between gap-4">
-              <div><div className="text-xs font-bold uppercase tracking-wide text-slate-400">Custódia cifrada</div><h2 className="text-2xl font-black mt-1 text-slate-900">Arquivar chave no cofre</h2><p className="text-sm text-slate-500 mt-1">A chave é cifrada no navegador antes de ir ao banco. O banco nunca recebe a chave ou a frase secreta.</p></div>
-              <button onClick={() => setArchiveOpen(false)} className="w-9 h-9 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50"><X size={16} className="mx-auto" /></button>
+            <div className="flex items-start justify-between gap-4 border-b border-slate-100 p-5 md:p-6">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className={SETTINGS_SECTION_ICON}>
+                  <FileKey2 size={16} />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="text-xl font-black text-slate-900">Arquivar chave no cofre</h2>
+                  <p className="mt-1 text-sm text-slate-500">A chave é cifrada no navegador antes de ir ao banco. O banco nunca recebe a chave ou a frase secreta.</p>
+                </div>
+              </div>
+              <button onClick={() => setArchiveOpen(false)} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50" aria-label="Fechar"><X size={16} /></button>
             </div>
             <div className="p-5 md:p-6 space-y-5">
-              <div className="grid sm:grid-cols-2 gap-3">
-                <label className="block"><div className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">Key ID</div><input value={keyId} onChange={(e) => setKeyId(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-mono" placeholder="k1" /></label>
-                <label className="block"><div className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">Status</div><select value={status} onChange={(e) => setStatus(e.target.value as any)} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"><option value="active">Ativa (usar em novos backups)</option><option value="retained">Retida (restores antigos)</option><option value="retired">Aposentada</option></select></label>
-              </div>
+              <FormSection title="Identificação da chave" icon={FileKey2}>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className={SETTINGS_LABEL}>Key ID</label>
+                    <input value={keyId} onChange={(e) => setKeyId(e.target.value)} className={`${SETTINGS_INPUT} font-mono`} placeholder="k1" />
+                  </div>
+                  <div>
+                    <label className={SETTINGS_LABEL}>Status</label>
+                    <select value={status} onChange={(e) => setStatus(e.target.value as any)} className={SETTINGS_INPUT}><option value="active">Ativa (usar em novos backups)</option><option value="retained">Retida (restores antigos)</option><option value="retired">Aposentada</option></select>
+                  </div>
+                </div>
+              </FormSection>
 
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-3">
-                  <div><div className="font-semibold text-slate-900">Chave de backup</div><div className="text-xs text-slate-500">Cole a chave, importe de arquivo .env/.txt ou gere uma nova.</div></div>
+              <FormSection title="Chave de backup" icon={KeyRound}>
+                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                  <p className="text-xs text-slate-500">Cole a chave, importe de arquivo .env/.txt ou gere uma nova.</p>
                   <div className="flex flex-wrap gap-2">
                     <input ref={fileRef} type="file" accept=".env,.txt,.json,.key" className="hidden" onChange={(e) => void onImportFile(e.target.files?.[0] || null)} />
                     <button type="button" onClick={() => fileRef.current?.click()} className="px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold hover:bg-slate-50 inline-flex items-center gap-1.5"><Upload size={13} /> Importar arquivo</button>
                     <button type="button" onClick={() => { setSecret(generateBackupKeyBase64()); toast.success('Nova chave gerada. Salve no .env.local do agente e no cofre.') }} className="px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold hover:bg-slate-50 inline-flex items-center gap-1.5"><Sparkles size={13} /> Gerar nova chave</button>
                   </div>
                 </div>
-                <textarea rows={3} value={secret} onChange={(e) => setSecret(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-mono" placeholder="Cole BACKUP_ENCRYPTION_KEY (base64 32 bytes)" />
+                <textarea rows={3} value={secret} onChange={(e) => setSecret(e.target.value)} className={`${SETTINGS_INPUT} font-mono`} placeholder="Cole BACKUP_ENCRYPTION_KEY (base64 32 bytes)" />
                 <div className="text-xs text-slate-500 mt-2">Dica: ao gerar nova chave, atualize também o <code className="bg-white px-1 rounded border">.env.local</code> do agente e rode <code className="bg-white px-1 rounded border">node scripts/backup-key.js fingerprint</code>.</div>
-              </div>
+              </FormSection>
 
-              <div className="grid sm:grid-cols-2 gap-3">
-                <label className="block"><div className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">Frase secreta do cofre</div><input type="password" value={passphrase} onChange={(e) => setPassphrase(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" placeholder="Mínimo 12 caracteres" /></label>
-                <label className="block"><div className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">Confirmar frase secreta</div><input type="password" value={passphrase2} onChange={(e) => setPassphrase2(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" placeholder="Repita a frase secreta" /></label>
-              </div>
+              <FormSection title="Frase secreta" icon={Lock}>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className={SETTINGS_LABEL}>Frase secreta do cofre</label>
+                    <input type="password" value={passphrase} onChange={(e) => setPassphrase(e.target.value)} className={SETTINGS_INPUT} placeholder="Mínimo 12 caracteres" />
+                  </div>
+                  <div>
+                    <label className={SETTINGS_LABEL}>Confirmar frase secreta</label>
+                    <input type="password" value={passphrase2} onChange={(e) => setPassphrase2(e.target.value)} className={SETTINGS_INPUT} placeholder="Repita a frase secreta" />
+                  </div>
+                </div>
+              </FormSection>
 
               <div className="rounded-2xl border border-blue-200 bg-blue-50/50 p-4 space-y-3">
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
@@ -452,18 +485,35 @@ export function VaultTab() {
                 ) : <div className="text-sm text-blue-900/80">Clique em �SGerar recovery key⬝ para continuar. Ela é obrigatória.</div>}
               </div>
 
-              <div className="grid sm:grid-cols-2 gap-3">
-                <label className="block"><div className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">Responsáveis (separados por vírgula)</div><input value={holders} onChange={(e) => setHolders(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" placeholder="Marília, Alcântara" /></label>
-                <label className="block"><div className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">Local de custódia</div><input value={location} onChange={(e) => setLocation(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" placeholder="1Password / Cofre físico" /></label>
-              </div>
-              <label className="block"><div className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">Observações (opcional)</div><input value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" placeholder="Ex.: envelope lacrado, dupla custódia..." /></label>
+              <FormSection title="Custódia" icon={Fingerprint}>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className={SETTINGS_LABEL}>Responsáveis (separados por vírgula)</label>
+                    <input value={holders} onChange={(e) => setHolders(e.target.value)} className={SETTINGS_INPUT} placeholder="Marília, Alcântara" />
+                  </div>
+                  <div>
+                    <label className={SETTINGS_LABEL}>Local de custódia</label>
+                    <input value={location} onChange={(e) => setLocation(e.target.value)} className={SETTINGS_INPUT} placeholder="1Password / Cofre físico" />
+                  </div>
+                </div>
+                <div>
+                  <label className={SETTINGS_LABEL}>Observações (opcional)</label>
+                  <input value={notes} onChange={(e) => setNotes(e.target.value)} className={SETTINGS_INPUT} placeholder="Ex.: envelope lacrado, dupla custódia..." />
+                </div>
+              </FormSection>
 
               <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900"><AlertTriangle size={14} className="inline mr-1" /> O banco salvará somente: blob cifrado, salt/KDF/iv/tag, key_id, fingerprint e metadados. <b>Não</b> salva frase secreta, recovery key nem chave em texto puro.</div>
             </div>
-            <div className="p-4 border-t border-slate-100 flex justify-end gap-2">
-              <button onClick={() => setArchiveOpen(false)} className="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold">Cancelar</button>
-              <button onClick={() => void doArchive()} disabled={busy} className="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold disabled:opacity-50 inline-flex items-center gap-2">{busy ? <Loader2 size={14} className="animate-spin" /> : <Lock size={14} />} Cifrar e arquivar</button>
-            </div>
+            <ModalFooter className="px-4 md:px-6">
+              <button onClick={() => setArchiveOpen(false)} className={SETTINGS_SECONDARY}>
+                <X size={16} />
+                Cancelar
+              </button>
+              <button onClick={() => void doArchive()} disabled={busy} className={SETTINGS_PRIMARY}>
+                {busy ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
+                Salvar
+              </button>
+            </ModalFooter>
           </div>
         </div>
       )}
@@ -504,15 +554,35 @@ export function VaultTab() {
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm p-4 md:p-8 overflow-y-auto" onClick={() => setCustodyOpen(false)}>
           <div className="max-w-xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200" onClick={(e) => e.stopPropagation()}>
             <div className="p-5 border-b border-slate-100 flex items-start justify-between gap-4"><div><div className="text-xs font-bold uppercase tracking-wide text-slate-400">Custódia</div><h2 className="text-xl font-black mt-1">Editar custódia � {selected.key_id}</h2></div><button onClick={() => setCustodyOpen(false)} className="w-9 h-9 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50"><X size={16} className="mx-auto" /></button></div>
-            <div className="p-5 space-y-4">
-              <label className="block"><div className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">Responsáveis</div><input value={holders} onChange={(e)=>setHolders(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" placeholder="Marília, Alcântara" /></label>
-              <label className="block"><div className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">Local de custódia</div><input value={location} onChange={(e)=>setLocation(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" placeholder="1Password / Cofre físico" /></label>
-              <label className="block"><div className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">Observações</div><input value={notes} onChange={(e)=>setNotes(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" /></label>
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+              <FormSection title="Dados da custódia" icon={Fingerprint}>
+                <div>
+                  <label className={SETTINGS_LABEL}>Responsáveis</label>
+                  <input value={holders} onChange={(e)=>setHolders(e.target.value)} className={SETTINGS_INPUT} placeholder="Marília, Alcântara" />
+                </div>
+                <div>
+                  <label className={SETTINGS_LABEL}>Local de custódia</label>
+                  <input value={location} onChange={(e)=>setLocation(e.target.value)} className={SETTINGS_INPUT} placeholder="1Password / Cofre físico" />
+                </div>
+                <div>
+                  <label className={SETTINGS_LABEL}>Observações</label>
+                  <input value={notes} onChange={(e)=>setNotes(e.target.value)} className={SETTINGS_INPUT} />
+                </div>
+              </FormSection>
             </div>
-            <div className="p-4 border-t border-slate-100 flex justify-end gap-2">
-              <button onClick={() => void doSaveCustody(false)} disabled={busy} className="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold disabled:opacity-50">Salvar</button>
-              <button onClick={() => void doSaveCustody(true)} disabled={busy} className="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold disabled:opacity-50 inline-flex items-center gap-2">{busy ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />} Salvar e confirmar custódia</button>
-            </div>
+            <ModalFooter className="flex-wrap px-4 sm:px-5">
+              <button onClick={() => setCustodyOpen(false)} className={SETTINGS_SECONDARY}>
+                <X size={16} />
+                Cancelar
+              </button>
+              <button onClick={() => void doSaveCustody(false)} disabled={busy} className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none">
+                Salvar sem confirmar
+              </button>
+              <button onClick={() => void doSaveCustody(true)} disabled={busy} className={SETTINGS_PRIMARY}>
+                {busy ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
+                Salvar
+              </button>
+            </ModalFooter>
           </div>
         </div>
       )}

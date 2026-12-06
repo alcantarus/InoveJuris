@@ -25,7 +25,8 @@ import {
   User,
   Gift,
   Check,
-  X
+  X,
+  type LucideIcon
 } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Modal } from '@/components/Modal'
@@ -110,6 +111,31 @@ const DEFAULT_CLIENTS: Client[] = [
     next_follow_up_at: null
   },
 ]
+
+const SYNAPSE_SECTION_ICON =
+  'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
+
+function FormSection({
+  title,
+  icon: Icon,
+  children,
+}: {
+  title: string
+  icon: LucideIcon
+  children: React.ReactNode
+}) {
+  return (
+    <section className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
+      <div className="mb-3 flex items-center gap-2.5 border-b border-slate-100 pb-2.5">
+        <span className={SYNAPSE_SECTION_ICON}>
+          <Icon size={16} />
+        </span>
+        <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-600">{title}</h4>
+      </div>
+      <div className="space-y-4">{children}</div>
+    </section>
+  )
+}
 
 function ClientCombobox({ value, onChange, placeholder, excludeId }: { value: string | null, onChange: (name: string) => void, placeholder?: string, excludeId?: number }) {
   const [isOpen, setIsOpen] = useState(false)
@@ -1098,20 +1124,14 @@ export default function ClientesPage() {
                   className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 text-sm font-bold text-white shadow-[0_10px_24px_-10px_rgba(245,158,11,.6)] transition-all hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Check size={16} strokeWidth={3} />
-                  Ignorar e Salvar
+                  Salvar
                 </BtnAcao>
               </div>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-8">
+            <form onSubmit={handleSubmit} className="space-y-4">
               {/* Dados Principais */}
-              <div>
-              <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-3">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
-                  <User size={16} />
-                </span>
-                <h3 className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-600">Dados Principais e Contato</h3>
-              </div>
+              <FormSection title="Dados Principais e Contato" icon={User}>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                 <div>
                   <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Tipo de Cliente</label>
@@ -1206,16 +1226,10 @@ export default function ClientesPage() {
                   />
                 </div>
               </div>
-            </div>
+            </FormSection>
 
             {/* Endereço */}
-            <div>
-              <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-3">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
-                  <MapPin size={16} />
-                </span>
-                <h3 className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-600">Endereço</h3>
-              </div>
+            <FormSection title="Endereço" icon={MapPin}>
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
                 <div>
                   <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 flex items-center gap-2">
@@ -1299,17 +1313,11 @@ export default function ClientesPage() {
                   />
                 </div>
               </div>
-            </div>
+            </FormSection>
 
             {/* Informações Adicionais */}
             {formData.type === 'Pessoa Física' && (
-              <div>
-                <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-3">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
-                    <Users size={16} />
-                  </span>
-                  <h3 className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-600">Informações Adicionais</h3>
-                </div>
+              <FormSection title="Informações Adicionais" icon={Users}>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                   <div>
                     <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Estado Civil</label>
@@ -1568,17 +1576,11 @@ export default function ClientesPage() {
                     )}
                   </motion.div>
                 )}
-              </div>
+              </FormSection>
             )}
 
             {/* Status e Documentação */}
-            <div>
-              <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-3">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
-                  <CheckCircle2 size={16} />
-                </span>
-                <h3 className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-600">Status e Documentação</h3>
-              </div>
+            <FormSection title="Status e Documentação" icon={CheckCircle2}>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 p-4 bg-blue-50/50 rounded-xl border border-blue-100">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input 
@@ -1610,7 +1612,7 @@ export default function ClientesPage() {
                   </select>
                 </div>
               </div>
-            </div>
+            </FormSection>
 
             <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
               <button 
@@ -1631,7 +1633,7 @@ export default function ClientesPage() {
                 className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
               >
                 <Check size={16} />
-                {editingClient ? 'Salvar' : 'Criar Cliente'}
+                Salvar
               </BtnAcao>
             </div>
           </form>

@@ -321,7 +321,7 @@ export function DataBackupTab() {
               ) : (
                 <>
                   <Save className="h-4 w-4 mr-2" />
-                  Salvar Configurações
+                  Salvar
                 </>
               )}
             </BtnAcao>

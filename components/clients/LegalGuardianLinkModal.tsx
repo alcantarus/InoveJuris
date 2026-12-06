@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, Check, Link2, Loader2, X } from 'lucide-react'
+import { AlertTriangle, Check, Link2, Loader2, X, type LucideIcon } from 'lucide-react'
 import { Modal } from '@/components/Modal'
 import { BtnAcao } from '@/components/BtnAcao'
 import { GuardianPicker, type GuardianCandidate } from '@/components/clients/GuardianPicker'
@@ -16,6 +16,36 @@ import {
   saveClientGuardians,
   type GuardianLink,
 } from '@/lib/client-guardians'
+
+// Padrão visual SYNAPSE das telas cadastrais: labels pequenas em caixa alta,
+// inputs com foco azul suave e seções agrupadas em card.
+const SYNAPSE_LABEL = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
+const SYNAPSE_INPUT =
+  'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:bg-slate-50'
+const SYNAPSE_SECTION_ICON =
+  'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
+
+function FormSection({
+  title,
+  icon: Icon,
+  children,
+}: {
+  title: string
+  icon: LucideIcon
+  children: React.ReactNode
+}) {
+  return (
+    <section className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
+      <div className="mb-3 flex items-center gap-2.5 border-b border-slate-100 pb-2.5">
+        <span className={SYNAPSE_SECTION_ICON}>
+          <Icon size={16} />
+        </span>
+        <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-600">{title}</h4>
+      </div>
+      <div className="space-y-4">{children}</div>
+    </section>
+  )
+}
 
 interface LegalGuardianLinkModalProps {
   isOpen: boolean
@@ -139,9 +169,9 @@ export function LegalGuardianLinkModal({
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Vincular responsável" className="max-w-xl z-[60]">
-      <div className="space-y-5">
-        <div className="flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50 p-4">
+    <Modal isOpen={isOpen} onClose={onClose} title="Vincular responsável" className="max-w-2xl z-[60]">
+      <div className="space-y-4">
+        <div className="flex items-start gap-3 rounded-2xl border border-[#e3e8f2] bg-white p-4">
           <Link2 size={18} className="mt-0.5 shrink-0 text-blue-600" />
           <div className="min-w-0">
             <p className="text-sm font-semibold text-blue-900">Representante legado</p>
@@ -159,70 +189,72 @@ export function LegalGuardianLinkModal({
           </div>
         </div>
 
-        <div>
-          <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
-            Responsável
+        <FormSection title="Responsável legal" icon={Link2}>
+          <div>
+            <label className={SYNAPSE_LABEL}>
+              Responsável
+            </label>
+            <GuardianPicker
+              excludeId={minor?.id}
+              excludeIds={normalizedGuardians.map(link => link.related_client_id)}
+              onSelect={candidate => {
+                setPick(candidate)
+                setError('')
+              }}
+            />
+            {pick && (
+              <p className="mt-1 text-xs font-semibold text-emerald-700">
+                Selecionado: {pick.name}
+                {pick.document ? ` · ${pick.document}` : ''}
+              </p>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className={SYNAPSE_LABEL}>
+                Parentesco
+              </label>
+              <select
+                value={relationshipKey}
+                onChange={event => setRelationshipKey(event.target.value)}
+                className={SYNAPSE_INPUT}
+              >
+                {GUARDIAN_RELATIONSHIP_OPTIONS.map(option => (
+                  <option key={option.key} value={option.key}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className={SYNAPSE_LABEL}>
+                Tipo de guarda (opcional)
+              </label>
+              <select
+                value={guardianshipType}
+                onChange={event => setGuardianshipType(event.target.value)}
+                className={SYNAPSE_INPUT}
+              >
+                {GUARDIANSHIP_OPTIONS.map(option => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+            <input
+              type="checkbox"
+              className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+              checked={isPrimary}
+              onChange={event => setIsPrimary(event.target.checked)}
+            />
+            Responsável principal
           </label>
-          <GuardianPicker
-            excludeId={minor?.id}
-            excludeIds={normalizedGuardians.map(link => link.related_client_id)}
-            onSelect={candidate => {
-              setPick(candidate)
-              setError('')
-            }}
-          />
-          {pick && (
-            <p className="mt-1 text-xs font-semibold text-emerald-700">
-              Selecionado: {pick.name}
-              {pick.document ? ` · ${pick.document}` : ''}
-            </p>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
-              Parentesco
-            </label>
-            <select
-              value={relationshipKey}
-              onChange={event => setRelationshipKey(event.target.value)}
-              className="w-full rounded-xl border border-[#e3e8f2] bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
-            >
-              {GUARDIAN_RELATIONSHIP_OPTIONS.map(option => (
-                <option key={option.key} value={option.key}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
-              Tipo de guarda (opcional)
-            </label>
-            <select
-              value={guardianshipType}
-              onChange={event => setGuardianshipType(event.target.value)}
-              className="w-full rounded-xl border border-[#e3e8f2] bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
-            >
-              {GUARDIANSHIP_OPTIONS.map(option => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-          <input
-            type="checkbox"
-            className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-            checked={isPrimary}
-            onChange={event => setIsPrimary(event.target.checked)}
-          />
-          Responsável principal
-        </label>
+        </FormSection>
 
         {error && (
           <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
@@ -247,7 +279,7 @@ export function LegalGuardianLinkModal({
             className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
           >
             {isSaving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} strokeWidth={3} />}
-            {isSaving ? 'Salvando...' : 'Salvar vínculo'}
+            {isSaving ? 'Salvando...' : 'Salvar'}
           </BtnAcao>
         </div>
       </div>

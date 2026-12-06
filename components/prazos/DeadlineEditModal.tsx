@@ -141,7 +141,7 @@ export function DeadlineEditModal({
       isOpen={Boolean(deadline)}
       onClose={onClose}
       title="Editar prazo"
-      className="sm:max-w-2xl"
+      className="max-w-2xl"
     >
       {deadline && (
         <div className="space-y-4">

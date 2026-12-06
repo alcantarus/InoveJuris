@@ -52,7 +52,7 @@ export function ThemeLayoutSelector({ value, onChange }: ThemeLayoutSelectorProp
 
         <p className="mt-3 text-xs leading-relaxed text-[#6f83a0]">
           A prévia ao lado é apenas demonstrativa e atualiza na hora, sem recarregar a página.
-          Clique em <strong className="font-semibold text-[#556a80]">Salvar Alterações</strong> para persistir a escolha.
+          Clique em <strong className="font-semibold text-[#556a80]">Salvar</strong> para persistir a escolha.
         </p>
       </div>
 
