@@ -70,15 +70,17 @@ export function DeleteDeadlineModal({
     >
       {target && (
         <div className="space-y-4">
-          <div className="flex items-start gap-3 p-3 rounded-xl border border-rose-100 bg-rose-50">
-            <AlertTriangle size={20} className="text-rose-600 shrink-0 mt-0.5" />
-            <p className="text-sm text-rose-900 leading-relaxed">
+          <div className="flex items-start gap-3 rounded-xl border border-rose-100 bg-gradient-to-br from-rose-50 to-white p-3">
+            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-white text-rose-600 shadow-sm">
+              <AlertTriangle size={18} />
+            </div>
+            <p className="text-sm leading-relaxed text-rose-900">
               O prazo será removido de Processos, Prazos e Calendário. A exclusão fica registrada na trilha de
               auditoria e não pode ser desfeita.
             </p>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1 min-w-0">
+          <div className="min-w-0 space-y-1 rounded-xl border border-[#e3e8f2] bg-[#f8fbff] p-3">
             <p className="text-sm font-bold text-slate-900 break-words">{target.description || 'Prazo processual'}</p>
             {target.deadlineDate && (
               <p className="text-xs text-slate-600">Vencimento: {formatDate(target.deadlineDate)}</p>
@@ -88,7 +90,7 @@ export function DeleteDeadlineModal({
           </div>
 
           <div>
-            <label htmlFor="delete-deadline-reason" className="block text-xs font-bold text-slate-600 mb-1.5">
+            <label htmlFor="delete-deadline-reason" className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">
               Motivo da exclusão <span className="font-normal text-slate-400">(opcional)</span>
             </label>
             <textarea
@@ -97,7 +99,7 @@ export function DeleteDeadlineModal({
               value={reason}
               onChange={event => setReason(event.target.value)}
               placeholder="Ex.: prazo cancelado pelo tribunal, lançamento duplicado..."
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400 resize-y"
+              className="w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
             />
           </div>
 
@@ -106,7 +108,7 @@ export function DeleteDeadlineModal({
               type="button"
               onClick={onClose}
               disabled={deleting}
-              className="min-h-[40px] px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+              className="min-h-[40px] rounded-xl border border-[#e3e8f2] px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700 disabled:opacity-60"
             >
               Cancelar
             </button>
@@ -115,7 +117,7 @@ export function DeleteDeadlineModal({
               type="button"
               onClick={handleDelete}
               disabled={deleting}
-              className="inline-flex min-h-[40px] items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 text-sm font-bold text-white hover:bg-rose-700 disabled:opacity-60 disabled:cursor-not-allowed"
+              className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {deleting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
               {deleting ? 'Excluindo...' : 'Excluir prazo'}

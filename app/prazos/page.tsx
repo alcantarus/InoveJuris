@@ -45,18 +45,18 @@ type Filter = DeadlineBucket | 'todos'
 const FILTERS: Filter[] = ['todos', 'vencidos', 'hoje', '7dias', '30dias', 'aberto', 'concluido']
 
 const priorityClasses: Record<string, string> = {
-  Alta: 'bg-rose-100 text-rose-700 border-rose-200',
-  Média: 'bg-amber-100 text-amber-700 border-amber-200',
-  Baixa: 'bg-slate-100 text-slate-600 border-slate-200',
+  Alta: 'border-rose-200 bg-rose-50 text-rose-700',
+  Média: 'border-amber-200 bg-amber-50 text-amber-700',
+  Baixa: 'border-slate-200 bg-slate-50 text-slate-600',
 }
 
 function bucketBadgeClass(item: DeadlineItem): string {
   if (item.status && ['concluido', 'concluído', 'finalizado', 'baixado', 'cancelado'].some(s => item.status.toLowerCase().includes(s))) {
-    return 'bg-emerald-100 text-emerald-700 border-emerald-200'
+    return 'border-emerald-200 bg-emerald-50 text-emerald-700'
   }
-  if (item.daysRemaining < 0) return 'bg-rose-100 text-rose-700 border-rose-200'
-  if (item.daysRemaining === 0) return 'bg-amber-100 text-amber-700 border-amber-200'
-  return 'bg-slate-100 text-slate-600 border-slate-200'
+  if (item.daysRemaining < 0) return 'border-rose-200 bg-rose-50 text-rose-700'
+  if (item.daysRemaining === 0) return 'border-amber-200 bg-amber-50 text-amber-700'
+  return 'border-blue-200 bg-blue-50 text-blue-700'
 }
 
 function daysLabel(item: DeadlineItem): string {
@@ -70,7 +70,8 @@ function daysLabel(item: DeadlineItem): string {
 // prioridade, situação e ações tenham sempre o mesmo comportamento.
 function PriorityBadge({ priority }: { priority: string }) {
   return (
-    <span className={cn('inline-block px-2 py-1 rounded-md border text-[10px] font-bold', priorityClasses[priority] || priorityClasses.Média)}>
+    <span className={cn('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[10px] font-bold tracking-[0.02em]', priorityClasses[priority] || priorityClasses.Média)}>
+      <span className="h-1.5 w-1.5 rounded-full bg-current opacity-70" />
       {priority}
     </span>
   )
@@ -78,7 +79,8 @@ function PriorityBadge({ priority }: { priority: string }) {
 
 function StatusBadge({ item }: { item: DeadlineItem }) {
   return (
-    <span className={cn('inline-block px-2 py-1 rounded-md border text-[10px] font-bold whitespace-nowrap', bucketBadgeClass(item))}>
+    <span className={cn('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[10px] font-bold tracking-[0.02em]', bucketBadgeClass(item))}>
+      <span className="h-1.5 w-1.5 rounded-full bg-current opacity-70" />
       {daysLabel(item)}
     </span>
   )
@@ -91,12 +93,12 @@ function DeadlineActions({ item, onEdit, onDelete, mobile = false }: {
   mobile?: boolean
 }) {
   const actionClass = cn(
-    'inline-flex items-center justify-center gap-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition-colors',
-    mobile ? 'min-h-[40px] px-3 bg-slate-50 text-xs font-bold' : 'p-2'
+    'inline-flex items-center justify-center gap-1.5 rounded-lg text-slate-500 transition-colors hover:bg-[#edf5ff] hover:text-blue-600',
+    mobile ? 'min-h-[40px] border border-[#e3e8f2] bg-white px-3 text-xs font-bold' : 'p-2'
   )
   const deleteClass = cn(
-    'inline-flex items-center justify-center gap-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition-colors',
-    mobile ? 'min-h-[40px] px-3 bg-rose-50 text-xs font-bold' : 'p-2'
+    'inline-flex items-center justify-center gap-1.5 rounded-lg text-rose-500 transition-colors hover:bg-rose-50 hover:text-rose-700',
+    mobile ? 'min-h-[40px] border border-rose-100 bg-rose-50 px-3 text-xs font-bold' : 'p-2'
   )
   return (
     <div className={cn('flex items-center gap-1', mobile && 'flex-wrap gap-2')}>
@@ -137,8 +139,8 @@ function DeadlineActions({ item, onEdit, onDelete, mobile = false }: {
 function MobileField({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
   return (
     <div className={cn('min-w-0', className)}>
-      <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">{label}</p>
-      <div className="mt-0.5 text-sm text-slate-700 break-words">{children}</div>
+      <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">{label}</p>
+      <div className="mt-0.5 break-words text-sm text-slate-700">{children}</div>
     </div>
   )
 }
@@ -240,13 +242,13 @@ export default function PrazosPage() {
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Link
               href="/calendario"
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+              className="inline-flex items-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-[#f6faff] hover:text-blue-700"
             >
               <CalendarDays size={16} /> Calendário
             </Link>
             <button
               onClick={exportCsv}
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+              className="inline-flex items-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-[#f6faff] hover:text-blue-700"
             >
               <Download size={16} /> Exportar CSV
             </button>
@@ -254,7 +256,7 @@ export default function PrazosPage() {
               slug="prazos.create"
               type="button"
               onClick={() => setIsModalOpen(true)}
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3.5 py-2.5 text-sm font-semibold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Plus size={16} /> Novo prazo
             </BtnAcao>
@@ -274,61 +276,48 @@ export default function PrazosPage() {
           <motion.div
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border border-rose-200 bg-rose-50"
+            className="relative flex flex-col justify-between gap-3 overflow-hidden rounded-2xl border border-rose-200 bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06)] sm:flex-row sm:items-center"
           >
+            <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-rose-500 to-orange-400" />
             <div className="flex items-start gap-3">
-              <AlertTriangle className="text-rose-600 shrink-0 mt-0.5" size={20} />
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-rose-50 text-rose-600">
+                <AlertTriangle size={20} />
+              </div>
               <div>
-                <p className="text-sm font-bold text-rose-900">
+                <p className="text-sm font-bold text-slate-900">
                   {counts.vencidos} {counts.vencidos === 1 ? 'prazo vencido sem baixa' : 'prazos vencidos sem baixa'}
                 </p>
-                <p className="text-xs text-rose-700 mt-0.5">
+                <p className="mt-0.5 text-xs text-slate-500">
                   Regularize a pendência ou reabra o prazo com justificativa. O registro de providência ficará disponível na trilha de auditoria.
                 </p>
               </div>
             </div>
             <button
               onClick={() => setFilter('vencidos')}
-              className="self-start sm:self-auto px-3 py-2 rounded-lg bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 transition-colors"
+              className="self-start rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-rose-700 sm:self-auto"
             >
               Ver vencidos
             </button>
           </motion.div>
         )}
 
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 border-b border-slate-100">
-            <div className="flex flex-wrap gap-1.5">
-              {FILTERS.map(f => (
-                <button
-                  key={f}
-                  onClick={() => setFilter(f)}
-                  className={cn(
-                    'px-3 py-1.5 rounded-lg text-xs font-bold transition-colors',
-                    filter === f ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  )}
-                >
-                  {f === 'todos' ? 'Todos' : BUCKET_LABELS[f]}
-                  <span className={cn('ml-1.5', filter === f ? 'text-indigo-200' : 'text-slate-400')}>
-                    {f === 'todos' ? items.length : counts[f]}
-                  </span>
-                </button>
-              ))}
+        {/* Toolbar SYNAPSE: busca, filtros, responsável e sincronização */}
+        <div className="space-y-3 rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            <div className="relative min-w-0 flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+              <input
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                placeholder="Buscar por cliente, CNJ, tipo ou anotação..."
+                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
+              />
             </div>
-            <div className="flex flex-col sm:flex-row gap-2 w-full lg:w-auto">
-              <div className="relative flex-1 lg:w-72">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-                <input
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  placeholder="Buscar por cliente, CNJ, tipo ou anotação..."
-                  className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
-                />
-              </div>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <select
                 value={responsible}
                 onChange={e => setResponsible(e.target.value)}
-                className="px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-700 outline-none focus:border-indigo-400"
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400"
               >
                 <option value="">Todos os responsáveis</option>
                 {responsibleOptions.map(name => <option key={name} value={name}>{name}</option>)}
@@ -336,29 +325,56 @@ export default function PrazosPage() {
               <button
                 onClick={load}
                 title="Atualizar"
-                className="px-3 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-bold text-slate-600 shadow-sm transition-colors hover:bg-[#f6faff] hover:text-blue-700"
               >
                 <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
+                <span className="hidden sm:inline">Sincronizar</span>
               </button>
             </div>
           </div>
+          <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Filtros</span>
+            {FILTERS.map(f => (
+              <button
+                key={f}
+                onClick={() => setFilter(f)}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-all',
+                  filter === f
+                    ? 'border-blue-500/30 bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-sm'
+                    : 'border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700'
+                )}
+              >
+                {f === 'todos' ? 'Todos' : BUCKET_LABELS[f]}
+                <span className={cn('rounded-full px-1.5 text-[10px]', filter === f ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500')}>
+                  {f === 'todos' ? items.length : counts[f]}
+                </span>
+              </button>
+            ))}
+            <span className="ml-auto text-xs font-semibold text-slate-500">
+              {filtered.length} de {items.length}
+            </span>
+          </div>
+        </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm min-w-[900px] hidden md:table">
+        {/* Grid SYNAPSE: tabela no desktop e cards empilhados no mobile */}
+        <div className="overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
+          <div className="syn-scroll overflow-x-auto">
+            <table className="hidden w-full min-w-[900px] text-left text-sm md:table">
               <thead>
-                <tr className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
-                  <th className="px-4 py-3 font-bold">Tipo / Descrição</th>
-                  <th className="px-4 py-3 font-bold">Prioridade</th>
-                  <th className="px-4 py-3 font-bold">Cliente</th>
-                  <th className="px-4 py-3 font-bold">CNJ</th>
-                  <th className="px-4 py-3 font-bold">Ãrea</th>
-                  <th className="px-4 py-3 font-bold">Responsável</th>
-                  <th className="px-4 py-3 font-bold">Vencimento</th>
-                  <th className="px-4 py-3 font-bold text-right">Prazo</th>
-                  <th className="px-4 py-3 font-bold text-right">Ações</th>
+                <tr className="bg-gradient-to-b from-[#f9fbfe] to-[#f3f7fb] text-[10px] uppercase tracking-[0.1em] text-[#6f83a0]">
+                  <th className="px-4 py-3 font-extrabold">Tipo / Descrição</th>
+                  <th className="px-4 py-3 font-extrabold">Prioridade</th>
+                  <th className="px-4 py-3 font-extrabold">Cliente</th>
+                  <th className="px-4 py-3 font-extrabold">CNJ</th>
+                  <th className="px-4 py-3 font-extrabold">Área</th>
+                  <th className="px-4 py-3 font-extrabold">Responsável</th>
+                  <th className="px-4 py-3 font-extrabold">Vencimento</th>
+                  <th className="px-4 py-3 text-right font-extrabold">Prazo</th>
+                  <th className="px-4 py-3 text-right font-extrabold">Ações</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#e8eef5]">
                 {loading && (
                   <tr><td colSpan={9} className="px-4 py-10 text-center text-slate-500">Carregando prazos...</td></tr>
                 )}
@@ -366,9 +382,9 @@ export default function PrazosPage() {
                   <tr><td colSpan={9} className="px-4 py-10 text-center text-slate-500">Nenhum prazo encontrado para os filtros selecionados.</td></tr>
                 )}
                 {!loading && filtered.map(item => (
-                  <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
+                  <tr key={item.id} className="transition-colors hover:bg-[#f6faff]">
                     <td className="px-4 py-3">
-                      <p className="font-semibold text-slate-800 line-clamp-1">{item.description}</p>
+                      <p className="font-bold text-slate-800 line-clamp-1">{item.description}</p>
                       <p className="text-[11px] text-slate-400 line-clamp-1">{item.court}</p>
                     </td>
                     <td className="px-4 py-3">
@@ -378,12 +394,14 @@ export default function PrazosPage() {
                     <td className="px-4 py-3 font-mono text-xs text-slate-600">{item.processNumber}</td>
                     <td className="px-4 py-3 text-slate-600">{item.area}</td>
                     <td className="px-4 py-3 text-slate-600 line-clamp-1">{item.responsible}</td>
-                    <td className="px-4 py-3 text-slate-700 whitespace-nowrap">{formatDate(item.deadlineDate)}</td>
+                    <td className="px-4 py-3 whitespace-nowrap font-semibold text-slate-700">{formatDate(item.deadlineDate)}</td>
                     <td className="px-4 py-3 text-right">
                       <StatusBadge item={item} />
                     </td>
                     <td className="px-4 py-3">
-                      <DeadlineActions item={item} onEdit={setEditingDeadline} onDelete={setDeletingDeadline} />
+                      <div className="flex justify-end">
+                        <DeadlineActions item={item} onEdit={setEditingDeadline} onDelete={setDeletingDeadline} />
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -391,25 +409,25 @@ export default function PrazosPage() {
             </table>
 
             {/* Mobile Card View */}
-            <div className="md:hidden divide-y divide-slate-100">
+            <div className="space-y-3 bg-[#f8fbff] p-3 md:hidden">
               {loading && (
-                <div className="p-10 text-center text-slate-500">
-                  <Loader2 className="animate-spin text-indigo-600 mx-auto" size={24} />
+                <div className="rounded-2xl border border-[#e3e8f2] bg-white p-10 text-center text-slate-500 shadow-sm">
+                  <Loader2 className="mx-auto animate-spin text-blue-600" size={24} />
                   <p className="mt-2 text-sm">Carregando prazos...</p>
                 </div>
               )}
               {!loading && filtered.length === 0 && (
-                <div className="p-10 text-center text-sm text-slate-500">
+                <div className="rounded-2xl border border-[#e3e8f2] bg-white p-10 text-center text-sm text-slate-500 shadow-sm">
                   Nenhum prazo encontrado para os filtros selecionados.
                 </div>
               )}
               {!loading && filtered.map(item => (
-                <div key={item.id} className="p-4 space-y-3">
+                <div key={item.id} className="space-y-3 rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_4px_14px_rgba(20,35,70,.04)]">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
-                      <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">Tipo / Descrição</p>
-                      <p className="mt-0.5 text-sm font-semibold text-slate-800 break-words">{item.description}</p>
-                      {item.court && <p className="mt-0.5 text-xs text-slate-500 break-words">{item.court}</p>}
+                      <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">Tipo / Descrição</p>
+                      <p className="mt-0.5 break-words text-sm font-bold text-slate-800">{item.description}</p>
+                      {item.court && <p className="mt-0.5 break-words text-xs text-slate-500">{item.court}</p>}
                     </div>
                     <div className="shrink-0">
                       <PriorityBadge priority={item.priority} />
@@ -418,14 +436,14 @@ export default function PrazosPage() {
                   <div className="grid grid-cols-2 gap-3">
                     <MobileField label="Cliente" className="col-span-2">{item.clientName}</MobileField>
                     <MobileField label="CNJ" className="col-span-2">
-                      <span className="font-mono text-xs break-all">{item.processNumber}</span>
+                      <span className="break-all font-mono text-xs">{item.processNumber}</span>
                     </MobileField>
-                    <MobileField label="Ãrea">{item.area}</MobileField>
+                    <MobileField label="Área">{item.area}</MobileField>
                     <MobileField label="Responsável">{item.responsible}</MobileField>
                     <MobileField label="Vencimento">{formatDate(item.deadlineDate)}</MobileField>
                     <MobileField label="Prazo"><StatusBadge item={item} /></MobileField>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
                     <DeadlineActions item={item} onEdit={setEditingDeadline} onDelete={setDeletingDeadline} mobile />
                   </div>
                 </div>
@@ -433,8 +451,11 @@ export default function PrazosPage() {
             </div>
           </div>
 
-          <div className="px-4 py-3 border-t border-slate-100 text-xs text-slate-500">
-            {filtered.length} {filtered.length === 1 ? 'prazo exibido' : 'prazos exibidos'} de {items.length} no total
+          <div className="flex items-center gap-2 border-t border-slate-100 px-4 py-3 text-xs text-slate-500">
+            <span className="h-1.5 w-1.5 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500" />
+            <span className="font-semibold">
+              {filtered.length} {filtered.length === 1 ? 'prazo exibido' : 'prazos exibidos'} de {items.length} no total
+            </span>
           </div>
         </div>
       </div>
@@ -442,11 +463,11 @@ export default function PrazosPage() {
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Novo prazo">
         <div className="space-y-4">
           <div>
-            <label className="block text-xs font-bold text-slate-600 mb-1.5">Processo</label>
+            <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Processo</label>
             <select
               value={form.process_id}
               onChange={e => setForm(prev => ({ ...prev, process_id: e.target.value }))}
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
             >
               <option value="">Selecione o processo</option>
               {processOptions.map(p => (
@@ -455,27 +476,27 @@ export default function PrazosPage() {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-600 mb-1.5">Vencimento</label>
+            <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Vencimento</label>
             <input
               type="date"
               value={form.deadline_date}
               onChange={e => setForm(prev => ({ ...prev, deadline_date: e.target.value }))}
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
             />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-600 mb-1.5">Descrição</label>
+            <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Descrição</label>
             <input
               value={form.description}
               onChange={e => setForm(prev => ({ ...prev, description: e.target.value }))}
               placeholder="Ex.: Contestação, Embargos de declaração..."
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button
               onClick={() => setIsModalOpen(false)}
-              className="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              className="rounded-xl border border-[#e3e8f2] px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
             >
               Cancelar
             </button>
@@ -484,7 +505,7 @@ export default function PrazosPage() {
               type="button"
               onClick={createDeadline}
               disabled={saving}
-              className="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed"
+              className="rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {saving ? 'Salvando...' : 'Salvar prazo'}
             </BtnAcao>

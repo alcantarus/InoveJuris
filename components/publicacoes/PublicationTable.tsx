@@ -6,10 +6,10 @@ import { cn, formatDate } from '@/lib/utils'
 import { type PublicationItem } from '@/lib/publications'
 
 export const publicationStatusClasses: Record<string, string> = {
-  'A triar': 'bg-amber-100 text-amber-800 border-amber-200',
-  Triada: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-  Ignorada: 'bg-slate-100 text-slate-600 border-slate-200',
-  Arquivada: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+  'A triar': 'border-amber-200 bg-amber-50 text-amber-700',
+  Triada: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+  Ignorada: 'border-slate-200 bg-slate-50 text-slate-600',
+  Arquivada: 'border-blue-200 bg-blue-50 text-blue-700',
 }
 
 function lawyerSummary(item: PublicationItem): string {
@@ -27,8 +27,8 @@ function lawyerSummary(item: PublicationItem): string {
 function StatusBadge({ status }: { status: string }) {
   return (
     <span className={cn(
-      'inline-block px-2 py-1 rounded-md border text-[10px] font-bold whitespace-nowrap',
-      publicationStatusClasses[status]
+      'inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.04em]',
+      publicationStatusClasses[status] ?? 'border-slate-200 bg-slate-50 text-slate-600'
     )}>
       {status}
     </span>
@@ -38,7 +38,7 @@ function StatusBadge({ status }: { status: string }) {
 function SourceBadge({ source, className }: { source: string; className?: string }) {
   return (
     <span className={cn(
-      'mt-1 inline-block px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[9px] font-bold uppercase',
+      'mt-1 inline-block rounded-full border border-blue-100 bg-[#edf5ff] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-blue-700',
       className
     )}>
       {source}
@@ -54,7 +54,7 @@ function DeadlineRef({ deadlineId }: { deadlineId: number | null }) {
 function MobileField({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="min-w-0">
-      <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">{label}</p>
+      <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">{label}</p>
       <div className="mt-0.5 min-w-0 break-words text-sm text-slate-700">{children}</div>
     </div>
   )
@@ -63,14 +63,15 @@ function MobileField({ label, children }: { label: string; children: React.React
 interface PublicationTableProps {
   items: PublicationItem[]
   onSelect: (item: PublicationItem) => void
+  selectedId?: number | null
 }
 
-export function PublicationTable({ items, onSelect }: PublicationTableProps) {
+export function PublicationTable({ items, onSelect, selectedId = null }: PublicationTableProps) {
   if (items.length === 0) {
     return (
-      <div className="py-14 text-center">
+      <div className="m-4 rounded-2xl border border-dashed border-[#e3e8f2] bg-[#f6faff]/60 px-6 py-14 text-center">
         <FileSearch className="mx-auto text-slate-300" size={36} />
-        <p className="mt-3 text-sm text-slate-500">Nenhuma publicação encontrada para os filtros selecionados.</p>
+        <p className="mt-3 text-sm font-semibold text-slate-500">Nenhuma publicação encontrada para os filtros selecionados.</p>
         <p className="mt-1 text-xs text-slate-400">Use “Sincronizar DJEN” para trazer novas publicações.</p>
       </div>
     )
@@ -82,7 +83,7 @@ export function PublicationTable({ items, onSelect }: PublicationTableProps) {
       <div className="hidden md:block overflow-x-auto">
         <table className="w-full min-w-[1040px] text-left text-sm">
           <thead>
-            <tr className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500">
+            <tr>
               <th className="px-4 py-3 font-bold">CNJ</th>
               <th className="px-4 py-3 font-bold">Tribunal</th>
               <th className="px-4 py-3 font-bold">Data</th>
@@ -96,7 +97,10 @@ export function PublicationTable({ items, onSelect }: PublicationTableProps) {
               <tr
                 key={item.id}
                 onClick={() => onSelect(item)}
-                className="cursor-pointer hover:bg-indigo-50/40 transition-colors"
+                className={cn(
+                  'cursor-pointer transition-colors hover:bg-[#f6faff]',
+                  selectedId === item.id && 'bg-[#f6faff]'
+                )}
               >
                 <td className="px-4 py-3 whitespace-nowrap">
                   <p className="font-mono text-[11px] font-semibold text-slate-800">{item.processNumber || 'Sem CNJ'}</p>
@@ -128,7 +132,14 @@ export function PublicationTable({ items, onSelect }: PublicationTableProps) {
       {/* Visão mobile: cards empilhados, sem rolagem horizontal */}
       <div className="md:hidden divide-y divide-slate-100">
         {items.map(item => (
-          <div key={item.id} className="p-4 space-y-3" onClick={() => onSelect(item)}>
+          <div
+            key={item.id}
+            className={cn(
+              'cursor-pointer space-y-3 p-4 transition-colors hover:bg-[#f6faff]',
+              selectedId === item.id && 'bg-[#f6faff]'
+            )}
+            onClick={() => onSelect(item)}
+          >
             <MobileField label="CNJ">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="break-all font-mono text-sm font-semibold text-slate-800">
@@ -181,7 +192,7 @@ export function PublicationTable({ items, onSelect }: PublicationTableProps) {
               <button
                 type="button"
                 onClick={(event) => { event.stopPropagation(); onSelect(item) }}
-                className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-lg bg-indigo-50 px-3 text-sm font-bold text-indigo-700 transition-colors hover:bg-indigo-100"
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-xl border border-blue-100 bg-[#edf5ff] px-3 text-sm font-bold text-blue-700 transition-colors hover:bg-[#e3eeff]"
               >
                 Ler e triar <ArrowUpRight size={14} />
               </button>

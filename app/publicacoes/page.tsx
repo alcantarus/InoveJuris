@@ -10,6 +10,7 @@ import {
   EyeOff,
   FileSearch,
   Inbox,
+  ListChecks,
   Plus,
   RefreshCw,
   Search,
@@ -37,6 +38,24 @@ type Tab = PublicationStatus | 'Todas'
 
 const TABS: Tab[] = ['A triar', 'Triada', 'Ignorada', 'Todas']
 
+const SYNAPSE_CARD =
+  'rounded-2xl border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]'
+
+/** Painel de detalhe inline apenas quando há espaço real para a coluna lateral. */
+function useIsWide(minWidth = 1280) {
+  const [isWide, setIsWide] = useState(false)
+
+  useEffect(() => {
+    const query = window.matchMedia(`(min-width: ${minWidth}px)`)
+    const update = () => setIsWide(query.matches)
+    update()
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [minWidth])
+
+  return isWide
+}
+
 export default function PublicacoesPage() {
   const [items, setItems] = useState<PublicationItem[]>([])
   const [processes, setProcesses] = useState<PublicationProcessOption[]>([])
@@ -49,6 +68,7 @@ export default function PublicacoesPage() {
   const [selected, setSelected] = useState<PublicationItem | null>(null)
   const [syncOpen, setSyncOpen] = useState(false)
   const [newOpen, setNewOpen] = useState(false)
+  const isWide = useIsWide()
 
   const load = useCallback(async (showToast = false) => {
     setLoading(true)
@@ -111,15 +131,32 @@ export default function PublicacoesPage() {
 
   const openDetails = (item: PublicationItem) => setSelected(item)
 
+  // A triagem real continua no detalhe existente; o atalho só escolhe o alvo.
+  const openTriage = () => {
+    const target = selected ?? filtered.find(item => item.status === 'A triar') ?? filtered[0]
+    if (!target) {
+      toast.info('Nenhuma publicação nesta visão para triar.')
+      return
+    }
+    openDetails(target)
+  }
+
   const handleChanged = () => {
     load()
     setSelected(null)
   }
 
+  const hasFilters = Boolean(search || court || source)
+  const clearFilters = () => {
+    setSearch('')
+    setCourt('')
+    setSource('')
+  }
+
   return (
     <DashboardLayout>
       <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <ModuleHeader
             title="Publicações"
             description="Fila única do DJEN, Comunica PJe e e-mail. A triagem é humana: o sistema sugere, o advogado confirma."
@@ -130,22 +167,29 @@ export default function PublicacoesPage() {
               type="button"
               onClick={() => load(true)}
               title="Atualizar fila"
-              className="p-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+              className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2.5 text-slate-600 shadow-sm transition-colors hover:bg-[#f6faff] hover:text-blue-700"
             >
               <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
             </button>
             <button
               type="button"
-              onClick={exportCsv}
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              onClick={openTriage}
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-700 shadow-sm transition-colors hover:bg-[#f6faff]"
             >
-              <Download size={16} /> Exportar CSV
+              <ListChecks size={16} /> Triar
+            </button>
+            <button
+              type="button"
+              onClick={exportCsv}
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-700 shadow-sm transition-colors hover:bg-[#f6faff]"
+            >
+              <Download size={16} /> Exportar
             </button>
             <BtnAcao
               slug="publicacoes.create"
               type="button"
               onClick={() => setNewOpen(true)}
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-700 shadow-sm transition-colors hover:bg-[#f6faff] disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Plus size={16} /> Nova publicação
             </BtnAcao>
@@ -153,14 +197,14 @@ export default function PublicacoesPage() {
               slug="publicacoes.create"
               type="button"
               onClick={() => setSyncOpen(true)}
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <RefreshCw size={16} /> Sincronizar DJEN
             </BtnAcao>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           <KPICard title="A triar" value={counts['A triar']} icon={Inbox} color="amber" />
           <KPICard title="Triadas" value={counts.Triada} icon={CheckCircle2} color="emerald" />
           <KPICard title="Ignoradas" value={counts.Ignorada} icon={EyeOff} color="slate" />
@@ -170,21 +214,31 @@ export default function PublicacoesPage() {
         <motion.div
           initial={{ opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex items-start gap-3 p-4 rounded-2xl border border-indigo-200 bg-indigo-50"
+          className="flex items-start gap-3 rounded-2xl border border-[#cfe2ff] bg-[#edf5ff] p-4"
         >
-          <ShieldCheck className="text-indigo-600 shrink-0 mt-0.5" size={20} />
+          <ShieldCheck className="mt-0.5 shrink-0 text-blue-600" size={20} />
           <div>
-            <p className="text-sm font-bold text-indigo-900">Regra do escritório</p>
-            <p className="text-xs text-indigo-800 mt-0.5">
+            <p className="text-sm font-bold text-[#16263f]">Regra do escritório</p>
+            <p className="mt-0.5 text-xs text-slate-600">
               Nenhum prazo é criado automaticamente a partir de uma publicação. A importação apenas alimenta a fila;
               a criação do prazo exige leitura, classificação e confirmação expressa do advogado responsável.
             </p>
           </div>
         </motion.div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 pt-3 border-b border-slate-100">
-            <div className="flex flex-wrap gap-1">
+        {/* Toolbar SYNAPSE: busca, ações e filtros em chips */}
+        <div className={`${SYNAPSE_CARD} space-y-4 p-4`}>
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            <div className="relative min-w-0 flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+              <input
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                placeholder="Buscar por CNJ, parte, tribunal ou texto..."
+                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm transition-all focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              />
+            </div>
+            <div className="inline-flex flex-wrap items-center rounded-full border border-slate-200 bg-slate-50 p-0.5">
               {TABS.map(option => {
                 const count = option === 'Todas' ? total : counts[option]
                 const active = tab === option
@@ -193,55 +247,81 @@ export default function PublicacoesPage() {
                     key={option}
                     type="button"
                     onClick={() => setTab(option)}
-                    className={`px-3 py-2 text-sm font-semibold border-b-2 transition-colors ${
-                      active
-                        ? 'border-indigo-600 text-indigo-700'
-                        : 'border-transparent text-slate-500 hover:text-slate-700'
+                    className={`rounded-full px-3 py-1.5 text-xs font-bold transition-all ${
+                      active ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'
                     }`}
                   >
-                    {option} <span className="text-xs opacity-70">({count})</span>
+                    {option} <span className="text-[10px] opacity-70">({count})</span>
                   </button>
                 )
               })}
             </div>
-            <span className="text-xs text-slate-500 pb-3">
-              <strong className="text-slate-700">{filtered.length}</strong> {filtered.length === 1 ? 'publicação' : 'publicações'} nesta visão
-            </span>
           </div>
 
-          <div className="p-4 grid grid-cols-1 sm:grid-cols-3 gap-2 border-b border-slate-100">
-            <div className="relative sm:col-span-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-              <input
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                placeholder="Buscar por CNJ, parte, tribunal ou texto..."
-                className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
-              />
-            </div>
-            <select value={court} onChange={e => setCourt(e.target.value)}
-              className="px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-700 outline-none focus:border-indigo-400">
+          <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Filtros</span>
+            <select
+              value={court}
+              onChange={e => setCourt(e.target.value)}
+              className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400"
+            >
               <option value="">Todos os tribunais</option>
               {courts.map(option => <option key={option} value={option}>{option}</option>)}
             </select>
-            <select value={source} onChange={e => setSource(e.target.value)}
-              className="px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-700 outline-none focus:border-indigo-400">
+            <select
+              value={source}
+              onChange={e => setSource(e.target.value)}
+              className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400"
+            >
               <option value="">Todas as origens</option>
               {sources.map(option => <option key={option} value={option}>{option}</option>)}
             </select>
+            {hasFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="rounded-full px-3 py-1.5 text-xs font-bold text-blue-600 transition-colors hover:bg-[#edf5ff]"
+              >
+                Limpar filtros
+              </button>
+            )}
+            <span className="ml-auto text-xs font-semibold text-slate-500">
+              {filtered.length} {filtered.length === 1 ? 'publicação' : 'publicações'} nesta visão
+            </span>
+          </div>
+        </div>
+
+        <div className={`grid gap-6 ${selected && isWide ? 'xl:grid-cols-[minmax(0,1fr)_420px] xl:items-start' : ''}`}>
+          <div className={`${SYNAPSE_CARD} min-w-0 overflow-hidden`}>
+            <PublicationTable
+              items={filtered}
+              onSelect={openDetails}
+              selectedId={selected?.id ?? null}
+            />
           </div>
 
-          <PublicationTable items={filtered} onSelect={openDetails} />
+          {selected && isWide && (
+            <PublicationDetail
+              variant="inline"
+              publication={selected}
+              processes={processes}
+              lawyers={lawyers}
+              onClose={() => setSelected(null)}
+              onChanged={handleChanged}
+            />
+          )}
         </div>
       </div>
 
-      <PublicationDetail
-        publication={selected}
-        processes={processes}
-        lawyers={lawyers}
-        onClose={() => setSelected(null)}
-        onChanged={handleChanged}
-      />
+      {selected && !isWide && (
+        <PublicationDetail
+          publication={selected}
+          processes={processes}
+          lawyers={lawyers}
+          onClose={() => setSelected(null)}
+          onChanged={handleChanged}
+        />
+      )}
       <SyncModal isOpen={syncOpen} onClose={() => setSyncOpen(false)} onSynced={() => load(true)} />
       <NewPublicationModal
         isOpen={newOpen}

@@ -151,28 +151,28 @@ export function SyncModal({ isOpen, onClose, onSynced }: SyncModalProps) {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Sincronizar com o DJEN" className="max-w-xl">
       <div className="space-y-4">
-        <div className="p-3 rounded-xl border border-indigo-100 bg-indigo-50 text-xs text-indigo-800">
-          A importação <strong>apenas alimenta a fila</strong>. Nenhum prazo é criado automaticamente: toda publicação
+        <div className="rounded-xl border border-[#cfe2ff] bg-[#edf5ff] p-3 text-xs text-slate-600">
+          A importação <strong className="text-blue-700">apenas alimenta a fila</strong>. Nenhum prazo é criado automaticamente: toda publicação
           exige leitura, classificação e confirmação expressa do advogado responsável. O DJEN consultará a OAB/UF
-          <strong> somente dos advogados cadastrados</strong> neste ambiente.
+          <strong className="text-blue-700"> somente dos advogados cadastrados</strong> neste ambiente.
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block">
-            <span className="text-xs font-bold text-slate-600">De</span>
+            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">De</span>
             <input type="date" value={form.startDate} onChange={e => update('startDate', e.target.value)}
               className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400" />
           </label>
           <label className="block">
-            <span className="text-xs font-bold text-slate-600">Até</span>
+            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Até</span>
             <input type="date" value={form.endDate} onChange={e => update('endDate', e.target.value)}
               className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400" />
           </label>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block">
-            <span className="text-xs font-bold text-slate-600">Tribunal (opcional)</span>
+            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Tribunal (opcional)</span>
             <input list="djen-tribunais" value={form.tribunal} onChange={e => update('tribunal', e.target.value)}
               placeholder="Todos" className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400" />
             <datalist id="djen-tribunais">
@@ -180,14 +180,14 @@ export function SyncModal({ isOpen, onClose, onSynced }: SyncModalProps) {
             </datalist>
           </label>
           <label className="block">
-            <span className="text-xs font-bold text-slate-600">Número do processo (opcional)</span>
+            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Número do processo (opcional)</span>
             <input value={form.processNumber} onChange={e => update('processNumber', e.target.value)}
               placeholder="CNJ com ou sem máscara" className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400" />
           </label>
         </div>
 
-        <div className="border border-slate-200 rounded-xl overflow-hidden">
-          <div className="flex items-center justify-between gap-3 px-3 py-2 bg-slate-50 border-b border-slate-200">
+        <div className="overflow-hidden rounded-xl border border-[#e3e8f2]">
+          <div className="flex items-center justify-between gap-3 border-b border-[#e3e8f2] bg-[#f6faff] px-3 py-2">
             <div>
               <p className="text-xs font-bold text-slate-700">Advogados cadastrados</p>
               <p className="text-[11px] text-slate-500">Um filtro OAB/UF por advogado selecionado.</p>
@@ -227,7 +227,7 @@ export function SyncModal({ isOpen, onClose, onSynced }: SyncModalProps) {
                   <label key={lawyer.id}
                     className={cn(
                       'flex items-start gap-2 px-3 py-2 text-sm',
-                      lawyer.valid ? 'cursor-pointer hover:bg-slate-50' : 'opacity-60 cursor-not-allowed'
+                      lawyer.valid ? 'cursor-pointer hover:bg-[#f6faff]' : 'opacity-60 cursor-not-allowed'
                     )}>
                     <input type="checkbox" className="mt-0.5 accent-indigo-600" checked={selectedLawyerIds.includes(lawyer.id)}
                       disabled={!lawyer.valid} onChange={() => toggleLawyer(lawyer.id)} />
@@ -245,7 +245,7 @@ export function SyncModal({ isOpen, onClose, onSynced }: SyncModalProps) {
         </div>
 
         <label className="block">
-          <span className="text-xs font-bold text-slate-600">Páginas por advogado (máx. 20)</span>
+          <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Páginas por advogado (máx. 20)</span>
           <input type="number" min={1} max={20} value={form.maxPages} onChange={e => update('maxPages', e.target.value)}
             className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400" />
         </label>
@@ -268,7 +268,7 @@ export function SyncModal({ isOpen, onClose, onSynced }: SyncModalProps) {
 
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" onClick={onClose}
-            className="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">
+            className="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-[#f6faff]">
             Fechar
           </button>
           <button type="button" onClick={handleSync} disabled={saving || loadingLawyers || validSelectedLawyers.length === 0}
@@ -345,9 +345,9 @@ export function NewPublicationModal({ isOpen, onClose, onCreated, processOptions
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Nova publicação" className="max-w-xl">
       <div className="space-y-4">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block">
-            <span className="text-xs font-bold text-slate-600">Origem</span>
+            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Origem</span>
             <select value={form.source} onChange={e => update('source', e.target.value)}
               className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-indigo-400">
               <option value="Comunica PJe">Comunica PJe</option>
@@ -356,14 +356,14 @@ export function NewPublicationModal({ isOpen, onClose, onCreated, processOptions
             </select>
           </label>
           <label className="block">
-            <span className="text-xs font-bold text-slate-600">Disponibilização</span>
+            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Disponibilização</span>
             <input type="date" value={form.publication_date} onChange={e => update('publication_date', e.target.value)}
               className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400" />
           </label>
         </div>
 
         <label className="block">
-          <span className="text-xs font-bold text-slate-600">Processo cadastrado (opcional)</span>
+          <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Processo cadastrado (opcional)</span>
           <select value={form.process_id} onChange={e => update('process_id', e.target.value)}
             className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-indigo-400">
             <option value="">Não vincular agora</option>
@@ -373,41 +373,41 @@ export function NewPublicationModal({ isOpen, onClose, onCreated, processOptions
           </select>
         </label>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block">
-            <span className="text-xs font-bold text-slate-600">CNJ (quando não vinculado)</span>
+            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">CNJ (quando não vinculado)</span>
             <input value={form.process_number} onChange={e => update('process_number', e.target.value)}
               className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400" />
           </label>
           <label className="block">
-            <span className="text-xs font-bold text-slate-600">Importância (opcional)</span>
+            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Importância (opcional)</span>
             <input value={form.importance} onChange={e => update('importance', e.target.value)} placeholder="Ex.: 5 dias"
               className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400" />
           </label>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block">
-            <span className="text-xs font-bold text-slate-600">Tribunal</span>
+            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Tribunal</span>
             <input value={form.court} onChange={e => update('court', e.target.value)}
               className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400" />
           </label>
           <label className="block">
-            <span className="text-xs font-bold text-slate-600">Órgão / Unidade</span>
+            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Órgão / Unidade</span>
             <input value={form.unit} onChange={e => update('unit', e.target.value)}
               className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400" />
           </label>
         </div>
 
         <label className="block">
-          <span className="text-xs font-bold text-slate-600">Teor da publicação</span>
+          <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Teor da publicação</span>
           <textarea rows={6} value={form.content} onChange={e => update('content', e.target.value)}
             className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400 resize-y" />
         </label>
 
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" onClick={onClose}
-            className="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">
+            className="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-[#f6faff]">
             Cancelar
           </button>
           <button type="button" onClick={handleSave} disabled={saving}

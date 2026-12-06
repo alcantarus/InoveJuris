@@ -5,7 +5,7 @@ import DashboardLayout from '@/app/dashboard-layout'
 import { supabase } from '@/lib/supabase'
 import { getAppEnv } from '@/lib/env'
 import { useAuth } from '@/lib/auth'
-import { Bell, CheckCircle2, Trash2, AlertTriangle, Info, CheckCircle, Cake } from 'lucide-react'
+import { Bell, CheckCircle2, Trash2, AlertTriangle, Info, CheckCircle, Cake, Clock } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export default function NotificationsPage() {
@@ -157,33 +157,72 @@ export default function NotificationsPage() {
 
   const getIcon = (type: string) => {
     switch (type) {
-      case 'warning': return <AlertTriangle size={20} className="text-amber-600" />
-      case 'error': return <AlertTriangle size={20} className="text-rose-600" />
-      case 'success': return <CheckCircle size={20} className="text-emerald-600" />
-      case 'birthday': return <Cake size={20} className="text-pink-600" />
-      default: return <Info size={20} className="text-indigo-600" />
+      case 'warning': return <AlertTriangle size={20} />
+      case 'error': return <AlertTriangle size={20} />
+      case 'success': return <CheckCircle size={20} />
+      case 'birthday': return <Cake size={20} />
+      default: return <Info size={20} />
     }
   }
 
   const getBgColor = (type: string) => {
     switch (type) {
-      case 'warning': return 'bg-amber-50'
-      case 'error': return 'bg-rose-50'
-      case 'success': return 'bg-emerald-50'
-      case 'birthday': return 'bg-pink-50'
-      default: return 'bg-indigo-50'
+      case 'birthday': return 'bg-gradient-to-br from-pink-50 to-violet-100 text-violet-600'
+      case 'warning':
+      case 'error': return 'bg-amber-50 text-amber-600'
+      case 'success': return 'bg-emerald-50 text-emerald-600'
+      default: return 'bg-blue-50 text-blue-600'
+    }
+  }
+
+  const getTypeLabel = (type: string) => {
+    switch (type) {
+      case 'birthday': return 'Aniversário'
+      case 'warning': return 'Aviso'
+      case 'error': return 'Segurança'
+      case 'success': return 'Sucesso'
+      default: return 'Info'
+    }
+  }
+
+  const getTypePill = (type: string) => {
+    switch (type) {
+      case 'birthday': return 'bg-pink-50 text-violet-600'
+      case 'warning':
+      case 'error': return 'bg-amber-50 text-amber-700'
+      case 'success': return 'bg-emerald-50 text-emerald-700'
+      default: return 'bg-blue-50 text-blue-700'
     }
   }
 
   return (
     <DashboardLayout>
-      <div className="max-w-4xl mx-auto space-y-6">
-        <div className="flex items-center justify-between">
-          <h1 className="text-3xl font-bold text-slate-900">Notificações</h1>
-          <div className="flex items-center gap-4">
+      <div className="mx-auto max-w-4xl space-y-6">
+        {/* Cabeçalho SYNAPSE: breadcrumb + ícone em gradiente + h1 + subtítulo */}
+        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+          <div className="min-w-0">
+            <div className="mb-3 flex flex-wrap items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
+              <span>InoveJuris</span>
+              <span className="text-slate-300">/</span>
+              <span className="text-slate-500">Notificações</span>
+            </div>
+            <div className="mb-1.5 flex items-start gap-3 sm:items-center">
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
+                <Bell size={21} />
+              </div>
+              <h1 className="break-words text-2xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-3xl">
+                Notificações
+              </h1>
+            </div>
+            <p className="text-sm text-slate-500 sm:text-base">
+              Acompanhe avisos, alertas e comunicados importantes do sistema.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 md:justify-end">
             <button 
               onClick={sendTestNotification}
-              className="text-sm font-medium text-slate-500 hover:text-slate-700 flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-slate-100 transition-colors"
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 shadow-sm transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-800"
             >
               <Bell size={16} />
               Enviar Teste
@@ -191,7 +230,7 @@ export default function NotificationsPage() {
             {notifications.some(n => !n.is_read) && (
               <button 
                 onClick={markAllAsRead}
-                className="text-sm font-medium text-indigo-600 hover:text-indigo-700 flex items-center gap-2"
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3.5 py-2 text-xs font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110"
               >
                 <CheckCircle2 size={16} />
                 Marcar todas como lidas
@@ -200,59 +239,107 @@ export default function NotificationsPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          {loading ? (
-            <div className="p-12 text-center text-slate-500">Carregando notificações...</div>
-          ) : notifications.length === 0 ? (
-            <div className="p-12 text-center text-slate-500">
-              <Bell size={48} className="mx-auto mb-4 opacity-20" />
-              <p>Nenhuma notificação encontrada.</p>
+        {loading ? (
+          <div className="rounded-2xl border border-[#e3e8f2] bg-white p-12 text-center shadow-[0_10px_30px_rgba(20,35,70,0.06),0_2px_6px_rgba(20,35,70,0.04)]">
+            <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
+            <p className="text-sm text-slate-500">Carregando notificações...</p>
+          </div>
+        ) : notifications.length === 0 ? (
+          <div className="rounded-2xl border border-[#e3e8f2] bg-white p-12 text-center shadow-[0_10px_30px_rgba(20,35,70,0.06),0_2px_6px_rgba(20,35,70,0.04)]">
+            <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)]">
+              <Bell size={26} />
             </div>
-          ) : (
-            <ul className="divide-y divide-slate-100">
+            <p className="font-bold text-slate-800">Nenhuma notificação encontrada.</p>
+            <p className="mt-1 text-sm text-slate-500">Quando houver novidades, elas aparecem aqui.</p>
+          </div>
+        ) : (
+          <div>
+            <div className="mb-3 flex items-center justify-between gap-3 px-1">
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-bold text-slate-800">Não lidas</h2>
+                <span className="syn-pill bg-blue-50 text-blue-600">{notifications.length}</span>
+              </div>
+              <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
+                Mais recentes primeiro
+              </span>
+            </div>
+
+            <ul className="space-y-3">
               {notifications.map((n) => (
-                <li key={n.id} className={cn(
-                  "p-5 flex items-start gap-4 transition-colors",
-                  !n.is_read ? "bg-slate-50/50" : "opacity-70"
-                )}>
-                  <div className={cn("p-2 rounded-xl", getBgColor(n.type))}>
-                    {getIcon(n.type)}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <h3 className={cn("font-bold text-slate-900", !n.is_read ? "text-base" : "text-sm")}>
-                        {n.title}
-                      </h3>
-                      {!n.is_read && <span className="w-2 h-2 bg-indigo-600 rounded-full" />}
+                <li 
+                  key={n.id} 
+                  className={cn(
+                    "group relative overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,0.06),0_2px_6px_rgba(20,35,70,0.04)] transition-all hover:border-blue-200 hover:shadow-[0_14px_34px_rgba(20,35,70,0.10)] sm:p-5",
+                    n.is_read && "opacity-70"
+                  )}
+                >
+                  {!n.is_read && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-blue-600 to-cyan-500"
+                    />
+                  )}
+
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
+                    <div className="flex min-w-0 flex-1 items-start gap-3">
+                      <div className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-xl", getBgColor(n.type))}>
+                        {getIcon(n.type)}
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="break-words text-[15px] font-bold leading-snug text-slate-900">
+                            {n.title}
+                          </h3>
+                          <span className={cn("syn-pill gap-1.5", !n.is_read ? "bg-blue-50 text-blue-600" : "bg-slate-100 text-slate-500")}>
+                            <span
+                              aria-hidden="true"
+                              className={cn("h-1.5 w-1.5 rounded-full", !n.is_read ? "bg-blue-600" : "bg-slate-400")}
+                            />
+                            {!n.is_read ? 'Nova' : 'Lida'}
+                          </span>
+                          <span className={cn("syn-pill", getTypePill(n.type))}>
+                            {getTypeLabel(n.type)}
+                          </span>
+                        </div>
+
+                        <p className="mt-1.5 break-words text-sm leading-relaxed text-slate-600">
+                          {n.message}
+                        </p>
+
+                        <p className="mt-2 inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                          <Clock size={12} />
+                          {new Date(n.created_at).toLocaleString('pt-BR')}
+                        </p>
+                      </div>
                     </div>
-                    <p className="text-slate-600 text-sm leading-relaxed mb-2">{n.message}</p>
-                    <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider">
-                      {new Date(n.created_at).toLocaleString('pt-BR')}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {!n.is_read && (
+
+                    <div className="flex shrink-0 items-center justify-end gap-2 sm:pt-0.5">
+                      {!n.is_read && (
+                        <button 
+                          onClick={() => markAsRead(n.id)}
+                          className="grid h-10 w-10 place-items-center rounded-xl text-slate-400 transition-colors hover:bg-emerald-50 hover:text-emerald-600"
+                          title="Marcar como lida"
+                          aria-label="Marcar como lida"
+                        >
+                          <CheckCircle2 size={18} />
+                        </button>
+                      )}
                       <button 
-                        onClick={() => markAsRead(n.id)}
-                        className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all"
-                        title="Marcar como lida"
+                        onClick={() => deleteNotification(n.id)}
+                        className="grid h-10 w-10 place-items-center rounded-xl text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
+                        title="Excluir"
+                        aria-label="Excluir notificação"
                       >
-                        <CheckCircle2 size={18} />
+                        <Trash2 size={18} />
                       </button>
-                    )}
-                    <button 
-                      onClick={() => deleteNotification(n.id)}
-                      className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all"
-                      title="Excluir"
-                    >
-                      <Trash2 size={18} />
-                    </button>
+                    </div>
                   </div>
                 </li>
               ))}
             </ul>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </DashboardLayout>
   )

@@ -10,6 +10,7 @@ import {
   EyeOff,
   ExternalLink,
   RotateCcw,
+  X,
   XCircle,
 } from 'lucide-react'
 import { Modal } from '@/components/Modal'
@@ -34,6 +35,8 @@ interface PublicationDetailProps {
   lawyers: PublicationLawyerOption[]
   onClose: () => void
   onChanged: () => void
+  /** "inline" renderiza o mesmo detalhe/ações como painel lateral, sem Modal. */
+  variant?: 'modal' | 'inline'
 }
 
 const PublicationSummary = React.memo(function PublicationSummary({ publication }: { publication: PublicationItem }) {
@@ -46,23 +49,23 @@ const PublicationSummary = React.memo(function PublicationSummary({ publication 
   return (
     <>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Disponibilidade</p>
+        <div className="rounded-xl border border-[#e3e8f2] bg-[#f6faff]/60 p-3">
+          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Disponibilidade</p>
           <p className="mt-1 text-sm font-semibold text-slate-800">
             {publication.publicationDate ? formatDate(publication.publicationDate) : '—'}
           </p>
         </div>
-        <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Câmara</p>
+        <div className="rounded-xl border border-[#e3e8f2] bg-[#f6faff]/60 p-3">
+          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Câmara</p>
           <p className="mt-1 text-sm font-semibold text-slate-800">{publication.chamber || '—'}</p>
         </div>
-        <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Página</p>
+        <div className="rounded-xl border border-[#e3e8f2] bg-[#f6faff]/60 p-3">
+          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Página</p>
           <p className="mt-1 text-sm font-semibold text-slate-800">{pageLabel}</p>
         </div>
-        <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Importância</p>
-          <p className="mt-1 text-sm font-semibold text-indigo-700">
+        <div className="rounded-xl border border-[#e3e8f2] bg-[#f6faff]/60 p-3">
+          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Importância</p>
+          <p className="mt-1 text-sm font-semibold text-blue-700">
             {publication.importance || (publication.suggestedDays ? `${publication.suggestedDays} dia(s) · sugestão` : 'Não classificada')}
           </p>
         </div>
@@ -86,7 +89,7 @@ const PublicationSummary = React.memo(function PublicationSummary({ publication 
           <p className="text-xs font-bold text-slate-700 mb-1">Destinatários</p>
           <div className="flex flex-wrap gap-1.5">
             {publication.recipients.slice(0, 8).map((recipient, index) => (
-              <span key={`${recipient.name}-${index}`} className="px-2 py-1 rounded-lg bg-slate-100 text-[11px] text-slate-600">
+              <span key={`${recipient.name}-${index}`} className="rounded-full border border-[#e3e8f2] bg-[#f6faff] px-2 py-0.5 text-[11px] text-slate-600">
                 {recipient.lawyer ? `${recipient.lawyer}${recipient.oab ? ` · OAB ${recipient.oab}/${recipient.ufOab || ''}` : ''}` : recipient.name}
               </span>
             ))}
@@ -97,7 +100,7 @@ const PublicationSummary = React.memo(function PublicationSummary({ publication 
   )
 })
 
-export function PublicationDetail({ publication, processes, lawyers, onClose, onChanged }: PublicationDetailProps) {
+export function PublicationDetail({ publication, processes, lawyers, onClose, onChanged, variant = 'modal' }: PublicationDetailProps) {
   const { user } = useAuth()
   const [mode, setMode] = useState<Mode>('view')
   const [expanded, setExpanded] = useState(false)
@@ -275,13 +278,7 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
     }
   }
 
-  return (
-    <Modal
-      isOpen={Boolean(publication)}
-      onClose={onClose}
-      title="Detalhe da publicação"
-      className="max-w-3xl"
-    >
+  const body = (
       <div className="space-y-5">
         <PublicationSummary publication={publication} />
 
@@ -296,7 +293,7 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
             {expanded ? 'Ocultar texto' : 'Ler o texto'}
           </button>
           {expanded && (
-            <pre className="mt-3 p-4 rounded-xl border border-slate-200 bg-slate-50 text-xs leading-relaxed text-slate-700 whitespace-pre-wrap break-words max-h-72 overflow-y-auto custom-scrollbar font-sans">
+            <pre className="mt-3 p-4 rounded-xl border border-[#e3e8f2] bg-[#f6faff] text-xs leading-relaxed text-slate-700 whitespace-pre-wrap break-words max-h-72 overflow-y-auto custom-scrollbar font-sans">
               {publication.content || 'Teor não disponível nesta publicação.'}
             </pre>
           )}
@@ -309,14 +306,14 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
         </div>
 
         {publication.decision && (
-          <div className="p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-600">
+          <div className="p-3 rounded-xl border border-[#e3e8f2] bg-[#f6faff] text-xs text-slate-600">
             <p className="font-bold text-slate-800">Decisão registrada: {publication.decision}</p>
             {publication.decisionNotes && <p className="mt-1 whitespace-pre-wrap">{publication.decisionNotes}</p>}
             {publication.reviewedAt && <p className="mt-1 text-slate-400">Em {formatDate(publication.reviewedAt)}</p>}
           </div>
         )}
 
-        <div className="border-t border-slate-100 pt-4 space-y-4">
+        <div className="border-t border-[#e3e8f2] pt-4 space-y-4">
           <div className="p-3 rounded-xl border border-amber-200 bg-amber-50 text-xs text-amber-900">
             Nenhum prazo é criado pela importação. A criação exige leitura, classificação e confirmação expressa
             do advogado responsável. A data sugerida considera apenas fins de semana (sem feriados/recessos).
@@ -331,7 +328,7 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
                     <CalendarPlus size={15} /> Criar prazo
                   </button>
                   <button type="button" onClick={() => setMode('ignore')}
-                    className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50">
+                    className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-[#f6faff]">
                     <XCircle size={15} /> Ignorar
                   </button>
                   <button type="button" onClick={handleClassify} disabled={saving}
@@ -341,7 +338,7 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
                 </>
               ) : (
                 <button type="button" onClick={handleReopen} disabled={saving}
-                  className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50 disabled:opacity-60">
+                  className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-[#f6faff] disabled:opacity-60">
                   <RotateCcw size={15} /> Reabrir para triagem
                 </button>
               )}
@@ -351,7 +348,7 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
           {mode === 'ignore' && (
             <div className="space-y-3">
               <label className="block">
-                <span className="text-xs font-bold text-slate-600">Motivo da decisão</span>
+                <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Motivo da decisão</span>
                 <textarea rows={3} value={notes} onChange={e => setNotes(e.target.value)}
                   placeholder="Ex.: publicação já acompanhada em outro processo, sem prazo para esta parte..."
                   className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400 resize-y" />
@@ -362,7 +359,7 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
                   {saving ? 'Salvando...' : 'Confirmar ignoração'}
                 </button>
                 <button type="button" onClick={() => setMode('view')}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-[#f6faff]">
                   Cancelar
                 </button>
               </div>
@@ -373,7 +370,7 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
             <div className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="block">
-                  <span className="text-xs font-bold text-slate-600">Processo *</span>
+                  <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Processo *</span>
                   <select value={processId} onChange={e => setProcessId(e.target.value)}
                     className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-indigo-400">
                     <option value="">Selecione o processo</option>
@@ -383,7 +380,7 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
                   </select>
                 </label>
                 <label className="block">
-                  <span className="text-xs font-bold text-slate-600">Advogado responsável</span>
+                  <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Advogado responsável</span>
                   <select value={lawyerId} onChange={e => setLawyerId(e.target.value)}
                     className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-indigo-400">
                     <option value="">Não atribuído</option>
@@ -396,31 +393,31 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <label className="block">
-                  <span className="text-xs font-bold text-slate-600">Dias úteis (sugestão)</span>
+                  <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Dias úteis (sugestão)</span>
                   <input type="number" min={1} max={60} value={days} onChange={e => changeDays(e.target.value)}
                     className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400" />
                 </label>
                 <label className="block sm:col-span-2">
-                  <span className="text-xs font-bold text-slate-600">Vencimento confirmado *</span>
+                  <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Vencimento confirmado *</span>
                   <input type="date" value={deadlineDate} onChange={e => setDeadlineDate(e.target.value)}
                     className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400" />
                 </label>
               </div>
 
               <label className="block">
-                <span className="text-xs font-bold text-slate-600">Descrição do prazo</span>
+                <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Descrição do prazo</span>
                 <input value={description} onChange={e => setDescription(e.target.value)}
                   className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400" />
               </label>
 
               <label className="block">
-                <span className="text-xs font-bold text-slate-600">Importância</span>
+                <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Importância</span>
                 <input value={importance} onChange={e => setImportance(e.target.value)} placeholder="Ex.: 5 dias"
                   className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400" />
               </label>
 
               <label className="block">
-                <span className="text-xs font-bold text-slate-600">Confirmação expressa do advogado *</span>
+                <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Confirmação expressa do advogado *</span>
                 <textarea rows={3} value={justification} onChange={e => setJustification(e.target.value)}
                   placeholder="Descreva a leitura e o motivo do prazo. Este campo registra a confirmação responsável."
                   className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400 resize-y" />
@@ -438,7 +435,7 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
                   <CheckCircle2 size={15} /> {saving ? 'Criando...' : 'Confirmar e criar prazo'}
                 </button>
                 <button type="button" onClick={() => setMode('view')}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-[#f6faff]">
                   Cancelar
                 </button>
               </div>
@@ -446,6 +443,40 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
           )}
         </div>
       </div>
+  )
+
+  if (variant === 'inline') {
+    return (
+      <aside className="min-w-0 overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] xl:sticky xl:top-6">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
+          <h3 className="flex min-w-0 items-center gap-2.5 text-sm font-extrabold uppercase tracking-[0.08em] text-slate-700">
+            <span className="h-5 w-1 shrink-0 rounded-full bg-gradient-to-b from-blue-600 to-cyan-500" />
+            Detalhe da publicação
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            className="shrink-0 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+            aria-label="Fechar detalhe"
+          >
+            <X size={16} />
+          </button>
+        </div>
+        <div className="max-h-[calc(100dvh-10rem)] overflow-y-auto p-4 syn-scroll">
+          {body}
+        </div>
+      </aside>
+    )
+  }
+
+  return (
+    <Modal
+      isOpen={Boolean(publication)}
+      onClose={onClose}
+      title="Detalhe da publicação"
+      className="max-w-3xl"
+    >
+      {body}
     </Modal>
   )
 }

@@ -108,8 +108,8 @@ export function DeadlineEditModal({
     >
       {deadline && (
         <div className="space-y-4">
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Processo</p>
+          <div className="rounded-xl border border-[#e3e8f2] bg-gradient-to-br from-[#f8fbff] to-white p-3">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Processo</p>
             <p className="text-sm font-semibold text-slate-800 mt-0.5">
               {deadline.processNumber || 'Sem número'}
             </p>
@@ -128,27 +128,27 @@ export function DeadlineEditModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1.5">Nova data</label>
+              <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Nova data</label>
               <input
                 type="date"
                 value={date}
                 onChange={e => setDate(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1.5">Hora (opcional)</label>
+              <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Hora (opcional)</label>
               <input
                 type="time"
                 value={time}
                 onChange={e => setTime(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-600 mb-1.5">Descrição</label>
+            <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Descrição</label>
             <input
               value={description}
               onChange={e => setDescription(e.target.value)}
@@ -159,21 +159,21 @@ export function DeadlineEditModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1.5">Situação</label>
+              <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Situação</label>
               <select
                 value={status}
                 onChange={e => setStatus(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-700 outline-none focus:border-indigo-400"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
               >
                 {statusOptions.map(option => <option key={option} value={option}>{option}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1.5">Responsável</label>
+              <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Responsável</label>
               <select
                 value={responsibleId}
                 onChange={e => setResponsibleId(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-700 outline-none focus:border-indigo-400"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
               >
                 <option value="">Manter responsável atual</option>
                 {lawyers.map((lawyer: any) => (
@@ -186,7 +186,7 @@ export function DeadlineEditModal({
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-600 mb-1.5">
+            <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">
               Justificativa {dateChanged && <span className="text-rose-600">*</span>}
             </label>
             <textarea
@@ -194,7 +194,7 @@ export function DeadlineEditModal({
               onChange={e => setJustification(e.target.value)}
               rows={3}
               placeholder="Ex.: Perícia médica antecipada pela decisão de fl. 120"
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-indigo-400 resize-none"
+              className="w-full resize-none rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
             />
             <p className="mt-1 text-[11px] text-slate-400">
               Obrigatória quando a data muda. Fica registrada no histórico do prazo.
@@ -202,11 +202,11 @@ export function DeadlineEditModal({
           </div>
 
           {deadline.calculationMemory && (
-            <div className="rounded-xl border border-indigo-100 bg-indigo-50/60 p-3">
-              <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-indigo-500">
+            <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-3">
+              <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-blue-600">
                 <Info size={12} /> Memória de cálculo original
               </p>
-              <p className="mt-1 text-xs whitespace-pre-wrap text-indigo-900">{deadline.calculationMemory}</p>
+              <p className="mt-1 whitespace-pre-wrap text-xs text-blue-900">{deadline.calculationMemory}</p>
             </div>
           )}
 
@@ -225,7 +225,7 @@ export function DeadlineEditModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              className="rounded-xl border border-[#e3e8f2] px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
             >
               Cancelar
             </button>
@@ -235,8 +235,8 @@ export function DeadlineEditModal({
               onClick={save}
               disabled={saving}
               className={cn(
-                'px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed',
-                saving && 'opacity-60 cursor-wait'
+                'rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40',
+                saving && 'cursor-wait opacity-60'
               )}
             >
               {saving ? 'Salvando...' : 'Salvar alterações'}
