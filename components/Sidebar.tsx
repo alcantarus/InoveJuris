@@ -41,6 +41,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react'
 import Image from 'next/image'
 import { cn } from '@/lib/utils'
+import { UserMenu } from '@/components/UserMenu'
 import { useAuth } from '@/lib/auth'
 import { getIsProduction, getEnvName } from '@/lib/env'
 import { supabase } from '@/lib/supabase'
@@ -271,6 +272,16 @@ export function Sidebar() {
           >
             {isMobileOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
+          <UserMenu
+            initials={
+              user?.name
+                ?.split(' ')
+                .map((part: string) => part.charAt(0))
+                .slice(0, 2)
+                .join('')
+                .toUpperCase() || 'U'
+            }
+          />
         </div>
       </div>
 

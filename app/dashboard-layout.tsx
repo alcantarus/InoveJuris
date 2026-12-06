@@ -10,7 +10,6 @@ import { ShieldAlert, Search } from 'lucide-react'
 import { GPSNotificationChecker } from '@/components/GPSNotificationChecker'
 import { GlobalPrivacyToggle } from '@/components/GlobalPrivacyToggle'
 import { NotificationBell } from '@/components/NotificationBell'
-import { OrganizationSwitcher } from '@/components/OrganizationSwitcher'
 import { WorkspaceTabs } from '@/components/WorkspaceTabs'
 import { SynapseGlyphs } from '@/components/SynapseGlyphs'
 import { UserMenu } from '@/components/UserMenu'
@@ -109,7 +108,6 @@ export default function DashboardLayout({
           <WorkspaceTabs />
           <div className="ml-auto flex items-center gap-2">
             <GlobalPrivacyToggle compact />
-            <OrganizationSwitcher />
             <button
               type="button"
               onClick={() => window.dispatchEvent(new Event('open-global-search'))}
