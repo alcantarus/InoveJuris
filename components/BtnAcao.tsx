@@ -2,6 +2,7 @@
 
 import React from 'react'
 import { useAuth } from '@/lib/auth'
+import { BTN_VARIANTS, type BtnVariant } from '@/lib/button-styles'
 
 type BtnAcaoProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   /** Chave CRUD exigida (ex.: "clients.create"). */
@@ -14,6 +15,8 @@ type BtnAcaoProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   mode?: 'disable' | 'hide'
   /** Mensagem quando sem permissão. */
   deniedTitle?: string
+  /** Variante visual canônica (lib/button-styles). Ignorada se `className` vier. */
+  variant?: BtnVariant
 }
 
 /**
@@ -28,6 +31,7 @@ export function BtnAcao({
   deniedTitle = requireSuperadmin
     ? 'Apenas superadministradores podem executar esta ação'
     : 'Sem permissão para esta ação',
+  variant,
   children,
   disabled,
   title,
@@ -49,7 +53,7 @@ export function BtnAcao({
     <button
       {...rest}
       type={type}
-      className={className}
+      className={className ?? (variant ? BTN_VARIANTS[variant] : undefined)}
       disabled={disabled || isDenied}
       title={isDenied ? deniedTitle : title}
       aria-disabled={disabled || isDenied || undefined}

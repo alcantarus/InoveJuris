@@ -33,6 +33,7 @@ import { createDeadlineRecord } from '@/lib/deadline-mutations'
 import { DeadlineEditModal } from '@/components/prazos/DeadlineEditModal'
 import { DeleteDeadlineModal, type DeleteDeadlineTarget } from '@/components/prazos/DeleteDeadlineModal'
 import { BtnAcao } from '@/components/BtnAcao'
+import { BTN_OUTLINE, BTN_PRIMARY_FOOTER, BTN_SECONDARY } from '@/lib/button-styles'
 import {
   BUCKET_LABELS,
   countBuckets,
@@ -62,10 +63,6 @@ const SYNAPSE_SECTION_ICON =
   'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
 const SYNAPSE_FOOTER =
   'sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4'
-const SYNAPSE_SECONDARY =
-  'inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none'
-const SYNAPSE_PRIMARY =
-  'inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none'
 
 function FormSection({
   title,
@@ -333,7 +330,7 @@ export default function PrazosPage() {
             </div>
             <button
               onClick={() => setFilter('vencidos')}
-              className="self-start rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-rose-700 sm:self-auto"
+              className={BTN_OUTLINE + ' self-start sm:self-auto'}
             >
               Ver vencidos
             </button>
@@ -364,7 +361,7 @@ export default function PrazosPage() {
               <button
                 onClick={load}
                 title="Atualizar"
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-bold text-slate-600 shadow-sm transition-colors hover:bg-[#f6faff] hover:text-blue-700"
+                className={BTN_OUTLINE}
               >
                 <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
                 <span className="hidden sm:inline">Sincronizar</span>
@@ -552,7 +549,7 @@ export default function PrazosPage() {
             <button
               type="button"
               onClick={() => setIsModalOpen(false)}
-              className={SYNAPSE_SECONDARY}
+              className={BTN_SECONDARY}
             >
               <X size={16} />
               Cancelar
@@ -562,7 +559,7 @@ export default function PrazosPage() {
               type="button"
               onClick={createDeadline}
               disabled={saving}
-              className={SYNAPSE_PRIMARY}
+              className={BTN_PRIMARY_FOOTER}
             >
               {saving ? 'Salvando...' : (<><Check size={16} /> Salvar</>)}
             </BtnAcao>

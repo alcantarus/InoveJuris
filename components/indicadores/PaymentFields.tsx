@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import { BTN_PRIMARY } from '@/lib/button-styles'
 
 const paymentValueFormatter = new Intl.NumberFormat('pt-BR', {
   minimumFractionDigits: 2,
@@ -40,7 +41,7 @@ function PaymentFieldsInner({ contractId, mobile, onPay }: PaymentFieldsProps) {
         onChange={(e) => setDescription(e.target.value)}
       />
       <button
-        className={mobile ? 'w-full min-h-[40px] px-3 py-2 bg-blue-600 text-white text-sm rounded hover:bg-blue-700' : 'px-3 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700'}
+        className={BTN_PRIMARY + (mobile ? ' w-full' : ' py-1 text-sm')}
         onClick={() => onPay(contractId, value, description)}
       >
         Pagar
