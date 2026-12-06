@@ -485,5 +485,11 @@ main .bg-indigo-500 { background-color: #3b82f6 !important; }
     display: none !important;
   }
   #ij-receipt-print-portal { display: block !important; }
+  /* Fundo branco: os glows radiais do body são impressos como preenchimento
+     preto pelo Chrome (o "retângulo preto" atrás do recibo). Vale para toda
+     impressão do sistema. */
+  body { background: #fff !important; }
+  [data-env="test"] body::before,
+  [data-env="test"] body::after { display: none !important; }
   @page { margin: 12mm; }
 }

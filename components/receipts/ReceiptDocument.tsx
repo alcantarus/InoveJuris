@@ -12,6 +12,8 @@ import {
 interface Props {
   data: ReceiptData
   signature: ReceiptSignatureConfig
+  /** Logomarca do escritório (data URL PNG/JPG) exibida no cabeçalho. */
+  officeLogo?: string
   /** `print` remove sombra/borda/padding (cópia usada na impressão/PDF). */
   variant?: 'preview' | 'print'
 }
@@ -24,7 +26,12 @@ const FIELD_LABEL =
  * o padrão aprovado: imagem da rubrica, linha, NOME COMPLETO do advogado
  * e, logo abaixo, o nome do ESCRITÓRIO.
  */
-export function ReceiptDocument({ data, signature, variant = 'preview' }: Props) {
+export function ReceiptDocument({
+  data,
+  signature,
+  officeLogo = '',
+  variant = 'preview',
+}: Props) {
   const isTitulo = data.kind === 'titulo'
   const officeName = signature.officeName.trim() || signature.signerName.trim()
   const amountLabel = formatCurrencyEditable(data.amount)
@@ -50,26 +57,33 @@ export function ReceiptDocument({ data, signature, variant = 'preview' }: Props)
           : 'rounded-2xl border border-[#e3e8f2] bg-white p-6 text-slate-700 shadow-[0_10px_30px_rgba(20,35,70,.07)]'
       }
     >
-      {/* Cabeçalho do escritório emissor */}
-      <div className="flex items-start justify-between gap-3 border-b-2 border-slate-100 pb-3.5">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-[11px] font-extrabold text-white">
-            {getOfficeInitials(officeName)}
-          </span>
-          <span className="min-w-0">
-            <span className="block truncate text-[15px] font-extrabold tracking-tight text-slate-900">
-              {officeName}
-            </span>
-            <span className="block text-[8px] font-bold tracking-[0.18em] text-slate-400">
-              ADVOCACIA
-            </span>
-          </span>
+      {/* Cabeçalho do escritório emissor: logomarca pequena, nome abaixo,
+          depois a numeração do recibo */}
+      <div className="border-b-2 border-slate-100 pb-3.5">
+        <div className="flex min-w-0 flex-col items-start gap-1.5">
+          {officeLogo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={officeLogo}
+              alt={`Logomarca ${officeName}`}
+              className="h-9 w-auto max-w-[120px] object-contain"
+            />
+          ) : (
+            <>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-[11px] font-extrabold text-white">
+                {getOfficeInitials(officeName)}
+              </span>
+              <span className="block text-[14px] font-extrabold tracking-tight text-slate-900">
+                {officeName}
+              </span>
+            </>
+          )}
         </div>
-        <div className="shrink-0 text-right font-mono text-[10px] leading-relaxed text-slate-500">
-          <span className="block text-xs font-bold text-slate-900">RECIBO Nº {data.number}</span>
+        <div className="mt-16 font-mono text-[10px] leading-relaxed text-slate-500">
+          <span className="block text-xs font-bold text-slate-900">
+            RECIBO Nº {data.number}
+          </span>
           <span>{isTitulo ? 'RECIBO DE QUITAÇÃO' : 'RECIBO DE PARCELA'}</span>
-          <br />
-          <span>{paymentDateLabel}</span>
         </div>
       </div>
 

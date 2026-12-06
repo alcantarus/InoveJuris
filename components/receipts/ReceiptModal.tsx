@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   Check,
@@ -8,6 +8,7 @@ import {
   PenLine,
   Printer,
   Receipt,
+  Share2,
   Trash2,
   Upload,
   X,
@@ -18,6 +19,7 @@ import { useCan } from '@/lib/use-permission'
 import { cn, formatCurrencyEditable, formatDate } from '@/lib/utils'
 import {
   buildReceiptBodyText,
+  getOfficeInitials,
   normalizeReceiptSignatureConfig,
   processSignatureImage,
   RECEIPT_SIGNATURE_KEY,
@@ -41,6 +43,16 @@ const INPUT =
 const SECTION_ICON =
   'grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
 
+/** Converte data URL em Blob sem await, preservando o gesto do clique no iOS. */
+function blobFromDataUrl(dataUrl: string): Blob {
+  const [header, payload] = dataUrl.split(',')
+  const mime = header.match(/:(.*?);/)?.[1] || 'image/png'
+  const binary = atob(payload)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+  return new Blob([bytes], { type: mime })
+}
+
 /**
  * Emissão de recibo (Opção A): pré-visualização do documento com o painel
  * da assinatura do advogado ao lado — enviar a imagem da rubrica, nome
@@ -56,6 +68,49 @@ export function ReceiptModal({ isOpen, onClose, parcelaData, tituloData, initial
   )
   const [fileName, setFileName] = useState('')
   const [saving, setSaving] = useState(false)
+  const [canShareFile, setCanShareFile] = useState(false)
+  const logoImageRef = useRef<HTMLImageElement | null>(null)
+  const signatureImageRef = useRef<HTMLImageElement | null>(null)
+
+  const officeLogo = typeof settings.office_logo === 'string' ? settings.office_logo : ''
+
+  // Detecta compartilhamento de arquivo (Web Share API nível 2) - mesma
+  // rotina usada no cartão de marketing (BirthdayCardGenerator).
+  useEffect(() => {
+    setCanShareFile(
+      typeof navigator !== 'undefined' &&
+        typeof navigator.share === 'function' &&
+        typeof navigator.canShare === 'function'
+    )
+  }, [])
+
+  // Pré-carrega logomarca e assinatura: o compartilhamento precisa acontecer
+  // de forma síncrona no clique (no iOS, esperar uma imagem consome o gesto).
+  useEffect(() => {
+    if (!isOpen) return
+    let cancelled = false
+    const load = (src: string) =>
+      new Promise<HTMLImageElement | null>((resolve) => {
+        if (!src) {
+          resolve(null)
+          return
+        }
+        const img = new Image()
+        img.onload = () => resolve(img)
+        img.onerror = () => resolve(null)
+        img.src = src
+      })
+    Promise.all([load(officeLogo), load(draft.applySignature ? draft.image : '')]).then(
+      ([logo, signature]) => {
+        if (cancelled) return
+        logoImageRef.current = logo
+        signatureImageRef.current = signature
+      }
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [isOpen, officeLogo, draft.image, draft.applySignature])
 
   const savedConfig = useMemo(
     () => normalizeReceiptSignatureConfig(settings.receipt_signature_config),
@@ -126,84 +181,109 @@ export function ReceiptModal({ isOpen, onClose, parcelaData, tituloData, initial
     }
   }
 
-  const downloadPNG = () => {
-    if (!activeData) return
-    const data = activeData
+  /** Desenha o recibo em canvas (820×1080) no mesmo padrão aprovado do PDF. */
+  const renderReceiptFile = (data: ReceiptData): File => {
     const W = 820
     const H = 1080
     const canvas = document.createElement('canvas')
     canvas.width = W
     canvas.height = H
     const ctx = canvas.getContext('2d')
-    if (!ctx) return
+    if (!ctx) throw new Error('Não foi possível preparar o recibo.')
 
     const officeName = draft.officeName.trim() || draft.signerName.trim()
     const amountLabel = formatCurrencyEditable(data.amount)
     const dateLabel = data.paymentDate ? formatDate(data.paymentDate) : ''
+    const isTitulo = data.kind === 'titulo'
 
     ctx.fillStyle = '#ffffff'
     ctx.fillRect(0, 0, W, H)
+
+    // Cabeçalho aprovado: logomarca pequena, nome do escritório abaixo e,
+    // depois de 4 linhas, a numeração do recibo.
+    let y = 36
+    const logo = logoImageRef.current
+    if (logo) {
+      const h = 42
+      const w = Math.min(140, (logo.width / logo.height) * h)
+      ctx.drawImage(logo, 40, y, w, h)
+      y += h
+    } else {
+      const grad = ctx.createLinearGradient(40, y, 76, y + 36)
+      grad.addColorStop(0, '#2563eb')
+      grad.addColorStop(1, '#06b6d4')
+      ctx.fillStyle = grad
+      ctx.beginPath()
+      if (typeof ctx.roundRect === 'function') ctx.roundRect(40, y, 36, 36, 10)
+      else ctx.rect(40, y, 36, 36)
+      ctx.fill()
+      ctx.fillStyle = '#ffffff'
+      ctx.font = '800 11px "Plus Jakarta Sans", sans-serif'
+      ctx.textAlign = 'center'
+      ctx.fillText(getOfficeInitials(officeName), 58, y + 22)
+      ctx.textAlign = 'left'
+      y += 36
+      y += 22
+      ctx.fillStyle = '#0f172a'
+      ctx.font = '800 15px "Plus Jakarta Sans", sans-serif'
+      ctx.fillText(officeName || 'Escritório', 40, y)
+    }
+
+    y += 76 // 4 linhas de respiro antes da numeração
     ctx.fillStyle = '#0f172a'
-    ctx.font = '800 20px "Plus Jakarta Sans", sans-serif'
-    ctx.fillText(officeName || 'Escritório', 40, 56)
-    ctx.font = '700 9px "Plus Jakarta Sans", sans-serif'
-    ctx.fillStyle = '#94a3b8'
-    ctx.fillText('ADVOCACIA', 40, 72)
-    ctx.textAlign = 'right'
-    ctx.font = '600 11px "JetBrains Mono", monospace'
+    ctx.font = '700 12px "JetBrains Mono", monospace'
+    ctx.fillText(`RECIBO Nº ${data.number}`, 40, y)
     ctx.fillStyle = '#64748b'
-    ctx.fillText(`RECIBO Nº ${data.number}`, W - 40, 52)
-    ctx.fillText(activeKind === 'titulo' ? 'RECIBO DE QUITAÇÃO' : 'RECIBO DE PARCELA', W - 40, 68)
-    ctx.fillText(dateLabel, W - 40, 84)
-    ctx.textAlign = 'left'
+    ctx.font = '600 11px "JetBrains Mono", monospace'
+    ctx.fillText(isTitulo ? 'RECIBO DE QUITAÇÃO' : 'RECIBO DE PARCELA', 40, y + 16)
+
+    y += 34
     ctx.strokeStyle = '#e2e8f0'
     ctx.beginPath()
-    ctx.moveTo(40, 96)
-    ctx.lineTo(W - 40, 96)
+    ctx.moveTo(40, y)
+    ctx.lineTo(W - 40, y)
     ctx.stroke()
 
+    y += 30
     ctx.fillStyle = '#0f172a'
     ctx.font = '800 13px "Plus Jakarta Sans", sans-serif'
-    ctx.fillText(
-      (activeKind === 'titulo' ? 'Recibo de quitação' : 'Recibo de pagamento').toUpperCase(),
-      40,
-      128
-    )
+    ctx.fillText((isTitulo ? 'Recibo de quitação' : 'Recibo de pagamento').toUpperCase(), 40, y)
+    ctx.fillStyle = '#94a3b8'
+    ctx.font = '400 10px "Plus Jakarta Sans", sans-serif'
+    ctx.fillText('Emitido via InoveJuris · SYNAPSE', 40, y + 14)
 
-    const wrap = (text: string, x: number, y: number, maxW: number, lh: number) => {
+    const wrap = (text: string, x: number, startY: number, maxW: number, lh: number) => {
       const words = text.split(' ')
       let line = ''
+      let lineY = startY
       for (const word of words) {
         const test = line ? `${line} ${word}` : word
         if (ctx.measureText(test).width > maxW && line) {
-          ctx.fillText(line, x, y)
-          y += lh
+          ctx.fillText(line, x, lineY)
+          lineY += lh
           line = word
         } else {
           line = test
         }
       }
       if (line) {
-        ctx.fillText(line, x, y)
-        y += lh
+        ctx.fillText(line, x, lineY)
+        lineY += lh
       }
-      return y
+      return lineY
     }
 
-    const bodyText = buildReceiptBodyText(
-      { ...data, paymentDate: dateLabel },
-      amountLabel
-    )
+    const bodyText = buildReceiptBodyText({ ...data, paymentDate: dateLabel }, amountLabel)
     ctx.fillStyle = '#334155'
     ctx.font = '400 11.5px "Plus Jakarta Sans", sans-serif'
-    let y = wrap(bodyText, 40, 160, W - 80, 19) + 16
+    y = wrap(bodyText, 40, y + 38, W - 80, 19) + 16
 
     const fields: Array<[string, string]> = [
       ['CLIENTE', data.clientName || '-'],
       ['CPF/CNPJ', data.clientDocument || '-'],
       ['CONTRATO', data.contractLabel || '-'],
       ['PROCESSO', data.processNumber || '-'],
-      [activeKind === 'titulo' ? 'PARCELAS' : 'PARCELA', data.installmentLabel || '-'],
+      [isTitulo ? 'PARCELAS' : 'PARCELA', data.installmentLabel || '-'],
       ['FORMA DE PAGAMENTO', data.paymentMethod || '-'],
     ]
     for (const [label, value] of fields) {
@@ -221,7 +301,7 @@ export function ReceiptModal({ isOpen, onClose, parcelaData, tituloData, initial
     ctx.fillRect(40, y, W - 80, 46)
     ctx.fillStyle = '#2563eb'
     ctx.font = '800 9px "Plus Jakarta Sans", sans-serif'
-    ctx.fillText(activeKind === 'titulo' ? 'VALOR TOTAL QUITADO' : 'VALOR RECEBIDO', 56, y + 18)
+    ctx.fillText(isTitulo ? 'VALOR TOTAL QUITADO' : 'VALOR RECEBIDO', 56, y + 18)
     ctx.fillStyle = '#0f172a'
     ctx.font = '800 16px "Plus Jakarta Sans", sans-serif'
     ctx.textAlign = 'right'
@@ -229,50 +309,80 @@ export function ReceiptModal({ isOpen, onClose, parcelaData, tituloData, initial
     ctx.textAlign = 'left'
     y += 86
 
-    const signatureName = draft.signerName.trim()
-    const signatureOffice = draft.officeName.trim()
-    const finish = () => {
-      y += 20
-      ctx.strokeStyle = '#94a3b8'
-      ctx.beginPath()
-      ctx.moveTo(W / 2 - 130, y)
-      ctx.lineTo(W / 2 + 130, y)
-      ctx.stroke()
-      ctx.fillStyle = '#0f172a'
-      ctx.font = '800 12px "Plus Jakarta Sans", sans-serif'
-      ctx.textAlign = 'center'
-      ctx.fillText(signatureName, W / 2, y + 16)
-      ctx.fillStyle = '#64748b'
-      ctx.font = '600 11px "Plus Jakarta Sans", sans-serif'
-      ctx.fillText(signatureOffice, W / 2, y + 32)
-      ctx.textAlign = 'left'
-      ctx.fillStyle = '#94a3b8'
-      ctx.font = '400 9px "JetBrains Mono", monospace'
-      ctx.fillText(dateLabel, 40, H - 34)
-      ctx.textAlign = 'right'
-      ctx.fillText('Emitido via InoveJuris', W - 40, H - 34)
-      ctx.textAlign = 'left'
-
-      const link = document.createElement('a')
-      link.download = `recibo-${data.number.replace(/[^\d]/g, '') || 'recibo'}.png`
-      link.href = canvas.toDataURL('image/png')
-      link.click()
-      toast.success('Recibo exportado em PNG (com a assinatura).')
+    const signature = signatureImageRef.current
+    if (signature) {
+      const ratio =
+        signature.width && signature.height ? signature.width / signature.height : 3
+      const h = Math.min(60, 240 / ratio)
+      ctx.drawImage(signature, (W - h * ratio) / 2, y - h, h * ratio, h)
     }
+    y += 20
+    ctx.strokeStyle = '#94a3b8'
+    ctx.beginPath()
+    ctx.moveTo(W / 2 - 130, y)
+    ctx.lineTo(W / 2 + 130, y)
+    ctx.stroke()
+    ctx.fillStyle = '#0f172a'
+    ctx.font = '800 12px "Plus Jakarta Sans", sans-serif'
+    ctx.textAlign = 'center'
+    ctx.fillText(draft.signerName.trim(), W / 2, y + 16)
+    ctx.fillStyle = '#64748b'
+    ctx.font = '600 11px "Plus Jakarta Sans", sans-serif'
+    ctx.fillText(draft.officeName.trim(), W / 2, y + 32)
+    ctx.textAlign = 'left'
+    ctx.fillStyle = '#94a3b8'
+    ctx.font = '400 9px "JetBrains Mono", monospace'
+    ctx.fillText(dateLabel, 40, H - 34)
+    ctx.textAlign = 'right'
+    ctx.fillText('Emitido via InoveJuris', W - 40, H - 34)
+    ctx.textAlign = 'left'
 
-    if (draft.applySignature && draft.image.trim() !== '') {
-      const img = new Image()
-      img.onload = () => {
-        const ratio = img.width && img.height ? img.width / img.height : 3
-        const h = Math.min(60, 240 / ratio)
-        ctx.drawImage(img, (W - h * ratio) / 2, y - h, h * ratio, h)
-        finish()
+    const dataUrl = canvas.toDataURL('image/png')
+    const outputName = `recibo-${data.number.replace(/[^\d]/g, '') || 'recibo'}.png`
+    return new File([blobFromDataUrl(dataUrl)], outputName, { type: 'image/png' })
+  }
+
+  const downloadPNG = () => {
+    if (!activeData) return
+    try {
+      const file = renderReceiptFile(activeData)
+      const url = URL.createObjectURL(file)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = file.name
+      link.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+      toast.success('Recibo exportado em PNG (com a assinatura).')
+    } catch (error) {
+      console.error(error)
+      toast.error('Não foi possível gerar o recibo em PNG.')
+    }
+  }
+
+  // Mesma rotina do cartão de marketing (BirthdayCardGenerator): compartilha
+  // apenas o arquivo pela folha nativa (WhatsApp etc.). No iOS, enviar texto
+  // junto pode fazer o WhatsApp descartar a imagem.
+  const shareReceipt = async () => {
+    if (!activeData) return
+    try {
+      const file = renderReceiptFile(activeData)
+      if (!navigator.canShare?.({ files: [file] })) {
+        toast.error('Compartilhamento indisponível neste navegador. Use Baixar PNG.')
+        return
       }
-      img.onerror = finish
-      img.src = draft.image
-    } else {
-      ctx.fillStyle = 'transparent'
-      finish()
+      try {
+        await navigator.share({ files: [file] })
+      } catch (shareError) {
+        // Usuário fechou a folha de compartilhamento: não é falha.
+        if ((shareError as DOMException)?.name === 'AbortError') return
+        throw shareError
+      }
+      toast.success('Recibo compartilhado!')
+    } catch (error) {
+      console.error('Erro ao compartilhar recibo:', error)
+      const detail =
+        error instanceof Error ? error.message : 'Não foi possível compartilhar a imagem.'
+      toast.error(`Erro ao compartilhar recibo: ${detail}`)
     }
   }
 
@@ -331,7 +441,7 @@ export function ReceiptModal({ isOpen, onClose, parcelaData, tituloData, initial
             <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
               <div className="min-w-0">
                 {activeData ? (
-                  <ReceiptDocument data={activeData} signature={draft} />
+                  <ReceiptDocument data={activeData} signature={draft} officeLogo={officeLogo} />
                 ) : (
                   <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">
                     Nenhum recibo disponível para este título.
@@ -536,6 +646,17 @@ export function ReceiptModal({ isOpen, onClose, parcelaData, tituloData, initial
             >
               <Download size={16} /> Baixar PNG
             </button>
+            {canShareFile && (
+              <button
+                type="button"
+                onClick={shareReceipt}
+                disabled={!activeData}
+                title="Compartilhar o recibo em PNG (WhatsApp e outros aplicativos)"
+                className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[150px] sm:flex-none"
+              >
+                <Share2 size={16} /> Compartilhar
+              </button>
+            )}
             <button
               type="button"
               onClick={() => window.print()}
@@ -552,7 +673,7 @@ export function ReceiptModal({ isOpen, onClose, parcelaData, tituloData, initial
       {activeData &&
         createPortal(
           <div id="ij-receipt-print-portal">
-            <ReceiptDocument data={activeData} signature={draft} variant="print" />
+            <ReceiptDocument data={activeData} signature={draft} officeLogo={officeLogo} variant="print" />
           </div>,
           document.body
         )}
