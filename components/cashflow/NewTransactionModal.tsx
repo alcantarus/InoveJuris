@@ -30,28 +30,30 @@ function cn(...classes: any[]) {
 }
 
 /** SYNAPSE form tokens: tiny uppercase labels and inputs with a soft blue focus ring. */
-const LABEL = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
+const LABEL = 'mb-1 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
 const INPUT =
-  'w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10'
+  'w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10'
 
 const SECTION_ICON =
-  'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
+  'grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
 
 const FormSection = ({
   title,
   icon,
   children,
+  compact,
 }: {
   title: string
   icon: React.ReactNode
   children: React.ReactNode
+  compact?: boolean
 }) => (
-  <section className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
-    <div className="mb-3 flex items-center gap-2.5 border-b border-slate-100 pb-2.5">
+  <section className="rounded-2xl border border-[#e3e8f2] bg-white p-3 sm:p-3.5">
+    <div className={cn('flex items-center gap-2 border-b border-slate-100', compact ? 'mb-2 pb-2' : 'mb-2.5 pb-2')}>
       <span className={SECTION_ICON}>{icon}</span>
-      <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-600">{title}</h4>
+      <h4 className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-600">{title}</h4>
     </div>
-    <div className="space-y-4">{children}</div>
+    <div className={compact ? 'space-y-2.5' : 'space-y-3'}>{children}</div>
   </section>
 )
 
@@ -100,7 +102,7 @@ export const NewTransactionModal = React.memo(function NewTransactionModal({
       type="button"
       onClick={() => setFormData({ ...formData, type })}
       className={cn(
-        'flex flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-3 text-xs font-bold transition-all',
+        'flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition-all',
         formData.type === type
           ? activeClass
           : 'border-[#e3e8f2] bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50'
@@ -113,59 +115,59 @@ export const NewTransactionModal = React.memo(function NewTransactionModal({
 
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title="Novo Lançamento Financeiro" className="max-w-2xl">
-      <form onSubmit={handleSubmit} className="min-w-0 space-y-4">
-        <FormSection title="Tipo de lançamento" icon={<ArrowRightLeft size={16} />}>
+      <form onSubmit={handleSubmit} className="min-w-0 space-y-3">
+        <FormSection title="Tipo de lançamento" icon={<ArrowRightLeft size={14} />} compact>
           <div className="grid grid-cols-3 gap-2">
-            {typeButton('income', 'Receita', <TrendingUp size={20} />, 'border-emerald-400 bg-emerald-50 text-emerald-700 shadow-[0_8px_18px_-10px_rgba(16,185,129,.55)]')}
-            {typeButton('expense', 'Despesa', <TrendingDown size={20} />, 'border-rose-400 bg-rose-50 text-rose-700 shadow-[0_8px_18px_-10px_rgba(244,63,94,.55)]')}
-            {typeButton('transfer', 'Transferência', <ArrowRightLeft size={20} />, 'border-blue-400 bg-blue-50 text-blue-700 shadow-[0_8px_18px_-10px_rgba(37,99,235,.55)]')}
+            {typeButton('income', 'Receita', <TrendingUp size={16} />, 'border-emerald-400 bg-emerald-50 text-emerald-700 shadow-[0_8px_18px_-10px_rgba(16,185,129,.55)]')}
+            {typeButton('expense', 'Despesa', <TrendingDown size={16} />, 'border-rose-400 bg-rose-50 text-rose-700 shadow-[0_8px_18px_-10px_rgba(244,63,94,.55)]')}
+            {typeButton('transfer', 'Transferência', <ArrowRightLeft size={16} />, 'border-blue-400 bg-blue-50 text-blue-700 shadow-[0_8px_18px_-10px_rgba(37,99,235,.55)]')}
           </div>
         </FormSection>
 
-        <FormSection title="Dados do lançamento" icon={<Calendar size={16} />}>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="min-w-0">
-            <label className={LABEL}>Data</label>
-            <input
-              required
-              type="date"
-              className={INPUT}
-              value={formData.date}
-              onChange={e => setFormData({ ...formData, date: e.target.value })}
-            />
-          </div>
-          <div className="min-w-0">
-            <label className={LABEL}>Valor</label>
-            <input
-              required
-              type="text"
-              inputMode="numeric"
-              className={INPUT}
-              value={displayAmount}
-              onChange={(e) => {
-                const value = e.target.value.replace(/\D/g, '')
-                const numberValue = Number(value) / 100
-                setDisplayAmount(formatCurrencyEditable(numberValue))
-                setFormData({ ...formData, amount: numberValue })
-              }}
-            />
-          </div>
-          <div className="min-w-0 sm:col-span-2">
-            <label className={LABEL}>Descrição</label>
-            <input
-              required
-              type="text"
-              className={INPUT}
-              value={formData.description}
-              onChange={e => setFormData({ ...formData, description: e.target.value })}
-              placeholder="Ex: Pagamento Aluguel, Honorários Cliente X"
-            />
-          </div>
+        <FormSection title="Identificação" icon={<Calendar size={14} />} compact>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="min-w-0 sm:col-span-2">
+              <label className={LABEL}>Descrição</label>
+              <input
+                required
+                type="text"
+                className={INPUT}
+                value={formData.description}
+                onChange={e => setFormData({ ...formData, description: e.target.value })}
+                placeholder="Ex: Pagamento Aluguel, Honorários Cliente X"
+              />
+            </div>
+            <div className="min-w-0">
+              <label className={LABEL}>Valor</label>
+              <input
+                required
+                type="text"
+                inputMode="numeric"
+                className={INPUT}
+                value={displayAmount}
+                onChange={(e) => {
+                  const value = e.target.value.replace(/\D/g, '')
+                  const numberValue = Number(value) / 100
+                  setDisplayAmount(formatCurrencyEditable(numberValue))
+                  setFormData({ ...formData, amount: numberValue })
+                }}
+              />
+            </div>
+            <div className="min-w-0">
+              <label className={LABEL}>Vencimento / Data</label>
+              <input
+                required
+                type="date"
+                className={INPUT}
+                value={formData.date}
+                onChange={e => setFormData({ ...formData, date: e.target.value })}
+              />
+            </div>
           </div>
         </FormSection>
 
-        <FormSection title="Classificação" icon={<Landmark size={16} />}>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <FormSection title="Pagamento" icon={<Landmark size={14} />} compact>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="min-w-0">
               <label className={LABEL}>
                 {formData.type === 'transfer' ? 'Conta de Origem' : 'Conta Bancária'}
