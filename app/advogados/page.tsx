@@ -1,27 +1,27 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
-import { 
-  Scale, 
-  Plus, 
-  Search, 
-  Filter, 
-  MoreVertical, 
-  Edit2, 
-  Trash2, 
-  User as UserIcon,
+import React, { useEffect, useState } from 'react'
+import {
+  AlertTriangle,
+  Edit2,
+  Palette,
+  Pencil,
+  Plus,
+  Scale,
+  Search,
   Shield,
-  CheckCircle2,
-  XCircle,
-  Palette
+  Trash2,
+  User as UserIcon,
+  type LucideIcon,
 } from 'lucide-react'
-import { motion, AnimatePresence } from 'motion/react'
+import { motion } from 'motion/react'
 import DashboardLayout from '../dashboard-layout'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/lib/auth'
 import { toast } from 'sonner'
-import { cn, normalizeSearchText } from '@/lib/utils'
+import { cn, formatDate, normalizeSearchText } from '@/lib/utils'
 import { ModuleHeader } from '@/components/ModuleHeader'
+import { Modal } from '@/components/Modal'
 import { getAppEnv } from '@/lib/env'
 import { BtnAcao } from '@/components/BtnAcao'
 
@@ -48,10 +48,77 @@ interface User {
   email: string
 }
 
+type LawyerFilter = 'all' | 'partners' | 'associates' | 'pending'
+
 const BRAZILIAN_STATES = [
   'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG',
   'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO',
 ]
+
+const LAWYER_FILTERS: { id: LawyerFilter; label: string }[] = [
+  { id: 'all', label: 'Todos' },
+  { id: 'partners', label: 'Sócios' },
+  { id: 'associates', label: 'Associados' },
+  { id: 'pending', label: 'OAB pendente' },
+]
+
+const FIELD_CLASS =
+  'w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:bg-slate-50'
+const LABEL_CLASS = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500'
+
+const lawyerDisplayName = (lawyer: Lawyer) => lawyer.users?.name || lawyer.name || 'Advogado sem nome'
+
+const oabLabel = (lawyer: Lawyer) =>
+  lawyer.oab_number ? `OAB ${lawyer.oab_number}/${lawyer.uf_oab || '--'}` : 'OAB não informada'
+
+function LawyerKpi({
+  label,
+  value,
+  hint,
+  icon: Icon,
+  active,
+  onClick,
+}: {
+  label: string
+  value: number
+  hint: string
+  icon: LucideIcon
+  active: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={cn(
+        'relative overflow-hidden rounded-2xl border bg-white p-4 text-left shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] transition-all hover:shadow-[0_14px_34px_rgba(20,35,70,.10)] sm:p-5',
+        active ? 'border-blue-500 ring-2 ring-blue-500/15' : 'border-[#e3e8f2]'
+      )}
+    >
+      <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
+      <div className="flex items-center gap-3 sm:gap-4">
+        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] sm:h-11 sm:w-11">
+          <Icon size={20} />
+        </div>
+        <div className="min-w-0">
+          <p className="truncate text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">{label}</p>
+          <p className="text-2xl font-extrabold leading-tight tracking-tight text-slate-900">{value}</p>
+          <p className="truncate text-[10px] font-medium text-slate-400">{hint}</p>
+        </div>
+      </div>
+    </button>
+  )
+}
+
+function DetailField({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">{label}</p>
+      <div className="mt-1 break-words text-[13px] text-slate-800">{children}</div>
+    </div>
+  )
+}
 
 export default function LawyersPage() {
   const { user: currentUser } = useAuth()
@@ -60,8 +127,10 @@ export default function LawyersPage() {
   const [loading, setLoading] = useState(true)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingLawyer, setEditingLawyer] = useState<Lawyer | null>(null)
+  const [selectedLawyer, setSelectedLawyer] = useState<Lawyer | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
-  
+  const [selectedFilter, setSelectedFilter] = useState<LawyerFilter>('all')
+
   const [formData, setFormData] = useState({
     user_id: undefined as string | undefined,
     name: '',
@@ -78,6 +147,15 @@ export default function LawyersPage() {
   useEffect(() => {
     fetchData()
   }, [])
+
+  useEffect(() => {
+    if (!isModalOpen) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsModalOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [isModalOpen])
 
   async function fetchData() {
     if (!isSupabaseConfigured) {
@@ -255,10 +333,33 @@ export default function LawyersPage() {
 
   const normalizedSearch = normalizeSearchText(searchTerm)
   const filteredLawyers = lawyers.filter(l => {
+    if (selectedFilter === 'partners' && !l.is_partner) return false
+    if (selectedFilter === 'associates' && l.is_partner) return false
+    if (selectedFilter === 'pending' && l.oab_number && l.uf_oab) return false
     if (!normalizedSearch) return true
     return [l.users?.name, l.name, l.oab_number, l.uf_oab, `${l.oab_number}/${l.uf_oab}`, l.specialty]
       .some(v => normalizeSearchText(v).includes(normalizedSearch))
   })
+
+  const partnerCount = lawyers.filter(l => l.is_partner).length
+  const associateCount = lawyers.length - partnerCount
+  const pendingOabCount = lawyers.filter(l => !l.oab_number || !l.uf_oab).length
+
+  const filterCount = (id: LawyerFilter) => {
+    if (id === 'partners') return partnerCount
+    if (id === 'associates') return associateCount
+    if (id === 'pending') return pendingOabCount
+    return lawyers.length
+  }
+
+  const hasActiveFilters = selectedFilter !== 'all' || searchTerm.trim().length > 0
+
+  const clearFilters = () => {
+    setSelectedFilter('all')
+    setSearchTerm('')
+  }
+
+  const closeModal = () => setIsModalOpen(false)
 
   if (!mounted) return null
 
@@ -267,14 +368,14 @@ export default function LawyersPage() {
       <div className="space-y-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div className="min-w-0">
-            <ModuleHeader 
-              title="Gestão de Advogados" 
+            <ModuleHeader
+              title="Gestão de Advogados"
               description="Gerencie o corpo jurídico e os filtros de OAB usados na captura do DJEN"
               icon={Scale}
             />
           </div>
           <div className="flex flex-wrap items-center gap-2 self-start md:justify-end md:self-auto">
-            <button 
+            <button
               onClick={() => handleOpenModal()}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
             >
@@ -284,324 +385,474 @@ export default function LawyersPage() {
           </div>
         </div>
 
-        {/* Toolbar SYNAPSE: busca e filtros */}
-        <div className="flex flex-col gap-3 rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] md:flex-row md:items-center">
-          <div className="relative min-w-0 flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-            <input 
-              type="text" 
-              placeholder="Buscar por nome, OAB/UF ou especialidade..."
-              className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="syn-pill border border-slate-200 bg-slate-50 text-slate-500">
+        {/* KPIs no padrão SYNAPSE, clicáveis para filtrar a lista */}
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <LawyerKpi
+            label="Total de Advogados"
+            value={lawyers.length}
+            hint="cadastrados"
+            icon={Scale}
+            active={selectedFilter === 'all'}
+            onClick={() => setSelectedFilter('all')}
+          />
+          <LawyerKpi
+            label="Sócios"
+            value={partnerCount}
+            hint="do escritório"
+            icon={Shield}
+            active={selectedFilter === 'partners'}
+            onClick={() => setSelectedFilter(selectedFilter === 'partners' ? 'all' : 'partners')}
+          />
+          <LawyerKpi
+            label="Associados"
+            value={associateCount}
+            hint="corpo jurídico"
+            icon={UserIcon}
+            active={selectedFilter === 'associates'}
+            onClick={() => setSelectedFilter(selectedFilter === 'associates' ? 'all' : 'associates')}
+          />
+          <LawyerKpi
+            label="OAB Pendente"
+            value={pendingOabCount}
+            hint="sem número ou UF"
+            icon={AlertTriangle}
+            active={selectedFilter === 'pending'}
+            onClick={() => setSelectedFilter(selectedFilter === 'pending' ? 'all' : 'pending')}
+          />
+        </div>
+
+        {/* Toolbar SYNAPSE: busca, filtros rápidos e contador */}
+        <div className="space-y-3 rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center">
+            <div className="relative min-w-0 flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+              <input
+                type="text"
+                placeholder="Buscar por nome, OAB/UF ou especialidade..."
+                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+            <span className="syn-pill shrink-0 self-start border border-slate-200 bg-slate-50 text-slate-500 md:self-auto">
               {filteredLawyers.length} {filteredLawyers.length === 1 ? 'advogado' : 'advogados'}
             </span>
-            <button className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700">
-              <Filter size={18} />
-              Filtros
-            </button>
+          </div>
+          <div className="flex items-center gap-2 overflow-x-auto border-t border-slate-100 pt-3 pb-0.5">
+            {LAWYER_FILTERS.map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setSelectedFilter(id)}
+                aria-pressed={selectedFilter === id}
+                className={cn(
+                  'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[11px] font-bold transition-colors',
+                  selectedFilter === id
+                    ? 'border-blue-200 bg-[#edf5ff] text-blue-700'
+                    : 'border-slate-200 bg-white text-slate-500 hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700'
+                )}
+              >
+                {label}
+                <span className={cn(
+                  'rounded-full px-1.5 py-0.5 text-[9px] font-extrabold',
+                  selectedFilter === id ? 'bg-white/80 text-blue-700' : 'bg-slate-100 text-slate-500'
+                )}>
+                  {filterCount(id)}
+                </span>
+              </button>
+            ))}
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="ml-auto shrink-0 whitespace-nowrap rounded-full px-2 py-1.5 text-[11px] font-bold text-slate-400 transition-colors hover:text-rose-600"
+              >
+                Limpar
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Lawyers Grid/List */}
+        {/* Grid de advogados */}
         {loading ? (
-          <div className="flex items-center justify-center py-12">
+          <div className="flex items-center justify-center rounded-2xl border border-[#e3e8f2] bg-white py-16 shadow-[0_10px_30px_rgba(20,35,70,.06)]">
             <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
           </div>
         ) : filteredLawyers.length > 0 ? (
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
             {filteredLawyers.map((lawyer) => (
-              <motion.div 
+              <motion.div
                 layout
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 key={lawyer.id}
-                className="group relative overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] transition-all hover:border-blue-200 hover:bg-[#f6faff] hover:shadow-[0_14px_34px_rgba(20,35,70,.10)]"
+                role="button"
+                tabIndex={0}
+                onClick={() => setSelectedLawyer(lawyer)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault()
+                    setSelectedLawyer(lawyer)
+                  }
+                }}
+                className={cn(
+                  'group relative cursor-pointer overflow-hidden rounded-2xl border bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] transition-all hover:border-blue-200 hover:bg-[#f6faff] hover:shadow-[0_14px_34px_rgba(20,35,70,.10)] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40',
+                  selectedLawyer?.id === lawyer.id ? 'border-blue-300 ring-2 ring-blue-500/15' : 'border-[#e3e8f2]'
+                )}
               >
                 <div className="h-[3px] w-full" style={{ backgroundColor: lawyer.color_code }} />
-                <div className="p-5">
+                <div className="p-4 sm:p-5">
                   <div className="mb-4 flex items-start justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-3">
                       <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
                         <UserIcon size={20} />
                       </div>
                       <div className="min-w-0">
-                        <h3 className="truncate font-bold leading-tight text-slate-800">{lawyer.users?.name || lawyer.name}</h3>
+                        <h3 className="truncate font-bold leading-tight text-slate-800">{lawyerDisplayName(lawyer)}</h3>
                         <p className="truncate text-xs text-slate-500">{lawyer.users?.email || 'Sem usuário vinculado'}</p>
                       </div>
                     </div>
-                    <div className="relative group/menu shrink-0">
-                      <button className="rounded-lg p-2 text-slate-400 transition-all hover:bg-white hover:text-blue-700">
-                        <MoreVertical size={18} />
-                      </button>
-                      <div className="absolute right-0 top-full z-10 mt-1 hidden w-40 rounded-xl border border-[#e3e8f2] bg-white py-1 shadow-xl group-hover/menu:block">
-                        <button 
-                          onClick={() => handleOpenModal(lawyer)}
-                          className="flex w-full items-center gap-2 px-4 py-2 text-sm text-slate-600 hover:bg-[#f6faff] hover:text-blue-700"
-                        >
-                          <Edit2 size={14} /> Editar
-                        </button>
-                        <BtnAcao
-                          slug="lawyers.delete"
-                          type="button"
-                          onClick={() => handleDelete(lawyer.id)}
-                          className="flex w-full items-center gap-2 px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed"
-                        >
-                          <Trash2 size={14} /> Excluir
-                        </BtnAcao>
-                      </div>
-                    </div>
+                    <span
+                      className="mt-1 h-4 w-4 shrink-0 rounded-full border border-white shadow ring-1 ring-[#e3e8f2]"
+                      style={{ backgroundColor: lawyer.color_code }}
+                      title="Cor de identificação"
+                    />
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="syn-pill border border-blue-200 bg-blue-50 text-blue-700">
                       <Shield size={11} />
-                      {lawyer.oab_number ? `OAB ${lawyer.oab_number}/${lawyer.uf_oab || '--'}` : 'OAB não informada'}
+                      {oabLabel(lawyer)}
                     </span>
                     <span className="syn-pill border border-slate-200 bg-slate-50 text-slate-600">
                       <Scale size={11} />
                       {lawyer.specialty || 'Geral'}
                     </span>
                     <span className={cn(
-                      "syn-pill border",
+                      'syn-pill border',
                       lawyer.is_partner
-                        ? "border-amber-200 bg-amber-50 text-amber-700"
-                        : "border-cyan-200 bg-cyan-50 text-cyan-700"
+                        ? 'border-amber-200 bg-amber-50 text-amber-700'
+                        : 'border-cyan-200 bg-cyan-50 text-cyan-700'
                     )}>
                       <span
                         aria-hidden="true"
-                        className={cn("h-1.5 w-1.5 rounded-full", lawyer.is_partner ? "bg-amber-500" : "bg-cyan-500")}
+                        className={cn('h-1.5 w-1.5 rounded-full', lawyer.is_partner ? 'bg-amber-500' : 'bg-cyan-500')}
                       />
                       {lawyer.is_partner ? 'Sócio' : 'Associado'}
                     </span>
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between border-t border-[#eef2f9] pt-3">
-                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
-                      <Shield size={12} className="text-emerald-500" />
-                      Acesso Ativo
+                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#eef2f9] pt-3">
+                    <span className="inline-flex min-w-0 items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
+                      <Shield size={12} className="shrink-0 text-emerald-500" />
+                      <span className="truncate">Acesso Ativo</span>
                     </span>
-                    <span
-                      className="h-4 w-4 rounded-full border border-white shadow ring-1 ring-[#e3e8f2]"
-                      style={{ backgroundColor: lawyer.color_code }}
-                      title="Cor de identificação"
-                    />
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={(event) => { event.stopPropagation(); handleOpenModal(lawyer) }}
+                        className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600"
+                        title="Editar advogado"
+                        aria-label="Editar advogado"
+                      >
+                        <Edit2 size={14} />
+                      </button>
+                      <BtnAcao
+                        slug="lawyers.delete"
+                        type="button"
+                        onClick={(event) => { event.stopPropagation(); handleDelete(lawyer.id) }}
+                        className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-400 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40"
+                        title="Excluir advogado"
+                        aria-label="Excluir advogado"
+                      >
+                        <Trash2 size={14} />
+                      </BtnAcao>
+                    </div>
                   </div>
                 </div>
               </motion.div>
             ))}
           </div>
         ) : (
-          <div className="relative overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white p-12 text-center shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
+          <div className="relative overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white p-8 text-center shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-12">
             <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
             <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)]">
               <Scale size={30} />
             </div>
-            <h3 className="text-lg font-bold text-slate-800">Nenhum advogado encontrado</h3>
+            <h3 className="text-lg font-bold text-slate-800">
+              {hasActiveFilters ? 'Nenhum advogado encontrado' : 'Nenhum advogado cadastrado'}
+            </h3>
             <p className="mx-auto mt-1 max-w-xs text-sm text-slate-500">
-              Comece cadastrando os profissionais do seu escritório para gerenciar seus processos.
+              {hasActiveFilters
+                ? 'Ajuste a busca ou os filtros para ver outros profissionais.'
+                : 'Comece cadastrando os profissionais do seu escritório para gerenciar seus processos.'}
             </p>
-            <button 
-              onClick={() => handleOpenModal()}
-              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600"
-            >
-              <Plus size={18} />
-              Cadastrar Primeiro Advogado
-            </button>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+              {hasActiveFilters && (
+                <button
+                  onClick={clearFilters}
+                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-600 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
+                >
+                  Limpar filtros
+                </button>
+              )}
+              <button
+                onClick={() => handleOpenModal()}
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600"
+              >
+                <Plus size={18} />
+                Cadastrar Advogado
+              </button>
+            </div>
           </div>
         )}
 
-        {/* Modal */}
-        <AnimatePresence>
-          {isModalOpen && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-              <motion.div 
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onClick={() => setIsModalOpen(false)}
-                className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
-              />
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95, y: 20 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-100"
+        {/* Painel de detalhe */}
+        {selectedLawyer && (
+          <div className="overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 p-4 sm:p-5">
+              <div className="min-w-0">
+                <h3 className="font-bold text-slate-900">Detalhe do Advogado</h3>
+                <p className="truncate text-xs text-slate-500">{lawyerDisplayName(selectedLawyer)}</p>
+              </div>
+              <span className="shrink-0 rounded-full bg-[#edf5ff] px-2.5 py-1 text-[10px] font-bold text-[#2563eb]">
+                {oabLabel(selectedLawyer)}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-4">
+              <DetailField label="Nome">{lawyerDisplayName(selectedLawyer)}</DetailField>
+              <DetailField label="E-mail">{selectedLawyer.users?.email || 'Não informado'}</DetailField>
+              <DetailField label="OAB / UF">{oabLabel(selectedLawyer)}</DetailField>
+              <DetailField label="Especialidade">{selectedLawyer.specialty || 'Geral'}</DetailField>
+              <DetailField label="Vínculo">
+                <span className={cn(
+                  'inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-bold',
+                  selectedLawyer.is_partner
+                    ? 'border-amber-200 bg-amber-50 text-amber-700'
+                    : 'border-cyan-200 bg-cyan-50 text-cyan-700'
+                )}>
+                  <span className={cn('h-1.5 w-1.5 rounded-full', selectedLawyer.is_partner ? 'bg-amber-500' : 'bg-cyan-500')} />
+                  {selectedLawyer.is_partner ? 'Sócio' : 'Associado'}
+                </span>
+              </DetailField>
+              <DetailField label="Cor de Identificação">
+                <span className="inline-flex items-center gap-2">
+                  <span className="h-4 w-4 rounded-full border border-white shadow ring-1 ring-[#e3e8f2]" style={{ backgroundColor: selectedLawyer.color_code }} />
+                  <span className="font-mono text-xs">{selectedLawyer.color_code}</span>
+                </span>
+              </DetailField>
+              <DetailField label="Data de Cadastro">
+                {selectedLawyer.created_at ? formatDate(selectedLawyer.created_at) : '-'}
+              </DetailField>
+              <DetailField label="Identificador">#{selectedLawyer.id}</DetailField>
+            </div>
+            <div className="flex flex-wrap gap-2 border-t border-slate-100 p-4">
+              <button
+                type="button"
+                onClick={() => { const lawyer = selectedLawyer; setSelectedLawyer(null); handleOpenModal(lawyer) }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#d7e0ff] bg-[#eef2ff] px-3 py-1.5 text-[12px] font-bold text-[#4f6af5] transition-colors hover:bg-[#e3e9ff]"
               >
-                <div className="p-6 border-b border-slate-100 flex items-center justify-between">
-                  <h2 className="text-xl font-bold text-slate-800">
-                    {editingLawyer ? 'Editar Advogado' : 'Novo Advogado'}
-                  </h2>
-                  <button onClick={() => setIsModalOpen(false)} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-50 rounded-lg">
-                    <XCircle size={20} />
+                <Pencil size={13} /> Alterar
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedLawyer(null)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-bold text-slate-600 transition-colors hover:bg-slate-50"
+              >
+                Fechar
+              </button>
+              <BtnAcao
+                slug="lawyers.delete"
+                type="button"
+                onClick={() => { const id = selectedLawyer.id; setSelectedLawyer(null); handleDelete(id) }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-[12px] font-bold text-rose-600 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Trash2 size={13} /> Excluir
+              </BtnAcao>
+            </div>
+          </div>
+        )}
+
+        {/* Modal de cadastro/edição */}
+        <Modal
+          isOpen={isModalOpen}
+          onClose={closeModal}
+          title={editingLawyer ? 'Editar Advogado' : 'Novo Advogado'}
+          className="max-w-2xl"
+        >
+          <form onSubmit={handleSubmit} className="space-y-5">
+            {editingLawyer && (
+              <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-white">
+                  <UserIcon size={18} />
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-slate-800">{lawyerDisplayName(editingLawyer)}</p>
+                  <p className="truncate text-xs text-slate-500">{editingLawyer.users?.email || 'Cadastro manual'}</p>
+                </div>
+              </div>
+            )}
+
+            {!editingLawyer && (
+              <div>
+                <span className={LABEL_CLASS}>Origem do cadastro</span>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, is_manual: false })}
+                    className={cn(
+                      'flex-1 rounded-xl border px-3 py-2 text-xs font-bold transition-all',
+                      !formData.is_manual
+                        ? 'border-blue-200 bg-blue-50 text-blue-700'
+                        : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'
+                    )}
+                  >
+                    Vincular Usuário
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, is_manual: true })}
+                    className={cn(
+                      'flex-1 rounded-xl border px-3 py-2 text-xs font-bold transition-all',
+                      formData.is_manual
+                        ? 'border-blue-200 bg-blue-50 text-blue-700'
+                        : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'
+                    )}
+                  >
+                    Cadastro Manual
                   </button>
                 </div>
+              </div>
+            )}
 
-                <form onSubmit={handleSubmit} className="p-6 space-y-4">
-                  {!editingLawyer && (
-                    <div className="flex items-center gap-4 mb-2">
-                      <button
-                        type="button"
-                        onClick={() => setFormData({...formData, is_manual: false})}
-                        className={cn(
-                          "flex-1 py-2 text-xs font-bold rounded-lg border transition-all",
-                          !formData.is_manual 
-                            ? "bg-blue-50 border-blue-200 text-blue-700" 
-                            : "bg-white border-slate-200 text-slate-500 hover:bg-slate-50"
-                        )}
-                      >
-                        Vincular Usuário
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setFormData({...formData, is_manual: true})}
-                        className={cn(
-                          "flex-1 py-2 text-xs font-bold rounded-lg border transition-all",
-                          formData.is_manual 
-                            ? "bg-blue-50 border-blue-200 text-blue-700" 
-                            : "bg-white border-slate-200 text-slate-500 hover:bg-slate-50"
-                        )}
-                      >
-                        Cadastro Manual
-                      </button>
-                    </div>
-                  )}
+            {!editingLawyer && !formData.is_manual && (
+              <div>
+                <label className={LABEL_CLASS}>Usuário Vinculado</label>
+                <select
+                  className={FIELD_CLASS}
+                  value={formData.user_id || ''}
+                  onChange={(e) => setFormData({ ...formData, user_id: e.target.value || undefined })}
+                  required
+                >
+                  <option value="">Selecione um usuário...</option>
+                  {users.map(u => (
+                    <option key={u.id} value={u.id}>{u.name} ({u.email})</option>
+                  ))}
+                </select>
+                <p className="mt-1 text-[10px] italic text-slate-500">
+                  O advogado deve ter um usuário cadastrado para acessar o sistema.
+                </p>
+              </div>
+            )}
 
-                  {!editingLawyer && !formData.is_manual && (
-                    <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-1">Usuário Vinculado</label>
-                      <select 
-                        className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 transition-all"
-                        value={formData.user_id || ''}
-                        onChange={(e) => setFormData({...formData, user_id: e.target.value || undefined})}
-                        required
-                      >
-                        <option value="">Selecione um usuário...</option>
-                        {users.map(u => (
-                          <option key={u.id} value={u.id}>{u.name} ({u.email})</option>
-                        ))}
-                      </select>
-                      <p className="mt-1 text-[10px] text-slate-500 italic">
-                        O advogado deve ter um usuário cadastrado para acessar o sistema.
-                      </p>
-                    </div>
-                  )}
+            {formData.is_manual && (
+              <div>
+                <label className={LABEL_CLASS}>Nome do Advogado</label>
+                <input
+                  type="text"
+                  className={FIELD_CLASS}
+                  placeholder="Digite o nome completo..."
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  required
+                />
+              </div>
+            )}
 
-                  {formData.is_manual && (
-                    <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-1">Nome do Advogado</label>
-                      <input 
-                        type="text" 
-                        className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 transition-all"
-                        placeholder="Digite o nome completo..."
-                        value={formData.name}
-                        onChange={(e) => setFormData({...formData, name: e.target.value})}
-                        required
-                      />
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-1">UF da OAB</label>
-                      <select
-                        className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 transition-all"
-                        value={formData.uf_oab}
-                        onChange={(e) => setFormData({...formData, uf_oab: e.target.value})}
-                        required
-                      >
-                        <option value="">UF</option>
-                        {BRAZILIAN_STATES.map(uf => <option key={uf} value={uf}>{uf}</option>)}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-1">Número da OAB</label>
-                      <input 
-                        type="text" 
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        maxLength={10}
-                        className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 transition-all"
-                        placeholder="Ex.: 84503"
-                        value={formData.oab_number}
-                        onChange={(e) => setFormData({...formData, oab_number: e.target.value.replace(/\D/g, '')})}
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-1">Especialidade</label>
-                      <input 
-                        type="text" 
-                        className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 transition-all"
-                        placeholder="Ex: Cível, Penal..."
-                        value={formData.specialty}
-                        onChange={(e) => setFormData({...formData, specialty: e.target.value})}
-                      />
-                    </div>
-                  </div>
-                  <p className="-mt-2 text-[11px] text-slate-500">
-                    UF e número são usados para capturar somente as publicações deste advogado no DJEN.
-                  </p>
-
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1 flex items-center gap-2">
-                      <Palette size={14} /> Cor de Identificação
-                    </label>
-                    <div className="flex items-center gap-3">
-                      <input 
-                        type="color" 
-                        className="w-12 h-10 p-0.5 bg-white border border-slate-200 rounded-lg cursor-pointer"
-                        value={formData.color_code}
-                        onChange={(e) => setFormData({...formData, color_code: e.target.value})}
-                      />
-                      <input 
-                        type="text" 
-                        className="flex-1 px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 transition-all font-mono text-sm"
-                        value={formData.color_code}
-                        onChange={(e) => setFormData({...formData, color_code: e.target.value})}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="p-4 bg-slate-50 rounded-xl border border-slate-100">
-                    <label className="flex items-center gap-3 cursor-pointer">
-                      <input 
-                        type="checkbox" 
-                        className="w-5 h-5 text-blue-600 rounded-lg border-slate-300 focus:ring-blue-500"
-                        checked={formData.is_partner}
-                        onChange={(e) => setFormData({...formData, is_partner: e.target.checked})}
-                      />
-                      <div>
-                        <span className="block text-sm font-bold text-slate-800">Sócio do Escritório</span>
-                        <span className="text-xs text-slate-500">Define privilégios em relatórios financeiros</span>
-                      </div>
-                    </label>
-                  </div>
-
-                  <div className="pt-4 flex gap-3">
-                    <button 
-                      type="button"
-                      onClick={() => setIsModalOpen(false)}
-                      className="flex-1 px-4 py-2 text-slate-600 bg-slate-100 rounded-xl hover:bg-slate-200 transition-all font-medium"
-                    >
-                      Cancelar
-                    </button>
-                    <button 
-                      type="submit"
-                      className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-all font-medium shadow-sm"
-                    >
-                      {editingLawyer ? 'Salvar Alterações' : 'Cadastrar Advogado'}
-                    </button>
-                  </div>
-                </form>
-              </motion.div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div>
+                <label className={LABEL_CLASS}>UF da OAB</label>
+                <select
+                  className={FIELD_CLASS}
+                  value={formData.uf_oab}
+                  onChange={(e) => setFormData({ ...formData, uf_oab: e.target.value })}
+                  required
+                >
+                  <option value="">UF</option>
+                  {BRAZILIAN_STATES.map(uf => <option key={uf} value={uf}>{uf}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>Número da OAB</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={10}
+                  className={FIELD_CLASS}
+                  placeholder="Ex.: 84503"
+                  value={formData.oab_number}
+                  onChange={(e) => setFormData({ ...formData, oab_number: e.target.value.replace(/\D/g, '') })}
+                  required
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>Especialidade</label>
+                <input
+                  type="text"
+                  className={FIELD_CLASS}
+                  placeholder="Ex: Cível, Penal..."
+                  value={formData.specialty}
+                  onChange={(e) => setFormData({ ...formData, specialty: e.target.value })}
+                />
+              </div>
             </div>
-          )}
-        </AnimatePresence>
+            <p className="-mt-2 text-[11px] text-slate-500">
+              UF e número são usados para capturar somente as publicações deste advogado no DJEN.
+            </p>
+
+            <div>
+              <label className={cn(LABEL_CLASS, 'flex items-center gap-2')}>
+                <Palette size={14} /> Cor de Identificação
+              </label>
+              <div className="flex items-center gap-3">
+                <input
+                  type="color"
+                  className="h-10 w-12 cursor-pointer rounded-lg border border-slate-200 bg-white p-0.5"
+                  value={formData.color_code}
+                  onChange={(e) => setFormData({ ...formData, color_code: e.target.value })}
+                />
+                <input
+                  type="text"
+                  className={cn(FIELD_CLASS, 'flex-1 font-mono')}
+                  value={formData.color_code}
+                  onChange={(e) => setFormData({ ...formData, color_code: e.target.value })}
+                />
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
+              <label className="flex cursor-pointer items-center gap-3">
+                <input
+                  type="checkbox"
+                  className="h-5 w-5 rounded-lg border-slate-300 text-blue-600 focus:ring-blue-500"
+                  checked={formData.is_partner}
+                  onChange={(e) => setFormData({ ...formData, is_partner: e.target.checked })}
+                />
+                <div>
+                  <span className="block text-sm font-bold text-slate-800">Sócio do Escritório</span>
+                  <span className="text-xs text-slate-500">Define privilégios em relatórios financeiros</span>
+                </div>
+              </label>
+            </div>
+
+            <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6">
+              <button
+                type="button"
+                onClick={closeModal}
+                className="flex-1 rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-200"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="flex-1 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {editingLawyer ? 'Salvar Alterações' : 'Cadastrar Advogado'}
+              </button>
+            </div>
+          </form>
+        </Modal>
       </div>
     </DashboardLayout>
   )

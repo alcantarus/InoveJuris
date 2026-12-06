@@ -19,7 +19,8 @@ import {
   EyeOff,
   PieChart as PieChartIcon,
   RefreshCw,
-  Pencil
+  Pencil,
+  Check
 } from 'lucide-react'
 import {
   PieChart,
@@ -789,23 +790,23 @@ export default function MovimentacoesPage() {
           onClose={() => setConfirmModalOpen(false)}
           title="Atenção: Saldo Insuficiente"
         >
-          <div className="space-y-4">
-            <div className="p-4 bg-rose-50 border border-rose-100 rounded-xl flex items-start gap-3">
-              <AlertTriangle className="text-rose-600 shrink-0 mt-0.5" size={20} />
+          <div className="space-y-6">
+            <div className="flex items-start gap-3 rounded-xl border border-rose-100 bg-rose-50 p-4">
+              <AlertTriangle className="mt-0.5 shrink-0 text-rose-600" size={20} />
               <div>
-                <p className="text-sm text-rose-800 font-medium">
+                <p className="text-sm font-medium text-rose-800">
                   A conta <strong>{pendingTransaction?.accountName}</strong> possui saldo de apenas <strong>{formatCurrency(pendingTransaction?.currentBalance)}</strong>.
                 </p>
-                <p className="text-sm text-rose-700 mt-1">
+                <p className="mt-1 text-sm text-rose-700">
                   Esta operação deixará a conta com saldo negativo. Deseja continuar mesmo assim?
                 </p>
               </div>
             </div>
-            <div className="pt-4 flex gap-3">
+            <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex gap-2 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4">
               <button 
                 type="button"
                 onClick={() => setConfirmModalOpen(false)}
-                className="flex-1 px-4 py-2.5 bg-slate-100 text-slate-700 rounded-xl font-semibold hover:bg-slate-200 transition-colors"
+                className="min-h-[42px] flex-1 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50"
               >
                 Cancelar
               </button>
@@ -813,8 +814,9 @@ export default function MovimentacoesPage() {
                 slug="cashflow.create"
                 type="button"
                 onClick={() => { if (pendingSubmitData) executeTransaction(pendingSubmitData) }}
-                className="flex-1 px-4 py-2.5 bg-rose-600 text-white rounded-xl font-semibold hover:bg-rose-700 transition-colors shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
+                className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 text-sm font-bold text-white shadow-[0_10px_24px_-10px_rgba(244,63,94,.6)] transition-all hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-40"
               >
+                <Check size={16} strokeWidth={3} />
                 Sim, Continuar
               </BtnAcao>
             </div>
@@ -828,16 +830,16 @@ export default function MovimentacoesPage() {
         >
           <form onSubmit={handleReclassifySubmit} className="space-y-5">
             <div>
-              <p className="text-sm text-slate-600 mb-4 bg-slate-50 p-3 rounded-xl border border-slate-100">
+              <p className="mb-4 rounded-xl border border-slate-100 bg-slate-50 p-3 text-sm text-slate-600">
                 Alterando classificação para: <strong className="text-slate-900">{reclassifyingTx?.description}</strong> ({formatCurrency(reclassifyingTx?.amount || 0)})
               </p>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Conta Bancária</label>
+              <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Conta Bancária</label>
               <select 
                 required
-                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                 value={reclassifyAccountId}
                 onChange={e => setReclassifyAccountId(e.target.value)}
               >
@@ -850,9 +852,9 @@ export default function MovimentacoesPage() {
 
             {reclassifyingTx?.type !== 'transfer' && (
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Categoria Financeira</label>
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Categoria Financeira</label>
                 <select 
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                  className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                   value={reclassifyCategoryId}
                   onChange={e => setReclassifyCategoryId(e.target.value)}
                 >
@@ -866,19 +868,20 @@ export default function MovimentacoesPage() {
               </div>
             )}
 
-            <div className="pt-4 flex gap-3">
+            <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex gap-2 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4">
               <button 
                 type="button"
                 onClick={() => setIsReclassifyModalOpen(false)}
-                className="flex-1 px-4 py-2.5 bg-slate-100 text-slate-700 rounded-xl font-semibold hover:bg-slate-200 transition-colors"
+                className="min-h-[42px] flex-1 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50"
               >
                 Cancelar
               </button>
               <BtnAcao
                 slug="cashflow.update"
                 type="submit"
-                className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
+                className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
               >
+                <Check size={16} strokeWidth={3} />
                 Salvar Reclassificação
               </BtnAcao>
             </div>
@@ -892,33 +895,34 @@ export default function MovimentacoesPage() {
         >
           <form onSubmit={handleEditSubmit} className="space-y-5">
             <div>
-              <p className="text-sm text-slate-600 mb-4 bg-slate-50 p-3 rounded-xl border border-slate-100">
+              <p className="mb-4 rounded-xl border border-slate-100 bg-slate-50 p-3 text-sm text-slate-600">
                 Lançamento: <strong className="text-slate-900">{formatDate(editingTx?.date || '')} • {formatCurrency(editingTx?.amount || 0)}</strong>
               </p>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Descrição</label>
+              <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Descrição</label>
               <input
                 required
                 type="text"
-                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                 value={editDescription}
                 onChange={e => setEditDescription(e.target.value)}
                 placeholder="Ex: Presente Aniversário Janaina"
               />
-              <p className="text-xs text-slate-500 mt-2">Apenas a descrição será alterada. Valor, data, tipo, conta e categoria permanecem inalterados.</p>
+              <p className="mt-2 text-xs text-slate-500">Apenas a descrição será alterada. Valor, data, tipo, conta e categoria permanecem inalterados.</p>
             </div>
-            <div className="pt-2 flex gap-3">
+            <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex gap-2 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4">
               <button
                 type="button"
                 onClick={() => setIsEditModalOpen(false)}
-                className="flex-1 px-4 py-2.5 bg-slate-100 text-slate-700 rounded-xl font-semibold hover:bg-slate-200 transition-colors"
+                className="min-h-[42px] flex-1 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50"
               >
                 Cancelar
               </button>
               <BtnAcao
                 slug="cashflow.update"
                 type="submit"
-                className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
+                className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
               >
+                <Check size={16} strokeWidth={3} />
                 Salvar descrição
               </BtnAcao>
             </div>

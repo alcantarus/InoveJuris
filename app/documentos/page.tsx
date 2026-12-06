@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react'
 import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
 import { KPICard } from '@/components/ui/KPICard'
-import { FileText, Upload, X, Save, Download, ShieldAlert, BookOpen, Trash2, Search, CheckCircle2, User, FileCheck, ArrowRight, Wrench, ChevronUp, ChevronDown, Users, FolderOpen, Tag } from 'lucide-react'
+import { FileText, Upload, X, Download, ShieldAlert, BookOpen, Trash2, Search, CheckCircle2, Check, User, FileCheck, ArrowRight, Wrench, ChevronUp, ChevronDown, Users, FolderOpen, Tag } from 'lucide-react'
 import PizZip from 'pizzip'
 import Docxtemplater from 'docxtemplater'
 import { supabase } from '@/lib/supabase'
@@ -19,6 +19,14 @@ import {
 import { motion, AnimatePresence } from 'motion/react'
 import { BtnAcao } from '@/components/BtnAcao'
 import { useCan } from '@/lib/use-permission'
+
+// Padrão visual SYNAPSE das telas cadastrais: labels pequenas em caixa alta,
+// inputs com foco azul suave e rodapé de ações fixo com gradiente azul → ciano.
+const SYNAPSE_LABEL = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
+const SYNAPSE_INPUT =
+  'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:bg-slate-50'
+const SYNAPSE_FOOTER =
+  'sticky bottom-0 z-10 -mx-6 -mb-6 flex flex-col gap-2 border-t border-[#e3e8f2] bg-white/95 px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:flex-row sm:justify-end'
 
 // Função de Limpeza de Tags (String-based State Machine)
 const cleanDuplicateTags = (xmlContent: string): string => {
@@ -790,21 +798,21 @@ export default function DocumentosPage() {
 
                     <div className="mx-auto grid max-w-2xl grid-cols-1 gap-4 text-left md:grid-cols-2">
                       <div>
-                        <label className="mb-1 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-400">Nome do Modelo</label>
+                        <label className={SYNAPSE_LABEL}>Nome do Modelo <span className="text-rose-500">*</span></label>
                         <input
                           type="text"
                           value={templateName}
                           onChange={(e) => setTemplateName(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
+                          className={SYNAPSE_INPUT}
                           placeholder="Ex: Contrato de Honorários"
                         />
                       </div>
                       <div>
-                        <label className="mb-1 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-400">Categoria</label>
+                        <label className={SYNAPSE_LABEL}>Categoria</label>
                         <select
                           value={templateCategory}
                           onChange={(e) => setTemplateCategory(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
+                          className={SYNAPSE_INPUT}
                         >
                           <option value="Contratos">Contratos</option>
                           <option value="Procurações">Procurações</option>
@@ -854,22 +862,9 @@ export default function DocumentosPage() {
                       <h2 className="text-lg font-bold text-slate-900">Configuração do Modelo</h2>
                     </div>
                   </div>
-                  <BtnAcao
-                    slug="doc_templates.create"
-                    type="button"
-                    onClick={handleSaveTemplate}
-                    disabled={isSaving || !templateName}
-                    className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 font-semibold text-white transition-all hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {isSaving ? (
-                      <span className="animate-pulse">Salvando...</span>
-                    ) : (
-                      <>
-                        <Save size={18} />
-                        Salvar Modelo
-                      </>
-                    )}
-                  </BtnAcao>
+                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600">
+                    {tags.length} {tags.length === 1 ? 'variável' : 'variáveis'}
+                  </span>
                 </div>
 
                 {tags.length > 0 ? (
@@ -886,7 +881,7 @@ export default function DocumentosPage() {
                               {`[[${tag}]]`}
                             </span>
                             <select
-                              className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
+                              className={`${SYNAPSE_INPUT} min-w-0 flex-1`}
                               value={mapping[tag] || ''}
                               onChange={(e) => handleMappingChange(tag, e.target.value)}
                             >
@@ -928,6 +923,37 @@ export default function DocumentosPage() {
                     </p>
                   </div>
                 )}
+
+                <div className={SYNAPSE_FOOTER}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFile(null)
+                      setTags([])
+                      setMapping({})
+                    }}
+                    disabled={isSaving}
+                    className="min-h-[44px] rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    Cancelar
+                  </button>
+                  <BtnAcao
+                    slug="doc_templates.create"
+                    type="button"
+                    onClick={handleSaveTemplate}
+                    disabled={isSaving || !templateName}
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-5 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {isSaving ? (
+                      <span className="animate-pulse">Salvando...</span>
+                    ) : (
+                      <>
+                        <Check size={16} />
+                        Salvar Modelo
+                      </>
+                    )}
+                  </BtnAcao>
+                </div>
               </div>
             )}
             {/* Lista de Modelos Existentes */}
@@ -955,7 +981,7 @@ export default function DocumentosPage() {
                       placeholder="Buscar modelo salvo..."
                       value={savedTemplateSearch}
                       onChange={(e) => setSavedTemplateSearch(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-10 pr-4 text-sm outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-500/20"
+                      className={cn(SYNAPSE_INPUT, 'bg-slate-50 py-2 pl-10 pr-4 focus:bg-white')}
                     />
                   </div>
                   <div className="syn-scroll flex gap-2 overflow-x-auto pb-1">
@@ -1075,7 +1101,7 @@ export default function DocumentosPage() {
                       placeholder="Buscar modelo..."
                       value={templateSearch}
                       onChange={(e) => setTemplateSearch(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-10 pr-4 text-sm outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-500/20"
+                      className={cn(SYNAPSE_INPUT, 'bg-slate-50 py-2 pl-10 pr-4 focus:bg-white')}
                     />
                   </div>
                 </div>
@@ -1184,7 +1210,7 @@ export default function DocumentosPage() {
                     placeholder="Buscar cliente..."
                     value={clientSearch}
                     onChange={(e) => setClientSearch(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-10 pr-4 text-sm outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-500/20"
+                    className={cn(SYNAPSE_INPUT, 'bg-slate-50 py-2 pl-10 pr-4 focus:bg-white')}
                   />
                 </div>
 
@@ -1250,7 +1276,7 @@ export default function DocumentosPage() {
                     placeholder="Buscar segundo cliente..."
                     value={client2Search}
                     onChange={(e) => setClient2Search(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-10 pr-4 text-sm outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-500/20"
+                    className={cn(SYNAPSE_INPUT, 'bg-slate-50 py-2 pl-10 pr-4 focus:bg-white')}
                   />
                 </div>
 
@@ -1282,7 +1308,7 @@ export default function DocumentosPage() {
 
             {/* Right Column: Summary & Action */}
             <div className="lg:col-span-1">
-              <div className="sticky top-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:sticky lg:top-8">
                 <div className="bg-gradient-to-r from-blue-600 to-cyan-500 p-5 text-white">
                   <div className="mb-3 grid h-10 w-10 place-items-center rounded-xl bg-white/15">
                     <FileCheck size={20} />
@@ -1346,7 +1372,7 @@ export default function DocumentosPage() {
                     slug="doc_generation.create"
                     onClick={handleGenerate}
                     disabled={isGenerating || !selectedTemplateId || !selectedClientId}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3.5 font-bold text-white shadow-lg shadow-blue-500/20 transition-all hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 py-3.5 font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {isGenerating ? (
                       <>

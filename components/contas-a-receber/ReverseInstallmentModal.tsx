@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import { Check } from 'lucide-react'
 import { Modal } from '@/components/Modal'
 import { supabase } from '@/lib/supabase'
 import { toast } from 'react-hot-toast'
@@ -17,6 +18,10 @@ interface Props {
   userId?: string | number | null
   onSuccess: () => void
 }
+
+const LABEL = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
+const INPUT =
+  'w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10'
 
 export const ReverseInstallmentModal = React.memo(function ReverseInstallmentModal({
   isOpen,
@@ -81,11 +86,15 @@ export const ReverseInstallmentModal = React.memo(function ReverseInstallmentMod
       onClose={handleClose}
       title={collapseMode ? 'Desfazer Desdobramento' : 'Estornar Parcela'}
     >
-      <div className="space-y-4">
-        <p>Parcela: {installmentLabel} - {clientName}</p>
+      <div className="space-y-5">
+        <div className="rounded-2xl border border-[#e3e8f2] bg-slate-50/60 p-4">
+          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Parcela</p>
+          <p className="mt-1 text-sm font-bold text-slate-900">{installmentLabel}</p>
+          <p className="mt-0.5 truncate text-sm text-slate-500">{clientName}</p>
+        </div>
 
         {collapseMode && (
-          <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800">
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">
             Esta ação desfaz o desdobramento: estorna o valor recebido nesta parcela e
             <b> reabsorve {collapseCount} subparcela(s)</b>. As linhas serão marcadas como
             <b> Reabsorvida</b>, desvinculadas da árvore e ocultas da tela; a parcela volta a
@@ -94,41 +103,51 @@ export const ReverseInstallmentModal = React.memo(function ReverseInstallmentMod
         )}
 
         <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">Motivo do Estorno *</label>
+          <label className={LABEL}>Motivo do Estorno *</label>
           <input
             type="text"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-blue-500"
+            className={INPUT}
             placeholder="Ex: Pagamento devolvido"
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">
+          <label className={LABEL}>
             Conta Bancária (para onde o valor volta) *
           </label>
           <select
             value={accountId}
             onChange={(e) => setAccountId(e.target.value)}
-            className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-blue-500"
+            className={INPUT}
           >
             <option value="">Selecione uma conta...</option>
             {bankAccounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
         </div>
 
-        <button
-          className="w-full bg-rose-600 text-white p-2 rounded-lg disabled:opacity-50"
-          disabled={!reason || !accountId || processing}
-          onClick={handleConfirm}
-        >
-          {processing
-            ? 'Processando...'
-            : collapseMode
-              ? 'Confirmar desdobramento'
-              : 'Confirmar Estorno'}
-        </button>
+        <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex gap-2 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4">
+          <button
+            type="button"
+            onClick={handleClose}
+            className="min-h-[42px] flex-1 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50"
+          >
+            Cancelar
+          </button>
+          <button
+            className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 text-sm font-bold text-white shadow-[0_10px_24px_-10px_rgba(244,63,94,.6)] transition-all hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-40"
+            disabled={!reason || !accountId || processing}
+            onClick={handleConfirm}
+          >
+            <Check size={16} strokeWidth={3} />
+            {processing
+              ? 'Processando...'
+              : collapseMode
+                ? 'Confirmar desdobramento'
+                : 'Confirmar Estorno'}
+          </button>
+        </div>
       </div>
     </Modal>
   )

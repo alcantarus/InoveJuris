@@ -69,7 +69,7 @@ export function VariablesDictionary({ isOpen, onClose }: VariablesDictionaryProp
             placeholder="Buscar variável (ex: nome, cpf, processo...)"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+            className="w-full rounded-xl border border-[#e3e8f2] bg-white py-3 pl-10 pr-4 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
           />
         </div>
 

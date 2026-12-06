@@ -67,6 +67,7 @@ export function DeleteDeadlineModal({
       isOpen={Boolean(target)}
       onClose={() => { if (!deleting) onClose() }}
       title="Excluir prazo"
+      className="sm:max-w-lg"
     >
       {target && (
         <div className="space-y-4">
@@ -90,8 +91,8 @@ export function DeleteDeadlineModal({
           </div>
 
           <div>
-            <label htmlFor="delete-deadline-reason" className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">
-              Motivo da exclusão <span className="font-normal text-slate-400">(opcional)</span>
+            <label htmlFor="delete-deadline-reason" className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
+              Motivo da exclusão <span className="font-medium normal-case tracking-normal text-slate-400">(opcional)</span>
             </label>
             <textarea
               id="delete-deadline-reason"
@@ -99,16 +100,16 @@ export function DeleteDeadlineModal({
               value={reason}
               onChange={event => setReason(event.target.value)}
               placeholder="Ex.: prazo cancelado pelo tribunal, lançamento duplicado..."
-              className="w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
+              className="w-full resize-y rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
             />
           </div>
 
-          <div className="flex flex-col sm:flex-row justify-end gap-2 pt-2">
+          <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-col gap-2 border-t border-[#e3e8f2] bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-6 sm:-mb-6 sm:flex-row sm:justify-end sm:px-6">
             <button
               type="button"
               onClick={onClose}
               disabled={deleting}
-              className="min-h-[40px] rounded-xl border border-[#e3e8f2] px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700 disabled:opacity-60"
+              className="min-h-[44px] rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700 disabled:opacity-60 sm:min-w-[120px]"
             >
               Cancelar
             </button>
@@ -117,7 +118,7 @@ export function DeleteDeadlineModal({
               type="button"
               onClick={handleDelete}
               disabled={deleting}
-              className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60 sm:min-w-[160px]"
             >
               {deleting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
               {deleting ? 'Excluindo...' : 'Excluir prazo'}

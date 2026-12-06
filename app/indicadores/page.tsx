@@ -10,16 +10,21 @@ import {
   Trash2, 
   Edit2,
   AlertTriangle,
+  Check,
   DollarSign,
   CheckCircle2,
   XCircle,
   Clock,
   Link as LinkIcon,
   Copy,
+  Phone,
   RefreshCw,
   Power,
   PowerOff,
-  Gift
+  Gift,
+  User,
+  Wallet,
+  type LucideIcon
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { motion } from 'motion/react'
@@ -64,6 +69,36 @@ const MobileField = ({ label, children, className }: { label: string, children: 
     <div className="text-sm text-slate-700 break-words min-w-0 mt-0.5">{children}</div>
   </div>
 )
+
+// Padrão visual SYNAPSE das telas cadastrais: labels pequenas em caixa alta,
+// inputs com foco azul suave, seções em card e rodapé fixo de ações.
+const SYNAPSE_LABEL = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
+const SYNAPSE_INPUT =
+  'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:bg-slate-50'
+const SYNAPSE_SECTION_ICON =
+  'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
+
+function FormSection({
+  title,
+  icon: Icon,
+  children,
+}: {
+  title: string
+  icon: LucideIcon
+  children: React.ReactNode
+}) {
+  return (
+    <section className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
+      <div className="mb-3 flex items-center gap-2.5 border-b border-slate-100 pb-2.5">
+        <span className={SYNAPSE_SECTION_ICON}>
+          <Icon size={16} />
+        </span>
+        <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-600">{title}</h4>
+      </div>
+      <div className="space-y-4">{children}</div>
+    </section>
+  )
+}
 
 // Shared row helpers (used by both the desktop tables and the mobile cards)
 const getCommissionRowState = (contract: Contract, status: any) => {
@@ -688,113 +723,124 @@ export default function IndicadoresPage() {
           title={editingIndicator ? 'Editar Indicador' : 'Novo Indicador'}
           className="max-w-2xl"
         >
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-slate-700 mb-1">Nome Completo</label>
-                <input 
-                  required
-                  type="text" 
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                  value={formData.name || ''}
-                  onChange={e => setFormData({ ...formData, name: e.target.value })}
-                />
-              </div>
-              
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">CPF</label>
-                <input 
-                  required
-                  type="text" 
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                  value={formData.cpf || ''}
-                  onChange={e => setFormData({ ...formData, cpf: formatCPF(e.target.value) })}
-                  placeholder="000.000.000-00"
-                />
-              </div>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <FormSection title="Dados pessoais" icon={User}>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <label className={SYNAPSE_LABEL}>Nome Completo</label>
+                  <input 
+                    required
+                    type="text" 
+                    className={SYNAPSE_INPUT}
+                    value={formData.name || ''}
+                    onChange={e => setFormData({ ...formData, name: e.target.value })}
+                  />
+                </div>
+                
+                <div>
+                  <label className={SYNAPSE_LABEL}>CPF</label>
+                  <input 
+                    required
+                    type="text" 
+                    className={SYNAPSE_INPUT}
+                    value={formData.cpf || ''}
+                    onChange={e => setFormData({ ...formData, cpf: formatCPF(e.target.value) })}
+                    placeholder="000.000.000-00"
+                  />
+                </div>
 
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Celular / WhatsApp</label>
-                <input 
-                  required
-                  type="text" 
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                  value={formData.phone || ''}
-                  onChange={e => setFormData({ ...formData, phone: formatPhone(e.target.value) })}
-                  placeholder="(00) 00000-0000"
-                />
+                <div>
+                  <label className={SYNAPSE_LABEL}>Data de Nascimento</label>
+                  <input 
+                    type="date" 
+                    className={SYNAPSE_INPUT}
+                    value={formData.data_nascimento || ''}
+                    onChange={e => setFormData({ ...formData, data_nascimento: e.target.value })}
+                  />
+                </div>
               </div>
+            </FormSection>
 
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">E-mail</label>
-                <input 
-                  type="email" 
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                  value={formData.email || ''}
-                  onChange={e => setFormData({ ...formData, email: e.target.value })}
-                />
+            <FormSection title="Contato" icon={Phone}>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className={SYNAPSE_LABEL}>Celular / WhatsApp</label>
+                  <input 
+                    required
+                    type="text" 
+                    className={SYNAPSE_INPUT}
+                    value={formData.phone || ''}
+                    onChange={e => setFormData({ ...formData, phone: formatPhone(e.target.value) })}
+                    placeholder="(00) 00000-0000"
+                  />
+                </div>
+
+                <div>
+                  <label className={SYNAPSE_LABEL}>E-mail</label>
+                  <input 
+                    type="email" 
+                    className={SYNAPSE_INPUT}
+                    value={formData.email || ''}
+                    onChange={e => setFormData({ ...formData, email: e.target.value })}
+                  />
+                </div>
               </div>
+            </FormSection>
 
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Data de Nascimento</label>
-                <input 
-                  type="date" 
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                  value={formData.data_nascimento || ''}
-                  onChange={e => setFormData({ ...formData, data_nascimento: e.target.value })}
-                />
+            <FormSection title="Pagamento" icon={Wallet}>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className={SYNAPSE_LABEL}>Tipo de Chave PIX</label>
+                  <select 
+                    className={SYNAPSE_INPUT}
+                    value={pixKeyType}
+                    onChange={e => {
+                      setPixKeyType(e.target.value)
+                      setFormData({ ...formData, pixKey: '' }) // Clear value on type change
+                    }}
+                  >
+                    <option>CPF</option>
+                    <option>CNPJ</option>
+                    <option>Telefone</option>
+                    <option>E-mail</option>
+                    <option>Chave Aleatória</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className={SYNAPSE_LABEL}>Chave PIX</label>
+                  <input 
+                    required
+                    type={pixKeyType === 'E-mail' ? 'email' : 'text'} 
+                    className={SYNAPSE_INPUT}
+                    value={formData.pixKey || ''}
+                    onChange={e => handlePixKeyChange(e.target.value)}
+                    placeholder={
+                      pixKeyType === 'CPF' ? '000.000.000-00' :
+                      pixKeyType === 'CNPJ' ? '00.000.000/0000-00' :
+                      pixKeyType === 'Telefone' ? '(00) 00000-0000' :
+                      pixKeyType === 'E-mail' ? 'exemplo@email.com' :
+                      'Chave aleatória'
+                    }
+                  />
+                </div>
               </div>
+            </FormSection>
 
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Tipo de Chave PIX</label>
-                <select 
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white"
-                  value={pixKeyType}
-                  onChange={e => {
-                    setPixKeyType(e.target.value)
-                    setFormData({ ...formData, pixKey: '' }) // Clear value on type change
-                  }}
-                >
-                  <option>CPF</option>
-                  <option>CNPJ</option>
-                  <option>Telefone</option>
-                  <option>E-mail</option>
-                  <option>Chave Aleatória</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Chave PIX</label>
-                <input 
-                  required
-                  type={pixKeyType === 'E-mail' ? 'email' : 'text'} 
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                  value={formData.pixKey || ''}
-                  onChange={e => handlePixKeyChange(e.target.value)}
-                  placeholder={
-                    pixKeyType === 'CPF' ? '000.000.000-00' :
-                    pixKeyType === 'CNPJ' ? '00.000.000/0000-00' :
-                    pixKeyType === 'Telefone' ? '(00) 00000-0000' :
-                    pixKeyType === 'E-mail' ? 'exemplo@email.com' :
-                    'Chave aleatória'
-                  }
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
+            <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex gap-3 border-t border-[#e3e8f2] bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6">
               <button 
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-xl font-medium transition-colors"
+                className="flex-1 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700 sm:flex-none"
               >
                 Cancelar
               </button>
               <BtnAcao
                 slug={editingIndicator ? 'indicators.update' : 'indicators.create'}
                 type="submit"
-                className="px-6 py-2 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-6 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none"
               >
+                <Check size={16} />
                 {editingIndicator ? 'Salvar Alterações' : 'Cadastrar Indicador'}
               </BtnAcao>
             </div>

@@ -1,15 +1,16 @@
 ﻿'use client'
 
 import React, { useState, useEffect } from 'react'
+import Link from 'next/link'
 import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
-import { Search, Plus, Trash2, Edit2, AlertTriangle, Stethoscope, type LucideIcon } from 'lucide-react'
+import { Search, Plus, Trash2, Edit2, AlertTriangle, Stethoscope, ArrowLeft, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Modal } from '@/components/Modal'
 import { BtnAcao } from '@/components/BtnAcao'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/lib/auth'
-import { formatDate, removeAccents } from '@/lib/utils'
+import { cn, formatDate, removeAccents } from '@/lib/utils'
 
 interface Disease {
   id: string
@@ -93,6 +94,7 @@ export default function DoencasPage() {
     description: '',
     accessory_cids: []
   })
+  const [formError, setFormError] = useState('')
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
@@ -110,7 +112,18 @@ export default function DoencasPage() {
     fetchData()
   }, [])
 
+  // X já fecha pelo Modal; aqui garantimos também o fechamento com Escape.
+  useEffect(() => {
+    if (!isModalOpen) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsModalOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [isModalOpen])
+
   const handleOpenModal = (disease?: Disease) => {
+    setFormError('')
     if (disease) {
       setEditingDisease(disease)
       setFormData(disease)
@@ -125,9 +138,16 @@ export default function DoencasPage() {
     e.preventDefault()
     if (!isSupabaseConfigured) return
 
+    const cidCode = formData.cid_code?.trim()
+    const description = formData.description?.trim()
+    if (!cidCode || !description) {
+      setFormError('Informe o CID e a descrição para salvar a doença.')
+      return
+    }
+
     const diseaseData = {
-      cid_code: formData.cid_code,
-      description: formData.description,
+      cid_code: cidCode.toUpperCase(),
+      description,
       accessory_cids: formData.accessory_cids
     }
 
@@ -140,9 +160,10 @@ export default function DoencasPage() {
       
       if (error) {
         console.error('Error updating disease:', error)
-        alert('Erro ao atualizar doença.')
+        setFormError(error.message || 'Não foi possível atualizar a doença.')
       } else {
         if (data) setDiseases(prev => prev.map(d => d.id === editingDisease.id ? data[0] : d))
+        setFormError('')
         setIsModalOpen(false)
       }
     } else {
@@ -153,9 +174,10 @@ export default function DoencasPage() {
       
       if (error) {
         console.error('Error creating disease:', error)
-        alert(`Erro ao criar doença: ${error.message}`)
+        setFormError(error.message || 'Não foi possível criar a doença.')
       } else {
         if (data) setDiseases(prev => [...prev, data[0]].sort((a, b) => a.cid_code.localeCompare(b.cid_code)))
+        setFormError('')
         setIsModalOpen(false)
       }
     }
@@ -185,11 +207,24 @@ export default function DoencasPage() {
   return (
     <DashboardLayout>
       <div className="space-y-8">
-        <ModuleHeader 
-          icon={Stethoscope}
-          title="Doenças (CID)" 
-          description="Gerencie o cadastro de doenças e CIDs."
-        />
+        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+          <div className="min-w-0">
+            <ModuleHeader 
+              icon={Stethoscope}
+              title="Doenças (CID)" 
+              description="Gerencie o cadastro de doenças e CIDs."
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-2 self-start md:justify-end md:self-auto">
+            <Link
+              href="/produtos"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
+            >
+              <ArrowLeft size={16} className="text-slate-400" />
+              Voltar para Produtos
+            </Link>
+          </div>
+        </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
           <KpiCard label="Total de CIDs" value={diseases.length} icon={Stethoscope} />
           <KpiCard label="Exibidos na busca" value={filteredDiseases.length} icon={Search} />
@@ -296,25 +331,71 @@ export default function DoencasPage() {
           title={editingDisease ? 'Editar Doença' : 'Nova Doença'}
           className="max-w-xl"
         >
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <button
+              type="button"
+              onClick={() => setIsModalOpen(false)}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-blue-700"
+            >
+              <ArrowLeft size={14} /> Voltar para Produtos
+            </button>
             <div>
               <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">CID</label>
-              <input required type="text" className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20" value={formData.cid_code || ''} onChange={e => setFormData({ ...formData, cid_code: e.target.value })} />
+              <input
+                required
+                autoFocus
+                type="text"
+                className={cn(
+                  'w-full rounded-xl border px-4 py-2.5 text-sm outline-none transition-all focus:ring-2',
+                  formError ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-500/20' : 'border-[#e3e8f2] focus:border-blue-400 focus:ring-blue-500/20'
+                )}
+                value={formData.cid_code || ''}
+                onChange={e => { setFormData({ ...formData, cid_code: e.target.value }); if (formError) setFormError('') }}
+                placeholder="Ex: M54.5"
+              />
             </div>
             <div>
               <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Descrição</label>
-              <input required type="text" className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20" value={formData.description || ''} onChange={e => setFormData({ ...formData, description: e.target.value })} />
+              <input
+                required
+                type="text"
+                className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2.5 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
+                value={formData.description || ''}
+                onChange={e => { setFormData({ ...formData, description: e.target.value }); if (formError) setFormError('') }}
+                placeholder="Ex: Dor lombar baixa"
+              />
             </div>
             <div>
               <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">CIDs Acessórios (separados por vírgula)</label>
-              <input type="text" className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20" value={formData.accessory_cids?.join(', ') || ''} onChange={e => setFormData({ ...formData, accessory_cids: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })} />
+              <input
+                type="text"
+                className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2.5 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
+                value={formData.accessory_cids?.join(', ') || ''}
+                onChange={e => setFormData({ ...formData, accessory_cids: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })}
+                placeholder="Ex: M54.4, M51.2"
+              />
+              <p className="mt-1 text-[11px] text-slate-500">Opcional. Use vírgula para separar mais de um CID.</p>
             </div>
-            <div className="flex justify-end gap-3 pt-4">
-              <button type="button" onClick={() => setIsModalOpen(false)} className="rounded-xl px-4 py-2 font-semibold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700">Cancelar</button>
+
+            {formError && (
+              <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700">
+                <AlertTriangle size={15} className="mt-0.5 shrink-0" />
+                {formError}
+              </div>
+            )}
+
+            <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6">
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                className="flex-1 rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-200 sm:flex-none"
+              >
+                Voltar
+              </button>
               <BtnAcao
                 slug={editingDisease ? 'diseases.update' : 'diseases.create'}
                 type="submit"
-                className="rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-6 py-2 font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex-1 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-6 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Salvar
               </BtnAcao>

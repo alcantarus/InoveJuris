@@ -6,6 +6,7 @@ import { CurrencyInput } from '@/components/CurrencyInput'
 import { supabase } from '@/lib/supabase'
 import { formatCurrency, formatDate, getTodayBR } from '@/lib/utils'
 import { toast } from 'react-hot-toast'
+import { Check, History } from 'lucide-react'
 
 const PAYMENT_METHODS = [
   'Dinheiro',
@@ -36,6 +37,19 @@ interface Props {
   isVisible: (key: string) => boolean
   onSuccess: (selection: LastPaymentSelection) => void
 }
+
+const LABEL = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
+const INPUT =
+  'w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10'
+
+const SectionTitle = ({ children }: { children: React.ReactNode }) => (
+  <div className="mb-3 flex items-center gap-2">
+    <span className="h-4 w-1 rounded-full bg-gradient-to-b from-blue-600 to-cyan-500" />
+    <span className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-600">
+      {children}
+    </span>
+  </div>
+)
 
 export const ReceiveInstallmentModal = React.memo(function ReceiveInstallmentModal({
   isOpen,
@@ -123,12 +137,17 @@ export const ReceiveInstallmentModal = React.memo(function ReceiveInstallmentMod
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Receber Parcela">
       <div className="space-y-6">
-        <div className="p-4 bg-slate-50 rounded-lg">
-          <p className="text-sm text-slate-500">Parcela: {installmentLabel}</p>
-          <p className="font-bold text-lg">{clientName}</p>
-          <div className="flex justify-between mt-2 text-sm">
-            <span>Valor Original: {formatCurrency(installment?.amount, isVisible('receivable_installment_value'))}</span>
-            <span className="font-bold text-emerald-600">
+        <div className="relative overflow-hidden rounded-2xl border border-[#e3e8f2] bg-slate-50/60 p-4">
+          <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
+          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
+            Parcela {installmentLabel}
+          </p>
+          <p className="mt-1 truncate text-base font-extrabold tracking-tight text-slate-900">{clientName}</p>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span className="text-slate-500">
+              Valor Original: <strong className="text-slate-700">{formatCurrency(installment?.amount, isVisible('receivable_installment_value'))}</strong>
+            </span>
+            <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-600">
               Saldo: {formatCurrency(saldo, isVisible('receivable_installment_balance'))}
             </span>
           </div>
@@ -136,15 +155,17 @@ export const ReceiveInstallmentModal = React.memo(function ReceiveInstallmentMod
 
         {history.length > 0 && (
           <div className="space-y-2">
-            <h3 className="text-sm font-medium text-slate-700">Histórico de Pagamentos</h3>
-            <div className="bg-slate-50 rounded-lg divide-y divide-slate-200">
+            <SectionTitle>
+              <span className="inline-flex items-center gap-1.5"><History size={13} /> Histórico de Pagamentos</span>
+            </SectionTitle>
+            <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-[#e3e8f2] bg-white">
               {history.map((p) => (
-                <div key={p.id} className="p-3 text-sm flex justify-between">
-                  <span>
+                <div key={p.id} className="flex justify-between gap-3 p-3 text-sm">
+                  <span className="min-w-0 truncate text-slate-600">
                     {formatDate(p.payment_date)}
                     {p.payment_method ? ` · ${p.payment_method}` : ''} - {p.description || 'Pagamento'}
                   </span>
-                  <span className="font-medium">{formatCurrency(p.amount, isVisible('receivable_installment_paid'))}</span>
+                  <span className="shrink-0 font-semibold text-slate-800">{formatCurrency(p.amount, isVisible('receivable_installment_paid'))}</span>
                 </div>
               ))}
             </div>
@@ -152,40 +173,54 @@ export const ReceiveInstallmentModal = React.memo(function ReceiveInstallmentMod
         )}
 
         <div className="space-y-4">
+          <SectionTitle>Dados do recebimento</SectionTitle>
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Valor a Receber</label>
-            <CurrencyInput value={amount} onChange={setAmount} className="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500/20" />
+            <label className={LABEL}>Valor a Receber</label>
+            <CurrencyInput value={amount} onChange={setAmount} className={INPUT} />
           </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Conta</label>
-            <select value={account} onChange={(e) => setAccount(e.target.value)} className="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500/20">
-              <option value="">Selecione uma conta</option>
-              {bankAccounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-            </select>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className={LABEL}>Conta</label>
+              <select value={account} onChange={(e) => setAccount(e.target.value)} className={INPUT}>
+                <option value="">Selecione uma conta</option>
+                {bankAccounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className={LABEL}>Forma de Pagamento</label>
+              <select value={method} onChange={(e) => setMethod(e.target.value)} className={INPUT}>
+                <option value="">Selecione a forma</option>
+                {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{m}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className={LABEL}>Categoria</label>
+              <select value={category} onChange={(e) => setCategory(e.target.value)} className={INPUT}>
+                <option value="">Selecione uma categoria</option>
+                {financialCategories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className={LABEL}>Descrição</label>
+              <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} className={INPUT} />
+            </div>
           </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Forma de Pagamento</label>
-            <select value={method} onChange={(e) => setMethod(e.target.value)} className="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500/20">
-              <option value="">Selecione a forma</option>
-              {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{m}</option>)}
-            </select>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Categoria</label>
-            <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500/20">
-              <option value="">Selecione uma categoria</option>
-              {financialCategories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Descrição</label>
-            <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} className="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500/20" />
-          </div>
+        </div>
+
+        <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex gap-2 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4">
           <button
-            className="w-full bg-emerald-600 text-white p-3 rounded-lg font-bold hover:bg-emerald-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+            type="button"
+            onClick={onClose}
+            className="min-h-[42px] flex-1 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50"
+          >
+            Cancelar
+          </button>
+          <button
+            className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
             disabled={!account || !category || !method || processing}
             onClick={handleConfirm}
           >
+            <Check size={16} strokeWidth={3} />
             {processing ? 'Processando...' : 'Confirmar Recebimento'}
           </button>
         </div>

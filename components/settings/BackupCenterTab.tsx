@@ -1938,7 +1938,11 @@ export function BackupCenterTab() {
                             </div>
                           )}
                         </div>
-                        <div className="flex items-center gap-1 shrink-0">
+                        <div className="flex shrink-0 items-center gap-2">
+                          <div className="flex items-center gap-2 rounded-lg border border-[#e3e8f2] bg-slate-50/70 px-2 py-1">
+                            <span className="text-[9px] font-bold uppercase tracking-wide text-slate-400">
+                              {schedule.enabled ? 'Ativo' : 'Pausado'}
+                            </span>
                           <button
                             type="button"
                             role="switch"
@@ -1956,6 +1960,8 @@ export function BackupCenterTab() {
                               }`}
                             />
                           </button>
+                          </div>
+                          <div className="flex items-center gap-0.5 border-l border-[#e3e8f2] pl-2">
                           <button
                             onClick={() => openEditSchedule(schedule)}
                             disabled={!canManage}
@@ -1972,6 +1978,7 @@ export function BackupCenterTab() {
                           >
                             <Trash2 size={14} />
                           </button>
+                          </div>
                         </div>
                       </div>
                     </div>

@@ -32,7 +32,8 @@ import {
   Scale,
   Gift,
   Printer,
-  Stethoscope
+  Stethoscope,
+  Check
 } from 'lucide-react'
 import { DiseaseSelector } from '@/components/diseases/DiseaseSelector'
 import toast from 'react-hot-toast'
@@ -248,7 +249,7 @@ function ClientCombobox({ clients, value, onChange }: { clients: {id: number, na
       <div className="relative">
         <input
           type="text"
-          className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none pl-10"
+          className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 pl-10"
           placeholder="Buscar cliente por nome ou CPF/CNPJ..."
           value={searchTerm}
           onChange={(e) => {
@@ -1963,13 +1964,16 @@ export default function FinanceiroPage() {
           <form onSubmit={handleSubmit} className="space-y-8">
             {/* Seção 1: Dados Básicos */}
             <div>
-              <h3 className="text-lg font-semibold text-slate-900 mb-4 border-b pb-2">Dados do Contrato</h3>
+              <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-3">
+                <span className="h-4 w-1 rounded-full bg-gradient-to-b from-blue-600 to-cyan-500" />
+                <h3 className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-600">Dados do Contrato</h3>
+              </div>
               <div className={cn(
                 "grid grid-cols-1 gap-4",
                 formData.product?.toLowerCase().includes('maternidade') ? "md:grid-cols-4" : "md:grid-cols-3"
               )}>
                 <div className={formData.product?.toLowerCase().includes('maternidade') ? "md:col-span-1" : "md:col-span-2"}>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Cliente</label>
+                  <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Cliente</label>
                   <ClientCombobox 
                     clients={clients}
                     value={formData.client_id || null}
@@ -1977,10 +1981,10 @@ export default function FinanceiroPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Produto</label>
+                  <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Produto</label>
                   <select 
                     required
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                     value={formData.product_id || ''}
                     onChange={e => handleProductChange(e.target.value ? Number(e.target.value) : null)}
                   >
@@ -1990,7 +1994,7 @@ export default function FinanceiroPage() {
                 </div>
                 
                 <div className="md:col-span-3">
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Doenças (CIDs)</label>
+                  <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Doenças (CIDs)</label>
                   <DiseaseSelector 
                     selectedDiseases={selectedContractDiseases}
                     onDiseaseSelect={(d) => setSelectedContractDiseases(prev => [...prev, d])}
@@ -1998,9 +2002,9 @@ export default function FinanceiroPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Status do Contrato</label>
+                  <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Status do Contrato</label>
                   <select 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                     value={formData.status || 'Aberto'}
                     onChange={e => {
                       if (e.target.value === 'Cancelado') {
@@ -2020,37 +2024,37 @@ export default function FinanceiroPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Data do Lançamento</label>
+                  <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Data do Lançamento</label>
                   <input 
                     type="date" 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                     value={formData.launchDate || ''}
                     onChange={e => setFormData({ ...formData, launchDate: e.target.value })}
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Data do Contrato</label>
+                  <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Data do Contrato</label>
                   <input 
                     type="date" 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                     value={formData.contractDate || ''}
                     onChange={e => setFormData({ ...formData, contractDate: e.target.value })}
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Área do Direito</label>
+                  <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Área do Direito</label>
                   <input 
                     type="text" 
                     disabled
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-500 outline-none"
+                    className="w-full rounded-xl border border-[#e3e8f2] bg-slate-50 px-4 py-2.5 text-sm text-slate-500 outline-none"
                     value={formData.lawArea || ''}
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Número do Processo Judicial</label>
+                  <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Número do Processo Judicial</label>
                   <input 
                     type="text" 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                     value={formData.processNumber || ''}
                     onChange={e => setFormData({ ...formData, processNumber: formatProcessNumber(e.target.value) })}
                     placeholder="0000000-00.0000.0.00.0000"
@@ -2060,22 +2064,22 @@ export default function FinanceiroPage() {
                 {formData.product?.toLowerCase().includes('maternidade') && (
                   <>
                     <div>
-                      <label className="block text-sm font-medium text-rose-700 mb-1 flex items-center gap-1">
-                        <Calendar size={14} /> Previsão Nascimento <span className="text-rose-500">*</span>
+                      <label className="mb-1.5 flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.14em] text-rose-500">
+                        <Calendar size={13} /> Previsão Nascimento <span className="text-rose-500">*</span>
                       </label>
                       <input 
                         type="date" 
                         required
-                        className="w-full px-4 py-2 border border-rose-200 rounded-xl focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 outline-none bg-rose-50/30"
+                        className="w-full rounded-xl border border-rose-200 bg-rose-50/30 px-4 py-2.5 text-sm text-rose-900 outline-none transition focus:border-rose-400 focus:ring-4 focus:ring-rose-500/10"
                         value={formData.childbirthDate || ''}
                         onChange={e => setFormData({ ...formData, childbirthDate: e.target.value })}
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-1">Nascimento do Recém-Nascido</label>
+                      <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Nascimento do Recém-Nascido</label>
                       <input 
                         type="date" 
-                        className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                        className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                         value={formData.rn_birth_date || ''}
                         onChange={e => setFormData({ ...formData, rn_birth_date: e.target.value })}
                       />
@@ -2093,25 +2097,25 @@ export default function FinanceiroPage() {
                             toast.error('Informe o nome do recém-nascido para gerar o cartão.')
                           }
                         }}
-                        className="w-full h-[42px] flex items-center justify-center gap-2 px-4 py-2 bg-white text-slate-900 border-2 border-slate-200 rounded-xl font-bold hover:bg-slate-50 hover:border-slate-300 transition-all shadow-sm active:scale-95"
+                        className="w-full min-h-[42px] flex items-center justify-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-4 text-slate-700 font-bold shadow-sm transition-all hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700 active:scale-95"
                       >
                         <Gift size={18} className="text-blue-600" />
                         <span className="leading-tight text-xs uppercase tracking-wider">Gerar<br/>Card</span>
                       </button>
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-1">Nome do Recém-Nascido</label>
+                      <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Nome do Recém-Nascido</label>
                       <input 
                         type="text" 
-                        className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                        className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                         value={formData.rn_name || ''}
                         onChange={e => setFormData({ ...formData, rn_name: e.target.value })}
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-1">Sexo do Recém-Nascido</label>
+                      <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Sexo do Recém-Nascido</label>
                       <select 
-                        className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white"
+                        className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                         value={formData.rn_sex || ''}
                         onChange={e => setFormData({ ...formData, rn_sex: e.target.value })}
                       >
@@ -2124,9 +2128,9 @@ export default function FinanceiroPage() {
                   </>
                 )}
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Advogado Responsável</label>
+                  <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Advogado Responsável</label>
                   <select 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white"
+                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                     value={formData.lawyer_id || ''}
                     onChange={e => setFormData({ ...formData, lawyer_id: e.target.value ? Number(e.target.value) : null })}
                   >
@@ -2137,10 +2141,10 @@ export default function FinanceiroPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Número do Benefício/NB</label>
+                  <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Número do Benefício/NB</label>
                   <input 
                     type="text" 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                     value={formData.inssNB || ''}
                     onChange={e => {
                       let v = e.target.value.replace(/\D/g, '');
@@ -2161,11 +2165,14 @@ export default function FinanceiroPage() {
 
             {/* Seção 2: Financeiro */}
             <div>
-              <div className="flex items-center justify-between mb-4 border-b pb-2">
-                <h3 className="text-lg font-semibold text-slate-900">Financeiro</h3>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                <div className="flex items-center gap-2">
+                  <span className="h-4 w-1 rounded-full bg-gradient-to-b from-blue-600 to-cyan-500" />
+                  <h3 className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-600">Financeiro</h3>
+                </div>
                 <div className="flex gap-4">
                   <label className={cn(
-                    "flex items-center gap-2 p-3 border rounded-xl cursor-pointer hover:bg-slate-50 transition-colors",
+                    "flex items-center gap-2 p-3 rounded-xl border border-[#e3e8f2] bg-white cursor-pointer transition-colors hover:border-blue-200 hover:bg-[#f6faff] transition-colors",
                     formData.isProBono ? "bg-yellow-50 border-yellow-200" : "border-slate-200"
                   )}>
                     <input 
@@ -2189,7 +2196,7 @@ export default function FinanceiroPage() {
                     <span className={cn("text-sm font-medium", formData.isFinanced ? 'text-slate-400' : 'text-slate-700')}>Pro Bono</span>
                   </label>
                   <label className={cn(
-                    "flex items-center gap-2 p-3 border rounded-xl cursor-pointer hover:bg-slate-50 transition-colors",
+                    "flex items-center gap-2 p-3 rounded-xl border border-[#e3e8f2] bg-white cursor-pointer transition-colors hover:border-blue-200 hover:bg-[#f6faff] transition-colors",
                     formData.isFinanced ? "bg-blue-50 border-blue-200" : "border-slate-200"
                   )}>
                     <input 
@@ -2277,7 +2284,7 @@ export default function FinanceiroPage() {
                               <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Vencimento GPS</label>
                               <input 
                                 type="date" 
-                                className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
+                                className="w-full rounded-xl border border-[#e3e8f2] bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                                 value={formData.gps_forecast_date || ''}
                                 onChange={e => setFormData({...formData, gps_forecast_date: e.target.value})}
                               />
@@ -2287,7 +2294,7 @@ export default function FinanceiroPage() {
                             <div>
                               <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Valor da GPS</label>
                               <CurrencyInput 
-                                className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
+                                className="w-full rounded-xl border border-[#e3e8f2] bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                                 value={formData.gps_value || 0}
                                 onChange={(val: number) => setFormData({ ...formData, gps_value: val })}
                               />
@@ -2299,7 +2306,7 @@ export default function FinanceiroPage() {
                                 <label className="block text-[10px] font-bold text-emerald-600 uppercase mb-1">Data Pagamento</label>
                                 <input 
                                   type="date" 
-                                  className="w-full px-3 py-2 border border-emerald-200 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none text-sm bg-emerald-50/30"
+                                  className="w-full rounded-xl border border-emerald-200 bg-emerald-50/30 px-3 py-2.5 text-sm text-emerald-900 outline-none transition focus:border-emerald-400 focus:ring-4 focus:ring-emerald-500/10"
                                   value={formData.gps_payment_date || ''}
                                   onChange={e => setFormData({...formData, gps_payment_date: e.target.value})}
                                 />
@@ -2328,25 +2335,25 @@ export default function FinanceiroPage() {
 
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Valor do Contrato</label>
+                  <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Valor do Contrato</label>
                   <CurrencyInput 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none disabled:bg-slate-50 disabled:text-slate-500"
+                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:bg-slate-50 disabled:text-slate-500"
                     value={formData.contractValue || 0}
                     onChange={(val: number) => setFormData({ ...formData, contractValue: val })}
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Base Comissão</label>
+                  <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Base Comissão</label>
                   <CurrencyInput 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                     value={formData.base_comissao || 0}
                     onChange={(val: number) => setFormData({ ...formData, base_comissao: val })}
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Forma de Pagamento</label>
+                  <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Forma de Pagamento</label>
                   <select 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none disabled:bg-slate-50 disabled:text-slate-500"
+                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:bg-slate-50 disabled:text-slate-500"
                     value={formData.paymentMethod}
                     onChange={e => setFormData({ ...formData, paymentMethod: e.target.value })}
                   >
@@ -2360,7 +2367,7 @@ export default function FinanceiroPage() {
                     <button 
                       type="button" 
                       onClick={generateInstallments}
-                      className="w-full px-4 py-2 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="w-full min-h-[42px] rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       Gerar Parcela Única
                     </button>
@@ -2369,7 +2376,7 @@ export default function FinanceiroPage() {
                     <button 
                       type="button" 
                       onClick={generateInstallments}
-                      className="w-full px-4 py-2 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="w-full min-h-[42px] rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {formData.paymentMethod === 'À Prazo' ? 'Gerar Vencimento' : 'Gerar Parcelas'}
                     </button>
@@ -2379,14 +2386,14 @@ export default function FinanceiroPage() {
               
               {(formData.paymentMethod === 'Parcelado' || formData.paymentMethod === 'À Prazo') && (
                 <div className="mb-4">
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                  <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
                     {formData.paymentMethod === 'À Prazo' ? 'Vencimento' : 'Qtd. Parcelas (Até 12x)'}
                   </label>
                   {formData.paymentMethod === 'Parcelado' && (
                     <input 
                       type="number" 
                       min="2" max="12"
-                      className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                      className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                       value={formData.installmentsCount || ''}
                       onChange={e => setFormData({ ...formData, installmentsCount: Number(e.target.value) })}
                     />
@@ -2398,7 +2405,7 @@ export default function FinanceiroPage() {
               {!formData.isProBono && (
                 <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
                   <div className="flex items-center justify-between mb-4">
-                    <h4 className="text-lg font-bold text-slate-900">Cronograma de Parcelas</h4>
+                    <h4 className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-600">Cronograma de Parcelas</h4>
                     <span className="text-sm font-medium text-slate-500">{contractInstallments.length} parcelas</span>
                   </div>
                   
@@ -2536,20 +2543,23 @@ export default function FinanceiroPage() {
 
             {/* Seção 3: Checklist INSS e Documentos */}
             <div>
-              <h3 className="text-lg font-semibold text-slate-900 mb-4 border-b pb-2">Checklist & INSS</h3>
+              <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-3">
+                <span className="h-4 w-1 rounded-full bg-gradient-to-b from-blue-600 to-cyan-500" />
+                <h3 className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-600">Checklist &amp; INSS</h3>
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <label className="flex items-center gap-2 p-3 border rounded-xl cursor-pointer hover:bg-slate-50">
+                <label className="flex items-center gap-2 p-3 rounded-xl border border-[#e3e8f2] bg-white cursor-pointer transition-colors hover:border-blue-200 hover:bg-[#f6faff]">
                   <input type="checkbox" className="w-4 h-4 text-blue-600 rounded" checked={formData.contractSigned} onChange={e => setFormData({...formData, contractSigned: e.target.checked})} />
                   <span className="text-sm font-medium text-slate-700">Contrato Assinado?</span>
                 </label>
-                <label className="flex items-center gap-2 p-3 border rounded-xl cursor-pointer hover:bg-slate-50">
+                <label className="flex items-center gap-2 p-3 rounded-xl border border-[#e3e8f2] bg-white cursor-pointer transition-colors hover:border-blue-200 hover:bg-[#f6faff]">
                   <input type="checkbox" className="w-4 h-4 text-blue-600 rounded" checked={formData.proxySigned} onChange={e => setFormData({...formData, proxySigned: e.target.checked})} />
                   <span className="text-sm font-medium text-slate-700">Procuração Assinada?</span>
                 </label>
                 {formData.product?.toLowerCase().includes('maternidade') && (
                   <></>
                 )}
-                <label className="flex items-center gap-2 p-3 border rounded-xl cursor-pointer hover:bg-slate-50">
+                <label className="flex items-center gap-2 p-3 rounded-xl border border-[#e3e8f2] bg-white cursor-pointer transition-colors hover:border-blue-200 hover:bg-[#f6faff]">
                   <input type="checkbox" className="w-4 h-4 text-blue-600 rounded" checked={formData.inssDeferred} onChange={e => setFormData({...formData, inssDeferred: e.target.checked})} />
                   <span className="text-sm font-medium text-slate-700">Deferimento INSS?</span>
                 </label>
@@ -2557,7 +2567,7 @@ export default function FinanceiroPage() {
                   <input 
                     type="text" 
                     placeholder="Requerimento/Protocolo INSS"
-                    className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                     value={formData.inssProtocol || ''}
                     onChange={e => setFormData({ ...formData, inssProtocol: e.target.value })}
                   />
@@ -2568,12 +2578,15 @@ export default function FinanceiroPage() {
             {/* Seção 4: Indicador e Comissões */}
             {!formData.isProBono && (
               <div>
-                <h3 className="text-lg font-semibold text-slate-900 mb-4 border-b pb-2">Indicador & Comissões</h3>
+                <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-3">
+                  <span className="h-4 w-1 rounded-full bg-gradient-to-b from-blue-600 to-cyan-500" />
+                  <h3 className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-600">Indicador &amp; Comissões</h3>
+                </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">Indicador</label>
+                    <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Indicador</label>
                     <select 
-                      className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                      className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                       value={formData.indicator_id || ''}
                       onChange={e => setFormData({ ...formData, indicator_id: e.target.value ? Number(e.target.value) : null })}
                     >
@@ -2582,20 +2595,20 @@ export default function FinanceiroPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">% Comissão</label>
+                    <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">% Comissão</label>
                     <input 
                       type="number" 
                       step="0.01"
-                      className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                      className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                       value={formData.commissionPercent || ''}
                       onChange={e => setFormData({ ...formData, commissionPercent: Number(e.target.value) })}
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">Valor da Comissão</label>
+                    <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Valor da Comissão</label>
                     <CurrencyInput 
                       disabled
-                      className="w-full px-4 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-500 outline-none"
+                      className="w-full rounded-xl border border-[#e3e8f2] bg-slate-50 px-4 py-2.5 text-sm text-slate-500 outline-none"
                       value={calculatedCommission}
                     />
                   </div>
@@ -2605,28 +2618,29 @@ export default function FinanceiroPage() {
 
             {/* Observações */}
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Observações</label>
+              <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Observações</label>
               <textarea 
                 rows={3}
-                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none resize-none"
+                className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 resize-none"
                 value={formData.observations || ''}
                 onChange={e => setFormData({ ...formData, observations: e.target.value })}
               />
             </div>
 
-            <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
+            <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex items-center justify-end gap-2 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4">
               <button 
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-xl font-medium transition-colors"
+                className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50"
               >
                 Cancelar
               </button>
               <BtnAcao
                 slug={editingContract ? 'contracts.update' : 'contracts.create'}
                 type="submit"
-                className="px-6 py-2 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-6 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
               >
+                <Check size={16} strokeWidth={3} />
                 {editingContract ? 'Salvar Alterações' : 'Criar Contrato'}
               </BtnAcao>
             </div>
@@ -2635,48 +2649,55 @@ export default function FinanceiroPage() {
       </div>
       {/* Estorno Modal */}
       {estornoModalOpen && estornoIndex !== null && (
-        <div className="fixed inset-0 z-50 flex flex-col justify-end bg-slate-900/60 backdrop-blur-sm p-4 sm:p-0 sm:items-center sm:justify-center">
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col w-full max-w-lg">
-            <button className="flex h-6 w-full items-center justify-center pt-2 sm:hidden" onClick={() => setEstornoModalOpen(false)}>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/60 p-3 backdrop-blur-sm sm:items-center sm:p-4">
+          <div className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+            <button className="flex h-6 w-full shrink-0 items-center justify-center pt-2 sm:hidden" onClick={() => setEstornoModalOpen(false)}>
               <div className="h-1.5 w-12 rounded-full bg-slate-200"></div>
             </button>
-            <div className="flex-1 overflow-y-auto px-6 pb-8 pt-4 sm:pt-8">
-              <header className="text-center border-b border-slate-100 mb-6 pb-4">
-                <h2 className="text-lg font-bold text-slate-900">Confirmar Estorno</h2>
-                <p className="text-sm text-slate-500">Ação irreversível de estorno financeiro</p>
+            <div className="flex-1 overflow-y-auto px-4 pb-0 pt-4 sm:px-6 sm:pt-6">
+              <header className="mb-6 border-b border-slate-100 pb-4">
+                <div className="mb-3 flex items-center gap-2.5">
+                  <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-rose-500 to-orange-500 text-white shadow-[0_8px_18px_-8px_rgba(244,63,94,.55)]">
+                    <History size={16} />
+                  </span>
+                  <div>
+                    <h2 className="text-base font-extrabold tracking-tight text-slate-900">Confirmar Estorno</h2>
+                    <p className="text-xs text-slate-500">Ação irreversível de estorno financeiro</p>
+                  </div>
+                </div>
               </header>
 
-              <div className="mb-6 p-5 bg-slate-50 rounded-2xl border border-slate-200">
+              <div className="mb-6 rounded-2xl border border-[#e3e8f2] bg-slate-50/60 p-4">
                 <div className="flex items-center gap-4">
-                  <div className="h-12 w-12 rounded-full bg-blue-50 flex items-center justify-center text-blue-600">
-                    <FileText size={24} />
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+                    <FileText size={22} />
                   </div>
-                  <div className="flex-1">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
                       Vencimento: {formatDate(installments[estornoIndex].dueDate)}
                     </p>
-                    <p className="text-2xl font-extrabold text-slate-900">
+                    <p className="text-2xl font-extrabold tracking-tight text-slate-900">
                       {formatCurrency(installments[estornoIndex].amountPaid || 0)}
                     </p>
-                    <p className="text-sm text-slate-500 font-medium italic">
+                    <p className="text-xs font-medium text-slate-500">
                       Parcela {installments[estornoIndex].installmentNumber}/{installments.length}
                     </p>
                   </div>
                 </div>
               </div>
 
-              <div className="mb-6 p-4 rounded-xl bg-orange-50 border border-orange-100 flex gap-3">
-                <AlertTriangle className="text-orange-600 mt-0.5 shrink-0" size={20} />
-                <p className="text-sm text-orange-800 leading-relaxed">
+              <div className="mb-6 flex gap-3 rounded-xl border border-orange-100 bg-orange-50 p-4">
+                <AlertTriangle className="mt-0.5 shrink-0 text-orange-600" size={20} />
+                <p className="text-sm leading-relaxed text-orange-800">
                   Esta ação irá <strong>restaurar o saldo</strong> ao título original. O pagamento será marcado como aberto.
                 </p>
               </div>
 
               <div className="space-y-5">
                 <div>
-                  <label className="block text-sm font-bold text-slate-700 mb-2">Motivo do Estorno</label>
+                  <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Motivo do Estorno</label>
                   <select 
-                    className="w-full h-14 px-4 rounded-xl border border-slate-200 bg-white text-slate-900 focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                     value={estornoReason}
                     onChange={(e) => setEstornoReason(e.target.value)}
                   >
@@ -2688,9 +2709,9 @@ export default function FinanceiroPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-bold text-slate-700 mb-2">Observações adicionais (Opcional)</label>
+                  <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Observações adicionais (Opcional)</label>
                   <textarea 
-                    className="w-full p-4 rounded-xl border border-slate-200 bg-white text-slate-900 min-h-[120px] focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all resize-none" 
+                    className="min-h-[110px] w-full resize-none rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10" 
                     placeholder="Descreva o motivo detalhadamente..."
                     value={estornoObs}
                     onChange={(e) => setEstornoObs(e.target.value)}
@@ -2698,20 +2719,20 @@ export default function FinanceiroPage() {
                 </div>
               </div>
 
-              <div className="mt-8 flex flex-col gap-3">
+              <div className="sticky bottom-0 z-10 flex gap-2 border-t border-slate-100 bg-white/95 py-3 backdrop-blur sm:gap-3 sm:py-4">
+                <button 
+                  onClick={() => setEstornoModalOpen(false)}
+                  className="min-h-[42px] flex-1 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50"
+                >
+                  Cancelar
+                </button>
                 <button 
                   onClick={handleConfirmEstorno}
                   disabled={!estornoReason}
-                  className="w-full py-4 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-bold text-lg shadow-lg shadow-red-200 transition-colors flex items-center justify-center gap-2"
+                  className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 text-sm font-bold text-white shadow-[0_10px_24px_-10px_rgba(244,63,94,.6)] transition-all hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <History size={20} />
+                  <History size={16} />
                   Confirmar Estorno
-                </button>
-                <button 
-                  onClick={() => setEstornoModalOpen(false)}
-                  className="w-full py-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold transition-colors"
-                >
-                  Cancelar
                 </button>
               </div>
             </div>
@@ -2720,16 +2741,21 @@ export default function FinanceiroPage() {
       )}
       {/* Maternity Card Modal */}
       {isModalOpen && selectedMaternityClient && (
-        <div className="fixed inset-0 z-50 flex flex-col justify-end bg-slate-900/60 backdrop-blur-sm p-4 sm:p-0 sm:items-center sm:justify-center">
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col w-full max-w-4xl">
-            <button className="flex h-6 w-full items-center justify-center pt-2 sm:hidden" onClick={() => {
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/60 p-3 backdrop-blur-sm sm:items-center sm:p-4">
+          <div className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+            <button className="flex h-6 w-full shrink-0 items-center justify-center pt-2 sm:hidden" onClick={() => {
               setIsModalOpen(false)
               setSelectedMaternityClient(null)
             }}>
               <div className="h-1.5 w-12 rounded-full bg-slate-200"></div>
             </button>
-            <div className="p-6">
-              <h2 className="text-xl font-bold text-slate-900 mb-4">Gerar Cartão de Nascimento</h2>
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+              <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-3">
+                <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
+                  <Gift size={16} />
+                </span>
+                <h2 className="text-base font-extrabold tracking-tight text-slate-900">Gerar Cartão de Nascimento</h2>
+              </div>
               <BirthdayCardGenerator 
                 clientName={selectedMaternityClient.name}
                 clientId={selectedMaternityClient.id}
@@ -2748,32 +2774,36 @@ export default function FinanceiroPage() {
       )}
       {/* Cancel Contract Modal */}
       {cancelModalOpen && contractToCancel && (
-        <div className="fixed inset-0 z-50 flex flex-col justify-end bg-slate-900/60 backdrop-blur-sm p-4 sm:p-0 sm:items-center sm:justify-center">
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col w-full max-w-lg">
-            <button className="flex h-6 w-full items-center justify-center pt-2 sm:hidden" onClick={() => setCancelModalOpen(false)}>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/60 p-3 backdrop-blur-sm sm:items-center sm:p-4">
+          <div className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+            <button className="flex h-6 w-full shrink-0 items-center justify-center pt-2 sm:hidden" onClick={() => setCancelModalOpen(false)}>
               <div className="h-1.5 w-12 rounded-full bg-slate-200"></div>
             </button>
-            <div className="flex-1 overflow-y-auto px-6 pb-8 pt-4 sm:pt-8">
-              <header className="text-center border-b border-slate-100 mb-6 pb-4">
-                <div className="mx-auto w-12 h-12 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mb-4">
-                  <Ban size={24} />
+            <div className="flex-1 overflow-y-auto px-4 pb-0 pt-4 sm:px-6 sm:pt-6">
+              <header className="mb-6 border-b border-slate-100 pb-4">
+                <div className="mb-3 flex items-center gap-2.5">
+                  <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-rose-500 to-orange-500 text-white shadow-[0_8px_18px_-8px_rgba(244,63,94,.55)]">
+                    <Ban size={16} />
+                  </span>
+                  <div>
+                    <h2 className="text-base font-extrabold tracking-tight text-slate-900">Cancelar Contrato</h2>
+                    <p className="text-xs text-slate-500">Esta ação cancelará o contrato e todas as suas parcelas em aberto.</p>
+                  </div>
                 </div>
-                <h2 className="text-xl font-bold text-slate-900">Cancelar Contrato</h2>
-                <p className="text-sm text-slate-500 mt-1">Esta ação cancelará o contrato e todas as suas parcelas em aberto.</p>
               </header>
 
               <div className="space-y-5">
                 {cancelError && (
-                  <div className="p-4 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-sm font-medium flex items-start gap-2">
-                    <AlertCircle size={18} className="shrink-0 mt-0.5" />
+                  <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-700">
+                    <AlertCircle size={18} className="mt-0.5 shrink-0" />
                     <p>{cancelError}</p>
                   </div>
                 )}
 
                 <div>
-                  <label className="block text-sm font-bold text-slate-700 mb-2">Motivo do Cancelamento <span className="text-rose-500">*</span></label>
+                  <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Motivo do Cancelamento <span className="text-rose-500">*</span></label>
                   <textarea 
-                    className="w-full p-4 rounded-xl border border-slate-200 bg-white text-slate-900 focus:ring-2 focus:ring-rose-500 focus:border-transparent outline-none transition-all resize-none h-32"
+                    className="h-32 w-full resize-none rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-rose-400 focus:ring-4 focus:ring-rose-500/10"
                     placeholder="Descreva detalhadamente o motivo do cancelamento..."
                     value={cancelReason}
                     onChange={e => setCancelReason(e.target.value)}
@@ -2781,11 +2811,11 @@ export default function FinanceiroPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-bold text-slate-700 mb-2">Confirmação de Segurança <span className="text-rose-500">*</span></label>
-                  <p className="text-xs text-slate-500 mb-2">Digite <strong>CANCELAR</strong> no campo abaixo para confirmar a operação.</p>
+                  <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Confirmação de Segurança <span className="text-rose-500">*</span></label>
+                  <p className="mb-2 text-xs text-slate-500">Digite <strong>CANCELAR</strong> no campo abaixo para confirmar a operação.</p>
                   <input 
                     type="text" 
-                    className="w-full p-4 rounded-xl border border-slate-200 bg-white text-slate-900 focus:ring-2 focus:ring-rose-500 focus:border-transparent outline-none transition-all font-mono uppercase"
+                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 font-mono text-sm uppercase text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-rose-400 focus:ring-4 focus:ring-rose-500/10"
                     placeholder="CANCELAR"
                     value={cancelConfirmation}
                     onChange={e => setCancelConfirmation(e.target.value.toUpperCase())}
@@ -2793,20 +2823,20 @@ export default function FinanceiroPage() {
                 </div>
               </div>
 
-              <div className="mt-8 space-y-3">
+              <div className="sticky bottom-0 z-10 flex gap-2 border-t border-slate-100 bg-white/95 py-3 backdrop-blur sm:gap-3 sm:py-4">
+                <button 
+                  onClick={() => setCancelModalOpen(false)}
+                  className="min-h-[42px] flex-1 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50"
+                >
+                  Voltar
+                </button>
                 <button 
                   onClick={executeCancelContract}
                   disabled={contractToCancel.status === 'Cancelado'}
-                  className="w-full py-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 text-sm font-bold text-white shadow-[0_10px_24px_-10px_rgba(244,63,94,.6)] transition-all hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <Ban size={20} />
+                  <Ban size={16} />
                   {contractToCancel.status === 'Cancelado' ? 'Contrato já cancelado' : 'Confirmar Cancelamento'}
-                </button>
-                <button 
-                  onClick={() => setCancelModalOpen(false)}
-                  className="w-full py-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold transition-colors"
-                >
-                  Voltar
                 </button>
               </div>
             </div>

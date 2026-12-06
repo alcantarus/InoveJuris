@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect, useCallback } from 'react'
-import { Download } from 'lucide-react'
+import { Download, X } from 'lucide-react'
 import { Modal } from '@/components/Modal'
 import { supabase } from '@/lib/supabase'
 import { cn, formatCurrency, formatDate } from '@/lib/utils'
@@ -149,14 +149,16 @@ export function ContractStatementModal({ isOpen, onClose, contractId, contractTi
           <p className="font-bold text-slate-900">{contractTitle}</p>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
-          <div className="p-4 bg-emerald-50 rounded-xl border border-emerald-100">
-            <p className="text-xs text-emerald-600 font-medium">Total Recebido</p>
-            <p className="text-xl font-bold text-emerald-900">{formatCurrency(totalReceived)}</p>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="relative overflow-hidden rounded-2xl border border-emerald-100 bg-emerald-50 p-4">
+            <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-emerald-500 to-cyan-500" />
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-600">Total Recebido</p>
+            <p className="mt-1 text-xl font-extrabold tracking-tight text-emerald-900">{formatCurrency(totalReceived)}</p>
           </div>
-          <div className="p-4 bg-slate-50 rounded-xl border border-slate-100">
-            <p className="text-xs text-slate-600 font-medium">Parcelas Pagas</p>
-            <p className="text-xl font-bold text-slate-900">{uniqueInstallments}</p>
+          <div className="relative overflow-hidden rounded-2xl border border-[#e3e8f2] bg-slate-50/60 p-4">
+            <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Parcelas Pagas</p>
+            <p className="mt-1 text-xl font-extrabold tracking-tight text-slate-900">{uniqueInstallments}</p>
           </div>
         </div>
 
@@ -224,6 +226,17 @@ export function ContractStatementModal({ isOpen, onClose, contractId, contractTi
             </div>
           </div>
         )}
+
+        <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex justify-end border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50"
+          >
+            <X size={16} />
+            Fechar
+          </button>
+        </div>
       </div>
     </Modal>
   )

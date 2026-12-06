@@ -7,10 +7,12 @@ import { BtnAcao } from '@/components/BtnAcao'
 import {
   AlertTriangle,
   CalendarClock,
+  Check,
   Clock,
   Eye,
   EyeOff,
   FileText,
+  Landmark,
   LayoutGrid,
   List,
   LockKeyhole,
@@ -18,8 +20,11 @@ import {
   RefreshCw,
   Scale,
   Search,
+  StickyNote,
   Trash2,
   User,
+  Users,
+  type LucideIcon,
 } from 'lucide-react'
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
 import { ModuleHeader } from '@/components/ModuleHeader'
@@ -71,6 +76,36 @@ const DEFAULT_PROCESSES: Process[] = [
   { id: 2, number: '0098765-43.2023.5.02.0001', client: 'Empresa Tech Ltda', court: 'TRT2 - 1ª Vara do Trabalho', type: 'Trabalhista', status: 'Audiência Designada', last_update: 'Há 5 horas', priority: 'Alta' },
   { id: 3, number: '123.456.789-0', client: 'Maria Oliveira', court: 'INSS', type: 'Aposentadoria', status: 'Em Análise', last_update: 'Há 1 dia', priority: 'Alta' },
 ]
+
+// Padrão visual SYNAPSE das telas cadastrais: labels pequenas em caixa alta,
+// inputs com foco azul suave e seções com ícone em gradiente azul → ciano.
+const SYNAPSE_LABEL = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
+const SYNAPSE_INPUT =
+  'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:bg-slate-50'
+const SYNAPSE_SECTION_ICON =
+  'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
+
+function FormSection({
+  title,
+  icon: Icon,
+  children,
+}: {
+  title: string
+  icon: LucideIcon
+  children: React.ReactNode
+}) {
+  return (
+    <section className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
+      <div className="mb-3 flex items-center gap-2.5 border-b border-slate-100 pb-2.5">
+        <span className={SYNAPSE_SECTION_ICON}>
+          <Icon size={16} />
+        </span>
+        <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-600">{title}</h4>
+      </div>
+      <div className="space-y-4">{children}</div>
+    </section>
+  )
+}
 
 export default function ProcessosPage() {
   const { isVisible, toggleVisibility } = usePrivacy()
@@ -847,417 +882,430 @@ export default function ProcessosPage() {
           title={editingProcess ? 'Editar Processo' : (modalMode === 'previdenciario' ? 'Novo Processo Previdenciário' : 'Novo Processo Judicial')}
         >
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                {modalMode === 'previdenciario' ? 'Número do Protocolo / Benefício' : 'Número do Processo'}
-              </label>
-              <div className="flex gap-2">
-                <input 
-                  required
-                  type="text" 
-                  className="flex-1 px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                  placeholder={modalMode === 'previdenciario' ? "000.000.000-0" : "0000000-00.0000.0.00.0000"}
-                  value={formData.number}
-                  onChange={e => setFormData({ ...formData, number: e.target.value })}
-                />
-                {modalMode === 'judicial' && (
-                  <button
-                    type="button"
-                    onClick={handleConsult}
-                    disabled={isConsulting}
-                    className="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl font-semibold hover:bg-slate-200 transition-colors flex items-center gap-2 disabled:opacity-50"
-                  >
-                    {isConsulting ? <Clock size={18} className="animate-spin" /> : <Search size={18} />}
-                    Consultar
-                  </button>
-                )}
-              </div>
-            </div>
-            <div className="relative">
-              <label className="block text-sm font-medium text-slate-700 mb-1">Cliente</label>
-              <div className="relative">
-                <div 
-                  onClick={() => setIsClientDropdownOpen(!isClientDropdownOpen)}
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white cursor-pointer flex items-center justify-between"
-                >
-                  <span className={formData.client ? 'text-slate-900' : 'text-slate-400'}>
-                    {formData.client || 'Selecione um cliente...'}
-                  </span>
-                  <User size={18} className="text-slate-400" />
+            <FormSection title="Dados do processo" icon={FileText}>
+              <div>
+                <label className={SYNAPSE_LABEL}>
+                  {modalMode === 'previdenciario' ? 'Número do Protocolo / Benefício' : 'Número do Processo'}
+                </label>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <input 
+                    required
+                    type="text" 
+                    className={`${SYNAPSE_INPUT} flex-1`}
+                    placeholder={modalMode === 'previdenciario' ? "000.000.000-0" : "0000000-00.0000.0.00.0000"}
+                    value={formData.number}
+                    onChange={e => setFormData({ ...formData, number: e.target.value })}
+                  />
+                  {modalMode === 'judicial' && (
+                    <button
+                      type="button"
+                      onClick={handleConsult}
+                      disabled={isConsulting}
+                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#e3e8f2] bg-[#f6faff] px-4 py-2.5 text-sm font-bold text-blue-700 transition-colors hover:bg-blue-50 disabled:opacity-50"
+                    >
+                      {isConsulting ? <Clock size={18} className="animate-spin" /> : <Search size={18} />}
+                      Consultar
+                    </button>
+                  )}
                 </div>
+              </div>
+              <div className="relative">
+                <label className={SYNAPSE_LABEL}>Cliente</label>
+                <div className="relative">
+                  <div 
+                    onClick={() => setIsClientDropdownOpen(!isClientDropdownOpen)}
+                    className={`${SYNAPSE_INPUT} flex cursor-pointer items-center justify-between`}
+                  >
+                    <span className={formData.client ? 'text-slate-900' : 'text-slate-400'}>
+                      {formData.client || 'Selecione um cliente...'}
+                    </span>
+                    <User size={18} className="text-slate-400" />
+                  </div>
 
-                {isClientDropdownOpen && (
-                  <div className="absolute z-50 w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden">
-                    <div className="p-2 border-bottom bg-slate-50">
-                      <div className="relative">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
-                        <input 
-                          type="text"
-                          placeholder="Buscar cliente..."
-                          className="w-full pl-8 pr-4 py-1.5 text-sm border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                          value={clientSearch}
-                          onChange={e => setClientSearch(e.target.value)}
-                          autoFocus
-                        />
+                  {isClientDropdownOpen && (
+                    <div className="absolute z-50 mt-1 w-full overflow-hidden rounded-xl border border-[#e3e8f2] bg-white shadow-lg">
+                      <div className="border-b border-slate-100 bg-slate-50 p-2">
+                        <div className="relative">
+                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
+                          <input 
+                            type="text"
+                            placeholder="Buscar cliente..."
+                            className={`${SYNAPSE_INPUT} py-1.5 pl-8 pr-4 text-sm`}
+                            value={clientSearch}
+                            onChange={e => setClientSearch(e.target.value)}
+                            autoFocus
+                          />
+                        </div>
+                      </div>
+                      <div className="max-h-60 overflow-y-auto">
+                        {(() => {
+                          const normalizedClientSearch = normalizeSearchText(clientSearch)
+                          const filteredModalClients = clients.filter(c =>
+                            !normalizedClientSearch || normalizeSearchText(c.name).includes(normalizedClientSearch)
+                          )
+                          return (
+                            <>
+                              {filteredModalClients.map(c => (
+                                <div
+                                  key={c.id}
+                                  onClick={() => {
+                                    setFormData({ ...formData, client: c.name })
+                                    setIsClientDropdownOpen(false)
+                                    setClientSearch('')
+                                  }}
+                                  className="cursor-pointer px-4 py-2 text-sm text-slate-700 transition-colors hover:bg-blue-50 hover:text-blue-600"
+                                >
+                                  {c.name}
+                                </div>
+                              ))}
+                              {filteredModalClients.length === 0 && (
+                                <div className="px-4 py-3 text-center text-sm italic text-slate-500">
+                                  Nenhum cliente encontrado
+                                </div>
+                              )}
+                            </>
+                          )
+                        })()}
                       </div>
                     </div>
-                    <div className="max-h-60 overflow-y-auto">
-                      {(() => {
-                        const normalizedClientSearch = normalizeSearchText(clientSearch)
-                        const filteredModalClients = clients.filter(c =>
-                          !normalizedClientSearch || normalizeSearchText(c.name).includes(normalizedClientSearch)
-                        )
-                        return (
-                          <>
-                            {filteredModalClients.map(c => (
-                              <div
-                                key={c.id}
-                                onClick={() => {
-                                  setFormData({ ...formData, client: c.name })
-                                  setIsClientDropdownOpen(false)
-                                  setClientSearch('')
-                                }}
-                                className="px-4 py-2 text-sm text-slate-700 hover:bg-blue-50 hover:text-blue-600 cursor-pointer transition-colors"
-                              >
-                                {c.name}
-                              </div>
-                            ))}
-                            {filteredModalClients.length === 0 && (
-                              <div className="px-4 py-3 text-sm text-slate-500 text-center italic">
-                                Nenhum cliente encontrado
-                              </div>
-                            )}
-                          </>
-                        )
-                      })()}
-                    </div>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
-            </div>
-            {modalMode === 'judicial' && (
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Tribunal / Vara</label>
-                <input 
-                  required
-                  type="text" 
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                  value={formData.court}
-                  onChange={e => setFormData({ ...formData, court: e.target.value })}
-                />
-              </div>
-            )}
+            </FormSection>
+            <FormSection title="Tribunal / Vara" icon={Landmark}>
+              {modalMode === 'judicial' && (
+                <div>
+                  <label className={SYNAPSE_LABEL}>Tribunal / Vara</label>
+                  <input 
+                    required
+                    type="text" 
+                    className={SYNAPSE_INPUT}
+                    value={formData.court}
+                    onChange={e => setFormData({ ...formData, court: e.target.value })}
+                  />
+                </div>
+              )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Fase</label>
-                <input
-                  type="text"
-                  placeholder="Ex.: Instrução"
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                  value={formData.phase}
-                  onChange={e => setFormData({ ...formData, phase: e.target.value })}
-                />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className={SYNAPSE_LABEL}>Fase</label>
+                  <input
+                    type="text"
+                    placeholder="Ex.: Instrução"
+                    className={SYNAPSE_INPUT}
+                    value={formData.phase}
+                    onChange={e => setFormData({ ...formData, phase: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className={SYNAPSE_LABEL}>Comarca</label>
+                  <input
+                    type="text"
+                    placeholder="Ex.: São Paulo/SP"
+                    className={SYNAPSE_INPUT}
+                    value={formData.comarca}
+                    onChange={e => setFormData({ ...formData, comarca: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className={SYNAPSE_LABEL}>Tribunal</label>
+                  <input
+                    type="text"
+                    placeholder="Ex.: TJSP"
+                    className={SYNAPSE_INPUT}
+                    value={formData.tribunal}
+                    onChange={e => setFormData({ ...formData, tribunal: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className={SYNAPSE_LABEL}>Distribuição</label>
+                  <input
+                    type="date"
+                    className={SYNAPSE_INPUT}
+                    value={formData.distribution_date}
+                    onChange={e => setFormData({ ...formData, distribution_date: e.target.value })}
+                  />
+                </div>
               </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Comarca</label>
-                <input
-                  type="text"
-                  placeholder="Ex.: São Paulo/SP"
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                  value={formData.comarca}
-                  onChange={e => setFormData({ ...formData, comarca: e.target.value })}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Tribunal</label>
-                <input
-                  type="text"
-                  placeholder="Ex.: TJSP"
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                  value={formData.tribunal}
-                  onChange={e => setFormData({ ...formData, tribunal: e.target.value })}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Distribuição</label>
-                <input
-                  type="date"
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                  value={formData.distribution_date}
-                  onChange={e => setFormData({ ...formData, distribution_date: e.target.value })}
-                />
-              </div>
-            </div>
+            </FormSection>
 
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Advogado Responsável</label>
-              <select 
-                className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white"
-                value={formData.lawyer_id || ''}
-                onChange={e => setFormData({ ...formData, lawyer_id: e.target.value ? Number(e.target.value) : null })}
-              >
-                <option value="">Selecione um advogado...</option>
-                {lawyers.map(l => (
-                  <option key={l.id} value={l.id}>{l.users?.name}</option>
-                ))}
-              </select>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <FormSection title="Advogado responsável" icon={User}>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Tipo</label>
-                {modalMode === 'previdenciario' ? (
-                  <select 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                    value={formData.type}
-                    onChange={e => setFormData({ ...formData, type: e.target.value })}
-                  >
-                    {products
-                      .filter(p => p.law_area_id === lawAreas.find(la => la.name === 'Previdenciário')?.id)
-                      .map(p => (
-                        <option key={p.id} value={p.name}>{p.name}</option>
-                      ))
-                    }
-                    {products.filter(p => p.law_area_id === lawAreas.find(la => la.name === 'Previdenciário')?.id).length === 0 && (
-                      <option disabled>Nenhum produto previdenciário cadastrado</option>
-                    )}
-                  </select>
-                ) : (
-                  <select 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                    value={formData.type}
-                    onChange={e => setFormData({ ...formData, type: e.target.value })}
-                  >
-                    <option>Cível</option>
-                    <option>Trabalhista</option>
-                    <option>Previdenciário (Judicial)</option>
-                    <option>Família</option>
-                    <option>Criminal</option>
-                    <option>Tributário</option>
-                    <option>Empresarial</option>
-                  </select>
-                )}
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Prioridade</label>
+                <label className={SYNAPSE_LABEL}>Advogado Responsável</label>
                 <select 
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                  value={formData.priority}
-                  onChange={e => setFormData({ ...formData, priority: e.target.value })}
+                  className={SYNAPSE_INPUT}
+                  value={formData.lawyer_id || ''}
+                  onChange={e => setFormData({ ...formData, lawyer_id: e.target.value ? Number(e.target.value) : null })}
                 >
-                  <option>Baixa</option>
-                  <option>Média</option>
-                  <option>Alta</option>
+                  <option value="">Selecione um advogado...</option>
+                  {lawyers.map(l => (
+                    <option key={l.id} value={l.id}>{l.users?.name}</option>
+                  ))}
                 </select>
               </div>
-            </div>
-             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Status</label>
-                {modalMode === 'previdenciario' ? (
-                  <select 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                    value={formData.status}
-                    onChange={e => setFormData({ ...formData, status: e.target.value })}
-                  >
-                    <option>Em Análise</option>
-                    <option>Exigência</option>
-                    <option>Deferido</option>
-                    <option>Indeferido</option>
-                    <option>Recurso Administrativo</option>
-                    <option>Concluído</option>
-                  </select>
-                ) : (
-                  <select 
-                    className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                    value={formData.status}
-                    onChange={e => setFormData({ ...formData, status: e.target.value })}
-                  >
-                    <option>Em Andamento</option>
-                    <option>Audiência Designada</option>
-                    <option>Concluso para Sentença</option>
-                    <option>Aguardando Prazo</option>
-                    <option>Arquivado</option>
-                    <option>Suspenso</option>
-                  </select>
-                )}
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Risco (Probabilidade)</label>
-                <select 
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                  value={formData.risk_assessment || 'Possível'}
-                  onChange={e => setFormData({ ...formData, risk_assessment: e.target.value })}
-                >
-                  <option>Provável</option>
-                  <option>Possível</option>
-                  <option>Remoto</option>
-                </select>
-              </div>
-            </div>
+            </FormSection>
 
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Valor da Causa (R$)</label>
-              <CurrencyInput 
-                className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                value={formData.case_value || 0}
-                onChange={(val: number) => setFormData({ ...formData, case_value: val })}
-              />
-            </div>
-            
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Tags (separadas por vírgula)</label>
-              <input 
-                type="text"
-                className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                placeholder="Ex: Urgente, Alvará, Recurso"
-                value={formData.tags.join(', ')}
-                onChange={e => setFormData({ ...formData, tags: e.target.value.split(',').map(tag => tag.trim()).filter(Boolean) })}
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Fonte de Cadastro</label>
-                <select
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 bg-white"
-                  value={formData.source}
-                  onChange={e => setFormData({ ...formData, source: e.target.value })}
-                >
-                  <option>Manual</option>
-                  <option>DataJud</option>
-                  <option>DJEN</option>
-                  <option>Comunica PJe</option>
-                </select>
+            <FormSection title="Classificação" icon={Scale}>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className={SYNAPSE_LABEL}>Tipo</label>
+                  {modalMode === 'previdenciario' ? (
+                    <select 
+                      className={SYNAPSE_INPUT}
+                      value={formData.type}
+                      onChange={e => setFormData({ ...formData, type: e.target.value })}
+                    >
+                      {products
+                        .filter(p => p.law_area_id === lawAreas.find(la => la.name === 'Previdenciário')?.id)
+                        .map(p => (
+                          <option key={p.id} value={p.name}>{p.name}</option>
+                        ))
+                      }
+                      {products.filter(p => p.law_area_id === lawAreas.find(la => la.name === 'Previdenciário')?.id).length === 0 && (
+                        <option disabled>Nenhum produto previdenciário cadastrado</option>
+                      )}
+                    </select>
+                  ) : (
+                    <select 
+                      className={SYNAPSE_INPUT}
+                      value={formData.type}
+                      onChange={e => setFormData({ ...formData, type: e.target.value })}
+                    >
+                      <option>Cível</option>
+                      <option>Trabalhista</option>
+                      <option>Previdenciário (Judicial)</option>
+                      <option>Família</option>
+                      <option>Criminal</option>
+                      <option>Tributário</option>
+                      <option>Empresarial</option>
+                    </select>
+                  )}
+                </div>
+                <div>
+                  <label className={SYNAPSE_LABEL}>Prioridade</label>
+                  <select 
+                    className={SYNAPSE_INPUT}
+                    value={formData.priority}
+                    onChange={e => setFormData({ ...formData, priority: e.target.value })}
+                  >
+                    <option>Baixa</option>
+                    <option>Média</option>
+                    <option>Alta</option>
+                  </select>
+                </div>
+                <div>
+                  <label className={SYNAPSE_LABEL}>Status</label>
+                  {modalMode === 'previdenciario' ? (
+                    <select 
+                      className={SYNAPSE_INPUT}
+                      value={formData.status}
+                      onChange={e => setFormData({ ...formData, status: e.target.value })}
+                    >
+                      <option>Em Análise</option>
+                      <option>Exigência</option>
+                      <option>Deferido</option>
+                      <option>Indeferido</option>
+                      <option>Recurso Administrativo</option>
+                      <option>Concluído</option>
+                    </select>
+                  ) : (
+                    <select 
+                      className={SYNAPSE_INPUT}
+                      value={formData.status}
+                      onChange={e => setFormData({ ...formData, status: e.target.value })}
+                    >
+                      <option>Em Andamento</option>
+                      <option>Audiência Designada</option>
+                      <option>Concluso para Sentença</option>
+                      <option>Aguardando Prazo</option>
+                      <option>Arquivado</option>
+                      <option>Suspenso</option>
+                    </select>
+                  )}
+                </div>
+                <div>
+                  <label className={SYNAPSE_LABEL}>Risco (Probabilidade)</label>
+                  <select 
+                    className={SYNAPSE_INPUT}
+                    value={formData.risk_assessment || 'Possível'}
+                    onChange={e => setFormData({ ...formData, risk_assessment: e.target.value })}
+                  >
+                    <option>Provável</option>
+                    <option>Possível</option>
+                    <option>Remoto</option>
+                  </select>
+                </div>
               </div>
-              <label className="flex items-center gap-2 self-end px-4 py-2.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50">
-                <LockKeyhole size={16} className="text-rose-500" />
-                <input
-                  type="checkbox"
-                  checked={formData.secret_justice}
-                  onChange={e => setFormData({ ...formData, secret_justice: e.target.checked })}
-                  className="accent-blue-600"
+            </FormSection>
+
+            <FormSection title="Detalhes do processo" icon={AlertTriangle}>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className={SYNAPSE_LABEL}>Valor da Causa (R$)</label>
+                  <CurrencyInput 
+                    className={SYNAPSE_INPUT}
+                    value={formData.case_value || 0}
+                    onChange={(val: number) => setFormData({ ...formData, case_value: val })}
+                  />
+                </div>
+                <div>
+                  <label className={SYNAPSE_LABEL}>Tags (separadas por vírgula)</label>
+                  <input 
+                    type="text"
+                    className={SYNAPSE_INPUT}
+                    placeholder="Ex: Urgente, Alvará, Recurso"
+                    value={formData.tags.join(', ')}
+                    onChange={e => setFormData({ ...formData, tags: e.target.value.split(',').map(tag => tag.trim()).filter(Boolean) })}
+                  />
+                </div>
+                <div>
+                  <label className={SYNAPSE_LABEL}>Fonte de Cadastro</label>
+                  <select
+                    className={SYNAPSE_INPUT}
+                    value={formData.source}
+                    onChange={e => setFormData({ ...formData, source: e.target.value })}
+                  >
+                    <option>Manual</option>
+                    <option>DataJud</option>
+                    <option>DJEN</option>
+                    <option>Comunica PJe</option>
+                  </select>
+                </div>
+                <label className="flex cursor-pointer items-center gap-2 self-end rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 transition-colors hover:bg-[#f6faff]">
+                  <LockKeyhole size={16} className="shrink-0 text-rose-500" />
+                  <input
+                    type="checkbox"
+                    checked={formData.secret_justice}
+                    onChange={e => setFormData({ ...formData, secret_justice: e.target.checked })}
+                    className="accent-blue-600"
+                  />
+                  <span className="text-sm font-medium text-slate-700">Segredo de justiça</span>
+                </label>
+              </div>
+            </FormSection>
+
+            <FormSection title="Partes" icon={Users}>
+              <div>
+                <label className={SYNAPSE_LABEL}>
+                  Partes <span className="text-[10px] font-medium normal-case tracking-normal text-slate-400">(uma por linha: Nome | Papel | Tipo)</span>
+                </label>
+                <textarea
+                  className={`${SYNAPSE_INPUT} resize-none font-mono text-xs`}
+                  rows={3}
+                  placeholder={'Construtora Aurora Ltda | Cliente | PJ\nBanco Meridional S.A. | Parte adversa | PJ'}
+                  value={formData.parties}
+                  onChange={e => setFormData({ ...formData, parties: e.target.value })}
                 />
-                <span className="text-sm font-medium text-slate-700">Segredo de justiça</span>
-              </label>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                Partes <span className="text-xs font-normal text-slate-400">(uma por linha: Nome | Papel | Tipo)</span>
-              </label>
-              <textarea
-                className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-mono text-xs"
-                rows={3}
-                placeholder={'Construtora Aurora Ltda | Cliente | PJ\nBanco Meridional S.A. | Parte adversa | PJ'}
-                value={formData.parties}
-                onChange={e => setFormData({ ...formData, parties: e.target.value })}
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Notas Internas</label>
-              <textarea 
-                className="w-full px-4 py-2 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-                rows={3}
-                value={formData.internal_notes || ''}
-                onChange={e => setFormData({ ...formData, internal_notes: e.target.value })}
-              />
-            </div>
-
-            {/* Prazos do Processo */}
-            <div className="border-t border-slate-100 pt-4">
-              <div className="flex items-center justify-between mb-3">
-                <h4 className="text-sm font-bold text-slate-700">Prazos do Processo</h4>
-                <button 
-                  type="button"
-                  onClick={() => setFormData({
-                    ...formData,
-                    deadlines: [...formData.deadlines, { deadline_date: '', description: '', status: 'Pendente' }]
-                  })}
-                  className="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1"
-                >
-                  <Plus size={14} /> Adicionar Prazo
-                </button>
               </div>
-              
-              <div className="space-y-3">
-                {formData.deadlines.map((d, index) => (
-                  <div key={index} className="grid grid-cols-12 gap-2 items-end bg-slate-50 p-3 rounded-xl border border-slate-100">
-                    <div className="col-span-3">
-                      <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Data</label>
-                      <input 
-                        type="date"
-                        className="w-full px-2 py-1.5 text-sm border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500/20"
-                        value={d.deadline_date}
-                        onChange={e => {
-                          const newDeadlines = [...formData.deadlines]
-                          newDeadlines[index].deadline_date = e.target.value
-                          setFormData({ ...formData, deadlines: newDeadlines })
-                        }}
-                      />
-                    </div>
-                    <div className="col-span-3">
-                      <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Hora</label>
-                      <input 
-                        type="time"
-                        className="w-full px-2 py-1.5 text-sm border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500/20"
-                        value={d.deadline_time || ''}
-                        onChange={e => {
-                          const newDeadlines = [...formData.deadlines]
-                          newDeadlines[index].deadline_time = e.target.value
-                          setFormData({ ...formData, deadlines: newDeadlines })
-                        }}
-                      />
-                    </div>
-                    <div className="col-span-4">
-                      <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Descrição</label>
-                      <input 
-                        type="text"
-                        placeholder="Ex: Contestação"
-                        className="w-full px-2 py-1.5 text-sm border border-slate-200 rounded-lg outline-none focus:ring-2 focus:ring-blue-500/20"
-                        value={d.description}
-                        onChange={e => {
-                          const newDeadlines = [...formData.deadlines]
-                          newDeadlines[index].description = e.target.value
-                          setFormData({ ...formData, deadlines: newDeadlines })
-                        }}
-                      />
-                    </div>
-                    <div className="col-span-2 flex justify-end">
-                      <button 
-                        type="button"
-                        onClick={() => {
-                          const newDeadlines = formData.deadlines.filter((_, i) => i !== index)
-                          setFormData({ ...formData, deadlines: newDeadlines })
-                        }}
-                        className="p-2 text-rose-500 hover:bg-rose-50 rounded-lg transition-colors"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-                {formData.deadlines.length === 0 && (
-                  <p className="text-xs text-slate-400 text-center italic">Nenhum prazo adicional definido.</p>
-                )}
-              </div>
-            </div>
+            </FormSection>
 
-            <div className="pt-4 flex gap-3">
+            <FormSection title="Datas" icon={CalendarClock}>
+              <div>
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <h5 className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">Prazos do Processo</h5>
+                  <button 
+                    type="button"
+                    onClick={() => setFormData({
+                      ...formData,
+                      deadlines: [...formData.deadlines, { deadline_date: '', description: '', status: 'Pendente' }]
+                    })}
+                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-blue-600 transition-colors hover:bg-blue-50 hover:text-blue-700"
+                  >
+                    <Plus size={14} /> Adicionar Prazo
+                  </button>
+                </div>
+                
+                <div className="space-y-3">
+                  {formData.deadlines.map((d, index) => (
+                    <div key={index} className="grid grid-cols-2 gap-3 rounded-xl border border-[#e3e8f2] bg-[#f8fbff] p-3 sm:grid-cols-12 sm:items-end">
+                      <div className="sm:col-span-3">
+                        <label className={SYNAPSE_LABEL}>Data</label>
+                        <input 
+                          type="date"
+                          className={SYNAPSE_INPUT}
+                          value={d.deadline_date}
+                          onChange={e => {
+                            const newDeadlines = [...formData.deadlines]
+                            newDeadlines[index].deadline_date = e.target.value
+                            setFormData({ ...formData, deadlines: newDeadlines })
+                          }}
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className={SYNAPSE_LABEL}>Hora</label>
+                        <input 
+                          type="time"
+                          className={SYNAPSE_INPUT}
+                          value={d.deadline_time || ''}
+                          onChange={e => {
+                            const newDeadlines = [...formData.deadlines]
+                            newDeadlines[index].deadline_time = e.target.value
+                            setFormData({ ...formData, deadlines: newDeadlines })
+                          }}
+                        />
+                      </div>
+                      <div className="col-span-2 sm:col-span-5">
+                        <label className={SYNAPSE_LABEL}>Descrição</label>
+                        <input 
+                          type="text"
+                          placeholder="Ex: Contestação"
+                          className={SYNAPSE_INPUT}
+                          value={d.description}
+                          onChange={e => {
+                            const newDeadlines = [...formData.deadlines]
+                            newDeadlines[index].description = e.target.value
+                            setFormData({ ...formData, deadlines: newDeadlines })
+                          }}
+                        />
+                      </div>
+                      <div className="col-span-2 flex justify-end sm:col-span-2">
+                        <button 
+                          type="button"
+                          onClick={() => {
+                            const newDeadlines = formData.deadlines.filter((_, i) => i !== index)
+                            setFormData({ ...formData, deadlines: newDeadlines })
+                          }}
+                          className="rounded-lg p-2 text-rose-500 transition-colors hover:bg-rose-50"
+                          title="Remover prazo"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                  {formData.deadlines.length === 0 && (
+                    <p className="text-center text-xs italic text-slate-400">Nenhum prazo adicional definido.</p>
+                  )}
+                </div>
+              </div>
+            </FormSection>
+
+            <FormSection title="Observações" icon={StickyNote}>
+              <div>
+                <label className={SYNAPSE_LABEL}>Notas Internas</label>
+                <textarea 
+                  className={`${SYNAPSE_INPUT} resize-none`}
+                  rows={3}
+                  value={formData.internal_notes || ''}
+                  onChange={e => setFormData({ ...formData, internal_notes: e.target.value })}
+                />
+              </div>
+            </FormSection>
+
+            <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex gap-3 border-t border-[#e3e8f2] bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6">
               <button 
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="flex-1 px-4 py-2 bg-slate-100 text-slate-700 rounded-xl font-semibold hover:bg-slate-200 transition-colors"
+                className="flex-1 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
               >
                 Cancelar
               </button>
               <BtnAcao
                 slug={editingProcess ? 'processes.update' : 'processes.create'}
                 type="submit"
-                className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-50"
               >
+                <Check size={16} />
                 {editingProcess ? 'Salvar Alterações' : 'Criar Processo'}
               </BtnAcao>
             </div>

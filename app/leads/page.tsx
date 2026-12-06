@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
-import { MessageSquare, Plus, Phone, Calendar, Trash2, UserPlus, Filter, Edit2, Zap, ChevronRight, Users, Target, Clock, type LucideIcon } from 'lucide-react'
+import { MessageSquare, Plus, Phone, Calendar, Trash2, UserPlus, Filter, Edit2, Zap, ChevronRight, Users, Target, Clock, Save, type LucideIcon } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { cn, formatPercent } from '@/lib/utils'
 import { Drawer } from '@/components/leads/Drawer'
@@ -94,6 +94,40 @@ const FUNNEL_PILLS = [
   'border-amber-200 bg-amber-50 text-amber-700',
   'border-emerald-200 bg-emerald-50 text-emerald-700',
 ]
+
+// Padrão visual SYNAPSE das telas cadastrais: labels pequenas em caixa alta,
+// inputs com foco azul suave, seções agrupadas em card e rodapé fixo de ações.
+const SYNAPSE_LABEL = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
+const SYNAPSE_INPUT =
+  'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:bg-slate-50'
+const SYNAPSE_SECTION_ICON =
+  'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
+const SYNAPSE_PRIMARY =
+  'flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-6 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40'
+const SYNAPSE_SECONDARY =
+  'flex w-full items-center justify-center rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700'
+
+function FormSection({
+  title,
+  icon: Icon,
+  children,
+}: {
+  title: string
+  icon: LucideIcon
+  children: React.ReactNode
+}) {
+  return (
+    <section className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
+      <div className="mb-3 flex items-center gap-2.5 border-b border-slate-100 pb-2.5">
+        <span className={SYNAPSE_SECTION_ICON}>
+          <Icon size={16} />
+        </span>
+        <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-600">{title}</h4>
+      </div>
+      <div className="space-y-4">{children}</div>
+    </section>
+  )
+}
 
 function FunnelStage({ lead, onAdvance, mobile = false }: { lead: Lead, onAdvance: (lead: Lead, stage: string) => void, mobile?: boolean }) {
   const index = getFunnelIndex(lead.funnel_stage)
@@ -606,8 +640,6 @@ export default function LeadsPage() {
       return (leadTiming.get(a.id)?.nextActionAt ?? 0) - (leadTiming.get(b.id)?.nextActionAt ?? 0);
   }), [leads, filter, leadTiming])
 
-  const inputClass = "w-full p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all bg-white"
-
   const activeLeadsCount = leads.filter(l => l.status === 'Em Atendimento' || l.status === 'Stand-by').length
   const attendedLeadsCount = leads.filter(l => l.status === 'Atendido').length
   const conversionRate = leads.length > 0 ? Math.round((attendedLeadsCount / leads.length) * 100) : 0
@@ -668,31 +700,71 @@ export default function LeadsPage() {
           </div>
         </div>
 
-        <Drawer isOpen={isDrawerOpen} onClose={() => setIsDrawerOpen(false)} title={editingLead ? 'Editando Atendimento' : 'Novo Atendimento'}>
-          <div className="space-y-4">
-            <input placeholder="Nome do Cliente" className={inputClass} value={name} onChange={e => setName(e.target.value)} />
-            <input placeholder="(00) 00000-0000" className={inputClass} value={whatsapp} onChange={e => handleWhatsappChange(e.target.value)} />
-            <input placeholder="Assunto" className={inputClass} value={subject} onChange={e => setSubject(e.target.value)} />
-            <textarea placeholder="Descrição do Problema" className={inputClass} rows={4} value={description} onChange={e => setDescription(e.target.value)} />
-            
-            <select className={inputClass} value={indicatorId} onChange={e => setIndicatorId(e.target.value)}>
-                <option value="">Selecione um Indicador (Opcional)</option>
-                {indicators.map(ind => <option key={ind.id} value={ind.id}>{ind.name}</option>)}
-            </select>
-            <input placeholder="Fonte de Prospecção" className={inputClass} value={prospectingSource} onChange={e => setProspectingSource(e.target.value)} />
-            
-            <BtnAcao slug={editingLead ? 'leads.update' : 'leads.create'} type="button" onClick={editingLead ? saveLead : addLead} className="w-full px-6 py-3 bg-gradient-to-r from-blue-600 to-cyan-500 text-white rounded-xl font-semibold shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] flex items-center justify-center gap-2 hover:from-blue-700 hover:to-cyan-600 transition disabled:opacity-40 disabled:cursor-not-allowed">
+        <Drawer
+          isOpen={isDrawerOpen}
+          onClose={() => setIsDrawerOpen(false)}
+          title={editingLead ? 'Editando Atendimento' : 'Novo Atendimento'}
+          footer={
+            <div className="flex gap-3">
+              <button type="button" onClick={() => setIsDrawerOpen(false)} className={SYNAPSE_SECONDARY}>
+                Cancelar
+              </button>
+              <BtnAcao
+                slug={editingLead ? 'leads.update' : 'leads.create'}
+                type="button"
+                onClick={editingLead ? saveLead : addLead}
+                className={SYNAPSE_PRIMARY}
+              >
+                {editingLead ? <Save size={16} /> : <Plus size={16} />}
                 {editingLead ? 'Salvar Alterações' : 'Registrar Lead'}
-            </BtnAcao>
-            
-            {insights && (
-                <div className="p-4 bg-purple-50 border border-purple-200 rounded-xl text-purple-900 text-sm">
-                <h4 className="font-bold mb-2">Insights do Inteligente:</h4>
-                <div className="whitespace-pre-wrap">{insights}</div>
-                </div>
-            )}
-            {isAnalyzing && <div className="p-4 text-sm text-slate-500">Analisando com Inteligência Artificial...</div>}
+              </BtnAcao>
+            </div>
+          }
+        >
+          <div className="space-y-4">
+            <FormSection title="Contato" icon={Phone}>
+              <div>
+                <label className={SYNAPSE_LABEL} htmlFor="lead-name">Nome do cliente</label>
+                <input id="lead-name" placeholder="Nome do Cliente" className={SYNAPSE_INPUT} value={name} onChange={e => setName(e.target.value)} />
+              </div>
+              <div>
+                <label className={SYNAPSE_LABEL} htmlFor="lead-whatsapp">WhatsApp</label>
+                <input id="lead-whatsapp" placeholder="(00) 00000-0000" className={SYNAPSE_INPUT} value={whatsapp} onChange={e => handleWhatsappChange(e.target.value)} />
+              </div>
+            </FormSection>
 
+            <FormSection title="Caso" icon={MessageSquare}>
+              <div>
+                <label className={SYNAPSE_LABEL} htmlFor="lead-subject">Assunto</label>
+                <input id="lead-subject" placeholder="Assunto" className={SYNAPSE_INPUT} value={subject} onChange={e => setSubject(e.target.value)} />
+              </div>
+              <div>
+                <label className={SYNAPSE_LABEL} htmlFor="lead-description">Descrição do problema</label>
+                <textarea id="lead-description" placeholder="Descrição do Problema" className={SYNAPSE_INPUT} rows={4} value={description} onChange={e => setDescription(e.target.value)} />
+              </div>
+            </FormSection>
+
+            <FormSection title="Origem e vínculo" icon={Target}>
+              <div>
+                <label className={SYNAPSE_LABEL} htmlFor="lead-indicator">Indicador (opcional)</label>
+                <select id="lead-indicator" className={SYNAPSE_INPUT} value={indicatorId} onChange={e => setIndicatorId(e.target.value)}>
+                  <option value="">Selecione um Indicador (Opcional)</option>
+                  {indicators.map(ind => <option key={ind.id} value={ind.id}>{ind.name}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className={SYNAPSE_LABEL} htmlFor="lead-source">Fonte de prospecção</label>
+                <input id="lead-source" placeholder="Fonte de Prospecção" className={SYNAPSE_INPUT} value={prospectingSource} onChange={e => setProspectingSource(e.target.value)} />
+              </div>
+            </FormSection>
+
+            {insights && (
+              <div className="rounded-xl border border-purple-200 bg-purple-50 p-4 text-sm text-purple-900">
+                <h4 className="mb-2 font-bold">Insights do Inteligente:</h4>
+                <div className="whitespace-pre-wrap">{insights}</div>
+              </div>
+            )}
+            {isAnalyzing && <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">Analisando com Inteligência Artificial...</div>}
           </div>
         </Drawer>
 
@@ -927,48 +999,82 @@ export default function LeadsPage() {
       </div>
       
       {/* Call Prompt Modal */}
-      <Drawer isOpen={!!callPromptLead} onClose={() => setCallPromptLead(null)} title="Feedback da Ligação">
+      <Drawer
+        isOpen={!!callPromptLead}
+        onClose={() => setCallPromptLead(null)}
+        title="Feedback da Ligação"
+        footer={
+          <div className="flex gap-3">
+            <button type="button" onClick={() => setCallPromptLead(null)} className={SYNAPSE_SECONDARY}>
+              Cancelar
+            </button>
+            <BtnAcao slug="leads.update" type="button" onClick={handleCallComplete} className={SYNAPSE_PRIMARY}>
+              <Save size={16} /> Salvar Feedback
+            </BtnAcao>
+          </div>
+        }
+      >
         <div className="space-y-4">
             <h4 className="font-semibold text-slate-900">Como foi a ligação com {callPromptLead?.name}?</h4>
-            <textarea 
-                className={inputClass} 
-                rows={4} 
-                placeholder="Ex: Cliente não atendeu, ligar amanhã. Ou: Demonstrou interesse, enviar proposta."
-                value={callNotes}
-                onChange={e => setCallNotes(e.target.value)}
-            />
-            <BtnAcao slug="leads.update" type="button" onClick={handleCallComplete} className="w-full px-6 py-3 bg-gradient-to-r from-blue-600 to-cyan-500 text-white rounded-xl font-semibold shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] hover:from-blue-700 hover:to-cyan-600 transition disabled:opacity-40 disabled:cursor-not-allowed">
-                Salvar Feedback
-            </BtnAcao>
+            <div>
+                <label className={SYNAPSE_LABEL} htmlFor="call-notes">Anotações da ligação</label>
+                <textarea 
+                    id="call-notes"
+                    className={SYNAPSE_INPUT} 
+                    rows={4} 
+                    placeholder="Ex: Cliente não atendeu, ligar amanhã. Ou: Demonstrou interesse, enviar proposta."
+                    value={callNotes}
+                    onChange={e => setCallNotes(e.target.value)}
+                />
+            </div>
         </div>
       </Drawer>
 
       {/* Contract Generate Modal */}
-      <Drawer isOpen={!!contractPromptLead} onClose={() => setContractPromptLead(null)} title="Avançar para Contrato">
+      <Drawer
+        isOpen={!!contractPromptLead}
+        onClose={() => setContractPromptLead(null)}
+        title="Avançar para Contrato"
+        footer={
+          <div className="flex gap-3">
+            <button type="button" onClick={() => setContractPromptLead(null)} className={SYNAPSE_SECONDARY}>
+              Cancelar
+            </button>
+            <BtnAcao slug="clients.create" type="button" onClick={finishContract} className={SYNAPSE_PRIMARY}>
+              <UserPlus size={16} /> Gerar Cliente e Fechar Contrato
+            </BtnAcao>
+          </div>
+        }
+      >
         <div className="space-y-4">
-            <div className="mb-4 rounded-xl border border-blue-100 bg-[#edf5ff] p-4">
+            <div className="rounded-xl border border-blue-100 bg-[#edf5ff] p-4">
                 <div className="text-sm font-semibold text-blue-900">{contractPromptLead?.name}</div>
                 <div className="text-xs text-blue-700">{contractPromptLead?.whatsapp}</div>
                 <div className="mt-1 text-xs text-blue-700">{contractPromptLead?.subject}</div>
             </div>
-            
-            <input 
-                placeholder="CPF do Cliente (Opcional por enquanto)" 
-                className={inputClass} 
-                value={contractCpf} 
-                onChange={e => setContractCpf(e.target.value)} 
-            />
-            
-            <input 
-                placeholder="Valor Base dos Honorários (Ex: R$ 5.000,00)" 
-                className={inputClass} 
-                value={contractValue} 
-                onChange={e => setContractValue(e.target.value)} 
-            />
 
-            <BtnAcao slug="clients.create" type="button" onClick={finishContract} className="w-full px-6 py-3 bg-emerald-600 text-white rounded-xl font-semibold hover:bg-emerald-700 transition mt-4 disabled:opacity-40 disabled:cursor-not-allowed">
-                Gerar Cliente e Fechar Contrato
-            </BtnAcao>
+            <FormSection title="Dados do contrato" icon={UserPlus}>
+              <div>
+                <label className={SYNAPSE_LABEL} htmlFor="contract-cpf">CPF do cliente (opcional por enquanto)</label>
+                <input 
+                    id="contract-cpf"
+                    placeholder="000.000.000-00" 
+                    className={SYNAPSE_INPUT} 
+                    value={contractCpf} 
+                    onChange={e => setContractCpf(e.target.value)} 
+                />
+              </div>
+              <div>
+                <label className={SYNAPSE_LABEL} htmlFor="contract-value">Valor base dos honorários</label>
+                <input 
+                    id="contract-value"
+                    placeholder="Ex: R$ 5.000,00" 
+                    className={SYNAPSE_INPUT} 
+                    value={contractValue} 
+                    onChange={e => setContractValue(e.target.value)} 
+                />
+              </div>
+            </FormSection>
         </div>
       </Drawer>
 

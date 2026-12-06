@@ -5,7 +5,7 @@ import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
 import { Modal } from '@/components/Modal'
 import { KPICard } from '@/components/ui/KPICard'
-import { DollarSign, Search, Calendar, CheckCircle2, Clock, AlertCircle, Plus, Receipt, Download, FileText, History, Eye, EyeOff, ChevronRight, ArrowUp, ArrowDown, ChevronsUpDown, Layers, RotateCcw, GitMerge, Printer, X } from 'lucide-react'
+import { DollarSign, Search, Calendar, CheckCircle2, Clock, AlertCircle, Plus, Receipt, Download, FileText, History, Eye, EyeOff, ChevronRight, ArrowUp, ArrowDown, ChevronsUpDown, Layers, RotateCcw, GitMerge, Printer, X, Check } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useAuth } from '@/lib/auth'
 import { supabase, processContractCancellation } from '@/lib/supabase'
@@ -1930,23 +1930,24 @@ export default function ContasAReceberPage() {
         >
           {batchCurrentInstallment ? (
             <div className="space-y-6">
-              <div className="p-4 bg-slate-50 rounded-lg">
-                <p className="text-sm text-slate-500">
-                  Parcela: {getInstallmentLabel(batchCurrentInstallment)}
+              <div className="relative overflow-hidden rounded-2xl border border-[#e3e8f2] bg-slate-50/60 p-4">
+                <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
+                  Parcela {getInstallmentLabel(batchCurrentInstallment)}
                   {batchCurrentInstallment.dueDate
                     ? ` · vence ${formatDate(batchCurrentInstallment.dueDate)}`
                     : ''}
                 </p>
-                <p className="font-bold text-lg">{selectedContract?.clients?.name}</p>
-                <div className="flex justify-between mt-2 text-sm">
-                  <span>
+                <p className="mt-1 truncate text-base font-extrabold tracking-tight text-slate-900">{selectedContract?.clients?.name}</p>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <span className="text-slate-500">
                     Valor Original:{' '}
-                    {formatCurrency(
+                    <strong className="text-slate-700">{formatCurrency(
                       batchCurrentInstallment.amount,
                       isVisible('receivable_installment_value')
-                    )}
+                    )}</strong>
                   </span>
-                  <span className="font-bold text-emerald-600">
+                  <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-600">
                     Saldo:{' '}
                     {formatCurrency(
                       batchSaldo(batchCurrentInstallment),
@@ -1956,8 +1957,8 @@ export default function ContasAReceberPage() {
                 </div>
               </div>
 
-              <div className="p-3 bg-emerald-50 border border-emerald-100 rounded-lg">
-                <p className="text-xs text-emerald-900">
+              <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-3">
+                <p className="text-xs leading-relaxed text-emerald-900">
                   Cada parcela é recebida individualmente. Informe a conta e a forma de
                   pagamento desta parcela; as próximas serão pré-preenchidas com a mesma
                   escolha, mas podem ser alteradas.
@@ -1966,21 +1967,21 @@ export default function ContasAReceberPage() {
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                  <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
                     Valor a Receber
                   </label>
                   <CurrencyInput
                     value={batchAmount}
                     onChange={setBatchAmount}
-                    className="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500/20"
+                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Conta</label>
+                  <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Conta</label>
                   <select
                     value={batchAccount}
                     onChange={(e) => setBatchAccount(e.target.value)}
-                    className="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500/20"
+                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                   >
                     <option value="">Selecione uma conta</option>
                     {bankAccounts.map(a => (
@@ -1989,13 +1990,13 @@ export default function ContasAReceberPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                  <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
                     Forma de Pagamento
                   </label>
                   <select
                     value={batchMethod}
                     onChange={(e) => setBatchMethod(e.target.value)}
-                    className="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500/20"
+                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                   >
                     <option value="">Selecione a forma</option>
                     {PAYMENT_METHODS.map(m => (
@@ -2004,11 +2005,11 @@ export default function ContasAReceberPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Categoria</label>
+                  <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Categoria</label>
                   <select
                     value={batchCategory}
                     onChange={(e) => setBatchCategory(e.target.value)}
-                    className="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500/20"
+                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                   >
                     <option value="">Selecione uma categoria</option>
                     {financialCategories.map(c => (
@@ -2017,14 +2018,14 @@ export default function ContasAReceberPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                  <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
                     Descrição (opcional)
                   </label>
                   <input
                     type="text"
                     value={batchDescription}
                     onChange={(e) => setBatchDescription(e.target.value)}
-                    className="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500/20"
+                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                   />
                 </div>
               </div>
@@ -2042,16 +2043,16 @@ export default function ContasAReceberPage() {
                 </span>
               </div>
 
-              <div className="flex gap-3 pt-2">
+              <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex gap-2 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4">
                 <button
-                  className="flex-1 px-4 py-2.5 bg-slate-100 text-slate-700 rounded-lg font-semibold hover:bg-slate-200 transition disabled:opacity-50"
+                  className="min-h-[42px] flex-1 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-50"
                   onClick={() => closeBatchWizard()}
                   disabled={batchProcessing}
                 >
                   Cancelar
                 </button>
                 <button
-                  className="flex-1 px-4 py-2.5 bg-emerald-600 text-white rounded-lg font-bold hover:bg-emerald-700 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
                   disabled={
                     batchProcessing || !batchAccount || !batchCategory || !batchMethod
                   }
@@ -2082,14 +2083,28 @@ export default function ContasAReceberPage() {
 
         <Modal isOpen={prorogueModalOpen} onClose={() => setProrogueModalOpen(false)} title="Prorrogar Parcela">
           {activeInstallment && (
-            <div className="space-y-4">
-              <p>Parcela: {getInstallmentLabel(activeInstallment)} - {selectedContract?.clients?.name}</p>
-              {activeInstallment.original_due_date && String(activeInstallment.original_due_date).split('T')[0] !== String(activeInstallment.dueDate || '').split('T')[0] && (
-                <p className="text-xs text-slate-500">Data original: {formatDate(activeInstallment.original_due_date)}</p>
-              )}
-              <label className="block text-sm font-medium text-slate-700">Nova Data de Vencimento</label>
-              <input type="date" value={prorogueDate} onChange={(e) => setProrogueDate(e.target.value)} className="w-full p-2 border rounded-lg" />
-              <BtnAcao slug="receivables.update" type="button" className="w-full bg-amber-600 text-white p-2 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed" disabled={!prorogueDate} onClick={async () => {
+            <div className="space-y-5">
+              <div className="rounded-2xl border border-[#e3e8f2] bg-slate-50/60 p-4">
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Parcela</p>
+                <p className="mt-1 text-sm font-bold text-slate-900">{getInstallmentLabel(activeInstallment)}</p>
+                <p className="mt-0.5 truncate text-sm text-slate-500">{selectedContract?.clients?.name}</p>
+                {activeInstallment.original_due_date && String(activeInstallment.original_due_date).split('T')[0] !== String(activeInstallment.dueDate || '').split('T')[0] && (
+                  <p className="mt-2 text-xs text-slate-500">Data original: {formatDate(activeInstallment.original_due_date)}</p>
+                )}
+              </div>
+              <div>
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Nova Data de Vencimento</label>
+                <input type="date" value={prorogueDate} onChange={(e) => setProrogueDate(e.target.value)} className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10" />
+              </div>
+              <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex gap-2 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4">
+                <button
+                  type="button"
+                  onClick={() => setProrogueModalOpen(false)}
+                  className="min-h-[42px] flex-1 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50"
+                >
+                  Cancelar
+                </button>
+                <BtnAcao slug="receivables.update" type="button" className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40" disabled={!prorogueDate} onClick={async () => {
                 const basePayload: any = {
                   dueDate: prorogueDate,
                   status: 'Prorrogada',
@@ -2124,30 +2139,35 @@ export default function ContasAReceberPage() {
                   fetchContracts()
                   fetchDashboardMetrics()
                 }
-              }}>Confirmar Prorrogação</BtnAcao>
+              }}><Check size={16} strokeWidth={3} />Confirmar Prorrogação</BtnAcao>
+              </div>
             </div>
           )}
         </Modal>
 
         <Modal isOpen={adjustModalOpen} onClose={() => setAdjustModalOpen(false)} title="Ajustar previsão de recebimento">
           {activeInstallment && (
-            <div className="space-y-4">
-              <p className="text-sm text-slate-700">Parcela: <span className="font-medium">{getInstallmentLabel(activeInstallment)}</span> - {selectedContract?.clients?.name}</p>
-              <div className="p-3 bg-slate-50 rounded-lg text-sm space-y-1">
-                <p><span className="text-slate-500">Data prevista atual:</span> {formatDate(activeInstallment.dueDate)}</p>
-                {activeInstallment.original_due_date && (
-                  <p><span className="text-slate-500">Data original:</span> {formatDate(activeInstallment.original_due_date)}</p>
-                )}
+            <div className="space-y-5">
+              <div className="relative overflow-hidden rounded-2xl border border-[#e3e8f2] bg-slate-50/60 p-4">
+                <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Parcela {getInstallmentLabel(activeInstallment)}</p>
+                <p className="mt-1 truncate text-sm font-bold text-slate-900">{selectedContract?.clients?.name}</p>
+                <div className="mt-3 space-y-1 text-sm">
+                  <p><span className="text-slate-500">Data prevista atual:</span> <strong className="text-slate-700">{formatDate(activeInstallment.dueDate)}</strong></p>
+                  {activeInstallment.original_due_date && (
+                    <p><span className="text-slate-500">Data original:</span> <strong className="text-slate-700">{formatDate(activeInstallment.original_due_date)}</strong></p>
+                  )}
+                </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Nova data prevista de recebimento *</label>
-                <input type="date" value={adjustDate} onChange={(e) => setAdjustDate(e.target.value)} className="w-full p-2 border border-slate-300 rounded-lg" />
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Nova data prevista de recebimento *</label>
+                <input type="date" value={adjustDate} onChange={(e) => setAdjustDate(e.target.value)} className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10" />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Motivo do ajuste *</label>
-                <select value={adjustReason} onChange={(e) => setAdjustReason(e.target.value)} className="w-full p-2 border border-slate-300 rounded-lg">
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Motivo do ajuste *</label>
+                <select value={adjustReason} onChange={(e) => setAdjustReason(e.target.value)} className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10">
                   <option value="">Selecione...</option>
                   <option value="Decisão judicial sem data precisa">Decisão judicial sem data precisa</option>
                   <option value="Aguardando deferimento/agenda do INSS">Aguardando deferimento/agenda do INSS</option>
@@ -2159,16 +2179,16 @@ export default function ContasAReceberPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Observação (opcional)</label>
-                <textarea value={adjustNotes} onChange={(e) => setAdjustNotes(e.target.value)} rows={3} className="w-full p-2 border border-slate-300 rounded-lg" placeholder="Detalhes do ajuste, nº do despacho, informação do INSS etc." />
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Observação (opcional)</label>
+                <textarea value={adjustNotes} onChange={(e) => setAdjustNotes(e.target.value)} rows={3} className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10" placeholder="Detalhes do ajuste, nº do despacho, informação do INSS etc." />
               </div>
 
-              <div className="flex gap-2">
+              <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-col gap-2 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:flex-row sm:gap-3 sm:px-6 sm:py-4">
                 {activeInstallment.original_due_date && String(activeInstallment.original_due_date).split('T')[0] !== String(activeInstallment.dueDate || '').split('T')[0] && (
                   <BtnAcao
                     slug="receivables.update"
                     type="button"
-                    className="flex-1 bg-slate-100 text-slate-700 p-2 rounded-lg hover:bg-slate-200 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="min-h-[42px] flex-1 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
                     onClick={async () => {
                       const basePayload: any = {
                         dueDate: String(activeInstallment.original_due_date).split('T')[0],
@@ -2207,7 +2227,7 @@ export default function ContasAReceberPage() {
                 <BtnAcao
                   slug="receivables.update"
                   type="button"
-                  className="flex-1 bg-blue-600 text-white p-2 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
                   disabled={!adjustDate || !adjustReason}
                   onClick={async () => {
                     const reason = adjustNotes.trim() ? `${adjustReason} - ${adjustNotes.trim()}` : adjustReason
@@ -2246,6 +2266,7 @@ export default function ContasAReceberPage() {
                     }
                   }}
                 >
+                  <Check size={16} strokeWidth={3} />
                   Salvar previsão
                 </BtnAcao>
               </div>

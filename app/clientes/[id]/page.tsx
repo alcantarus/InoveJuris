@@ -22,7 +22,8 @@ import {
   Download,
   Trash2,
   Edit2,
-  Link as LinkIcon
+  Link as LinkIcon,
+  Check
 } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/lib/auth'
@@ -796,6 +797,7 @@ export default function ClientProfilePage() {
                   disabled={isSubmittingInteraction}
                   className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-6 py-2 font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:opacity-70"
                 >
+                  <Check size={15} strokeWidth={3} />
                   {isSubmittingInteraction ? 'Salvando...' : 'Salvar Interação'}
                 </BtnAcao>
               </div>
@@ -901,6 +903,7 @@ export default function ClientProfilePage() {
                   disabled={isAddingTag}
                   className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-6 py-2 font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:opacity-70"
                 >
+                  <Check size={15} strokeWidth={3} />
                   {isAddingTag ? 'Salvando...' : 'Salvar Tag'}
                 </BtnAcao>
               </div>

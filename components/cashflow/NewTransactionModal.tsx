@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react'
 import { Modal } from '@/components/Modal'
-import { ArrowRightLeft, TrendingDown, TrendingUp } from 'lucide-react'
+import { ArrowRightLeft, Check, TrendingDown, TrendingUp } from 'lucide-react'
 import { formatCurrencyEditable, getTodayBR } from '@/lib/utils'
 
 export interface NewTransactionData {
@@ -28,6 +28,20 @@ const emptyForm = (): NewTransactionData => ({
 function cn(...classes: any[]) {
   return classes.filter(Boolean).join(' ')
 }
+
+/** SYNAPSE form tokens: tiny uppercase labels and inputs with a soft blue focus ring. */
+const LABEL = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
+const INPUT =
+  'w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10'
+
+const SectionTitle = ({ children }: { children: React.ReactNode }) => (
+  <div className="mb-3 flex items-center gap-2">
+    <span className="h-4 w-1 rounded-full bg-gradient-to-b from-blue-600 to-cyan-500" />
+    <span className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-600">
+      {children}
+    </span>
+  </div>
+)
 
 type Props = {
   isOpen: boolean
@@ -69,62 +83,52 @@ export const NewTransactionModal = React.memo(function NewTransactionModal({
     onSubmit({ ...formData })
   }
 
+  const typeButton = (type: NewTransactionData['type'], label: string, icon: React.ReactNode, activeClass: string) => (
+    <button
+      type="button"
+      onClick={() => setFormData({ ...formData, type })}
+      className={cn(
+        'flex flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-3 text-xs font-bold transition-all',
+        formData.type === type
+          ? activeClass
+          : 'border-[#e3e8f2] bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50'
+      )}
+    >
+      {icon}
+      <span>{label}</span>
+    </button>
+  )
+
   return (
     <Modal isOpen={isOpen} onClose={handleClose} title="Novo Lançamento Financeiro">
-      <form onSubmit={handleSubmit} className="space-y-5 min-w-0">
-        <div className="grid grid-cols-3 gap-2">
-          <button
-            type="button"
-            onClick={() => setFormData({ ...formData, type: 'income' })}
-            className={cn(
-              "flex flex-col items-center justify-center gap-1 p-3 rounded-xl border-2 transition-all",
-              formData.type === 'income' ? "border-emerald-500 bg-emerald-50 text-emerald-700" : "border-slate-100 text-slate-500"
-            )}
-          >
-            <TrendingUp size={20} />
-            <span className="text-xs font-bold">Receita</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setFormData({ ...formData, type: 'expense' })}
-            className={cn(
-              "flex flex-col items-center justify-center gap-1 p-3 rounded-xl border-2 transition-all",
-              formData.type === 'expense' ? "border-rose-500 bg-rose-50 text-rose-700" : "border-slate-100 text-slate-500"
-            )}
-          >
-            <TrendingDown size={20} />
-            <span className="text-xs font-bold">Despesa</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setFormData({ ...formData, type: 'transfer' })}
-            className={cn(
-              "flex flex-col items-center justify-center gap-1 p-3 rounded-xl border-2 transition-all",
-              formData.type === 'transfer' ? "border-blue-500 bg-blue-50 text-blue-700" : "border-slate-100 text-slate-500"
-            )}
-          >
-            <ArrowRightLeft size={20} />
-            <span className="text-xs font-bold">Transferência</span>
-          </button>
+      <form onSubmit={handleSubmit} className="min-w-0 space-y-6">
+        <div>
+          <SectionTitle>Tipo de lançamento</SectionTitle>
+          <div className="grid grid-cols-3 gap-2">
+            {typeButton('income', 'Receita', <TrendingUp size={20} />, 'border-emerald-400 bg-emerald-50 text-emerald-700 shadow-[0_8px_18px_-10px_rgba(16,185,129,.55)]')}
+            {typeButton('expense', 'Despesa', <TrendingDown size={20} />, 'border-rose-400 bg-rose-50 text-rose-700 shadow-[0_8px_18px_-10px_rgba(244,63,94,.55)]')}
+            {typeButton('transfer', 'Transferência', <ArrowRightLeft size={20} />, 'border-blue-400 bg-blue-50 text-blue-700 shadow-[0_8px_18px_-10px_rgba(37,99,235,.55)]')}
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="min-w-0">
-            <label className="block text-sm font-medium text-slate-700 mb-1">Data</label>
+            <label className={LABEL}>Data</label>
             <input
               required
               type="date"
-              className="w-full min-w-0 px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
+              className={INPUT}
               value={formData.date}
               onChange={e => setFormData({ ...formData, date: e.target.value })}
             />
           </div>
           <div className="min-w-0">
-            <label className="block text-sm font-medium text-slate-700 mb-1">Valor</label>
+            <label className={LABEL}>Valor</label>
             <input
               required
               type="text"
-              className="w-full min-w-0 px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
+              inputMode="numeric"
+              className={INPUT}
               value={displayAmount}
               onChange={(e) => {
                 const value = e.target.value.replace(/\D/g, '')
@@ -134,82 +138,85 @@ export const NewTransactionModal = React.memo(function NewTransactionModal({
               }}
             />
           </div>
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">Descrição</label>
-          <input
-            required
-            type="text"
-            className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-            value={formData.description}
-            onChange={e => setFormData({ ...formData, description: e.target.value })}
-            placeholder="Ex: Pagamento Aluguel, Honorários Cliente X"
-          />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
-          <div className="min-w-0">
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              {formData.type === 'transfer' ? 'Conta de Origem' : 'Conta Bancária'}
-            </label>
-            <select
+          <div className="min-w-0 sm:col-span-2">
+            <label className={LABEL}>Descrição</label>
+            <input
               required
-              className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-              value={formData.account_id}
-              onChange={e => setFormData({ ...formData, account_id: e.target.value })}
-            >
-              <option value="">Selecione...</option>
-              {accounts.map(acc => (
-                <option key={acc.id} value={acc.id}>{acc.name}</option>
-              ))}
-            </select>
+              type="text"
+              className={INPUT}
+              value={formData.description}
+              onChange={e => setFormData({ ...formData, description: e.target.value })}
+              placeholder="Ex: Pagamento Aluguel, Honorários Cliente X"
+            />
           </div>
+        </div>
 
-          {formData.type === 'transfer' ? (
+        <div className="border-t border-slate-100 pt-5">
+          <SectionTitle>Classificação</SectionTitle>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="min-w-0">
-              <label className="block text-sm font-medium text-slate-700 mb-1">Conta de Destino</label>
+              <label className={LABEL}>
+                {formData.type === 'transfer' ? 'Conta de Origem' : 'Conta Bancária'}
+              </label>
               <select
                 required
-                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                value={formData.destination_account_id}
-                onChange={e => setFormData({ ...formData, destination_account_id: e.target.value })}
+                className={INPUT}
+                value={formData.account_id}
+                onChange={e => setFormData({ ...formData, account_id: e.target.value })}
               >
                 <option value="">Selecione...</option>
-                {accounts.filter(a => a.id.toString() !== formData.account_id).map(acc => (
+                {accounts.map(acc => (
                   <option key={acc.id} value={acc.id}>{acc.name}</option>
                 ))}
               </select>
             </div>
-          ) : (
-            <div className="min-w-0">
-              <label className="block text-sm font-medium text-slate-700 mb-1">Categoria</label>
-              <select
-                className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                value={formData.category_id}
-                onChange={e => setFormData({ ...formData, category_id: e.target.value })}
-              >
-                <option value="">Sem categoria</option>
-                {categories.filter(c => c.type === formData.type).map(cat => (
-                  <option key={cat.id} value={cat.id}>{cat.name}</option>
-                ))}
-              </select>
-            </div>
-          )}
+
+            {formData.type === 'transfer' ? (
+              <div className="min-w-0">
+                <label className={LABEL}>Conta de Destino</label>
+                <select
+                  required
+                  className={INPUT}
+                  value={formData.destination_account_id}
+                  onChange={e => setFormData({ ...formData, destination_account_id: e.target.value })}
+                >
+                  <option value="">Selecione...</option>
+                  {accounts.filter(a => a.id.toString() !== formData.account_id).map(acc => (
+                    <option key={acc.id} value={acc.id}>{acc.name}</option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <div className="min-w-0">
+                <label className={LABEL}>Categoria</label>
+                <select
+                  className={INPUT}
+                  value={formData.category_id}
+                  onChange={e => setFormData({ ...formData, category_id: e.target.value })}
+                >
+                  <option value="">Sem categoria</option>
+                  {categories.filter(c => c.type === formData.type).map(cat => (
+                    <option key={cat.id} value={cat.id}>{cat.name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
         </div>
 
-        <div className="pt-4 flex gap-3">
+        <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex gap-2 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4">
           <button
             type="button"
             onClick={handleClose}
-            className="flex-1 px-4 py-2.5 bg-slate-100 text-slate-700 rounded-xl font-semibold hover:bg-slate-200 transition-colors"
+            className="min-h-[42px] flex-1 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50"
           >
             Cancelar
           </button>
           <button
             type="submit"
-            className="flex-1 px-4 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors shadow-md"
+            className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
           >
+            <Check size={16} strokeWidth={3} />
             Salvar Lançamento
           </button>
         </div>

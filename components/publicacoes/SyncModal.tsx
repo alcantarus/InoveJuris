@@ -2,13 +2,49 @@
 
 import React, { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { RefreshCw, Save } from 'lucide-react'
+import { Calendar, FileText, Filter, RefreshCw, Save, Users, type LucideIcon } from 'lucide-react'
 import { Modal } from '@/components/Modal'
 import { supabase } from '@/lib/supabase'
 import { cn, getTodayBR } from '@/lib/utils'
 import { getAppEnv } from '@/lib/env'
 
 const COMMON_TRIBUNALS = ['TJSP', 'TJMG', 'TJRJ', 'TJBA', 'TRF1', 'TRF3', 'TRF4', 'TRT1', 'TRT2', 'TRT15']
+
+// Padrão visual SYNAPSE das telas cadastrais: labels pequenas em caixa alta,
+// inputs com foco azul suave, seções agrupadas em card e rodapé fixo de ações.
+const SYNAPSE_LABEL = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
+const SYNAPSE_INPUT =
+  'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:bg-slate-50'
+const SYNAPSE_SECTION_ICON =
+  'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
+const SYNAPSE_FOOTER =
+  'sticky bottom-0 z-10 -mx-4 -mb-4 flex gap-3 border-t border-[#e3e8f2] bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6'
+const SYNAPSE_PRIMARY =
+  'flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-6 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none'
+const SYNAPSE_SECONDARY =
+  'flex-1 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700 sm:flex-none'
+
+function FormSection({
+  title,
+  icon: Icon,
+  children,
+}: {
+  title: string
+  icon: LucideIcon
+  children: React.ReactNode
+}) {
+  return (
+    <section className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
+      <div className="mb-3 flex items-center gap-2.5 border-b border-slate-100 pb-2.5">
+        <span className={SYNAPSE_SECTION_ICON}>
+          <Icon size={16} />
+        </span>
+        <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-600">{title}</h4>
+      </div>
+      <div className="space-y-4">{children}</div>
+    </section>
+  )
+}
 
 function daysAgo(days: number): string {
   const date = new Date(`${getTodayBR()}T12:00:00`)
@@ -157,98 +193,106 @@ export function SyncModal({ isOpen, onClose, onSynced }: SyncModalProps) {
           <strong className="text-blue-700"> somente dos advogados cadastrados</strong> neste ambiente.
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="block">
-            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">De</span>
-            <input type="date" value={form.startDate} onChange={e => update('startDate', e.target.value)}
-              className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400" />
-          </label>
-          <label className="block">
-            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Até</span>
-            <input type="date" value={form.endDate} onChange={e => update('endDate', e.target.value)}
-              className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400" />
-          </label>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="block">
-            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Tribunal (opcional)</span>
-            <input list="djen-tribunais" value={form.tribunal} onChange={e => update('tribunal', e.target.value)}
-              placeholder="Todos" className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400" />
-            <datalist id="djen-tribunais">
-              {COMMON_TRIBUNALS.map(tribunal => <option key={tribunal} value={tribunal} />)}
-            </datalist>
-          </label>
-          <label className="block">
-            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Número do processo (opcional)</span>
-            <input value={form.processNumber} onChange={e => update('processNumber', e.target.value)}
-              placeholder="CNJ com ou sem máscara" className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400" />
-          </label>
-        </div>
-
-        <div className="overflow-hidden rounded-xl border border-[#e3e8f2]">
-          <div className="flex items-center justify-between gap-3 border-b border-[#e3e8f2] bg-[#f6faff] px-3 py-2">
+        <FormSection title="Período" icon={Calendar}>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <p className="text-xs font-bold text-slate-700">Advogados cadastrados</p>
-              <p className="text-[11px] text-slate-500">Um filtro OAB/UF por advogado selecionado.</p>
+              <label className={SYNAPSE_LABEL} htmlFor="djen-start">De</label>
+              <input id="djen-start" type="date" value={form.startDate} onChange={e => update('startDate', e.target.value)}
+                className={SYNAPSE_INPUT} />
             </div>
-            {lawyers.length > 1 && (
-              <button type="button" onClick={toggleAll} disabled={loadingLawyers || validSelectedLawyers.length === 0}
-                className="text-[11px] font-semibold text-blue-600 hover:underline disabled:opacity-50">
-                {allSelected ? 'Limpar seleção' : 'Selecionar todos'}
-              </button>
-            )}
+            <div>
+              <label className={SYNAPSE_LABEL} htmlFor="djen-end">Até</label>
+              <input id="djen-end" type="date" value={form.endDate} onChange={e => update('endDate', e.target.value)}
+                className={SYNAPSE_INPUT} />
+            </div>
           </div>
-          <div className="max-h-44 overflow-y-auto divide-y divide-slate-100">
-            {loadingLawyers ? (
-              <p className="px-3 py-4 text-center text-xs text-slate-500">Carregando advogados...</p>
-            ) : lawyers.length === 0 ? (
-              <p className="px-3 py-4 text-center text-xs text-slate-500">
-                Nenhum advogado cadastrado neste ambiente. Cadastre um no Módulo Advogados.
-              </p>
-            ) : (
-              lawyers.length === 1 ? (
-                <div className="px-3 py-3 flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-bold text-slate-700">Advogado considerado</p>
-                    <p className="text-sm text-slate-600">{lawyers[0].label}</p>
-                    {!lawyers[0].valid && (
-                      <p className="text-[11px] text-rose-600">OAB/UF incompleta — revise o cadastro.</p>
+        </FormSection>
+
+        <FormSection title="Filtros opcionais" icon={Filter}>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className={SYNAPSE_LABEL} htmlFor="djen-tribunal">Tribunal</label>
+              <input id="djen-tribunal" list="djen-tribunais" value={form.tribunal} onChange={e => update('tribunal', e.target.value)}
+                placeholder="Todos" className={SYNAPSE_INPUT} />
+              <datalist id="djen-tribunais">
+                {COMMON_TRIBUNALS.map(tribunal => <option key={tribunal} value={tribunal} />)}
+              </datalist>
+            </div>
+            <div>
+              <label className={SYNAPSE_LABEL} htmlFor="djen-process">Número do processo</label>
+              <input id="djen-process" value={form.processNumber} onChange={e => update('processNumber', e.target.value)}
+                placeholder="CNJ com ou sem máscara" className={SYNAPSE_INPUT} />
+            </div>
+          </div>
+        </FormSection>
+
+        <FormSection title="Advogados consultados" icon={Users}>
+          <div className="overflow-hidden rounded-xl border border-[#e3e8f2]">
+            <div className="flex items-center justify-between gap-3 border-b border-[#e3e8f2] bg-[#f6faff] px-3 py-2">
+              <div>
+                <p className="text-xs font-bold text-slate-700">Advogados cadastrados</p>
+                <p className="text-[11px] text-slate-500">Um filtro OAB/UF por advogado selecionado.</p>
+              </div>
+              {lawyers.length > 1 && (
+                <button type="button" onClick={toggleAll} disabled={loadingLawyers || validSelectedLawyers.length === 0}
+                  className="text-[11px] font-semibold text-blue-600 hover:underline disabled:opacity-50">
+                  {allSelected ? 'Limpar seleção' : 'Selecionar todos'}
+                </button>
+              )}
+            </div>
+            <div className="max-h-44 overflow-y-auto divide-y divide-slate-100">
+              {loadingLawyers ? (
+                <p className="px-3 py-4 text-center text-xs text-slate-500">Carregando advogados...</p>
+              ) : lawyers.length === 0 ? (
+                <p className="px-3 py-4 text-center text-xs text-slate-500">
+                  Nenhum advogado cadastrado neste ambiente. Cadastre um no Módulo Advogados.
+                </p>
+              ) : (
+                lawyers.length === 1 ? (
+                  <div className="px-3 py-3 flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-bold text-slate-700">Advogado considerado</p>
+                      <p className="text-sm text-slate-600">{lawyers[0].label}</p>
+                      {!lawyers[0].valid && (
+                        <p className="text-[11px] text-rose-600">OAB/UF incompleta — revise o cadastro.</p>
+                      )}
+                    </div>
+                    {lawyers[0].valid && (
+                      <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-1 rounded-full">
+                        Selecionado
+                      </span>
                     )}
                   </div>
-                  {lawyers[0].valid && (
-                    <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-1 rounded-full">
-                      Selecionado
-                    </span>
-                  )}
-                </div>
-              ) : (
-                lawyers.map(lawyer => (
-                  <label key={lawyer.id}
-                    className={cn(
-                      'flex items-start gap-2 px-3 py-2 text-sm',
-                      lawyer.valid ? 'cursor-pointer hover:bg-[#f6faff]' : 'opacity-60 cursor-not-allowed'
-                    )}>
-                    <input type="checkbox" className="mt-0.5 accent-blue-600" checked={selectedLawyerIds.includes(lawyer.id)}
-                      disabled={!lawyer.valid} onChange={() => toggleLawyer(lawyer.id)} />
-                    <span>
-                      <span className="block text-slate-700">{lawyer.label}</span>
-                      {!lawyer.valid && (
-                        <span className="block text-[11px] text-rose-600">OAB/UF incompleta — revise o cadastro.</span>
-                      )}
-                    </span>
-                  </label>
-                ))
-              )
-            )}
+                ) : (
+                  lawyers.map(lawyer => (
+                    <label key={lawyer.id}
+                      className={cn(
+                        'flex items-start gap-2 px-3 py-2 text-sm',
+                        lawyer.valid ? 'cursor-pointer hover:bg-[#f6faff]' : 'opacity-60 cursor-not-allowed'
+                      )}>
+                      <input type="checkbox" className="mt-0.5 accent-blue-600" checked={selectedLawyerIds.includes(lawyer.id)}
+                        disabled={!lawyer.valid} onChange={() => toggleLawyer(lawyer.id)} />
+                      <span>
+                        <span className="block text-slate-700">{lawyer.label}</span>
+                        {!lawyer.valid && (
+                          <span className="block text-[11px] text-rose-600">OAB/UF incompleta — revise o cadastro.</span>
+                        )}
+                      </span>
+                    </label>
+                  ))
+                )
+              )}
+            </div>
           </div>
-        </div>
+        </FormSection>
 
-        <label className="block">
-          <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Páginas por advogado (máx. 20)</span>
-          <input type="number" min={1} max={20} value={form.maxPages} onChange={e => update('maxPages', e.target.value)}
-            className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400" />
-        </label>
+        <FormSection title="Limite da busca" icon={FileText}>
+          <div>
+            <label className={SYNAPSE_LABEL} htmlFor="djen-pages">Páginas por advogado (máx. 20)</label>
+            <input id="djen-pages" type="number" min={1} max={20} value={form.maxPages} onChange={e => update('maxPages', e.target.value)}
+              className={SYNAPSE_INPUT} />
+          </div>
+        </FormSection>
 
         {result && (
           <div className="p-3 rounded-xl border border-emerald-200 bg-emerald-50 text-xs text-emerald-800 space-y-1">
@@ -266,14 +310,13 @@ export function SyncModal({ isOpen, onClose, onSynced }: SyncModalProps) {
           </div>
         )}
 
-        <div className="flex justify-end gap-2 pt-2">
-          <button type="button" onClick={onClose}
-            className="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-[#f6faff]">
+        <div className={SYNAPSE_FOOTER}>
+          <button type="button" onClick={onClose} className={SYNAPSE_SECONDARY}>
             Fechar
           </button>
           <button type="button" onClick={handleSync} disabled={saving || loadingLawyers || validSelectedLawyers.length === 0}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-60">
-            <RefreshCw size={15} className={saving ? 'animate-spin' : ''} />
+            className={SYNAPSE_PRIMARY}>
+            <RefreshCw size={16} className={saving ? 'animate-spin' : ''} />
             {saving ? 'Sincronizando...' : 'Buscar no DJEN'}
           </button>
         </div>
@@ -345,74 +388,80 @@ export function NewPublicationModal({ isOpen, onClose, onCreated, processOptions
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Nova publicação" className="max-w-xl">
       <div className="space-y-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="block">
-            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Origem</span>
-            <select value={form.source} onChange={e => update('source', e.target.value)}
-              className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-blue-400">
-              <option value="Comunica PJe">Comunica PJe</option>
-              <option value="E-mail">E-mail</option>
-              <option value="DJEN">DJEN</option>
+        <FormSection title="Origem" icon={FileText}>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className={SYNAPSE_LABEL} htmlFor="pub-source">Origem</label>
+              <select id="pub-source" value={form.source} onChange={e => update('source', e.target.value)}
+                className={SYNAPSE_INPUT}>
+                <option value="Comunica PJe">Comunica PJe</option>
+                <option value="E-mail">E-mail</option>
+                <option value="DJEN">DJEN</option>
+              </select>
+            </div>
+            <div>
+              <label className={SYNAPSE_LABEL} htmlFor="pub-date">Disponibilização</label>
+              <input id="pub-date" type="date" value={form.publication_date} onChange={e => update('publication_date', e.target.value)}
+                className={SYNAPSE_INPUT} />
+            </div>
+          </div>
+        </FormSection>
+
+        <FormSection title="Vínculo processual" icon={Filter}>
+          <div>
+            <label className={SYNAPSE_LABEL} htmlFor="pub-process">Processo cadastrado (opcional)</label>
+            <select id="pub-process" value={form.process_id} onChange={e => update('process_id', e.target.value)}
+              className={SYNAPSE_INPUT}>
+              <option value="">Não vincular agora</option>
+              {processOptions.map(option => (
+                <option key={option.id} value={option.id}>{option.number} — {option.client}</option>
+              ))}
             </select>
-          </label>
-          <label className="block">
-            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Disponibilização</span>
-            <input type="date" value={form.publication_date} onChange={e => update('publication_date', e.target.value)}
-              className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400" />
-          </label>
-        </div>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className={SYNAPSE_LABEL} htmlFor="pub-cnj">CNJ (quando não vinculado)</label>
+              <input id="pub-cnj" value={form.process_number} onChange={e => update('process_number', e.target.value)}
+                className={SYNAPSE_INPUT} />
+            </div>
+            <div>
+              <label className={SYNAPSE_LABEL} htmlFor="pub-importance">Importância (opcional)</label>
+              <input id="pub-importance" value={form.importance} onChange={e => update('importance', e.target.value)} placeholder="Ex.: 5 dias"
+                className={SYNAPSE_INPUT} />
+            </div>
+          </div>
+        </FormSection>
 
-        <label className="block">
-          <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Processo cadastrado (opcional)</span>
-          <select value={form.process_id} onChange={e => update('process_id', e.target.value)}
-            className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-blue-400">
-            <option value="">Não vincular agora</option>
-            {processOptions.map(option => (
-              <option key={option.id} value={option.id}>{option.number} — {option.client}</option>
-            ))}
-          </select>
-        </label>
+        <FormSection title="Tribunal" icon={Filter}>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className={SYNAPSE_LABEL} htmlFor="pub-court">Tribunal</label>
+              <input id="pub-court" value={form.court} onChange={e => update('court', e.target.value)}
+                className={SYNAPSE_INPUT} />
+            </div>
+            <div>
+              <label className={SYNAPSE_LABEL} htmlFor="pub-unit">Órgão / Unidade</label>
+              <input id="pub-unit" value={form.unit} onChange={e => update('unit', e.target.value)}
+                className={SYNAPSE_INPUT} />
+            </div>
+          </div>
+        </FormSection>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="block">
-            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">CNJ (quando não vinculado)</span>
-            <input value={form.process_number} onChange={e => update('process_number', e.target.value)}
-              className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400" />
-          </label>
-          <label className="block">
-            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Importância (opcional)</span>
-            <input value={form.importance} onChange={e => update('importance', e.target.value)} placeholder="Ex.: 5 dias"
-              className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400" />
-          </label>
-        </div>
+        <FormSection title="Conteúdo" icon={FileText}>
+          <div>
+            <label className={SYNAPSE_LABEL} htmlFor="pub-content">Teor da publicação</label>
+            <textarea id="pub-content" rows={6} value={form.content} onChange={e => update('content', e.target.value)}
+              className={cn(SYNAPSE_INPUT, 'resize-y')} />
+          </div>
+        </FormSection>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="block">
-            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Tribunal</span>
-            <input value={form.court} onChange={e => update('court', e.target.value)}
-              className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400" />
-          </label>
-          <label className="block">
-            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Órgão / Unidade</span>
-            <input value={form.unit} onChange={e => update('unit', e.target.value)}
-              className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400" />
-          </label>
-        </div>
-
-        <label className="block">
-          <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Teor da publicação</span>
-          <textarea rows={6} value={form.content} onChange={e => update('content', e.target.value)}
-            className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400 resize-y" />
-        </label>
-
-        <div className="flex justify-end gap-2 pt-2">
-          <button type="button" onClick={onClose}
-            className="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-[#f6faff]">
+        <div className={SYNAPSE_FOOTER}>
+          <button type="button" onClick={onClose} className={SYNAPSE_SECONDARY}>
             Cancelar
           </button>
           <button type="button" onClick={handleSave} disabled={saving}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-60">
-            <Save size={15} /> {saving ? 'Salvando...' : 'Adicionar à fila'}
+            className={SYNAPSE_PRIMARY}>
+            <Save size={16} /> {saving ? 'Salvando...' : 'Adicionar à fila'}
           </button>
         </div>
       </div>

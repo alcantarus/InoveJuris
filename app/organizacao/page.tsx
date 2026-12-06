@@ -5,7 +5,7 @@ import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
 import {
   AlertTriangle, ArrowLeft, ArrowRight, Building2, Check, Eye, HelpCircle, KeyRound, MailPlus, Pencil,
-  Plus, Search, Shield, ShieldCheck, UserPlus, Users, X,
+  Plus, Search, Shield, ShieldCheck, UserPlus, Users, X, type LucideIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
@@ -46,6 +46,61 @@ const envBadgeClass = (env: string) =>
   env === 'test'
     ? 'border-amber-200 bg-amber-50 text-amber-700'
     : 'border-emerald-200 bg-emerald-50 text-emerald-700'
+
+// Padrão visual SYNAPSE das telas cadastrais: labels pequenas em caixa alta,
+// inputs com foco azul suave, seções agrupadas em card e rodapé fixo de ações.
+const SYNAPSE_LABEL = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
+const SYNAPSE_INPUT =
+  'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:bg-slate-50'
+const SYNAPSE_SECTION_ICON =
+  'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
+const SYNAPSE_PRIMARY =
+  'inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-6 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto'
+const SYNAPSE_SECONDARY =
+  'inline-flex w-full items-center justify-center rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700 sm:w-auto'
+
+function FormSection({
+  title,
+  icon: Icon,
+  children,
+}: {
+  title: string
+  icon: LucideIcon
+  children: React.ReactNode
+}) {
+  return (
+    <section className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
+      <div className="mb-3 flex items-center gap-2.5 border-b border-slate-100 pb-2.5">
+        <span className={SYNAPSE_SECTION_ICON}>
+          <Icon size={16} />
+        </span>
+        <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-600">{title}</h4>
+      </div>
+      <div className="space-y-4">{children}</div>
+    </section>
+  )
+}
+
+function SynapseModalHeader({ title, description, onClose }: { title: string; description?: string; onClose: () => void }) {
+  return (
+    <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#e3e8f2] bg-[#f9fbfe] px-4 py-4 sm:px-6">
+      <div className="min-w-0">
+        <h2 className="flex min-w-0 items-center gap-2.5 text-lg font-extrabold leading-tight tracking-tight text-slate-900 sm:text-xl">
+          <span className="h-5 w-1 shrink-0 rounded-full bg-gradient-to-b from-blue-600 to-cyan-500" />
+          <span className="break-words">{title}</span>
+        </h2>
+        {description && <p className="mt-1 break-words text-xs text-slate-500">{description}</p>}
+      </div>
+      <button
+        onClick={onClose}
+        className="shrink-0 rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+        aria-label="Fechar"
+      >
+        <X size={18} />
+      </button>
+    </div>
+  )
+}
 
 const LEGACY_KEYS = [
   ['p1', 'Ver dashboard'], ['p2', 'Consultar contratos'], ['p3', 'Consultar financeiro'],
@@ -1968,29 +2023,28 @@ export default function OrganizacaoPage() {
         )}
 
         {picker && (
-          <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/60 p-2 sm:p-6">
-            <div className="my-auto w-full max-w-2xl overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl">
-              <div className="flex items-start justify-between gap-3 border-b border-[#e3e8f2] bg-[#f9fbfe] px-4 py-4 sm:px-6">
-                <div className="min-w-0">
-                  <h2 className="break-words text-base font-semibold text-slate-900 sm:text-lg">Adicionar membro</h2>
-                  <p className="break-words text-xs text-slate-500">Escolha uma pessoa já cadastrada em
-                    {' '}{companies.find(c => c.id === selectedCompany)?.name}.</p>
-                </div>
-                <button onClick={() => setPicker(false)} className="shrink-0 rounded-lg p-1 text-2xl leading-none text-slate-400 transition-colors hover:bg-white hover:text-slate-700">×</button>
-              </div>
-              <div className="border-b border-[#eef2f9] p-3 sm:p-4">
-                <div className="flex items-center gap-2 rounded-full border border-[#e3e8f2] bg-white px-3 py-2">
+          <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/60 p-3 sm:p-6">
+            <div className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)]">
+              <SynapseModalHeader
+                title="Adicionar membro"
+                description={`Escolha uma pessoa já cadastrada em ${companies.find(c => c.id === selectedCompany)?.name || 'uma organização'}.`}
+                onClose={() => setPicker(false)}
+              />
+              <div className="shrink-0 border-b border-[#eef2f9] p-3 sm:p-4">
+                <label htmlFor="member-picker-search" className={SYNAPSE_LABEL}>Buscar pessoa</label>
+                <div className="flex items-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 transition focus-within:border-blue-400 focus-within:ring-4 focus-within:ring-blue-500/10">
                   <Search size={16} className="shrink-0 text-slate-400" />
                   <input
+                    id="member-picker-search"
                     autoFocus
                     value={pickerSearch}
                     onChange={e => setPickerSearch(e.target.value)}
                     placeholder="Buscar por nome ou e-mail…"
-                    className="w-full min-w-0 text-sm outline-none"
+                    className="w-full min-w-0 bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400"
                   />
                 </div>
               </div>
-              <div className="max-h-[50vh] overflow-auto px-2 py-2 sm:px-4">
+              <div className="min-h-0 flex-1 overflow-auto px-2 py-2 sm:px-4">
                 {people
                   .filter(p => `${p.name} ${p.email}`.toLowerCase().includes(pickerSearch.toLowerCase()))
                   .filter(p => !members.some(m => m.user_id === p.id))
@@ -2016,7 +2070,7 @@ export default function OrganizacaoPage() {
                   </p>
                 )}
               </div>
-              <div className="flex flex-col gap-3 border-t border-[#e3e8f2] bg-[#f9fbfe] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+              <div className="flex shrink-0 flex-col gap-3 border-t border-[#e3e8f2] bg-[#f9fbfe] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
                 <span className="text-xs text-slate-500">Um clique vincula a pessoa ao escritório. Perfil e permissões podem ser ajustados depois em Gerenciar.</span>
                 <BtnAcao slug="members.manage" onClick={createNewPerson} className="flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-dashed border-blue-400 bg-white px-4 py-2 text-sm font-semibold text-blue-700 transition-colors hover:bg-blue-50">
                   <Plus size={15} /> Cadastrar nova pessoa
@@ -2027,15 +2081,13 @@ export default function OrganizacaoPage() {
         )}
 
         {onboardingOpen && (
-          <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/60 p-2 sm:p-6">
-            <div className="my-auto flex max-h-[calc(100dvh-1rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)]">
-              <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#e3e8f2] bg-[#f9fbfe] px-4 py-3 sm:px-6 sm:py-4">
-                <div>
-                  <h2 className="text-base font-semibold text-slate-900 sm:text-lg">Nova organização</h2>
-                  <p className="text-xs text-slate-500">Crie a organização, opcionalmente vincule um admin inicial e aplique padrões.</p>
-                </div>
-                <button onClick={() => setOnboardingOpen(false)} className="shrink-0 rounded-lg p-1 text-2xl leading-none text-slate-400 transition-colors hover:bg-white hover:text-slate-700">×</button>
-              </div>
+          <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/60 p-3 sm:p-6">
+            <div className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)]">
+              <SynapseModalHeader
+                title="Nova organização"
+                description="Crie a organização, opcionalmente vincule um admin inicial e aplique padrões."
+                onClose={() => setOnboardingOpen(false)}
+              />
               <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-[#e3e8f2] bg-[#f9fbfe] p-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {['Organização', 'Admin inicial', 'Confirmação'].map((label, i) => (
                   <div key={label} className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-center text-[11px] font-bold sm:flex-1 ${onboardingStep === i + 1 ? 'border-blue-200 bg-blue-50 text-blue-700' : onboardingStep > i + 1 ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-[#e3e8f2] bg-white text-slate-400'}`}>
@@ -2043,64 +2095,74 @@ export default function OrganizacaoPage() {
                   </div>
                 ))}
               </div>
-              <div className="min-h-0 flex-1 overflow-auto px-4 py-4 sm:px-6 sm:py-5 space-y-4">
+              <div className="min-h-0 flex-1 overflow-auto px-4 py-4 space-y-4 sm:px-6 sm:py-5">
                 {onboardingStep === 1 && (
                   <>
-                    <label className="block text-xs font-semibold text-slate-600">Nome da organização
-                      <input className="mt-1 w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm" value={onboardingForm.name} onChange={e => setOnboardingForm(p => ({ ...p, name: e.target.value }))} />
-                    </label>
-                    {(() => {
-                      const qName = onboardingForm.name.trim().toLowerCase()
-                      const qDoc = onboardingForm.documento.replace(/\D/g, '')
-                      const dups = companies.filter(c => {
-                        if (!qName && !qDoc) return false
-                        const sameName = qName && c.name.trim().toLowerCase() === qName
-                        const cDoc = String((c as any).documento || '').replace(/\D/g, '')
-                        const sameDoc = qDoc.length >= 8 && cDoc && cDoc === qDoc
-                        return sameName || sameDoc
-                      })
-                      if (!dups.length) return null
-                      return (
-                        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
-                          <b>Possível duplicidade:</b> já existe organização com nome/documento semelhante ({dups.map(d => d.name).join(', ')}). Confirme antes de criar.
+                    <FormSection title="Identidade da organização" icon={Building2}>
+                      <div>
+                        <label className={SYNAPSE_LABEL} htmlFor="onboarding-name">Nome da organização</label>
+                        <input id="onboarding-name" className={SYNAPSE_INPUT} value={onboardingForm.name} onChange={e => setOnboardingForm(p => ({ ...p, name: e.target.value }))} />
+                      </div>
+                      {(() => {
+                        const qName = onboardingForm.name.trim().toLowerCase()
+                        const qDoc = onboardingForm.documento.replace(/\D/g, '')
+                        const dups = companies.filter(c => {
+                          if (!qName && !qDoc) return false
+                          const sameName = qName && c.name.trim().toLowerCase() === qName
+                          const cDoc = String((c as any).documento || '').replace(/\D/g, '')
+                          const sameDoc = qDoc.length >= 8 && cDoc && cDoc === qDoc
+                          return sameName || sameDoc
+                        })
+                        if (!dups.length) return null
+                        return (
+                          <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+                            <b>Possível duplicidade:</b> já existe organização com nome/documento semelhante ({dups.map(d => d.name).join(', ')}). Confirme antes de criar.
+                          </div>
+                        )
+                      })()}
+                      <label className="flex items-center gap-2 text-sm text-slate-700">
+                        <input type="checkbox" className="accent-blue-600" checked={onboardingForm.isDemo} onChange={e => setOnboardingForm(p => ({ ...p, isDemo: e.target.checked }))} />
+                        Organização de homologação/demo
+                      </label>
+                      <div className="grid gap-3 sm:grid-cols-3">
+                        <div>
+                          <label className={SYNAPSE_LABEL} htmlFor="onboarding-doc">CPF/CNPJ</label>
+                          <input id="onboarding-doc" className={SYNAPSE_INPUT} value={onboardingForm.documento} onChange={e => setOnboardingForm(p => ({ ...p, documento: e.target.value }))} />
                         </div>
-                      )
-                    })()}
-                    <label className="flex items-center gap-2 text-sm text-slate-700">
-                      <input type="checkbox" checked={onboardingForm.isDemo} onChange={e => setOnboardingForm(p => ({ ...p, isDemo: e.target.checked }))} />
-                      Organização de homologação/demo
-                    </label>
-                    <div className="grid gap-3 sm:grid-cols-3">
-                      <label className="block text-xs font-semibold text-slate-600">CPF/CNPJ
-                        <input className="mt-1 w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm" value={onboardingForm.documento} onChange={e => setOnboardingForm(p => ({ ...p, documento: e.target.value }))} />
-                      </label>
-                      <label className="block text-xs font-semibold text-slate-600">Cidade
-                        <input className="mt-1 w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm" value={onboardingForm.cidade} onChange={e => setOnboardingForm(p => ({ ...p, cidade: e.target.value }))} />
-                      </label>
-                      <label className="block text-xs font-semibold text-slate-600">UF
-                        <input className="mt-1 w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm" maxLength={2} value={onboardingForm.uf} onChange={e => setOnboardingForm(p => ({ ...p, uf: e.target.value.toUpperCase() }))} />
-                      </label>
-                    </div>
+                        <div>
+                          <label className={SYNAPSE_LABEL} htmlFor="onboarding-city">Cidade</label>
+                          <input id="onboarding-city" className={SYNAPSE_INPUT} value={onboardingForm.cidade} onChange={e => setOnboardingForm(p => ({ ...p, cidade: e.target.value }))} />
+                        </div>
+                        <div>
+                          <label className={SYNAPSE_LABEL} htmlFor="onboarding-uf">UF</label>
+                          <input id="onboarding-uf" className={SYNAPSE_INPUT} maxLength={2} value={onboardingForm.uf} onChange={e => setOnboardingForm(p => ({ ...p, uf: e.target.value.toUpperCase() }))} />
+                        </div>
+                      </div>
+                    </FormSection>
                     <div className="rounded-lg border border-[#e3e8f2] bg-slate-50 p-3 text-xs text-slate-600">
                       Padrões aplicados no onboarding: vínculo do admin inicial e atribuição do perfil <b>Administrador</b> do ambiente correspondente ({onboardingForm.isDemo ? 'homologação' : 'produção'}), quando disponível.
                     </div>
                   </>
                 )}
                 {onboardingStep === 2 && (
-                  <>
+                  <FormSection title="Admin inicial" icon={Users}>
                     <p className="text-sm text-slate-600">Selecione um usuário existente para ser o admin inicial da organização. Se preferir, você pode pular esta etapa e criar a organização agora.</p>
-                    <select
-                      className="w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm"
-                      value={onboardingForm.adminUserId ?? ''}
-                      onChange={e => setOnboardingForm(p => ({ ...p, adminUserId: e.target.value ? Number(e.target.value) : null }))}
-                    >
-                      <option value="">Selecione...</option>
-                      {people.map(p => (
-                        <option key={p.id} value={p.id}>{p.name} ({p.email})</option>
-                      ))}
-                    </select>
+                    <div>
+                      <label className={SYNAPSE_LABEL} htmlFor="onboarding-admin">Usuário administrador</label>
+                      <select
+                        id="onboarding-admin"
+                        className={SYNAPSE_INPUT}
+                        value={onboardingForm.adminUserId ?? ''}
+                        onChange={e => setOnboardingForm(p => ({ ...p, adminUserId: e.target.value ? Number(e.target.value) : null }))}
+                      >
+                        <option value="">Selecione...</option>
+                        {people.map(p => (
+                          <option key={p.id} value={p.id}>{p.name} ({p.email})</option>
+                        ))}
+                      </select>
+                    </div>
                     <p className="text-xs text-slate-500">O usuário receberá vínculo na nova organização. O perfil Administrador será aplicado automaticamente quando encontrado.</p>
-                  </>
+                  </FormSection>
                 )}
                 {onboardingStep === 3 && (
                   <div className="space-y-3">
@@ -2116,21 +2178,23 @@ export default function OrganizacaoPage() {
                   </div>
                 )}
               </div>
-              <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[#e3e8f2] bg-[#f9fbfe] px-4 py-3 sm:px-6">
-                <button onClick={() => setOnboardingOpen(false)} className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-[#f6faff]">Fechar</button>
-                <div className="flex flex-wrap gap-2 justify-end">
+              <div className="flex shrink-0 flex-col gap-2 border-t border-[#e3e8f2] bg-[#f9fbfe] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <button onClick={() => setOnboardingOpen(false)} className={SYNAPSE_SECONDARY}>Fechar</button>
+                <div className="flex flex-wrap justify-end gap-2">
                   {onboardingStep === 2 && (
-                    <button onClick={() => setOnboardingStep(1)} className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-[#f6faff]">Voltar</button>
+                    <button onClick={() => setOnboardingStep(1)} className={SYNAPSE_SECONDARY}>Voltar</button>
                   )}
                   {onboardingStep === 1 && (
-                    <button onClick={() => { if (!onboardingForm.name.trim()) { toast.error('Informe o nome da organização.'); return; } setOnboardingStep(2); }} className="rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:from-blue-700 hover:to-cyan-600">Continuar</button>
+                    <button onClick={() => { if (!onboardingForm.name.trim()) { toast.error('Informe o nome da organização.'); return; } setOnboardingStep(2); }} className={SYNAPSE_PRIMARY}>
+                      Continuar <ArrowRight size={15} />
+                    </button>
                   )}
                   {onboardingStep === 2 && (
                     <>
-                      <BtnAcao slug="members.manage" onClick={() => void saveOnboarding({ skipAdmin: true })} disabled={onboardingSaving} className="rounded-xl border border-blue-300 bg-white px-4 py-2 text-sm font-semibold text-blue-700 transition-colors hover:bg-blue-50 disabled:opacity-50">
+                      <BtnAcao slug="members.manage" onClick={() => void saveOnboarding({ skipAdmin: true })} disabled={onboardingSaving} className="w-full rounded-xl border border-blue-300 bg-white px-4 py-2.5 text-sm font-bold text-blue-700 transition-colors hover:bg-blue-50 disabled:opacity-50 sm:w-auto">
                         {onboardingSaving ? 'Criando...' : 'Criar sem admin inicial'}
                       </BtnAcao>
-                      <BtnAcao slug="members.manage" onClick={() => void saveOnboarding()} disabled={onboardingSaving} className="rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:from-blue-700 hover:to-cyan-600 disabled:opacity-50">
+                      <BtnAcao slug="members.manage" onClick={() => void saveOnboarding()} disabled={onboardingSaving} className={SYNAPSE_PRIMARY}>
                         {onboardingSaving ? 'Criando...' : 'Concluir onboarding'}
                       </BtnAcao>
                     </>
@@ -2142,79 +2206,83 @@ export default function OrganizacaoPage() {
         )}
 
         {officeOpen && (
-          <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/60 p-2 sm:p-6">
-            <div className="my-auto w-full max-w-lg overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl">
-              <div className="flex items-start justify-between gap-3 border-b border-[#e3e8f2] bg-[#f9fbfe] px-4 py-4 sm:px-6">
-                <div className="min-w-0">
-                  <h2 className="break-words text-base font-semibold text-slate-900 sm:text-lg">
-                    {officeEditingId ? 'Editar organização' : 'Nova organização'}
-                  </h2>
-                  <p className="break-words text-xs text-slate-500">
-                    {officeEditingId
-                      ? 'Altere o nome ou o ambiente desta organização. Não cria usuário nem vínculo.'
-                      : 'Cadastre a organização. Depois você adiciona as pessoas em Membros.'}
-                  </p>
-                </div>
-                <button onClick={() => setOfficeOpen(false)} className="shrink-0 rounded-lg p-1 text-2xl leading-none text-slate-400 transition-colors hover:bg-white hover:text-slate-700">×</button>
-              </div>
-              <div className="space-y-4 px-4 py-4 sm:px-6">
-                <label className="block text-xs font-semibold text-slate-600">Nome da organização
-                  <input
-                    autoFocus
-                    className="mt-1 w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm"
-                    value={officeName}
-                    onChange={e => setOfficeName(e.target.value)}
-                    placeholder="Ex.: Alcântara Advocacia"
-                  />
-                </label>
-                {(() => {
-                  const qName = officeName.trim().toLowerCase()
-                  const qDoc = officeDocumento.replace(/\D/g, '')
-                  const dups = companies.filter(c => {
-                    if (c.id === officeEditingId) return false
-                    if (!qName && !qDoc) return false
-                    const sameName = qName && c.name.trim().toLowerCase() === qName
-                    const cDoc = String((c as any).documento || '').replace(/\D/g, '')
-                    const sameDoc = qDoc.length >= 8 && cDoc && cDoc === qDoc
-                    return sameName || sameDoc
-                  })
-                  if (!dups.length) return null
-                  return (
-                    <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
-                      <b>Possível duplicidade:</b> já existe organização com nome/documento semelhante ({dups.map(d => d.name).join(', ')}).
+          <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/60 p-3 sm:p-6">
+            <div className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)]">
+              <SynapseModalHeader
+                title={officeEditingId ? 'Editar organização' : 'Nova organização'}
+                description={officeEditingId
+                  ? 'Altere o nome ou o ambiente desta organização. Não cria usuário nem vínculo.'
+                  : 'Cadastre a organização. Depois você adiciona as pessoas em Membros.'}
+                onClose={() => setOfficeOpen(false)}
+              />
+              <div className="min-h-0 flex-1 space-y-4 overflow-auto px-4 py-4 sm:px-6 sm:py-5">
+                <FormSection title="Identidade da organização" icon={Building2}>
+                  <div>
+                    <label className={SYNAPSE_LABEL} htmlFor="office-name">Nome da organização</label>
+                    <input
+                      id="office-name"
+                      autoFocus
+                      className={SYNAPSE_INPUT}
+                      value={officeName}
+                      onChange={e => setOfficeName(e.target.value)}
+                      placeholder="Ex.: Alcântara Advocacia"
+                    />
+                  </div>
+                  {(() => {
+                    const qName = officeName.trim().toLowerCase()
+                    const qDoc = officeDocumento.replace(/\D/g, '')
+                    const dups = companies.filter(c => {
+                      if (c.id === officeEditingId) return false
+                      if (!qName && !qDoc) return false
+                      const sameName = qName && c.name.trim().toLowerCase() === qName
+                      const cDoc = String((c as any).documento || '').replace(/\D/g, '')
+                      const sameDoc = qDoc.length >= 8 && cDoc && cDoc === qDoc
+                      return sameName || sameDoc
+                    })
+                    if (!dups.length) return null
+                    return (
+                      <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+                        <b>Possível duplicidade:</b> já existe organização com nome/documento semelhante ({dups.map(d => d.name).join(', ')}).
+                      </div>
+                    )
+                  })()}
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div className="sm:col-span-1">
+                      <label className={SYNAPSE_LABEL} htmlFor="office-doc">CPF / CNPJ</label>
+                      <input
+                        id="office-doc"
+                        className={SYNAPSE_INPUT}
+                        value={officeDocumento}
+                        onChange={e => setOfficeDocumento(e.target.value)}
+                        placeholder="CPF ou CNPJ"
+                      />
                     </div>
-                  )
-                })()}
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <label className="block text-xs font-semibold text-slate-600 sm:col-span-1">CPF / CNPJ
+                    <div className="sm:col-span-2">
+                      <label className={SYNAPSE_LABEL} htmlFor="office-city">Cidade</label>
+                      <input
+                        id="office-city"
+                        className={SYNAPSE_INPUT}
+                        value={officeCidade}
+                        onChange={e => setOfficeCidade(e.target.value)}
+                        placeholder="Ex.: São Paulo"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className={SYNAPSE_LABEL} htmlFor="office-uf">UF</label>
                     <input
-                      className="mt-1 w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm"
-                      value={officeDocumento}
-                      onChange={e => setOfficeDocumento(e.target.value)}
-                      placeholder="CPF ou CNPJ"
+                      id="office-uf"
+                      className={`${SYNAPSE_INPUT} sm:max-w-24`}
+                      value={officeUf}
+                      onChange={e => setOfficeUf(e.target.value.toUpperCase().slice(0, 2))}
+                      placeholder="SP"
+                      maxLength={2}
                     />
-                  </label>
-                  <label className="block text-xs font-semibold text-slate-600 sm:col-span-2">Cidade
-                    <input
-                      className="mt-1 w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm"
-                      value={officeCidade}
-                      onChange={e => setOfficeCidade(e.target.value)}
-                      placeholder="Ex.: São Paulo"
-                    />
-                  </label>
-                </div>
-                <label className="block text-xs font-semibold text-slate-600">UF
-                  <input
-                    className="mt-1 w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm sm:w-24"
-                    value={officeUf}
-                    onChange={e => setOfficeUf(e.target.value.toUpperCase().slice(0, 2))}
-                    placeholder="SP"
-                    maxLength={2}
-                  />
-                </label>
+                  </div>
+                </FormSection>
                 <div className={`rounded-lg border p-3 text-xs ${officeDemo ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-[#e3e8f2] bg-slate-50 text-slate-600'}`}>
                   <label className="flex items-center gap-2 text-sm font-semibold">
-                    <input type="checkbox" checked={officeDemo} onChange={e => setOfficeDemo(e.target.checked)} />
+                    <input type="checkbox" className="accent-blue-600" checked={officeDemo} onChange={e => setOfficeDemo(e.target.checked)} />
                     É homologação (demonstração)
                   </label>
                   <p className="mt-2">
@@ -2229,11 +2297,11 @@ export default function OrganizacaoPage() {
                   )}
                 </div>
               </div>
-              <div className="flex flex-col gap-2 border-t border-[#e3e8f2] bg-[#f9fbfe] px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-6 sm:py-4">
-                <button onClick={() => setOfficeOpen(false)} className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-[#f6faff] sm:w-auto">
+              <div className="flex shrink-0 flex-col gap-2 border-t border-[#e3e8f2] bg-[#f9fbfe] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-end sm:px-6 sm:py-4">
+                <button onClick={() => setOfficeOpen(false)} className={SYNAPSE_SECONDARY}>
                   Cancelar
                 </button>
-                <BtnAcao slug="members.manage" onClick={() => void saveOffice()} disabled={officeSaving} className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:from-blue-700 hover:to-cyan-600 disabled:opacity-50 sm:w-auto">
+                <BtnAcao slug="members.manage" onClick={() => void saveOffice()} disabled={officeSaving} className={SYNAPSE_PRIMARY}>
                   {officeSaving ? 'Salvando…' : officeEditingId ? 'Salvar alterações' : 'Criar organização'}
                 </BtnAcao>
               </div>
@@ -2242,12 +2310,12 @@ export default function OrganizacaoPage() {
         )}
 
         {wizard && (
-          <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/60 p-2 sm:p-6">
-            <div className="my-auto flex max-h-[calc(100dvh-1rem)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)]">
-              <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#e3e8f2] bg-[#f9fbfe] px-4 py-3 sm:px-6 sm:py-4">
-                <h2 className="min-w-0 break-words text-base font-semibold text-slate-900 sm:text-lg">{editingMember ? `Gerenciar ${editingMember.name}` : 'Novo usuário — assistente'}</h2>
-                <button onClick={() => setWizard(false)} className="shrink-0 rounded-lg p-1 text-2xl leading-none text-slate-400 transition-colors hover:bg-white hover:text-slate-700">×</button>
-              </div>
+          <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/60 p-3 sm:p-6">
+            <div className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)]">
+              <SynapseModalHeader
+                title={editingMember ? `Gerenciar ${editingMember.name}` : 'Novo usuário — assistente'}
+                onClose={() => setWizard(false)}
+              />
               <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-[#e3e8f2] bg-[#f9fbfe] p-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {['Pessoa', 'Escritório', 'Perfil', 'Permissões', 'Revisão'].map((label, i) => (
                   <div key={label} className={`shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-center text-[11px] font-bold sm:flex-1 sm:px-3 ${
@@ -2258,31 +2326,35 @@ export default function OrganizacaoPage() {
 
               <div className="min-h-0 flex-1 overflow-auto px-4 py-4 sm:px-6 sm:py-5">
                 {step === 1 && (
-                  <div className="space-y-3">
+                  <FormSection title="Identidade da pessoa" icon={UserPlus}>
                     <p className="text-sm text-slate-600">Identidade da pessoa. Isso cria o login — ainda não dá acesso a nenhum escritório.</p>
                     <div className="grid gap-3 md:grid-cols-2">
-                      <label className="text-xs font-semibold text-slate-600">Nome completo
-                        <input className="mt-1 w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm" value={form.name} onChange={e => set('name', e.target.value)} />
-                      </label>
-                      <label className="text-xs font-semibold text-slate-600">E-mail (login)
-                        <input className="mt-1 w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm" value={form.email} onChange={e => set('email', e.target.value)} />
-                      </label>
-                      <label className="text-xs font-semibold text-slate-600">Senha {form.personId ? '(em branco = manter)' : ''}
-                        <input type="password" className="mt-1 w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm" value={form.password} onChange={e => set('password', e.target.value)} />
-                      </label>
+                      <div>
+                        <label className={SYNAPSE_LABEL} htmlFor="wizard-name">Nome completo</label>
+                        <input id="wizard-name" className={SYNAPSE_INPUT} value={form.name} onChange={e => set('name', e.target.value)} />
+                      </div>
+                      <div>
+                        <label className={SYNAPSE_LABEL} htmlFor="wizard-email">E-mail (login)</label>
+                        <input id="wizard-email" className={SYNAPSE_INPUT} value={form.email} onChange={e => set('email', e.target.value)} />
+                      </div>
+                      <div>
+                        <label className={SYNAPSE_LABEL} htmlFor="wizard-password">Senha {form.personId ? '(em branco = manter)' : ''}</label>
+                        <input id="wizard-password" type="password" className={SYNAPSE_INPUT} value={form.password} onChange={e => set('password', e.target.value)} />
+                      </div>
                     </div>
                     <div className="rounded-lg border border-[#e3e8f2] bg-slate-50 p-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-                        <label className="text-xs font-semibold text-slate-600">Data de Expiração de Acesso</label>
-                        <label className="flex items-center gap-2 cursor-pointer">
-                          <input type="checkbox" checked={form.neverExpires} onChange={e => set('neverExpires', e.target.checked)} />
+                      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                        <label className={SYNAPSE_LABEL} htmlFor="wizard-expiration">Data de Expiração de Acesso</label>
+                        <label className="flex cursor-pointer items-center gap-2">
+                          <input type="checkbox" className="accent-blue-600" checked={form.neverExpires} onChange={e => set('neverExpires', e.target.checked)} />
                           <span className="text-xs font-medium text-slate-500">Nunca expira</span>
                         </label>
                       </div>
                       <input
+                        id="wizard-expiration"
                         type="date"
                         disabled={form.neverExpires}
-                        className="w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm bg-white disabled:bg-slate-50 disabled:text-slate-400"
+                        className={SYNAPSE_INPUT}
                         value={form.expiration_date || ''}
                         onChange={e => set('expiration_date', e.target.value)}
                       />
@@ -2290,7 +2362,7 @@ export default function OrganizacaoPage() {
                         <p className="mt-1 text-xs text-slate-400">Após esta data, o usuário não conseguirá mais fazer login.</p>
                       )}
                     </div>
-                  </div>
+                  </FormSection>
                 )}
 
                 {step === 2 && (
@@ -2313,7 +2385,7 @@ export default function OrganizacaoPage() {
                           <button onClick={() => set('companyMode', 'new')} className={`flex-1 rounded-lg border px-3 py-2 text-sm sm:flex-none sm:px-4 ${form.companyMode === 'new' ? 'border-emerald-500 bg-emerald-50' : 'border-[#e3e8f2]'}`}>+ Criar organização</button>
                         </div>
                         {form.companyMode === 'existing' ? (
-                          <select className="w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm" value={form.companyId} onChange={e => set('companyId', e.target.value)}>
+                          <select className={SYNAPSE_INPUT} value={form.companyId} onChange={e => set('companyId', e.target.value)}>
                             {companies.map(c => <option key={c.id} value={c.id}>{c.name}{c.is_demo ? ' (homologação)' : ''}</option>)}
                           </select>
                         ) : null}
@@ -2351,8 +2423,8 @@ export default function OrganizacaoPage() {
                     })()}
                     {form.companyMode === 'new' && (
                       <div className="grid gap-3 sm:grid-cols-2">
-                        <label className="text-xs font-semibold text-slate-600">Nome da organização
-                          <input className="mt-1 w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm" value={form.newCompanyName} onChange={e => set('newCompanyName', e.target.value)} />
+                        <label className={SYNAPSE_LABEL}>Nome da organização
+                          <input className={SYNAPSE_INPUT} value={form.newCompanyName} onChange={e => set('newCompanyName', e.target.value)} />
                         </label>
                         <label className="flex items-center gap-2 pb-2 text-sm sm:items-end">
                           <input type="checkbox" checked={form.newCompanyDemo} onChange={e => set('newCompanyDemo', e.target.checked)} />
@@ -2403,17 +2475,17 @@ export default function OrganizacaoPage() {
                       </div>
                       <div className="mt-3">
                         {form.profileMode === 'existing' ? (
-                          <select className="w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm" value={form.profileId ?? ''} onChange={e => { set('profileId', e.target.value ? Number(e.target.value) : null); setAllow([]); setDeny([]) }}>
+                          <select className={SYNAPSE_INPUT} value={form.profileId ?? ''} onChange={e => { set('profileId', e.target.value ? Number(e.target.value) : null); setAllow([]); setDeny([]) }}>
                             {form.profileId == null && <option value="">— selecione um perfil —</option>}
                             {profileOptions.map(p => <option key={p.id} value={p.id}>{p.name} · {ENV_LABEL[p.environment] ?? p.environment} ({p.keys.length} permissões)</option>)}
                           </select>
                         ) : (
                           <div className="grid gap-3 md:grid-cols-2">
-                            <label className="text-xs font-semibold text-slate-600">Nome do perfil
-                              <input className="mt-1 w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm" value={form.newProfileName} onChange={e => set('newProfileName', e.target.value)} placeholder="Ex.: Coordenador" />
+                            <label className={SYNAPSE_LABEL}>Nome do perfil
+                              <input className={SYNAPSE_INPUT} value={form.newProfileName} onChange={e => set('newProfileName', e.target.value)} placeholder="Ex.: Coordenador" />
                             </label>
-                            <label className="text-xs font-semibold text-slate-600">Descrição
-                              <input className="mt-1 w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm" value={form.newProfileDescription} onChange={e => set('newProfileDescription', e.target.value)} />
+                            <label className={SYNAPSE_LABEL}>Descrição
+                              <input className={SYNAPSE_INPUT} value={form.newProfileDescription} onChange={e => set('newProfileDescription', e.target.value)} />
                             </label>
                           </div>
                         )}

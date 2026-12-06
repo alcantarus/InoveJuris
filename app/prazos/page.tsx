@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   CalendarClock,
   CalendarDays,
+  Check,
   CheckCircle2,
   Clock3,
   Download,
@@ -18,6 +19,7 @@ import {
   RefreshCw,
   Search,
   Trash2,
+  type LucideIcon,
 } from 'lucide-react'
 import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
@@ -48,6 +50,38 @@ const priorityClasses: Record<string, string> = {
   Alta: 'border-rose-200 bg-rose-50 text-rose-700',
   Média: 'border-amber-200 bg-amber-50 text-amber-700',
   Baixa: 'border-slate-200 bg-slate-50 text-slate-600',
+}
+
+// Padrão visual SYNAPSE das telas cadastrais: labels pequenas em caixa alta,
+// inputs com foco azul suave e seções com ícone em gradiente azul → ciano.
+const SYNAPSE_LABEL = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
+const SYNAPSE_INPUT =
+  'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:bg-slate-50'
+const SYNAPSE_SECTION_ICON =
+  'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
+const SYNAPSE_FOOTER =
+  'sticky bottom-0 z-10 -mx-4 -mb-4 flex gap-3 border-t border-[#e3e8f2] bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6'
+
+function FormSection({
+  title,
+  icon: Icon,
+  children,
+}: {
+  title: string
+  icon: LucideIcon
+  children: React.ReactNode
+}) {
+  return (
+    <section className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
+      <div className="mb-3 flex items-center gap-2.5 border-b border-slate-100 pb-2.5">
+        <span className={SYNAPSE_SECTION_ICON}>
+          <Icon size={16} />
+        </span>
+        <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-600">{title}</h4>
+      </div>
+      <div className="space-y-4">{children}</div>
+    </section>
+  )
 }
 
 function bucketBadgeClass(item: DeadlineItem): string {
@@ -460,43 +494,60 @@ export default function PrazosPage() {
         </div>
       </div>
 
-      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Novo prazo">
+      <Modal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        title="Novo prazo"
+        className="sm:max-w-2xl"
+      >
         <div className="space-y-4">
-          <div>
-            <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Processo</label>
-            <select
-              value={form.process_id}
-              onChange={e => setForm(prev => ({ ...prev, process_id: e.target.value }))}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
-            >
-              <option value="">Selecione o processo</option>
-              {processOptions.map(p => (
-                <option key={p.id} value={p.id}>{p.number} — {p.client}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Vencimento</label>
-            <input
-              type="date"
-              value={form.deadline_date}
-              onChange={e => setForm(prev => ({ ...prev, deadline_date: e.target.value }))}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Descrição</label>
-            <input
-              value={form.description}
-              onChange={e => setForm(prev => ({ ...prev, description: e.target.value }))}
-              placeholder="Ex.: Contestação, Embargos de declaração..."
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
-            />
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
+          <FormSection title="Processo / Cliente" icon={FolderOpen}>
+            <div>
+              <label className={SYNAPSE_LABEL}>Processo <span className="text-rose-500">*</span></label>
+              <select
+                value={form.process_id}
+                onChange={e => setForm(prev => ({ ...prev, process_id: e.target.value }))}
+                className={SYNAPSE_INPUT}
+              >
+                <option value="">Selecione o processo</option>
+                {processOptions.map(p => (
+                  <option key={p.id} value={p.id}>{p.number} — {p.client}</option>
+                ))}
+              </select>
+              <p className="mt-1.5 text-[11px] text-slate-400">
+                O cliente e o número do processo são vinculados automaticamente à seleção.
+              </p>
+            </div>
+          </FormSection>
+
+          <FormSection title="Dados do prazo" icon={CalendarClock}>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className={SYNAPSE_LABEL}>Vencimento <span className="text-rose-500">*</span></label>
+                <input
+                  type="date"
+                  value={form.deadline_date}
+                  onChange={e => setForm(prev => ({ ...prev, deadline_date: e.target.value }))}
+                  className={SYNAPSE_INPUT}
+                />
+              </div>
+              <div>
+                <label className={SYNAPSE_LABEL}>Descrição <span className="text-rose-500">*</span></label>
+                <input
+                  value={form.description}
+                  onChange={e => setForm(prev => ({ ...prev, description: e.target.value }))}
+                  placeholder="Ex.: Contestação, Embargos de declaração..."
+                  className={SYNAPSE_INPUT}
+                />
+              </div>
+            </div>
+          </FormSection>
+
+          <div className={SYNAPSE_FOOTER}>
             <button
+              type="button"
               onClick={() => setIsModalOpen(false)}
-              className="rounded-xl border border-[#e3e8f2] px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
+              className="min-h-[44px] flex-1 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
             >
               Cancelar
             </button>
@@ -505,9 +556,9 @@ export default function PrazosPage() {
               type="button"
               onClick={createDeadline}
               disabled={saving}
-              className="rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {saving ? 'Salvando...' : 'Salvar prazo'}
+              {saving ? 'Salvando...' : (<><Check size={16} /> Salvar prazo</>)}
             </BtnAcao>
           </div>
         </div>
