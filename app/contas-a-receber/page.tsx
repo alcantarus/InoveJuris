@@ -96,6 +96,24 @@ function SortIcon({ columnKey, sortConfig }: { columnKey: string, sortConfig: { 
     : <ArrowDown size={13} className="ml-1 inline text-blue-600" />;
 }
 
+// Preferencia do modulo (nao por cliente): a chave de detalhe permanece ligada
+// entre visitas e sessoes do usuario.
+const DETAIL_PREF_KEY = 'ij:contas-a-receber:detail'
+function readDetailPref(): boolean {
+  try {
+    return window.localStorage.getItem(DETAIL_PREF_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+function writeDetailPref(value: boolean) {
+  try {
+    window.localStorage.setItem(DETAIL_PREF_KEY, value ? '1' : '0')
+  } catch {
+    /* armazenamento indisponivel: segue sem persistir */
+  }
+}
+
 // Chave de detalhe da parcela: ligada mostra o painel lateral (ou bloco abaixo
 // da lista no mobile), desligada o esconde. Área de toque mínima de 44px.
 function DetailSwitch({
@@ -763,9 +781,11 @@ export default function ContasAReceberPage() {
   }
 
   const toggleReceivableDetail = (inst: any) => {
-    setSelectedReceivable((prev: any) =>
-      prev && prev.id === inst.id ? null : inst
-    )
+    setSelectedReceivable((prev: any) => {
+      const next = prev && prev.id === inst.id ? null : inst
+      writeDetailPref(Boolean(next))
+      return next
+    })
   }
 
   const fetchLookups = React.useCallback(async () => {
@@ -897,6 +917,12 @@ export default function ContasAReceberPage() {
         (a: any) => String(a.status || '').toLowerCase() !== 'reabsorvida'
       )
       setInstallments(visible)
+      // Se a chave de detalhe estava ligada na ultima visita, reabre o painel.
+      if (readDetailPref()) {
+        setSelectedReceivable((prev: any) =>
+          prev && visible.some((v: any) => v.id === prev.id) ? prev : visible[0] || null
+        )
+      }
     }
     setLoading(false)
   }, [])

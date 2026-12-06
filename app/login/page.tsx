@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import { useAuth, Organization } from '@/lib/auth'
 import { AppEnv } from '@/lib/env'
+import { APP_VERSION } from '@/lib/version'
 import { cn } from '@/lib/utils'
 
 import { Suspense } from 'react'
@@ -434,6 +435,7 @@ function LoginPageContent() {
               Ao entrar, você concorda com os termos de uso e política de privacidade.
               <br />
               InoveJuris · SYNAPSE
+              <span className="ml-1 text-[10px] text-slate-400">v{APP_VERSION}</span>
             </p>
           </motion.div>
         </section>

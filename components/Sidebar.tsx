@@ -44,9 +44,16 @@ import { cn } from '@/lib/utils'
 import { UserMenu } from '@/components/UserMenu'
 import { useAuth } from '@/lib/auth'
 import { getIsProduction, getEnvName } from '@/lib/env'
+import { APP_VERSION, BUILD_HASH, BUILD_DATE } from '@/lib/version'
 import { supabase } from '@/lib/supabase'
 import { useState, useEffect } from 'react'
-import { Globe } from 'lucide-react'
+
+function formatBuildDate(iso: string) {
+  const [datePart] = iso.split('T')
+  const [year, month, day] = datePart.split('-')
+  if (!year || !month || !day) return iso
+  return `${day}/${month}/${year}`
+}
 
 export function Sidebar() {
   const pathname = usePathname()
@@ -100,19 +107,19 @@ export function Sidebar() {
       icon: Scale,
       title: 'Processos',
       description: 'Prazos, publicações e andamentos sob controle.',
-      tone: 'bg-[#edf5ff] text-[#2563eb]',
+      gradient: 'from-blue-600 to-cyan-500',
     },
     {
       icon: Wallet,
       title: 'Financeiro',
       description: 'Receitas, despesas e recebíveis em tempo real.',
-      tone: 'bg-emerald-50 text-emerald-600',
+      gradient: 'from-emerald-500 to-teal-400',
     },
     {
       icon: Users,
       title: 'Clientes',
       description: 'Cadastro, documentos e relacionamento ágil.',
-      tone: 'bg-sky-50 text-sky-600',
+      gradient: 'from-sky-500 to-indigo-400',
     },
   ]
 
@@ -415,7 +422,7 @@ export function Sidebar() {
       {/* About Modal */}
       <AnimatePresence>
         {isAboutOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
             <motion.div 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -427,49 +434,59 @@ export function Sidebar() {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-2xl"
+              className="relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl"
               role="dialog"
               aria-modal="true"
               aria-label="Sobre o InoveJuris"
             >
               {/* Header */}
-              <div className="relative h-36 shrink-0 overflow-hidden bg-gradient-to-br from-[#0f1f3f] via-[#152b52] to-[#0b2a4a]">
-                <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-cyan-400/15 blur-3xl" />
-                <div className="absolute -bottom-20 -left-12 h-40 w-40 rounded-full bg-sky-500/10 blur-3xl" />
-                <div className="relative z-10 flex h-full items-center justify-between px-6 sm:px-8">
-                  <div className="flex items-center gap-4">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/15 backdrop-blur">
-                      <Scale size={24} className="text-cyan-300" />
+              <div className="relative h-36 shrink-0 overflow-hidden bg-gradient-to-br from-[#2563eb] via-[#0ea5e9] to-[#22d3ee]">
+                <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-white/20 blur-3xl" />
+                <div className="absolute -bottom-20 -left-12 h-40 w-40 rounded-full bg-blue-950/20 blur-3xl" />
+                <div className="relative z-10 flex h-full items-center justify-between gap-3 px-5 sm:px-8">
+                  <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+                    <div className="relative flex h-12 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1.5 shadow-lg sm:h-14 sm:w-28">
+                      <Image
+                        src={settings.office_logo || '/logo-alcantara.png'}
+                        alt="Logomarca do escritório licenciado"
+                        fill
+                        className="object-contain p-1"
+                        referrerPolicy="no-referrer"
+                      />
                     </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                          Inove<span className="text-cyan-300">Juris</span>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <h2 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
+                          Inove<span className="text-cyan-100">Juris</span>
                         </h2>
-                        <span className="rounded-full bg-cyan-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-cyan-200 ring-1 ring-cyan-300/20">
-                          v1.0.0
+                        <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-white ring-1 ring-white/30 backdrop-blur">
+                          v{APP_VERSION}
                         </span>
                       </div>
-                      <p className="mt-1 text-[11px] font-medium uppercase tracking-[0.2em] text-slate-400">
+                      <p className="mt-0.5 truncate text-[10px] font-medium uppercase tracking-[0.18em] text-white/80 sm:text-[11px]">
                         Sistema de Gestão Jurídica
                       </p>
+                      <span className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold text-white ring-1 ring-white/25 backdrop-blur">
+                        <span className={cn('h-1.5 w-1.5 rounded-full', isProduction ? 'bg-emerald-300' : 'bg-amber-300')} />
+                        {isProduction ? 'Produção' : 'Homologação'}
+                      </span>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => setIsAboutOpen(false)}
                     aria-label="Fechar janela Sobre"
-                    className="rounded-full p-2 text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+                    className="shrink-0 rounded-full bg-white/10 p-2 text-white/80 transition-colors hover:bg-white/20 hover:text-white"
                   >
-                    <X size={20} />
+                    <X size={18} />
                   </button>
                 </div>
               </div>
 
               {/* Content */}
-              <div className="overflow-y-auto bg-slate-50/70 p-6 sm:p-8">
+              <div className="flex-1 overflow-y-auto bg-[#f7f9fc] p-5 sm:p-7">
                 {/* License */}
-                <div className="rounded-2xl border border-[#d7e6ff] bg-white p-4 shadow-sm sm:p-5">
+                <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-sm sm:p-5">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex min-w-0 items-center gap-4">
                       <div className="relative h-14 w-28 shrink-0 sm:h-16 sm:w-36">
@@ -489,45 +506,43 @@ export function Sidebar() {
                         <p className="text-xs text-slate-500">Uso autorizado do InoveJuris</p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1.5 self-start rounded-full bg-slate-100 px-3 py-1.5 text-[11px] font-medium text-slate-600 sm:self-auto">
-                      <Globe size={13} /> {envName}
+                    <div className="flex items-center gap-1.5 self-start rounded-full bg-[#edf5ff] px-3 py-1.5 text-[11px] font-medium text-[#2563eb] sm:self-auto">
+                      <ShieldCheck size={13} /> Licença ativa
                     </div>
                   </div>
                 </div>
 
                 {/* Intro + features */}
-                <div className="mt-6">
-                  <div className="flex items-start gap-3">
-                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#edf5ff]">
-                      <Sparkles size={17} className="text-[#2563eb]" />
-                    </div>
-                    <p className="text-sm leading-relaxed text-slate-600">
-                      Uma plataforma completa para a rotina do escritório: processos, financeiro e clientes em um só lugar, com informações organizadas e acesso controlado.
-                    </p>
+                <div className="mt-5 flex items-start gap-3 px-1">
+                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-sm">
+                    <Sparkles size={15} />
                   </div>
+                  <p className="text-sm leading-relaxed text-slate-600">
+                    Uma plataforma completa para a rotina do escritório: processos, financeiro e clientes em um só lugar, com informações organizadas e acesso controlado.
+                  </p>
+                </div>
 
-                  <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    {aboutFeatures.map((feature) => {
-                      const Icon = feature.icon
-                      return (
-                        <div
-                          key={feature.title}
-                          className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-[#cfe2ff]"
-                        >
-                          <div className={`mb-3 flex h-9 w-9 items-center justify-center rounded-lg ${feature.tone}`}>
-                            <Icon size={17} />
-                          </div>
-                          <p className="text-sm font-semibold text-slate-800">{feature.title}</p>
-                          <p className="mt-1 text-xs leading-relaxed text-slate-500">{feature.description}</p>
+                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  {aboutFeatures.map((feature) => {
+                    const Icon = feature.icon
+                    return (
+                      <div
+                        key={feature.title}
+                        className="group rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#cfe2ff] hover:shadow-md"
+                      >
+                        <div className={`mb-3 flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-sm ${feature.gradient}`}>
+                          <Icon size={17} />
                         </div>
-                      )
-                    })}
-                  </div>
+                        <p className="text-sm font-semibold text-slate-800">{feature.title}</p>
+                        <p className="mt-1 text-xs leading-relaxed text-slate-500">{feature.description}</p>
+                      </div>
+                    )
+                  })}
                 </div>
 
                 {/* Developer + Support */}
-                <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5 shadow-sm">
                     <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
                       Desenvolvido por
                     </p>
@@ -553,9 +568,9 @@ export function Sidebar() {
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-5 shadow-sm">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-600/80">
-                      Suporte técnico
+                  <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5 shadow-sm">
+                    <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-600">
+                      <MessageCircle size={13} /> Suporte técnico
                     </p>
                     <p className="mt-3 text-sm leading-relaxed text-slate-600">
                       Precisa de ajuda? Fale diretamente com o nosso time.
@@ -564,7 +579,7 @@ export function Sidebar() {
                       href={supportPhoneHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-4 flex items-center justify-between gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-white shadow-md transition-colors hover:bg-emerald-700"
+                      className="mt-4 flex items-center justify-between gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 px-4 py-3 text-white shadow-md transition-all hover:brightness-110"
                     >
                       <span className="flex items-center gap-2 text-sm font-semibold">
                         <MessageCircle size={17} /> WhatsApp
@@ -584,13 +599,12 @@ export function Sidebar() {
               </div>
 
               {/* Footer */}
-              <div className="shrink-0 border-t border-slate-100 bg-white px-6 py-4 sm:px-8">
-                <div className="flex flex-col items-center justify-between gap-2 sm:flex-row">
-                  <p className="flex items-center gap-2 text-[11px] text-slate-400">
-                    <ShieldCheck size={13} className="text-emerald-500" />
-                    © 2026 Inove Tecnologia · Versão 1.0.0
+              <div className="shrink-0 border-t border-[#e3e8f2] bg-white px-5 py-3 sm:px-8">
+                <div className="flex flex-col items-center justify-between gap-1.5 sm:flex-row">
+                  <p className="font-mono text-[10px] text-slate-400">
+                    v{APP_VERSION} · build {BUILD_HASH} · {formatBuildDate(BUILD_DATE)}
                   </p>
-                  <p className="text-[11px] text-slate-400">Feito para escritórios de advocacia</p>
+                  <p className="text-[10px] text-slate-400">© 2026 Inove Tecnologia</p>
                 </div>
               </div>
             </motion.div>
