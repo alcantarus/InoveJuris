@@ -14,6 +14,8 @@ import {
   Stethoscope,
   Scale,
   ArrowLeft,
+  Check,
+  X,
   type LucideIcon
 } from 'lucide-react'
 import { DiseaseSelector } from '@/components/diseases/DiseaseSelector'
@@ -49,7 +51,11 @@ const FIELD_CLASS =
   'w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:bg-slate-50'
 const LABEL_CLASS = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500'
 const MODAL_FOOTER_CLASS =
-  'sticky bottom-0 z-10 -mx-4 -mb-4 flex gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6'
+  'sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6'
+const MODAL_CANCEL_BTN_CLASS =
+  'inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none'
+const MODAL_SAVE_BTN_CLASS =
+  'inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none'
 
 /** Labeled row shared by all mobile record cards in this page. */
 const CardField = ({ label, children }: { label: string, children: React.ReactNode }) => (
@@ -138,6 +144,10 @@ export default function ProdutosPage() {
 
   const [areaName, setAreaName] = useState('')
   const [areaError, setAreaError] = useState('')
+  const [areaSearch, setAreaSearch] = useState('')
+  const [areaListError, setAreaListError] = useState('')
+  const [editingAreaId, setEditingAreaId] = useState<number | null>(null)
+  const [editingAreaName, setEditingAreaName] = useState('')
 
   const [diseaseForm, setDiseaseForm] = useState({
     cid_code: '',
@@ -318,13 +328,85 @@ export default function ProdutosPage() {
     } else {
       if (data) {
         setLawAreas(prev => [...prev, data[0]].sort((a, b) => a.name.localeCompare(b.name)))
-        setFormData(prev => ({ ...prev, law_area_id: data[0].id }))
       }
-      setIsAreaModalOpen(false)
       setAreaName('')
       setAreaError('')
       toast.success('Área do direito cadastrada com sucesso')
     }
+  }
+
+  const startEditArea = (area: LawArea) => {
+    setEditingAreaId(area.id)
+    setEditingAreaName(area.name)
+    setAreaListError('')
+  }
+
+  const cancelEditArea = () => {
+    setEditingAreaId(null)
+    setEditingAreaName('')
+  }
+
+  const handleUpdateArea = async (area: LawArea) => {
+    if (!isSupabaseConfigured) return
+
+    const trimmedName = editingAreaName.trim()
+    if (!trimmedName) {
+      setAreaListError('Informe o nome da área do direito.')
+      return
+    }
+    if (lawAreas.some(item => item.id !== area.id && item.name.trim().toLowerCase() === trimmedName.toLowerCase())) {
+      setAreaListError('Já existe uma área do direito com este nome.')
+      return
+    }
+
+    const { data, error } = await supabase
+      .from('law_areas')
+      .update({ name: trimmedName, updated_by: user?.id || null })
+      .eq('id', area.id)
+      .select()
+
+    if (error) {
+      console.error('Error updating law area:', error)
+      setAreaListError(error.message || 'Não foi possível atualizar a área do direito.')
+      return
+    }
+
+    const savedName = data?.[0]?.name || trimmedName
+    setLawAreas(prev => prev
+      .map(item => item.id === area.id ? { ...item, name: savedName } : item)
+      .sort((a, b) => a.name.localeCompare(b.name)))
+    setProducts(prev => prev.map(product =>
+      product.law_area_id === area.id ? { ...product, law_areas: { name: savedName } } : product
+    ))
+    cancelEditArea()
+    setAreaListError('')
+    toast.success('Área do direito atualizada com sucesso')
+  }
+
+  const handleDeleteArea = async (area: LawArea) => {
+    if (!isSupabaseConfigured) return
+
+    const linkedProducts = products.filter(product => product.law_area_id === area.id).length
+    if (linkedProducts > 0) {
+      setAreaListError(`Não é possível excluir "${area.name}": ${linkedProducts} ${linkedProducts === 1 ? 'produto está vinculado' : 'produtos estão vinculados'}. Altere a área desses produtos antes de excluir.`)
+      return
+    }
+
+    if (!window.confirm(`Tem certeza que deseja excluir a área "${area.name}"?`)) return
+
+    const { error } = await supabase.from('law_areas').delete().eq('id', area.id)
+    if (error) {
+      console.error('Error deleting law area:', error)
+      setAreaListError(error.message || 'Não foi possível excluir a área do direito.')
+      return
+    }
+
+    setLawAreas(prev => prev.filter(item => item.id !== area.id))
+    setAreaFilter(prev => (prev === area.id ? 'all' : prev))
+    setFormData(prev => (prev.law_area_id === area.id ? { ...prev, law_area_id: null } : prev))
+    if (editingAreaId === area.id) cancelEditArea()
+    setAreaListError('')
+    toast.success('Área do direito excluída com sucesso')
   }
 
   const handleCreateDisease = async (e: React.FormEvent) => {
@@ -368,6 +450,9 @@ export default function ProdutosPage() {
   const openAreaModal = () => {
     setAreaName('')
     setAreaError('')
+    setAreaSearch('')
+    setAreaListError('')
+    cancelEditArea()
     setIsAreaModalOpen(true)
   }
 
@@ -405,6 +490,9 @@ export default function ProdutosPage() {
     setSearchTerm('')
   }
 
+  const normalizedAreaSearch = removeAccents(areaSearch).toLowerCase()
+  const filteredLawAreas = lawAreas.filter(area => removeAccents(area.name).toLowerCase().includes(normalizedAreaSearch))
+
   const areaChips: { id: 'all' | 'none' | number; label: string }[] = [
     { id: 'all', label: 'Todas' },
     { id: 'none', label: 'Sem área' },
@@ -432,15 +520,14 @@ export default function ProdutosPage() {
               <Stethoscope size={16} className="text-slate-400" />
               Nova Doença
             </button>
-            <BtnAcao
-              slug="products.create"
+            <button
               type="button"
               onClick={openAreaModal}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
             >
-              <Plus size={16} />
-              Nova Área
-            </BtnAcao>
+              <Scale size={16} className="text-slate-400" />
+              Áreas
+            </button>
             <BtnAcao
               slug="products.create"
               type="button"
@@ -744,29 +831,29 @@ export default function ProdutosPage() {
               <button 
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="flex-1 rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-200 sm:flex-none"
+                className={MODAL_CANCEL_BTN_CLASS}
               >
-                Cancelar
+                <X size={16} /> Cancelar
               </button>
               <BtnAcao
                 slug={editingProduct ? 'products.update' : 'products.create'}
                 type="submit"
-                className="flex-1 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-6 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
+                className={MODAL_SAVE_BTN_CLASS}
               >
-                {editingProduct ? 'Salvar Alterações' : 'Cadastrar Produto'}
+                <Check size={16} /> {editingProduct ? 'Salvar' : 'Cadastrar'}
               </BtnAcao>
             </div>
           </form>
         </Modal>
 
-        {/* Modal de Área do Direito */}
+        {/* Modal de Áreas do Direito */}
         <Modal 
           isOpen={isAreaModalOpen} 
           onClose={() => setIsAreaModalOpen(false)} 
-          title="Nova Área do Direito"
-          className="max-w-md"
+          title="Áreas do Direito"
+          className="max-w-lg"
         >
-          <form onSubmit={handleCreateArea} className="space-y-5">
+          <div className="space-y-5">
             <button
               type="button"
               onClick={() => setIsAreaModalOpen(false)}
@@ -774,8 +861,9 @@ export default function ProdutosPage() {
             >
               <ArrowLeft size={14} /> Voltar para Produtos
             </button>
-            <div>
-              <label className={LABEL_CLASS}>Nome da Área</label>
+
+            <form id="area-create-form" onSubmit={handleCreateArea} className="space-y-1.5">
+              <label className={LABEL_CLASS}>Nova Área</label>
               <input 
                 required
                 autoFocus
@@ -786,29 +874,139 @@ export default function ProdutosPage() {
                 placeholder="Ex: Previdenciário, Trabalhista..."
               />
               {areaError && (
-                <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-rose-600">
+                <p className="flex items-center gap-1.5 text-xs font-medium text-rose-600">
                   <AlertTriangle size={13} /> {areaError}
                 </p>
               )}
+            </form>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Áreas cadastradas</span>
+                <span className="syn-pill border border-slate-200 bg-slate-50 text-slate-500">
+                  {filteredLawAreas.length} de {lawAreas.length}
+                </span>
+              </div>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+                <input
+                  type="text"
+                  placeholder="Buscar área..."
+                  className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-4 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
+                  value={areaSearch}
+                  onChange={e => setAreaSearch(e.target.value)}
+                />
+              </div>
+
+              <div className="max-h-64 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200 bg-white">
+                {filteredLawAreas.map(area => {
+                  const linkedProducts = products.filter(product => product.law_area_id === area.id).length
+                  const isEditingArea = editingAreaId === area.id
+                  return (
+                    <div key={area.id} className="flex items-center gap-2 p-2.5">
+                      {isEditingArea ? (
+                        <>
+                          <input
+                            autoFocus
+                            type="text"
+                            value={editingAreaName}
+                            onChange={e => { setEditingAreaName(e.target.value); if (areaListError) setAreaListError('') }}
+                            onKeyDown={e => {
+                              if (e.key === 'Enter') { e.preventDefault(); handleUpdateArea(area) }
+                              if (e.key === 'Escape') { e.preventDefault(); cancelEditArea() }
+                            }}
+                            className="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 px-3 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateArea(area)}
+                            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-emerald-600 transition-colors hover:bg-emerald-50"
+                            title="Salvar alteração"
+                            aria-label="Salvar alteração"
+                          >
+                            <Check size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={cancelEditArea}
+                            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+                            title="Cancelar edição"
+                            aria-label="Cancelar edição"
+                          >
+                            <X size={16} />
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold text-slate-800">{area.name}</p>
+                            <p className="text-[11px] text-slate-400">
+                              {linkedProducts} {linkedProducts === 1 ? 'produto vinculado' : 'produtos vinculados'}
+                            </p>
+                          </div>
+                          <span className={cn(
+                            'shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold',
+                            linkedProducts > 0 ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-400'
+                          )}>
+                            {linkedProducts}
+                          </span>
+                          <BtnAcao
+                            slug="products.update"
+                            type="button"
+                            onClick={() => startEditArea(area)}
+                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-blue-50 hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
+                            title="Editar Área"
+                            aria-label="Editar Área"
+                          >
+                            <Pencil size={15} />
+                          </BtnAcao>
+                          <BtnAcao
+                            slug="products.delete"
+                            type="button"
+                            onClick={() => handleDeleteArea(area)}
+                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40"
+                            title="Excluir Área"
+                            aria-label="Excluir Área"
+                          >
+                            <Trash2 size={15} />
+                          </BtnAcao>
+                        </>
+                      )}
+                    </div>
+                  )
+                })}
+                {filteredLawAreas.length === 0 && (
+                  <p className="p-6 text-center text-xs text-slate-500">Nenhuma área encontrada.</p>
+                )}
+              </div>
             </div>
+
+            {areaListError && (
+              <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700">
+                <AlertTriangle size={15} className="mt-0.5 shrink-0" />
+                {areaListError}
+              </div>
+            )}
 
             <div className={MODAL_FOOTER_CLASS}>
               <button 
                 type="button"
                 onClick={() => setIsAreaModalOpen(false)}
-                className="flex-1 rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-200 sm:flex-none"
+                className={MODAL_CANCEL_BTN_CLASS}
               >
-                Voltar
+                <X size={16} /> Cancelar
               </button>
               <BtnAcao
                 slug="products.create"
                 type="submit"
-                className="flex-1 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-6 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
+                form="area-create-form"
+                disabled={!areaName.trim()}
+                className={MODAL_SAVE_BTN_CLASS}
               >
-                Salvar Área
+                <Check size={16} /> Cadastrar
               </BtnAcao>
             </div>
-          </form>
+          </div>
         </Modal>
 
         {/* Modal de Doença */}
@@ -878,16 +1076,16 @@ export default function ProdutosPage() {
               <button 
                 type="button"
                 onClick={() => setIsDiseaseModalOpen(false)}
-                className="flex-1 rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-200 sm:flex-none"
+                className={MODAL_CANCEL_BTN_CLASS}
               >
-                Voltar
+                <X size={16} /> Cancelar
               </button>
               <BtnAcao
                 slug="diseases.create"
                 type="submit"
-                className="flex-1 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-6 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
+                className={MODAL_SAVE_BTN_CLASS}
               >
-                Salvar Doença
+                <Check size={16} /> Cadastrar
               </BtnAcao>
             </div>
           </form>

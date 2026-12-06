@@ -24,6 +24,7 @@ import {
   Trash2,
   User,
   Users,
+  X,
   type LucideIcon,
 } from 'lucide-react'
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
@@ -1292,18 +1293,19 @@ export default function ProcessosPage() {
               </div>
             </FormSection>
 
-            <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex gap-3 border-t border-[#e3e8f2] bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6">
+            <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
               <button 
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="flex-1 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
+                className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
               >
+                <X size={16} />
                 Cancelar
               </button>
               <BtnAcao
                 slug={editingProcess ? 'processes.update' : 'processes.create'}
                 type="submit"
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
               >
                 <Check size={16} />
                 {editingProcess ? 'Salvar Alterações' : 'Criar Processo'}

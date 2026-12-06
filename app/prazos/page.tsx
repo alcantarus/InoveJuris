@@ -19,6 +19,7 @@ import {
   RefreshCw,
   Search,
   Trash2,
+  X,
   type LucideIcon,
 } from 'lucide-react'
 import DashboardLayout from '../dashboard-layout'
@@ -60,7 +61,11 @@ const SYNAPSE_INPUT =
 const SYNAPSE_SECTION_ICON =
   'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
 const SYNAPSE_FOOTER =
-  'sticky bottom-0 z-10 -mx-4 -mb-4 flex gap-3 border-t border-[#e3e8f2] bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6'
+  'sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4'
+const SYNAPSE_SECONDARY =
+  'inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none'
+const SYNAPSE_PRIMARY =
+  'inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none'
 
 function FormSection({
   title,
@@ -547,8 +552,9 @@ export default function PrazosPage() {
             <button
               type="button"
               onClick={() => setIsModalOpen(false)}
-              className="min-h-[44px] flex-1 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
+              className={SYNAPSE_SECONDARY}
             >
+              <X size={16} />
               Cancelar
             </button>
             <BtnAcao
@@ -556,7 +562,7 @@ export default function PrazosPage() {
               type="button"
               onClick={createDeadline}
               disabled={saving}
-              className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-50"
+              className={SYNAPSE_PRIMARY}
             >
               {saving ? 'Salvando...' : (<><Check size={16} /> Salvar prazo</>)}
             </BtnAcao>

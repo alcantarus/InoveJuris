@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
 import {
-  AlertTriangle, ArrowLeft, ArrowRight, Building2, Check, Eye, HelpCircle, KeyRound, MailPlus, Pencil,
+  AlertTriangle, ArrowLeft, ArrowRight, Building2, Check, HelpCircle, KeyRound, MailPlus, Pencil,
   Plus, Search, Shield, ShieldCheck, UserPlus, Users, X, type LucideIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -55,9 +55,9 @@ const SYNAPSE_INPUT =
 const SYNAPSE_SECTION_ICON =
   'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
 const SYNAPSE_PRIMARY =
-  'inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-6 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto'
+  'inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none'
 const SYNAPSE_SECONDARY =
-  'inline-flex w-full items-center justify-center rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700 sm:w-auto'
+  'inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none'
 
 function FormSection({
   title,
@@ -2297,8 +2297,9 @@ export default function OrganizacaoPage() {
                   )}
                 </div>
               </div>
-              <div className="flex shrink-0 flex-col gap-2 border-t border-[#e3e8f2] bg-[#f9fbfe] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-end sm:px-6 sm:py-4">
+              <div className="sticky bottom-0 z-10 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-4">
                 <button onClick={() => setOfficeOpen(false)} className={SYNAPSE_SECONDARY}>
+                  <X size={16} />
                   Cancelar
                 </button>
                 <BtnAcao slug="members.manage" onClick={() => void saveOffice()} disabled={officeSaving} className={SYNAPSE_PRIMARY}>
@@ -2680,19 +2681,19 @@ export default function OrganizacaoPage() {
                 )}
               </div>
 
-              <div className="flex shrink-0 flex-col gap-2 border-t border-[#e3e8f2] bg-[#f9fbfe] px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
+              <div className="flex shrink-0 flex-col gap-2 border-t border-slate-100 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
                 <span className="text-xs text-slate-500">{editingMember ? 'Editando vínculo' : 'Novo usuário'} · Etapa {step} de 5</span>
-                <div className="flex w-full gap-2 sm:w-auto">
-                  <button onClick={() => setStep(s => Math.max(1, s - 1))} className="flex flex-1 items-center justify-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-[#f6faff] sm:flex-none sm:px-4">
+                <div className="flex w-full flex-nowrap items-center justify-end gap-2 sm:w-auto">
+                  <button onClick={() => setStep(s => Math.max(1, s - 1))} className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-1 rounded-xl bg-slate-100 px-3 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 sm:min-w-[140px] sm:flex-none sm:px-4">
                     <ArrowLeft size={15} /> Voltar
                   </button>
                   {step < 5 ? (
-                    <button onClick={() => setStep(s => Math.min(5, s + 1))} className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:from-blue-700 hover:to-cyan-600 sm:flex-none sm:px-4">
+                    <button onClick={() => setStep(s => Math.min(5, s + 1))} className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-1 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 sm:min-w-[140px] sm:flex-none sm:px-4">
                       Continuar <ArrowRight size={15} />
                     </button>
                   ) : (
-                    <BtnAcao slug="members.manage" onClick={() => void saveAll()} disabled={saving} className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:from-blue-700 hover:to-cyan-600 disabled:opacity-50 sm:flex-none sm:px-4">
-                      <Eye size={15} /> {saving ? 'Salvando…' : 'Salvar tudo ✓'}
+                    <BtnAcao slug="members.manage" onClick={() => void saveAll()} disabled={saving} className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-1 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none sm:px-4">
+                      <Check size={15} /> {saving ? 'Salvando…' : 'Salvar tudo'}
                     </BtnAcao>
                   )}
                 </div>

@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
-import { Search, Plus, Trash2, Edit2, AlertTriangle, Stethoscope, ArrowLeft, type LucideIcon } from 'lucide-react'
+import { Search, Plus, Trash2, Edit2, AlertTriangle, Stethoscope, ArrowLeft, Check, X, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Modal } from '@/components/Modal'
 import { BtnAcao } from '@/components/BtnAcao'
@@ -18,6 +18,13 @@ interface Disease {
   description: string
   accessory_cids: string[]
 }
+
+const MODAL_FOOTER_CLASS =
+  'sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6'
+const MODAL_CANCEL_BTN_CLASS =
+  'inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none'
+const MODAL_SAVE_BTN_CLASS =
+  'inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none'
 
 /** Labeled row shared by all mobile record cards in this page. */
 const CardField = ({ label, children }: { label: string, children: React.ReactNode }) => (
@@ -384,20 +391,20 @@ export default function DoencasPage() {
               </div>
             )}
 
-            <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6">
+            <div className={MODAL_FOOTER_CLASS}>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="flex-1 rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-200 sm:flex-none"
+                className={MODAL_CANCEL_BTN_CLASS}
               >
-                Voltar
+                <X size={16} /> Cancelar
               </button>
               <BtnAcao
                 slug={editingDisease ? 'diseases.update' : 'diseases.create'}
                 type="submit"
-                className="flex-1 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-6 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
+                className={MODAL_SAVE_BTN_CLASS}
               >
-                Salvar
+                <Check size={16} /> {editingDisease ? 'Salvar' : 'Cadastrar'}
               </BtnAcao>
             </div>
           </form>

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
-import { MessageSquare, Plus, Phone, Calendar, Trash2, UserPlus, Filter, Edit2, Zap, ChevronRight, Users, Target, Clock, Save, type LucideIcon } from 'lucide-react'
+import { MessageSquare, Plus, Phone, Calendar, Trash2, UserPlus, Filter, Edit2, Zap, ChevronRight, Users, Target, Clock, Save, X, type LucideIcon } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { cn, formatPercent } from '@/lib/utils'
 import { Drawer } from '@/components/leads/Drawer'
@@ -103,9 +103,9 @@ const SYNAPSE_INPUT =
 const SYNAPSE_SECTION_ICON =
   'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
 const SYNAPSE_PRIMARY =
-  'flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-6 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40'
+  'inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none'
 const SYNAPSE_SECONDARY =
-  'flex w-full items-center justify-center rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700'
+  'inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none'
 
 function FormSection({
   title,
@@ -705,8 +705,9 @@ export default function LeadsPage() {
           onClose={() => setIsDrawerOpen(false)}
           title={editingLead ? 'Editando Atendimento' : 'Novo Atendimento'}
           footer={
-            <div className="flex gap-3">
+            <div className="flex flex-nowrap items-center justify-end gap-3">
               <button type="button" onClick={() => setIsDrawerOpen(false)} className={SYNAPSE_SECONDARY}>
+                <X size={16} />
                 Cancelar
               </button>
               <BtnAcao
@@ -1004,8 +1005,9 @@ export default function LeadsPage() {
         onClose={() => setCallPromptLead(null)}
         title="Feedback da Ligação"
         footer={
-          <div className="flex gap-3">
+          <div className="flex flex-nowrap items-center justify-end gap-3">
             <button type="button" onClick={() => setCallPromptLead(null)} className={SYNAPSE_SECONDARY}>
+              <X size={16} />
               Cancelar
             </button>
             <BtnAcao slug="leads.update" type="button" onClick={handleCallComplete} className={SYNAPSE_PRIMARY}>
@@ -1036,8 +1038,9 @@ export default function LeadsPage() {
         onClose={() => setContractPromptLead(null)}
         title="Avançar para Contrato"
         footer={
-          <div className="flex gap-3">
+          <div className="flex flex-nowrap items-center justify-end gap-3">
             <button type="button" onClick={() => setContractPromptLead(null)} className={SYNAPSE_SECONDARY}>
+              <X size={16} />
               Cancelar
             </button>
             <BtnAcao slug="clients.create" type="button" onClick={finishContract} className={SYNAPSE_PRIMARY}>

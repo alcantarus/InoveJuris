@@ -5,7 +5,7 @@ import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
 import { Modal } from '@/components/Modal'
 import { KPICard } from '@/components/ui/KPICard'
-import { DollarSign, Search, Calendar, CheckCircle2, Clock, AlertCircle, Plus, Receipt, Download, FileText, History, Eye, EyeOff, ChevronRight, ArrowUp, ArrowDown, ChevronsUpDown, Layers, RotateCcw, GitMerge, Printer, X, Check } from 'lucide-react'
+import { DollarSign, Search, Calendar, CheckCircle2, Clock, AlertCircle, Plus, Receipt, Download, FileText, History, Eye, EyeOff, ArrowUp, ArrowDown, ChevronsUpDown, Layers, RotateCcw, GitMerge, Printer, X, Check } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useAuth } from '@/lib/auth'
 import { supabase, processContractCancellation } from '@/lib/supabase'
@@ -2043,29 +2043,28 @@ export default function ContasAReceberPage() {
                 </span>
               </div>
 
-              <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex gap-2 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4">
+              <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
                 <button
-                  className="min-h-[42px] flex-1 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-50"
+                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
                   onClick={() => closeBatchWizard()}
                   disabled={batchProcessing}
                 >
+                  <X size={16} />
                   Cancelar
                 </button>
                 <button
-                  className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
                   disabled={
                     batchProcessing || !batchAccount || !batchCategory || !batchMethod
                   }
                   onClick={handleBatchConfirm}
                 >
+                  <Check size={16} />
                   {batchProcessing
                     ? 'Processando...'
                     : batchStep + 1 >= batchQueue.length
                       ? 'Confirmar recebimento'
                       : 'Confirmar e próxima'}
-                  {!batchProcessing && batchStep + 1 < batchQueue.length && (
-                    <ChevronRight size={16} />
-                  )}
                 </button>
               </div>
 
@@ -2096,15 +2095,16 @@ export default function ContasAReceberPage() {
                 <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Nova Data de Vencimento</label>
                 <input type="date" value={prorogueDate} onChange={(e) => setProrogueDate(e.target.value)} className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10" />
               </div>
-              <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex gap-2 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4">
+              <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
                 <button
                   type="button"
                   onClick={() => setProrogueModalOpen(false)}
-                  className="min-h-[42px] flex-1 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50"
+                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
                 >
+                  <X size={16} />
                   Cancelar
                 </button>
-                <BtnAcao slug="receivables.update" type="button" className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40" disabled={!prorogueDate} onClick={async () => {
+                <BtnAcao slug="receivables.update" type="button" className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none" disabled={!prorogueDate} onClick={async () => {
                 const basePayload: any = {
                   dueDate: prorogueDate,
                   status: 'Prorrogada',
@@ -2139,7 +2139,7 @@ export default function ContasAReceberPage() {
                   fetchContracts()
                   fetchDashboardMetrics()
                 }
-              }}><Check size={16} strokeWidth={3} />Confirmar Prorrogação</BtnAcao>
+              }}><Check size={16} /> Confirmar Prorrogação</BtnAcao>
               </div>
             </div>
           )}
@@ -2183,12 +2183,12 @@ export default function ContasAReceberPage() {
                 <textarea value={adjustNotes} onChange={(e) => setAdjustNotes(e.target.value)} rows={3} className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10" placeholder="Detalhes do ajuste, nº do despacho, informação do INSS etc." />
               </div>
 
-              <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-col gap-2 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:flex-row sm:gap-3 sm:px-6 sm:py-4">
+              <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-2 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4">
                 {activeInstallment.original_due_date && String(activeInstallment.original_due_date).split('T')[0] !== String(activeInstallment.dueDate || '').split('T')[0] && (
                   <BtnAcao
                     slug="receivables.update"
                     type="button"
-                    className="min-h-[42px] flex-1 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 px-3 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:px-4 sm:text-sm"
                     onClick={async () => {
                       const basePayload: any = {
                         dueDate: String(activeInstallment.original_due_date).split('T')[0],
@@ -2224,10 +2224,18 @@ export default function ContasAReceberPage() {
                     Restaurar original
                   </BtnAcao>
                 )}
+                <button
+                  type="button"
+                  onClick={() => setAdjustModalOpen(false)}
+                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                >
+                  <X size={16} />
+                  Cancelar
+                </button>
                 <BtnAcao
                   slug="receivables.update"
                   type="button"
-                  className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
                   disabled={!adjustDate || !adjustReason}
                   onClick={async () => {
                     const reason = adjustNotes.trim() ? `${adjustReason} - ${adjustNotes.trim()}` : adjustReason
@@ -2266,7 +2274,7 @@ export default function ContasAReceberPage() {
                     }
                   }}
                 >
-                  <Check size={16} strokeWidth={3} />
+                  <Check size={16} />
                   Salvar previsão
                 </BtnAcao>
               </div>

@@ -39,10 +39,10 @@ import { getAppEnv } from '@/lib/env'
 import {
   fetchGuardiansForClients,
   saveClientGuardians,
-  RELATIONSHIP_LABELS,
-  RELATIONSHIP_TEXT,
+  GUARDIAN_RELATIONSHIP_OPTIONS,
+  GUARDIANSHIP_OPTIONS,
+  getGuardianRelationshipOption,
   type GuardianLink,
-  type RelationshipType,
 } from '@/lib/client-guardians'
 import Link from 'next/link'
 
@@ -294,7 +294,7 @@ export default function ClientesPage() {
 
   const [guardianLinks, setGuardianLinks] = useState<GuardianLink[]>([])
   const [guardianPick, setGuardianPick] = useState<GuardianCandidate | null>(null)
-  const [guardianType, setGuardianType] = useState<RelationshipType>('mae')
+  const [guardianRelationship, setGuardianRelationship] = useState('mae')
   const [guardianLabel, setGuardianLabel] = useState('mãe')
   const [guardianshipType, setGuardianshipType] = useState('')
   const [guardianPrimary, setGuardianPrimary] = useState(true)
@@ -429,7 +429,7 @@ export default function ClientesPage() {
       })
       setGuardianLinks(client.guardians || [])
       setGuardianPick(null)
-      setGuardianType('mae')
+      setGuardianRelationship('mae')
       setGuardianLabel('mãe')
       setGuardianshipType('')
       setGuardianPrimary((client.guardians || []).length === 0)
@@ -465,7 +465,7 @@ export default function ClientesPage() {
       })
       setGuardianLinks([])
       setGuardianPick(null)
-      setGuardianType('mae')
+      setGuardianRelationship('mae')
       setGuardianLabel('mãe')
       setGuardianshipType('')
       setGuardianPrimary(true)
@@ -1052,6 +1052,12 @@ export default function ClientesPage() {
           onClose={() => setSelectedClient(null)}
           onEdit={(client) => { setSelectedClient(null); handleOpenModal(client as any) }}
           onDelete={(client) => { setSelectedClient(null); handleDelete({ preventDefault() {}, stopPropagation() {} } as any, client.id) }}
+          onGuardianLinked={(clientId, guardians) => {
+            setSelectedClient(previous => previous && previous.id === clientId
+              ? { ...previous, legalRepresentative: '', guardians }
+              : previous)
+            void fetchClients()
+          }}
         />
         
         <Modal 
@@ -1378,7 +1384,7 @@ export default function ClientesPage() {
                     <div className="flex items-start gap-2">
                       <Link2 size={18} className="text-blue-600 mt-0.5 shrink-0" />
                       <div>
-                        <p className="text-sm font-semibold text-slate-900">Vínculos de Representação Legal</p>
+                        <p className="text-sm font-semibold text-slate-900">Responsável legal</p>
                         <p className="text-xs text-slate-500">
                           O responsável é outro cliente cadastrado. Seus dados não são copiados para o menor.
                         </p>
@@ -1392,11 +1398,19 @@ export default function ClientesPage() {
                       </div>
                     )}
 
+                    {guardianLinks.length === 0 && (
+                      <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
+                        <AlertTriangle size={15} className="mt-0.5 shrink-0" />
+                        <span>Nenhum responsável vinculado. O cadastro pode ser salvo, mas recomendamos vincular ao menos um responsável legal.</span>
+                      </div>
+                    )}
+
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       <div>
                         <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Responsável</label>
                         <GuardianPicker
                           excludeId={editingClient?.id}
+                          excludeIds={guardianLinks.map(link => link.related_client_id)}
                           initialQuery={guardianLinks.length === 0 ? (formData.legalRepresentative || '') : ''}
                           onSelect={candidate => {
                             setGuardianPick(candidate)
@@ -1412,16 +1426,16 @@ export default function ClientesPage() {
                       <div>
                         <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Parentesco / qualidade</label>
                         <select
-                          value={guardianType}
+                          value={guardianRelationship}
                           onChange={event => {
-                            const next = event.target.value as RelationshipType
-                            setGuardianType(next)
-                            setGuardianLabel(RELATIONSHIP_TEXT[next])
+                            const key = event.target.value
+                            setGuardianRelationship(key)
+                            setGuardianLabel(getGuardianRelationshipOption(key).text)
                           }}
                           className="w-full rounded-xl border border-[#e3e8f2] bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                         >
-                          {Object.entries(RELATIONSHIP_LABELS).map(([value, label]) => (
-                            <option key={value} value={value}>{label}</option>
+                          {GUARDIAN_RELATIONSHIP_OPTIONS.map(option => (
+                            <option key={option.key} value={option.key}>{option.label}</option>
                           ))}
                         </select>
                       </div>
@@ -1441,10 +1455,9 @@ export default function ClientesPage() {
                           onChange={event => setGuardianshipType(event.target.value)}
                           className="w-full rounded-xl border border-[#e3e8f2] bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                         >
-                          <option value="">Não informado</option>
-                          <option value="poder paternal">Poder paternal</option>
-                          <option value="tutela">Tutela</option>
-                          <option value="curatela">Curatela</option>
+                          {GUARDIANSHIP_OPTIONS.map(option => (
+                            <option key={option.value} value={option.value}>{option.label}</option>
+                          ))}
                         </select>
                       </div>
                     </div>
@@ -1465,12 +1478,13 @@ export default function ClientesPage() {
                         onClick={() => {
                           if (!guardianPick) return
                           const duplicate = guardianLinks.some(
-                            link => link.related_client_id === guardianPick.id && link.relationship_type === guardianType
+                            link => Number(link.related_client_id) === Number(guardianPick.id)
                           )
                           if (duplicate) {
                             setGuardianError('Este vínculo já foi adicionado.')
                             return
                           }
+                          const option = getGuardianRelationshipOption(guardianRelationship)
                           setGuardianLinks(previous => {
                             const base = guardianPrimary
                               ? previous.map(link => ({ ...link, is_primary: false }))
@@ -1479,8 +1493,8 @@ export default function ClientesPage() {
                               related_client_id: guardianPick.id,
                               guardian_name: guardianPick.name,
                               guardian_document: guardianPick.document,
-                              relationship_type: guardianType,
-                              relationship_label: guardianLabel.trim() || RELATIONSHIP_TEXT[guardianType],
+                              relationship_type: option.type,
+                              relationship_label: guardianLabel.trim() || option.text,
                               guardianship_type: guardianshipType || null,
                               is_primary: guardianPrimary || base.length === 0,
                             }]
@@ -1589,7 +1603,7 @@ export default function ClientesPage() {
               </div>
             </div>
 
-            <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex gap-2 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4">
+            <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex justify-end gap-2 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4">
               <button 
                 type="button"
                 onClick={() => {
@@ -1597,14 +1611,14 @@ export default function ClientesPage() {
                   setConflictWarning(null)
                   setPendingSubmitData(null)
                 }}
-                className="min-h-[42px] flex-1 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50"
+                className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50"
               >
                 Cancelar
               </button>
               <BtnAcao
                 slug={editingClient ? 'clients.update' : 'clients.create'}
                 type="submit"
-                className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Check size={16} strokeWidth={3} />
                 {editingClient ? 'Salvar Alterações' : 'Criar Cliente'}

@@ -35,6 +35,43 @@ export const RELATIONSHIP_TEXT: Record<RelationshipType, string> = {
   outro: 'responsável legal',
 }
 
+export interface GuardianRelationshipOption {
+  key: string
+  type: RelationshipType
+  label: string
+  text: string
+}
+
+/**
+ * Opções exibidas na interface. O banco aceita apenas os tipos de
+ * RelationshipType; avô/avó são gravados como "outro" com o rótulo descritivo.
+ */
+export const GUARDIAN_RELATIONSHIP_OPTIONS: GuardianRelationshipOption[] = [
+  { key: 'mae', type: 'mae', label: 'Mãe', text: 'mãe' },
+  { key: 'pai', type: 'pai', label: 'Pai', text: 'pai' },
+  { key: 'avo', type: 'outro', label: 'Avô', text: 'avô' },
+  { key: 'avo_f', type: 'outro', label: 'Avó', text: 'avó' },
+  { key: 'tutor', type: 'tutor', label: 'Tutor(a)', text: 'tutor(a)' },
+  { key: 'curador', type: 'curador', label: 'Curador(a)', text: 'curador(a)' },
+  { key: 'outro', type: 'outro', label: 'Outro', text: 'responsável legal' },
+]
+
+export const GUARDIANSHIP_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: '', label: 'Não informado' },
+  { value: 'guarda compartilhada', label: 'Guarda compartilhada' },
+  { value: 'guarda unilateral', label: 'Guarda unilateral' },
+  { value: 'poder paternal', label: 'Poder paternal' },
+  { value: 'tutela', label: 'Tutela' },
+  { value: 'curatela', label: 'Curatela' },
+]
+
+export function getGuardianRelationshipOption(key: string): GuardianRelationshipOption {
+  return (
+    GUARDIAN_RELATIONSHIP_OPTIONS.find(option => option.key === key) ||
+    GUARDIAN_RELATIONSHIP_OPTIONS[GUARDIAN_RELATIONSHIP_OPTIONS.length - 1]
+  )
+}
+
 export function normalizeGuardianLink(link: GuardianLink): GuardianLink {
   return {
     ...link,

@@ -1,6 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Modal } from '@/components/Modal';
-import { X, Mail, Phone, MapPin, User, FileText, AlertTriangle, Pencil, Printer, Trash2 } from 'lucide-react';
+import { BtnAcao } from '@/components/BtnAcao';
+import { LegalGuardianLinkModal } from '@/components/clients/LegalGuardianLinkModal';
+import type { GuardianLink } from '@/lib/client-guardians';
+import { X, Mail, Phone, MapPin, User, FileText, AlertTriangle, Pencil, Printer, Trash2, Link2 } from 'lucide-react';
 
 interface Client {
   id: number
@@ -26,14 +29,7 @@ interface Client {
   proxySigned: boolean
   isMinor: boolean
   legalRepresentative?: string
-  guardians?: {
-    related_client_id: number
-    guardian_name?: string | null
-    guardian_document?: string | null
-    relationship_label: string
-    is_primary: boolean
-    guardianship_type?: string | null
-  }[]
+  guardians?: GuardianLink[]
 }
 
 interface ClientSlideOverProps {
@@ -42,6 +38,7 @@ interface ClientSlideOverProps {
   client: Client | null;
   onEdit?: (client: Client) => void;
   onDelete?: (client: Client) => void;
+  onGuardianLinked?: (clientId: number, guardians: GuardianLink[]) => void;
 }
 
 const Info = ({ label, value }: { label: string; value?: React.ReactNode }) => (
@@ -51,7 +48,9 @@ const Info = ({ label, value }: { label: string; value?: React.ReactNode }) => (
   </div>
 )
 
-export const ClientSlideOver: React.FC<ClientSlideOverProps> = ({ isOpen, onClose, client, onEdit, onDelete }) => {
+export const ClientSlideOver: React.FC<ClientSlideOverProps> = ({ isOpen, onClose, client, onEdit, onDelete, onGuardianLinked }) => {
+  const [showLinkGuardian, setShowLinkGuardian] = useState(false)
+
   if (!client) return null;
 
   const statusTone =
@@ -62,7 +61,8 @@ export const ClientSlideOver: React.FC<ClientSlideOverProps> = ({ isOpen, onClos
         : 'bg-amber-50 text-amber-600'
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Detalhe do cliente" className="max-w-2xl">
+    <>
+    <Modal isOpen={isOpen} onClose={() => { setShowLinkGuardian(false); onClose() }} title="Detalhe do cliente" className="max-w-2xl">
       <div className="space-y-5">
         <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-5">
           <div className="flex min-w-0 items-center gap-4">
@@ -115,7 +115,14 @@ export const ClientSlideOver: React.FC<ClientSlideOverProps> = ({ isOpen, onClos
             <div>
               <p className="font-semibold text-amber-900">Representante legado não vinculado</p>
               <p className="text-sm text-amber-800">{client.legalRepresentative}</p>
-              <p className="mt-1 text-xs text-amber-700">Edite o cadastro para converter em vínculo.</p>
+              <p className="mt-1 text-xs text-amber-700">Vincule a um cliente cadastrado para converter em responsável legal.</p>
+              <BtnAcao
+                slug="clients.update"
+                onClick={() => setShowLinkGuardian(true)}
+                className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-1.5 text-[12px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Link2 size={13} /> Vincular responsável
+              </BtnAcao>
             </div>
           </div>
         )}
@@ -169,5 +176,13 @@ export const ClientSlideOver: React.FC<ClientSlideOverProps> = ({ isOpen, onClos
         </div>
       </div>
     </Modal>
+    <LegalGuardianLinkModal
+      isOpen={showLinkGuardian}
+      onClose={() => setShowLinkGuardian(false)}
+      minor={{ id: client.id, name: client.name }}
+      existingGuardians={client.guardians || []}
+      onSaved={guardians => onGuardianLinked?.(client.id, guardians)}
+    />
+    </>
   );
 };
