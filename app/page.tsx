@@ -772,33 +772,7 @@ export default function Page() {
           <div className="flex flex-wrap items-center gap-3">
             <MemoBirthdayChecker />
 
-            {/* Filters */}
-            <div className="flex items-center gap-2 rounded-xl border border-white/25 bg-white/95 p-1.5 shadow-sm">
-              <div className="pl-3 text-slate-400">
-                <Filter size={16} />
-              </div>
-              <select 
-                className="bg-transparent border-none text-sm font-semibold text-slate-700 focus:ring-0 outline-none pr-8 cursor-pointer"
-                value={filters.lawArea}
-                onChange={(e) => setFilters({ ...filters, lawArea: e.target.value })}
-              >
-                <option value="all">Todas as Áreas</option>
-                {Array.from(new Set(data.contracts.map((c: any) => c.lawArea).filter(Boolean))).sort().map(area => (
-                  <option key={area as string} value={area as string}>{area as string}</option>
-                ))}
-              </select>
-              <div className="w-px h-4 bg-slate-200 mx-1" />
-              <select 
-                className="bg-transparent border-none text-sm font-semibold text-slate-700 focus:ring-0 outline-none pr-8 cursor-pointer"
-                value={filters.contractType}
-                onChange={(e) => setFilters({ ...filters, contractType: e.target.value })}
-              >
-                <option value="all">Todos os Tipos</option>
-                <option value="normal">Normal</option>
-                <option value="pro-bono">Pro Bono</option>
-                <option value="financed">Financiado</option>
-              </select>
-            </div>
+            {/* Filtros (state `filters` mantido para as views que o utilizam) */}
 
             <button 
               onClick={generateRuleBasedInsight}

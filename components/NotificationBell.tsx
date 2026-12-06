@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Bell, CheckCheck, Loader2 } from 'lucide-react'
+import { Bell, CheckCheck, CheckCircle2, Loader2, Trash2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { getAppEnv } from '@/lib/env'
 import { useAuth } from '@/lib/auth'
@@ -37,6 +37,7 @@ interface FeedItem {
   date: string
   href: string
   unread?: boolean
+  notificationId?: number | string
 }
 
 const TONE_DOT: Record<FeedTone, string> = {
@@ -213,6 +214,25 @@ export function NotificationBell() {
     loadExtras()
   }, [open])
 
+  const markOneAsRead = useCallback(async (id: number | string) => {
+    setNotifications((current) => current.map((item) => (item.id === id ? { ...item, is_read: true } : item)))
+    const { error } = await supabase.from('notifications').update({ is_read: true }).eq('id', id)
+    if (error) {
+      console.error('[NotificationBell] Erro ao marcar notificação como lida:', error)
+      fetchNotifications()
+    }
+  }, [fetchNotifications])
+
+  const deleteOne = useCallback(async (id: number | string) => {
+    if (!window.confirm('Excluir esta notificação?')) return
+    setNotifications((current) => current.filter((item) => item.id !== id))
+    const { error } = await supabase.from('notifications').delete().eq('id', id)
+    if (error) {
+      console.error('[NotificationBell] Erro ao excluir notificação:', error)
+      fetchNotifications()
+    }
+  }, [fetchNotifications])
+
   const markAllAsRead = useCallback(async () => {
     if (!user?.id) return
 
@@ -243,6 +263,7 @@ export function NotificationBell() {
         date: formatShortDate(item.created_at),
         href: '/notificacoes',
         unread: !item.is_read,
+        notificationId: item.id,
       }))
 
     const deadlineItems: FeedItem[] = deadlines
@@ -330,14 +351,17 @@ export function NotificationBell() {
               ) : (
                 <ul className="divide-y divide-slate-100">
                   {feed.map((item) => (
-                    <li key={item.key}>
+                    <li
+                      key={item.key}
+                      className={cn(
+                        'flex items-start gap-2 px-4 py-3 transition-colors hover:bg-slate-50',
+                        item.unread && 'bg-[#f8fbff]'
+                      )}
+                    >
                       <Link
                         href={item.href}
                         onClick={() => setOpen(false)}
-                        className={cn(
-                          'flex items-start gap-3 px-4 py-3 transition-colors hover:bg-slate-50',
-                          item.unread && 'bg-[#f8fbff]'
-                        )}
+                        className="flex min-w-0 flex-1 items-start gap-3"
                       >
                         <span
                           className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', TONE_DOT[item.tone])}
@@ -361,6 +385,28 @@ export function NotificationBell() {
                           </span>
                         )}
                       </Link>
+                      {item.notificationId !== undefined && (
+                        <span className="mt-0.5 flex shrink-0 items-center gap-1">
+                          {item.unread && (
+                            <button
+                              type="button"
+                              onClick={() => markOneAsRead(item.notificationId!)}
+                              title="Marcar como lida"
+                              className="grid h-6 w-6 place-items-center rounded-md text-emerald-600 transition-colors hover:bg-emerald-50"
+                            >
+                              <CheckCircle2 size={14} />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => deleteOne(item.notificationId!)}
+                            title="Excluir notificação"
+                            className="grid h-6 w-6 place-items-center rounded-md text-rose-500 transition-colors hover:bg-rose-50"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>
