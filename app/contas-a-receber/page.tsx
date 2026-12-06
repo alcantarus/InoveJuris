@@ -19,6 +19,8 @@ import { ContractNumberBadge } from '@/components/ui/ContractNumberBadge'
 import { BtnAcao } from '@/components/BtnAcao'
 import { ReverseInstallmentModal } from '@/components/contas-a-receber/ReverseInstallmentModal'
 import { ReceiveInstallmentModal, type LastPaymentSelection } from '@/components/contas-a-receber/ReceiveInstallmentModal'
+import { ReceiptModal } from '@/components/receipts/ReceiptModal'
+import type { ReceiptData } from '@/lib/receipt'
 import { groupReceivables, type StatusGroupKey } from './_lib/receivableGrouping'
 
 const PAYMENT_METHODS = [
@@ -196,6 +198,10 @@ export default function ContasAReceberPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedInstallments, setSelectedInstallments] = useState<number[]>([])
   const [receiveModalOpen, setReceiveModalOpen] = useState(false)
+  const [receiptModalOpen, setReceiptModalOpen] = useState(false)
+  const [receiptInitialKind, setReceiptInitialKind] = useState<'parcela' | 'titulo'>('parcela')
+  const [receiptParcelaData, setReceiptParcelaData] = useState<ReceiptData | null>(null)
+  const [receiptTituloData, setReceiptTituloData] = useState<ReceiptData | null>(null)
   const [prorogueModalOpen, setProrogueModalOpen] = useState(false)
   const [reverseModalOpen, setReverseModalOpen] = useState(false)
   const [collapseMode, setCollapseMode] = useState(false)
@@ -681,6 +687,107 @@ export default function ContasAReceberPage() {
     }
     const path = String(i?.installment_path || '').trim()
     return path.includes('.') ? path.slice(0, path.lastIndexOf('.')) : null
+  }
+
+  // --- Recibos (parcela e quitação) ---------------------------------------
+  const fetchReceiptClientDocument = async (contractId: any): Promise<string | undefined> => {
+    if (!contractId) return undefined
+    try {
+      const { data: contractRow } = await supabase
+        .from('contracts')
+        .select('client_id')
+        .eq('id', contractId)
+        .maybeSingle()
+      const clientId = contractRow?.client_id
+      if (!clientId) return undefined
+      const { data: clientRow } = await supabase
+        .from('clients')
+        .select('document')
+        .eq('id', clientId)
+        .maybeSingle()
+      return clientRow?.document || undefined
+    } catch {
+      return undefined
+    }
+  }
+
+  const receiptInstallmentLabel = (inst: any) => {
+    const label = getInstallmentLabel(inst)
+    const isRoot = !String(label).includes('.')
+    return isRoot && contractInstallmentsCount > 0
+      ? `${label}/${contractInstallmentsCount}`
+      : label
+  }
+
+  const buildTituloReceiptData = (
+    list: any[] = installments,
+    document?: string
+  ): ReceiptData | null => {
+    if (!selectedContract) return null
+    const contractStatus = String(selectedContract.status || '').toLowerCase()
+    if (contractStatus === 'cancelado' || contractStatus === 'cancelada') return null
+    const relevant = list.filter((x: any) => {
+      const s = String(x.status || '').toLowerCase()
+      return s !== 'cancelada' && s !== 'cancelado' && s !== 'reabsorvida'
+    })
+    const receivedTotal = relevant.reduce(
+      (acc: number, x: any) => acc + Number(x.amountPaid || 0),
+      0
+    )
+    const contractValue = Number(selectedContract.contractValue || 0)
+    const fullyPaid =
+      contractValue > 0
+        ? receivedTotal >= contractValue - 0.01
+        : relevant.length > 0 && relevant.every((x: any) => x.status === 'Quitado')
+    if (!fullyPaid) return null
+    const paidCount = relevant.filter((x: any) => x.status === 'Quitado').length
+    return {
+      kind: 'titulo',
+      number: `2026-${1500 + Number(selectedContract.id || 0)}`,
+      clientName: selectedContract.clients?.name || 'Cliente não informado',
+      clientDocument: document,
+      contractLabel: `Contrato #${selectedContract.id}`,
+      processNumber: selectedContract.processNumber || undefined,
+      installmentLabel:
+        relevant.length > 0
+          ? `${paidCount}/${relevant.length} parcelas quitadas`
+          : 'Quitação total',
+      amount: contractValue > 0 ? contractValue : receivedTotal,
+      paymentDate: getTodayBR(),
+    }
+  }
+
+  const openReceipt = async (
+    inst: any,
+    kind: 'parcela' | 'titulo' = 'parcela',
+    override?: { amount?: number; paymentMethod?: string; paymentDate?: string }
+  ) => {
+    const document = await fetchReceiptClientDocument(selectedContract?.id)
+    setReceiptParcelaData({
+      kind: 'parcela',
+      number: `2026-${1000 + Number(inst?.id || 0)}`,
+      clientName: selectedContract?.clients?.name || 'Cliente não informado',
+      clientDocument: document,
+      contractLabel: `Contrato #${selectedContract?.id ?? ''}`,
+      processNumber: selectedContract?.processNumber || undefined,
+      installmentLabel: receiptInstallmentLabel(inst),
+      amount: override?.amount ?? Number(inst?.amountPaid || 0),
+      paymentMethod:
+        override?.paymentMethod || inst?.paymentMethod || inst?.payment_method || undefined,
+      paymentDate: override?.paymentDate || getTodayBR(),
+    })
+    const overrideAmount = override?.amount
+    const virtualList = overrideAmount
+      ? installments.map((x: any) =>
+          Number(x.id) === Number(inst?.id)
+            ? { ...x, amountPaid: Number(x.amountPaid || 0) + overrideAmount }
+            : x
+        )
+      : installments
+    const tituloData = buildTituloReceiptData(virtualList, document)
+    setReceiptTituloData(tituloData)
+    setReceiptInitialKind(kind === 'titulo' && tituloData ? 'titulo' : 'parcela')
+    setReceiptModalOpen(true)
   }
 
   // Classifica a linha para a tela:
@@ -1659,6 +1766,16 @@ export default function ContasAReceberPage() {
                           {estornoComColapso ? <GitMerge size={13} /> : <RotateCcw size={13} />}
                           {estornoComColapso ? 'Desfazer desdobramento' : 'Estornar'}
                         </BtnAcao>
+                        <BtnAcao
+                          slug="receivables.read"
+                          type="button"
+                          className={cn("inline-flex items-center gap-1.5 text-blue-600 hover:text-blue-800 font-medium text-xs uppercase tracking-wider disabled:text-slate-300 disabled:cursor-not-allowed", (i.status?.toLowerCase() === 'cancelada' || selectedContract.status?.toLowerCase() === 'cancelado' || Number(i.amountPaid || 0) <= 0) && "pointer-events-none")}
+                          disabled={i.status?.toLowerCase() === 'cancelada' || selectedContract.status?.toLowerCase() === 'cancelado' || Number(i.amountPaid || 0) <= 0}
+                          title={Number(i.amountPaid || 0) <= 0 ? 'Receba um valor antes de emitir o recibo' : 'Emitir recibo'}
+                          onClick={() => void openReceipt(i, 'parcela')}
+                        >
+                          <Receipt size={13} /> Recibo
+                        </BtnAcao>
                         <DetailSwitch
                           checked={selectedReceivable?.id === i.id}
                           onToggle={() => toggleReceivableDetail(i)}
@@ -1873,6 +1990,14 @@ export default function ContasAReceberPage() {
                           label={label}
                           className="col-span-2 justify-between rounded-lg bg-slate-100 px-3"
                         />
+                        <BtnAcao
+                          slug="receivables.read"
+                          type="button"
+                          className={cn("col-span-2 inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 disabled:opacity-40 disabled:cursor-not-allowed", (isCancelled || contractCancelled || Number(i.amountPaid || 0) <= 0) && "pointer-events-none opacity-40")}
+                          disabled={isCancelled || contractCancelled || Number(i.amountPaid || 0) <= 0}
+                          title={Number(i.amountPaid || 0) <= 0 ? 'Receba um valor antes de emitir o recibo' : 'Emitir recibo'}
+                          onClick={() => void openReceipt(i, 'parcela')}
+                        ><Receipt size={14} />Emitir recibo</BtnAcao>
                       </div>
                     </motion.div>
                   )
@@ -1889,6 +2014,7 @@ export default function ContasAReceberPage() {
               const clientName = selectedContract?.clients?.name || 'Cliente não informado'
               const initials = clientName.split(' ').filter(Boolean).map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()
               const balance = rec.status === 'Quitado' ? 0 : Math.max(0, Number(rec.amount || 0) - Number(rec.amountPaid || 0))
+              const tituloReceiptData = buildTituloReceiptData(installments)
               const detailFields = [
                 { label: 'Cliente', value: clientName },
                 { label: 'Descrição', value: rec.description || `Parcela ${label}` },
@@ -1972,6 +2098,24 @@ export default function ContasAReceberPage() {
                     </button>
                     <button
                       type="button"
+                      onClick={() => void openReceipt(rec, 'parcela')}
+                      disabled={isCancelled || Number(rec.amountPaid || 0) <= 0}
+                      title={Number(rec.amountPaid || 0) <= 0 ? 'Receba um valor antes de emitir o recibo' : 'Emitir recibo da parcela'}
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-[12px] font-bold text-blue-700 transition-colors hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Receipt size={13} /> Recibo da parcela
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void openReceipt(rec, 'titulo')}
+                      disabled={!tituloReceiptData}
+                      title={tituloReceiptData ? 'Emitir recibo de quitação do título' : 'Disponível quando o título estiver quitado'}
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[12px] font-bold text-emerald-700 transition-colors hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <CheckCircle2 size={13} /> Recibo de quitação
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => window.print()}
                       className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-bold text-slate-600 transition-colors hover:bg-slate-50"
                     >
@@ -2011,9 +2155,26 @@ export default function ContasAReceberPage() {
                 fetchContracts()
                 fetchDashboardMetrics()
               }
+              // Sugere na hora a emissão do recibo do valor recém-recebido
+              // (e o de quitação, se o título tiver sido quitado).
+              if (activeInstallment && selection.amount) {
+                void openReceipt(activeInstallment, 'parcela', {
+                  amount: selection.amount,
+                  paymentMethod: selection.method,
+                  paymentDate: selection.date,
+                })
+              }
             }}
           />
         )}
+
+        <ReceiptModal
+          isOpen={receiptModalOpen}
+          onClose={() => setReceiptModalOpen(false)}
+          parcelaData={receiptParcelaData}
+          tituloData={receiptTituloData}
+          initialKind={receiptInitialKind}
+        />
 
         <Modal
           isOpen={batchPaymentModalOpen}

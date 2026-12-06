@@ -23,6 +23,9 @@ export interface LastPaymentSelection {
   account: string
   category: string
   method: string
+  /** Valor e data recém-recebidos (para sugerir o recibo da parcela). */
+  amount?: number
+  date?: string
 }
 
 interface Props {
@@ -137,7 +140,7 @@ export const ReceiveInstallmentModal = React.memo(function ReceiveInstallmentMod
           ? 'Pagamento parcial processado com desdobramento!'
           : 'Pagamento processado com sucesso!'
       )
-      onSuccess({ account, category, method })
+      onSuccess({ account, category, method, amount: valor, date: getTodayBR() })
       onClose()
     } finally {
       setProcessing(false)

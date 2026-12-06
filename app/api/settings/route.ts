@@ -24,6 +24,7 @@ const CLIENT_SETTING_KEYS = new Set([
   'last_backup_date',
   'maintenance_mode',
   'office_logo',
+  'receipt_signature_config',
   'session_timeout',
   'smtp_config',
   'webhooks',

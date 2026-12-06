@@ -32,6 +32,7 @@ import {
   Scale,
   Gift,
   Printer,
+  Receipt,
   Stethoscope,
   Check
 } from 'lucide-react'
@@ -47,6 +48,8 @@ import { usePrivacy } from '@/components/providers/PrivacyProvider'
 import { AutoResizeText } from '@/components/ui/AutoResizeText'
 import { ContractNumberBadge } from '@/components/ui/ContractNumberBadge'
 import { groupContracts, type StatusGroupKey } from './_lib/contractGrouping'
+import { ReceiptModal } from '@/components/receipts/ReceiptModal'
+import type { ReceiptData } from '@/lib/receipt'
 
 interface Contract {
   id: number
@@ -347,6 +350,53 @@ export default function FinanceiroPage() {
   const [estornoObs, setEstornoObs] = useState('')
   const [editingContract, setEditingContract] = useState<Contract | null>(null)
   const [selectedContractPanel, setSelectedContractPanel] = useState<Contract | null>(null)
+  const [receiptModalOpen, setReceiptModalOpen] = useState(false)
+  const [receiptTituloData, setReceiptTituloData] = useState<ReceiptData | null>(null)
+
+  const contractIsQuitadoForReceipt = (contract: Contract) =>
+    contract.status !== 'Cancelado' &&
+    (contract.status === 'Quitado' ||
+      (Number(contract.contractValue || 0) > 0 &&
+        Number(contract.amountReceived || 0) >= Number(contract.contractValue || 0)))
+
+  const openContractReceipt = async (contract: Contract) => {
+    let document: string | undefined
+    if (contract.client_id) {
+      try {
+        const { data } = await supabase
+          .from('clients')
+          .select('document')
+          .eq('id', contract.client_id)
+          .maybeSingle()
+        document = data?.document || undefined
+      } catch {
+        document = undefined
+      }
+    }
+    const installments = contract.installments || []
+    const paidCount = installments.filter((i) => i.status === 'Quitado').length
+    setReceiptTituloData({
+      kind: 'titulo',
+      number: `2026-${1500 + Number(contract.id || 0)}`,
+      clientName: contract.clients?.name || 'Cliente não vinculado',
+      clientDocument: document,
+      contractLabel: `Contrato #${contract.contractNumber || contract.id}`,
+      processNumber: contract.processNumber || undefined,
+      installmentLabel:
+        installments.length > 0
+          ? `${paidCount}/${installments.length} parcelas quitadas`
+          : contract.installmentsCount
+            ? `${contract.installmentsCount}/${contract.installmentsCount} parcelas quitadas`
+            : 'Quitação total',
+      amount:
+        Number(contract.amountReceived || 0) > 0
+          ? Number(contract.amountReceived || 0)
+          : Number(contract.contractValue || 0),
+      paymentMethod: contract.paymentMethod || undefined,
+      paymentDate: getTodayBR(),
+    })
+    setReceiptModalOpen(true)
+  }
   
   // Cancel Contract State
   const [cancelModalOpen, setCancelModalOpen] = useState(false)
@@ -1677,6 +1727,16 @@ export default function FinanceiroPage() {
                         >
                           <Edit2 size={18} />
                         </BtnAcao>
+                {isQuitado && (
+                          <BtnAcao
+                            slug="contracts.read"
+                            onClick={() => void openContractReceipt(contract)}
+                            className="p-2 rounded-lg text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 transition-colors"
+                            title="Emitir recibo de quitação"
+                          >
+                            <Receipt size={18} />
+                          </BtnAcao>
+                        )}
                 {contract.status !== 'Cancelado' && !isContractQuitado(contract.status, contract.contractValue, contract.amountReceived) && Number(contract.amountReceived || 0) === 0 && (
                           <button 
                             onClick={(e) => handleCancelClick(e, contract)}
@@ -1788,6 +1848,15 @@ export default function FinanceiroPage() {
                       <span className="font-medium text-slate-500">Valor:</span> {isVisible('finance_table_value') ? formatCurrency(contract.contractValue) : 'R$ •••••'}
                     </div>
                     <div className="flex justify-end gap-2 pt-2">
+                        {isQuitado && (
+                          <BtnAcao
+                            slug="contracts.read"
+                            onClick={() => void openContractReceipt(contract)}
+                            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold hover:bg-emerald-100 transition-colors"
+                          >
+                            <Receipt size={14} /> Recibo de quitação
+                          </BtnAcao>
+                        )}
                         <BtnAcao
                           slug="contracts.update"
                           onClick={() => handleOpenModal(contract)}
@@ -1840,6 +1909,7 @@ export default function FinanceiroPage() {
           const contractInstallments = contract.installments || []
           const paidInstallments = contractInstallments.filter(i => Number(i.amountPaid || 0) > 0 || i.status === 'Quitado').length
           const totalInstallments = contractInstallments.length || Number(contract.installmentsCount || 0)
+          const quitadoParaRecibo = contractIsQuitadoForReceipt(contract)
           const statusTone = contract.status === 'Aberto'
             ? 'bg-blue-50 text-blue-600'
             : contract.status === 'Parcial'
@@ -1928,6 +1998,15 @@ export default function FinanceiroPage() {
                 >
                   <Edit2 size={13} /> Alterar
                 </button>
+                {quitadoParaRecibo && (
+                  <button
+                    type="button"
+                    onClick={() => void openContractReceipt(contract)}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[12px] font-bold text-emerald-700 transition-colors hover:bg-emerald-100"
+                  >
+                    <Receipt size={13} /> Emitir recibo de quitação
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => window.print()}
@@ -2754,6 +2833,12 @@ export default function FinanceiroPage() {
           </div>
         </div>
       )}
+      <ReceiptModal
+        isOpen={receiptModalOpen}
+        onClose={() => setReceiptModalOpen(false)}
+        tituloData={receiptTituloData}
+        initialKind="titulo"
+      />
       {/* Maternity Card Modal */}
       {isModalOpen && selectedMaternityClient && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/60 p-3 backdrop-blur-sm sm:items-center sm:p-4">

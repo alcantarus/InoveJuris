@@ -67,7 +67,13 @@ const defaultSettings: SystemSettings = {
   smtp_config: { host: '', port: 587, user: '', has_password: false, secure: false, from_email: '' },
   webhooks: [],
   last_backup_date: null,
-  office_logo: ''
+  office_logo: '',
+  receipt_signature_config: {
+    image: '',
+    signerName: 'Anderson Alcântara Silva',
+    officeName: 'Alcântara Advocacia',
+    applySignature: true,
+  }
 };
 
 const SettingsContext = createContext<SettingsContextType>({
