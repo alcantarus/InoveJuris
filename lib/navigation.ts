@@ -25,6 +25,13 @@ export const MODULE_ORDER: string[] = [
   '/configuracoes',
 ]
 
+/**
+ * Evento disparado pela navegação (Sidebar) quando o usuário escolhe um módulo.
+ * As abas de trabalho escutam para abrir a aba mesmo quando a rota já é a
+ * atual (ex.: fechar a aba Dashboard estando nela e reabrir pelo menu).
+ */
+export const WORKSPACE_OPEN_EVENT = 'ij-workspace-open'
+
 export const MODULE_LABELS: Record<string, string> = {
   '/': 'Dashboard',
   '/clientes': 'Clientes',

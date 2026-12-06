@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import React, { useEffect, useState, useMemo } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
@@ -14,6 +14,13 @@ import { WorkspaceTabs } from '@/components/WorkspaceTabs'
 import { SynapseGlyphs } from '@/components/SynapseGlyphs'
 import { UserMenu } from '@/components/UserMenu'
 
+const SIDEBAR_PREF_KEY = 'ij:sidebar:collapsed'
+
+// Antes do primeiro paint no navegador (sem flash de sidebar expandida ao
+// trocar de mÃ³dulo), mas sem quebrar o render no servidor.
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? React.useLayoutEffect : React.useEffect
+
 export default function DashboardLayout({
   children,
 }: {
@@ -24,15 +31,29 @@ export default function DashboardLayout({
   const pathname = usePathname()
 
   const inCrud = crudMode
+  // Estado Ãºnico da sidebar: o layout Ã© o dono da preferÃªncia (persistida),
+  // e a Sidebar apenas a recebe. Antes, um CustomEvent avisava o layout e o
+  // estado podia se perder entre navegaÃ§Ãµes/recarregamentos.
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
 
-  useEffect(() => {
-    const onToggle = (event: Event) => {
-      const detail = (event as CustomEvent<{ collapsed?: boolean }>).detail
-      setSidebarCollapsed(Boolean(detail?.collapsed))
+  useIsomorphicLayoutEffect(() => {
+    try {
+      setSidebarCollapsed(window.localStorage.getItem(SIDEBAR_PREF_KEY) === '1')
+    } catch {
+      /* armazenamento indisponÃ­vel: segue expandida */
     }
-    window.addEventListener('ij-sidebar-toggle', onToggle)
-    return () => window.removeEventListener('ij-sidebar-toggle', onToggle)
+  }, [])
+
+  const toggleSidebar = React.useCallback(() => {
+    setSidebarCollapsed((previous) => {
+      const next = !previous
+      try {
+        window.localStorage.setItem(SIDEBAR_PREF_KEY, next ? '1' : '0')
+      } catch {
+        /* armazenamento indisponÃ­vel: recolhe sÃ³ nesta sessÃ£o */
+      }
+      return next
+    })
   }, [])
 
   const hasPermission = useMemo(() => {
@@ -74,8 +95,8 @@ export default function DashboardLayout({
   if (hasPermission === false) {
     return (
       <div className="min-h-screen">
-        <Sidebar />
-        <div className={sidebarCollapsed ? 'flex min-h-screen flex-col lg:ml-20' : 'flex min-h-screen flex-col lg:ml-64'}>
+        <Sidebar collapsed={sidebarCollapsed} onToggleCollapsed={toggleSidebar} />
+        <div className={sidebarCollapsed ? 'flex min-h-screen flex-col transition-[margin] duration-300 ease-in-out lg:ml-20' : 'flex min-h-screen flex-col transition-[margin] duration-300 ease-in-out lg:ml-64'}>
           <main className="flex flex-1 items-center justify-center p-4 pt-20 md:p-6 lg:p-8 lg:pt-8">
             <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
               <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-rose-50 text-rose-600">
@@ -83,13 +104,13 @@ export default function DashboardLayout({
               </div>
               <h2 className="mb-2 text-2xl font-bold text-slate-900">Acesso Negado</h2>
               <p className="mb-6 text-slate-600">
-                Você não tem permissão para acessar este módulo. Entre em contato com o administrador para solicitar acesso.
+                VocÃª nÃ£o tem permissÃ£o para acessar este mÃ³dulo. Entre em contato com o administrador para solicitar acesso.
               </p>
               <button
                 onClick={() => router.push('/')}
                 className="rounded-xl bg-blue-600 px-6 py-2 font-medium text-white shadow-sm transition-colors hover:bg-blue-700"
               >
-                Voltar ao Início
+                Voltar ao InÃ­cio
               </button>
             </div>
           </main>
@@ -102,8 +123,8 @@ export default function DashboardLayout({
     <div className="min-h-screen">
       <GPSNotificationChecker />
       <SynapseGlyphs />
-      <Sidebar />
-      <div className={sidebarCollapsed ? 'flex min-h-screen flex-col lg:ml-20' : 'flex min-h-screen flex-col lg:ml-64'}>
+      <Sidebar collapsed={sidebarCollapsed} onToggleCollapsed={toggleSidebar} />
+      <div className={sidebarCollapsed ? 'flex min-h-screen flex-col transition-[margin] duration-300 ease-in-out lg:ml-20' : 'flex min-h-screen flex-col transition-[margin] duration-300 ease-in-out lg:ml-64'}>
         <header className="sticky top-0 z-30 hidden h-[62px] items-stretch gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur lg:flex">
           <WorkspaceTabs />
           <div className="ml-auto flex items-center gap-2">
@@ -136,3 +157,4 @@ export default function DashboardLayout({
     </div>
   )
 }
+

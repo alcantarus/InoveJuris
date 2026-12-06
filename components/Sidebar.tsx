@@ -4,6 +4,7 @@ import React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { MENU_PERMISSION } from '@/lib/permissions'
+import { WORKSPACE_OPEN_EVENT } from '@/lib/navigation'
 import { useSettings } from '@/components/providers/SettingsProvider'
 import { 
   LayoutDashboard, 
@@ -55,13 +56,25 @@ function formatBuildDate(iso: string) {
   return `${day}/${month}/${year}`
 }
 
-export function Sidebar() {
+interface SidebarProps {
+  /** Recolhimento controlado pelo layout (desktop). Sem a prop, a sidebar
+   *  mantém o próprio estado (compatibilidade com o layout legado). */
+  collapsed?: boolean
+  onToggleCollapsed?: () => void
+}
+
+export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
   const pathname = usePathname()
-  const [isOpen, setIsOpen] = React.useState(true)
-  // Avisa o layout para o conteudo ocupar o espaco da sidebar recolhida.
-  React.useEffect(() => {
-    window.dispatchEvent(new CustomEvent('ij-sidebar-toggle', { detail: { collapsed: !isOpen } }))
-  }, [isOpen])
+  const [internalOpen, setInternalOpen] = React.useState(true)
+  const isControlled = typeof collapsed === 'boolean'
+  const isOpen = isControlled ? !collapsed : internalOpen
+  const toggleMenu = () => {
+    if (isControlled) {
+      onToggleCollapsed?.()
+      return
+    }
+    setInternalOpen((value) => !value)
+  }
   const [isMobileOpen, setIsMobileOpen] = React.useState(false)
   const [isAboutOpen, setIsAboutOpen] = React.useState(false)
   const [copiedPhone, setCopiedPhone] = React.useState(false)
@@ -307,17 +320,24 @@ export function Sidebar() {
 
       {/* Sidebar Container */}
       <aside className={cn(
-        "fixed left-0 bottom-0 top-16 bg-white border-r border-slate-200 z-40 transition-all duration-300 ease-in-out lg:top-0",
-        isOpen ? "w-64" : "w-20",
+        "fixed left-0 bottom-0 top-16 w-64 bg-white border-r border-slate-200 z-40 transition-all duration-300 ease-in-out lg:top-0",
+        // A gaveta do mobile sempre ocupa a largura cheia; o recolhimento vale
+        // apenas no desktop.
+        isOpen ? "lg:w-64" : "lg:w-20",
         isMobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
       )}>
         <div className="flex flex-col h-full overflow-hidden">
           {/* Logo */}
-          <div className="hidden lg:flex h-[72px] px-4 items-center gap-3 border-b border-slate-100 shrink-0">
+          <div className={cn(
+            "hidden lg:flex h-[72px] items-center gap-3 border-b border-slate-100 shrink-0",
+            isOpen ? "px-4" : "justify-center px-2"
+          )}>
             <button
               type="button"
-              onClick={() => setIsOpen((v) => !v)}
+              onClick={toggleMenu}
               title={isOpen ? 'Recolher menu' : 'Expandir menu'}
+              aria-label={isOpen ? 'Recolher menu' : 'Expandir menu'}
+              aria-expanded={isOpen}
               className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]"
             >
               <Scale size={17} />
@@ -336,34 +356,26 @@ export function Sidebar() {
             )}
             {isOpen && (
               <button
-                onClick={() => setIsOpen(false)}
+                onClick={toggleMenu}
                 className="ml-auto rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
                 title="Recolher menu"
+                aria-label="Recolher menu"
               >
                 <Menu size={15} />
               </button>
             )}
           </div>
-          {!isOpen && (
-            <div className="hidden lg:flex justify-center pt-2">
-              <button
-                onClick={() => setIsOpen(true)}
-                className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-                title="Expandir menu"
-              >
-                <Menu size={15} />
-              </button>
-            </div>
-          )}
 
           {/* Navigation */}
           <nav className="flex-1 px-3 py-2 space-y-1 overflow-y-auto syn-scroll">
-            {Object.entries(groupedNavItems).map(([group, items]) => (
+            {Object.entries(groupedNavItems).map(([group, items], groupIndex) => (
               <div key={group}>
-                {isOpen && (
+                {isOpen ? (
                   <h3 className="text-[9.5px] font-extrabold text-slate-400 uppercase tracking-[0.14em] mt-3 mb-1.5 px-2">
                     {group}
                   </h3>
+                ) : (
+                  groupIndex > 0 && <div className="mx-2 my-2 border-t border-slate-100" />
                 )}
                 <div className="space-y-0.5">
                   {items.map((item) => {
@@ -372,10 +384,22 @@ export function Sidebar() {
                       <Link 
                         key={item.name} 
                         href={item.href}
-                        onClick={() => setIsMobileOpen(false)}
+                        onClick={() => {
+                          setIsMobileOpen(false)
+                          // Avisa as abas: abrir o módulo mesmo se a rota já
+                          // for a atual (aba fechada e reaberta pelo menu).
+                          window.dispatchEvent(
+                            new CustomEvent(WORKSPACE_OPEN_EVENT, {
+                              detail: { path: item.href },
+                            })
+                          )
+                        }}
+                        title={!isOpen ? item.name : undefined}
                         className={cn(
                           "relative flex items-center gap-2.5 rounded-[10px] border transition-all duration-200 group",
-                          (item as any).isChild ? "pl-8 pr-2.5 py-1.5 text-xs" : "px-2.5 py-2 text-[12.5px] font-semibold",
+                          isOpen
+                            ? (item as any).isChild ? "pl-8 pr-2.5 py-1.5 text-xs" : "px-2.5 py-2 text-[12.5px] font-semibold"
+                            : "justify-center px-0 py-2.5",
                           isActive 
                             ? "border-[#d7e6ff] bg-[#edf5ff] text-[#2563eb] font-bold before:absolute before:-left-3 before:top-1/2 before:h-[18px] before:w-[3px] before:-translate-y-1/2 before:rounded-r before:bg-[#2563eb]" 
                             : "border-transparent text-slate-500 hover:bg-slate-50 hover:text-slate-900"
@@ -407,7 +431,11 @@ export function Sidebar() {
                   setIsAboutOpen(true)
                   setIsMobileOpen(false)
                 }}
-                className="flex items-center gap-2 px-2 py-1 w-full rounded-lg transition-all duration-200 group text-slate-600 hover:bg-slate-50 hover:text-slate-900 text-xs"
+                title={!isOpen ? 'Sobre' : undefined}
+                className={cn(
+                  "flex items-center gap-2 py-1 w-full rounded-lg transition-all duration-200 group text-slate-600 hover:bg-slate-50 hover:text-slate-900 text-xs",
+                  isOpen ? "px-2" : "justify-center px-0 py-2"
+                )}
               >
                 <Info size={14} className="shrink-0 text-slate-500 group-hover:text-slate-600" />
                 {isOpen && <span>Sobre</span>}
