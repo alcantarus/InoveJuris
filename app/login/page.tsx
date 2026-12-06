@@ -51,6 +51,11 @@ function LoginPageContent() {
   const searchParams = useSearchParams()
   const { validateCredentials, login, switchOrganization, switchEnvironment } = useAuth()
 
+  // Retorno pós-login (ex.: /convite/<token>). Só aceita caminho interno,
+  // evitando open redirect.
+  const nextParam = searchParams.get('next') || ''
+  const nextPath = nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : '/'
+
   useEffect(() => {
     if (searchParams.get('reason') === 'timeout') {
       // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -127,7 +132,7 @@ function LoginPageContent() {
       setIsLoading(false)
       return
     }
-    window.location.assign('/')
+    window.location.assign(nextPath)
   }
 
   const handleValidate = async (e: React.FormEvent) => {

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   Ban,
@@ -9,10 +9,12 @@ import {
   Clock,
   Copy,
   Inbox,
+  Loader2,
+  Mail,
   MailPlus,
+  MessageCircle,
   RefreshCw,
   Search,
-  Send,
   ShieldCheck,
   Trash2,
   X,
@@ -32,33 +34,38 @@ type StoredStatus = 'pending' | 'accepted' | 'revoked'
 type InviteStatus = StoredStatus | 'expired'
 type StatusFilter = 'all' | InviteStatus
 
-type StoredInvite = {
+type MemberInvite = {
   id: string
   email: string
-  profile: string
-  organizationId: string
-  organizationName: string
-  environment: 'production' | 'test'
+  profile_name: string | null
+  role_key: 'admin' | 'lawyer' | 'assistant' | 'viewer'
+  phone: string | null
+  token: string
   status: StoredStatus
-  sentAt: string
-  expiresAt: string
-  acceptedAt: string | null
-  revokedAt: string | null
+  organization_id: string
+  organization_name: string
+  environment: 'production' | 'test'
+  created_at: string
+  expires_at: string
+  accepted_at: string | null
+  revoked_at: string | null
+  last_sent_at: string | null
+  last_sent_channel: string | null
+  user_id: number | null
+  user_name: string | null
 }
+
+type ListResponse = { invites: MemberInvite[] }
 
 type ConvitesTabProps = {
   companies: InviteCompany[]
-  profiles: InviteProfile[]
-  people: InvitePerson[]
   defaultOrganizationId: string
-  currentUserId?: number
   inviteOpen: boolean
   onInviteOpenChange: (open: boolean) => void
   highlightInviteId?: string | null
-  onMembershipChanged?: (organizationId: string) => void
 }
 
-const STORAGE_PREFIX = 'inovejuris:organizacao:convites:v1'
+const LEGACY_STORAGE_PREFIX = 'inovejuris:organizacao:convites:v1'
 const INVITE_VALID_DAYS = 7
 const DAY_MS = 86_400_000
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
@@ -67,9 +74,8 @@ const INVITE_PROFILES = ['Administrador', 'Sócio', 'Advogado', 'Financeiro', 'E
 type InviteProfileName = (typeof INVITE_PROFILES)[number]
 
 /**
- * Cargos legados aceitos por app_org_invite_member. O perfil escolhido no
- * convite é aplicado depois via app_unified_set_member_profile quando existe
- * um perfil com o mesmo nome no ambiente da organização.
+ * Cargos legados aceitos pela RPC de convite. O perfil escolhido é gravado no
+ * convite e aplicado no aceite (app_accept_member_invite).
  */
 const PROFILE_ROLE_KEY: Record<InviteProfileName, 'admin' | 'lawyer' | 'assistant' | 'viewer'> = {
   Administrador: 'admin',
@@ -92,6 +98,8 @@ const ICON_BTN_WARN =
   'inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-amber-50 hover:text-amber-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400'
 const ICON_BTN_DANGER =
   'inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400'
+const ICON_BTN_SUCCESS =
+  'inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-emerald-50 hover:text-emerald-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400'
 
 const MOBILE_BTN =
   'inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-[#e3e8f2] bg-white px-2 py-1.5 text-[11px] font-semibold text-slate-600 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-[#e3e8f2] disabled:hover:bg-white disabled:hover:text-slate-600'
@@ -99,21 +107,12 @@ const MOBILE_BTN_WARN =
   'inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-[#e3e8f2] bg-white px-2 py-1.5 text-[11px] font-semibold text-slate-600 transition-colors hover:border-amber-200 hover:bg-amber-50 hover:text-amber-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-[#e3e8f2] disabled:hover:bg-white disabled:hover:text-slate-600'
 const MOBILE_BTN_DANGER =
   'inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-[#e3e8f2] bg-white px-2 py-1.5 text-[11px] font-semibold text-slate-600 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-[#e3e8f2] disabled:hover:bg-white disabled:hover:text-slate-600'
+const MOBILE_BTN_SUCCESS =
+  'inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-[#e3e8f2] bg-white px-2 py-1.5 text-[11px] font-semibold text-slate-600 transition-colors hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-[#e3e8f2] disabled:hover:bg-white disabled:hover:text-slate-600'
 
-function newInviteId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID()
-  return `convite-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
-}
-
-function addDays(from: Date, days: number): Date {
-  const next = new Date(from)
-  next.setDate(next.getDate() + days)
-  return next
-}
-
-function effectiveStatus(invite: StoredInvite, now: number): InviteStatus {
+function effectiveStatus(invite: MemberInvite, now: number): InviteStatus {
   if (invite.status !== 'pending') return invite.status
-  return new Date(invite.expiresAt).getTime() < now ? 'expired' : 'pending'
+  return new Date(invite.expires_at).getTime() < now ? 'expired' : 'pending'
 }
 
 function formatDate(iso: string): string {
@@ -172,7 +171,10 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-async function postJson(url: string, body: Record<string, unknown>) {
+async function postJson<T = Record<string, unknown>>(
+  url: string,
+  body: Record<string, unknown>
+): Promise<T> {
   const response = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -180,45 +182,32 @@ async function postJson(url: string, body: Record<string, unknown>) {
   })
   const data = await response.json().catch(() => ({}))
   if (!response.ok) throw new Error(data?.error || 'Falha na operação.')
-  return data
+  return data as T
 }
 
-const membersApi = (action: string, payload: Record<string, unknown> = {}) =>
-  postJson('/api/organization/members', { action, ...payload })
+const invitesApi = <T = Record<string, unknown>>(
+  action: string,
+  payload: Record<string, unknown> = {}
+) => postJson<T>('/api/organization/invites', { action, ...payload })
 
-const unifiedApi = (action: string, payload: Record<string, unknown> = {}) =>
-  postJson('/api/organization/unified', { action, ...payload })
+function inviteUrl(token: string): string {
+  const origin = typeof window !== 'undefined' ? window.location.origin : ''
+  return `${origin}/convite/${token}`
+}
 
-function parseStoredInvites(raw: string | null): StoredInvite[] {
+function whatsappUrl(invite: MemberInvite): string {
+  const link = inviteUrl(invite.token)
+  const text = `Olá! Você foi convidado(a) para participar de ${invite.organization_name} no InoveJuris. Aceite pelo link: ${link}`
+  const phone = (invite.phone || '').replace(/\D/g, '')
+  const target = phone ? `55${phone}` : ''
+  return `https://wa.me/${target}?text=${encodeURIComponent(text)}`
+}
+
+function parseLegacyInvites(raw: string | null): Array<Record<string, unknown>> {
   if (!raw) return []
   try {
     const data: unknown = JSON.parse(raw)
-    if (!Array.isArray(data)) return []
-    const rows: StoredInvite[] = []
-    for (const item of data) {
-      if (!item || typeof item !== 'object') continue
-      const row = item as Record<string, unknown>
-      if (typeof row.id !== 'string' || typeof row.email !== 'string') continue
-      const status: StoredStatus =
-        row.status === 'accepted' || row.status === 'revoked' ? row.status : 'pending'
-      rows.push({
-        id: row.id,
-        email: row.email,
-        profile: typeof row.profile === 'string' ? row.profile : 'Advogado',
-        organizationId: typeof row.organizationId === 'string' ? row.organizationId : '',
-        organizationName: typeof row.organizationName === 'string' ? row.organizationName : 'Organização',
-        environment: row.environment === 'test' ? 'test' : 'production',
-        status,
-        sentAt: typeof row.sentAt === 'string' ? row.sentAt : new Date().toISOString(),
-        expiresAt:
-          typeof row.expiresAt === 'string'
-            ? row.expiresAt
-            : addDays(new Date(), INVITE_VALID_DAYS).toISOString(),
-        acceptedAt: typeof row.acceptedAt === 'string' ? row.acceptedAt : null,
-        revokedAt: typeof row.revokedAt === 'string' ? row.revokedAt : null,
-      })
-    }
-    return rows
+    return Array.isArray(data) ? data.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object') : []
   } catch {
     return []
   }
@@ -269,7 +258,7 @@ function EmptyInvites({ onInvite }: { onInvite: () => void }) {
         <span className="absolute inset-2 rounded-full border border-dashed border-blue-200" />
         <MailPlus size={36} className="relative text-blue-600" />
         <span className="absolute right-0 top-1 grid h-7 w-7 place-items-center rounded-full border border-blue-100 bg-white text-cyan-500 shadow-sm">
-          <Send size={13} />
+          <Mail size={13} />
         </span>
         <span className="absolute bottom-0 left-0 grid h-7 w-7 place-items-center rounded-full border border-emerald-100 bg-white text-emerald-500 shadow-sm">
           <CheckCircle2 size={13} />
@@ -278,7 +267,7 @@ function EmptyInvites({ onInvite }: { onInvite: () => void }) {
       <div>
         <p className="text-sm font-bold text-slate-900">Nenhum convite por aqui ainda</p>
         <p className="mx-auto mt-1 max-w-sm text-xs text-slate-500">
-          Convide alguém por e-mail, acompanhe pendências e expirações, e reenvie ou revogue quando precisar.
+          Convide por e-mail, acompanhe pendências e expirações, e envie o link por e-mail ou WhatsApp.
         </p>
       </div>
       <BtnAcao
@@ -294,54 +283,121 @@ function EmptyInvites({ onInvite }: { onInvite: () => void }) {
 
 export function ConvitesTab({
   companies,
-  profiles,
-  people,
   defaultOrganizationId,
-  currentUserId,
   inviteOpen,
   onInviteOpenChange,
   highlightInviteId,
-  onMembershipChanged,
 }: ConvitesTabProps) {
   const { can } = useAuth()
   const canManage = can('members.manage')
-  const storageKey = `${STORAGE_PREFIX}:${currentUserId ?? 'anon'}`
 
-  const [invites, setInvites] = useState<StoredInvite[]>([])
-  const [loadedKey, setLoadedKey] = useState<string | null>(null)
+  const [invites, setInvites] = useState<MemberInvite[]>([])
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [now, setNow] = useState(() => Date.now())
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
-  const [form, setForm] = useState<{ email: string; profile: InviteProfileName; organizationId: string }>({
+  const [form, setForm] = useState<{ email: string; profile: InviteProfileName; organizationId: string; phone: string }>({
     email: '',
     profile: 'Advogado',
     organizationId: defaultOrganizationId,
+    phone: '',
   })
   const [formError, setFormError] = useState('')
-  const [confirmAction, setConfirmAction] = useState<{ kind: 'revoke' | 'delete'; invite: StoredInvite } | null>(null)
+  const [creating, setCreating] = useState(false)
+  const [confirmAction, setConfirmAction] = useState<{ kind: 'revoke' | 'delete'; invite: MemberInvite } | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const migratedRef = useRef(false)
 
-  // Carrega a fila local do usuário e só depois permite gravar, evitando
-  // sobrescrever a chave de outro usuário com o estado da sessão anterior.
-  useEffect(() => {
-    let rows: StoredInvite[] = []
+  const loadInvites = useCallback(async () => {
+    setLoading(true)
+    setLoadError('')
     try {
-      rows = parseStoredInvites(window.localStorage.getItem(storageKey))
-    } catch {
-      rows = []
+      const results = await Promise.all(
+        companies.map((company) =>
+          invitesApi<ListResponse>('list', { organization_id: company.id }).catch(() => ({ invites: [] as MemberInvite[] }))
+        )
+      )
+      const byId = new Map<string, MemberInvite>()
+      for (const result of results) {
+        for (const invite of result.invites || []) byId.set(invite.id, invite)
+      }
+      setInvites([...byId.values()])
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'Não foi possível carregar os convites.')
+    } finally {
+      setLoading(false)
     }
-    setInvites(rows)
-    setLoadedKey(storageKey)
-  }, [storageKey])
+  }, [companies])
 
   useEffect(() => {
-    if (loadedKey !== storageKey) return
+    void loadInvites()
+  }, [loadInvites])
+
+  // Migração única da fila antiga (localStorage) para a tabela do servidor.
+  useEffect(() => {
+    if (migratedRef.current || loading || loadError || companies.length === 0) return
+    migratedRef.current = true
+
+    const keys: string[] = []
     try {
-      window.localStorage.setItem(storageKey, JSON.stringify(invites))
+      for (let i = 0; i < window.localStorage.length; i++) {
+        const key = window.localStorage.key(i)
+        if (key && key.startsWith(LEGACY_STORAGE_PREFIX)) keys.push(key)
+      }
     } catch {
-      /* localStorage indisponível (modo privado/cota): mantém só em memória */
+      return
     }
-  }, [invites, loadedKey, storageKey])
+    if (keys.length === 0) return
+
+    const run = async () => {
+      let imported = 0
+      let skipped = 0
+      for (const key of keys) {
+        let raw: string | null = null
+        try {
+          raw = window.localStorage.getItem(key)
+        } catch {
+          raw = null
+        }
+        for (const row of parseLegacyInvites(raw)) {
+          const status = typeof row.status === 'string' ? row.status : 'pending'
+          const expiresAt = typeof row.expiresAt === 'string' ? row.expiresAt : ''
+          const expired = expiresAt && new Date(expiresAt).getTime() < Date.now()
+          const organizationId = typeof row.organizationId === 'string' ? row.organizationId : ''
+          const email = typeof row.email === 'string' ? row.email.toLowerCase() : ''
+          const profile = typeof row.profile === 'string' ? row.profile : 'Advogado'
+          if (status !== 'pending' || expired || !email || !companies.some((c) => c.id === organizationId)) {
+            skipped += 1
+            continue
+          }
+          try {
+            await invitesApi('create', {
+              email,
+              profile_name: profile,
+              role_key: PROFILE_ROLE_KEY[profile as InviteProfileName] || 'lawyer',
+              organization_id: organizationId,
+            })
+            imported += 1
+          } catch {
+            skipped += 1
+          }
+        }
+        try {
+          window.localStorage.removeItem(key)
+        } catch {
+          /* sem localStorage */
+        }
+      }
+      if (imported > 0) {
+        toast.success(`${imported} convite(s) antigo(s) importado(s) para o servidor.`, {
+          description: skipped > 0 ? `${skipped} não puderam ser importados (já existiam ou expiraram).` : undefined,
+        })
+        await loadInvites()
+      }
+    }
+    void run()
+  }, [loading, loadError, companies, loadInvites])
 
   // Reavalia expirações sem exigir recarregar a página.
   useEffect(() => {
@@ -368,33 +424,19 @@ export function ConvitesTab({
     return { ...base, total: invites.length }
   }, [invites, now])
 
-  const orgFor = useCallback(
-    (invite: StoredInvite): InviteCompany =>
-      companies.find((company) => company.id === invite.organizationId) || {
-        id: invite.organizationId,
-        name: invite.organizationName,
-        is_demo: invite.environment === 'test',
-      },
-    [companies]
-  )
-
-  const personFor = useCallback(
-    (email: string) => people.find((person) => person.email.toLowerCase() === email.toLowerCase()),
-    [people]
-  )
-
   const filteredInvites = useMemo(() => {
     const query = search.trim().toLowerCase()
     return invites
       .filter((invite) => statusFilter === 'all' || effectiveStatus(invite, now) === statusFilter)
       .filter((invite) => {
         if (!query) return true
-        const org = companies.find((company) => company.id === invite.organizationId)?.name || invite.organizationName
-        return `${invite.email} ${invite.profile} ${org}`.toLowerCase().includes(query)
+        return `${invite.email} ${invite.profile_name || ''} ${invite.organization_name}`
+          .toLowerCase()
+          .includes(query)
       })
       .slice()
-      .sort((a, b) => new Date(b.sentAt).getTime() - new Date(a.sentAt).getTime())
-  }, [invites, search, statusFilter, now, companies])
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+  }, [invites, search, statusFilter, now])
 
   const formOrg = companies.find((company) => company.id === form.organizationId)
   const filterOptions: Array<{ id: StatusFilter; label: string; count: number }> = [
@@ -405,7 +447,7 @@ export function ConvitesTab({
     { id: 'revoked', label: 'Revogados', count: counts.revoked },
   ]
 
-  const submitInvite = () => {
+  const submitInvite = async () => {
     const email = form.email.trim().toLowerCase()
     if (!EMAIL_RE.test(email)) {
       setFormError('Informe um e-mail válido (ex.: nome@escritorio.com).')
@@ -423,7 +465,7 @@ export function ConvitesTab({
     const duplicated = invites.some(
       (invite) =>
         invite.email.toLowerCase() === email &&
-        invite.organizationId === form.organizationId &&
+        invite.organization_id === form.organizationId &&
         effectiveStatus(invite, now) === 'pending'
     )
     if (duplicated) {
@@ -431,154 +473,92 @@ export function ConvitesTab({
       return
     }
 
-    const sentAt = new Date()
-    const invite: StoredInvite = {
-      id: newInviteId(),
-      email,
-      profile: form.profile,
-      organizationId: org.id,
-      organizationName: org.name,
-      environment: org.is_demo ? 'test' : 'production',
-      status: 'pending',
-      sentAt: sentAt.toISOString(),
-      expiresAt: addDays(sentAt, INVITE_VALID_DAYS).toISOString(),
-      acceptedAt: null,
-      revokedAt: null,
+    setCreating(true)
+    try {
+      await invitesApi('create', {
+        email,
+        profile_name: form.profile,
+        role_key: PROFILE_ROLE_KEY[form.profile],
+        organization_id: form.organizationId,
+        phone: form.phone.trim() || undefined,
+      })
+      setForm((prev) => ({ ...prev, email: '', phone: '' }))
+      setFormError('')
+      onInviteOpenChange(false)
+      toast.success('Convite criado.', {
+        description: 'Use os botões de e-mail ou WhatsApp na lista para enviar ao convidado.',
+      })
+      await loadInvites()
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : 'Não foi possível criar o convite.')
+    } finally {
+      setCreating(false)
     }
-    setInvites((prev) => [invite, ...prev])
-    setForm((prev) => ({ ...prev, email: '' }))
-    setFormError('')
-    onInviteOpenChange(false)
-    toast.success('Convite registrado.', {
-      description: 'A fila é local (simulação). Copie o link na lista para compartilhar.',
-    })
   }
 
-  const copyInviteLink = async (invite: StoredInvite) => {
-    const url = `${window.location.origin}/organizacao?convite=${encodeURIComponent(invite.id)}&email=${encodeURIComponent(invite.email)}`
-    const ok = await copyText(url)
+  const copyInviteLink = async (invite: MemberInvite) => {
+    const ok = await copyText(inviteUrl(invite.token))
     if (ok) {
       toast.success('Link do convite copiado.', {
-        description: 'O aceite por link ainda não está integrado; o link abre este módulo.',
+        description: 'Envie por WhatsApp ou cole onde preferir.',
       })
     } else {
       toast.error('Não foi possível copiar o link.')
     }
   }
 
-  const resendInvite = (invite: StoredInvite) => {
-    const sentAt = new Date()
-    setInvites((prev) =>
-      prev.map((row) =>
-        row.id === invite.id
-          ? {
-              ...row,
-              status: 'pending' as const,
-              sentAt: sentAt.toISOString(),
-              expiresAt: addDays(sentAt, INVITE_VALID_DAYS).toISOString(),
-              revokedAt: null,
-            }
-          : row
-      )
-    )
-    toast.success('Reenvio registrado (simulação).', {
-      description: `Validade renovada por ${INVITE_VALID_DAYS} dias. Nenhum e-mail é enviado.`,
-    })
+  const openWhatsApp = (invite: MemberInvite) => {
+    window.open(whatsappUrl(invite), '_blank', 'noopener,noreferrer')
   }
 
-  const markAccepted = (id: string) => {
-    setInvites((prev) =>
-      prev.map((invite) =>
-        invite.id === id
-          ? { ...invite, status: 'accepted' as const, acceptedAt: new Date().toISOString() }
-          : invite
-      )
-    )
-  }
-
-  const acceptInvite = async (invite: StoredInvite) => {
-    const person = personFor(invite.email)
-    if (!person) {
-      toast.error('Não é possível aceitar: nenhum usuário cadastrado com este e-mail.', {
-        description: 'Cadastre a pessoa em Usuários e tente novamente.',
-      })
-      return
-    }
+  const sendByEmail = async (invite: MemberInvite) => {
     setBusyId(invite.id)
     try {
-      const role = PROFILE_ROLE_KEY[invite.profile as InviteProfileName] || 'viewer'
-      const result = await membersApi('invite', {
-        email: invite.email,
-        role,
-        organization_id: invite.organizationId,
-      })
-
-      const targetProfile = profiles.find(
-        (profile) => profile.name === invite.profile && profile.environment === invite.environment
-      )
-      const targetUserId = Number(result?.user_id)
-      if (targetProfile && Number.isFinite(targetUserId)) {
-        try {
-          await unifiedApi('set_member_profile', {
-            organization_id: invite.organizationId,
-            user_id: targetUserId,
-            role_id: targetProfile.id,
-          })
-        } catch {
-          toast.message('Vínculo criado, mas o perfil não foi aplicado.', {
-            description: `Ajuste o perfil de ${person.name} na aba Usuários.`,
-          })
-        }
-      }
-
-      markAccepted(invite.id)
-      onMembershipChanged?.(invite.organizationId)
-      toast.success(`Convite aceito: vínculo de ${person.name} criado.`)
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Não foi possível aplicar o convite.'
-      if (message.toLowerCase().includes('já é membro')) {
-        markAccepted(invite.id)
-        toast.success('A pessoa já era membro ativo desta organização. Convite marcado como aceito.')
-      } else {
-        toast.error(message)
-      }
+      await invitesApi('send_email', { invite_id: invite.id })
+      toast.success(`Convite enviado por e-mail para ${invite.email}.`)
+      await loadInvites()
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Não foi possível enviar o e-mail.')
     } finally {
       setBusyId(null)
     }
   }
 
-  const runConfirmedAction = () => {
-    if (!confirmAction) return
-    if (confirmAction.kind === 'delete') {
-      setInvites((prev) => prev.filter((invite) => invite.id !== confirmAction.invite.id))
-      toast.success('Convite excluído.')
-    } else {
-      const revokedAt = new Date().toISOString()
-      setInvites((prev) =>
-        prev.map((invite) =>
-          invite.id === confirmAction.invite.id
-            ? { ...invite, status: 'revoked' as const, revokedAt }
-            : invite
-        )
-      )
-      toast.success('Convite revogado.')
+  const resendInvite = async (invite: MemberInvite) => {
+    setBusyId(invite.id)
+    try {
+      await invitesApi('resend', { invite_id: invite.id })
+      toast.success('Convite renovado por 7 dias.', { description: 'O link anterior deixa de valer.' })
+      await loadInvites()
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Não foi possível reenviar.')
+    } finally {
+      setBusyId(null)
     }
-    setConfirmAction(null)
   }
 
-  const renderActions = (invite: StoredInvite, status: InviteStatus, mobile: boolean) => {
-    const person = personFor(invite.email)
-    const canAccept = status === 'pending' && Boolean(person)
+  const runConfirmedAction = async () => {
+    if (!confirmAction) return
+    const { kind, invite } = confirmAction
+    setBusyId(invite.id)
+    try {
+      await invitesApi(kind === 'delete' ? 'delete' : 'revoke', { invite_id: invite.id })
+      toast.success(kind === 'delete' ? 'Convite excluído.' : 'Convite revogado.')
+      setConfirmAction(null)
+      await loadInvites()
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Não foi possível concluir a ação.')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const renderActions = (invite: MemberInvite, status: InviteStatus, mobile: boolean) => {
     const busy = busyId === invite.id
-    const acceptTitle =
-      status !== 'pending'
-        ? 'Convite não está pendente'
-        : !person
-          ? 'Cadastre o usuário com este e-mail para aceitar'
-          : 'Marcar como aceito e aplicar vínculo'
-    const acceptIcon = busy ? <RefreshCw size={mobile ? 13 : 15} className="animate-spin" /> : <CheckCircle2 size={mobile ? 13 : 15} />
-    const resendDisabled = status === 'accepted' || status === 'revoked'
-    const revokeDisabled = status !== 'pending'
+    const pending = status === 'pending'
+    const resendDisabled = !pending
+    const revokeDisabled = !pending
+    const sendDisabled = !pending || busy
 
     if (mobile) {
       return (
@@ -586,11 +566,14 @@ export function ConvitesTab({
           <button type="button" onClick={() => void copyInviteLink(invite)} className={MOBILE_BTN}>
             <Copy size={13} /> Link
           </button>
-          <BtnAcao slug="members.manage" onClick={() => resendInvite(invite)} disabled={resendDisabled} title="Reenviar convite" className={MOBILE_BTN}>
-            <Send size={13} /> Reenviar
+          <BtnAcao slug="members.manage" onClick={() => void sendByEmail(invite)} disabled={sendDisabled} title="Enviar por e-mail" className={MOBILE_BTN_SUCCESS}>
+            {busy ? <RefreshCw size={13} className="animate-spin" /> : <Mail size={13} />} E-mail
           </BtnAcao>
-          <BtnAcao slug="members.manage" onClick={() => void acceptInvite(invite)} disabled={!canAccept || busy} title={acceptTitle} className={MOBILE_BTN}>
-            {acceptIcon} Aceitar
+          <button type="button" onClick={() => openWhatsApp(invite)} disabled={!pending} className={MOBILE_BTN}>
+            <MessageCircle size={13} /> WhatsApp
+          </button>
+          <BtnAcao slug="members.manage" onClick={() => void resendInvite(invite)} disabled={resendDisabled || busy} title="Reenviar convite" className={MOBILE_BTN}>
+            <RefreshCw size={13} /> Reenviar
           </BtnAcao>
           <BtnAcao slug="members.manage" onClick={() => setConfirmAction({ kind: 'revoke', invite })} disabled={revokeDisabled} title="Revogar convite" className={MOBILE_BTN_WARN}>
             <Ban size={13} /> Revogar
@@ -607,11 +590,14 @@ export function ConvitesTab({
         <button type="button" onClick={() => void copyInviteLink(invite)} title="Copiar link do convite" aria-label="Copiar link do convite" className={ICON_BTN}>
           <Copy size={15} />
         </button>
-        <BtnAcao slug="members.manage" onClick={() => resendInvite(invite)} disabled={resendDisabled} title="Reenviar convite" className={ICON_BTN}>
-          <Send size={15} />
+        <BtnAcao slug="members.manage" onClick={() => void sendByEmail(invite)} disabled={sendDisabled} title="Enviar convite por e-mail" className={ICON_BTN_SUCCESS}>
+          {busy ? <RefreshCw size={15} className="animate-spin" /> : <Mail size={15} />}
         </BtnAcao>
-        <BtnAcao slug="members.manage" onClick={() => void acceptInvite(invite)} disabled={!canAccept || busy} title={acceptTitle} className={ICON_BTN}>
-          {acceptIcon}
+        <button type="button" onClick={() => openWhatsApp(invite)} disabled={!pending} title="Enviar convite por WhatsApp" aria-label="Enviar convite por WhatsApp" className={ICON_BTN}>
+          <MessageCircle size={15} />
+        </button>
+        <BtnAcao slug="members.manage" onClick={() => void resendInvite(invite)} disabled={resendDisabled || busy} title="Renovar convite (7 dias)" className={ICON_BTN}>
+          <RefreshCw size={15} />
         </BtnAcao>
         <BtnAcao slug="members.manage" onClick={() => setConfirmAction({ kind: 'revoke', invite })} disabled={revokeDisabled} title="Revogar convite" className={ICON_BTN_WARN}>
           <Ban size={15} />
@@ -625,21 +611,6 @@ export function ConvitesTab({
 
   return (
     <div className="space-y-4">
-      {/* Aviso de simulação: a fila vive no navegador até existir persistência real. */}
-      <div className="flex flex-col gap-2 rounded-2xl border border-amber-200 bg-amber-50/80 p-3 text-xs text-amber-900 sm:flex-row sm:items-start sm:justify-between sm:p-4">
-        <div className="flex items-start gap-2">
-          <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-          <p className="leading-relaxed">
-            <b>Simulação local.</b> O sistema ainda não possui uma tabela de convites pendentes; esta fila é
-            salva no <b>localStorage</b> deste navegador. O aceite reutiliza o vínculo real quando o e-mail já
-            pertence a um usuário cadastrado.
-          </p>
-        </div>
-        <span className="syn-pill shrink-0 self-start border border-amber-300 bg-white/70 text-amber-800">
-          localStorage
-        </span>
-      </div>
-
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <KpiCard label="Pendentes" value={counts.pending} icon={Clock} iconClass="bg-gradient-to-br from-amber-500 to-orange-400" />
         <KpiCard label="Aceitos" value={counts.accepted} icon={CheckCircle2} iconClass="bg-gradient-to-br from-emerald-500 to-teal-400" />
@@ -702,7 +673,23 @@ export function ConvitesTab({
           ))}
         </div>
 
-        {invites.length === 0 ? (
+        {loadError ? (
+          <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
+            <AlertTriangle size={28} className="text-amber-500" />
+            <p className="text-sm font-semibold text-slate-700">{loadError}</p>
+            <button
+              type="button"
+              onClick={() => void loadInvites()}
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+            >
+              <RefreshCw size={14} /> Tentar novamente
+            </button>
+          </div>
+        ) : loading && invites.length === 0 ? (
+          <div className="flex items-center justify-center gap-2 px-4 py-12 text-sm text-slate-500">
+            <Loader2 size={16} className="animate-spin" /> Carregando convites…
+          </div>
+        ) : invites.length === 0 ? (
           <EmptyInvites onInvite={() => onInviteOpenChange(true)} />
         ) : filteredInvites.length === 0 ? (
           <div className="p-8 text-center text-sm text-slate-500">
@@ -737,8 +724,6 @@ export function ConvitesTab({
                 <tbody className="divide-y divide-[#eef2f9]">
                   {filteredInvites.map((invite) => {
                     const status = effectiveStatus(invite, now)
-                    const person = personFor(invite.email)
-                    const org = orgFor(invite)
                     return (
                       <tr key={invite.id} className={`transition-colors hover:bg-[#f6faff] ${highlightInviteId === invite.id ? 'bg-blue-50/60 ring-1 ring-inset ring-blue-200' : ''}`}>
                         <td className="p-3">
@@ -750,20 +735,20 @@ export function ConvitesTab({
                               <div className="max-w-[220px] truncate font-semibold text-slate-900" title={invite.email}>
                                 {invite.email}
                               </div>
-                              <div className={`text-[11px] ${person ? 'text-emerald-600' : 'text-slate-400'}`}>
-                                {person ? `Usuário: ${person.name}` : 'Sem usuário cadastrado'}
+                              <div className={`text-[11px] ${invite.user_id ? 'text-emerald-600' : 'text-slate-400'}`}>
+                                {invite.user_id ? `Usuário: ${invite.user_name || 'cadastrado'}` : 'Sem usuário cadastrado'}
                               </div>
                             </div>
                           </div>
                         </td>
                         <td className="p-3">
                           <span className="syn-pill border border-blue-200 bg-blue-50 text-blue-700">
-                            <ShieldCheck size={11} /> {invite.profile}
+                            <ShieldCheck size={11} /> {invite.profile_name || invite.role_key}
                           </span>
                         </td>
                         <td className="p-3">
-                          <div className="max-w-[16rem] truncate font-medium text-slate-700" title={org.name}>
-                            {org.name}
+                          <div className="max-w-[16rem] truncate font-medium text-slate-700" title={invite.organization_name}>
+                            {invite.organization_name}
                           </div>
                           <span
                             className={`syn-pill mt-1 border ${
@@ -778,9 +763,9 @@ export function ConvitesTab({
                         <td className="p-3">
                           <StatusPill status={status} />
                         </td>
-                        <td className="p-3 text-xs text-slate-600">{formatDateTime(invite.sentAt)}</td>
+                        <td className="p-3 text-xs text-slate-600">{formatDateTime(invite.created_at)}</td>
                         <td className="p-3">
-                          <div className="text-xs font-medium text-slate-700">{formatDate(invite.expiresAt)}</div>
+                          <div className="text-xs font-medium text-slate-700">{formatDate(invite.expires_at)}</div>
                           <div
                             className={`text-[10px] ${
                               status === 'expired'
@@ -790,7 +775,7 @@ export function ConvitesTab({
                                   : 'text-slate-400'
                             }`}
                           >
-                            {relativeExpiry(invite.expiresAt, now)}
+                            {relativeExpiry(invite.expires_at, now)}
                           </div>
                         </td>
                         <td className="p-3">{renderActions(invite, status, false)}</td>
@@ -805,22 +790,20 @@ export function ConvitesTab({
             <div className="divide-y divide-[#eef2f9] md:hidden">
               {filteredInvites.map((invite) => {
                 const status = effectiveStatus(invite, now)
-                const person = personFor(invite.email)
-                const org = orgFor(invite)
                 return (
                   <div key={invite.id} className={`space-y-3 p-4 transition-colors hover:bg-[#f6faff] ${highlightInviteId === invite.id ? 'bg-blue-50/60 ring-1 ring-inset ring-blue-200' : ''}`}>
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="break-all text-sm font-semibold text-slate-900">{invite.email}</p>
-                        <p className={`text-[11px] ${person ? 'text-emerald-600' : 'text-slate-400'}`}>
-                          {person ? `Usuário: ${person.name}` : 'Sem usuário cadastrado'}
+                        <p className={`text-[11px] ${invite.user_id ? 'text-emerald-600' : 'text-slate-400'}`}>
+                          {invite.user_id ? `Usuário: ${invite.user_name || 'cadastrado'}` : 'Sem usuário cadastrado'}
                         </p>
                       </div>
                       <StatusPill status={status} />
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="syn-pill border border-blue-200 bg-blue-50 text-blue-700">
-                        <ShieldCheck size={11} /> {invite.profile}
+                        <ShieldCheck size={11} /> {invite.profile_name || invite.role_key}
                       </span>
                       <span
                         className={`syn-pill border ${
@@ -832,18 +815,18 @@ export function ConvitesTab({
                         {invite.environment === 'test' ? 'Homologação' : 'Produção'}
                       </span>
                       <span className="syn-pill max-w-full border border-[#e3e8f2] bg-slate-50 text-slate-600">
-                        <Building2 size={11} /> <span className="truncate">{org.name}</span>
+                        <Building2 size={11} /> <span className="truncate">{invite.organization_name}</span>
                       </span>
                     </div>
                     <div className="grid grid-cols-2 gap-2 text-[11px]">
                       <div className="rounded-lg bg-slate-50 p-2">
                         <span className="block text-slate-400">Enviado em</span>
-                        <span className="font-medium text-slate-700">{formatDate(invite.sentAt)}</span>
+                        <span className="font-medium text-slate-700">{formatDate(invite.created_at)}</span>
                       </div>
                       <div className="rounded-lg bg-slate-50 p-2">
                         <span className="block text-slate-400">Expira em</span>
-                        <span className="font-medium text-slate-700">{formatDate(invite.expiresAt)}</span>
-                        <span className="block text-[10px] text-slate-400">{relativeExpiry(invite.expiresAt, now)}</span>
+                        <span className="font-medium text-slate-700">{formatDate(invite.expires_at)}</span>
+                        <span className="block text-[10px] text-slate-400">{relativeExpiry(invite.expires_at, now)}</span>
                       </div>
                     </div>
                     {renderActions(invite, status, true)}
@@ -864,9 +847,9 @@ export function ConvitesTab({
       >
         <div className="space-y-4">
           <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-3 text-[11px] leading-relaxed text-blue-900">
-            O convite entra na fila local <b>(simulação)</b>. O aceite aplica o vínculo real via{' '}
-            <code className="rounded bg-white/70 px-1">/api/organization/members</code> quando o e-mail já
-            pertence a um usuário cadastrado.
+            O convite é gravado no servidor e vale em qualquer navegador. Depois de criado, envie o
+            link por <b>e-mail</b> ou <b>WhatsApp</b> pela lista de convites; o convidado aceita em{' '}
+            <code className="rounded bg-white/70 px-1">/convite/…</code>.
           </div>
 
           <label className="block text-xs font-semibold text-slate-600">
@@ -880,25 +863,26 @@ export function ConvitesTab({
                 if (formError) setFormError('')
               }}
               onKeyDown={(event) => {
-                if (event.key === 'Enter') submitInvite()
+                if (event.key === 'Enter') void submitInvite()
               }}
               placeholder="pessoa@escritorio.com"
               className="mt-1 w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm outline-none transition-colors focus:border-blue-300"
             />
           </label>
 
-          {form.email.trim() && (() => {
-            const matched = personFor(form.email.trim())
-            return matched ? (
-              <p className="flex items-center gap-1 text-[11px] font-semibold text-emerald-600">
-                <CheckCircle2 size={13} /> Usuário cadastrado: {matched.name}. O aceite poderá criar o vínculo real.
-              </p>
-            ) : (
-              <p className="flex items-center gap-1 text-[11px] text-slate-400">
-                <Clock size={13} /> E-mail sem usuário cadastrado: o convite ficará apenas na fila local.
-              </p>
-            )
-          })()}
+          <label className="block text-xs font-semibold text-slate-600">
+            Telefone / WhatsApp (opcional)
+            <input
+              type="tel"
+              value={form.phone}
+              onChange={(event) => setForm((prev) => ({ ...prev, phone: event.target.value }))}
+              placeholder="(00) 00000-0000"
+              className="mt-1 w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm outline-none transition-colors focus:border-blue-300"
+            />
+            <span className="mt-1 block text-[10px] font-normal text-slate-400">
+              Se informado, o botão WhatsApp abre a conversa direto com esse número.
+            </span>
+          </label>
 
           {formError && (
             <p className="flex items-center gap-1 text-xs font-semibold text-rose-600">
@@ -965,7 +949,7 @@ export function ConvitesTab({
             </div>
             <div className="mt-2 flex items-center justify-between gap-2">
               <span>Link</span>
-              <span className="truncate text-[11px] text-slate-400">/organizacao?convite=…</span>
+              <span className="truncate text-[11px] text-slate-400">/convite/…</span>
             </div>
           </div>
 
@@ -980,11 +964,12 @@ export function ConvitesTab({
             </button>
             <BtnAcao
               slug="members.manage"
-              onClick={submitInvite}
-              disabled={!form.email.trim() || companies.length === 0}
+              onClick={() => void submitInvite()}
+              disabled={creating || !form.email.trim() || companies.length === 0}
               className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
             >
-              <MailPlus size={15} /> Registrar convite
+              {creating ? <RefreshCw size={15} className="animate-spin" /> : <MailPlus size={15} />}
+              {creating ? 'Criando…' : 'Criar convite'}
             </BtnAcao>
           </div>
         </div>
@@ -1009,14 +994,14 @@ export function ConvitesTab({
               </div>
               <p className="text-sm text-slate-600">
                 {confirmAction.kind === 'delete'
-                  ? 'O convite será removido da lista local. Esta ação não pode ser desfeita.'
-                  : 'O convite ficará marcado como revogado e não poderá mais ser aceito. Para gerar um novo, crie outro convite.'}
+                  ? 'O convite será removido definitivamente. Esta ação não pode ser desfeita.'
+                  : 'O convite ficará marcado como revogado e o link não poderá mais ser aceito. Para gerar um novo, crie outro convite.'}
               </p>
             </div>
             <div className="rounded-xl border border-[#e3e8f2] bg-[#f9fbfe] p-3 text-xs">
               <div className="break-all font-semibold text-slate-800">{confirmAction.invite.email}</div>
               <div className="mt-0.5 text-slate-500">
-                {orgFor(confirmAction.invite).name} · {confirmAction.invite.profile}
+                {confirmAction.invite.organization_name} · {confirmAction.invite.profile_name || confirmAction.invite.role_key}
               </div>
             </div>
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -1029,14 +1014,21 @@ export function ConvitesTab({
               </button>
               <BtnAcao
                 slug="members.manage"
-                onClick={runConfirmedAction}
+                onClick={() => void runConfirmedAction()}
+                disabled={busyId === confirmAction.invite.id}
                 className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white shadow-sm transition sm:w-auto ${
                   confirmAction.kind === 'delete'
                     ? 'bg-rose-600 hover:bg-rose-700'
                     : 'bg-amber-600 hover:bg-amber-700'
                 }`}
               >
-                {confirmAction.kind === 'delete' ? <Trash2 size={15} /> : <Ban size={15} />}
+                {busyId === confirmAction.invite.id ? (
+                  <RefreshCw size={15} className="animate-spin" />
+                ) : confirmAction.kind === 'delete' ? (
+                  <Trash2 size={15} />
+                ) : (
+                  <Ban size={15} />
+                )}
                 {confirmAction.kind === 'delete' ? 'Excluir' : 'Revogar'}
               </BtnAcao>
             </div>

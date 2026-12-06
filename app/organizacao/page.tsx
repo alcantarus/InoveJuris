@@ -1382,17 +1382,10 @@ export default function OrganizacaoPage() {
         {tab === 'convites' && !loading && (
           <ConvitesTab
             companies={companies}
-            profiles={profiles}
-            people={people}
             defaultOrganizationId={selectedCompany}
-            currentUserId={user?.id}
             inviteOpen={inviteOpen}
             onInviteOpenChange={setInviteOpen}
             highlightInviteId={inviteHighlight}
-            onMembershipChanged={(organizationId) => {
-              membersCache.current.delete(organizationId)
-              if (organizationId === selectedCompany) void loadMembers(organizationId, { force: true })
-            }}
           />
         )}
 

@@ -10,9 +10,11 @@ export function middleware(request: NextRequest) {
   if (
     pathname.startsWith('/login') ||
     pathname.startsWith('/api/auth') ||
+    pathname.startsWith('/api/invites') ||
     pathname.startsWith('/_next') ||
     pathname.startsWith('/favicon.ico') ||
     /^\/onboarding\/[^/]+\/?$/.test(pathname) ||
+    /^\/convite\/[^/]+\/?$/.test(pathname) ||
     /^\/portal\/indicador\/[^/]+\/?$/.test(pathname)
   ) {
     return NextResponse.next()

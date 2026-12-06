@@ -390,7 +390,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { success: true, organizations: orgs }
       }
 
-      window.location.assign('/')
+      // Retorno pós-login (ex.: /convite/<token>), só para caminho interno.
+      const nextParam = new URLSearchParams(window.location.search).get('next') || ''
+      const nextPath = nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : '/'
+      window.location.assign(nextPath)
       return { success: true }
     } catch (err: any) {
       return { success: false, error: err?.message || 'Erro ao conectar ao servidor de sessão.' }
