@@ -27,7 +27,7 @@ function daysUntil(date: string | null): number {
  * Mantém as métricas de risco/urgência já usadas no InoveJuris em uma linha
  * secundária, sem poluir os KPIs principais.
  */
-export function StrategicCockpit({ processes, isVisible }: { processes: any[], isVisible?: (key: string) => boolean }) {
+export function StrategicCockpit({ processes, isVisible, children }: { processes: any[], isVisible?: (key: string) => boolean, children?: React.ReactNode }) {
   usePrivacyVersion()
   const showValues = isVisible ? isVisible('process_all') : true
 
@@ -59,16 +59,10 @@ export function StrategicCockpit({ processes, isVisible }: { processes: any[], i
 
   return (
     <section className="space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-indigo-600">Carteira do escritório</p>
-          <h2 className="text-lg font-bold text-slate-900">Processos</h2>
-          <p className="text-xs text-slate-500">
-            Visão consolidada de {processes.length} {processes.length === 1 ? 'processo' : 'processos'}, com responsável, fase e próximo prazo.
-          </p>
-        </div>
-        <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">
-          <ArrowUpRight size={14} /> Dados do DataJud sob demanda
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-indigo-600">Carteira do escritório</p>
+        <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[#e3e8f2] bg-white px-3 py-1.5 text-xs font-bold text-slate-600 shadow-sm">
+          <ArrowUpRight size={14} className="text-blue-600" /> Dados do DataJud sob demanda
         </span>
       </div>
 
@@ -99,6 +93,7 @@ export function StrategicCockpit({ processes, isVisible }: { processes: any[], i
           isVisible={showValues}
           onToggleVisibility={isVisible ? () => isVisible('process_all') : undefined}
         />
+        {children}
       </div>
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 px-1 text-[11px] text-slate-500">

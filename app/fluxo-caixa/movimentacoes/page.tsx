@@ -5,8 +5,6 @@ import DashboardLayout from '../../dashboard-layout'
 import { 
   Plus, 
   Search, 
-  Filter, 
-  ArrowLeft,
   TrendingUp,
   TrendingDown,
   ArrowRightLeft,
@@ -45,8 +43,8 @@ import { useAuth } from '@/lib/auth'
 import { formatDate, formatCurrency, removeAccents } from '@/lib/utils'
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
 import { BtnAcao } from '@/components/BtnAcao'
-import Link from 'next/link'
 import { useMemo } from 'react'
+import { SynapseSubpageHeader } from '../_components/SynapseSubpageHeader'
 
 interface Transaction {
   id: number
@@ -134,8 +132,10 @@ const CategoryDistributionChart = React.memo(function CategoryDistributionChart(
 }) {
   return (
     <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-      <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-        <PieChartIcon size={20} className={iconColor} />
+      <h3 className="mb-4 flex items-center gap-2 text-base font-bold text-slate-900">
+        <span className={cn("grid h-8 w-8 place-items-center rounded-[10px] bg-slate-50", iconColor)}>
+          <PieChartIcon size={18} />
+        </span>
         {title}
       </h3>
       <div className="h-64 mb-4">
@@ -509,38 +509,53 @@ export default function MovimentacoesPage() {
   return (
     <DashboardLayout>
       <div className="space-y-8">
-        <div className="flex items-center gap-4">
-          <Link href="/fluxo-caixa" className="p-2 hover:bg-slate-100 rounded-lg transition-colors text-slate-500">
-            <ArrowLeft size={20} />
-          </Link>
-          <div>
-            <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-2">
-              Movimentações
-              <button 
-                onClick={() => toggleVisibility('cashflow_all')}
-                className="text-slate-400 hover:text-slate-600 transition-colors ml-2"
-                title={isVisible('cashflow_all') ? "Ocultar valores" : "Mostrar valores"}
-              >
-                {isVisible('cashflow_all') ? <Eye size={24} /> : <EyeOff size={24} />}
-              </button>
-            </h1>
-            <p className="text-slate-500 mt-1">Extrato detalhado de entradas, saídas e transferências.</p>
-          </div>
-        </div>
+        <SynapseSubpageHeader
+          page="Movimentações"
+          title="Movimentações"
+          description="Extrato detalhado de entradas, saídas e transferências."
+          icon={ArrowRightLeft}
+          action={
+            <button
+              onClick={() => toggleVisibility('cashflow_all')}
+              className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+              title={isVisible('cashflow_all') ? "Ocultar valores" : "Mostrar valores"}
+            >
+              {isVisible('cashflow_all') ? <Eye size={18} /> : <EyeOff size={18} />}
+            </button>
+          }
+        />
 
         {/* Resumo Financeiro */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-            <h3 className="text-sm text-slate-500 font-medium">Entradas</h3>
-            <p className="text-2xl font-bold text-emerald-600">+{formatCurrency(totalIncome, isVisible('cashflow_all'))}</p>
+          <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">Entradas</p>
+              <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-emerald-50 text-emerald-600">
+                <TrendingUp size={18} />
+              </span>
+            </div>
+            <p className="mt-2 text-2xl font-extrabold tracking-tight text-emerald-600">+{formatCurrency(totalIncome, isVisible('cashflow_all'))}</p>
           </div>
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-            <h3 className="text-sm text-slate-500 font-medium">Saídas</h3>
-            <p className="text-2xl font-bold text-rose-600">-{formatCurrency(totalExpense, isVisible('cashflow_all'))}</p>
+          <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">Saídas</p>
+              <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-rose-50 text-rose-600">
+                <TrendingDown size={18} />
+              </span>
+            </div>
+            <p className="mt-2 text-2xl font-extrabold tracking-tight text-rose-600">-{formatCurrency(totalExpense, isVisible('cashflow_all'))}</p>
           </div>
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-            <h3 className="text-sm text-slate-500 font-medium">Saldo</h3>
-            <p className="text-2xl font-bold text-indigo-900">{formatCurrency(totalIncome - totalExpense, isVisible('cashflow_all'))}</p>
+          <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">Saldo</p>
+              <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-blue-50 text-blue-600">
+                <ArrowRightLeft size={18} />
+              </span>
+            </div>
+            <p className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900">{formatCurrency(totalIncome - totalExpense, isVisible('cashflow_all'))}</p>
           </div>
         </div>
 
@@ -681,7 +696,7 @@ export default function MovimentacoesPage() {
                       </div>
                     </td>
                     <td className="px-6 py-4 truncate">
-                      <span className="px-2 py-1 bg-slate-100 text-slate-600 rounded-md text-xs font-medium truncate inline-block max-w-full">
+                      <span className="inline-flex max-w-full items-center truncate rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-600">
                         {getTransactionCategoryName(transaction)}
                       </span>
                     </td>
@@ -732,7 +747,7 @@ export default function MovimentacoesPage() {
                     </div>
                   </CardField>
                   <CardField label="Categoria">
-                    <span className="px-2 py-1 bg-slate-100 text-slate-600 rounded-md text-xs font-medium">
+                    <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-600">
                       {getTransactionCategoryName(transaction)}
                     </span>
                   </CardField>

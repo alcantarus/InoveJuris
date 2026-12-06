@@ -7,7 +7,6 @@ import {
   CreditCard, 
   Trash2, 
   Edit2, 
-  ArrowLeft,
   Search,
   AlertTriangle,
   Wallet,
@@ -20,8 +19,8 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/lib/auth'
 import { formatCurrency, formatDate, getTodayBR } from '@/lib/utils'
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
-import Link from 'next/link'
 import { BtnAcao } from '@/components/BtnAcao'
+import { SynapseSubpageHeader } from '../_components/SynapseSubpageHeader'
 
 interface BankAccount {
   id: number
@@ -222,27 +221,24 @@ export default function ContasBancariasPage() {
   return (
     <DashboardLayout>
       <div className="space-y-8">
-        <div className="flex items-center gap-4">
-          <Link href="/fluxo-caixa" className="p-2 hover:bg-slate-100 rounded-lg transition-colors text-slate-500">
-            <ArrowLeft size={20} />
-          </Link>
-          <div>
-            <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-2">
-              Contas Bancárias
-              <button 
-                onClick={() => toggleVisibility('cashflow_all')}
-                className="text-slate-400 hover:text-slate-600 transition-colors ml-2"
-                title={isVisible('cashflow_all') ? "Ocultar valores" : "Mostrar valores"}
-              >
-                {isVisible('cashflow_all') ? <Eye size={24} /> : <EyeOff size={24} />}
-              </button>
-            </h1>
-            <p className="text-slate-500 mt-1">Gerencie suas contas, caixas e carteiras.</p>
-          </div>
-        </div>
+        <SynapseSubpageHeader
+          page="Contas"
+          title="Contas Bancárias"
+          description="Gerencie suas contas, caixas e carteiras."
+          icon={Wallet}
+          action={
+            <button
+              onClick={() => toggleVisibility('cashflow_all')}
+              className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+              title={isVisible('cashflow_all') ? "Ocultar valores" : "Mostrar valores"}
+            >
+              {isVisible('cashflow_all') ? <Eye size={18} /> : <EyeOff size={18} />}
+            </button>
+          }
+        />
 
         <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-          <div className="flex gap-2 items-center">
+          <div className="flex flex-wrap gap-2 items-center">
             <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2">
               <span className="text-xs text-slate-500 font-medium">De:</span>
               <input 
@@ -266,7 +262,7 @@ export default function ContasBancariasPage() {
             slug="cashflow.create"
             type="button"
             onClick={() => handleOpenModal()}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed md:w-auto"
           >
             <Plus size={20} />
             Nova Conta
@@ -289,11 +285,12 @@ export default function ContasBancariasPage() {
               key={account.id}
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-all group"
+              className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-all hover:shadow-md"
             >
+              <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
               <div className="flex items-start justify-between mb-4">
-                <div className="p-3 bg-indigo-50 text-indigo-600 rounded-xl">
-                  <Wallet size={24} />
+                <div className="grid h-11 w-11 place-items-center rounded-[10px] bg-blue-50 text-blue-600">
+                  <Wallet size={22} />
                 </div>
                 <div className="flex items-center gap-1 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                   <BtnAcao
@@ -344,8 +341,8 @@ export default function ContasBancariasPage() {
                    </>
                 ) : (
                     <>
-                        <p className="text-xs text-slate-400 font-medium uppercase">Saldo Atual</p>
-                        <p className="text-2xl font-bold text-slate-900 mt-1">
+                        <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">Saldo Atual</p>
+                        <p className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">
                         {formatCurrency(account.current_balance, isVisible('cashflow_all'))}
                         </p>
                     </>

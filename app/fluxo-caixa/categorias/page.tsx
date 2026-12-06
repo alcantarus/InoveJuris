@@ -7,7 +7,6 @@ import {
   Tag, 
   Trash2, 
   Edit2, 
-  ArrowLeft,
   TrendingUp,
   TrendingDown,
   Search,
@@ -23,6 +22,7 @@ import { formatCurrency } from '@/lib/utils'
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
 import Link from 'next/link'
 import { BtnAcao } from '@/components/BtnAcao'
+import { SynapseSubpageHeader } from '../_components/SynapseSubpageHeader'
 
 interface Category {
   id: number
@@ -159,27 +159,24 @@ export default function CategoriasFinanceirasPage() {
   return (
     <DashboardLayout>
       <div className="space-y-8">
-        <div className="flex items-center gap-4">
-          <Link href="/fluxo-caixa" className="p-2 hover:bg-slate-100 rounded-lg transition-colors text-slate-500">
-            <ArrowLeft size={20} />
-          </Link>
-          <div>
-            <h1 className="text-3xl font-bold text-slate-900 flex items-center gap-2">
-              Categorias Financeiras
-              <button 
-                onClick={() => toggleVisibility('cashflow_all')}
-                className="text-slate-400 hover:text-slate-600 transition-colors ml-2"
-                title={isVisible('cashflow_all') ? "Ocultar valores" : "Mostrar valores"}
-              >
-                {isVisible('cashflow_all') ? <Eye size={24} /> : <EyeOff size={24} />}
-              </button>
-            </h1>
-            <p className="text-slate-500 mt-1">Classifique suas receitas e despesas para relatórios precisos.</p>
-          </div>
-        </div>
+        <SynapseSubpageHeader
+          page="Categorias"
+          title="Categorias Financeiras"
+          description="Classifique suas receitas e despesas para relatórios precisos."
+          icon={Tag}
+          action={
+            <button
+              onClick={() => toggleVisibility('cashflow_all')}
+              className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+              title={isVisible('cashflow_all') ? "Ocultar valores" : "Mostrar valores"}
+            >
+              {isVisible('cashflow_all') ? <Eye size={18} /> : <EyeOff size={18} />}
+            </button>
+          }
+        />
 
         <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-          <div className="flex gap-2 items-center">
+          <div className="flex flex-wrap gap-2 items-center">
             <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2">
               <span className="text-xs text-slate-500 font-medium">De:</span>
               <input 
@@ -203,7 +200,7 @@ export default function CategoriasFinanceirasPage() {
             slug="cashflow.create"
             type="button"
             onClick={() => handleOpenModal()}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed md:w-auto"
           >
             <Plus size={20} />
             Nova Categoria
@@ -212,20 +209,23 @@ export default function CategoriasFinanceirasPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           {/* Income Categories */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="p-6 border-b border-slate-100 bg-emerald-50/30 flex items-center gap-3">
-              <div className="p-2 bg-emerald-100 text-emerald-600 rounded-lg">
-                <TrendingUp size={20} />
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="flex items-center gap-3 border-b border-slate-100 p-5">
+              <div className="grid h-9 w-9 place-items-center rounded-[10px] bg-emerald-50 text-emerald-600">
+                <TrendingUp size={18} />
               </div>
-              <h3 className="text-lg font-bold text-slate-900">Categorias de Receita</h3>
+              <h3 className="text-base font-bold text-slate-900">Categorias de Receita</h3>
+              <span className="ml-auto rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-500">
+                {categories.filter(c => c.type === 'income').length}
+              </span>
             </div>
             <div className="divide-y divide-slate-100">
               {categories.filter(c => c.type === 'income').map(category => (
-                <div key={category.id} className="p-4 flex items-center justify-between hover:bg-slate-50 transition-colors group">
-                  <div className="flex items-center gap-3">
-                    <Tag size={16} className="text-slate-400" />
-                    <div className="flex flex-col">
-                      <span className="font-medium text-slate-700">{category.name}</span>
+                <div key={category.id} className="p-4 flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors group">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Tag size={16} className="shrink-0 text-slate-400" />
+                    <div className="flex min-w-0 flex-col">
+                      <span className="truncate font-semibold text-slate-700">{category.name}</span>
                       {(startDate || endDate) && (
                         <span className="text-xs text-emerald-600 font-medium">
                           {formatCurrency(categoryTotals[category.id] || 0, isVisible('cashflow_all'))}
@@ -253,20 +253,23 @@ export default function CategoriasFinanceirasPage() {
           </div>
 
           {/* Expense Categories */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="p-6 border-b border-slate-100 bg-rose-50/30 flex items-center gap-3">
-              <div className="p-2 bg-rose-100 text-rose-600 rounded-lg">
-                <TrendingDown size={20} />
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="flex items-center gap-3 border-b border-slate-100 p-5">
+              <div className="grid h-9 w-9 place-items-center rounded-[10px] bg-rose-50 text-rose-600">
+                <TrendingDown size={18} />
               </div>
-              <h3 className="text-lg font-bold text-slate-900">Categorias de Despesa</h3>
+              <h3 className="text-base font-bold text-slate-900">Categorias de Despesa</h3>
+              <span className="ml-auto rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-500">
+                {categories.filter(c => c.type === 'expense').length}
+              </span>
             </div>
             <div className="divide-y divide-slate-100">
               {categories.filter(c => c.type === 'expense').map(category => (
-                <div key={category.id} className="p-4 flex items-center justify-between hover:bg-slate-50 transition-colors group">
-                  <div className="flex items-center gap-3">
-                    <Tag size={16} className="text-slate-400" />
-                    <div className="flex flex-col">
-                      <span className="font-medium text-slate-700">{category.name}</span>
+                <div key={category.id} className="p-4 flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors group">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Tag size={16} className="shrink-0 text-slate-400" />
+                    <div className="flex min-w-0 flex-col">
+                      <span className="truncate font-semibold text-slate-700">{category.name}</span>
                       {(startDate || endDate) && (
                         <span className="text-xs text-rose-600 font-medium">
                           {formatCurrency(categoryTotals[category.id] || 0, isVisible('cashflow_all'))}

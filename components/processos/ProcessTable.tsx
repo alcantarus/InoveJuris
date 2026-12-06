@@ -76,12 +76,13 @@ function StatusBadge({ active, status }: { active: boolean; status: string }) {
   return (
     <span
       className={cn(
-        'inline-block px-2 py-1 rounded-md border text-[10px] font-bold',
+        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold',
         active
-          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-          : 'bg-slate-100 text-slate-600 border-slate-200'
+          ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+          : 'border-slate-200 bg-slate-100 text-slate-600'
       )}
     >
+      <span className={cn('h-1.5 w-1.5 rounded-full', active ? 'bg-emerald-500' : 'bg-slate-400')} />
       {active ? 'Ativo' : status}
     </span>
   )
@@ -120,12 +121,12 @@ export function ProcessTable({ processes, lawyers, isVisible, syncingId, onEdit,
   const showValues = isVisible ? isVisible('process_all') : true
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div className="overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,0.06),0_2px_6px_rgba(20,35,70,0.04)]">
       {/* Visão desktop */}
-      <div className="hidden md:block overflow-x-auto">
-        <table className="w-full text-left text-sm min-w-[980px]">
+      <div className="syn-scroll hidden overflow-x-auto md:block">
+        <table className="min-w-[980px] w-full text-left text-sm">
           <thead>
-            <tr className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500">
+            <tr className="bg-gradient-to-b from-[#f9fbfe] to-[#f3f7fb] text-[9.5px] uppercase tracking-[0.1em] text-[#6f83a0]">
               <th className="px-4 py-3 font-bold">Cliente / CNJ</th>
               <th className="px-4 py-3 font-bold">Área / Vara</th>
               <th className="px-4 py-3 font-bold">Responsável</th>
@@ -135,7 +136,7 @@ export function ProcessTable({ processes, lawyers, isVisible, syncingId, onEdit,
               <th className="px-4 py-3 font-bold text-right">Ações</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-[#e8eef5]">
             {processes.length === 0 && (
               <tr>
                 <td colSpan={7} className="px-4 py-12 text-center text-slate-500">
@@ -147,7 +148,7 @@ export function ProcessTable({ processes, lawyers, isVisible, syncingId, onEdit,
               const row = getRowData(process, lawyers)
 
               return (
-                <tr key={process.id} className="hover:bg-slate-50/70 transition-colors">
+                <tr key={process.id} className="transition-colors hover:bg-[#f6faff]">
                   <td className="px-4 py-3">
                     <div className="flex items-start gap-2">
                       <div className="min-w-0">
@@ -187,17 +188,17 @@ export function ProcessTable({ processes, lawyers, isVisible, syncingId, onEdit,
                       <Link
                         href={`/processos/${process.id}`}
                         title="Abrir processo"
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100 transition-colors"
+                        className="inline-flex items-center gap-1 rounded-lg border border-blue-100 bg-blue-50 px-2.5 py-1.5 text-xs font-bold text-blue-700 transition-colors hover:bg-blue-100"
                       >
                         Abrir <ArrowUpRight size={13} />
                       </Link>
-                      <button onClick={() => onSync(process)} disabled={syncingId === process.id} title="Sincronizar DataJud" className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors disabled:opacity-50">
+                      <button onClick={() => onSync(process)} disabled={syncingId === process.id} title="Sincronizar DataJud" className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-[#eafbff] hover:text-cyan-600 disabled:opacity-50">
                         <RefreshCw size={15} className={syncingId === process.id ? 'animate-spin' : ''} />
                       </button>
-                      <BtnAcao slug="processes.update" onClick={() => onEdit(process)} title="Editar" className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+                      <BtnAcao slug="processes.update" onClick={() => onEdit(process)} title="Editar" className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-[#edf5ff] hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-40">
                         <Edit2 size={15} />
                       </BtnAcao>
-                      <BtnAcao slug="processes.delete" onClick={() => onDelete(process.id)} title="Excluir" className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+                      <BtnAcao slug="processes.delete" onClick={() => onDelete(process.id)} title="Excluir" className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40">
                         <Trash2 size={15} />
                       </BtnAcao>
                     </div>
@@ -210,7 +211,7 @@ export function ProcessTable({ processes, lawyers, isVisible, syncingId, onEdit,
       </div>
 
       {/* Visão mobile: cards empilhados, sem rolagem horizontal */}
-      <div className="md:hidden divide-y divide-slate-100">
+      <div className="divide-y divide-[#e8eef5] md:hidden">
         {processes.length === 0 ? (
           <div className="p-8 text-center text-sm text-slate-500">{EMPTY_MESSAGE}</div>
         ) : (
@@ -218,7 +219,7 @@ export function ProcessTable({ processes, lawyers, isVisible, syncingId, onEdit,
             const row = getRowData(process, lawyers)
 
             return (
-              <div key={process.id} className="p-4 space-y-3">
+              <div key={process.id} className="space-y-3 p-4 transition-colors hover:bg-[#f6faff]">
                 <div className="flex items-start justify-between gap-2 min-w-0">
                   <div className="min-w-0">
                     <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">Cliente / CNJ</p>
@@ -293,7 +294,7 @@ export function ProcessTable({ processes, lawyers, isVisible, syncingId, onEdit,
         )}
       </div>
 
-      <div className="px-4 py-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#e8eef5] bg-[#f9fbfe] px-4 py-3 text-xs text-slate-500">
         <span>
           {processes.length} {processes.length === 1 ? 'processo exibido' : 'processos exibidos'}
         </span>

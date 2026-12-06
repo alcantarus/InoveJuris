@@ -3,12 +3,13 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react'
 import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
-import { FileText, Upload, X, Save, Download, ShieldAlert, BookOpen, Trash2, Search, CheckCircle2, User, FileCheck, ArrowRight, Wrench, ChevronUp, ChevronDown } from 'lucide-react'
+import { KPICard } from '@/components/ui/KPICard'
+import { FileText, Upload, X, Save, Download, ShieldAlert, BookOpen, Trash2, Search, CheckCircle2, User, FileCheck, ArrowRight, Wrench, ChevronUp, ChevronDown, Users, FolderOpen, Tag } from 'lucide-react'
 import PizZip from 'pizzip'
 import Docxtemplater from 'docxtemplater'
 import { supabase } from '@/lib/supabase'
 import { VariablesDictionary } from '@/components/documents/VariablesDictionary'
-import { removeAccents, normalizeSearchText } from '@/lib/utils'
+import { removeAccents, normalizeSearchText, cn } from '@/lib/utils'
 import {
   removeStorageFile,
   storagePathFromUrl,
@@ -231,6 +232,8 @@ export default function DocumentosPage() {
   const [templateSearch, setTemplateSearch] = useState('')
   const [clientSearch, setClientSearch] = useState('')
   const [client2Search, setClient2Search] = useState('')
+  const [savedTemplateSearch, setSavedTemplateSearch] = useState('')
+  const [savedTemplateCategory, setSavedTemplateCategory] = useState('Todos')
 
   const normalizedTemplateSearch = useMemo(() => normalizeSearchText(templateSearch), [templateSearch])
   const normalizedClientSearch = useMemo(() => normalizeSearchText(clientSearch), [clientSearch])
@@ -253,6 +256,31 @@ export default function DocumentosPage() {
       )
       .map(entry => entry.template),
     [templatesWithNames, selectedCategory, normalizedTemplateSearch]
+  )
+
+  const templateCategories = useMemo(
+    () => Array.from(new Set(templates.map(t => t.category || 'Geral'))),
+    [templates]
+  )
+
+  const normalizedSavedTemplateSearch = useMemo(
+    () => normalizeSearchText(savedTemplateSearch),
+    [savedTemplateSearch]
+  )
+
+  const filteredSavedTemplates = useMemo(
+    () => templatesWithNames
+      .filter(({ template, name }) =>
+        (savedTemplateCategory === 'Todos' || (template.category || 'Geral') === savedTemplateCategory) &&
+        (!normalizedSavedTemplateSearch || name.includes(normalizedSavedTemplateSearch))
+      )
+      .map(entry => entry.template),
+    [templatesWithNames, savedTemplateCategory, normalizedSavedTemplateSearch]
+  )
+
+  const selectedTemplate = useMemo(
+    () => templates.find(t => t.id === selectedTemplateId) || null,
+    [templates, selectedTemplateId]
   )
 
   const filteredClients = useMemo(
@@ -601,52 +629,73 @@ export default function DocumentosPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-8">
+      <div className="space-y-6">
         <ModuleHeader
           icon={FileText}
           title="Gestão de Documentos"
           description="Crie, gerencie e automatize seus documentos jurídicos."
         />
-        <div className="flex gap-2 bg-slate-100 p-1 rounded-xl w-fit">
+
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <KPICard title="Modelos salvos" value={templates.length} icon={FileText} color="indigo" />
+          <KPICard title="Clientes cadastrados" value={clients.length} icon={Users} color="emerald" />
+          <KPICard title="Categorias de modelos" value={templateCategories.length} icon={FolderOpen} color="amber" />
+          <KPICard title="Variáveis detectadas" value={tags.length} icon={Tag} color="slate" />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
           {canGenerate && (
-            <button 
+            <button
               onClick={() => setActiveTab('geracao')}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${shownTab === 'geracao' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-600'}`}
+              className={cn(
+                'inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-all',
+                shownTab === 'geracao'
+                  ? 'border-[#cfe2ff] bg-[#e3eeff] text-[#2563eb] shadow-sm'
+                  : 'border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:text-blue-600'
+              )}
             >
+              <FileText size={16} />
               Geração de Documentos
             </button>
           )}
           {canSeeTemplates && (
-            <button 
+            <button
               onClick={() => setActiveTab('gestao')}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${shownTab === 'gestao' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-600'}`}
+              className={cn(
+                'inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-all',
+                shownTab === 'gestao'
+                  ? 'border-[#cfe2ff] bg-[#e3eeff] text-[#2563eb] shadow-sm'
+                  : 'border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:text-blue-600'
+              )}
             >
+              <BookOpen size={16} />
               Gestão de Modelos
             </button>
           )}
         </div>
 
         {!canGenerate && !canSeeTemplates ? (
-          <div className="bg-white p-12 rounded-2xl border border-slate-200 shadow-sm text-center">
-            <div className="bg-rose-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-              <ShieldAlert className="text-rose-500" size={32} />
+          <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm sm:p-12">
+            <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full bg-rose-50 text-rose-500">
+              <ShieldAlert size={30} />
             </div>
             <h2 className="text-xl font-bold text-slate-900">Acesso Restrito</h2>
-            <p className="text-slate-500 mt-2">Você não tem permissão para acessar as funcionalidades deste módulo.</p>
+            <p className="mt-2 text-slate-500">Você não tem permissão para acessar as funcionalidades deste módulo.</p>
           </div>
         ) : shownTab === 'gestao' ? (
           <div className="space-y-6">
             {/* Repair Tool Collapsible */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                <button 
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <button
                     onClick={() => setShowRepairTool(!showRepairTool)}
-                    className="w-full flex items-center justify-between p-4 bg-slate-50 hover:bg-slate-100 transition-colors text-left"
+                    className="flex w-full items-center justify-between p-4 text-left transition-colors hover:bg-[#f6faff]"
                 >
                     <div className="flex items-center gap-3">
-                        <div className="p-2 bg-amber-100 text-amber-700 rounded-lg">
-                            <Wrench size={20} />
+                        <div className="grid h-10 w-10 place-items-center rounded-[10px] bg-amber-50 text-amber-600">
+                            <Wrench size={18} />
                         </div>
                         <div>
+                            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Utilitário</p>
                             <h3 className="font-semibold text-slate-900">Ferramenta de Reparo</h3>
                             <p className="text-xs text-slate-500">Corrigir erros de tags duplicadas em arquivos Word</p>
                         </div>
@@ -695,57 +744,67 @@ export default function DocumentosPage() {
             </div>
 
             {canCreateTemplate ? (
-            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-bold text-slate-900">Upload de Modelo</h2>
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="grid h-10 w-10 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-sm">
+                    <Upload size={18} />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Modelos</p>
+                    <h2 className="text-lg font-bold text-slate-900">Upload de Modelo</h2>
+                  </div>
+                </div>
                 <button
                   onClick={() => setIsDictionaryOpen(true)}
-                  className="flex items-center gap-2 px-4 py-2 bg-indigo-50 text-indigo-700 rounded-lg hover:bg-indigo-100 transition-colors text-sm font-medium"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#cfe2ff] bg-[#edf5ff] px-4 py-2 text-sm font-semibold text-[#2563eb] transition-colors hover:bg-[#e3eeff]"
                 >
-                  <BookOpen size={18} />
+                  <BookOpen size={16} />
                   Dicionário de Variáveis
                 </button>
               </div>
-              <div className="border-2 border-dashed border-slate-200 rounded-2xl p-12 text-center relative">
+              <div className="relative rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/40 p-6 text-center transition-colors hover:border-blue-300 hover:bg-[#f6faff] sm:p-10">
                 {file ? (
                   <div className="space-y-6">
-                    <div className="flex items-center justify-center gap-4">
-                      <div className="p-3 bg-indigo-50 rounded-xl text-indigo-600">
-                        <FileText size={32} />
+                    <div className="flex flex-wrap items-center justify-center gap-4">
+                      <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#e3eeff] text-[#2563eb]">
+                        <FileText size={26} />
                       </div>
-                      <div className="text-left">
-                        <p className="font-semibold text-slate-900">{file.name}</p>
+                      <div className="min-w-0 text-left">
+                        <p className="truncate font-semibold text-slate-900" title={file.name}>{file.name}</p>
                         <p className="text-sm text-slate-500">{(file.size / 1024).toFixed(1)} KB</p>
                       </div>
-                      <button 
+                      <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-600">Pronto</span>
+                      <button
                         onClick={() => {
                           setFile(null)
                           setTags([])
                           setMapping({})
                         }}
-                        className="p-2 hover:bg-rose-50 text-slate-400 hover:text-rose-500 rounded-lg transition-colors"
+                        className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-500"
+                        title="Remover arquivo"
                       >
                         <X size={20} />
                       </button>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl mx-auto text-left">
+                    <div className="mx-auto grid max-w-2xl grid-cols-1 gap-4 text-left md:grid-cols-2">
                       <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Nome do Modelo</label>
+                        <label className="mb-1 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-400">Nome do Modelo</label>
                         <input
                           type="text"
                           value={templateName}
                           onChange={(e) => setTemplateName(e.target.value)}
-                          className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
                           placeholder="Ex: Contrato de Honorários"
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Categoria</label>
+                        <label className="mb-1 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-400">Categoria</label>
                         <select
                           value={templateCategory}
                           onChange={(e) => setTemplateCategory(e.target.value)}
-                          className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
                         >
                           <option value="Contratos">Contratos</option>
                           <option value="Procurações">Procurações</option>
@@ -784,15 +843,23 @@ export default function DocumentosPage() {
             )}
 
             {file && (
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-                <div className="flex items-center justify-between mb-6">
-                  <h2 className="text-xl font-bold text-slate-900">Configuração do Modelo</h2>
+              <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="grid h-10 w-10 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-sm">
+                      <FileCheck size={18} />
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Configuração</p>
+                      <h2 className="text-lg font-bold text-slate-900">Configuração do Modelo</h2>
+                    </div>
+                  </div>
                   <BtnAcao
                     slug="doc_templates.create"
                     type="button"
                     onClick={handleSaveTemplate}
                     disabled={isSaving || !templateName}
-                    className="flex items-center gap-2 px-6 py-2 bg-emerald-600 text-white rounded-xl font-semibold hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                    className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 font-semibold text-white transition-all hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {isSaving ? (
                       <span className="animate-pulse">Salvando...</span>
@@ -806,20 +873,20 @@ export default function DocumentosPage() {
                 </div>
 
                 {tags.length > 0 ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
                     <div className="space-y-4">
-                      <h3 className="font-semibold text-slate-700 flex items-center gap-2">
-                        <span className="bg-indigo-100 text-indigo-700 text-xs px-2 py-0.5 rounded-full">{tags.length}</span>
-                        Variáveis detectadas:
+                      <h3 className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.1em] text-slate-400">
+                        <span className="rounded-full bg-[#e3eeff] px-2 py-0.5 text-[10px] font-bold text-[#2563eb]">{tags.length}</span>
+                        Variáveis detectadas
                       </h3>
-                      <div className="max-h-96 overflow-y-auto pr-2 space-y-3">
+                      <div className="syn-scroll max-h-96 space-y-3 overflow-y-auto pr-2">
                         {tags.map(tag => (
-                          <div key={tag} className="flex items-center gap-4 bg-slate-50 p-3 rounded-xl border border-slate-100">
-                            <span className="font-mono text-indigo-700 text-sm font-medium w-1/3 truncate" title={tag}>
+                          <div key={tag} className="flex flex-col gap-2 rounded-xl border border-slate-100 bg-slate-50 p-3 transition-colors hover:border-blue-200 hover:bg-[#f6faff] sm:flex-row sm:items-center sm:gap-4">
+                            <span className="w-full truncate font-mono text-sm font-medium text-[#2563eb] sm:w-1/3" title={tag}>
                               {`[[${tag}]]`}
                             </span>
-                            <select 
-                              className="flex-1 border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500"
+                            <select
+                              className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
                               value={mapping[tag] || ''}
                               onChange={(e) => handleMappingChange(tag, e.target.value)}
                             >
@@ -839,23 +906,23 @@ export default function DocumentosPage() {
                         ))}
                       </div>
                     </div>
-                    <div className="bg-slate-50 p-6 rounded-xl border border-slate-100 flex flex-col items-center justify-center text-center h-full">
-                      <BookOpen className="text-indigo-400 mb-3" size={32} />
-                      <h3 className="font-semibold text-slate-700 mb-2">Dicionário de Variáveis</h3>
-                      <p className="text-sm text-slate-500 mb-4">
+                    <div className="flex h-full flex-col items-center justify-center rounded-xl border border-slate-100 bg-slate-50 p-6 text-center">
+                      <BookOpen className="mb-3 text-[#2563eb]" size={32} />
+                      <h3 className="mb-2 font-semibold text-slate-700">Dicionário de Variáveis</h3>
+                      <p className="mb-4 text-sm text-slate-500">
                         Use o dicionário para copiar as variáveis corretas e colar no seu documento Word antes de fazer o upload.
                       </p>
                       <button
                         onClick={() => setIsDictionaryOpen(true)}
-                        className="px-4 py-2 bg-white border border-indigo-200 text-indigo-600 rounded-lg hover:bg-indigo-50 transition-colors text-sm font-medium shadow-sm"
+                        className="rounded-lg border border-[#cfe2ff] bg-white px-4 py-2 text-sm font-medium text-[#2563eb] shadow-sm transition-colors hover:bg-[#edf5ff]"
                       >
                         Abrir Dicionário
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <div className="text-center py-12 bg-slate-50 rounded-xl border border-slate-100">
-                    <p className="text-slate-500 mb-2">Nenhuma variável detectada neste modelo.</p>
+                  <div className="rounded-xl border border-slate-100 bg-slate-50 py-12 text-center">
+                    <p className="mb-2 text-slate-500">Nenhuma variável detectada neste modelo.</p>
                     <p className="text-sm text-slate-400">
                       Você pode salvar o modelo mesmo assim, ou editar o arquivo Word adicionando variáveis como <code>{'[[nome]]'}</code> e fazer o upload novamente.
                     </p>
@@ -864,43 +931,99 @@ export default function DocumentosPage() {
               </div>
             )}
             {/* Lista de Modelos Existentes */}
-            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-              <h2 className="text-xl font-bold text-slate-900 mb-4">Modelos Salvos</h2>
-              {templates.length === 0 ? (
-                <div className="text-center py-8 text-slate-500">
-                  Nenhum modelo salvo ainda.
+            <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div className="flex flex-col gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="grid h-10 w-10 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-sm">
+                    <FolderOpen size={18} />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Biblioteca</p>
+                    <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
+                      Modelos Salvos
+                      <span className="rounded-full bg-[#e3eeff] px-2 py-0.5 text-[10px] font-bold text-[#2563eb]">{templates.length}</span>
+                    </h2>
+                  </div>
                 </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {templates.map(template => (
-                    <div key={template.id} className="group relative p-4 rounded-xl border border-slate-200 hover:border-indigo-300 hover:shadow-md transition-all bg-slate-50 hover:bg-white">
-                      <div className="flex items-start justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="p-2 bg-white rounded-lg border border-slate-100 text-indigo-600">
-                            <FileText size={24} />
-                          </div>
-                          <div>
-                            <h3 className="font-semibold text-slate-900 line-clamp-1" title={template.name}>{template.name}</h3>
-                            <p className="text-xs text-slate-500">{template.category || 'Geral'}</p>
-                          </div>
-                        </div>
-                        <BtnAcao
-                          slug="doc_templates.delete"
-                          type="button"
-                          onClick={() => handleDeleteTemplate(template.id, template.file_url)}
-                          className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors opacity-0 group-hover:opacity-100 disabled:opacity-40 disabled:cursor-not-allowed"
-                          title="Excluir modelo"
-                        >
-                          <Trash2 size={18} />
-                        </BtnAcao>
-                      </div>
-                      <div className="mt-3 pt-3 border-t border-slate-100 flex justify-between items-center text-xs text-slate-400">
-                        <span>Adicionado em {new Date(template.created_at).toLocaleDateString()}</span>
-                      </div>
+              </div>
+              <div className="space-y-4 p-5">
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+                  <div className="relative min-w-0 flex-1">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                    <input
+                      type="text"
+                      placeholder="Buscar modelo salvo..."
+                      value={savedTemplateSearch}
+                      onChange={(e) => setSavedTemplateSearch(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-10 pr-4 text-sm outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-500/20"
+                    />
+                  </div>
+                  <div className="syn-scroll flex gap-2 overflow-x-auto pb-1">
+                    {['Todos', ...templateCategories].map(cat => (
+                      <button
+                        key={cat}
+                        onClick={() => setSavedTemplateCategory(cat)}
+                        className={cn(
+                          'whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors',
+                          savedTemplateCategory === cat
+                            ? 'border-[#cfe2ff] bg-[#e3eeff] text-[#2563eb]'
+                            : 'border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:text-blue-600'
+                        )}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {filteredSavedTemplates.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-6 py-10 text-center">
+                    <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full bg-white text-slate-400 shadow-sm">
+                      <FileText size={22} />
                     </div>
-                  ))}
-                </div>
-              )}
+                    <p className="font-semibold text-slate-700">
+                      {templates.length === 0 ? 'Nenhum modelo salvo ainda.' : 'Nenhum modelo encontrado com os filtros atuais.'}
+                    </p>
+                    <p className="mt-1 text-sm text-slate-500">
+                      {templates.length === 0 ? 'Envie um arquivo .docx acima para começar.' : 'Ajuste a busca ou selecione outra categoria.'}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                    {filteredSavedTemplates.map(template => (
+                      <div key={template.id} className="group relative flex flex-col rounded-2xl border border-slate-200 bg-white p-4 transition-all hover:border-blue-200 hover:bg-[#f8fbff] hover:shadow-md">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex min-w-0 items-center gap-3">
+                            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-100 bg-white text-[#2563eb]">
+                              <FileText size={20} />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">Modelo</p>
+                              <h3 className="truncate font-semibold text-slate-900" title={template.name}>{template.name}</h3>
+                            </div>
+                          </div>
+                          <BtnAcao
+                            slug="doc_templates.delete"
+                            type="button"
+                            onClick={() => handleDeleteTemplate(template.id, template.file_url)}
+                            className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40 sm:opacity-0 sm:group-hover:opacity-100"
+                            title="Excluir modelo"
+                          >
+                            <Trash2 size={16} />
+                          </BtnAcao>
+                        </div>
+                        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600">
+                            <Tag size={11} />
+                            {template.category || 'Geral'}
+                          </span>
+                          <span className="text-[11px] text-slate-400">Adicionado em {new Date(template.created_at).toLocaleDateString()}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
@@ -910,77 +1033,148 @@ export default function DocumentosPage() {
             <div className="lg:col-span-2 space-y-8">
               
               {/* Step 1: Template */}
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm ${selectedTemplateId ? 'bg-emerald-100 text-emerald-700' : 'bg-indigo-100 text-indigo-700'}`}>
-                    {selectedTemplateId ? <CheckCircle2 size={18} /> : '1'}
+              <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className={cn('grid h-9 w-9 place-items-center rounded-full text-sm font-bold', selectedTemplateId ? 'bg-emerald-100 text-emerald-700' : 'bg-[#e3eeff] text-[#2563eb]')}>
+                      {selectedTemplateId ? <CheckCircle2 size={18} /> : '1'}
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Etapa 1</p>
+                      <h2 className="text-lg font-bold text-slate-900">Selecione o Modelo</h2>
+                    </div>
                   </div>
-                  <h2 className="text-xl font-bold text-slate-900">Selecione o Modelo</h2>
-                </div>
-                
-                {/* Category Filter */}
-                <div className="flex gap-2 mb-4 overflow-x-auto pb-2 custom-scrollbar">
-                  {['Todos', ...Array.from(new Set(templates.map(t => t.category || 'Geral')))].map(cat => (
-                    <button
-                      key={cat}
-                      onClick={() => setSelectedCategory(cat)}
-                      className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
-                        selectedCategory === cat 
-                          ? 'bg-indigo-100 text-indigo-700' 
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                      }`}
-                    >
-                      {cat}
-                    </button>
-                  ))}
+                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600">
+                    {filteredTemplates.length} disponíveis
+                  </span>
                 </div>
 
-                <div className="relative mb-4">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-                  <input
-                    type="text"
-                    placeholder="Buscar modelo..."
-                    value={templateSearch}
-                    onChange={(e) => setTemplateSearch(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
-                  />
+                {/* Toolbar: filtros + busca */}
+                <div className="mb-4 flex flex-col gap-3">
+                  <div className="syn-scroll flex gap-2 overflow-x-auto pb-1">
+                    {['Todos', ...templateCategories].map(cat => (
+                      <button
+                        key={cat}
+                        onClick={() => setSelectedCategory(cat)}
+                        className={cn(
+                          'whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors',
+                          selectedCategory === cat
+                            ? 'border-[#cfe2ff] bg-[#e3eeff] text-[#2563eb]'
+                            : 'border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:text-blue-600'
+                        )}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                    <input
+                      type="text"
+                      placeholder="Buscar modelo..."
+                      value={templateSearch}
+                      onChange={(e) => setTemplateSearch(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-10 pr-4 text-sm outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-500/20"
+                    />
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
+                <div className="syn-scroll grid max-h-[300px] grid-cols-1 gap-3 overflow-y-auto pr-2 sm:grid-cols-2">
                   {filteredTemplates.map(t => (
-                    <button 
-                      key={t.id} 
+                    <button
+                      key={t.id}
                       onClick={() => setSelectedTemplateId(t.id)}
-                      className={`p-4 rounded-xl border text-left flex items-start gap-3 transition-all ${
-                        selectedTemplateId === t.id 
-                          ? 'border-indigo-500 bg-indigo-50 ring-1 ring-indigo-500' 
-                          : 'border-slate-200 hover:border-indigo-300 hover:bg-slate-50'
-                      }`}
+                      className={cn(
+                        'flex items-start gap-3 rounded-xl border p-4 text-left transition-all',
+                        selectedTemplateId === t.id
+                          ? 'border-blue-300 bg-[#f3f8ff] ring-1 ring-blue-200'
+                          : 'border-slate-200 bg-white hover:border-blue-200 hover:bg-[#f8fbff]'
+                      )}
                     >
-                      <div className={`p-2 rounded-lg ${selectedTemplateId === t.id ? 'bg-indigo-100 text-indigo-700' : 'bg-white border border-slate-100 text-slate-500'}`}>
-                        <FileText size={20} />
+                      <div className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-lg', selectedTemplateId === t.id ? 'bg-[#e3eeff] text-[#2563eb]' : 'border border-slate-100 bg-white text-slate-500')}>
+                        <FileText size={18} />
                       </div>
-                      <div>
-                        <h3 className={`font-semibold line-clamp-1 ${selectedTemplateId === t.id ? 'text-indigo-900' : 'text-slate-700'}`}>{t.name}</h3>
-                        <p className="text-xs text-slate-500 mt-1">{t.category || 'Geral'}</p>
+                      <div className="min-w-0">
+                        <h3 className={cn('truncate font-semibold', selectedTemplateId === t.id ? 'text-[#1d4ed8]' : 'text-slate-700')}>{t.name}</h3>
+                        <p className="mt-1 text-xs text-slate-500">{t.category || 'Geral'}</p>
                       </div>
                     </button>
                   ))}
-                  {templates.length === 0 && (
-                    <div className="col-span-full text-center py-8 text-slate-500 bg-slate-50 rounded-xl border border-slate-100">
-                      Nenhum modelo disponível. Faça o upload na aba &quot;Gestão de Modelos&quot;.
+                  {filteredTemplates.length === 0 && (
+                    <div className="col-span-full rounded-xl border border-dashed border-slate-200 bg-slate-50 px-6 py-8 text-center text-sm text-slate-500">
+                      {templates.length === 0
+                        ? 'Nenhum modelo disponível. Faça o upload na aba "Gestão de Modelos".'
+                        : 'Nenhum modelo encontrado com os filtros atuais.'}
                     </div>
                   )}
                 </div>
+
+                {selectedTemplate && (
+                  <div className="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                    <div className="flex items-center justify-between gap-3 border-b border-slate-100 p-4">
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Detalhe do modelo</p>
+                        <h3 className="truncate font-bold text-slate-900">{selectedTemplate.name}</h3>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-[#e3eeff] px-2.5 py-1 text-[10px] font-bold text-[#2563eb]">
+                        {selectedTemplate.category || 'Geral'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 lg:grid-cols-4">
+                      <div>
+                        <p className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">Modelo</p>
+                        <p className="mt-1 truncate text-[13px] text-slate-800">{selectedTemplate.name}</p>
+                      </div>
+                      <div>
+                        <p className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">Categoria</p>
+                        <p className="mt-1 text-[13px] text-slate-800">{selectedTemplate.category || 'Geral'}</p>
+                      </div>
+                      <div>
+                        <p className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">Adicionado em</p>
+                        <p className="mt-1 text-[13px] text-slate-800">{new Date(selectedTemplate.created_at).toLocaleDateString()}</p>
+                      </div>
+                      <div>
+                        <p className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">Identificador</p>
+                        <p className="mt-1 text-[13px] text-slate-800">#{selectedTemplate.id}</p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-2 border-t border-slate-100 p-4">
+                      <BtnAcao
+                        slug="doc_templates.delete"
+                        type="button"
+                        onClick={() => handleDeleteTemplate(selectedTemplate.id, selectedTemplate.file_url)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-[12px] font-bold text-rose-600 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <Trash2 size={13} /> Excluir
+                      </BtnAcao>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedTemplateId(null)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-bold text-slate-600 transition-colors hover:bg-slate-50"
+                      >
+                        <X size={13} /> Fechar
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Step 2: Client */}
-              <div className={`bg-white p-6 rounded-2xl border border-slate-200 shadow-sm transition-opacity duration-300 ${!selectedTemplateId ? 'opacity-50 pointer-events-none' : ''}`}>
-                <div className="flex items-center gap-3 mb-6">
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm ${selectedClientId ? 'bg-emerald-100 text-emerald-700' : 'bg-indigo-100 text-indigo-700'}`}>
-                    {selectedClientId ? <CheckCircle2 size={18} /> : '2'}
+              <div className={cn('rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-opacity duration-300', !selectedTemplateId && 'pointer-events-none opacity-50')}>
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className={cn('grid h-9 w-9 place-items-center rounded-full text-sm font-bold', selectedClientId ? 'bg-emerald-100 text-emerald-700' : 'bg-[#e3eeff] text-[#2563eb]')}>
+                      {selectedClientId ? <CheckCircle2 size={18} /> : '2'}
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Etapa 2</p>
+                      <h2 className="text-lg font-bold text-slate-900">Selecione o Cliente Principal</h2>
+                    </div>
                   </div>
-                  <h2 className="text-xl font-bold text-slate-900">Selecione o Cliente Principal</h2>
+                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600">
+                    {filteredClients.length} clientes
+                  </span>
                 </div>
 
                 <div className="relative mb-4">
@@ -990,32 +1184,33 @@ export default function DocumentosPage() {
                     placeholder="Buscar cliente..."
                     value={clientSearch}
                     onChange={(e) => setClientSearch(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-10 pr-4 text-sm outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-500/20"
                   />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
+                <div className="syn-scroll grid max-h-[300px] grid-cols-1 gap-3 overflow-y-auto pr-2 sm:grid-cols-2">
                   {filteredClients.map(c => (
-                    <button 
-                      key={c.id} 
+                    <button
+                      key={c.id}
                       onClick={() => setSelectedClientId(c.id)}
-                      className={`p-4 rounded-xl border text-left flex items-center gap-3 transition-all ${
-                        selectedClientId === c.id 
-                          ? 'border-indigo-500 bg-indigo-50 ring-1 ring-indigo-500' 
-                          : 'border-slate-200 hover:border-indigo-300 hover:bg-slate-50'
-                      }`}
+                      className={cn(
+                        'flex items-center gap-3 rounded-xl border p-4 text-left transition-all',
+                        selectedClientId === c.id
+                          ? 'border-blue-300 bg-[#f3f8ff] ring-1 ring-blue-200'
+                          : 'border-slate-200 bg-white hover:border-blue-200 hover:bg-[#f8fbff]'
+                      )}
                     >
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${selectedClientId === c.id ? 'bg-indigo-200 text-indigo-700' : 'bg-slate-100 text-slate-500'}`}>
+                      <div className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-full', selectedClientId === c.id ? 'bg-[#e3eeff] text-[#2563eb]' : 'bg-slate-100 text-slate-500')}>
                         <User size={20} />
                       </div>
-                      <div className="overflow-hidden">
-                        <h3 className={`font-semibold truncate ${selectedClientId === c.id ? 'text-indigo-900' : 'text-slate-700'}`}>{c.name}</h3>
-                        <p className="text-xs text-slate-500 truncate">{c.document || 'Sem documento'}</p>
+                      <div className="min-w-0">
+                        <h3 className={cn('truncate font-semibold', selectedClientId === c.id ? 'text-[#1d4ed8]' : 'text-slate-700')}>{c.name}</h3>
+                        <p className="truncate text-xs text-slate-500">{c.document || 'Sem documento'}</p>
                       </div>
                     </button>
                   ))}
                   {clients.length === 0 && (
-                    <div className="col-span-full text-center py-8 text-slate-500 bg-slate-50 rounded-xl border border-slate-100">
+                    <div className="col-span-full rounded-xl border border-dashed border-slate-200 bg-slate-50 px-6 py-8 text-center text-sm text-slate-500">
                       Nenhum cliente cadastrado.
                     </div>
                   )}
@@ -1023,23 +1218,27 @@ export default function DocumentosPage() {
               </div>
 
               {/* Step 3: Second Client (Optional) */}
-              <div className={`bg-white p-6 rounded-2xl border border-slate-200 shadow-sm transition-opacity duration-300 ${!selectedClientId ? 'opacity-50 pointer-events-none' : ''}`}>
-                <div className="flex items-center justify-between mb-6">
+              <div className={cn('rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-opacity duration-300', !selectedClientId && 'pointer-events-none opacity-50')}>
+                <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm ${selectedClient2Id ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+                    <div className={cn('grid h-9 w-9 place-items-center rounded-full text-sm font-bold', selectedClient2Id ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500')}>
                       {selectedClient2Id ? <CheckCircle2 size={18} /> : '3'}
                     </div>
                     <div>
-                      <h2 className="text-xl font-bold text-slate-900">Segundo Cliente <span className="text-sm font-normal text-slate-500">(Opcional)</span></h2>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Etapa 3</p>
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-slate-500">Opcional</span>
+                      </div>
+                      <h2 className="text-lg font-bold text-slate-900">Segundo Cliente</h2>
                       <p className="text-sm text-slate-500">Ex: Responsável legal, fiador, cônjuge.</p>
                     </div>
                   </div>
                   {selectedClient2Id && (
-                    <button 
+                    <button
                       onClick={() => setSelectedClient2Id(null)}
-                      className="text-sm text-rose-500 hover:text-rose-600 font-medium"
+                      className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-600 transition-colors hover:bg-rose-100"
                     >
-                      Remover
+                      <X size={12} /> Remover
                     </button>
                   )}
                 </div>
@@ -1051,27 +1250,28 @@ export default function DocumentosPage() {
                     placeholder="Buscar segundo cliente..."
                     value={client2Search}
                     onChange={(e) => setClient2Search(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-10 pr-4 text-sm outline-none transition focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-500/20"
                   />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
+                <div className="syn-scroll grid max-h-[300px] grid-cols-1 gap-3 overflow-y-auto pr-2 sm:grid-cols-2">
                   {filteredSecondaryClients.map(c => (
-                    <button 
-                      key={c.id} 
+                    <button
+                      key={c.id}
                       onClick={() => setSelectedClient2Id(c.id)}
-                      className={`p-4 rounded-xl border text-left flex items-center gap-3 transition-all ${
-                        selectedClient2Id === c.id 
-                          ? 'border-indigo-500 bg-indigo-50 ring-1 ring-indigo-500' 
-                          : 'border-slate-200 hover:border-indigo-300 hover:bg-slate-50'
-                      }`}
+                      className={cn(
+                        'flex items-center gap-3 rounded-xl border p-4 text-left transition-all',
+                        selectedClient2Id === c.id
+                          ? 'border-blue-300 bg-[#f3f8ff] ring-1 ring-blue-200'
+                          : 'border-slate-200 bg-white hover:border-blue-200 hover:bg-[#f8fbff]'
+                      )}
                     >
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${selectedClient2Id === c.id ? 'bg-indigo-200 text-indigo-700' : 'bg-slate-100 text-slate-500'}`}>
+                      <div className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-full', selectedClient2Id === c.id ? 'bg-[#e3eeff] text-[#2563eb]' : 'bg-slate-100 text-slate-500')}>
                         <User size={20} />
                       </div>
-                      <div className="overflow-hidden">
-                        <h3 className={`font-semibold truncate ${selectedClient2Id === c.id ? 'text-indigo-900' : 'text-slate-700'}`}>{c.name}</h3>
-                        <p className="text-xs text-slate-500 truncate">{c.document || 'Sem documento'}</p>
+                      <div className="min-w-0">
+                        <h3 className={cn('truncate font-semibold', selectedClient2Id === c.id ? 'text-[#1d4ed8]' : 'text-slate-700')}>{c.name}</h3>
+                        <p className="truncate text-xs text-slate-500">{c.document || 'Sem documento'}</p>
                       </div>
                     </button>
                   ))}
@@ -1082,76 +1282,75 @@ export default function DocumentosPage() {
 
             {/* Right Column: Summary & Action */}
             <div className="lg:col-span-1">
-              <div className="bg-slate-900 rounded-3xl p-6 text-white sticky top-8 shadow-xl">
-                <div className="mb-8">
-                  <div className="w-12 h-12 bg-indigo-500/20 rounded-2xl flex items-center justify-center mb-4 text-indigo-400">
-                    <FileCheck size={24} />
+              <div className="sticky top-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div className="bg-gradient-to-r from-blue-600 to-cyan-500 p-5 text-white">
+                  <div className="mb-3 grid h-10 w-10 place-items-center rounded-xl bg-white/15">
+                    <FileCheck size={20} />
                   </div>
-                  <h2 className="text-2xl font-bold mb-2">Resumo da Geração</h2>
-                  <p className="text-slate-400 text-sm">
+                  <h2 className="text-lg font-bold">Resumo da Geração</h2>
+                  <p className="mt-1 text-sm text-blue-50/90">
                     Revise as informações antes de gerar o documento final.
                   </p>
                 </div>
 
-                <div className="space-y-6 mb-8">
+                <div className="space-y-5 p-5">
                   <div className="relative">
-                    <div className="absolute left-4 top-8 bottom-[-16px] w-px bg-slate-700"></div>
-                    
-                    <div className="flex gap-4 relative z-10">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border-2 ${selectedTemplateId ? 'bg-emerald-500 border-emerald-400 text-white' : 'bg-slate-800 border-slate-700 text-slate-500'}`}>
+                    <div className="absolute left-4 top-8 bottom-[-20px] w-px bg-slate-200"></div>
+                    <div className="relative z-10 flex gap-4">
+                      <div className={cn('grid h-8 w-8 shrink-0 place-items-center rounded-full border-2', selectedTemplateId ? 'border-emerald-400 bg-emerald-500 text-white' : 'border-slate-200 bg-slate-100 text-slate-500')}>
                         <FileText size={14} />
                       </div>
-                      <div>
-                        <p className="text-xs text-slate-400 font-medium uppercase tracking-wider mb-1">Modelo</p>
+                      <div className="min-w-0">
+                        <p className="mb-1 text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">Modelo</p>
                         {selectedTemplateId ? (
-                          <p className="font-medium text-white">{templates.find(t => t.id === selectedTemplateId)?.name}</p>
+                          <p className="truncate font-medium text-slate-800">{templates.find(t => t.id === selectedTemplateId)?.name}</p>
                         ) : (
-                          <p className="text-slate-500 italic">Aguardando seleção...</p>
+                          <p className="italic text-slate-400">Aguardando seleção...</p>
                         )}
                       </div>
                     </div>
                   </div>
 
                   <div className="relative">
-                    <div className={`absolute left-4 top-8 bottom-[-16px] w-px ${selectedClient2Id ? 'bg-slate-700' : 'bg-transparent'}`}></div>
-                    <div className="flex gap-4 relative z-10">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border-2 ${selectedClientId ? 'bg-emerald-500 border-emerald-400 text-white' : 'bg-slate-800 border-slate-700 text-slate-500'}`}>
+                    <div className={cn('absolute left-4 top-8 bottom-[-20px] w-px', selectedClient2Id ? 'bg-slate-200' : 'bg-transparent')}></div>
+                    <div className="relative z-10 flex gap-4">
+                      <div className={cn('grid h-8 w-8 shrink-0 place-items-center rounded-full border-2', selectedClientId ? 'border-emerald-400 bg-emerald-500 text-white' : 'border-slate-200 bg-slate-100 text-slate-500')}>
                         <User size={14} />
                       </div>
-                      <div>
-                        <p className="text-xs text-slate-400 font-medium uppercase tracking-wider mb-1">Cliente Principal</p>
+                      <div className="min-w-0">
+                        <p className="mb-1 text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">Cliente Principal</p>
                         {selectedClientId ? (
-                          <p className="font-medium text-white">{clients.find(c => c.id === selectedClientId)?.name}</p>
+                          <p className="truncate font-medium text-slate-800">{clients.find(c => c.id === selectedClientId)?.name}</p>
                         ) : (
-                          <p className="text-slate-500 italic">Aguardando seleção...</p>
+                          <p className="italic text-slate-400">Aguardando seleção...</p>
                         )}
                       </div>
                     </div>
                   </div>
 
                   {selectedClient2Id && (
-                    <div className="flex gap-4 relative z-10">
-                      <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 border-2 bg-emerald-500 border-emerald-400 text-white">
+                    <div className="relative z-10 flex gap-4">
+                      <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-emerald-400 bg-emerald-500 text-white">
                         <User size={14} />
                       </div>
-                      <div>
-                        <p className="text-xs text-slate-400 font-medium uppercase tracking-wider mb-1">Segundo Cliente</p>
-                        <p className="font-medium text-white">{clients.find(c => c.id === selectedClient2Id)?.name}</p>
+                      <div className="min-w-0">
+                        <p className="mb-1 text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">Segundo Cliente</p>
+                        <p className="truncate font-medium text-slate-800">{clients.find(c => c.id === selectedClient2Id)?.name}</p>
                       </div>
                     </div>
                   )}
                 </div>
 
-                <div className="pt-6 border-t border-slate-800">
+                <div className="border-t border-slate-100 p-5">
                   <BtnAcao
                     slug="doc_generation.create"
                     onClick={handleGenerate}
                     disabled={isGenerating || !selectedTemplateId || !selectedClientId}
-                    className="w-full py-4 bg-indigo-500 hover:bg-indigo-400 text-white rounded-xl font-bold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg shadow-indigo-500/25"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3.5 font-bold text-white shadow-lg shadow-blue-500/20 transition-all hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {isGenerating ? (
                       <>
-                        <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                        <div className="h-5 w-5 animate-spin rounded-full border-b-2 border-white"></div>
                         Processando...
                       </>
                     ) : (
@@ -1162,7 +1361,7 @@ export default function DocumentosPage() {
                     )}
                   </BtnAcao>
                   {(!selectedTemplateId || !selectedClientId) && (
-                    <p className="text-center text-xs text-slate-500 mt-4">
+                    <p className="mt-4 text-center text-xs text-slate-500">
                       Complete os passos ao lado para liberar a geração.
                     </p>
                   )}

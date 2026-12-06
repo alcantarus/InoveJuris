@@ -74,52 +74,49 @@ const StatCard = ({ stat, isVisible, toggleVisibility }: { stat: any, isVisible:
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="group bg-white p-7 rounded-[2rem] border border-slate-100 shadow-sm hover:shadow-xl hover:shadow-slate-200/50 transition-all duration-300 relative overflow-hidden"
+      className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all duration-300 hover:shadow-lg"
     >
-      {/* Decorative Background Element */}
-      <div className={cn(
-        "absolute -right-4 -top-4 w-24 h-24 rounded-full opacity-[0.03] transition-transform duration-500 group-hover:scale-150",
-        stat.color
-      )} />
+      {/* Blue → cyan accent bar shared by the SYNAPSE KPI cards */}
+      <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
 
-      <div className="flex items-center justify-between relative z-10">
+      <div className="flex items-center justify-between">
         <div className={cn(
-          "p-3.5 rounded-2xl text-white shadow-lg transition-transform duration-300 group-hover:scale-110",
+          "grid h-10 w-10 place-items-center rounded-[10px] text-white shadow-sm transition-transform duration-300 group-hover:scale-105",
           stat.color
         )}>
-          <stat.icon size={22} />
+          <stat.icon size={20} />
         </div>
         <div className="flex flex-col items-end">
           {stat.trend === 'up' && (
-            <div className="flex items-center gap-1 text-emerald-500 bg-emerald-50 px-2 py-1 rounded-lg text-xs font-bold">
-              <ArrowUpRight size={14} />
+            <div className="flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-600">
+              <ArrowUpRight size={12} />
               <span>Alta</span>
             </div>
           )}
           {stat.trend === 'down' && (
-            <div className="flex items-center gap-1 text-rose-500 bg-rose-50 px-2 py-1 rounded-lg text-xs font-bold">
-              <ArrowDownRight size={14} />
+            <div className="flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600">
+              <ArrowDownRight size={12} />
               <span>Baixa</span>
             </div>
           )}
         </div>
       </div>
       
-      <div className="mt-6 relative z-10">
-        <div className="flex items-center gap-2">
-          <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">{stat.label}</p>
+      <div className="mt-4">
+        <div className="flex items-center gap-1.5">
+          <p className="truncate text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">{stat.label}</p>
           <button 
             onClick={(e) => { e.preventDefault(); toggleVisibility('cashflow_all'); }} 
-            className="p-1.5 text-slate-300 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all"
+            className="rounded p-1 text-slate-300 transition-all hover:bg-[#edf5ff] hover:text-blue-600"
             title={isVisible('cashflow_all') ? "Ocultar valor" : "Mostrar valor"}
           >
-            {isVisible('cashflow_all') ? <Eye size={14} /> : <EyeOff size={14} />}
+            {isVisible('cashflow_all') ? <Eye size={12} /> : <EyeOff size={12} />}
           </button>
         </div>
-        <div className="text-3xl font-black text-slate-900 mt-2 tracking-tight overflow-hidden whitespace-nowrap" ref={textContainerRef}>
+        <div className="mt-1 overflow-hidden whitespace-nowrap" ref={textContainerRef}>
           <AutoResizeText 
             text={formatCurrency(stat.value, isVisible('cashflow_all'))}
-            className="text-3xl font-black text-slate-900 tracking-tight"
+            className="text-2xl font-extrabold tracking-tight text-slate-900"
             containerRef={textContainerRef}
           />
         </div>
@@ -250,23 +247,23 @@ export default function FluxoCaixaPage() {
         <div className="flex flex-wrap items-center gap-3">
           <Link 
             href="/fluxo-caixa/contas"
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-white text-slate-700 border border-slate-200 rounded-2xl font-bold hover:bg-slate-50 hover:border-slate-300 transition-all shadow-sm active:scale-95"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-all hover:border-slate-300 hover:bg-slate-50 active:scale-95"
           >
             <CreditCard size={18} className="text-slate-400" />
             Contas
           </Link>
           <Link 
             href="/fluxo-caixa/categorias"
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-white text-slate-700 border border-slate-200 rounded-2xl font-bold hover:bg-slate-50 hover:border-slate-300 transition-all shadow-sm active:scale-95"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-all hover:border-slate-300 hover:bg-slate-50 active:scale-95"
           >
             <History size={18} className="text-slate-400" />
             Categorias
           </Link>
           <Link 
             href="/fluxo-caixa/movimentacoes"
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-indigo-600 text-white rounded-2xl font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-200 active:scale-95"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-indigo-700 active:scale-95"
           >
-            <Plus size={20} />
+            <Plus size={18} />
             Nova Movimentação
           </Link>
         </div>
@@ -287,7 +284,7 @@ export default function FluxoCaixaPage() {
         )}
 
         {/* KPI Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7">
           {stats.map((stat, index) => (
             <StatCard key={stat.label} stat={stat} isVisible={isVisible} toggleVisibility={toggleVisibility} />
           ))}
@@ -295,11 +292,11 @@ export default function FluxoCaixaPage() {
 
         <div className="space-y-8">
           {/* Daily Flow Chart */}
-          <div className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm overflow-hidden relative w-full">
-            <div className="flex items-center justify-between mb-8">
+          <div className="relative w-full overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h3 className="text-xl font-black text-slate-900 tracking-tight">Fluxo Diário</h3>
-                <p className="text-sm text-slate-400 font-medium">Análise de movimentações dos últimos 30 dias</p>
+                <h3 className="text-lg font-bold tracking-tight text-slate-900">Fluxo Diário</h3>
+                <p className="text-sm font-medium text-slate-500">Análise de movimentações dos últimos 30 dias</p>
               </div>
               <div className="flex items-center gap-4">
                 <div className="flex items-center gap-2">
@@ -352,22 +349,22 @@ export default function FluxoCaixaPage() {
           </div>
 
           {/* Accounts Summary (Compact) */}
-          <div className="bg-white p-8 rounded-[2.5rem] border border-slate-100 shadow-sm">
-            <div className="flex items-center justify-between mb-8">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="mb-6 flex items-center justify-between">
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-xl font-black text-slate-900 tracking-tight">Minhas Contas</h3>
+                  <h3 className="text-lg font-bold tracking-tight text-slate-900">Minhas Contas</h3>
                   <button 
                     onClick={(e) => { e.preventDefault(); toggleVisibility('cashflow_all'); }} 
-                    className="p-1.5 text-slate-300 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all"
+                    className="rounded p-1 text-slate-300 transition-all hover:bg-[#edf5ff] hover:text-blue-600"
                     title={isVisible('cashflow_all') ? "Ocultar valor" : "Mostrar valor"}
                   >
-                    {isVisible('cashflow_all') ? <Eye size={16} /> : <EyeOff size={16} />}
+                    {isVisible('cashflow_all') ? <Eye size={14} /> : <EyeOff size={14} />}
                   </button>
                 </div>
-                <p className="text-sm text-slate-400 font-medium">Saldos atuais por instituição</p>
+                <p className="text-sm font-medium text-slate-500">Saldos atuais por instituição</p>
               </div>
-              <Link href="/fluxo-caixa/contas" className="p-2 bg-slate-50 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all">
+              <Link href="/fluxo-caixa/contas" className="rounded-xl bg-slate-50 p-2 text-slate-400 transition-all hover:bg-blue-50 hover:text-blue-600">
                 <ChevronRight size={20} />
               </Link>
             </div>
@@ -382,17 +379,17 @@ export default function FluxoCaixaPage() {
                     transition={{ delay: idx * 0.1 }}
                     onClick={() => setSelectedAccountId(selectedAccountId === account.id ? 'all' : account.id)}
                     className={cn(
-                      "text-left p-5 rounded-3xl border transition-all duration-300 group relative overflow-hidden",
+                      "group relative overflow-hidden rounded-2xl border p-5 text-left transition-all duration-300",
                       selectedAccountId === account.id 
-                        ? "border-indigo-600 bg-indigo-600 text-white shadow-lg shadow-indigo-200" 
-                        : "border-slate-50 bg-slate-50/50 hover:bg-white hover:border-slate-200 hover:shadow-md"
+                        ? "border-blue-600 bg-blue-600 text-white shadow-lg shadow-blue-200/60" 
+                        : "border-slate-200 bg-white hover:border-slate-300 hover:shadow-md"
                     )}
                   >
-                    <div className="flex items-center justify-between mb-4 relative z-10">
+                    <div className="relative z-10 mb-4 flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         <div className={cn(
-                          "p-2.5 rounded-xl transition-colors",
-                          selectedAccountId === account.id ? "bg-white/20 text-white" : "bg-white text-indigo-600 shadow-sm"
+                          "grid h-9 w-9 place-items-center rounded-[10px] transition-colors",
+                          selectedAccountId === account.id ? "bg-white/20 text-white" : "bg-blue-50 text-blue-600"
                         )}>
                           <CreditCard size={18} />
                         </div>
@@ -405,11 +402,11 @@ export default function FluxoCaixaPage() {
                     
                     <div className="relative z-10">
                       <p className={cn(
-                        "text-xs font-bold uppercase tracking-widest",
-                        selectedAccountId === account.id ? "text-white/60" : "text-slate-400"
+                        "text-[10px] font-bold uppercase tracking-[0.08em]",
+                        selectedAccountId === account.id ? "text-white/70" : "text-slate-500"
                       )}>Saldo</p>
                       <p className={cn(
-                        "text-lg font-black tracking-tight",
+                        "text-lg font-extrabold tracking-tight",
                         selectedAccountId === account.id ? "text-white" : "text-slate-900"
                       )}>
                         {formatCurrency(account.current_balance, isVisible('cashflow_all'))}
@@ -428,14 +425,14 @@ export default function FluxoCaixaPage() {
 
 
         {/* Recent Transactions / Bank Statement */}
-        <div className="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm overflow-hidden">
-          <div className="p-8 border-b border-slate-50 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="flex flex-col justify-between gap-6 border-b border-slate-100 p-6 md:flex-row md:items-center">
             <div>
               <div className="flex items-center gap-3">
-                <div className="bg-indigo-50 p-2 rounded-xl text-indigo-600">
-                  <History size={20} />
+                <div className="grid h-9 w-9 place-items-center rounded-[10px] bg-blue-50 text-blue-600">
+                  <History size={18} />
                 </div>
-                <h3 className="text-xl font-black text-slate-900 tracking-tight">
+                <h3 className="text-lg font-bold tracking-tight text-slate-900">
                   {selectedAccountId === 'all' ? 'Extrato Geral' : `Extrato: ${data.accounts.find(a => a.id === selectedAccountId)?.name}`}
                 </h3>
                 <button 
@@ -459,7 +456,7 @@ export default function FluxoCaixaPage() {
                   <Filter size={14} />
                 </div>
                 <select 
-                  className="pl-9 pr-10 py-2.5 text-sm font-bold text-slate-700 bg-slate-50 border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 appearance-none cursor-pointer"
+                  className="cursor-pointer appearance-none rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-10 text-sm font-semibold text-slate-700 focus:ring-2 focus:ring-blue-500"
                   value={selectedAccountId}
                   onChange={(e) => setSelectedAccountId(e.target.value)}
                 >
@@ -471,7 +468,7 @@ export default function FluxoCaixaPage() {
               </div>
               <Link 
                 href="/fluxo-caixa/movimentacoes" 
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-50 text-indigo-600 rounded-2xl font-bold text-sm hover:bg-indigo-100 transition-all"
+                className="inline-flex items-center gap-2 rounded-xl bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-600 transition-all hover:bg-indigo-100"
               >
                 Ver Tudo
                 <ChevronRight size={16} />
@@ -482,15 +479,15 @@ export default function FluxoCaixaPage() {
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse table-fixed min-w-[800px]">
               <thead>
-                <tr className="bg-slate-50/50 border-b border-slate-50">
-                  <th className="w-[100px] px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] whitespace-nowrap">Data</th>
-                  <th className="px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] whitespace-nowrap">Descrição</th>
-                  <th className="w-[150px] px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] whitespace-nowrap">Categoria</th>
-                  {selectedAccountId === 'all' && <th className="w-[150px] px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] whitespace-nowrap">Conta</th>}
-                  <th className="w-[150px] px-8 py-5 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] text-right whitespace-nowrap">Valor</th>
+                <tr className="border-b border-slate-200 bg-slate-50/50">
+                  <th className="w-[100px] px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] whitespace-nowrap">Data</th>
+                  <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] whitespace-nowrap">Descrição</th>
+                  <th className="w-[150px] px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] whitespace-nowrap">Categoria</th>
+                  {selectedAccountId === 'all' && <th className="w-[150px] px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] whitespace-nowrap">Conta</th>}
+                  <th className="w-[150px] px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] text-right whitespace-nowrap">Valor</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-50">
+              <tbody className="divide-y divide-slate-100">
                 {statementTransactions.map((transaction, idx) => (
                   <motion.tr 
                     key={transaction.id} 
@@ -499,25 +496,25 @@ export default function FluxoCaixaPage() {
                     transition={{ delay: idx * 0.03 }}
                     className="group hover:bg-slate-50/50 transition-all duration-200"
                   >
-                    <td className="px-8 py-5 whitespace-nowrap">
+                    <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex flex-col">
                         <span className="text-sm font-bold text-slate-900">{formatDate(transaction.date).split('/')[0]}</span>
                         <span className="text-[10px] font-bold text-slate-400 uppercase">{formatDate(transaction.date).split('/').slice(1).join('/')}</span>
                       </div>
                     </td>
-                    <td className="px-8 py-5 truncate">
+                    <td className="px-6 py-4 truncate">
                       <div className="flex items-center gap-3">
                         <TransactionTypeIcon type={transaction.type} />
-                        <span className="text-sm font-bold text-slate-900 group-hover:text-indigo-600 transition-colors truncate">{transaction.description}</span>
+                        <span className="truncate text-sm font-bold text-slate-900 transition-colors group-hover:text-blue-600">{transaction.description}</span>
                       </div>
                     </td>
-                    <td className="px-8 py-5 truncate">
+                    <td className="px-6 py-4 truncate">
                       <span className="inline-flex items-center px-3 py-1 bg-slate-100 text-slate-600 rounded-full text-[10px] font-black uppercase tracking-wider truncate">
                         {transaction.financial_categories?.name || 'Sem categoria'}
                       </span>
                     </td>
                     {selectedAccountId === 'all' && (
-                      <td className="px-8 py-5 truncate">
+                      <td className="px-6 py-4 truncate">
                         <div className="flex items-center gap-2">
                           <div className="w-2 h-2 rounded-full bg-slate-300" />
                           <span className="text-xs font-bold text-slate-500 truncate">{transaction.bank_accounts?.name}</span>
@@ -525,7 +522,7 @@ export default function FluxoCaixaPage() {
                       </td>
                     )}
                     <td className={cn(
-                      "px-8 py-5 text-right text-base font-black tracking-tight whitespace-nowrap",
+                      "px-6 py-4 text-right text-base font-black tracking-tight whitespace-nowrap",
                       getTransactionAmountColor(transaction)
                     )}>
                       {formatTransactionAmount(transaction, isVisible)}
@@ -585,7 +582,7 @@ export default function FluxoCaixaPage() {
             )}
           </div>
           
-          <div className="p-8 bg-slate-50/50 border-t border-slate-50 flex items-center justify-center">
+          <div className="flex items-center justify-center border-t border-slate-100 bg-slate-50/50 p-6">
             <Link 
               href="/fluxo-caixa/movimentacoes" 
               className="text-xs font-black text-slate-400 uppercase tracking-[0.2em] hover:text-indigo-600 transition-all flex items-center gap-2"
