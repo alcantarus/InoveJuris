@@ -298,7 +298,7 @@ function LoginPageContent() {
                         required
                         autoComplete="email"
                         className="w-full rounded-[10px] border border-slate-800 bg-[#0f172a] py-3 pl-10 pr-4 text-sm text-white placeholder-slate-500 outline-none transition-all focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
-                        placeholder="Digite seu e-mail (ex.: nome@escritorio.adv.br)"
+                        placeholder="Digite seu e-mail"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                       />
