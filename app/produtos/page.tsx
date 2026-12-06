@@ -293,37 +293,41 @@ export default function ProdutosPage() {
   return (
     <DashboardLayout>
       <div className="space-y-8">
-        <ModuleHeader 
-          icon={Briefcase}
-          title="Produtos" 
-          description="Gerencie os tipos de ações e requerimentos."
-        />
-        <div className="flex gap-2">
-          <button 
-            onClick={() => window.location.href = '/doencas'}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl font-semibold hover:bg-slate-50 transition-colors shadow-sm"
-          >
-            <Stethoscope size={20} />
-            Nova Doença
-          </button>
-          <BtnAcao
-            slug="products.create"
-            type="button"
-            onClick={() => setIsAreaModalOpen(true)}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl font-semibold hover:bg-slate-50 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            <Plus size={20} />
-            Nova Área
-          </BtnAcao>
-          <BtnAcao
-            slug="products.create"
-            type="button"
-            onClick={() => handleOpenModal()}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            <Plus size={20} />
-            Novo Produto
-          </BtnAcao>
+        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+          <div className="min-w-0">
+            <ModuleHeader 
+              icon={Briefcase}
+              title="Produtos" 
+              description="Gerencie os tipos de ações e requerimentos."
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-2 self-start md:justify-end md:self-auto">
+            <button 
+              onClick={() => window.location.href = '/doencas'}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
+            >
+              <Stethoscope size={16} className="text-slate-400" />
+              Nova Doença
+            </button>
+            <BtnAcao
+              slug="products.create"
+              type="button"
+              onClick={() => setIsAreaModalOpen(true)}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Plus size={16} />
+              Nova Área
+            </BtnAcao>
+            <BtnAcao
+              slug="products.create"
+              type="button"
+              onClick={() => handleOpenModal()}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Plus size={18} />
+              Novo Produto
+            </BtnAcao>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

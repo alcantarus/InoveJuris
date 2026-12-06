@@ -1214,17 +1214,31 @@ export default function FinanceiroPage() {
     }).length;
   }, [contracts]);
 
+  // Cronograma do modal: somente parcelas do contrato em edição.
+  // Parcelas recém-geradas localmente (ainda sem contract_id) são mantidas.
+  const contractInstallments = useMemo(() => {
+    const contractId = editingContract?.id
+    return installments
+      .filter((inst) => contractId == null || inst.contract_id == null || Number(inst.contract_id) === Number(contractId))
+      .slice()
+      .sort((a, b) => {
+        const byDueDate = new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime()
+        if (byDueDate !== 0) return byDueDate
+        return Number(a.installmentNumber || 0) - Number(b.installmentNumber || 0)
+      })
+  }, [installments, editingContract])
+
   // Calculate totals from installments for the modal header
   const financialSummary = useMemo(() => {
-    const total = installments.reduce((acc, inst) => acc + Number(inst.amount || 0), 0)
-    const saldoRemanescente = installments.reduce((acc, inst) => {
+    const total = contractInstallments.reduce((acc, inst) => acc + Number(inst.amount || 0), 0)
+    const saldoRemanescente = contractInstallments.reduce((acc, inst) => {
       const amount = Number(inst.amount || 0)
       const amountPaid = Number(inst.amountPaid || 0)
       return acc + Math.max(0, amount - amountPaid)
     }, 0)
     const liquidado = total - saldoRemanescente
     return { total, saldoRemanescente, liquidado }
-  }, [installments])
+  }, [contractInstallments])
 
   if (!mounted) return null
 
@@ -1234,11 +1248,33 @@ export default function FinanceiroPage() {
         <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 text-blue-800 text-sm">
           Recebimentos devem ser feitos exclusivamente no módulo &quot;Contas a Receber&quot;. Estornos podem ser feitos aqui ou em Contas a Receber.
         </div>
-        <ModuleHeader
-          icon={DollarSign}
-          title="Contratos"
-          description="Gestão de contratos, honorários e comissões."
-        />
+        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+          <div className="min-w-0">
+            <ModuleHeader
+              icon={DollarSign}
+              title="Contratos"
+              description="Gestão de contratos, honorários e comissões."
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-2 self-start md:justify-end md:self-auto">
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+            >
+              <Printer size={16} className="text-slate-400" />
+              Imprimir
+            </button>
+            <BtnAcao
+              slug="contracts.create"
+              onClick={() => handleOpenModal()}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Plus size={18} />
+              Novo Contrato
+            </BtnAcao>
+          </div>
+        </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <KPICard 
             title="Contratos Ativos" 
@@ -1296,16 +1332,6 @@ export default function FinanceiroPage() {
             isVisible={isVisible('finance_contracts')}
             onToggleVisibility={() => toggleVisibility('finance_contracts')}
           />
-        </div>
-        <div className="flex gap-2">
-          <BtnAcao
-            slug="contracts.create"
-            onClick={() => handleOpenModal()}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Plus size={20} />
-            Novo Contrato
-          </BtnAcao>
         </div>
 
         {!isSupabaseConfigured && (
@@ -1617,7 +1643,7 @@ export default function FinanceiroPage() {
                       </div>
                     </td>
                     <td className="p-4">
-                      <div className="flex items-center justify-end gap-2 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+                      <div className="flex flex-wrap items-center justify-end gap-2">
                         {contract.products?.name?.toLowerCase().includes('maternidade') && (
                           <button 
                             onClick={() => {
@@ -1766,7 +1792,7 @@ export default function FinanceiroPage() {
                           onClick={() => handleOpenModal(contract)}
                           disabled={contract.status === 'Cancelado' || contract.status === 'Quitado'}
                           className={cn(
-                            "px-3 py-1.5 rounded-lg text-xs font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed",
+                            "inline-flex min-h-[40px] items-center justify-center px-3 py-2 rounded-lg text-xs font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed",
                             (contract.status === 'Cancelado' || contract.status === 'Quitado')
                               ? "bg-slate-100 text-slate-400 cursor-not-allowed"
                               : "bg-slate-50 text-slate-600 hover:bg-slate-100"
@@ -1778,7 +1804,7 @@ export default function FinanceiroPage() {
                           <BtnAcao
                             slug="contracts.update"
                             onClick={(e) => handleCancelClick(e, contract)}
-                            className="px-3 py-1.5 bg-rose-50 text-rose-600 rounded-lg text-xs font-medium hover:bg-rose-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="inline-flex min-h-[40px] items-center justify-center px-3 py-2 bg-rose-50 text-rose-600 rounded-lg text-xs font-medium hover:bg-rose-100 disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             Cancelar
                           </BtnAcao>
@@ -1897,28 +1923,28 @@ export default function FinanceiroPage() {
                 <button
                   type="button"
                   onClick={() => handleOpenModal(contract)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#d7e0ff] bg-[#eef2ff] px-3 py-1.5 text-[12px] font-bold text-[#4f6af5] transition-colors hover:bg-[#e3e9ff]"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#d7e0ff] bg-[#eef2ff] px-3 py-1.5 text-[12px] font-bold text-[#4f6af5] transition-colors hover:bg-[#e3e9ff]"
                 >
                   <Edit2 size={13} /> Alterar
                 </button>
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-bold text-slate-600 transition-colors hover:bg-slate-50"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-bold text-slate-600 transition-colors hover:bg-slate-50"
                 >
                   <Printer size={13} /> Imprimir
                 </button>
                 <button
                   type="button"
                   onClick={(e) => handleCancelClick(e, contract)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-[12px] font-bold text-rose-600 transition-colors hover:bg-rose-100"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-[12px] font-bold text-rose-600 transition-colors hover:bg-rose-100"
                 >
                   <Trash2 size={13} /> Excluir
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedContractPanel(null)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-bold text-slate-600 transition-colors hover:bg-slate-50"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-bold text-slate-600 transition-colors hover:bg-slate-50"
                 >
                   <X size={13} /> Fechar
                 </button>
@@ -2373,10 +2399,10 @@ export default function FinanceiroPage() {
                 <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
                   <div className="flex items-center justify-between mb-4">
                     <h4 className="text-lg font-bold text-slate-900">Cronograma de Parcelas</h4>
-                    <span className="text-sm font-medium text-slate-500">{installments.length} parcelas</span>
+                    <span className="text-sm font-medium text-slate-500">{contractInstallments.length} parcelas</span>
                   </div>
                   
-                  {installments.length > 0 ? (
+                  {contractInstallments.length > 0 ? (
                     <>
                       {/* Summary Card */}
                   <div className="mb-6">
@@ -2401,7 +2427,7 @@ export default function FinanceiroPage() {
                         </div>
                         <div className="flex justify-between text-[10px] text-slate-400 uppercase font-bold tracking-widest">
                           <span>Liquidado: {formatCurrency(financialSummary.liquidado)}</span>
-                          <span>Total: {installments.length} Parcelas</span>
+                          <span>Total: {contractInstallments.length} Parcelas</span>
                         </div>
                       </div>
                     </div>
@@ -2420,7 +2446,9 @@ export default function FinanceiroPage() {
                         </tr>
                       </thead>
                       <tbody>
-                        {installments.map((inst, idx) => {
+                        {contractInstallments.map((inst) => {
+                              // Índice real no estado para os handlers de edição continuarem apontando para a parcela certa.
+                              const idx = installments.indexOf(inst)
                               const saldoDevedor = Math.max(0, inst.amount - Number(inst.amountPaid || 0));
                               
                               let displayStatus = inst.status;
@@ -2432,7 +2460,7 @@ export default function FinanceiroPage() {
                               return (
                                 <tr key={idx} className="border-b border-slate-100 last:border-0 hover:bg-slate-50 transition-colors">
                                   <td className="px-4 py-3 font-medium text-slate-900">
-                                    {inst.installmentNumber}/{installments.length}
+                                    {inst.installmentNumber}/{contractInstallments.length}
                                   </td>
                                   <td className="px-4 py-3">
                                     <input 
@@ -2502,100 +2530,6 @@ export default function FinanceiroPage() {
                 </div>
               )}
 
-              {/* Mobile Card View */}
-              <div className="md:hidden divide-y divide-slate-100">
-                {filteredContracts.map((contract, index) => {
-                  const nextInstallment = displayInstallmentByContract.get(contract.id)
-                  
-                  const isQuitado = contract.status === 'Quitado' || (Number(contract.contractValue || 0) > 0 && Number(contract.amountReceived || 0) >= Number(contract.contractValue || 0));
-                  
-                  const isEstornado = contract.status?.toLowerCase().trim() === 'estornado' || 
-                                     contract.status?.toLowerCase().trim() === 'estornada' ||
-                                     contract.installments?.some(i => {
-                                       const s = i.status?.toLowerCase().trim();
-                                       return s === 'estornado' || s === 'estornada' || s === 'estorno';
-                                     });
-                  
-                  const isProrrogado = contract.status?.toLowerCase().trim() === 'prorrogado' || 
-                                      contract.status?.toLowerCase().trim() === 'prorrogada' ||
-                                      contract.installments?.some(i => {
-                                        const s = i.status?.toLowerCase().trim();
-                                        return s === 'prorrogada' || s === 'prorrogado';
-                                      });
-                  
-                  let rowStatus = 'Normal';
-                  if (contract.status === 'Cancelado') rowStatus = 'Cancelado';
-                  else if (isEstornado) rowStatus = 'Estornado';
-                  else if (isProrrogado) rowStatus = 'Prorrogado';
-                  else if (contract.isProBono) rowStatus = 'Pro Bono';
-                  else if (contract.isFinanced) rowStatus = 'Financiado';
-                  else if (isQuitado) rowStatus = 'Quitado';
-
-                  const badgeColors = {
-                    'Cancelado': 'bg-[#ea9999] text-black line-through',
-                    'Estornado': 'bg-[#f4cccc] text-black',
-                    'Pro Bono': 'bg-[#ffff00] text-black',
-                    'Quitado': 'bg-[#b6d7a8] text-black',
-                    'Prorrogado': 'bg-[#f9cb9c] text-black',
-                    'Financiado': 'bg-[#46bdc6] text-black',
-                    'Normal': 'bg-[#cfe2f3] text-black'
-                  }[rowStatus];
-
-                  return (
-                    <div key={contract.id} className="p-4 space-y-3">
-                      <div className="flex justify-between items-start">
-                        <div>
-                          <div className="font-semibold text-slate-900">{contract.clients?.name}</div>
-                          <ContractNumberBadge
-                            contractNumber={contract.contractNumber}
-                            processNumber={contract.processNumber}
-                            contractId={contract.id}
-                            className="mt-1"
-                          />
-                        </div>
-                        <span className={cn("px-2 py-1 rounded-full text-xs font-semibold", badgeColors)}>
-                          {rowStatus}
-                        </span>
-                      </div>
-                      <div className="text-sm text-slate-600">
-                        <span className="font-medium text-slate-500">Produto:</span> {contract.products?.name || 'N/A'}
-                      </div>
-                      <div className="text-sm text-slate-700 font-medium">
-                        <span className="font-medium text-slate-500">Valor:</span> {formatCurrency(Number(contract.contractValue || 0), isVisible('finance_table_value'))}
-                      </div>
-                      <div className="text-sm text-slate-600">
-                        <span className="font-medium text-slate-500">Próx. Vencimento:</span> {nextInstallment ? formatDate(nextInstallment.dueDate) : 'N/A'}
-                      </div>
-                      <div className="flex justify-end gap-2 pt-2">
-                        {contract.products?.name?.toLowerCase().includes('maternidade') && (
-                          <button 
-                            onClick={() => {
-                              if (contract.rn_name) {
-                                setSelectedMaternityClient({
-                                  name: contract.rn_name, 
-                                  id: `maternity_${contract.id}`
-                                })
-                              } else {
-                                toast.error('Nome do recém-nascido não informado.')
-                              }
-                            }}
-                            className="px-3 py-1.5 bg-pink-50 text-pink-600 rounded-lg text-xs font-medium hover:bg-pink-100"
-                          >
-                            <Gift size={14} className="inline mr-1" />
-                            Cartão RN
-                          </button>
-                        )}
-                        <button 
-                          onClick={() => handleOpenModal(contract)}
-                          className="px-3 py-1.5 bg-slate-50 text-slate-600 rounded-lg text-xs font-medium hover:bg-slate-100"
-                        >
-                          Detalhes
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
             </div>
           )}
         </div>

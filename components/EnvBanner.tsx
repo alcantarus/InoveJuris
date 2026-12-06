@@ -33,10 +33,15 @@ export function EnvBanner() {
 
   if (env === 'test') {
     return (
-      <div className="fixed bottom-4 right-4 z-[1000] hidden h-6 items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 text-[9px] font-extrabold uppercase tracking-wide text-amber-700 shadow-sm sm:flex">
-        <AlertTriangle size={11} />
-        Homologação
-      </div>
+      <>
+        {/* Faixa inferior estatica: o usuario sempre sabe que esta na base de demonstracao. */}
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[1000]">
+          <div className="flex items-center justify-center gap-2 border-t border-orange-200 bg-orange-50/85 py-1 text-[9px] font-extrabold uppercase tracking-[0.16em] text-orange-700 backdrop-blur-[2px]">
+            <AlertTriangle size={11} />
+            Base de demonstração · dados fictícios · não lance informações reais
+          </div>
+        </div>
+      </>
     )
   }
 

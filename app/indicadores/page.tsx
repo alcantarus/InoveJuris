@@ -478,15 +478,17 @@ export default function IndicadoresPage() {
               description="Gerencie os parceiros e indicadores de clientes."
             />
           </div>
-          <BtnAcao
-            slug="indicators.create"
-            type="button"
-            onClick={() => handleOpenModal()}
-            className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:opacity-40 disabled:cursor-not-allowed md:self-auto"
-          >
-            <Plus size={18} />
-            Novo Indicador
-          </BtnAcao>
+          <div className="flex flex-wrap items-center gap-2 self-start md:justify-end md:self-auto">
+            <BtnAcao
+              slug="indicators.create"
+              type="button"
+              onClick={() => handleOpenModal()}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Plus size={18} />
+              Novo Indicador
+            </BtnAcao>
+          </div>
         </div>
 
         {!isSupabaseConfigured && (

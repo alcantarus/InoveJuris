@@ -30,21 +30,34 @@
   }
 
   [data-env="test"] {
-    --primary-color: 245 158 11; /* amber-500 */
+    --primary-color: 234 88 12; /* orange-600 */
   }
 
+  /* Base de demonstracao: faixa semitransparente estatica (sem piscar). */
   [data-env="test"] body::before {
-    content: "AMBIENTE DE TESTES";
+    content: "";
     position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%) rotate(-45deg);
-    font-size: 10vw;
-    font-weight: 900;
-    color: rgba(0, 0, 0, 0.03);
+    inset: 0;
     pointer-events: none;
-    white-space: nowrap;
     z-index: 0;
+    background: repeating-linear-gradient(
+      135deg,
+      rgba(234, 88, 12, 0.045) 0 2px,
+      transparent 2px 16px
+    );
+  }
+
+  [data-env="test"] body::after {
+    content: "";
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 5px;
+    pointer-events: none;
+    z-index: 1200;
+    background: linear-gradient(90deg, #fdba74, #fb923c 45%, #ea580c);
+    opacity: 0.85;
   }
   * {
     @apply border-border outline-ring/50;

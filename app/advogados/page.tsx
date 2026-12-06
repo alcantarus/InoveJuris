@@ -273,13 +273,15 @@ export default function LawyersPage() {
               icon={Scale}
             />
           </div>
-          <button 
-            onClick={() => handleOpenModal()}
-            className="inline-flex shrink-0 items-center gap-2 self-start rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 md:self-auto"
-          >
-            <Plus size={18} />
-            Novo Advogado
-          </button>
+          <div className="flex flex-wrap items-center gap-2 self-start md:justify-end md:self-auto">
+            <button 
+              onClick={() => handleOpenModal()}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Plus size={18} />
+              Novo Advogado
+            </button>
+          </div>
         </div>
 
         {/* Toolbar SYNAPSE: busca e filtros */}

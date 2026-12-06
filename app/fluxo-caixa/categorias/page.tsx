@@ -173,6 +173,17 @@ export default function CategoriasFinanceirasPage() {
               {isVisible('cashflow_all') ? <Eye size={18} /> : <EyeOff size={18} />}
             </button>
           }
+          actions={
+            <BtnAcao
+              slug="cashflow.create"
+              type="button"
+              onClick={() => handleOpenModal()}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Plus size={18} />
+              Nova Categoria
+            </BtnAcao>
+          }
         />
 
         <div className="flex flex-col md:flex-row justify-between items-center gap-4">
@@ -196,15 +207,6 @@ export default function CategoriasFinanceirasPage() {
               />
             </div>
           </div>
-          <BtnAcao
-            slug="cashflow.create"
-            type="button"
-            onClick={() => handleOpenModal()}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed md:w-auto"
-          >
-            <Plus size={20} />
-            Nova Categoria
-          </BtnAcao>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">

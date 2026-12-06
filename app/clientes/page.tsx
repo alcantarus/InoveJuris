@@ -721,27 +721,32 @@ export default function ClientesPage() {
   return (
     <DashboardLayout>
       <div className="space-y-8">
-        <ModuleHeader 
-          icon={Users}
-          title="Clientes" 
-          description="Gerencie sua base de clientes e contatos."
-        />
-        
+        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+          <div className="min-w-0">
+            <ModuleHeader 
+              icon={Users}
+              title="Clientes" 
+              description="Gerencie sua base de clientes e contatos."
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-2 self-start md:justify-end md:self-auto">
+            <BtnAcao
+              slug="clients.create"
+              onClick={() => handleOpenModal()}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Plus size={18} />
+              Novo Cliente
+            </BtnAcao>
+          </div>
+        </div>
+
         <ClientStatsWidget 
           clients={clients} 
           onFilterChange={setSelectedFilter} 
           selectedFilter={selectedFilter}
           totalCount={totalCount}
         />
-
-        <BtnAcao
-          slug="clients.create"
-          onClick={() => handleOpenModal()}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-            <Plus size={20} />
-            Novo Cliente
-          </BtnAcao>
 
         {!isSupabaseConfigured && (
           <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-center gap-3 text-amber-800">

@@ -615,15 +615,19 @@ export default function LeadsPage() {
   return (
     <DashboardLayout>
       <div className="space-y-6 pb-20">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 sm:gap-0">
+        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+          <div className="min-w-0">
             <ModuleHeader 
               icon={MessageSquare}
               title="Gestão de Leads" 
               description="Atendimento rápido e eficiente."
             />
-            <BtnAcao slug="leads.create" type="button" onClick={() => { setIsDrawerOpen(true); setEditingLead(null); }} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto">
-                <Plus size={18} /> Novo Atendimento
+          </div>
+          <div className="flex flex-wrap items-center gap-2 self-start md:justify-end md:self-auto">
+            <BtnAcao slug="leads.create" type="button" onClick={() => { setIsDrawerOpen(true); setEditingLead(null); }} className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40">
+              <Plus size={18} /> Novo Atendimento
             </BtnAcao>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">

@@ -239,33 +239,37 @@ export default function FluxoCaixaPage() {
     <DashboardLayout>
       <div className="space-y-10 pb-10">
         {/* Header Section */}
-        <ModuleHeader
-          icon={Wallet}
-          title="Fluxo de Caixa"
-          description="Gestão inteligente de recursos, acompanhamento de receitas e controle rigoroso de despesas."
-        />
-        <div className="flex flex-wrap items-center gap-3">
-          <Link 
-            href="/fluxo-caixa/contas"
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-all hover:border-slate-300 hover:bg-slate-50 active:scale-95"
-          >
-            <CreditCard size={18} className="text-slate-400" />
-            Contas
-          </Link>
-          <Link 
-            href="/fluxo-caixa/categorias"
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-all hover:border-slate-300 hover:bg-slate-50 active:scale-95"
-          >
-            <History size={18} className="text-slate-400" />
-            Categorias
-          </Link>
-          <Link 
-            href="/fluxo-caixa/movimentacoes"
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-blue-700 active:scale-95"
-          >
-            <Plus size={18} />
-            Nova Movimentação
-          </Link>
+        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+          <div className="min-w-0">
+            <ModuleHeader
+              icon={Wallet}
+              title="Fluxo de Caixa"
+              description="Gestão inteligente de recursos, acompanhamento de receitas e controle rigoroso de despesas."
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-2 self-start md:justify-end md:self-auto">
+            <Link 
+              href="/fluxo-caixa/contas"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
+            >
+              <CreditCard size={16} className="text-slate-400" />
+              Contas
+            </Link>
+            <Link 
+              href="/fluxo-caixa/categorias"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
+            >
+              <History size={16} className="text-slate-400" />
+              Categorias
+            </Link>
+            <Link 
+              href="/fluxo-caixa/movimentacoes"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600"
+            >
+              <Plus size={18} />
+              Nova Movimentação
+            </Link>
+          </div>
         </div>
 
         {!isSupabaseConfigured && (

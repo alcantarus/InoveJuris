@@ -5,7 +5,7 @@ import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
 import { Modal } from '@/components/Modal'
 import { KPICard } from '@/components/ui/KPICard'
-import { DollarSign, Search, Calendar, CheckCircle2, Clock, AlertCircle, Plus, Receipt, Download, FileText, History, Eye, EyeOff, ChevronRight, ArrowUp, ArrowDown, ChevronsUpDown, Layers, RotateCcw, GitMerge } from 'lucide-react'
+import { DollarSign, Search, Calendar, CheckCircle2, Clock, AlertCircle, Plus, Receipt, Download, FileText, History, Eye, EyeOff, ChevronRight, ArrowUp, ArrowDown, ChevronsUpDown, Layers, RotateCcw, GitMerge, Printer, X } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useAuth } from '@/lib/auth'
 import { supabase, processContractCancellation } from '@/lib/supabase'
@@ -100,6 +100,8 @@ export default function ContasAReceberPage() {
   const { isVisible, toggleVisibility } = usePrivacy()
   const [contracts, setContracts] = useState<any[]>([])
   const [selectedContract, setSelectedContract] = useState<any>(null)
+  // Reutiliza o mesmo tipo de `installments` (any): parcela selecionada no painel inline.
+  const [selectedReceivable, setSelectedReceivable] = useState<any>(null)
   const [installments, setInstallments] = useState<any[]>([])
   const [bankAccounts, setBankAccounts] = useState<any[]>([])
   const [financialCategories, setFinancialCategories] = useState<any[]>([])
@@ -698,18 +700,21 @@ export default function ContasAReceberPage() {
     }
   }, [contracts, installments, selectedContract, todayBR])
 
-  const openContract = (c: any) => setSelectedContract({
-    id: c.contract_id,
-    processNumber: c.processNumber,
-    clients: { name: c.client_name },
-    status: c.contract_status,
-    contractValue: c.contract_value,
-    amountReceived: c.amount_received,
-    amountReceivable: getContractReceivable(c),
-    // Necessário para identificar a subparcela residual (numeração acima do
-    // total original de parcelas).
-    installmentsCount: c.contracts?.installmentsCount ?? c.installmentsCount ?? null
-  })
+  const openContract = (c: any) => {
+    setSelectedReceivable(null)
+    setSelectedContract({
+      id: c.contract_id,
+      processNumber: c.processNumber,
+      clients: { name: c.client_name },
+      status: c.contract_status,
+      contractValue: c.contract_value,
+      amountReceived: c.amount_received,
+      amountReceivable: getContractReceivable(c),
+      // Necessário para identificar a subparcela residual (numeração acima do
+      // total original de parcelas).
+      installmentsCount: c.contracts?.installmentsCount ?? c.installmentsCount ?? null
+    })
+  }
 
   const fetchLookups = React.useCallback(async () => {
     const [accountsRes, categoriesRes] = await Promise.all([
@@ -864,11 +869,32 @@ export default function ContasAReceberPage() {
   return (
     <DashboardLayout>
       <div className="space-y-8">
-        <ModuleHeader
-          icon={Receipt}
-          title="Contas a Receber"
-          description="Gestão de recebimentos, parcelas e estornos."
-        />
+        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+          <div className="min-w-0">
+            <ModuleHeader
+              icon={Receipt}
+              title="Contas a Receber"
+              description="Gestão de recebimentos, parcelas e estornos."
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-2 self-start md:justify-end md:self-auto">
+            <button
+              onClick={exportToCSV}
+              className="inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+            >
+              <Download size={16} className="text-violet-500" />
+              Exportar
+            </button>
+            <BtnAcao
+              slug="receivables.create"
+              type="button"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Plus size={18} />
+              Novo Título
+            </BtnAcao>
+          </div>
+        </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <KPICard 
             title="Total a Receber" 
@@ -927,17 +953,6 @@ export default function ContasAReceberPage() {
             onToggleVisibility={() => toggleVisibility('receivable_summary_total_installments')}
           />
         </div>
-        <div className="flex gap-2">
-          <BtnAcao
-            slug="receivables.create"
-            type="button"
-            className="w-full sm:w-auto px-4 py-2 bg-blue-600 text-white rounded-xl text-sm font-medium hover:bg-blue-700 transition flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            <Plus size={20} />
-            Novo Título
-          </BtnAcao>
-        </div>
-
         {/* Toolbar SYNAPSE: busca, agrupamento, filtros e exportação */}
         <div className="space-y-3 rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
@@ -974,13 +989,6 @@ export default function ContasAReceberPage() {
                     groupByStatus ? "left-3.5" : "left-0.5"
                   )} />
                 </span>
-              </button>
-              <button
-                onClick={exportToCSV}
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-600 shadow-sm transition-colors hover:bg-[#f6faff] hover:text-blue-700"
-              >
-                <Download size={16} />
-                Exportar
               </button>
             </div>
           </div>
@@ -1282,7 +1290,7 @@ export default function ContasAReceberPage() {
           </div>
         ) : (
           <div className="space-y-6">
-            <button className="text-slate-500 hover:text-slate-700 flex items-center gap-1" onClick={() => setSelectedContract(null)}>&larr; Voltar para Contratos</button>
+            <button className="text-slate-500 hover:text-slate-700 flex items-center gap-1" onClick={() => { setSelectedContract(null); setSelectedReceivable(null) }}>&larr; Voltar para Contratos</button>
             <div className="bg-white p-4 md:p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
               <div>
                 <ContractNumberBadge
@@ -1332,8 +1340,9 @@ export default function ContasAReceberPage() {
                 </button>
               </div>
             </div>
-            <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-              <div className="hidden md:block overflow-x-auto">
+            <div className={cn('grid items-start gap-6', selectedReceivable && 'xl:grid-cols-[minmax(0,1fr)_380px]')}>
+              <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm text-left min-w-[800px]">
               <thead className="bg-slate-50 text-slate-500 uppercase font-semibold text-xs">
                   <tr>
@@ -1551,6 +1560,14 @@ export default function ContasAReceberPage() {
                           {estornoComColapso ? <GitMerge size={13} /> : <RotateCcw size={13} />}
                           {estornoComColapso ? 'Desfazer desdobramento' : 'Estornar'}
                         </BtnAcao>
+                        <BtnAcao
+                          slug="receivables.read"
+                          type="button"
+                          className="inline-flex items-center gap-1.5 text-slate-500 hover:text-slate-800 font-medium text-xs uppercase tracking-wider"
+                          onClick={() => setSelectedReceivable(i)}
+                        >
+                          <Eye size={13} /> Detalhe
+                        </BtnAcao>
                       </td>
                     </motion.tr>
                     );
@@ -1754,11 +1771,127 @@ export default function ContasAReceberPage() {
                               : undefined}
                           onClick={() => hasChildren && canCollapse ? openCollapseModal(i) : openReverseModal(i)}
                         >{hasChildren && canCollapse ? <GitMerge size={14} /> : <RotateCcw size={14} />}{hasChildren && canCollapse ? 'Desfazer desdobramento' : 'Estornar'}</BtnAcao>
+                        <BtnAcao
+                          slug="receivables.read"
+                          type="button"
+                          className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700"
+                          onClick={() => setSelectedReceivable(i)}
+                        ><Eye size={14} />Detalhe</BtnAcao>
                       </div>
                     </motion.div>
                   )
                 })}
               </div>
+            </div>
+            {selectedReceivable && (() => {
+              const rec = installments.find((x: any) => x.id === selectedReceivable.id) || selectedReceivable
+              const label = getInstallmentLabel(rec)
+              const { hasChildren, canCollapse } = getInstallmentRole(rec)
+              const isCancelled = rec.status?.toLowerCase() === 'cancelada'
+              const isClosed = rec.status === 'Quitado' || isCancelled
+              const canReverse = (rec.status === 'Quitado' || rec.status === 'Parcial') && Number(rec.amountPaid || 0) > 0 && (!hasChildren || canCollapse)
+              const clientName = selectedContract?.clients?.name || 'Cliente não informado'
+              const initials = clientName.split(' ').filter(Boolean).map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()
+              const balance = rec.status === 'Quitado' ? 0 : Math.max(0, Number(rec.amount || 0) - Number(rec.amountPaid || 0))
+              const detailFields = [
+                { label: 'Cliente', value: clientName },
+                { label: 'Descrição', value: rec.description || `Parcela ${label}` },
+                { label: 'Vencimento', value: rec.dueDate ? formatDate(rec.dueDate) : '-' },
+                { label: 'Valor', value: formatCurrency(Number(rec.amount || 0), isVisible('receivable_installment_value')) },
+                { label: 'Recebido', value: formatCurrency(Number(rec.amountPaid || 0), isVisible('receivable_installment_paid')) },
+                { label: 'A Receber', value: formatCurrency(balance, isVisible('receivable_installment_balance')) },
+                { label: 'Forma', value: rec.paymentMethod || rec.payment_method || '-' },
+                { label: 'Status', value: formatInstallmentStatus(rec.status) },
+              ]
+
+              return (
+                <aside className="rounded-2xl border border-slate-200 bg-white shadow-sm xl:sticky xl:top-6">
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
+                    <div className="flex min-w-0 items-center gap-4">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-sm font-extrabold text-white">
+                        {initials}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">Detalhe</div>
+                        <h2 className="truncate text-base font-extrabold tracking-tight text-slate-900">Parcela {label}</h2>
+                        <p className="truncate text-[11px] text-slate-500">{clientName}</p>
+                      </div>
+                    </div>
+                    <StatusPill status={rec.status} label={formatInstallmentStatus(rec.status)} muted={isCancelled} />
+                  </div>
+
+                  <dl className="grid grid-cols-1 gap-x-8 gap-y-4 px-5 py-5 sm:grid-cols-2">
+                    {detailFields.map((field) => (
+                      <div key={field.label} className="min-w-0">
+                        <dt className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">{field.label}</dt>
+                        <dd className="mt-1 break-words text-[13px] text-slate-800">{field.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+
+                  <div className="border-t border-slate-100 px-5 py-4">
+                    <div className="mb-3 text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">Histórico / timeline</div>
+                    <div className="space-y-3">
+                      <div className="flex gap-3">
+                        <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-blue-600 ring-4 ring-blue-50" />
+                        <div>
+                          <p className="text-xs font-bold text-slate-800">Parcela atualizada</p>
+                          <p className="mt-0.5 text-[11px] text-slate-500">Última atualização registrada para esta parcela.</p>
+                        </div>
+                      </div>
+                      <div className="flex gap-3">
+                        <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-slate-300 ring-4 ring-slate-100" />
+                        <div>
+                          <p className="text-xs font-bold text-slate-800">Parcela criada</p>
+                          <p className="mt-0.5 text-[11px] text-slate-500">Cadastro inicial da parcela concluído.</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2 border-t border-slate-100 px-5 py-4">
+                    <button
+                      type="button"
+                      onClick={() => openReceiveModal(rec)}
+                      disabled={isClosed}
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[12px] font-bold text-emerald-700 transition-colors hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <CheckCircle2 size={13} /> Receber
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => hasChildren && canCollapse ? openCollapseModal(rec) : openReverseModal(rec)}
+                      disabled={!canReverse}
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-[12px] font-bold text-rose-600 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <RotateCcw size={13} /> Estornar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openProrogueModal(rec)}
+                      disabled={isClosed}
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-[12px] font-bold text-amber-700 transition-colors hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Clock size={13} /> Prorrogar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-bold text-slate-600 transition-colors hover:bg-slate-50"
+                    >
+                      <Printer size={13} /> Imprimir
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedReceivable(null)}
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-bold text-slate-600 transition-colors hover:bg-slate-50"
+                    >
+                      <X size={13} /> Fechar
+                    </button>
+                  </div>
+                </aside>
+              )
+            })()}
             </div>
           </div>
         )}

@@ -523,6 +523,17 @@ export default function MovimentacoesPage() {
               {isVisible('cashflow_all') ? <Eye size={18} /> : <EyeOff size={18} />}
             </button>
           }
+          actions={
+            <BtnAcao
+              slug="cashflow.create"
+              type="button"
+              onClick={() => setIsModalOpen(true)}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Plus size={18} />
+              Novo Lançamento
+            </BtnAcao>
+          }
         />
 
         {/* Resumo Financeiro */}
@@ -651,15 +662,6 @@ export default function MovimentacoesPage() {
               <Download size={18} />
               <span className="sm:hidden lg:inline">Exportar</span>
             </button>
-            <BtnAcao
-              slug="cashflow.create"
-              type="button"
-              onClick={() => setIsModalOpen(true)}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors shadow-sm w-full sm:w-auto disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              <Plus size={20} />
-              Novo Lançamento
-            </BtnAcao>
           </div>
         </div>
 
