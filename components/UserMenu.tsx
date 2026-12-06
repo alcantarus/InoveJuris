@@ -48,15 +48,6 @@ export function UserMenu({ initials }: { initials: string }) {
       >
         {initials}
       </button>
-      <button
-        type="button"
-        onClick={() => { if (window.confirm('Deseja sair do sistema?')) logout() }}
-        title="Sair do sistema"
-        className="grid h-9 w-9 place-items-center rounded-[10px] text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
-      >
-        <LogOut size={16} />
-      </button>
-
       {open && (
         <div
           role="menu"

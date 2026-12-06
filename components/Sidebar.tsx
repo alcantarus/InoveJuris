@@ -322,6 +322,17 @@ export function Sidebar() {
               </button>
             )}
           </div>
+          {!isOpen && (
+            <div className="hidden lg:flex justify-center pt-2">
+              <button
+                onClick={() => setIsOpen(true)}
+                className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                title="Expandir menu"
+              >
+                <Menu size={15} />
+              </button>
+            </div>
+          )}
 
           {/* Navigation */}
           <nav className="flex-1 px-3 py-2 space-y-1 overflow-y-auto syn-scroll">
