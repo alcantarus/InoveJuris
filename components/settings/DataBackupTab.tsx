@@ -7,6 +7,7 @@ import { Mail, Save, Loader2, Play, Database, HardDrive, CheckCircle, Clock, Ale
 import { useSettings } from '../providers/SettingsProvider';
 import { useAuth } from '@/lib/auth';
 import { BtnAcao } from '@/components/BtnAcao';
+import { SettingsPill } from './SettingsPill';
 import { toast } from 'sonner';
 import { motion } from 'motion/react';
 
@@ -159,45 +160,51 @@ export function DataBackupTab() {
         description="Informações sobre o estado atual do banco de dados."
       >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <motion.div whileHover={{ scale: 1.02 }} className="p-4 bg-slate-50 rounded-lg border border-slate-200 flex items-center gap-3">
-            <Database className="h-6 w-6 text-blue-500" />
+          <motion.div whileHover={{ scale: 1.02 }} className="flex items-center gap-3 rounded-xl border border-[#e3e8f2] bg-[#f8fafd] p-4">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-[#2563eb] to-[#06b6d4] text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,0.6)]">
+              <Database className="h-5 w-5" />
+            </span>
             <div>
-              <p className="text-xs font-semibold text-slate-500 uppercase">Nome do Banco</p>
-              <p className="text-sm font-medium text-slate-900">{dbStatus.name}</p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#6f83a0]">Nome do Banco</p>
+              <p className="text-sm font-semibold text-[#16263f]">{dbStatus.name}</p>
             </div>
           </motion.div>
-          <motion.div whileHover={{ scale: 1.02 }} className="p-4 bg-slate-50 rounded-lg border border-slate-200 flex items-center gap-3">
-            <HardDrive className="h-6 w-6 text-blue-500" />
+          <motion.div whileHover={{ scale: 1.02 }} className="flex items-center gap-3 rounded-xl border border-[#e3e8f2] bg-[#f8fafd] p-4">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-[#2563eb] to-[#06b6d4] text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,0.6)]">
+              <HardDrive className="h-5 w-5" />
+            </span>
             <div>
-              <p className="text-xs font-semibold text-slate-500 uppercase">Tamanho</p>
-              <p className="text-sm font-medium text-slate-900">{dbStatus.size}</p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#6f83a0]">Tamanho</p>
+              <p className="text-sm font-semibold text-[#16263f]">{dbStatus.size}</p>
             </div>
           </motion.div>
-          <motion.div whileHover={{ scale: 1.02 }} className="p-4 bg-slate-50 rounded-lg border border-slate-200 flex items-center gap-3">
-            {dbStatus.isConnected ? <CheckCircle className="h-6 w-6 text-emerald-500" /> : <AlertTriangle className="h-6 w-6 text-red-500" />}
+          <motion.div whileHover={{ scale: 1.02 }} className="flex items-center gap-3 rounded-xl border border-[#e3e8f2] bg-[#f8fafd] p-4">
+            <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg text-white ${dbStatus.isConnected ? 'bg-gradient-to-br from-[#16a34a] to-[#06b6d4]' : 'bg-gradient-to-br from-[#ef4444] to-[#f97316]'}`}>
+              {dbStatus.isConnected ? <CheckCircle className="h-5 w-5" /> : <AlertTriangle className="h-5 w-5" />}
+            </span>
             <div>
-              <p className="text-xs font-semibold text-slate-500 uppercase">Status da Conexão</p>
-              <p className={`text-sm font-medium ${dbStatus.isConnected ? 'text-emerald-600' : 'text-red-600'}`}>
+              <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#6f83a0]">Status da Conexão</p>
+              <SettingsPill tone={dbStatus.isConnected ? 'green' : 'red'} dot>
                 {dbStatus.isConnected ? 'Conectado' : 'Desconectado'}
-              </p>
+              </SettingsPill>
             </div>
           </motion.div>
-          <motion.div whileHover={{ scale: 1.02 }} className="p-4 bg-slate-50 rounded-lg border border-slate-200 flex items-center gap-3">
-            <Clock className="h-6 w-6 text-blue-500" />
+          <motion.div whileHover={{ scale: 1.02 }} className="flex items-center gap-3 rounded-xl border border-[#e3e8f2] bg-[#f8fafd] p-4">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-[#2563eb] to-[#06b6d4] text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,0.6)]">
+              <Clock className="h-5 w-5" />
+            </span>
             <div>
-              <p className="text-xs font-semibold text-slate-500 uppercase">Último Backup</p>
-              <p className="text-sm font-medium text-slate-900">
-                {settings.backup_status 
-                  ? (
-                    <div className="flex flex-col">
-                      <span>{new Date(settings.backup_status.last_backup_date).toLocaleString()}</span>
-                      <span className={`text-xs font-bold ${settings.backup_status.status === 'SUCCESS' ? 'text-emerald-600' : 'text-red-600'}`}>
-                        {settings.backup_status.status === 'SUCCESS' ? 'SUCESSO' : `FALHA: ${settings.backup_status.error_message || 'Erro desconhecido'}`}
-                      </span>
-                    </div>
-                  )
-                  : 'Nenhum backup realizado'}
-              </p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#6f83a0]">Último Backup</p>
+              {settings.backup_status ? (
+                <div className="flex flex-col gap-1">
+                  <span className="text-sm font-semibold text-[#16263f]">{new Date(settings.backup_status.last_backup_date).toLocaleString()}</span>
+                  <SettingsPill tone={settings.backup_status.status === 'SUCCESS' ? 'green' : 'red'}>
+                    {settings.backup_status.status === 'SUCCESS' ? 'Sucesso' : `Falha: ${settings.backup_status.error_message || 'Erro desconhecido'}`}
+                  </SettingsPill>
+                </div>
+              ) : (
+                <p className="text-sm font-semibold text-[#16263f]">Nenhum backup realizado</p>
+              )}
             </div>
           </motion.div>
         </div>
@@ -211,7 +218,7 @@ export function DataBackupTab() {
         <div className="space-y-6">
           <div className="sm:col-span-6 pt-6">
             <div className="flex justify-between items-center mb-4">
-              <h4 className="text-sm font-medium text-slate-900">Regras de Agendamento</h4>
+              <h4 className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#6f83a0]">Regras de Agendamento</h4>
               <BtnAcao
                 slug="settings.update"
                 onClick={() => {
@@ -226,9 +233,9 @@ export function DataBackupTab() {
             
             <div className="space-y-4">
               {(settings.backup_schedules || []).map((schedule: any, index: number) => (
-                <div key={schedule.id} className="p-4 bg-slate-50 rounded-lg border border-slate-200 space-y-3">
+                <div key={schedule.id} className="space-y-3 rounded-xl border border-[#e3e8f2] bg-[#f8fafd] p-4">
                   <div className="flex justify-between items-center">
-                    <label className="block text-xs font-semibold text-slate-500 uppercase">Regra {index + 1}</label>
+                    <label className="block text-[10px] font-bold uppercase tracking-[0.08em] text-[#6f83a0]">Regra {index + 1}</label>
                     <BtnAcao
                       slug="settings.update"
                       onClick={() => {
@@ -262,8 +269,8 @@ export function DataBackupTab() {
                             });
                             updateSetting('backup_schedules', newSchedules);
                           }}
-                          className={`px-2 py-1 rounded text-xs font-medium transition-colors ${
-                            isSelected ? 'bg-blue-600 text-white' : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
+                          className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                            isSelected ? 'bg-gradient-to-br from-[#2563eb] to-[#06b6d4] text-white shadow-[0_6px_14px_-6px_rgba(37,99,235,0.55)]' : 'bg-white border border-[#e3e8f2] text-[#556a80] hover:border-[#cfe2ff] hover:text-[#2563eb]'
                           }`}
                         >
                           {dia}
@@ -282,13 +289,13 @@ export function DataBackupTab() {
                       );
                       updateSetting('backup_schedules', newSchedules);
                     }}
-                    className="block w-32 text-sm border-slate-300 rounded-md py-1 px-2 border"
+                    className="block w-32 rounded-lg border border-[#e3e8f2] px-2 py-1 text-sm text-[#16263f]"
                   />
                 </div>
               ))}
             </div>
           </div>
-          <div className="sm:col-span-6 flex items-center justify-end pt-4 border-t border-slate-100">
+          <div className="sm:col-span-6 flex items-center justify-end pt-4 border-t border-[#eef2f8]">
             <BtnAcao
               slug="settings.update"
               onClick={async () => {
@@ -304,7 +311,7 @@ export function DataBackupTab() {
                 }
               }}
               disabled={loading}
-              className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+              className="inline-flex items-center rounded-xl bg-gradient-to-br from-[#2563eb] to-[#06b6d4] px-4 py-2 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(37,99,235,0.6)] transition hover:from-[#1d4ed8] hover:to-[#0891b2] focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50"
             >
               {loading ? (
                 <>

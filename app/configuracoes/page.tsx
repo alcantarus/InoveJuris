@@ -102,6 +102,12 @@ export default function SettingsPage() {
 
   const activeTabMeta = tabs.find(t => t.id === activeTab);
   const ActiveComponent = activeTabMeta?.component || GeneralTab;
+  // Mantem a secao ativa visivel na navegacao mesmo quando o filtro de busca
+  // esconde o item ativo, evitando select/lista "vazios".
+  const navTabs =
+    activeTabMeta && !filteredTabs.some(tab => tab.id === activeTab)
+      ? [activeTabMeta, ...filteredTabs]
+      : filteredTabs;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -149,65 +155,110 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      {/* Abas em chips */}
-      <div className="mb-5 flex flex-wrap gap-2" role="tablist" aria-label="Configurações">
-        {filteredTabs.map((tab) => {
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              id={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-[12.5px] font-semibold transition-all ${
-                isActive
-                  ? 'border-transparent text-white shadow-[0_8px_20px_-8px_rgba(37,99,235,0.55)]'
-                  : 'border-[#e3e8f2] bg-white text-[#556a80] hover:border-[#cfe2ff] hover:text-[#2563eb] hover:shadow-[0_6px_16px_rgba(20,35,70,0.06)]'
-              }`}
-              style={isActive ? { backgroundImage: 'linear-gradient(135deg, #2563eb, #06b6d4)' } : undefined}
+      <div className="grid gap-6 lg:grid-cols-[264px_minmax(0,1fr)] lg:items-start">
+        <aside className="min-w-0 lg:sticky lg:top-6 lg:self-start">
+          {/* Mobile: select com todas as secoes */}
+          <div className="lg:hidden">
+            <label
+              htmlFor="settings-section"
+              className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#6f83a0]"
             >
-              <tab.icon className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
-              <span className="truncate">{tab.name}</span>
-              {isActive && (
-                <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em]">
-                  Ativo
-                </span>
+              Seções
+            </label>
+            <select
+              id="settings-section"
+              value={activeTab}
+              onChange={(event) => setActiveTab(event.target.value)}
+              className="block w-full rounded-xl border border-[#e3e8f2] bg-white px-3 py-2.5 text-sm font-semibold text-[#16263f] shadow-[0_2px_8px_rgba(20,35,70,0.04)] transition focus:border-blue-400 focus:outline-none focus:ring-4 focus:ring-blue-500/10"
+            >
+              {navTabs.map((tab) => (
+                <option key={tab.id} value={tab.id}>
+                  {tab.name}
+                </option>
+              ))}
+            </select>
+            {filteredTabs.length === 0 && (
+              <p className="mt-2 text-sm text-[#6f83a0]">Nenhuma configuração encontrada.</p>
+            )}
+          </div>
+
+          {/* Desktop: sidebar vertical sticky dentro da area de conteudo */}
+          <nav className="hidden lg:block" aria-label="Configurações">
+            <div className="rounded-2xl border border-[#e3e8f2] bg-white p-2 shadow-[0_10px_30px_rgba(20,35,70,0.06),0_2px_6px_rgba(20,35,70,0.04)]">
+              <div className="px-3 pb-2 pt-2 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#6f83a0]">
+                Seções
+              </div>
+              <div role="tablist" aria-orientation="vertical" className="space-y-0.5">
+                {navTabs.map((tab) => {
+                  const isActive = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      id={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`relative flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold transition ${
+                        isActive
+                          ? 'bg-[#edf5ff] text-[#2563eb]'
+                          : 'text-[#556a80] hover:bg-[#f6faff] hover:text-[#2563eb]'
+                      }`}
+                    >
+                      {isActive && (
+                        <span
+                          className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-[#2563eb]"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <tab.icon
+                        className={`h-4 w-4 shrink-0 ${isActive ? 'text-[#2563eb]' : 'text-[#9aabc2]'}`}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">{tab.name}</span>
+                      {isActive && (
+                        <ChevronRight
+                          className="ml-auto h-3.5 w-3.5 shrink-0 text-[#2563eb]"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+              {filteredTabs.length === 0 && (
+                <p className="px-3 py-3 text-sm text-[#6f83a0]">Nenhuma configuração encontrada.</p>
               )}
-            </button>
-          );
-        })}
-        {filteredTabs.length === 0 && (
-          <p className="px-3 py-2 text-sm text-[#6f83a0]">Nenhuma configuração encontrada.</p>
-        )}
+            </div>
+          </nav>
+        </aside>
+
+        {/* Conteúdo da aba */}
+        <main className="min-w-0">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#6f83a0]">
+              {activeTabMeta?.name ?? 'Configurações'}
+            </h2>
+            <SettingsPill tone="slate">
+              {filteredTabs.length} {filteredTabs.length === 1 ? 'seção' : 'seções'}
+            </SettingsPill>
+          </div>
+
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2 }}
+            >
+              <Suspense fallback={<SettingsSkeleton />}>
+                <ActiveComponent />
+              </Suspense>
+            </motion.div>
+          </AnimatePresence>
+        </main>
       </div>
-
-      {/* Conteúdo da aba */}
-      <main className="min-w-0">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#6f83a0]">
-            {activeTabMeta?.name ?? 'Configurações'}
-          </h2>
-          <SettingsPill tone="slate">
-            {filteredTabs.length} {filteredTabs.length === 1 ? 'aba' : 'abas'}
-          </SettingsPill>
-        </div>
-
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activeTab}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.2 }}
-          >
-            <Suspense fallback={<SettingsSkeleton />}>
-              <ActiveComponent />
-            </Suspense>
-          </motion.div>
-        </AnimatePresence>
-      </main>
     </div>
   );
 }

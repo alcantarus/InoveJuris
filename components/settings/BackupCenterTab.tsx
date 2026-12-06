@@ -262,16 +262,16 @@ function Pill({
   children: React.ReactNode
 }) {
   const tones: Record<string, string> = {
-    emerald: 'bg-emerald-50 text-emerald-700 border-emerald-100',
-    red: 'bg-red-50 text-red-700 border-red-100',
-    amber: 'bg-amber-50 text-amber-800 border-amber-100',
-    slate: 'bg-slate-100 text-slate-600 border-slate-200',
-    blue: 'bg-blue-50 text-blue-700 border-blue-100',
-    orange: 'bg-orange-50 text-orange-700 border-orange-100',
+    emerald: 'bg-[#eaf8ef] text-[#16a34a] border-[#c9eed6]',
+    red: 'bg-[#fff0f2] text-[#ef4444] border-[#ffd6dc]',
+    amber: 'bg-[#fff7e6] text-[#d97706] border-[#fde7bd]',
+    slate: 'bg-[#f1f5f9] text-[#475569] border-[#e2e8f0]',
+    blue: 'bg-[#e8f1ff] text-[#2563eb] border-[#cfe2ff]',
+    orange: 'bg-[#e6fbff] text-[#0891b2] border-[#c5f2fa]',
   }
   return (
     <span
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-semibold ${tones[tone]}`}
+      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-[10px] font-bold uppercase tracking-[0.08em] ${tones[tone]}`}
     >
       {children}
     </span>
@@ -934,7 +934,7 @@ export function BackupCenterTab() {
     const isError = request.status === 'error'
     const isDone = request.status === 'done'
     return (
-      <div className="mt-5 rounded-xl border border-slate-200 bg-white p-4">
+      <div className="mt-5 rounded-xl border border-[#e3e8f2] bg-white p-4">
         <div className="flex items-center justify-between mb-2">
           <div className="font-semibold text-sm text-slate-900">
             {isDone
@@ -954,7 +954,7 @@ export function BackupCenterTab() {
         <div className="h-3 bg-slate-200 rounded-full overflow-hidden">
           <div
             className={`h-full rounded-full transition-all duration-300 ${
-              isError ? 'bg-red-500' : isDone ? 'bg-emerald-500' : 'bg-blue-500'
+              isError ? 'bg-red-500' : isDone ? 'bg-emerald-500' : 'bg-gradient-to-r from-[#2563eb] to-[#06b6d4]'
             }`}
             style={{ width: `${progressPercent}%` }}
           />
@@ -1023,8 +1023,8 @@ export function BackupCenterTab() {
   }
 
   const renderLatestTable = (limit = 5) => (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+    <div className="syn-scroll overflow-x-auto">
+      <table className="w-full min-w-[640px] text-sm">
         <thead className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide">
           <tr>
             <th className="px-3 py-2 text-left">Arquivo</th>
@@ -1083,9 +1083,10 @@ export function BackupCenterTab() {
       className="space-y-6"
     >
       <div className="grid md:grid-cols-4 gap-4">
-        <div className="md:col-span-2 rounded-2xl p-5 bg-slate-900 text-white relative overflow-hidden">
-          <div className="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-emerald-500/20" />
-          <div className="absolute right-20 -bottom-16 w-40 h-40 rounded-full bg-blue-500/20" />
+        <div className="md:col-span-2 rounded-2xl p-5 bg-[#16263f] text-white relative overflow-hidden">
+          <div className="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-cyan-500/20" />
+          <div className="absolute right-20 -bottom-16 w-40 h-40 rounded-full bg-blue-500/25" />
+          <div className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-[#2563eb] via-[#06b6d4] to-transparent" />
           <div className="relative">
             <div className="flex items-center gap-2 text-sm font-semibold">
               <span
@@ -1102,22 +1103,22 @@ export function BackupCenterTab() {
               {heroDate ? `${fmtDate(heroDate)}${heroFile ? ` · ${heroFile}` : ''}` : 'Nenhum backup realizado ainda'}
             </div>
             <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-              <div className="bg-white/10 rounded-xl p-3">
-                <div className="text-slate-400 text-xs">Banco</div>
+              <div className="rounded-xl border border-white/10 bg-white/10 p-3">
+                <div className="text-[10px] font-bold uppercase tracking-wide text-[#9fb4d0]">Banco</div>
                 <div className="font-semibold">{fmtBytes(heroSize)}</div>
               </div>
-              <div className="bg-white/10 rounded-xl p-3">
-                <div className="text-slate-400 text-xs">Storage</div>
+              <div className="rounded-xl border border-white/10 bg-white/10 p-3">
+                <div className="text-[10px] font-bold uppercase tracking-wide text-[#9fb4d0]">Storage</div>
                 <div className="font-semibold">{fmtBytes(heroStorage)}</div>
               </div>
-              <div className="bg-white/10 rounded-xl p-3">
-                <div className="text-slate-400 text-xs">Integridade</div>
+              <div className="rounded-xl border border-white/10 bg-white/10 p-3">
+                <div className="text-[10px] font-bold uppercase tracking-wide text-[#9fb4d0]">Integridade</div>
                 <div className={`font-semibold ${integrityOk ? 'text-emerald-300' : 'text-amber-300'}`}>
                   {integrityOk ? 'Verificada' : 'Pendente'}
                 </div>
               </div>
-              <div className="bg-white/10 rounded-xl p-3">
-                <div className="text-slate-400 text-xs">Destinos</div>
+              <div className="rounded-xl border border-white/10 bg-white/10 p-3">
+                <div className="text-[10px] font-bold uppercase tracking-wide text-[#9fb4d0]">Destinos</div>
                 <div className="font-semibold">
                   {heroDestinations.length
                     ? heroDestinations
@@ -1132,9 +1133,14 @@ export function BackupCenterTab() {
           </div>
         </div>
 
-        <div className="rounded-2xl p-5 bg-white border border-slate-200">
-          <div className="text-xs font-bold uppercase tracking-wide text-slate-400">
-            Próximo agendado
+        <div className="rounded-2xl p-5 bg-white border border-[#e3e8f2] shadow-[0_10px_30px_rgba(20,35,70,0.06),0_2px_6px_rgba(20,35,70,0.04)]">
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-xs font-bold uppercase tracking-wide text-slate-400">
+              Próximo agendado
+            </div>
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-[#2563eb] to-[#06b6d4] text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,0.6)]">
+              <CalendarClock size={15} />
+            </span>
           </div>
           <div className="mt-2 text-2xl font-black text-slate-900">
             {!prefs.schedule_enabled
@@ -1156,6 +1162,7 @@ export function BackupCenterTab() {
             {activeSchedules.length} horário(s) ativo(s)
             {conflictIds.size > 0 ? ` · ${conflictIds.size} em conflito` : ''}
           </div>
+          <div className="mt-3 h-1 w-14 rounded-full bg-gradient-to-r from-[#2563eb] to-[#06b6d4]" />
           <div
             className={`mt-3 flex items-center gap-2 text-xs rounded-lg px-3 py-2 font-semibold ${
               prefsPersisted
@@ -1168,9 +1175,14 @@ export function BackupCenterTab() {
           </div>
         </div>
 
-        <div className="rounded-2xl p-5 bg-white border border-slate-200">
-          <div className="text-xs font-bold uppercase tracking-wide text-slate-400">
-            Retenção inteligente
+        <div className="rounded-2xl p-5 bg-white border border-[#e3e8f2] shadow-[0_10px_30px_rgba(20,35,70,0.06),0_2px_6px_rgba(20,35,70,0.04)]">
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-xs font-bold uppercase tracking-wide text-slate-400">
+              Retenção inteligente
+            </div>
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-[#2563eb] to-[#06b6d4] text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,0.6)]">
+              <ShieldCheck size={15} />
+            </span>
           </div>
           <div className="mt-2 text-2xl font-black text-slate-900">
             {prefs.retention === 'gfs' ? '7 + 4 + 12' : `${prefs.retention.replace('d', '')} dias`}
@@ -1179,23 +1191,23 @@ export function BackupCenterTab() {
             {retentionLabel(prefs.retention)}
           </div>
           <div className="mt-3 h-2 bg-slate-100 rounded-full overflow-hidden">
-            <div className="h-full w-[46%] bg-blue-500 rounded-full" />
+            <div className="h-full w-[46%] rounded-full bg-gradient-to-r from-[#2563eb] to-[#06b6d4]" />
           </div>
           <div className="text-xs text-slate-400 mt-1">{history.length} backups no catálogo</div>
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="syn-scroll flex gap-2 overflow-x-auto pb-1">
         {tabs.map((item) => {
           const Icon = item.icon
           return (
             <button
               key={item.id}
               onClick={() => setTab(item.id)}
-              className={`px-4 py-2 rounded-xl text-sm font-semibold border transition ${
+              className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold border transition ${
                 tab === item.id
-                  ? 'bg-slate-900 text-white border-slate-900'
-                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                  ? 'border-transparent text-white shadow-[0_8px_20px_-8px_rgba(37,99,235,0.55)] bg-gradient-to-br from-[#2563eb] to-[#06b6d4]'
+                  : 'bg-white text-[#556a80] border-[#e3e8f2] hover:border-[#cfe2ff] hover:text-[#2563eb] hover:bg-[#f6faff]'
               }`}
             >
               <span className="inline-flex items-center gap-2">
@@ -1210,7 +1222,7 @@ export function BackupCenterTab() {
       {tab === 'visao' && (
         <div className="space-y-4">
           <div className="grid lg:grid-cols-3 gap-4">
-            <div className="lg:col-span-2 rounded-2xl bg-white border border-slate-200 p-5">
+            <div className="lg:col-span-2 rounded-2xl bg-white border border-[#e3e8f2] p-5">
               <div className="flex items-start justify-between gap-3 mb-4">
                 <div>
                   <h2 className="font-bold text-lg text-slate-900">Backup em 1 clique</h2>
@@ -1223,9 +1235,9 @@ export function BackupCenterTab() {
                 </Pill>
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <div className="rounded-xl border border-[#e3e8f2] bg-slate-50 p-4">
                 <div className="grid sm:grid-cols-2 gap-3 text-sm">
-                  <label className="flex items-start gap-3 p-3 rounded-lg bg-white border border-slate-200">
+                  <label className="flex items-start gap-3 p-3 rounded-lg bg-white border border-[#e3e8f2]">
                     <input type="checkbox" checked disabled className="mt-1 accent-emerald-600" />
                     <div>
                       <div className="font-semibold">Banco completo</div>
@@ -1234,7 +1246,7 @@ export function BackupCenterTab() {
                       </div>
                     </div>
                   </label>
-                  <label className="flex items-start gap-3 p-3 rounded-lg bg-white border border-slate-200">
+                  <label className="flex items-start gap-3 p-3 rounded-lg bg-white border border-[#e3e8f2]">
                     <input
                       type="checkbox"
                       checked={prefs.include_storage}
@@ -1249,7 +1261,7 @@ export function BackupCenterTab() {
                       </div>
                     </div>
                   </label>
-                  <label className="flex items-start gap-3 p-3 rounded-lg bg-white border border-slate-200">
+                  <label className="flex items-start gap-3 p-3 rounded-lg bg-white border border-[#e3e8f2]">
                     <input
                       type="checkbox"
                       checked={prefs.upload_drive}
@@ -1261,7 +1273,7 @@ export function BackupCenterTab() {
                       <div className="text-slate-500 text-xs">InoveJuris/Backups</div>
                     </div>
                   </label>
-                  <label className="flex items-start gap-3 p-3 rounded-lg bg-white border border-slate-200">
+                  <label className="flex items-start gap-3 p-3 rounded-lg bg-white border border-[#e3e8f2]">
                     <input type="checkbox" checked disabled className="mt-1 accent-emerald-600" />
                     <div>
                       <div className="font-semibold">Verificar integridade</div>
@@ -1282,7 +1294,7 @@ export function BackupCenterTab() {
                   <button
                     onClick={requestBackup}
                     disabled={!canManage || requesting || request?.status === 'pending' || request?.status === 'running'}
-                    className="px-5 py-3 rounded-xl bg-emerald-600 text-white font-bold hover:bg-emerald-700 shadow-lg shadow-emerald-600/20 disabled:opacity-50 inline-flex items-center gap-2"
+                    className="px-5 py-3 rounded-xl bg-gradient-to-br from-[#2563eb] to-[#06b6d4] text-white font-bold hover:from-[#1d4ed8] hover:to-[#0891b2] shadow-[0_10px_24px_-10px_rgba(37,99,235,0.6)] disabled:opacity-50 inline-flex items-center gap-2"
                   >
                     {requesting || request?.status === 'pending' || request?.status === 'running' ? (
                       <Loader2 size={16} className="animate-spin" />
@@ -1305,7 +1317,7 @@ export function BackupCenterTab() {
               {renderProgress()}
             </div>
 
-            <div className="rounded-2xl bg-white border border-slate-200 p-5">
+            <div className="rounded-2xl bg-white border border-[#e3e8f2] p-5">
               <h2 className="font-bold text-lg mb-4 text-slate-900">Saúde da proteção</h2>
               <div className="space-y-3">
                 <div
@@ -1332,7 +1344,7 @@ export function BackupCenterTab() {
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-[#e3e8f2]">
                   <div>
                     <div className="font-semibold text-sm">Integridade</div>
                     <div className="text-xs text-slate-500">SHA-256 + leitura do arquivo</div>
@@ -1346,7 +1358,7 @@ export function BackupCenterTab() {
                   className={`flex items-center justify-between p-3 rounded-xl border ${
                     encryptionOk
                       ? 'bg-emerald-50 border-emerald-100'
-                      : 'bg-slate-50 border-slate-200'
+                      : 'bg-slate-50 border-[#e3e8f2]'
                   }`}
                 >
                   <div>
@@ -1366,7 +1378,7 @@ export function BackupCenterTab() {
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-[#e3e8f2]">
                   <div>
                     <div className="font-semibold text-sm">Google Drive</div>
                     <div className="text-xs text-slate-500 truncate max-w-[180px]">
@@ -1378,7 +1390,7 @@ export function BackupCenterTab() {
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-[#e3e8f2]">
                   <div>
                     <div className="font-semibold text-sm">Cópia local</div>
                     <div className="text-xs text-slate-500 truncate max-w-[180px]">
@@ -1407,7 +1419,7 @@ export function BackupCenterTab() {
                 )}
               </div>
 
-              <div className="mt-4 p-3 rounded-xl bg-slate-900 text-white text-sm">
+              <div className="mt-4 p-3 rounded-xl bg-[#16263f] text-white text-sm">
                 <div className="font-semibold">Preferências salvas</div>
                 <div className="text-slate-300 text-xs mt-1">
                   {MODE_LABELS[prefs.mode]} · Drive {prefs.upload_drive ? 'ligado' : 'desligado'} ·
@@ -1418,7 +1430,7 @@ export function BackupCenterTab() {
             </div>
           </div>
 
-          <div className="rounded-2xl bg-white border border-slate-200 p-5">
+          <div className="rounded-2xl bg-white border border-[#e3e8f2] p-5">
             <div className="flex items-center justify-between mb-3">
               <div>
                 <h2 className="font-bold text-lg text-slate-900">Últimos backups</h2>
@@ -1439,7 +1451,7 @@ export function BackupCenterTab() {
       {tab === 'backup' && (
         <div className="space-y-4">
           <div className="grid lg:grid-cols-3 gap-4">
-            <div className="lg:col-span-2 rounded-2xl bg-white border border-slate-200 p-5">
+            <div className="lg:col-span-2 rounded-2xl bg-white border border-[#e3e8f2] p-5">
               <div className="flex items-center justify-between mb-1">
                 <h2 className="font-bold text-lg text-slate-900">Backup sob demanda</h2>
                 <span
@@ -1473,7 +1485,7 @@ export function BackupCenterTab() {
                     className={`flex items-start gap-3 p-4 rounded-xl border cursor-pointer ${
                       prefs.mode === mode
                         ? 'border-emerald-300 bg-emerald-50/40'
-                        : 'border-slate-200'
+                        : 'border-[#e3e8f2]'
                     }`}
                   >
                     <input
@@ -1501,7 +1513,7 @@ export function BackupCenterTab() {
                 Opções
               </div>
               <div className="grid sm:grid-cols-2 gap-3">
-                <label className="flex items-center gap-2 text-sm font-semibold p-3 rounded-xl border border-slate-200">
+                <label className="flex items-center gap-2 text-sm font-semibold p-3 rounded-xl border border-[#e3e8f2]">
                   <input
                     type="checkbox"
                     checked={prefs.upload_drive}
@@ -1510,11 +1522,11 @@ export function BackupCenterTab() {
                   />
                   Enviar ao Google Drive
                 </label>
-                <label className="flex items-center gap-2 text-sm font-semibold p-3 rounded-xl border border-slate-200 bg-slate-50">
+                <label className="flex items-center gap-2 text-sm font-semibold p-3 rounded-xl border border-[#e3e8f2] bg-slate-50">
                   <input type="checkbox" checked disabled className="accent-emerald-600" />
                   Verificar integridade (sempre)
                 </label>
-                <label className="flex items-center gap-2 text-sm font-semibold p-3 rounded-xl border border-slate-200">
+                <label className="flex items-center gap-2 text-sm font-semibold p-3 rounded-xl border border-[#e3e8f2]">
                   <input
                     type="checkbox"
                     checked={prefs.email_on_failure}
@@ -1523,7 +1535,7 @@ export function BackupCenterTab() {
                   />
                   Avisar por e-mail em falha
                 </label>
-                <label className="flex items-center gap-2 text-sm font-semibold p-3 rounded-xl border border-slate-200">
+                <label className="flex items-center gap-2 text-sm font-semibold p-3 rounded-xl border border-[#e3e8f2]">
                   <input
                     type="checkbox"
                     checked={prefs.retry_failures}
@@ -1540,7 +1552,7 @@ export function BackupCenterTab() {
                     onChange={(event) =>
                       setPref({ retry_limit: Number(event.target.value) || 1 })
                     }
-                    className="ml-auto w-16 rounded-lg border border-slate-300 px-2 py-1 text-sm"
+                    className="ml-auto w-16 rounded-lg border border-[#e3e8f2] px-2 py-1 text-sm"
                   />
                 </label>
               </div>
@@ -1561,7 +1573,7 @@ export function BackupCenterTab() {
                       onChange={(event) => setEmailDraft(event.target.value)}
                       onBlur={() => setPref({ alert_email: emailDraft })}
                       placeholder="vazio = usa o e-mail do SMTP"
-                      className="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2.5 text-sm"
+                      className="w-full rounded-xl border border-[#e3e8f2] pl-9 pr-3 py-2.5 text-sm"
                     />
                   </div>
                 </div>
@@ -1571,7 +1583,7 @@ export function BackupCenterTab() {
                 <button
                   onClick={requestBackup}
                   disabled={!canManage || requesting || request?.status === 'pending' || request?.status === 'running'}
-                  className="px-5 py-3 rounded-xl bg-emerald-600 text-white font-bold hover:bg-emerald-700 disabled:opacity-50 inline-flex items-center gap-2"
+                  className="px-5 py-3 rounded-xl bg-gradient-to-br from-[#2563eb] to-[#06b6d4] text-white font-bold hover:from-[#1d4ed8] hover:to-[#0891b2] disabled:opacity-50 inline-flex items-center gap-2"
                 >
                   {requesting || request?.status === 'pending' || request?.status === 'running' ? (
                     <Loader2 size={16} className="animate-spin" />
@@ -1582,7 +1594,7 @@ export function BackupCenterTab() {
                 </button>
                 <button
                   onClick={() => setTab('historico')}
-                  className="px-5 py-3 rounded-xl border border-slate-300 font-semibold text-slate-700 hover:bg-slate-50"
+                  className="px-5 py-3 rounded-xl border border-[#e3e8f2] font-semibold text-slate-700 hover:bg-slate-50"
                 >
                   Ver último resultado
                 </button>
@@ -1599,7 +1611,7 @@ export function BackupCenterTab() {
             </div>
 
             <div className="space-y-4">
-              <div className="rounded-2xl bg-white border border-slate-200 p-5">
+              <div className="rounded-2xl bg-white border border-[#e3e8f2] p-5">
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="font-bold text-slate-900">Preferências atuais</h3>
                   <Pill tone={prefsPersisted ? 'emerald' : 'slate'}>
@@ -1634,7 +1646,7 @@ export function BackupCenterTab() {
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-slate-900 text-white p-5">
+              <div className="rounded-2xl bg-[#16263f] text-white p-5">
                 <h3 className="font-bold">O que entra no backup</h3>
                 <div className="mt-4 space-y-3 text-sm">
                   <div className="p-3 rounded-xl bg-white/10">
@@ -1666,7 +1678,7 @@ export function BackupCenterTab() {
             </div>
           </div>
 
-          <div className="rounded-2xl bg-white border border-orange-200 p-5 ring-1 ring-orange-100">
+          <div className="rounded-2xl bg-white border border-[#e3e8f2] p-5">
             <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
               <div className="max-w-2xl">
                 <div className="flex items-center gap-2 mb-1">
@@ -1690,7 +1702,7 @@ export function BackupCenterTab() {
                   ].map(([name, description]) => (
                     <div
                       key={name}
-                      className="p-2.5 rounded-lg bg-slate-50 border border-slate-200"
+                      className="p-2.5 rounded-lg bg-slate-50 border border-[#e3e8f2]"
                     >
                       <b>{name}</b> · {description}
                     </div>
@@ -1702,12 +1714,12 @@ export function BackupCenterTab() {
                   a partir de um backup já concluído e verificado.
                 </p>
               </div>
-              <div className="w-full md:w-72 shrink-0 rounded-xl border border-slate-200 p-4">
+              <div className="w-full md:w-72 shrink-0 rounded-xl border border-[#e3e8f2] p-4">
                 <div className="text-xs text-slate-500">Backup de origem</div>
                 <select
                   value={kitSource}
                   onChange={(event) => setKitSource(event.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-xs"
+                  className="mt-1 w-full rounded-lg border border-[#e3e8f2] px-2 py-2 text-xs"
                 >
                   <option value="">Último backup disponível</option>
                   {history
@@ -1744,7 +1756,7 @@ export function BackupCenterTab() {
                 <button
                   onClick={() => generateKit()}
                   disabled={!canManage || kitLoading || kit?.status === 'pending' || kit?.status === 'running'}
-                  className="mt-3 w-full px-4 py-3 rounded-xl bg-slate-900 text-white font-bold hover:bg-slate-800 disabled:opacity-50 inline-flex items-center justify-center gap-2"
+                  className="mt-3 w-full px-4 py-3 rounded-xl bg-gradient-to-br from-[#2563eb] to-[#06b6d4] text-white font-bold hover:from-[#1d4ed8] hover:to-[#0891b2] disabled:opacity-50 inline-flex items-center justify-center gap-2"
                 >
                   {kitLoading ? <Loader2 size={15} className="animate-spin" /> : <FileArchive size={15} />}
                   Gerar kit (.zip) e enviar ao Drive
@@ -1777,7 +1789,7 @@ export function BackupCenterTab() {
           )}
 
           <div className="grid lg:grid-cols-3 gap-4">
-            <div className="lg:col-span-2 rounded-2xl bg-white border border-slate-200 p-5">
+            <div className="lg:col-span-2 rounded-2xl bg-white border border-[#e3e8f2] p-5">
               <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                 <div>
                   <h2 className="font-bold text-lg text-slate-900">Horários programados</h2>
@@ -1790,12 +1802,12 @@ export function BackupCenterTab() {
                     <button
                       onClick={() => setPresetOpen((open) => !open)}
                       disabled={!canManage}
-                      className="px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                      className="px-3 py-2 rounded-xl border border-[#e3e8f2] text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                     >
                       + Presets
                     </button>
                     {presetOpen && (
-                      <div className="absolute right-0 top-full mt-1 z-20 w-56 rounded-xl border border-slate-200 bg-white shadow-lg p-1.5">
+                      <div className="absolute right-0 top-full mt-1 z-20 w-56 rounded-xl border border-[#e3e8f2] bg-white shadow-lg p-1.5">
                         {BACKUP_SCHEDULE_PRESETS.map((preset) => (
                           <button
                             key={preset.id}
@@ -1816,7 +1828,7 @@ export function BackupCenterTab() {
                   <button
                     onClick={openNewSchedule}
                     disabled={!canManage}
-                    className="px-3 py-2 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800 disabled:opacity-50 inline-flex items-center gap-1.5"
+                    className="px-3 py-2 rounded-xl bg-gradient-to-br from-[#2563eb] to-[#06b6d4] text-white text-sm font-bold hover:from-[#1d4ed8] hover:to-[#0891b2] disabled:opacity-50 inline-flex items-center gap-1.5"
                   >
                     <Plus size={14} /> Adicionar horário
                   </button>
@@ -1844,7 +1856,7 @@ export function BackupCenterTab() {
               </div>
 
               {!prefs.schedule_enabled && (
-                <div className="mt-4 p-3 rounded-xl bg-slate-100 border border-slate-200 text-sm text-slate-600 flex items-center gap-2">
+                <div className="mt-4 p-3 rounded-xl bg-slate-100 border border-[#e3e8f2] text-sm text-slate-600 flex items-center gap-2">
                   <AlertTriangle size={15} className="text-amber-600" />
                   Agenda pausada. Nenhum horário será executado até religar o interruptor.
                 </div>
@@ -1861,7 +1873,7 @@ export function BackupCenterTab() {
 
               <div className="mt-4 space-y-2">
                 {scheduleList.length === 0 && (
-                  <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center">
+                  <div className="rounded-xl border border-dashed border-[#e3e8f2] p-8 text-center">
                     <CalendarClock size={28} className="mx-auto text-slate-300" />
                     <div className="mt-2 font-bold text-slate-700">Nenhum horário na agenda</div>
                     <p className="text-sm text-slate-500 mt-1">
@@ -1870,7 +1882,7 @@ export function BackupCenterTab() {
                     <button
                       onClick={openNewSchedule}
                       disabled={!canManage}
-                      className="mt-3 px-3 py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold disabled:opacity-50"
+                      className="mt-3 px-3 py-2 rounded-lg bg-gradient-to-br from-[#2563eb] to-[#06b6d4] text-white text-sm font-semibold disabled:opacity-50"
                     >
                       + Adicionar horário
                     </button>
@@ -1889,8 +1901,8 @@ export function BackupCenterTab() {
                         conflict
                           ? 'border-amber-300 bg-amber-50/40'
                           : !schedule.enabled
-                            ? 'border-slate-200 bg-slate-50'
-                            : 'border-slate-200 bg-white'
+                            ? 'border-[#e3e8f2] bg-slate-50'
+                            : 'border-[#e3e8f2] bg-white'
                       }`}
                     >
                       <div className="flex items-start gap-3">
@@ -1967,7 +1979,7 @@ export function BackupCenterTab() {
                 })}
               </div>
 
-              <div className="mt-4 rounded-xl bg-slate-50 border border-slate-200 p-3">
+              <div className="mt-4 rounded-xl bg-slate-50 border border-[#e3e8f2] p-3">
                 <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-1.5">
                   <span>Densidade semanal</span>
                   <span className="normal-case tracking-normal font-semibold text-slate-500">
@@ -1982,7 +1994,7 @@ export function BackupCenterTab() {
                         className={`mt-1 h-7 rounded-md grid place-items-center text-xs font-bold ${
                           weekCounts[day]
                             ? 'bg-blue-100 text-blue-700'
-                            : 'bg-white border border-slate-200 text-slate-300'
+                            : 'bg-white border border-[#e3e8f2] text-slate-300'
                         }`}
                       >
                         {weekCounts[day] || '·'}
@@ -2017,7 +2029,7 @@ export function BackupCenterTab() {
             </div>
 
             <div className="space-y-4">
-              <div className="rounded-2xl bg-white border border-slate-200 p-5">
+              <div className="rounded-2xl bg-white border border-[#e3e8f2] p-5">
                 <h3 className="font-bold text-slate-900 mb-1">Próximas execuções</h3>
                 <p className="text-xs text-slate-500 mb-3">
                   Fuso do agente: America/Sao_Paulo.
@@ -2033,7 +2045,7 @@ export function BackupCenterTab() {
                     {nextRuns.map((run) => (
                       <div
                         key={`${run.schedule.id}-${run.date.getTime()}`}
-                        className="flex items-center gap-3 p-2.5 rounded-xl border border-slate-200"
+                        className="flex items-center gap-3 p-2.5 rounded-xl border border-[#e3e8f2]"
                       >
                         <div className="w-9 h-9 rounded-lg bg-blue-50 text-blue-700 grid place-items-center shrink-0">
                           <CalendarDays size={16} />
@@ -2057,7 +2069,7 @@ export function BackupCenterTab() {
                 )}
               </div>
 
-              <div className="rounded-2xl bg-slate-900 text-white p-5">
+              <div className="rounded-2xl bg-[#16263f] text-white p-5">
                 <h3 className="font-bold">Como a agenda funciona</h3>
                 <div className="mt-3 space-y-2.5 text-sm text-slate-300">
                   <p>
@@ -2079,7 +2091,7 @@ export function BackupCenterTab() {
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-white border border-slate-200 p-5">
+              <div className="rounded-2xl bg-white border border-[#e3e8f2] p-5">
                 <h3 className="font-bold text-slate-900 mb-2">Resumo da agenda</h3>
                 <ul className="text-sm space-y-2 text-slate-600">
                   <li className="flex justify-between">
@@ -2144,7 +2156,7 @@ export function BackupCenterTab() {
                           prev ? { ...prev, name: event.target.value } : prev
                         )
                       }
-                      className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"
+                      className="w-full rounded-xl border border-[#e3e8f2] px-3 py-2.5 text-sm"
                     />
                   </label>
 
@@ -2161,14 +2173,14 @@ export function BackupCenterTab() {
                             prev ? { ...prev, time: event.target.value } : prev
                           )
                         }
-                        className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"
+                        className="w-full rounded-xl border border-[#e3e8f2] px-3 py-2.5 text-sm"
                       />
                     </label>
                     <div>
                       <div className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">
                         Estado
                       </div>
-                      <label className="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer">
+                      <label className="flex items-center gap-2 p-2.5 rounded-xl border border-[#e3e8f2] cursor-pointer">
                         <input
                           type="checkbox"
                           checked={scheduleDraft.enabled}
@@ -2211,7 +2223,7 @@ export function BackupCenterTab() {
                             className={`w-9 h-9 rounded-lg text-sm font-bold border transition ${
                               active
                                 ? 'bg-blue-600 text-white border-blue-600'
-                                : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'
+                                : 'bg-white text-slate-500 border-[#e3e8f2] hover:bg-slate-50'
                             }`}
                           >
                             {letter}
@@ -2257,7 +2269,7 @@ export function BackupCenterTab() {
                           className={`flex items-start gap-2 p-2.5 rounded-xl border cursor-pointer ${
                             scheduleDraft.mode === mode
                               ? 'border-emerald-300 bg-emerald-50/50'
-                              : 'border-slate-200'
+                              : 'border-[#e3e8f2]'
                           }`}
                         >
                           <input
@@ -2299,7 +2311,7 @@ export function BackupCenterTab() {
                     </div>
                   )}
                   {draftConflicts.length === 0 && draftNear && (
-                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-600">
+                    <div className="p-3 rounded-xl bg-slate-50 border border-[#e3e8f2] text-sm text-slate-600">
                       Perto de <b>{draftNear.name}</b> ({draftNear.time}). O agente pode enfileirar
                       um logo após o outro.
                     </div>
@@ -2309,14 +2321,14 @@ export function BackupCenterTab() {
                 <div className="p-4 border-t border-slate-100 flex items-center justify-end gap-2">
                   <button
                     onClick={closeScheduleEditor}
-                    className="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                    className="px-4 py-2 rounded-xl border border-[#e3e8f2] text-sm font-semibold text-slate-700 hover:bg-slate-50"
                   >
                     Cancelar
                   </button>
                   <button
                     onClick={saveScheduleDraft}
                     disabled={!canManage || savingSchedules}
-                    className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 disabled:opacity-50 inline-flex items-center gap-2"
+                    className="px-4 py-2 rounded-xl bg-gradient-to-br from-[#2563eb] to-[#06b6d4] text-white text-sm font-bold hover:from-[#1d4ed8] hover:to-[#0891b2] disabled:opacity-50 inline-flex items-center gap-2"
                   >
                     {savingSchedules ? (
                       <Loader2 size={14} className="animate-spin" />
@@ -2335,10 +2347,10 @@ export function BackupCenterTab() {
       {tab === 'destinos' && (
         <div className="space-y-4">
           <div className="grid md:grid-cols-2 gap-4">
-            <div className="rounded-2xl bg-white border border-emerald-200 p-5 ring-1 ring-emerald-100">
+            <div className="rounded-2xl bg-white border border-[#e3e8f2] p-5">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center">
+                  <div className="w-11 h-11 rounded-xl bg-white border border-[#e3e8f2] flex items-center justify-center">
                     <Cloud size={22} className="text-sky-600" />
                   </div>
                   <div>
@@ -2367,14 +2379,14 @@ export function BackupCenterTab() {
                 <BtnAcao
                   slug="settings.update"
                   onClick={connectDrive}
-                  className="px-3 py-2 rounded-lg border border-slate-200 text-sm font-semibold"
+                  className="px-3 py-2 rounded-lg border border-[#e3e8f2] text-sm font-semibold"
                 >
                   {drive?.connected ? 'Reconectar' : 'Conectar Google Drive'}
                 </BtnAcao>
                 <button
                   onClick={testDrive}
                   disabled={testingDrive || !drive?.connected}
-                  className="px-3 py-2 rounded-lg border border-slate-200 text-sm font-semibold disabled:opacity-50 inline-flex items-center gap-2"
+                  className="px-3 py-2 rounded-lg border border-[#e3e8f2] text-sm font-semibold disabled:opacity-50 inline-flex items-center gap-2"
                 >
                   {testingDrive ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
                   Testar envio
@@ -2382,7 +2394,7 @@ export function BackupCenterTab() {
                 <button
                   onClick={repairDrive}
                   disabled={repairingDrive || !drive?.connected}
-                  className="px-3 py-2 rounded-lg border border-slate-200 text-sm font-semibold disabled:opacity-50 inline-flex items-center gap-2"
+                  className="px-3 py-2 rounded-lg border border-[#e3e8f2] text-sm font-semibold disabled:opacity-50 inline-flex items-center gap-2"
                 >
                   {repairingDrive ? <Loader2 size={14} className="animate-spin" /> : <RotateCw size={14} />}
                   Corrigir pastas
@@ -2392,7 +2404,7 @@ export function BackupCenterTab() {
                     href={folderUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="px-3 py-2 rounded-lg border border-slate-200 text-sm font-semibold inline-flex items-center gap-2 hover:bg-slate-50"
+                    className="px-3 py-2 rounded-lg border border-[#e3e8f2] text-sm font-semibold inline-flex items-center gap-2 hover:bg-slate-50"
                   >
                     <FolderOpen size={14} /> Abrir pasta
                   </a>
@@ -2416,7 +2428,7 @@ export function BackupCenterTab() {
               </label>
             </div>
 
-            <div className="rounded-2xl bg-white border border-slate-200 p-5">
+            <div className="rounded-2xl bg-white border border-[#e3e8f2] p-5">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-3">
                   <div className="w-11 h-11 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-700">
@@ -2449,7 +2461,7 @@ export function BackupCenterTab() {
               )}
             </div>
 
-            <div className="rounded-2xl bg-white border border-slate-200 p-5">
+            <div className="rounded-2xl bg-white border border-[#e3e8f2] p-5">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-3">
                   <div className="w-11 h-11 rounded-xl bg-sky-50 flex items-center justify-center text-sky-700">
@@ -2467,7 +2479,7 @@ export function BackupCenterTab() {
               </p>
             </div>
 
-            <div className="rounded-2xl bg-white border border-slate-200 p-5">
+            <div className="rounded-2xl bg-white border border-[#e3e8f2] p-5">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-3">
                   <div className="w-11 h-11 rounded-xl bg-violet-50 flex items-center justify-center text-violet-700 font-black">
@@ -2489,7 +2501,7 @@ export function BackupCenterTab() {
       )}
 
       {tab === 'historico' && (
-        <div className="rounded-2xl bg-white border border-slate-200 overflow-hidden min-w-0">
+        <div className="rounded-2xl bg-white border border-[#e3e8f2] overflow-hidden min-w-0">
           <div className="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
             <div>
               <h2 className="font-bold text-lg text-slate-900">Histórico e catálogo</h2>
@@ -2503,7 +2515,7 @@ export function BackupCenterTab() {
                 onChange={(event) =>
                   setStatusFilter(event.target.value as 'todos' | 'success' | 'error')
                 }
-                className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-lg border border-[#e3e8f2] px-3 py-2 text-sm"
               >
                 <option value="todos">Todos os status</option>
                 <option value="success">Sucesso</option>
@@ -2512,7 +2524,7 @@ export function BackupCenterTab() {
               <select
                 value={typeFilter}
                 onChange={(event) => setTypeFilter(event.target.value as 'todos' | 'manual' | 'auto')}
-                className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-lg border border-[#e3e8f2] px-3 py-2 text-sm"
               >
                 <option value="todos">Todos os tipos</option>
                 <option value="auto">Automático</option>
@@ -2520,13 +2532,13 @@ export function BackupCenterTab() {
               </select>
               <button
                 onClick={exportCsv}
-                className="px-3 py-2 rounded-lg border border-slate-200 text-sm font-semibold hover:bg-slate-50"
+                className="px-3 py-2 rounded-lg border border-[#e3e8f2] text-sm font-semibold hover:bg-slate-50"
               >
                 Exportar CSV
               </button>
               <button
                 onClick={() => void loadHistory()}
-                className="px-3 py-2 rounded-lg border border-slate-200 text-sm font-semibold inline-flex items-center gap-2"
+                className="px-3 py-2 rounded-lg border border-[#e3e8f2] text-sm font-semibold inline-flex items-center gap-2"
               >
                 <RefreshCw size={14} className={historyLoading ? 'animate-spin' : ''} /> Atualizar
               </button>
@@ -2608,7 +2620,7 @@ export function BackupCenterTab() {
             )}
           </div>
           {/* Desktop/tablet: tabela com largura minima e rolagem horizontal */}
-          <div className="hidden md:block overflow-x-auto">
+          <div className="syn-scroll hidden md:block overflow-x-auto">
             <table className="w-full min-w-[960px] text-sm">
               <thead className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide">
                 <tr>
@@ -2707,7 +2719,7 @@ export function BackupCenterTab() {
             <span className="font-mono">RESTAURAR.ps1</span> para uso manual assistido.
           </div>
           <div className="grid lg:grid-cols-3 gap-4">
-            <div className="lg:col-span-2 rounded-2xl bg-white border border-slate-200 p-5">
+            <div className="lg:col-span-2 rounded-2xl bg-white border border-[#e3e8f2] p-5">
               <h2 className="font-bold text-lg text-slate-900">Restaurar backup</h2>
               <p className="text-sm text-slate-500 mb-4">
                 Fluxo guiado, com validação antes de qualquer alteração.
@@ -2722,12 +2734,12 @@ export function BackupCenterTab() {
                   <div
                     key={step}
                     className={`flex gap-3 p-4 rounded-xl border ${
-                      index === 0 ? 'border-emerald-200 bg-emerald-50' : 'border-slate-200'
+                      index === 0 ? 'border-emerald-200 bg-emerald-50' : 'border-[#e3e8f2]'
                     }`}
                   >
                     <div
                       className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm ${
-                        index === 0 ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'
+                        index === 0 ? 'bg-gradient-to-br from-[#2563eb] to-[#06b6d4] text-white' : 'bg-slate-200 text-slate-700'
                       }`}
                     >
                       {step}
@@ -2762,7 +2774,7 @@ export function BackupCenterTab() {
                   <button
                     onClick={runRestore}
                     disabled={!canRestore || restoreLoading || !restoreFile}
-                    className="px-4 py-2 rounded-lg bg-slate-900 text-white font-semibold disabled:opacity-50 inline-flex items-center gap-2 whitespace-nowrap"
+                    className="px-4 py-2 rounded-lg bg-gradient-to-br from-[#2563eb] to-[#06b6d4] text-white font-semibold disabled:opacity-50 inline-flex items-center gap-2 whitespace-nowrap"
                   >
                     {restoreLoading ? <Loader2 size={15} className="animate-spin" /> : <UploadCloud size={15} />}
                     Restaurar
@@ -2771,7 +2783,7 @@ export function BackupCenterTab() {
               </div>
             </div>
 
-            <div className="rounded-2xl bg-slate-900 text-white p-5">
+            <div className="rounded-2xl bg-[#16263f] text-white p-5">
               <h3 className="font-bold">Modos de restore</h3>
               <div className="mt-4 space-y-3 text-sm">
                 <div className="p-3 rounded-xl bg-white/10">

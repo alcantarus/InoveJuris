@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
 import {
-  AlertTriangle, ArrowLeft, ArrowRight, Building2, Check, Eye, HelpCircle, KeyRound, Pencil,
+  AlertTriangle, ArrowLeft, ArrowRight, Building2, Check, Eye, HelpCircle, KeyRound, MailPlus, Pencil,
   Plus, Search, Shield, ShieldCheck, UserPlus, Users, X,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -12,6 +12,7 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/lib/auth'
 import { getAppEnv } from '@/lib/env'
 import { BtnAcao } from '@/components/BtnAcao'
+import { ConvitesTab } from './ConvitesTab'
 
 type Company = { id: string; name: string; is_demo: boolean; members?: number; documento?: string | null; cidade?: string | null; uf?: string | null; slug?: string | null }
 type Profile = { id: number; name: string; description: string; environment: string; keys: string[] }
@@ -38,7 +39,7 @@ type Person = {
 }
 type Permission = { slug: string; description: string }
 
-type Tab = 'pessoas' | 'empresas' | 'perfis' | 'central' | 'catalogo' | 'acesso'
+type Tab = 'pessoas' | 'convites' | 'empresas' | 'perfis' | 'central' | 'catalogo' | 'acesso'
 
 const ENV_LABEL: Record<string, string> = { production: 'Produção', test: 'Homologação' }
 const envBadgeClass = (env: string) =>
@@ -256,6 +257,8 @@ const authAction = (action: string, payload: Record<string, unknown> = {}) =>
 export default function OrganizacaoPage() {
   const { user } = useAuth()
   const [tab, setTab] = useState<Tab>('pessoas')
+  const [inviteOpen, setInviteOpen] = useState(false)
+  const [inviteHighlight, setInviteHighlight] = useState<string | null>(null)
   const [people, setPeople] = useState<Person[]>([])
   const [companies, setCompanies] = useState<Company[]>([])
   const [profiles, setProfiles] = useState<Profile[]>([])
@@ -402,6 +405,16 @@ export default function OrganizacaoPage() {
 
   // Lê o ambiente do <html data-env> só no cliente (evita divergência de hidratação).
   useEffect(() => { setActiveEnv(getAppEnv()) }, [])
+
+  // Link de convite (simulado): /organizacao?convite=<id> abre a aba Convites
+  // já destacando o registro salvo neste navegador.
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const inviteId = new URLSearchParams(window.location.search).get('convite')
+    if (!inviteId) return
+    setTab('convites')
+    setInviteHighlight(inviteId)
+  }, [])
 
   const loadMembers = useCallback(async (organizationId: string, options?: { force?: boolean }) => {
     if (!organizationId) { setMembers([]); return }
@@ -1163,6 +1176,7 @@ export default function OrganizacaoPage() {
           <div className="-mx-1 flex flex-wrap items-center gap-1.5 px-1 lg:min-w-0 lg:flex-1 lg:flex-nowrap lg:overflow-x-auto lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden">
             {([
               ['pessoas', 'Usuários', Users],
+              ['convites', 'Convites', MailPlus],
               ['empresas', 'Organizações', Building2],
               ['perfis', 'Perfis & RBAC', ShieldCheck],
               ['central', 'Central CRUD', Shield],
@@ -1185,10 +1199,15 @@ export default function OrganizacaoPage() {
           <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:flex-row lg:ml-auto">
             <BtnAcao
               slug="members.manage"
-              onClick={() => (tab === 'empresas' ? openOnboarding() : openWizard())}
+              onClick={() => {
+                if (tab === 'empresas') openOnboarding()
+                else if (tab === 'convites') setInviteOpen(true)
+                else openWizard()
+              }}
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:from-blue-700 hover:to-cyan-600 sm:w-auto"
             >
-              <Plus size={16} /> {tab === 'empresas' ? 'Nova organização' : 'Novo usuário'}
+              {tab === 'convites' ? <MailPlus size={16} /> : <Plus size={16} />}
+              {tab === 'empresas' ? 'Nova organização' : tab === 'convites' ? 'Convidar' : 'Novo usuário'}
             </BtnAcao>
           </div>
         </div>
@@ -1303,6 +1322,23 @@ export default function OrganizacaoPage() {
               )}
             </div>
           </div>
+        )}
+
+        {tab === 'convites' && !loading && (
+          <ConvitesTab
+            companies={companies}
+            profiles={profiles}
+            people={people}
+            defaultOrganizationId={selectedCompany}
+            currentUserId={user?.id}
+            inviteOpen={inviteOpen}
+            onInviteOpenChange={setInviteOpen}
+            highlightInviteId={inviteHighlight}
+            onMembershipChanged={(organizationId) => {
+              membersCache.current.delete(organizationId)
+              if (organizationId === selectedCompany) void loadMembers(organizationId, { force: true })
+            }}
+          />
         )}
 
         {tab === 'empresas' && !loading && (() => {

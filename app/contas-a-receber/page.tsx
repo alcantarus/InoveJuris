@@ -5,11 +5,11 @@ import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
 import { Modal } from '@/components/Modal'
 import { KPICard } from '@/components/ui/KPICard'
-import { DollarSign, Search, Calendar, CheckCircle2, Clock, AlertCircle, Plus, Receipt, Download, FileText, History, Eye, EyeOff, ChevronRight } from 'lucide-react'
+import { DollarSign, Search, Calendar, CheckCircle2, Clock, AlertCircle, Plus, Receipt, Download, FileText, History, Eye, EyeOff, ChevronRight, ArrowUp, ArrowDown, ChevronsUpDown, Layers, RotateCcw, GitMerge } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useAuth } from '@/lib/auth'
 import { supabase, processContractCancellation } from '@/lib/supabase'
-import { formatCurrency, formatDate, getStatusColor, getRowColor, cn, getTodayBR, isContractQuitado, normalizeSearchText, formatInstallmentStatus } from '@/lib/utils'
+import { formatCurrency, formatDate, getRowColor, cn, getTodayBR, isContractQuitado, normalizeSearchText, formatInstallmentStatus } from '@/lib/utils'
 import { filterEffectiveReceipts } from '@/lib/payments'
 import { toast } from 'react-hot-toast'
 import { CurrencyInput } from '@/components/CurrencyInput'
@@ -19,6 +19,7 @@ import { ContractNumberBadge } from '@/components/ui/ContractNumberBadge'
 import { BtnAcao } from '@/components/BtnAcao'
 import { ReverseInstallmentModal } from '@/components/contas-a-receber/ReverseInstallmentModal'
 import { ReceiveInstallmentModal, type LastPaymentSelection } from '@/components/contas-a-receber/ReceiveInstallmentModal'
+import { groupReceivables, type StatusGroupKey } from './_lib/receivableGrouping'
 
 const PAYMENT_METHODS = [
   'Dinheiro',
@@ -31,9 +32,68 @@ const PAYMENT_METHODS = [
   'Outro',
 ] as const
 
+// Cores de situação preservadas do sistema, agora em pills com dot.
+const STATUS_TONES: Record<string, { pill: string; dot: string }> = {
+  normal: { pill: 'border-blue-200 bg-blue-50 text-blue-700', dot: 'bg-blue-500' },
+  aberto: { pill: 'border-blue-200 bg-blue-50 text-blue-700', dot: 'bg-blue-500' },
+  aberta: { pill: 'border-blue-200 bg-blue-50 text-blue-700', dot: 'bg-blue-500' },
+  parcial: { pill: 'border-cyan-200 bg-cyan-50 text-cyan-700', dot: 'bg-cyan-500' },
+  quitado: { pill: 'border-emerald-200 bg-emerald-50 text-emerald-700', dot: 'bg-emerald-500' },
+  quitada: { pill: 'border-emerald-200 bg-emerald-50 text-emerald-700', dot: 'bg-emerald-500' },
+  pago: { pill: 'border-emerald-200 bg-emerald-50 text-emerald-700', dot: 'bg-emerald-500' },
+  paga: { pill: 'border-emerald-200 bg-emerald-50 text-emerald-700', dot: 'bg-emerald-500' },
+  cancelado: { pill: 'border-rose-200 bg-rose-100 text-rose-700', dot: 'bg-rose-400' },
+  cancelada: { pill: 'border-rose-200 bg-rose-100 text-rose-700', dot: 'bg-rose-400' },
+  prorrogado: { pill: 'border-amber-200 bg-amber-50 text-amber-700', dot: 'bg-amber-500' },
+  prorrogada: { pill: 'border-amber-200 bg-amber-50 text-amber-700', dot: 'bg-amber-500' },
+  atrasado: { pill: 'border-rose-200 bg-rose-50 text-rose-700', dot: 'bg-rose-500' },
+  atrasada: { pill: 'border-rose-200 bg-rose-50 text-rose-700', dot: 'bg-rose-500' },
+  estornado: { pill: 'border-rose-200 bg-rose-50 text-rose-700', dot: 'bg-rose-500' },
+  estornada: { pill: 'border-rose-200 bg-rose-50 text-rose-700', dot: 'bg-rose-500' },
+  'pro bono': { pill: 'border-violet-200 bg-violet-50 text-violet-700', dot: 'bg-violet-500' },
+  financiado: { pill: 'border-cyan-200 bg-cyan-50 text-cyan-700', dot: 'bg-cyan-500' },
+  reabsorvida: { pill: 'border-slate-200 bg-slate-50 text-slate-500', dot: 'bg-slate-400' },
+}
+
+const DEFAULT_STATUS_TONE = {
+  pill: 'border-slate-200 bg-slate-50 text-slate-600',
+  dot: 'bg-slate-400',
+}
+
+function getStatusTone(status?: string | null) {
+  const key = String(status ?? '').trim().toLowerCase()
+  return STATUS_TONES[key] ?? DEFAULT_STATUS_TONE
+}
+
+function StatusPill({
+  status,
+  label,
+  muted = false,
+}: {
+  status?: string | null
+  label?: string
+  muted?: boolean
+}) {
+  const tone = getStatusTone(status)
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold',
+        tone.pill,
+        muted && 'line-through opacity-60'
+      )}
+    >
+      <span className={cn('h-1.5 w-1.5 rounded-full', tone.dot)} />
+      {label ?? status ?? '-'}
+    </span>
+  )
+}
+
 function SortIcon({ columnKey, sortConfig }: { columnKey: string, sortConfig: { key: string | null, direction: 'asc' | 'desc' } | null }) {
-  if (sortConfig?.key !== columnKey) return <span className="ml-1 text-slate-300">↕</span>;
-  return sortConfig.direction === 'asc' ? <span className="ml-1 text-blue-600">↑</span> : <span className="ml-1 text-blue-600">↓</span>;
+  if (sortConfig?.key !== columnKey) return <ChevronsUpDown size={13} className="ml-1 inline text-slate-300" />;
+  return sortConfig.direction === 'asc'
+    ? <ArrowUp size={13} className="ml-1 inline text-blue-600" />
+    : <ArrowDown size={13} className="ml-1 inline text-blue-600" />;
 }
 
 export default function ContasAReceberPage() {
@@ -76,8 +136,9 @@ export default function ContasAReceberPage() {
   const [adjustReason, setAdjustReason] = useState('')
   const [adjustNotes, setAdjustNotes] = useState('')
   const [filterType, setFilterType] = useState('Todos') // 'Todos', 'Abertos', 'Quitados', 'Atrasados', 'Vence Hoje'
+  const [groupByStatus, setGroupByStatus] = useState(true)
   const { user } = useAuth()
-  const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>({ key: 'client_name', direction: 'asc' });
+  const [sortConfig, setSortConfig] = useState<{ key: string, direction: 'asc' | 'desc' } | null>(null);
 
   const handleSort = (key: string) => {
     let direction: 'asc' | 'desc' = 'asc';
@@ -96,6 +157,12 @@ export default function ContasAReceberPage() {
 
   const sortedContracts = React.useMemo(() => {
     let sortableContracts = [...contracts];
+    // Sem coluna escolhida, o padrão visual é o vencimento mais próximo.
+    if (sortConfig === null) {
+      return sortableContracts.sort((a, b) =>
+        String(a.next_due_date || '9999-12-31').localeCompare(String(b.next_due_date || '9999-12-31'))
+      )
+    }
     if (sortConfig !== null) {
       sortableContracts.sort((a, b) => {
         let aValue = a[sortConfig.key];
@@ -375,7 +442,7 @@ export default function ContasAReceberPage() {
     let rowStatus = c.contract_status || 'Normal'
     if (rowStatus === 'Aberto') rowStatus = 'Normal'
 
-    if (rowStatus !== 'Cancelado' && rowStatus !== 'Estornado' && rowStatus !== 'Prorrogado') {
+    if (rowStatus !== 'Cancelado' && rowStatus !== 'Estornado' && rowStatus !== 'Prorrogado' && rowStatus !== 'Parcial') {
       if (c.contracts?.isProBono) rowStatus = 'Pro Bono'
       else if (rowStatus === 'Quitado') rowStatus = 'Quitado'
       else if (c.contracts?.isFinanced) rowStatus = 'Financiado'
@@ -398,6 +465,48 @@ export default function ContasAReceberPage() {
       return true
     })
   }, [sortedContracts, searchTerm, filterType, todayBR])
+
+  // Comparador das colunas usado apenas para ordenar dentro dos grupos.
+  const receivableComparator = React.useMemo(() => {
+    if (!sortConfig) return null
+    const direction = sortConfig.direction === 'asc' ? 1 : -1
+    const readValue = (row: any) => {
+      switch (sortConfig.key) {
+        case 'client_name': return row.client_name || ''
+        case 'contract_value': return Number(row.contract_value || 0)
+        case 'amount_received': return Number(row.amount_received || 0)
+        case 'amount_to_receive': return getContractReceivable(row)
+        case 'next_due_date': return row.next_due_date || ''
+        case 'contract_status': return row.contract_status || ''
+        default: return row[sortConfig.key]
+      }
+    }
+    return (a: any, b: any) => {
+      const valueA = readValue(a)
+      const valueB = readValue(b)
+      if (valueA < valueB) return -1 * direction
+      if (valueA > valueB) return 1 * direction
+      return 0
+    }
+  }, [sortConfig])
+
+  const receivableGroups = React.useMemo(
+    () => groupReceivables(filteredContracts, { sort: sortConfig, compare: receivableComparator }),
+    [filteredContracts, sortConfig, receivableComparator]
+  )
+
+  const receivableListGroups = React.useMemo(() => {
+    if (!groupByStatus) {
+      return [{ key: 'all' as const, meta: null, items: filteredContracts, count: filteredContracts.length, total: 0 }]
+    }
+    return receivableGroups.filter(group => group.count > 0)
+  }, [groupByStatus, receivableGroups, filteredContracts])
+
+  const isReceivableGroupSumVisible = (key: StatusGroupKey) => {
+    if (key === 'open') return isVisible('receivable_table_to_receive')
+    if (key === 'settled') return isVisible('receivable_table_received')
+    return isVisible('receivable_table_value')
+  }
 
   const getInstallmentFlags = (i: any) => {
     const status = String(i.status || '').toLowerCase()
@@ -760,7 +869,7 @@ export default function ContasAReceberPage() {
           title="Contas a Receber"
           description="Gestão de recebimentos, parcelas e estornos."
         />
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <KPICard 
             title="Total a Receber" 
             value={formatCurrency(receivableKpis.totalToReceive, isVisible('receivable_total'))} 
@@ -793,6 +902,30 @@ export default function ContasAReceberPage() {
             isVisible={isVisible('receivable_forecast')}
             onToggleVisibility={() => toggleVisibility('receivable_forecast')}
           />
+          <KPICard 
+            title="Total Recebido" 
+            value={formatCurrency(receivableKpis.totalReceived, isVisible('receivable_summary_received'))} 
+            icon={CheckCircle2} 
+            color="emerald" 
+            isVisible={isVisible('receivable_summary_received')}
+            onToggleVisibility={() => toggleVisibility('receivable_summary_received')}
+          />
+          <KPICard 
+            title="A Receber" 
+            value={formatCurrency(receivableKpis.totalOpen, isVisible('receivable_summary_to_receive'))} 
+            icon={Clock} 
+            color="blue" 
+            isVisible={isVisible('receivable_summary_to_receive')}
+            onToggleVisibility={() => toggleVisibility('receivable_summary_to_receive')}
+          />
+          <KPICard 
+            title="Total de Parcelas" 
+            value={!selectedContract ? contracts.length : installments.length} 
+            icon={FileText} 
+            color="slate" 
+            isVisible={isVisible('receivable_summary_total_installments')}
+            onToggleVisibility={() => toggleVisibility('receivable_summary_total_installments')}
+          />
         </div>
         <div className="flex gap-2">
           <BtnAcao
@@ -805,111 +938,77 @@ export default function ContasAReceberPage() {
           </BtnAcao>
         </div>
 
-        {/* Summary Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-4">
-            <div className="p-3 bg-emerald-50 text-emerald-600 rounded-xl"><DollarSign /></div>
-            <div>
-              <div className="flex items-center gap-2">
-                <p className="text-sm text-slate-500">Total Recebido</p>
-                <button 
-                  onClick={() => toggleVisibility('receivable_summary_received')} 
-                  className="text-slate-400 hover:text-blue-600 transition-colors"
-                >
-                  {isVisible('receivable_summary_received') ? <Eye size={14} /> : <EyeOff size={14} />}
-                </button>
-              </div>
-              <p className="text-2xl font-bold">
-                {formatCurrency(receivableKpis.totalReceived, isVisible('receivable_summary_received'))}
-              </p>
+        {/* Toolbar SYNAPSE: busca, agrupamento, filtros e exportação */}
+        <div className="space-y-3 rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            <div className="relative min-w-0 flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+              <input
+                type="text"
+                placeholder="Buscar por cliente ou processo..."
+                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setGroupByStatus(value => !value)}
+                aria-pressed={groupByStatus}
+                className={cn(
+                  "inline-flex items-center justify-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-semibold transition-colors",
+                  groupByStatus
+                    ? "border-blue-200 bg-blue-50 text-blue-700"
+                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                )}
+              >
+                <Layers size={16} />
+                Agrupar por situação
+                <span className={cn(
+                  "relative h-4 w-7 rounded-full transition-colors",
+                  groupByStatus ? "bg-blue-600" : "bg-slate-300"
+                )}>
+                  <span className={cn(
+                    "absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all",
+                    groupByStatus ? "left-3.5" : "left-0.5"
+                  )} />
+                </span>
+              </button>
+              <button
+                onClick={exportToCSV}
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-600 shadow-sm transition-colors hover:bg-[#f6faff] hover:text-blue-700"
+              >
+                <Download size={16} />
+                Exportar
+              </button>
             </div>
           </div>
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-4">
-            <div className="p-3 bg-blue-50 text-blue-600 rounded-xl"><Clock /></div>
-            <div>
-              <div className="flex items-center gap-2">
-                <p className="text-sm text-slate-500">A Receber</p>
-                <button 
-                  onClick={() => toggleVisibility('receivable_summary_to_receive')} 
-                  className="text-slate-400 hover:text-blue-600 transition-colors"
-                >
-                  {isVisible('receivable_summary_to_receive') ? <Eye size={14} /> : <EyeOff size={14} />}
-                </button>
-              </div>
-              <p className="text-2xl font-bold">
-                {formatCurrency(receivableKpis.totalOpen, isVisible('receivable_summary_to_receive'))}
-              </p>
-            </div>
-          </div>
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-4">
-            <div className="p-3 bg-slate-50 text-slate-600 rounded-xl"><CheckCircle2 /></div>
-            <div>
-              <div className="flex items-center gap-2">
-                <p className="text-sm text-slate-500">Total de Parcelas</p>
-                <button 
-                  onClick={() => toggleVisibility('receivable_summary_total_installments')} 
-                  className="text-slate-400 hover:text-slate-600 transition-colors"
-                >
-                  {isVisible('receivable_summary_total_installments') ? <Eye size={14} /> : <EyeOff size={14} />}
-                </button>
-              </div>
-              <p className="text-2xl font-bold">
-                {isVisible('receivable_summary_total_installments') ? (!selectedContract ? contracts.length : installments.length) : '••••••'}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Search and Filter */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-          <div className="relative w-full md:max-w-lg">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-            <input
-              type="text"
-              placeholder="Buscar por cliente ou processo..."
-              className="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500/20"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-          <div className="flex flex-wrap gap-2 w-full md:w-auto">
-            <button 
-              onClick={() => setFilterType('Todos')}
-              className={cn("px-4 py-2 rounded-full text-sm font-medium transition-colors border", filterType === 'Todos' ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50")}
-            >
-              Todos
-            </button>
-            <button 
-              onClick={() => setFilterType('Abertos')}
-              className={cn("px-4 py-2 rounded-full text-sm font-medium transition-colors border", filterType === 'Abertos' ? "bg-blue-100 text-blue-700 border-blue-200" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50")}
-            >
-              Abertos
-            </button>
-            <button 
-              onClick={() => setFilterType('Quitados')}
-              className={cn("px-4 py-2 rounded-full text-sm font-medium transition-colors border", filterType === 'Quitados' ? "bg-emerald-100 text-emerald-700 border-emerald-200" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50")}
-            >
-              Quitados
-            </button>
-            <button 
-              onClick={() => setFilterType('Atrasados')}
-              className={cn("px-4 py-2 rounded-full text-sm font-medium transition-colors border", filterType === 'Atrasados' ? "bg-rose-100 text-rose-700 border-rose-200" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50")}
-            >
-              Atrasados
-            </button>
-            <button 
-              onClick={() => setFilterType('Vence Hoje')}
-              className={cn("px-4 py-2 rounded-full text-sm font-medium transition-colors border", filterType === 'Vence Hoje' ? "bg-amber-100 text-amber-700 border-amber-200" : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50")}
-            >
-              Vence Hoje
-            </button>
-            <button 
-              onClick={exportToCSV}
-              className="px-4 py-2 bg-white border border-slate-200 rounded-full text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors flex items-center gap-2 ml-auto md:ml-2"
-            >
-              <Download size={16} />
-              Exportar
-            </button>
+          <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Filtros</span>
+            {[
+              { key: 'Todos', active: 'border-blue-500/30 bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-sm' },
+              { key: 'Abertos', active: 'border-blue-200 bg-blue-100 text-blue-700' },
+              { key: 'Quitados', active: 'border-emerald-200 bg-emerald-100 text-emerald-700' },
+              { key: 'Atrasados', active: 'border-rose-200 bg-rose-100 text-rose-700' },
+              { key: 'Vence Hoje', active: 'border-amber-200 bg-amber-100 text-amber-700' },
+            ].map(item => (
+              <button
+                key={item.key}
+                onClick={() => setFilterType(item.key)}
+                className={cn(
+                  "rounded-full border px-3 py-1.5 text-xs font-bold transition-all",
+                  filterType === item.key
+                    ? item.active
+                    : "border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
+                )}
+              >
+                {item.key}
+              </button>
+            ))}
+            <span className="ml-auto text-xs font-semibold text-slate-500">
+              {filteredContracts.length} de {contracts.length}
+            </span>
           </div>
         </div>
         
@@ -964,7 +1063,29 @@ export default function ContasAReceberPage() {
               <tbody className="divide-y divide-slate-100">
                 {loading ? (
                   <tr><td colSpan={7} className="p-4 text-center">Carregando...</td></tr>
-                ) : filteredContracts.map((c, index) => {
+                ) : receivableListGroups.map(group => (
+                  <React.Fragment key={group.key}>
+                    {group.meta && (
+                      <tr className={cn("border-y border-slate-100", group.meta.headerClass)}>
+                        <td colSpan={7} className="px-4 py-2.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className={cn("h-2 w-2 rounded-full", group.meta.dotClass)} />
+                            <span className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-slate-600">
+                              {group.meta.label}
+                            </span>
+                            <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-bold", group.meta.pillClass)}>
+                              {group.count}
+                            </span>
+                            {group.count > 0 && (
+                              <span className="ml-auto text-[11px] font-semibold text-slate-500">
+                                {group.meta.sumLabel}: {formatCurrency(group.total, isReceivableGroupSumVisible(group.key))}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                    {group.items.map((c, index) => {
                   const rowStatus = getContractRowStatus(c)
 
                   return (
@@ -973,18 +1094,20 @@ export default function ContasAReceberPage() {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: index * 0.05 }}
                     key={c.contract_id} 
-                    className={cn("transition-colors", getRowColor(rowStatus))}
+                    className={cn("transition-colors", group.meta?.rowClass ?? getRowColor(rowStatus))}
                   >
                     <td className="p-4">
                       <div className="font-medium text-slate-900 flex items-center gap-2">
                         {c.client_name}
                         {c.contracts?.isProBono && (
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-yellow-100 text-yellow-800 border border-yellow-200">
+                          <span className={cn("inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium", getStatusTone('Pro Bono').pill)}>
+                            <span className={cn("h-1.5 w-1.5 rounded-full", getStatusTone('Pro Bono').dot)} />
                             Pro Bono
                           </span>
                         )}
                         {c.contracts?.isFinanced && (
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-cyan-100 text-cyan-800 border border-cyan-200">
+                          <span className={cn("inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium", getStatusTone('Financiado').pill)}>
+                            <span className={cn("h-1.5 w-1.5 rounded-full", getStatusTone('Financiado').dot)} />
                             Financiado
                           </span>
                         )}
@@ -1008,13 +1131,10 @@ export default function ContasAReceberPage() {
                     <td className="p-4 text-right text-slate-600">{formatCurrency(getContractReceivable(c), isVisible('receivable_table_to_receive'))}</td>
                     <td className="p-4 text-slate-600">{c.next_due_date ? formatDate(c.next_due_date) : '-'}</td>
                     <td className="p-4">
-                      <span className={cn(
-                        "px-2.5 py-1 rounded-full text-xs font-semibold", 
-                        getStatusColor(rowStatus), 
-                        c.contract_status?.toLowerCase() === 'cancelado' && "line-through opacity-60"
-                      )}>
-                        {rowStatus}
-                      </span>
+                      <StatusPill
+                        status={rowStatus}
+                        muted={c.contract_status?.toLowerCase() === 'cancelado'}
+                      />
                     </td>
                     <td className="p-4">
                       <button 
@@ -1032,6 +1152,8 @@ export default function ContasAReceberPage() {
                     </td>
                   </motion.tr>
                 )})}
+                  </React.Fragment>
+                ))}
               </tbody>
             </table>
             </div>
@@ -1042,7 +1164,25 @@ export default function ContasAReceberPage() {
                 <div className="p-4 text-center text-sm text-slate-500">Carregando...</div>
               ) : filteredContracts.length === 0 ? (
                 <div className="p-8 text-center text-sm text-slate-500">Nenhum contrato encontrado.</div>
-              ) : filteredContracts.map((c, index) => {
+              ) : receivableListGroups.map(group => (
+                <React.Fragment key={group.key}>
+                  {group.meta && (
+                    <div className={cn("flex flex-wrap items-center gap-2 px-4 py-2.5", group.meta.headerClass)}>
+                      <span className={cn("h-2 w-2 rounded-full", group.meta.dotClass)} />
+                      <span className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-slate-600">
+                        {group.meta.label}
+                      </span>
+                      <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-bold", group.meta.pillClass)}>
+                        {group.count}
+                      </span>
+                      {group.count > 0 && (
+                        <span className="ml-auto text-[11px] font-semibold text-slate-500">
+                          {group.meta.sumLabel}: {formatCurrency(group.total, isReceivableGroupSumVisible(group.key))}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  {group.items.map((c, index) => {
                 const rowStatus = getContractRowStatus(c)
                 const actionDisabled = rowStatus === 'Cancelado' || rowStatus === 'Pro Bono'
 
@@ -1052,17 +1192,23 @@ export default function ContasAReceberPage() {
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: index * 0.05 }}
-                    className={cn("p-4 space-y-3", getRowColor(rowStatus))}
+                    className={cn("p-4 space-y-3", group.meta?.rowClass ?? getRowColor(rowStatus))}
                   >
                     <div className="flex justify-between items-start gap-3">
                       <div className="min-w-0 flex-1">
                         <div className="font-semibold text-slate-900 break-words flex flex-wrap items-center gap-1.5">
                           {c.client_name}
                           {c.contracts?.isProBono && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-yellow-100 text-yellow-800 border border-yellow-200">Pro Bono</span>
+                            <span className={cn("inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium", getStatusTone('Pro Bono').pill)}>
+                              <span className={cn("h-1.5 w-1.5 rounded-full", getStatusTone('Pro Bono').dot)} />
+                              Pro Bono
+                            </span>
                           )}
                           {c.contracts?.isFinanced && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-cyan-100 text-cyan-800 border border-cyan-200">Financiado</span>
+                            <span className={cn("inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium", getStatusTone('Financiado').pill)}>
+                              <span className={cn("h-1.5 w-1.5 rounded-full", getStatusTone('Financiado').dot)} />
+                              Financiado
+                            </span>
                           )}
                         </div>
                         <ContractNumberBadge
@@ -1072,13 +1218,10 @@ export default function ContasAReceberPage() {
                           className="mt-0.5"
                         />
                       </div>
-                      <span className={cn(
-                        "px-2.5 py-1 rounded-full text-xs font-semibold shrink-0",
-                        getStatusColor(rowStatus),
-                        c.contract_status?.toLowerCase() === 'cancelado' && "line-through opacity-60"
-                      )}>
-                        {rowStatus}
-                      </span>
+                      <StatusPill
+                        status={rowStatus}
+                        muted={c.contract_status?.toLowerCase() === 'cancelado'}
+                      />
                     </div>
 
                     <div className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
@@ -1132,7 +1275,9 @@ export default function ContasAReceberPage() {
                     </div>
                   </motion.div>
                 )
-              })}
+                  })}
+                </React.Fragment>
+              ))}
             </div>
           </div>
         ) : (
@@ -1357,42 +1502,44 @@ export default function ContasAReceberPage() {
                         )}
                       </td>
                       <td className="p-4">
-                        <span className={cn("px-2.5 py-1 rounded-full text-xs font-semibold", getStatusColor(i.status), i.status?.toLowerCase() === 'cancelada' && "line-through")}>
-                          {formatInstallmentStatus(i.status)}
-                        </span>
+                        <StatusPill
+                          status={i.status}
+                          label={formatInstallmentStatus(i.status)}
+                          muted={i.status?.toLowerCase() === 'cancelada'}
+                        />
                       </td>
                       <td className="p-4 flex flex-wrap gap-3">
                         <BtnAcao
                           slug="receivables.update"
                           type="button"
-                          className={cn("text-emerald-600 hover:text-emerald-800 font-medium text-xs uppercase tracking-wider disabled:text-slate-300 disabled:cursor-not-allowed", (i.status === 'Quitado' || i.status?.toLowerCase() === 'cancelada') && "pointer-events-none")}
+                          className={cn("inline-flex items-center gap-1.5 text-emerald-600 hover:text-emerald-800 font-medium text-xs uppercase tracking-wider disabled:text-slate-300 disabled:cursor-not-allowed", (i.status === 'Quitado' || i.status?.toLowerCase() === 'cancelada') && "pointer-events-none")}
                           disabled={i.status === 'Quitado' || i.status?.toLowerCase() === 'cancelada'}
                           onClick={() => openReceiveModal(i)}
                         >
-                          Receber
+                          <CheckCircle2 size={13} /> Receber
                         </BtnAcao>
                         <BtnAcao
                           slug="receivables.update"
                           type="button"
-                          className={cn("text-blue-600 hover:text-blue-800 font-medium text-xs uppercase tracking-wider disabled:text-slate-300 disabled:cursor-not-allowed", (i.status === 'Quitado' || i.status?.toLowerCase() === 'cancelada') && "pointer-events-none")}
+                          className={cn("inline-flex items-center gap-1.5 text-blue-600 hover:text-blue-800 font-medium text-xs uppercase tracking-wider disabled:text-slate-300 disabled:cursor-not-allowed", (i.status === 'Quitado' || i.status?.toLowerCase() === 'cancelada') && "pointer-events-none")}
                           disabled={i.status === 'Quitado' || i.status?.toLowerCase() === 'cancelada'}
                           onClick={() => openAdjustModal(i)}
                         >
-                          Ajustar previsão
+                          <Calendar size={13} /> Ajustar previsão
                         </BtnAcao>
                         <BtnAcao
                           slug="receivables.update"
                           type="button"
-                          className={cn("text-amber-600 hover:text-amber-800 font-medium text-xs uppercase tracking-wider disabled:text-slate-300 disabled:cursor-not-allowed", (i.status === 'Quitado' || i.status?.toLowerCase() === 'cancelada') && "pointer-events-none")}
+                          className={cn("inline-flex items-center gap-1.5 text-amber-600 hover:text-amber-800 font-medium text-xs uppercase tracking-wider disabled:text-slate-300 disabled:cursor-not-allowed", (i.status === 'Quitado' || i.status?.toLowerCase() === 'cancelada') && "pointer-events-none")}
                           disabled={i.status === 'Quitado' || i.status?.toLowerCase() === 'cancelada'}
                           onClick={() => openProrogueModal(i)}
                         >
-                          Prorrogar
+                          <Clock size={13} /> Prorrogar
                         </BtnAcao>
                         <BtnAcao
                           slug="receivables.update"
                           type="button"
-                          className={cn("text-rose-600 hover:text-rose-800 font-medium text-xs uppercase tracking-wider disabled:text-slate-300 disabled:cursor-not-allowed", (((i.status !== 'Quitado' && i.status !== 'Parcial') || Number(i.amountPaid || 0) <= 0) || estornoBloqueado) && "pointer-events-none")}
+                          className={cn("inline-flex items-center gap-1.5 text-rose-600 hover:text-rose-800 font-medium text-xs uppercase tracking-wider disabled:text-slate-300 disabled:cursor-not-allowed", (((i.status !== 'Quitado' && i.status !== 'Parcial') || Number(i.amountPaid || 0) <= 0) || estornoBloqueado) && "pointer-events-none")}
                           disabled={(i.status !== 'Quitado' && i.status !== 'Parcial') || Number(i.amountPaid || 0) <= 0 || estornoBloqueado}
                           title={estornoBloqueado
                             ? 'Estorne as subparcelas com valor pago antes de desfazer o desdobramento'
@@ -1401,6 +1548,7 @@ export default function ContasAReceberPage() {
                               : undefined}
                           onClick={() => estornoComColapso ? openCollapseModal(i) : openReverseModal(i)}
                         >
+                          {estornoComColapso ? <GitMerge size={13} /> : <RotateCcw size={13} />}
                           {estornoComColapso ? 'Desfazer desdobramento' : 'Estornar'}
                         </BtnAcao>
                       </td>
@@ -1509,9 +1657,11 @@ export default function ContasAReceberPage() {
                             </span>
                           </span>
                         </label>
-                        <span className={cn("px-2.5 py-1 rounded-full text-xs font-semibold shrink-0", getStatusColor(i.status), i.status?.toLowerCase() === 'cancelada' && "line-through")}>
-                          {formatInstallmentStatus(i.status)}
-                        </span>
+                        <StatusPill
+                          status={i.status}
+                          label={formatInstallmentStatus(i.status)}
+                          muted={i.status?.toLowerCase() === 'cancelada'}
+                        />
                       </div>
 
                       <div className="text-sm text-slate-600">
@@ -1574,28 +1724,28 @@ export default function ContasAReceberPage() {
                         <BtnAcao
                           slug="receivables.update"
                           type="button"
-                          className={cn("min-h-[40px] px-3 py-2 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed", isClosed && "pointer-events-none opacity-40")}
+                          className={cn("inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed", isClosed && "pointer-events-none opacity-40")}
                           disabled={isClosed}
                           onClick={() => openReceiveModal(i)}
-                        >Receber</BtnAcao>
+                        ><CheckCircle2 size={14} />Receber</BtnAcao>
                         <BtnAcao
                           slug="receivables.update"
                           type="button"
-                          className={cn("min-h-[40px] px-3 py-2 rounded-lg bg-blue-50 text-blue-700 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed", isClosed && "pointer-events-none opacity-40")}
+                          className={cn("inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 disabled:opacity-40 disabled:cursor-not-allowed", isClosed && "pointer-events-none opacity-40")}
                           disabled={isClosed}
                           onClick={() => openAdjustModal(i)}
-                        >Ajustar previsão</BtnAcao>
+                        ><Calendar size={14} />Ajustar previsão</BtnAcao>
                         <BtnAcao
                           slug="receivables.update"
                           type="button"
-                          className={cn("min-h-[40px] px-3 py-2 rounded-lg bg-amber-50 text-amber-700 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed", isClosed && "pointer-events-none opacity-40")}
+                          className={cn("inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700 disabled:opacity-40 disabled:cursor-not-allowed", isClosed && "pointer-events-none opacity-40")}
                           disabled={isClosed}
                           onClick={() => openProrogueModal(i)}
-                        >Prorrogar</BtnAcao>
+                        ><Clock size={14} />Prorrogar</BtnAcao>
                         <BtnAcao
                           slug="receivables.update"
                           type="button"
-                          className={cn("min-h-[40px] px-3 py-2 rounded-lg bg-rose-50 text-rose-700 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed", !canReverse && "pointer-events-none opacity-40")}
+                          className={cn("inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 disabled:opacity-40 disabled:cursor-not-allowed", !canReverse && "pointer-events-none opacity-40")}
                           disabled={!canReverse}
                           title={hasChildren && !canCollapse
                             ? 'Estorne as subparcelas com valor pago antes de desfazer o desdobramento'
@@ -1603,7 +1753,7 @@ export default function ContasAReceberPage() {
                               ? 'Desfaz o desdobramento e reabsorve as subparcelas'
                               : undefined}
                           onClick={() => hasChildren && canCollapse ? openCollapseModal(i) : openReverseModal(i)}
-                        >{hasChildren && canCollapse ? 'Desfazer desdobramento' : 'Estornar'}</BtnAcao>
+                        >{hasChildren && canCollapse ? <GitMerge size={14} /> : <RotateCcw size={14} />}{hasChildren && canCollapse ? 'Desfazer desdobramento' : 'Estornar'}</BtnAcao>
                       </div>
                     </motion.div>
                   )
