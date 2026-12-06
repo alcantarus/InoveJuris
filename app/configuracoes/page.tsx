@@ -5,14 +5,14 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
 import { ModuleHeader } from '@/components/ModuleHeader'
-import { 
-  Settings, 
-  Palette, 
-  Database, 
-  Shield, 
-  Webhook, 
-  Activity, 
-  FileCheck, 
+import {
+  Settings,
+  Palette,
+  Database,
+  Shield,
+  Webhook,
+  Activity,
+  FileCheck,
   Upload,
   Search,
   ChevronRight,
@@ -20,10 +20,12 @@ import {
   Target,
   Megaphone,
   Lock,
-  KeyRound
+  KeyRound,
+  Sparkles
 } from 'lucide-react';
 
 import { SettingsSkeleton } from '@/components/settings/SettingsSkeleton';
+import { SettingsPill } from '@/components/settings/SettingsPill';
 import { useAuth } from '@/lib/auth';
 import { normalizeSearchText } from '@/lib/utils';
 
@@ -82,7 +84,7 @@ export default function SettingsPage() {
         <Shield className="h-16 w-16 text-slate-300" />
         <h1 className="text-2xl font-bold text-slate-900">Acesso Negado</h1>
         <p className="text-slate-500">Você não tem permissão para acessar as configurações do sistema.</p>
-        <button 
+        <button
           onClick={() => router.push('/')}
           className="text-indigo-600 hover:text-indigo-800 font-medium"
         >
@@ -98,42 +100,47 @@ export default function SettingsPage() {
     return normalizeSearchText(tab.name).includes(normalizedSearchQuery)
   });
 
-  const ActiveComponent = tabs.find(t => t.id === activeTab)?.component || GeneralTab;
+  const activeTabMeta = tabs.find(t => t.id === activeTab);
+  const ActiveComponent = activeTabMeta?.component || GeneralTab;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="mb-6">
-        <nav className="flex items-center text-sm text-slate-500" aria-label="Breadcrumb">
-          <Link href="/" className="hover:text-indigo-600 transition-colors">Dashboard</Link>
-          <ChevronRight className="h-4 w-4 mx-2 text-slate-400" />
-          <span className="font-medium text-slate-900">Configurações</span>
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mb-6 flex items-center justify-between gap-3">
+        <nav className="flex items-center text-sm text-[#6f83a0]" aria-label="Breadcrumb">
+          <Link href="/" className="transition-colors hover:text-[#2563eb]">Dashboard</Link>
+          <ChevronRight className="mx-2 h-4 w-4 text-[#9aabc2]" />
+          <span className="font-semibold text-[#16263f]">Configurações</span>
           {activeTab !== 'general' && (
             <>
-              <ChevronRight className="h-4 w-4 mx-2 text-slate-400" />
-              <span className="font-medium text-indigo-600">
-                {tabs.find(t => t.id === activeTab)?.name}
+              <ChevronRight className="mx-2 h-4 w-4 text-[#9aabc2]" />
+              <span className="font-semibold text-[#2563eb]">
+                {activeTabMeta?.name}
               </span>
             </>
           )}
         </nav>
+        <span className="syn-pill hidden items-center gap-1 sm:inline-flex" style={{ background: '#e8f1ff', color: '#2563eb' }}>
+          <Sparkles className="h-3 w-3" aria-hidden="true" />
+          SYNAPSE
+        </span>
       </div>
 
-      <div className="md:flex md:items-center md:justify-between mb-8">
-        <div className="flex-1 min-w-0">
-          <ModuleHeader 
+      <div className="mb-6 md:flex md:items-center md:justify-between">
+        <div className="min-w-0 flex-1">
+          <ModuleHeader
             icon={Settings}
-            title="Configurações do Sistema" 
+            title="Configurações do Sistema"
             description="Gerencie preferências, segurança, integrações e dados da plataforma."
           />
         </div>
-        <div className="mt-4 flex md:mt-0 md:ml-4">
-          <div className="relative rounded-md shadow-sm max-w-xs w-full">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Search className="h-4 w-4 text-slate-500" />
+        <div className="mt-4 flex md:ml-4 md:mt-0">
+          <div className="relative w-full max-w-xs">
+            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+              <Search className="h-4 w-4 text-[#6f83a0]" />
             </div>
             <input
               type="text"
-              className="focus:ring-indigo-500 focus:border-indigo-500 block w-full pl-10 sm:text-sm border-slate-300 rounded-md py-2 px-3 border bg-white"
+              className="block w-full rounded-xl border border-[#e3e8f2] bg-white py-2.5 pl-10 pr-3 text-sm text-[#16263f] shadow-[0_2px_8px_rgba(20,35,70,0.04)] transition placeholder:text-[#9aabc2] focus:border-blue-400 focus:outline-none focus:ring-4 focus:ring-blue-500/10"
               placeholder="Buscar configurações... (Ctrl+K)"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -142,59 +149,65 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      <div className="flex flex-col md:flex-row gap-8">
-        {/* Sidebar Navigation */}
-        <aside className="w-full md:w-64 flex-shrink-0">
-          <nav className="space-y-1">
-            {filteredTabs.map((tab) => {
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  id={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`
-                    w-full flex items-center px-3 py-2 text-sm font-medium transition-colors border-l-2
-                    ${isActive 
-                      ? 'bg-indigo-50 text-indigo-700 border-indigo-600' 
-                      : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900 border-transparent'
-                    }
-                  `}
-                >
-                  <tab.icon
-                    className={`
-                      flex-shrink-0 -ml-1 mr-3 h-5 w-5
-                      ${isActive ? 'text-indigo-600' : 'text-slate-600 group-hover:text-indigo-600'}
-                    `}
-                    aria-hidden="true"
-                  />
-                  <span className="truncate">{tab.name}</span>
-                </button>
-              );
-            })}
-            {filteredTabs.length === 0 && (
-              <p className="text-sm text-slate-500 px-3 py-2">Nenhuma configuração encontrada.</p>
-            )}
-          </nav>
-        </aside>
-
-        {/* Main Content Area */}
-        <main className="flex-1 min-w-0">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.2 }}
+      {/* Abas em chips */}
+      <div className="mb-5 flex flex-wrap gap-2" role="tablist" aria-label="Configurações">
+        {filteredTabs.map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              id={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setActiveTab(tab.id)}
+              className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-[12.5px] font-semibold transition-all ${
+                isActive
+                  ? 'border-transparent text-white shadow-[0_8px_20px_-8px_rgba(37,99,235,0.55)]'
+                  : 'border-[#e3e8f2] bg-white text-[#556a80] hover:border-[#cfe2ff] hover:text-[#2563eb] hover:shadow-[0_6px_16px_rgba(20,35,70,0.06)]'
+              }`}
+              style={isActive ? { backgroundImage: 'linear-gradient(135deg, #2563eb, #06b6d4)' } : undefined}
             >
-              <Suspense fallback={<SettingsSkeleton />}>
-                <ActiveComponent />
-              </Suspense>
-            </motion.div>
-          </AnimatePresence>
-        </main>
+              <tab.icon className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+              <span className="truncate">{tab.name}</span>
+              {isActive && (
+                <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em]">
+                  Ativo
+                </span>
+              )}
+            </button>
+          );
+        })}
+        {filteredTabs.length === 0 && (
+          <p className="px-3 py-2 text-sm text-[#6f83a0]">Nenhuma configuração encontrada.</p>
+        )}
       </div>
+
+      {/* Conteúdo da aba */}
+      <main className="min-w-0">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#6f83a0]">
+            {activeTabMeta?.name ?? 'Configurações'}
+          </h2>
+          <SettingsPill tone="slate">
+            {filteredTabs.length} {filteredTabs.length === 1 ? 'aba' : 'abas'}
+          </SettingsPill>
+        </div>
+
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2 }}
+          >
+            <Suspense fallback={<SettingsSkeleton />}>
+              <ActiveComponent />
+            </Suspense>
+          </motion.div>
+        </AnimatePresence>
+      </main>
     </div>
   );
 }

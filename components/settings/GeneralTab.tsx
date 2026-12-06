@@ -1,16 +1,17 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Card } from '../ui/Card';
 import { Switch } from '../ui/Switch';
-import { Globe, Clock, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { Globe, Clock, AlertTriangle, CheckCircle2, SlidersHorizontal } from 'lucide-react';
 import { useSettings } from '@/components/providers/SettingsProvider';
 import { LogoUpload } from './LogoUpload';
 import { BtnAcao } from '@/components/BtnAcao';
+import { SettingsCard } from './SettingsCard';
+import { SettingsPill } from './SettingsPill';
 
 export function GeneralTab() {
   const { settings, updateSetting } = useSettings();
-  
+
   const [timezone, setTimezone] = useState(settings.general_preferences.timezone);
   const [dateFormat, setDateFormat] = useState(settings.general_preferences.date_format);
   const [maintenanceMode, setMaintenanceMode] = useState(settings.maintenance_mode.enabled);
@@ -33,7 +34,7 @@ export function GeneralTab() {
       await updateSetting('maintenance_mode', {
         enabled: maintenanceMode
       });
-      
+
       setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 3000);
     } catch (error) {
@@ -45,22 +46,24 @@ export function GeneralTab() {
 
   return (
     <div className="space-y-6">
-      <Card
+      <SettingsCard
         title="Preferências Regionais"
         description="Configurações de fuso horário, idioma e formatos de data."
+        icon={SlidersHorizontal}
+        actions={<SettingsPill tone="blue">Regional</SettingsPill>}
       >
         <div className="grid grid-cols-1 gap-y-6 sm:grid-cols-2 sm:gap-x-8">
           <LogoUpload />
-          
+
           <div>
-            <label htmlFor="timezone" className="block text-sm font-medium text-slate-700">Fuso Horário</label>
-            <div className="mt-1 relative rounded-md shadow-sm">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Globe className="h-4 w-4 text-slate-600" />
+            <label htmlFor="timezone" className="block text-sm font-semibold text-[#16263f]">Fuso Horário</label>
+            <div className="relative mt-2 rounded-xl shadow-sm">
+              <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                <Globe className="h-4 w-4 text-[#6f83a0]" />
               </div>
-              <select 
-                id="timezone" 
-                className="focus:ring-indigo-500 focus:border-indigo-500 block w-full pl-10 sm:text-sm border-slate-300 rounded-md py-2 px-3 border bg-white"
+              <select
+                id="timezone"
+                className="block w-full rounded-xl border border-[#e3e8f2] bg-white py-2.5 pl-10 pr-3 text-sm text-[#16263f] transition focus:border-blue-400 focus:outline-none focus:ring-4 focus:ring-blue-500/10"
                 value={timezone}
                 onChange={(e) => setTimezone(e.target.value)}
               >
@@ -72,14 +75,14 @@ export function GeneralTab() {
           </div>
 
           <div>
-            <label htmlFor="dateformat" className="block text-sm font-medium text-slate-700">Formato de Data</label>
-            <div className="mt-1 relative rounded-md shadow-sm">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Clock className="h-4 w-4 text-slate-600" />
+            <label htmlFor="dateformat" className="block text-sm font-semibold text-[#16263f]">Formato de Data</label>
+            <div className="relative mt-2 rounded-xl shadow-sm">
+              <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                <Clock className="h-4 w-4 text-[#6f83a0]" />
               </div>
-              <select 
-                id="dateformat" 
-                className="focus:ring-indigo-500 focus:border-indigo-500 block w-full pl-10 sm:text-sm border-slate-300 rounded-md py-2 px-3 border bg-white"
+              <select
+                id="dateformat"
+                className="block w-full rounded-xl border border-[#e3e8f2] bg-white py-2.5 pl-10 pr-3 text-sm text-[#16263f] transition focus:border-blue-400 focus:outline-none focus:ring-4 focus:ring-blue-500/10"
                 value={dateFormat}
                 onChange={(e) => setDateFormat(e.target.value)}
               >
@@ -90,43 +93,49 @@ export function GeneralTab() {
             </div>
           </div>
         </div>
-      </Card>
+      </SettingsCard>
 
-      <Card
+      <SettingsCard
         title="Modo de Manutenção"
         description="Bloqueia o acesso de usuários comuns ao sistema enquanto você realiza atualizações críticas."
+        icon={AlertTriangle}
+        actions={
+          <SettingsPill tone={maintenanceMode ? 'amber' : 'green'} dot>
+            {maintenanceMode ? 'Ativo' : 'Inativo'}
+          </SettingsPill>
+        }
       >
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-4">
           <div className="flex items-center space-x-3">
             <div className="flex-shrink-0">
-              <div className="h-10 w-10 rounded-full bg-amber-100 flex items-center justify-center">
-                <AlertTriangle className="h-5 w-5 text-amber-600" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#fff7e6]">
+                <AlertTriangle className="h-5 w-5 text-[#d97706]" />
               </div>
             </div>
             <div>
-              <p className="text-sm font-medium text-slate-900">Ativar Modo de Manutenção</p>
-              <p className="text-sm text-slate-600">Apenas administradores poderão fazer login.</p>
+              <p className="text-sm font-semibold text-[#16263f]">Ativar Modo de Manutenção</p>
+              <p className="text-sm text-[#6f83a0]">Apenas administradores poderão fazer login.</p>
             </div>
           </div>
-          <Switch 
-            initialChecked={maintenanceMode} 
+          <Switch
+            initialChecked={maintenanceMode}
             onChange={setMaintenanceMode}
           />
         </div>
-      </Card>
+      </SettingsCard>
 
       <div className="flex items-center justify-end gap-3">
         {showSuccess && (
-          <span className="flex items-center text-sm text-emerald-600 animate-in fade-in slide-in-from-right-2">
-            <CheckCircle2 className="w-4 h-4 mr-1" />
+          <SettingsPill tone="green" dot className="animate-in fade-in slide-in-from-right-2">
+            <CheckCircle2 className="h-3.5 w-3.5" />
             Configurações salvas!
-          </span>
+          </SettingsPill>
         )}
         <BtnAcao
           slug="settings.update"
           onClick={handleSave}
           disabled={isSaving}
-          className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          className="rounded-xl bg-indigo-600 px-6 py-2 font-medium text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isSaving ? 'Salvando...' : 'Salvar Alterações'}
         </BtnAcao>
