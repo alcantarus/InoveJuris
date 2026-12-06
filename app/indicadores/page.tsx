@@ -843,7 +843,7 @@ export default function IndicadoresPage() {
                 className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
               >
                 <Check size={16} />
-                {editingIndicator ? 'Salvar Alterações' : 'Cadastrar Indicador'}
+                {editingIndicator ? 'Salvar' : 'Cadastrar Indicador'}
               </BtnAcao>
             </div>
           </form>

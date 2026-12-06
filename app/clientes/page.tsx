@@ -24,7 +24,8 @@ import {
   Users,
   User,
   Gift,
-  Check
+  Check,
+  X
 } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Modal } from '@/components/Modal'
@@ -1068,7 +1069,7 @@ export default function ClientesPage() {
             setPendingSubmitData(null)
           }} 
           title={editingClient ? 'Editar Cliente' : 'Novo Cliente'}
-          className="max-w-4xl"
+          className="max-w-3xl"
         >
           {conflictWarning ? (
             <div className="space-y-6">
@@ -1105,8 +1106,10 @@ export default function ClientesPage() {
             <form onSubmit={handleSubmit} className="space-y-8">
               {/* Dados Principais */}
               <div>
-              <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-3">
-                <span className="h-4 w-1 rounded-full bg-gradient-to-b from-blue-600 to-cyan-500" />
+              <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-3">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
+                  <User size={16} />
+                </span>
                 <h3 className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-600">Dados Principais e Contato</h3>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
@@ -1207,8 +1210,10 @@ export default function ClientesPage() {
 
             {/* Endereço */}
             <div>
-              <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-3">
-                <span className="h-4 w-1 rounded-full bg-gradient-to-b from-blue-600 to-cyan-500" />
+              <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-3">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
+                  <MapPin size={16} />
+                </span>
                 <h3 className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-600">Endereço</h3>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
@@ -1299,8 +1304,10 @@ export default function ClientesPage() {
             {/* Informações Adicionais */}
             {formData.type === 'Pessoa Física' && (
               <div>
-                <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-3">
-                  <span className="h-4 w-1 rounded-full bg-gradient-to-b from-blue-600 to-cyan-500" />
+                <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-3">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
+                    <Users size={16} />
+                  </span>
                   <h3 className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-600">Informações Adicionais</h3>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
@@ -1566,8 +1573,10 @@ export default function ClientesPage() {
 
             {/* Status e Documentação */}
             <div>
-              <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-3">
-                <span className="h-4 w-1 rounded-full bg-gradient-to-b from-blue-600 to-cyan-500" />
+              <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-3">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
+                  <CheckCircle2 size={16} />
+                </span>
                 <h3 className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-600">Status e Documentação</h3>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 p-4 bg-blue-50/50 rounded-xl border border-blue-100">
@@ -1603,7 +1612,7 @@ export default function ClientesPage() {
               </div>
             </div>
 
-            <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex justify-end gap-2 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4">
+            <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
               <button 
                 type="button"
                 onClick={() => {
@@ -1611,17 +1620,18 @@ export default function ClientesPage() {
                   setConflictWarning(null)
                   setPendingSubmitData(null)
                 }}
-                className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50"
+                className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
               >
+                <X size={16} />
                 Cancelar
               </button>
               <BtnAcao
                 slug={editingClient ? 'clients.update' : 'clients.create'}
                 type="submit"
-                className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
               >
-                <Check size={16} strokeWidth={3} />
-                {editingClient ? 'Salvar Alterações' : 'Criar Cliente'}
+                <Check size={16} />
+                {editingClient ? 'Salvar' : 'Criar Cliente'}
               </BtnAcao>
             </div>
           </form>

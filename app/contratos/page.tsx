@@ -1959,13 +1959,15 @@ export default function FinanceiroPage() {
           isOpen={isModalOpen} 
           onClose={() => setIsModalOpen(false)} 
           title={editingContract ? 'Editar Contrato' : 'Novo Contrato'}
-          className="max-w-5xl"
+          className="max-w-4xl"
         >
           <form onSubmit={handleSubmit} className="space-y-8">
             {/* Seção 1: Dados Básicos */}
             <div>
-              <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-3">
-                <span className="h-4 w-1 rounded-full bg-gradient-to-b from-blue-600 to-cyan-500" />
+              <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-3">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
+                  <FileText size={16} />
+                </span>
                 <h3 className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-600">Dados do Contrato</h3>
               </div>
               <div className={cn(
@@ -2166,8 +2168,10 @@ export default function FinanceiroPage() {
             {/* Seção 2: Financeiro */}
             <div>
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
-                <div className="flex items-center gap-2">
-                  <span className="h-4 w-1 rounded-full bg-gradient-to-b from-blue-600 to-cyan-500" />
+                <div className="flex items-center gap-2.5">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
+                    <Wallet size={16} />
+                  </span>
                   <h3 className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-600">Financeiro</h3>
                 </div>
                 <div className="flex gap-4">
@@ -2543,8 +2547,10 @@ export default function FinanceiroPage() {
 
             {/* Seção 3: Checklist INSS e Documentos */}
             <div>
-              <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-3">
-                <span className="h-4 w-1 rounded-full bg-gradient-to-b from-blue-600 to-cyan-500" />
+              <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-3">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
+                  <CheckCircle2 size={16} />
+                </span>
                 <h3 className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-600">Checklist &amp; INSS</h3>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -2578,8 +2584,10 @@ export default function FinanceiroPage() {
             {/* Seção 4: Indicador e Comissões */}
             {!formData.isProBono && (
               <div>
-                <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-3">
-                  <span className="h-4 w-1 rounded-full bg-gradient-to-b from-blue-600 to-cyan-500" />
+                <div className="mb-4 flex items-center gap-2.5 border-b border-slate-100 pb-3">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
+                    <DollarSign size={16} />
+                  </span>
                   <h3 className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-600">Indicador &amp; Comissões</h3>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -2642,7 +2650,7 @@ export default function FinanceiroPage() {
                 className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
               >
                 <Check size={16} />
-                {editingContract ? 'Salvar Alterações' : 'Criar Contrato'}
+                {editingContract ? 'Salvar' : 'Criar Contrato'}
               </BtnAcao>
             </div>
           </form>

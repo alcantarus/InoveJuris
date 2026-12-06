@@ -231,7 +231,7 @@ export function ContractStatementModal({ isOpen, onClose, contractId, contractTi
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50"
           >
             <X size={16} />
             Fechar

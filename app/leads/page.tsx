@@ -717,7 +717,7 @@ export default function LeadsPage() {
                 className={SYNAPSE_PRIMARY}
               >
                 {editingLead ? <Save size={16} /> : <Plus size={16} />}
-                {editingLead ? 'Salvar Alterações' : 'Registrar Lead'}
+                {editingLead ? 'Salvar' : 'Registrar Lead'}
               </BtnAcao>
             </div>
           }

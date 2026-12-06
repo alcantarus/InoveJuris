@@ -96,6 +96,52 @@ function SortIcon({ columnKey, sortConfig }: { columnKey: string, sortConfig: { 
     : <ArrowDown size={13} className="ml-1 inline text-blue-600" />;
 }
 
+// Chave de detalhe da parcela: ligada mostra o painel lateral (ou bloco abaixo
+// da lista no mobile), desligada o esconde. Área de toque mínima de 44px.
+function DetailSwitch({
+  checked,
+  onToggle,
+  label,
+  className,
+}: {
+  checked: boolean
+  onToggle: () => void
+  label: string
+  className?: string
+}) {
+  return (
+    <BtnAcao
+      slug="receivables.read"
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={`Detalhe da parcela ${label}`}
+      onClick={onToggle}
+      className={cn(
+        'inline-flex min-h-[44px] min-w-[44px] items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium uppercase tracking-wider transition-colors',
+        checked ? 'text-blue-700' : 'text-slate-500 hover:text-slate-800',
+        className
+      )}
+    >
+      <span>Detalhe</span>
+      <span
+        aria-hidden="true"
+        className={cn(
+          'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors',
+          checked ? 'bg-blue-600' : 'bg-slate-300'
+        )}
+      >
+        <span
+          className={cn(
+            'absolute h-5 w-5 rounded-full bg-white shadow-sm transition-all',
+            checked ? 'left-[22px]' : 'left-0.5'
+          )}
+        />
+      </span>
+    </BtnAcao>
+  )
+}
+
 export default function ContasAReceberPage() {
   const { isVisible, toggleVisibility } = usePrivacy()
   const [contracts, setContracts] = useState<any[]>([])
@@ -714,6 +760,12 @@ export default function ContasAReceberPage() {
       // total original de parcelas).
       installmentsCount: c.contracts?.installmentsCount ?? c.installmentsCount ?? null
     })
+  }
+
+  const toggleReceivableDetail = (inst: any) => {
+    setSelectedReceivable((prev: any) =>
+      prev && prev.id === inst.id ? null : inst
+    )
   }
 
   const fetchLookups = React.useCallback(async () => {
@@ -1560,14 +1612,11 @@ export default function ContasAReceberPage() {
                           {estornoComColapso ? <GitMerge size={13} /> : <RotateCcw size={13} />}
                           {estornoComColapso ? 'Desfazer desdobramento' : 'Estornar'}
                         </BtnAcao>
-                        <BtnAcao
-                          slug="receivables.read"
-                          type="button"
-                          className="inline-flex items-center gap-1.5 text-slate-500 hover:text-slate-800 font-medium text-xs uppercase tracking-wider"
-                          onClick={() => setSelectedReceivable(i)}
-                        >
-                          <Eye size={13} /> Detalhe
-                        </BtnAcao>
+                        <DetailSwitch
+                          checked={selectedReceivable?.id === i.id}
+                          onToggle={() => toggleReceivableDetail(i)}
+                          label={label}
+                        />
                       </td>
                     </motion.tr>
                     );
@@ -1771,12 +1820,12 @@ export default function ContasAReceberPage() {
                               : undefined}
                           onClick={() => hasChildren && canCollapse ? openCollapseModal(i) : openReverseModal(i)}
                         >{hasChildren && canCollapse ? <GitMerge size={14} /> : <RotateCcw size={14} />}{hasChildren && canCollapse ? 'Desfazer desdobramento' : 'Estornar'}</BtnAcao>
-                        <BtnAcao
-                          slug="receivables.read"
-                          type="button"
-                          className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700"
-                          onClick={() => setSelectedReceivable(i)}
-                        ><Eye size={14} />Detalhe</BtnAcao>
+                        <DetailSwitch
+                          checked={selectedReceivable?.id === i.id}
+                          onToggle={() => toggleReceivableDetail(i)}
+                          label={label}
+                          className="col-span-2 justify-between rounded-lg bg-slate-100 px-3"
+                        />
                       </div>
                     </motion.div>
                   )
@@ -2045,7 +2094,7 @@ export default function ContasAReceberPage() {
 
               <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
                 <button
-                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
                   onClick={() => closeBatchWizard()}
                   disabled={batchProcessing}
                 >
@@ -2099,7 +2148,7 @@ export default function ContasAReceberPage() {
                 <button
                   type="button"
                   onClick={() => setProrogueModalOpen(false)}
-                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
                 >
                   <X size={16} />
                   Cancelar
@@ -2188,7 +2237,7 @@ export default function ContasAReceberPage() {
                   <BtnAcao
                     slug="receivables.update"
                     type="button"
-                    className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 px-3 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:px-4 sm:text-sm"
+                    className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 sm:px-4 sm:text-sm"
                     onClick={async () => {
                       const basePayload: any = {
                         dueDate: String(activeInstallment.original_due_date).split('T')[0],
@@ -2227,7 +2276,7 @@ export default function ContasAReceberPage() {
                 <button
                   type="button"
                   onClick={() => setAdjustModalOpen(false)}
-                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
                 >
                   <X size={16} />
                   Cancelar
@@ -2275,7 +2324,7 @@ export default function ContasAReceberPage() {
                   }}
                 >
                   <Check size={16} />
-                  Salvar previsão
+                  Salvar
                 </BtnAcao>
               </div>
             </div>

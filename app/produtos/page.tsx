@@ -51,7 +51,7 @@ const FIELD_CLASS =
   'w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:bg-slate-50'
 const LABEL_CLASS = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500'
 const MODAL_FOOTER_CLASS =
-  'sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6'
+  'sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4'
 const MODAL_CANCEL_BTN_CLASS =
   'inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none'
 const MODAL_SAVE_BTN_CLASS =
@@ -921,8 +921,8 @@ export default function ProdutosPage() {
                             type="button"
                             onClick={() => handleUpdateArea(area)}
                             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-emerald-600 transition-colors hover:bg-emerald-50"
-                            title="Salvar alteração"
-                            aria-label="Salvar alteração"
+                            title="Salvar"
+                            aria-label="Salvar"
                           >
                             <Check size={16} />
                           </button>

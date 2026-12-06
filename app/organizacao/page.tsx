@@ -2303,7 +2303,7 @@ export default function OrganizacaoPage() {
                   Cancelar
                 </button>
                 <BtnAcao slug="members.manage" onClick={() => void saveOffice()} disabled={officeSaving} className={SYNAPSE_PRIMARY}>
-                  {officeSaving ? 'Salvando…' : officeEditingId ? 'Salvar alterações' : 'Criar organização'}
+                  {officeSaving ? 'Salvando…' : officeEditingId ? 'Salvar' : 'Criar organização'}
                 </BtnAcao>
               </div>
             </div>

@@ -283,7 +283,7 @@ export function DeadlineEditModal({
                 saving && 'cursor-wait opacity-60'
               )}
             >
-              {saving ? 'Salvando...' : (<><Check size={16} /> Salvar alterações</>)}
+              {saving ? 'Salvando...' : (<><Check size={16} /> Salvar</>)}
             </BtnAcao>
           </div>
         </div>
