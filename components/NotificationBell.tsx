@@ -9,6 +9,7 @@ import { useAuth } from '@/lib/auth'
 import { fetchDeadlines, type DeadlineItem } from '@/lib/deadlines'
 import { getBirthdays, type BirthdayPerson } from '@/lib/birthdays'
 import { cn } from '@/lib/utils'
+import { BTN_ICON, BTN_ICON_DANGER, BTN_SECONDARY_SM } from '@/lib/button-styles'
 
 /**
  * Central de notificações da topbar (dropdown do sino).
@@ -304,8 +305,8 @@ export function NotificationBell() {
         aria-label={unreadCount > 0 ? `Notificações (${unreadCount} não lidas)` : 'Notificações'}
         aria-expanded={open}
         className={cn(
-          'relative grid h-9 w-9 place-items-center rounded-[10px] border border-slate-200 bg-white text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-800',
-          open && 'border-[#cfe2ff] bg-[#edf5ff] text-[#2563eb]'
+          BTN_ICON,
+          open && 'bg-[#edf5ff] text-[#2563eb]'
         )}
       >
         <Bell size={16} />
@@ -330,7 +331,7 @@ export function NotificationBell() {
                 type="button"
                 onClick={markAllAsRead}
                 disabled={unreadCount === 0}
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-[#2563eb] transition-colors hover:bg-[#edf5ff] disabled:cursor-not-allowed disabled:opacity-40"
+                className={cn(BTN_SECONDARY_SM, 'shrink-0')}
               >
                 <CheckCheck size={13} />
                 Marcar lidas
@@ -395,12 +396,7 @@ export function NotificationBell() {
                             disabled={!item.unread}
                             title={item.unread ? 'Marcar como lida' : 'Notificação já lida'}
                             aria-label={item.unread ? 'Marcar como lida' : 'Notificação já lida'}
-                            className={cn(
-                              'grid h-6 w-6 place-items-center rounded-md transition-colors',
-                              item.unread
-                                ? 'text-emerald-600 hover:bg-emerald-50'
-                                : 'cursor-default text-slate-300'
-                            )}
+                            className={BTN_ICON}
                           >
                             <CheckCircle2 size={14} />
                           </button>
@@ -409,7 +405,7 @@ export function NotificationBell() {
                             onClick={() => deleteOne(item.notificationId!)}
                             title="Excluir notificação"
                             aria-label="Excluir notificação"
-                            className="grid h-6 w-6 place-items-center rounded-md text-rose-500 transition-colors hover:bg-rose-50"
+                            className={BTN_ICON_DANGER}
                           >
                             <Trash2 size={14} />
                           </button>

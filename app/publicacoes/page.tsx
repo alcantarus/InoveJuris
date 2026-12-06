@@ -33,6 +33,7 @@ import {
   type PublicationStatus,
 } from '@/lib/publications'
 import { BtnAcao } from '@/components/BtnAcao'
+import { BTN_CHIP, BTN_ICON, BTN_OUTLINE, BTN_PRIMARY } from '@/lib/button-styles'
 
 type Tab = PublicationStatus | 'Todas'
 
@@ -163,25 +164,26 @@ export default function PublicacoesPage() {
             icon={FileSearch}
           />
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
+            <BtnAcao
+              slug="publicacoes.update"
               type="button"
               onClick={() => load(true)}
               title="Atualizar fila"
-              className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2.5 text-slate-600 shadow-sm transition-colors hover:bg-[#f6faff] hover:text-blue-700"
+              className={BTN_ICON}
             >
               <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
-            </button>
+            </BtnAcao>
             <button
               type="button"
               onClick={openTriage}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-700 shadow-sm transition-colors hover:bg-[#f6faff]"
+              className={BTN_OUTLINE}
             >
               <ListChecks size={16} /> Triar
             </button>
             <button
               type="button"
               onClick={exportCsv}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-700 shadow-sm transition-colors hover:bg-[#f6faff]"
+              className={BTN_OUTLINE}
             >
               <Download size={16} /> Exportar
             </button>
@@ -189,7 +191,7 @@ export default function PublicacoesPage() {
               slug="publicacoes.create"
               type="button"
               onClick={() => setNewOpen(true)}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-700 shadow-sm transition-colors hover:bg-[#f6faff] disabled:cursor-not-allowed disabled:opacity-40"
+              className={BTN_PRIMARY}
             >
               <Plus size={16} /> Nova publicação
             </BtnAcao>
@@ -197,7 +199,7 @@ export default function PublicacoesPage() {
               slug="publicacoes.create"
               type="button"
               onClick={() => setSyncOpen(true)}
-              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+              className={BTN_PRIMARY}
             >
               <RefreshCw size={16} /> Sincronizar DJEN
             </BtnAcao>
@@ -280,7 +282,7 @@ export default function PublicacoesPage() {
               <button
                 type="button"
                 onClick={clearFilters}
-                className="rounded-full px-3 py-1.5 text-xs font-bold text-blue-600 transition-colors hover:bg-[#edf5ff]"
+                className={BTN_CHIP}
               >
                 Limpar filtros
               </button>

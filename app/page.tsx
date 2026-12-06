@@ -42,6 +42,7 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/lib/auth'
 import { useSettings } from '@/components/providers/SettingsProvider'
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
+import { BTN_ICON, BTN_OUTLINE } from '@/lib/button-styles'
 import { LiquidityGapCard } from '@/components/dashboard/dynamic/LiquidityGapCard'
 import { StuckProcessesCard } from '@/components/dashboard/dynamic/StuckProcessesCard'
 import { DefaultRiskCard } from '@/components/dashboard/dynamic/DefaultRiskCard'
@@ -121,7 +122,7 @@ const StatCard = ({ label, value, change, trend, icon: Icon, color, bg }: any) =
         </div>
         <button 
           onClick={() => toggleVisibility(label)}
-          className="text-slate-400 hover:text-slate-600 transition-colors"
+          className={BTN_ICON}
         >
           {isVisible(label) ? <Eye size={18} /> : <EyeOff size={18} />}
         </button>
@@ -816,11 +817,7 @@ export default function Page() {
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: i * 0.05 }}
-              className={cn(
-                "flex min-w-0 items-center justify-center gap-1 px-1.5 py-2.5 rounded-xl border shadow-sm hover:shadow-md transition-all active:scale-95",
-                "bg-white hover:bg-slate-50",
-                action.border
-              )}
+              className={cn(BTN_OUTLINE, "min-w-0")}
             >
               <div className={cn("shrink-0 rounded-md p-0.5", action.bg, action.color)}>
                 <action.icon size={14} />
@@ -922,7 +919,7 @@ export default function Page() {
                       Meta Mensal
                       <button 
                         onClick={() => toggleVisibility('dashboard_goal')}
-                        className="text-slate-400 hover:text-slate-600 transition-colors ml-2"
+                        className={`ml-2 ${BTN_ICON}`}
                       >
                         {isVisible('dashboard_goal') ? <Eye size={18} /> : <EyeOff size={18} />}
                       </button>
@@ -1138,7 +1135,7 @@ export default function Page() {
                   <h3 className="text-lg font-bold text-slate-900">Parcelas em Atraso</h3>
                   <button 
                     onClick={(e) => { e.preventDefault(); toggleVisibility('dashboard_overdue'); }} 
-                    className="p-1 text-slate-400 hover:text-blue-600 transition-colors"
+                    className={BTN_ICON}
                     title={isVisible('dashboard_overdue') ? "Ocultar valor" : "Mostrar valor"}
                   >
                     {isVisible('dashboard_overdue') ? <Eye size={16} /> : <EyeOff size={16} />}
@@ -1189,7 +1186,7 @@ export default function Page() {
                   <h3 className="text-lg font-bold text-slate-900">Recebimentos Futuros</h3>
                   <button 
                     onClick={() => toggleVisibility('dashboard_upcoming')} 
-                    className="text-slate-400 hover:text-slate-600 transition-colors"
+                    className={BTN_ICON}
                   >
                     {isVisible('dashboard_upcoming') ? <Eye size={16} /> : <EyeOff size={16} />}
                   </button>
@@ -1229,7 +1226,7 @@ export default function Page() {
                 <h3 className="text-lg font-bold text-slate-900">Pipeline de Receita Futura</h3>
                 <button 
                   onClick={(e) => { e.preventDefault(); toggleVisibility('pipeline_revenue'); }} 
-                  className="p-1 text-slate-400 hover:text-blue-600 transition-colors"
+                  className={BTN_ICON}
                   title={isVisible('pipeline_revenue') ? "Ocultar valor" : "Mostrar valor"}
                 >
                   {isVisible('pipeline_revenue') ? <Eye size={16} /> : <EyeOff size={16} />}
@@ -1308,7 +1305,7 @@ export default function Page() {
                   <h3 className="text-lg font-bold">Parecer Estratégico</h3>
                   <button 
                     onClick={(e) => { e.preventDefault(); toggleVisibility('dashboard_insight'); }} 
-                    className="p-1 text-white/50 hover:text-white transition-colors"
+                    className={BTN_ICON}
                     title={isVisible('dashboard_insight') ? "Ocultar valor" : "Mostrar valor"}
                   >
                     {isVisible('dashboard_insight') ? <Eye size={16} /> : <EyeOff size={16} />}

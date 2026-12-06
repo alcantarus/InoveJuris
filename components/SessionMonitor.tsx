@@ -7,6 +7,7 @@ import { useSettings } from '@/components/providers/SettingsProvider';
 import { useAuth } from '@/lib/auth';
 import { setSessionToken } from '@/lib/session-token';
 import { normalizeSessionTimeout } from '@/lib/session-timeout';
+import { BTN_PRIMARY_FOOTER, BTN_SECONDARY } from '@/lib/button-styles';
 
 export function SessionMonitor() {
   const router = useRouter();
@@ -285,13 +286,13 @@ export function SessionMonitor() {
         <div className="flex flex-col sm:flex-row gap-3">
           <button
             onClick={() => logout()}
-            className="flex-1 px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+            className={BTN_SECONDARY}
           >
             Sair Agora
           </button>
           <button
             onClick={handleContinueSession}
-            className="flex-1 px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
+            className={BTN_PRIMARY_FOOTER}
           >
             Continuar Conectado
           </button>

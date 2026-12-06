@@ -13,6 +13,7 @@ import { useAuth } from '@/lib/auth'
 import { getAppEnv } from '@/lib/env'
 import { BtnAcao } from '@/components/BtnAcao'
 import { ConvitesTab } from './ConvitesTab'
+import { BTN_ICON, BTN_OUTLINE, BTN_PRIMARY, BTN_PRIMARY_FOOTER, BTN_SECONDARY } from '@/lib/button-styles'
 
 type Company = { id: string; name: string; is_demo: boolean; members?: number; documento?: string | null; cidade?: string | null; uf?: string | null; slug?: string | null }
 type Profile = { id: number; name: string; description: string; environment: string; keys: string[] }
@@ -54,11 +55,6 @@ const SYNAPSE_INPUT =
   'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:bg-slate-50'
 const SYNAPSE_SECTION_ICON =
   'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
-const SYNAPSE_PRIMARY =
-  'inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none'
-const SYNAPSE_SECONDARY =
-  'inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none'
-
 function FormSection({
   title,
   icon: Icon,
@@ -93,7 +89,7 @@ function SynapseModalHeader({ title, description, onClose }: { title: string; de
       </div>
       <button
         onClick={onClose}
-        className="shrink-0 rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+        className={BTN_ICON}
         aria-label="Fechar"
       >
         <X size={18} />
@@ -1259,7 +1255,7 @@ export default function OrganizacaoPage() {
                 else if (tab === 'convites') setInviteOpen(true)
                 else openWizard()
               }}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:from-blue-700 hover:to-cyan-600 sm:w-auto"
+              className={BTN_PRIMARY + ' w-full sm:w-auto'}
             >
               {tab === 'convites' ? <MailPlus size={16} /> : <Plus size={16} />}
               {tab === 'empresas' ? 'Nova organização' : tab === 'convites' ? 'Convidar' : 'Novo usuário'}
@@ -1463,7 +1459,7 @@ export default function OrganizacaoPage() {
                       </div>
                       <p className="mt-1 text-xs text-slate-500 break-all">ID: {drawerCompany.id}</p>
                     </div>
-                    <button onClick={() => setOrgDrawerOpen(false)} className="shrink-0 rounded-lg p-1 text-slate-400 transition-colors hover:bg-white hover:text-slate-700"><X size={20} /></button>
+                    <button onClick={() => setOrgDrawerOpen(false)} className={BTN_ICON}><X size={20} /></button>
                   </div>
 
                   <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 space-y-4">
@@ -1473,7 +1469,7 @@ export default function OrganizacaoPage() {
                         <BtnAcao
                           slug="members.manage"
                           onClick={() => openOfficeForm(drawerCompany)}
-                          className="flex items-center gap-1.5 rounded-lg border border-[#e3e8f2] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
+                          className={BTN_OUTLINE}
                         >
                           <Pencil size={13} /> Editar organização
                         </BtnAcao>
@@ -1501,7 +1497,7 @@ export default function OrganizacaoPage() {
                           <b className="text-sm text-slate-900">Membros</b>
                           <p className="text-xs text-slate-500">{members.length} membro(s) vinculados</p>
                         </div>
-                        <BtnAcao slug="members.manage" onClick={openMemberPicker} className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:from-blue-700 hover:to-cyan-600">
+                        <BtnAcao slug="members.manage" onClick={openMemberPicker} className={BTN_PRIMARY}>
                           <UserPlus size={15} /> Adicionar membro
                         </BtnAcao>
                       </div>
@@ -1932,7 +1928,7 @@ export default function OrganizacaoPage() {
                   slug="members.manage"
                   onClick={() => void saveLegacy()}
                   disabled={legacyBusy || legacyUserId == null}
-                  className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:from-blue-700 hover:to-cyan-600 disabled:opacity-50 sm:ml-auto sm:w-auto"
+                  className={BTN_PRIMARY + ' w-full sm:ml-auto sm:w-auto'}
                 >
                   Salvar acesso
                 </BtnAcao>
@@ -1973,7 +1969,7 @@ export default function OrganizacaoPage() {
                 </div>
                 <button
                   onClick={() => syncFromCrud(legacyCrudKeys)}
-                  className="w-full shrink-0 rounded-xl border border-[#e3e8f2] px-3 py-2 text-xs font-semibold text-slate-600 sm:w-auto"
+                  className={BTN_OUTLINE + ' w-full shrink-0 sm:w-auto'}
                 >
                   ↔ Sincronizar legado ← CRUD
                 </button>
@@ -2065,7 +2061,7 @@ export default function OrganizacaoPage() {
               </div>
               <div className="flex shrink-0 flex-col gap-3 border-t border-[#e3e8f2] bg-[#f9fbfe] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
                 <span className="text-xs text-slate-500">Um clique vincula a pessoa ao escritório. Perfil e permissões podem ser ajustados depois em Gerenciar.</span>
-                <BtnAcao slug="members.manage" onClick={createNewPerson} className="flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-dashed border-blue-400 bg-white px-4 py-2 text-sm font-semibold text-blue-700 transition-colors hover:bg-blue-50">
+                <BtnAcao slug="members.manage" onClick={createNewPerson} className={BTN_OUTLINE + ' shrink-0 whitespace-nowrap'}>
                   <Plus size={15} /> Cadastrar nova pessoa
                 </BtnAcao>
               </div>
@@ -2172,22 +2168,22 @@ export default function OrganizacaoPage() {
                 )}
               </div>
               <div className="flex shrink-0 flex-col gap-2 border-t border-[#e3e8f2] bg-[#f9fbfe] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                <button onClick={() => setOnboardingOpen(false)} className={SYNAPSE_SECONDARY}>Fechar</button>
+                <button onClick={() => setOnboardingOpen(false)} className={BTN_SECONDARY}>Fechar</button>
                 <div className="flex flex-wrap justify-end gap-2">
                   {onboardingStep === 2 && (
-                    <button onClick={() => setOnboardingStep(1)} className={SYNAPSE_SECONDARY}>Voltar</button>
+                    <button onClick={() => setOnboardingStep(1)} className={BTN_SECONDARY}>Voltar</button>
                   )}
                   {onboardingStep === 1 && (
-                    <button onClick={() => { if (!onboardingForm.name.trim()) { toast.error('Informe o nome da organização.'); return; } setOnboardingStep(2); }} className={SYNAPSE_PRIMARY}>
+                    <button onClick={() => { if (!onboardingForm.name.trim()) { toast.error('Informe o nome da organização.'); return; } setOnboardingStep(2); }} className={BTN_PRIMARY_FOOTER}>
                       Continuar <ArrowRight size={15} />
                     </button>
                   )}
                   {onboardingStep === 2 && (
                     <>
-                      <BtnAcao slug="members.manage" onClick={() => void saveOnboarding({ skipAdmin: true })} disabled={onboardingSaving} className="w-full rounded-xl border border-blue-300 bg-white px-4 py-2.5 text-sm font-bold text-blue-700 transition-colors hover:bg-blue-50 disabled:opacity-50 sm:w-auto">
+                      <BtnAcao slug="members.manage" onClick={() => void saveOnboarding({ skipAdmin: true })} disabled={onboardingSaving} className={BTN_OUTLINE + ' w-full sm:w-auto'}>
                         {onboardingSaving ? 'Criando...' : 'Criar sem admin inicial'}
                       </BtnAcao>
-                      <BtnAcao slug="members.manage" onClick={() => void saveOnboarding()} disabled={onboardingSaving} className={SYNAPSE_PRIMARY}>
+                      <BtnAcao slug="members.manage" onClick={() => void saveOnboarding()} disabled={onboardingSaving} className={BTN_PRIMARY_FOOTER}>
                         {onboardingSaving ? 'Salvando...' : 'Salvar'}
                       </BtnAcao>
                     </>
@@ -2291,11 +2287,11 @@ export default function OrganizacaoPage() {
                 </div>
               </div>
               <div className="sticky bottom-0 z-10 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-4">
-                <button onClick={() => setOfficeOpen(false)} className={SYNAPSE_SECONDARY}>
+                <button onClick={() => setOfficeOpen(false)} className={BTN_SECONDARY}>
                   <X size={16} />
                   Cancelar
                 </button>
-                <BtnAcao slug="members.manage" onClick={() => void saveOffice()} disabled={officeSaving} className={SYNAPSE_PRIMARY}>
+                <BtnAcao slug="members.manage" onClick={() => void saveOffice()} disabled={officeSaving} className={BTN_PRIMARY_FOOTER}>
                   {officeSaving ? 'Salvando…' : 'Salvar'}
                 </BtnAcao>
               </div>
@@ -2677,15 +2673,15 @@ export default function OrganizacaoPage() {
               <div className="flex shrink-0 flex-col gap-2 border-t border-slate-100 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
                 <span className="text-xs text-slate-500">{editingMember ? 'Editando vínculo' : 'Novo usuário'} · Etapa {step} de 5</span>
                 <div className="flex w-full flex-nowrap items-center justify-end gap-2 sm:w-auto">
-                  <button onClick={() => setStep(s => Math.max(1, s - 1))} className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-1 rounded-xl bg-slate-100 px-3 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 sm:min-w-[140px] sm:flex-none sm:px-4">
+                  <button onClick={() => setStep(s => Math.max(1, s - 1))} className={BTN_SECONDARY}>
                     <ArrowLeft size={15} /> Voltar
                   </button>
                   {step < 5 ? (
-                    <button onClick={() => setStep(s => Math.min(5, s + 1))} className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-1 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 sm:min-w-[140px] sm:flex-none sm:px-4">
+                    <button onClick={() => setStep(s => Math.min(5, s + 1))} className={BTN_PRIMARY_FOOTER}>
                       Continuar <ArrowRight size={15} />
                     </button>
                   ) : (
-                    <BtnAcao slug="members.manage" onClick={() => void saveAll()} disabled={saving} className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-1 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none sm:px-4">
+                    <BtnAcao slug="members.manage" onClick={() => void saveAll()} disabled={saving} className={BTN_PRIMARY_FOOTER}>
                       <Check size={15} /> {saving ? 'Salvando…' : 'Salvar'}
                     </BtnAcao>
                   )}

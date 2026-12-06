@@ -43,6 +43,7 @@ import {
 import { CalendarGrid, bucketClasses } from '@/components/calendario/CalendarGrid'
 import { DeadlineListView } from '@/components/calendario/DeadlineListView'
 import { BtnAcao } from '@/components/BtnAcao'
+import { BTN_CHIP, BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE, BTN_PRIMARY } from '@/lib/button-styles'
 
 type ViewMode = 'calendar' | 'list'
 type ListFilter = DeadlineBucket | 'todos'
@@ -199,13 +200,13 @@ export default function CalendarioPage() {
             <button
               type="button"
               onClick={exportCsv}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
+              className={BTN_OUTLINE}
             >
               <Download size={16} /> Exportar CSV
             </button>
             <Link
               href="/prazos"
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3.5 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600"
+              className={BTN_PRIMARY}
             >
               <Plus size={16} /> Novo prazo
             </Link>
@@ -240,7 +241,7 @@ export default function CalendarioPage() {
             <button
               type="button"
               onClick={() => showList('vencidos')}
-              className="self-start sm:self-auto px-3 py-2 rounded-lg bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 transition-colors"
+              className={BTN_OUTLINE + ' self-start sm:self-auto'}
             >
               Ver lista
             </button>
@@ -259,7 +260,7 @@ export default function CalendarioPage() {
                 <button
                   type="button"
                   onClick={() => goToMonth(-1)}
-                  className="rounded-lg border border-[#e3e8f2] p-2 text-slate-500 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
+                  className={BTN_ICON}
                   aria-label="Mês anterior"
                 >
                   <ChevronLeft size={16} />
@@ -267,14 +268,14 @@ export default function CalendarioPage() {
                 <button
                   type="button"
                   onClick={goToday}
-                  className="rounded-lg border border-[#e3e8f2] px-3 py-2 text-xs font-bold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
+                  className={BTN_OUTLINE}
                 >
                   Hoje
                 </button>
                 <button
                   type="button"
                   onClick={() => goToMonth(1)}
-                  className="rounded-lg border border-[#e3e8f2] p-2 text-slate-500 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
+                  className={BTN_ICON}
                   aria-label="Próximo mês"
                 >
                   <ChevronRight size={16} />
@@ -289,7 +290,7 @@ export default function CalendarioPage() {
                 type="button"
                 onClick={load}
                 title="Atualizar"
-                className="rounded-lg border border-[#e3e8f2] p-2 text-slate-500 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
+                className={BTN_ICON}
               >
                 <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
               </button>
@@ -348,7 +349,7 @@ export default function CalendarioPage() {
                 <button
                   type="button"
                   onClick={() => setListDate(null)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700 transition-colors hover:bg-blue-100"
+                  className={BTN_CHIP}
                 >
                   Data: {formatDate(listDate)} <X size={12} />
                 </button>
@@ -401,7 +402,7 @@ export default function CalendarioPage() {
                             type="button"
                             onClick={() => setEditingDeadline(item)}
                             title="Editar prazo"
-                            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 text-slate-500 hover:text-blue-700 hover:bg-[#f6faff] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                            className={BTN_ICON}
                           >
                             <Pencil size={13} />
                           </BtnAcao>
@@ -410,7 +411,7 @@ export default function CalendarioPage() {
                             type="button"
                             onClick={() => setDeletingDeadline(item)}
                             title="Excluir prazo"
-                            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 text-rose-500 hover:bg-rose-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                            className={BTN_ICON_DANGER}
                           >
                             <Trash2 size={13} />
                           </BtnAcao>
@@ -498,7 +499,7 @@ export default function CalendarioPage() {
                   <button
                     type="button"
                     onClick={() => showList('vencidos')}
-                    className="w-full mt-2 py-2 rounded-lg bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 transition-colors"
+                    className={BTN_OUTLINE + ' mt-2 w-full'}
                   >
                     Regularizar vencidos
                   </button>

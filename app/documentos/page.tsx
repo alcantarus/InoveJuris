@@ -18,6 +18,17 @@ import {
 } from '@/lib/storage-client'
 import { motion, AnimatePresence } from 'motion/react'
 import { BtnAcao } from '@/components/BtnAcao'
+import {
+  BTN_CHIP,
+  BTN_CHIP_ACTIVE,
+  BTN_DANGER,
+  BTN_ICON_DANGER,
+  BTN_OUTLINE,
+  BTN_PRIMARY,
+  BTN_PRIMARY_FOOTER,
+  BTN_SECONDARY,
+  BTN_SECONDARY_SM,
+} from '@/lib/button-styles'
 import { useCan } from '@/lib/use-permission'
 
 // Padrão visual SYNAPSE das telas cadastrais: labels pequenas em caixa alta,
@@ -765,7 +776,7 @@ export default function DocumentosPage() {
                 </div>
                 <button
                   onClick={() => setIsDictionaryOpen(true)}
-                  className="inline-flex items-center gap-2 rounded-full border border-[#cfe2ff] bg-[#edf5ff] px-4 py-2 text-sm font-semibold text-[#2563eb] transition-colors hover:bg-[#e3eeff]"
+                  className={BTN_OUTLINE}
                 >
                   <BookOpen size={16} />
                   Dicionário de Variáveis
@@ -789,7 +800,7 @@ export default function DocumentosPage() {
                           setTags([])
                           setMapping({})
                         }}
-                        className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-500"
+                        className={BTN_ICON_DANGER}
                         title="Remover arquivo"
                       >
                         <X size={20} />
@@ -836,7 +847,7 @@ export default function DocumentosPage() {
                     />
                     <label 
                       htmlFor="file-upload-input"
-                      className="mt-6 inline-block px-6 py-2 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 cursor-pointer"
+                      className={cn(BTN_PRIMARY, 'mt-6 cursor-pointer')}
                     >
                       Selecionar Arquivo
                     </label>
@@ -909,7 +920,7 @@ export default function DocumentosPage() {
                       </p>
                       <button
                         onClick={() => setIsDictionaryOpen(true)}
-                        className="rounded-lg border border-[#cfe2ff] bg-white px-4 py-2 text-sm font-medium text-[#2563eb] shadow-sm transition-colors hover:bg-[#edf5ff]"
+                        className={BTN_OUTLINE}
                       >
                         Abrir Dicionário
                       </button>
@@ -933,7 +944,7 @@ export default function DocumentosPage() {
                       setMapping({})
                     }}
                     disabled={isSaving}
-                    className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                    className={BTN_SECONDARY}
                   >
                     <X size={16} />
                     Cancelar
@@ -943,7 +954,7 @@ export default function DocumentosPage() {
                     type="button"
                     onClick={handleSaveTemplate}
                     disabled={isSaving || !templateName}
-                    className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                    className={BTN_PRIMARY_FOOTER}
                   >
                     {isSaving ? (
                       <span className="animate-pulse">Salvando...</span>
@@ -990,12 +1001,7 @@ export default function DocumentosPage() {
                       <button
                         key={cat}
                         onClick={() => setSavedTemplateCategory(cat)}
-                        className={cn(
-                          'whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors',
-                          savedTemplateCategory === cat
-                            ? 'border-[#cfe2ff] bg-[#e3eeff] text-[#2563eb]'
-                            : 'border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:text-blue-600'
-                        )}
+                        className={savedTemplateCategory === cat ? BTN_CHIP_ACTIVE : BTN_CHIP}
                       >
                         {cat}
                       </button>
@@ -1033,7 +1039,7 @@ export default function DocumentosPage() {
                             slug="doc_templates.delete"
                             type="button"
                             onClick={() => handleDeleteTemplate(template.id, template.file_url)}
-                            className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40 sm:opacity-0 sm:group-hover:opacity-100"
+                            className={cn(BTN_ICON_DANGER, 'sm:opacity-0 sm:group-hover:opacity-100')}
                             title="Excluir modelo"
                           >
                             <Trash2 size={16} />
@@ -1083,12 +1089,7 @@ export default function DocumentosPage() {
                       <button
                         key={cat}
                         onClick={() => setSelectedCategory(cat)}
-                        className={cn(
-                          'whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors',
-                          selectedCategory === cat
-                            ? 'border-[#cfe2ff] bg-[#e3eeff] text-[#2563eb]'
-                            : 'border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:text-blue-600'
-                        )}
+                        className={selectedCategory === cat ? BTN_CHIP_ACTIVE : BTN_CHIP}
                       >
                         {cat}
                       </button>
@@ -1171,14 +1172,14 @@ export default function DocumentosPage() {
                         slug="doc_templates.delete"
                         type="button"
                         onClick={() => handleDeleteTemplate(selectedTemplate.id, selectedTemplate.file_url)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-[12px] font-bold text-rose-600 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40"
+                        className={BTN_DANGER}
                       >
                         <Trash2 size={13} /> Excluir
                       </BtnAcao>
                       <button
                         type="button"
                         onClick={() => setSelectedTemplateId(null)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-bold text-slate-600 transition-colors hover:bg-slate-50"
+                        className={BTN_SECONDARY_SM}
                       >
                         <X size={13} /> Fechar
                       </button>
@@ -1263,7 +1264,7 @@ export default function DocumentosPage() {
                   {selectedClient2Id && (
                     <button
                       onClick={() => setSelectedClient2Id(null)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-600 transition-colors hover:bg-rose-100"
+                      className={BTN_SECONDARY_SM}
                     >
                       <X size={12} /> Remover
                     </button>
@@ -1373,7 +1374,7 @@ export default function DocumentosPage() {
                     slug="doc_generation.create"
                     onClick={handleGenerate}
                     disabled={isGenerating || !selectedTemplateId || !selectedClientId}
-                    className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 py-3.5 font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-50"
+                    className={cn(BTN_PRIMARY, 'w-full')}
                   >
                     {isGenerating ? (
                       <>

@@ -7,6 +7,7 @@ import { getAppEnv } from '@/lib/env'
 import { useAuth } from '@/lib/auth'
 import { Bell, CheckCircle2, Trash2, AlertTriangle, Info, CheckCircle, Cake, Clock } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE } from '@/lib/button-styles'
 
 export default function NotificationsPage() {
   const [notifications, setNotifications] = useState<any[]>([])
@@ -222,7 +223,7 @@ export default function NotificationsPage() {
           <div className="flex flex-wrap items-center gap-2 md:justify-end">
             <button 
               onClick={sendTestNotification}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 shadow-sm transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-800"
+              className={BTN_OUTLINE}
             >
               <Bell size={16} />
               Enviar Teste
@@ -230,7 +231,7 @@ export default function NotificationsPage() {
             {notifications.some(n => !n.is_read) && (
               <button 
                 onClick={markAllAsRead}
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3.5 py-2 text-xs font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110"
+                className={BTN_OUTLINE}
               >
                 <CheckCircle2 size={16} />
                 Marcar todas como lidas
@@ -318,7 +319,7 @@ export default function NotificationsPage() {
                       {!n.is_read && (
                         <button 
                           onClick={() => markAsRead(n.id)}
-                          className="grid h-10 w-10 place-items-center rounded-xl text-slate-400 transition-colors hover:bg-emerald-50 hover:text-emerald-600"
+                          className={BTN_ICON}
                           title="Marcar como lida"
                           aria-label="Marcar como lida"
                         >
@@ -327,7 +328,7 @@ export default function NotificationsPage() {
                       )}
                       <button 
                         onClick={() => deleteNotification(n.id)}
-                        className="grid h-10 w-10 place-items-center rounded-xl text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
+                        className={BTN_ICON_DANGER}
                         title="Excluir"
                         aria-label="Excluir notificação"
                       >

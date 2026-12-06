@@ -11,6 +11,15 @@ import { BtnAcao } from '@/components/BtnAcao'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/lib/auth'
 import { cn, formatDate, removeAccents } from '@/lib/utils'
+import {
+  BTN_ICON,
+  BTN_ICON_DANGER,
+  BTN_OUTLINE,
+  BTN_PRIMARY,
+  BTN_PRIMARY_FOOTER,
+  BTN_SECONDARY,
+  BTN_SECONDARY_SM,
+} from '@/lib/button-styles'
 
 interface Disease {
   id: string
@@ -21,10 +30,6 @@ interface Disease {
 
 const MODAL_FOOTER_CLASS =
   'sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4'
-const MODAL_CANCEL_BTN_CLASS =
-  'inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none'
-const MODAL_SAVE_BTN_CLASS =
-  'inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none'
 
 const FORM_LABEL = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
 const SECTION_ICON =
@@ -94,8 +99,8 @@ const DiseaseActions = ({
       type="button"
       onClick={() => onEdit(disease)}
       className={touchOptimized
-        ? "inline-flex items-center justify-center min-h-[40px] min-w-[40px] p-2.5 text-slate-400 hover:text-blue-700 disabled:opacity-40 disabled:cursor-not-allowed"
-        : "p-2 text-slate-400 hover:text-blue-700 disabled:opacity-40 disabled:cursor-not-allowed"}
+        ? cn(BTN_ICON, 'min-h-[40px] min-w-[40px]')
+        : BTN_ICON}
       title="Editar Doença"
       aria-label="Editar Doença"
     >
@@ -106,8 +111,8 @@ const DiseaseActions = ({
       type="button"
       onClick={(e) => onDelete(e, disease.id)}
       className={touchOptimized
-        ? "inline-flex items-center justify-center min-h-[40px] min-w-[40px] p-2.5 text-slate-400 hover:text-rose-600 disabled:opacity-40 disabled:cursor-not-allowed"
-        : "p-2 text-slate-400 hover:text-rose-600 disabled:opacity-40 disabled:cursor-not-allowed"}
+        ? cn(BTN_ICON_DANGER, 'min-h-[40px] min-w-[40px]')
+        : BTN_ICON_DANGER}
       title="Excluir Doença"
       aria-label="Excluir Doença"
     >
@@ -251,7 +256,7 @@ export default function DoencasPage() {
           <div className="flex flex-wrap items-center gap-2 self-start md:justify-end md:self-auto">
             <Link
               href="/produtos"
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
+              className={BTN_OUTLINE}
             >
               <ArrowLeft size={16} className="text-slate-400" />
               Voltar para Produtos
@@ -280,7 +285,7 @@ export default function DoencasPage() {
               slug="diseases.create"
               type="button"
               onClick={() => handleOpenModal()}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+              className={BTN_PRIMARY}
             >
               <Plus size={18} />
               Nova Doença
@@ -368,7 +373,7 @@ export default function DoencasPage() {
             <button
               type="button"
               onClick={() => setIsModalOpen(false)}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-blue-700"
+              className={BTN_SECONDARY_SM}
             >
               <ArrowLeft size={14} /> Voltar para Produtos
             </button>
@@ -423,14 +428,14 @@ export default function DoencasPage() {
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className={MODAL_CANCEL_BTN_CLASS}
+                className={BTN_SECONDARY}
               >
                 <X size={16} /> Cancelar
               </button>
               <BtnAcao
                 slug={editingDisease ? 'diseases.update' : 'diseases.create'}
                 type="submit"
-                className={MODAL_SAVE_BTN_CLASS}
+                className={BTN_PRIMARY_FOOTER}
               >
                 <Check size={16} /> Salvar
               </BtnAcao>

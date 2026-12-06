@@ -5,6 +5,7 @@ import { Check, History, X } from 'lucide-react'
 import { Modal } from '@/components/Modal'
 import { supabase } from '@/lib/supabase'
 import { toast } from 'react-hot-toast'
+import { BTN_DANGER, BTN_SECONDARY } from '@/lib/button-styles'
 
 interface Props {
   isOpen: boolean
@@ -155,13 +156,13 @@ export const ReverseInstallmentModal = React.memo(function ReverseInstallmentMod
           <button
             type="button"
             onClick={handleClose}
-            className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+            className={BTN_SECONDARY}
           >
             <X size={16} />
             Cancelar
           </button>
           <button
-            className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+            className={BTN_DANGER}
             disabled={!reason || !accountId || processing}
             onClick={handleConfirm}
           >

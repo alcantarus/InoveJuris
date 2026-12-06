@@ -17,6 +17,7 @@ import {
   User,
 } from 'lucide-react'
 import { BtnAcao } from '@/components/BtnAcao'
+import { BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE } from '@/lib/button-styles'
 
 interface Process {
   id: number
@@ -156,13 +157,13 @@ export function BentoProcessGrid({ processes, onEdit, onDelete, onSync, syncingI
                 >
                   Abrir <ArrowUpRight size={12} />
                 </Link>
-                <BtnAcao slug="processes.update" onClick={() => onEdit(process)} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-all hover:bg-[#edf5ff] hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-40" title="Editar"><Edit2 size={16} /></BtnAcao>
-                <BtnAcao slug="processes.delete" onClick={() => onDelete(process.id)} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-all hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40" title="Excluir"><Trash2 size={16} /></BtnAcao>
+                <BtnAcao slug="processes.update" onClick={() => onEdit(process)} className={BTN_ICON} title="Editar"><Edit2 size={16} /></BtnAcao>
+                <BtnAcao slug="processes.delete" onClick={() => onDelete(process.id)} className={BTN_ICON_DANGER} title="Excluir"><Trash2 size={16} /></BtnAcao>
               </div>
               <button
                 onClick={() => onSync(process)}
                 disabled={syncingId === process.id}
-                className="flex items-center gap-1.5 rounded-lg border border-blue-100 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-600 transition-colors hover:bg-blue-100 disabled:opacity-50"
+                className={BTN_OUTLINE}
               >
                 <RefreshCw size={12} className={syncingId === process.id ? "animate-spin" : ""} />
                 {syncingId === process.id ? '...' : 'Sinc'}

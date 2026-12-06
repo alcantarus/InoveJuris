@@ -1,5 +1,6 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
+import { BTN_OUTLINE } from '@/lib/button-styles';
 
 interface ActionableItem {
   id: string | number;
@@ -45,7 +46,7 @@ export const ActionableDashboardCard: React.FC<ActionableDashboardCardProps> = (
               </div>
               <button 
                 onClick={item.onAction}
-                className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-100 transition-colors"
+                className={BTN_OUTLINE}
               >
                 {item.actionLabel}
               </button>

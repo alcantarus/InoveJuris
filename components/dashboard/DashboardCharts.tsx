@@ -22,6 +22,7 @@ import { cn, formatCurrency, formatCurrencyWith, formatPercent, formatPercentVal
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
 import { useAuth } from '@/lib/auth'
 import type { User } from '@/lib/auth'
+import { BTN_ICON } from '@/lib/button-styles'
 
 const COLORS = ['#4f46e5', '#06b6d4', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981']
 
@@ -109,7 +110,7 @@ export default function DashboardCharts({
                   <h3 className="text-lg font-bold text-slate-900">Evolução da Receita (Últimos 6 meses)</h3>
                   <button 
                     onClick={(e) => { e.preventDefault(); toggleVisibility('dashboard_revenue_evolution'); }} 
-                    className="p-1 text-slate-400 hover:text-blue-600 transition-colors"
+                    className={BTN_ICON}
                     title={isVisible('dashboard_revenue_evolution') ? "Ocultar valor" : "Mostrar valor"}
                   >
                     {isVisible('dashboard_revenue_evolution') ? <Eye size={16} /> : <EyeOff size={16} />}
@@ -206,7 +207,7 @@ export default function DashboardCharts({
                   <h3 className="text-lg font-bold text-slate-900">Projeção de Fluxo de Caixa (12 Meses)</h3>
                   <button 
                     onClick={(e) => { e.preventDefault(); toggleVisibility('dashboard_cashflow_projection'); }} 
-                    className="p-1 text-slate-400 hover:text-blue-600 transition-colors"
+                    className={BTN_ICON}
                     title={isVisible('dashboard_cashflow_projection') ? "Ocultar valor" : "Mostrar valor"}
                   >
                     {isVisible('dashboard_cashflow_projection') ? <Eye size={16} /> : <EyeOff size={16} />}
@@ -258,7 +259,7 @@ export default function DashboardCharts({
                     <h3 className="text-lg font-bold text-slate-900">Rentabilidade por Área</h3>
                     <button 
                       onClick={(e) => { e.preventDefault(); toggleVisibility('dashboard_profitability'); }} 
-                      className="p-1 text-slate-400 hover:text-blue-600 transition-colors"
+                      className={BTN_ICON}
                       title={isVisible('dashboard_profitability') ? "Ocultar valor" : "Mostrar valor"}
                     >
                       {isVisible('dashboard_profitability') ? <Eye size={16} /> : <EyeOff size={16} />}

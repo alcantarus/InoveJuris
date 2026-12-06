@@ -45,6 +45,7 @@ import { useAuth } from '@/lib/auth'
 import { formatDate, formatCurrency, removeAccents } from '@/lib/utils'
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
 import { BtnAcao } from '@/components/BtnAcao'
+import { BTN_DANGER, BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE, BTN_PRIMARY, BTN_PRIMARY_FOOTER, BTN_SECONDARY } from '@/lib/button-styles'
 import { useMemo } from 'react'
 import { SynapseSubpageHeader } from '../_components/SynapseSubpageHeader'
 
@@ -119,21 +120,17 @@ const TransactionActions = ({
   className?: string
   touchOptimized?: boolean
 }) => {
-  const buttonClass = cn(
-    "inline-flex items-center justify-center touch-manipulation rounded-xl transition-colors",
-    touchOptimized ? "min-h-[40px] min-w-[40px] p-2.5" : "min-h-[40px] min-w-[40px] sm:min-h-[36px] sm:min-w-[36px] p-2.5 sm:p-2",
-    "text-slate-700 md:text-slate-500 bg-slate-100 md:bg-transparent border border-slate-200 md:border-transparent"
-  )
+  const touchSize = touchOptimized ? 'min-h-[40px] min-w-[40px]' : ''
 
   return (
     <div className={cn("flex items-center gap-2 sm:gap-2.5", className)}>
-      <BtnAcao slug="cashflow.update" type="button" onClick={() => onEdit(transaction)} className={cn(buttonClass, "hover:text-blue-600 hover:bg-blue-50 disabled:opacity-40 disabled:cursor-not-allowed")} title="Editar descrição" aria-label="Editar descrição">
+      <BtnAcao slug="cashflow.update" type="button" onClick={() => onEdit(transaction)} className={cn(BTN_ICON, touchSize)} title="Editar descrição" aria-label="Editar descrição">
         <Pencil size={16} />
       </BtnAcao>
-      <BtnAcao slug="cashflow.update" type="button" onClick={() => onReclassify(transaction)} className={cn(buttonClass, "hover:text-blue-600 hover:bg-blue-50 disabled:opacity-40 disabled:cursor-not-allowed")} title="Reclassificar conta/categoria" aria-label="Reclassificar conta/categoria">
+      <BtnAcao slug="cashflow.update" type="button" onClick={() => onReclassify(transaction)} className={cn(BTN_ICON, touchSize)} title="Reclassificar conta/categoria" aria-label="Reclassificar conta/categoria">
         <RefreshCw size={16} />
       </BtnAcao>
-      <BtnAcao slug="cashflow.delete" type="button" onClick={() => onDelete(transaction)} className={cn(buttonClass, "hover:text-rose-600 hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed")} title="Excluir movimentação" aria-label="Excluir movimentação">
+      <BtnAcao slug="cashflow.delete" type="button" onClick={() => onDelete(transaction)} className={cn(BTN_ICON_DANGER, touchSize)} title="Excluir movimentação" aria-label="Excluir movimentação">
         <Trash2 size={16} />
       </BtnAcao>
     </div>
@@ -540,7 +537,7 @@ export default function MovimentacoesPage() {
           action={
             <button
               onClick={() => toggleVisibility('cashflow_all')}
-              className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+              className={BTN_ICON}
               title={isVisible('cashflow_all') ? "Ocultar valores" : "Mostrar valores"}
             >
               {isVisible('cashflow_all') ? <Eye size={18} /> : <EyeOff size={18} />}
@@ -551,7 +548,7 @@ export default function MovimentacoesPage() {
               slug="cashflow.create"
               type="button"
               onClick={() => setIsModalOpen(true)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
+              className={BTN_PRIMARY}
             >
               <Plus size={18} />
               Novo Lançamento
@@ -681,7 +678,7 @@ export default function MovimentacoesPage() {
           </div>
 
           <div className="flex flex-col sm:flex-row gap-3 pt-2 border-t border-slate-100 sm:border-0 sm:pt-0 sm:justify-end">
-            <button className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl font-semibold hover:bg-slate-50 transition-colors w-full sm:w-auto">
+            <button className={`${BTN_OUTLINE} w-full sm:w-auto`}>
               <Download size={18} />
               <span className="sm:hidden lg:inline">Exportar</span>
             </button>
@@ -829,7 +826,7 @@ export default function MovimentacoesPage() {
               <button 
                 type="button"
                 onClick={() => setConfirmModalOpen(false)}
-                className="min-h-[42px] flex-1 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50"
+                className={BTN_SECONDARY}
               >
                 Cancelar
               </button>
@@ -837,7 +834,7 @@ export default function MovimentacoesPage() {
                 slug="cashflow.create"
                 type="button"
                 onClick={() => { if (pendingSubmitData) executeTransaction(pendingSubmitData) }}
-                className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 text-sm font-bold text-white shadow-[0_10px_24px_-10px_rgba(244,63,94,.6)] transition-all hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-40"
+                className={BTN_DANGER}
               >
                 <Check size={16} strokeWidth={3} />
                 Sim, Continuar
@@ -898,7 +895,7 @@ export default function MovimentacoesPage() {
               <button 
                 type="button"
                 onClick={() => setIsReclassifyModalOpen(false)}
-                className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                className={BTN_SECONDARY}
               >
                 <X size={16} />
                 Cancelar
@@ -906,7 +903,7 @@ export default function MovimentacoesPage() {
               <BtnAcao
                 slug="cashflow.update"
                 type="submit"
-                className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                className={BTN_PRIMARY_FOOTER}
               >
                 <Check size={16} />
                 Salvar
@@ -943,7 +940,7 @@ export default function MovimentacoesPage() {
               <button
                 type="button"
                 onClick={() => setIsEditModalOpen(false)}
-                className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                className={BTN_SECONDARY}
               >
                 <X size={16} />
                 Cancelar
@@ -951,7 +948,7 @@ export default function MovimentacoesPage() {
               <BtnAcao
                 slug="cashflow.update"
                 type="submit"
-                className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                className={BTN_PRIMARY_FOOTER}
               >
                 <Check size={16} />
                 Salvar

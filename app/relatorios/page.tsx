@@ -27,6 +27,7 @@ import {
   Printer
 } from 'lucide-react'
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
+import { BTN_ICON, BTN_OUTLINE, BTN_PRIMARY, BTN_SECONDARY_SM } from '@/lib/button-styles'
 import DashboardLayout from '../dashboard-layout'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { BtnAcao } from '@/components/BtnAcao'
@@ -94,9 +95,6 @@ interface ReportColumn {
 
 const SYNAPSE_CARD =
   'rounded-2xl border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]'
-
-const SYNAPSE_ACTION =
-  'inline-flex items-center gap-1.5 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 shadow-sm transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700'
 
 // Chaves de privacidade exibidas pelos relatórios sensíveis (mesmas usadas nas células).
 const PRIVACY_KEYS_BY_REPORT: Partial<Record<ReportType, string[]>> = {
@@ -806,7 +804,7 @@ function RelatoriosPageContent() {
                 setSelectedGps(item)
                 setIsPaymentModalOpen(true)
               }}
-              className="inline-flex items-center px-3 py-1.5 min-h-[40px] md:min-h-0 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg text-xs font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className={BTN_OUTLINE + ' min-h-[40px] px-3 py-1.5 text-xs md:min-h-0'}
             >
               Registrar
             </BtnAcao>
@@ -1555,17 +1553,17 @@ function RelatoriosPageContent() {
                 <button
                   type="button"
                   onClick={toggleActiveValues}
-                  className={SYNAPSE_ACTION}
+                  className={BTN_OUTLINE}
                   title={activeValuesVisible ? 'Ocultar valores deste relatório' : 'Visualizar valores deste relatório'}
                 >
                   {activeValuesVisible ? <EyeOff size={15} /> : <Eye size={15} />}
                   {activeValuesVisible ? 'Ocultar' : 'Visualizar'}
                 </button>
               )}
-              <button type="button" onClick={() => window.print()} className={SYNAPSE_ACTION} title="Imprimir relatório">
+              <button type="button" onClick={() => window.print()} className={BTN_OUTLINE} title="Imprimir relatório">
                 <Printer size={15} /> Imprimir
               </button>
-              <button type="button" onClick={exportActiveReportCsv} className={SYNAPSE_ACTION} title="Exportar relatório em CSV">
+              <button type="button" onClick={exportActiveReportCsv} className={BTN_OUTLINE} title="Exportar relatório em CSV">
                 <Download size={15} /> Exportar
               </button>
               <span className="mx-1 hidden h-5 w-px bg-[#e3e8f2] sm:block" />
@@ -1757,7 +1755,7 @@ function RelatoriosPageContent() {
                           <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Pendente</span>
                           <button 
                             onClick={(e) => { e.preventDefault(); toggleVisibility('reports_total_pendente'); }} 
-                            className="p-1 text-slate-400 hover:text-blue-600 transition-colors"
+                            className={BTN_ICON}
                             title={isVisible('reports_total_pendente') ? "Ocultar valor" : "Mostrar valor"}
                           >
                             {isVisible('reports_total_pendente') ? <Eye size={14} /> : <EyeOff size={14} />}
@@ -1780,7 +1778,7 @@ function RelatoriosPageContent() {
                           <span className="text-xs font-semibold text-blue-600 uppercase tracking-wider block">Vencendo este mês</span>
                           <button 
                             onClick={(e) => { e.preventDefault(); toggleVisibility('reports_vencendo'); }} 
-                            className="p-1 text-slate-400 hover:text-blue-600 transition-colors"
+                            className={BTN_ICON}
                             title={isVisible('reports_vencendo') ? "Ocultar valor" : "Mostrar valor"}
                           >
                             {isVisible('reports_vencendo') ? <Eye size={14} /> : <EyeOff size={14} />}
@@ -1803,7 +1801,7 @@ function RelatoriosPageContent() {
                           <span className="text-xs font-semibold text-rose-500 uppercase tracking-wider block">Total em Atraso</span>
                           <button 
                             onClick={(e) => { e.preventDefault(); toggleVisibility('reports_atraso'); }} 
-                            className="p-1 text-slate-400 hover:text-blue-600 transition-colors"
+                            className={BTN_ICON}
                             title={isVisible('reports_atraso') ? "Ocultar valor" : "Mostrar valor"}
                           >
                             {isVisible('reports_atraso') ? <Eye size={14} /> : <EyeOff size={14} />}
@@ -1826,7 +1824,7 @@ function RelatoriosPageContent() {
                           <span className="text-xs font-semibold text-amber-600 uppercase tracking-wider block">Saldos Residuais</span>
                           <button 
                             onClick={(e) => { e.preventDefault(); toggleVisibility('reports_residuais'); }} 
-                            className="p-1 text-slate-400 hover:text-blue-600 transition-colors"
+                            className={BTN_ICON}
                             title={isVisible('reports_residuais') ? "Ocultar valor" : "Mostrar valor"}
                           >
                             {isVisible('reports_residuais') ? <Eye size={14} /> : <EyeOff size={14} />}
@@ -2203,7 +2201,7 @@ function RelatoriosPageContent() {
               <div className="flex justify-end gap-3 mt-6">
                 <button
                   onClick={() => setIsPaymentModalOpen(false)}
-                  className="px-4 py-2 text-sm font-semibold text-slate-600 hover:text-slate-800 transition-colors"
+                  className={BTN_SECONDARY_SM}
                 >
                   Cancelar
                 </button>
@@ -2211,7 +2209,7 @@ function RelatoriosPageContent() {
                   slug="contracts.update"
                   type="button"
                   onClick={handleRegisterPayment}
-                  className="px-4 py-2 text-sm font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  className={BTN_PRIMARY}
                 >
                   Confirmar Pagamento
                 </BtnAcao>

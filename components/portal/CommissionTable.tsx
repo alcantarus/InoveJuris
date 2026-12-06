@@ -4,6 +4,7 @@ import jsPDF from 'jspdf'
 import 'jspdf-autotable'
 import { cn, formatCurrency, formatPercent } from '@/lib/utils'
 import { usePrivacyVersion } from '@/lib/usePrivacyVersion'
+import { BTN_OUTLINE } from '@/lib/button-styles'
 
 interface Commission {
   contract_id: number
@@ -116,7 +117,7 @@ export function CommissionTable({ data }: CommissionTableProps) {
                     <h4 className="font-semibold text-slate-900">Histórico de Pagamentos</h4>
                     <button 
                       onClick={() => generatePDF(s)}
-                      className="flex items-center gap-2 text-sm text-blue-600 hover:text-blue-800 font-medium"
+                      className={BTN_OUTLINE}
                     >
                       <FileText size={16} />
                       Baixar Comprovante

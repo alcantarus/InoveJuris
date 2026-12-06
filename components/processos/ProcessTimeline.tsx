@@ -20,6 +20,14 @@ import {
 } from 'lucide-react'
 import type { ProcessTimeline, TimelineItem, TimelineSource } from '@/lib/process-timeline'
 import { cn } from '@/lib/utils'
+import {
+  BTN_CHIP,
+  BTN_CHIP_ACTIVE,
+  BTN_CHIP_COUNT,
+  BTN_CHIP_COUNT_ACTIVE,
+  BTN_OUTLINE,
+  BTN_PRIMARY,
+} from '@/lib/button-styles'
 
 type FilterKey = 'all' | 'official' | 'djen' | 'inferred' | 'manual'
 
@@ -283,7 +291,7 @@ export function ProcessTimeline({
                 onClick={onRefresh}
                 disabled={refreshDisabled}
                 title={cooldownSeconds > 0 ? `Aguarde ${cooldownSeconds}s para consultar o DJEN novamente` : 'Consulta apenas este CNJ no DJEN'}
-                className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-[11px] font-bold text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-60"
+                className={BTN_OUTLINE}
               >
                 <RefreshCw size={13} className={cn(refreshing && 'animate-spin')} />
                 {refreshing
@@ -296,7 +304,7 @@ export function ProcessTimeline({
             <button
               type="button"
               onClick={handleCopy}
-              className="inline-flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2 text-[11px] font-bold text-white ring-1 ring-white/15 transition-colors hover:bg-white/20"
+              className={BTN_OUTLINE}
             >
               <Copy size={13} />
               {copied ? 'Copiado!' : 'Copiar nº'}
@@ -390,20 +398,17 @@ export function ProcessTimeline({
                 type="button"
                 onClick={() => setFilter(entry.key)}
                 className={cn(
-                  'rounded-full border px-2.5 py-1 text-[10.5px] font-bold transition-colors',
-                  filter === entry.key
-                    ? 'border-blue-600 bg-blue-600 text-white'
-                    : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'
+                  filter === entry.key ? BTN_CHIP_ACTIVE : BTN_CHIP
                 )}
               >
-                {entry.label} <span className="opacity-70">{entry.count}</span>
+                {entry.label} <span className={filter === entry.key ? BTN_CHIP_COUNT_ACTIVE : BTN_CHIP_COUNT}>{entry.count}</span>
               </button>
             ))}
             {selectedDay && (
               <button
                 type="button"
                 onClick={() => setSelectedDay(null)}
-                className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-[10.5px] font-bold text-blue-700"
+                className={BTN_CHIP_ACTIVE}
               >
                 {formatDate(selectedDay)} <X size={11} />
               </button>
@@ -551,7 +556,7 @@ export function ProcessTimeline({
                           <button
                             type="button"
                             onClick={() => onCreateDeadline?.(publicationId)}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-emerald-700"
+                            className={BTN_PRIMARY}
                           >
                             <CalendarPlus size={12} /> Criar prazo
                           </button>

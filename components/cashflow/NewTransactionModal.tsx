@@ -4,6 +4,7 @@ import React, { useState } from 'react'
 import { Modal } from '@/components/Modal'
 import { ArrowRightLeft, Calendar, Check, Landmark, TrendingDown, TrendingUp, X } from 'lucide-react'
 import { formatCurrencyEditable, getTodayBR } from '@/lib/utils'
+import { BTN_PRIMARY_FOOTER, BTN_SECONDARY } from '@/lib/button-styles'
 
 export interface NewTransactionData {
   date: string
@@ -222,14 +223,14 @@ export const NewTransactionModal = React.memo(function NewTransactionModal({
           <button
             type="button"
             onClick={handleClose}
-            className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+            className={BTN_SECONDARY}
           >
             <X size={16} />
             Cancelar
           </button>
           <button
             type="submit"
-            className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+            className={BTN_PRIMARY_FOOTER}
           >
             <Check size={16} />
             Salvar

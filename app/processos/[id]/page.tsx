@@ -30,6 +30,7 @@ import DashboardLayout from '@/app/dashboard-layout'
 import { cn, formatCurrency, formatDate, formatDateTime, getTodayBR } from '@/lib/utils'
 import { usePrivacyVersion } from '@/lib/usePrivacyVersion'
 import { BtnAcao } from '@/components/BtnAcao'
+import { BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE, BTN_PRIMARY } from '@/lib/button-styles'
 import { daysUntilDate, getNextDeadline, getResponsibleName, normalizeParties } from '@/lib/processes'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { getAppEnv } from '@/lib/env'
@@ -359,7 +360,7 @@ export default function ProcessoDetalhePage() {
           <div className="flex flex-wrap gap-2 shrink-0">
             <Link
               href="/processos"
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              className={BTN_OUTLINE}
             >
               <ArrowLeft size={16} /> Voltar
             </Link>
@@ -372,7 +373,7 @@ export default function ProcessoDetalhePage() {
                     ? `Aguarde ${publicationsCooldown}s para consultar o DJEN novamente`
                     : 'Consulta apenas este número CNJ no DJEN — sem varrer a carteira'
                 }
-                className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-sky-200 bg-sky-50 text-sky-700 text-sm font-semibold hover:bg-sky-100 disabled:cursor-not-allowed disabled:opacity-60"
+                className={BTN_OUTLINE}
               >
                 <Newspaper size={16} className={refreshingPublications ? 'animate-pulse' : ''} />
                 {refreshingPublications
@@ -385,7 +386,7 @@ export default function ProcessoDetalhePage() {
             <button
               onClick={handleSync}
               disabled={syncing}
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-60"
+              className={BTN_PRIMARY}
             >
               <RefreshCw size={16} className={syncing ? 'animate-spin' : ''} />
               {syncing ? 'Sincronizando...' : 'Sincronizar movimentações'}
@@ -424,7 +425,7 @@ export default function ProcessoDetalhePage() {
                 onClick={handleSaveNotes}
                 disabled={savingNotes}
                 title="Salvar anotações"
-                className="shrink-0 p-2.5 rounded-xl border border-slate-200 text-slate-500 hover:text-blue-600 hover:bg-blue-50 disabled:opacity-50"
+                className={BTN_ICON}
               >
                 <Save size={16} />
               </BtnAcao>
@@ -469,7 +470,7 @@ export default function ProcessoDetalhePage() {
                   type="button"
                   onClick={() => setEditingDeadline({ ...nextDeadline, processNumber: process.number, clientName: process.client })}
                   title="Editar data ou descrição do prazo"
-                  className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold text-slate-600 hover:text-blue-600 hover:bg-blue-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  className={BTN_OUTLINE}
                 >
                   <Pencil size={15} /> Editar
                 </BtnAcao>
@@ -482,19 +483,20 @@ export default function ProcessoDetalhePage() {
                 >
                   <Trash2 size={15} /> Excluir
                 </BtnAcao>
-                <button
+                <BtnAcao
+                  slug="processes.update"
                   onClick={() => handleConfirm(nextDeadline)}
                   disabled={confirmingId === nextDeadline.id || confirmed}
                   className={cn(
-                    'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-colors',
+                    'inline-flex items-center gap-2 rounded-xl text-sm font-bold transition-colors',
                     confirmed
-                      ? 'bg-emerald-50 text-emerald-700 cursor-default'
-                      : 'bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-60'
+                      ? 'px-4 py-2 bg-emerald-50 text-emerald-700 cursor-default'
+                      : BTN_PRIMARY
                   )}
                 >
                   {confirmed ? <CheckCircle2 size={16} /> : <ShieldCheck size={16} />}
                   {confirmed ? 'Confirmado' : confirmingId === nextDeadline.id ? 'Confirmando...' : 'Confirmar'}
-                </button>
+                </BtnAcao>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
@@ -559,7 +561,7 @@ export default function ProcessoDetalhePage() {
                         type="button"
                         onClick={() => setEditingDeadline({ ...deadline, processNumber: process.number, clientName: process.client })}
                         title="Editar prazo"
-                        className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                        className={BTN_ICON}
                       >
                         <Pencil size={13} />
                       </BtnAcao>
@@ -568,7 +570,7 @@ export default function ProcessoDetalhePage() {
                         type="button"
                         onClick={() => setDeletingDeadline(toDeleteTarget(deadline))}
                         title="Excluir prazo"
-                        className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 text-rose-500 hover:bg-rose-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                        className={BTN_ICON_DANGER}
                       >
                         <Trash2 size={13} />
                       </BtnAcao>

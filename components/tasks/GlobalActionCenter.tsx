@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { getAppEnv } from '@/lib/env';
 import { getTodayBR } from '@/lib/utils';
 import { BtnAcao } from '@/components/BtnAcao';
+import { BTN_PRIMARY } from '@/lib/button-styles';
 
 export default function GlobalActionCenter() {
   const { user, loading: authLoading } = useAuth();
@@ -180,7 +181,7 @@ export default function GlobalActionCenter() {
           <button
             onClick={handleSave}
             disabled={loading}
-            className="w-full p-4 bg-blue-600 text-white rounded-2xl font-bold hover:bg-blue-700 shadow-lg shadow-blue-100 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+            className={`${BTN_PRIMARY} w-full`}
           >
             {loading ? <Loader2 className="animate-spin" size={20} /> : <Plus size={20} />}
             Criar Compromisso

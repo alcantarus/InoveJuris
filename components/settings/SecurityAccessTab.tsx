@@ -6,6 +6,7 @@ import { Switch } from '../ui/Switch';
 import { Shield, Smartphone, Monitor, Trash2, AlertTriangle, Key, Clock, CheckCircle2 } from 'lucide-react';
 import { useSettings } from '@/components/providers/SettingsProvider';
 import { BtnAcao } from '@/components/BtnAcao';
+import { BTN_PRIMARY, BTN_OUTLINE, BTN_DANGER } from '@/lib/button-styles';
 import {
   SESSION_TIMEOUT_MIN_SECONDS,
   SESSION_TIMEOUT_MAX_SECONDS,
@@ -215,7 +216,7 @@ export function SecurityAccessTab() {
               slug="settings.update"
               onClick={handleSavePolicies}
               disabled={isSaving}
-              className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className={BTN_PRIMARY}
             >
               {isSaving ? 'Salvando...' : 'Salvar'}
             </BtnAcao>
@@ -239,7 +240,7 @@ export function SecurityAccessTab() {
               <p className="text-sm text-slate-600">Use o Google Authenticator ou Authy.</p>
             </div>
           </div>
-          <button className="px-3 py-1.5 text-sm font-medium text-blue-600 bg-blue-50 rounded-md hover:bg-blue-100 transition-colors">
+          <button className={BTN_OUTLINE}>
             Configurar
           </button>
         </div>
@@ -268,13 +269,13 @@ export function SecurityAccessTab() {
                 <p className="text-xs text-slate-600">Rio de Janeiro, BR • Há 2 dias</p>
               </div>
             </div>
-            <button className="text-sm text-rose-600 hover:text-rose-700 font-medium">
+            <button className={BTN_DANGER}>
               Encerrar
             </button>
           </div>
 
           <div className="pt-2">
-            <button className="text-sm text-blue-600 hover:text-blue-700 font-medium">
+            <button className={BTN_DANGER}>
               Encerrar todas as outras sessões
             </button>
           </div>
@@ -303,7 +304,7 @@ export function SecurityAccessTab() {
                 const profilesTabBtn = document.querySelector('button[id="profiles"]') as HTMLButtonElement;
                 if (profilesTabBtn) profilesTabBtn.click();
               }}
-              className="w-full px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 transition-colors"
+              className={BTN_PRIMARY + ' w-full'}
             >
               Ir para Gestão de Perfis
             </button>
@@ -322,18 +323,18 @@ export function SecurityAccessTab() {
               <p className="text-sm font-medium text-slate-900">Apagar registros antigos</p>
               <p className="text-sm text-slate-600">Exclui permanentemente dados com mais de 5 anos.</p>
             </div>
-            <button className="px-3 py-1.5 text-sm font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-md hover:bg-rose-100 transition-colors">
+            <BtnAcao slug="settings.update" className={BTN_DANGER}>
               Apagar Dados
-            </button>
+            </BtnAcao>
           </div>
           <div className="border-t border-slate-100 pt-4 flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-slate-900">Zerar o Sistema</p>
               <p className="text-sm text-slate-600">Apaga todos os dados, mantendo apenas as configurações.</p>
             </div>
-            <button className="px-3 py-1.5 text-sm font-medium text-white bg-rose-600 rounded-md hover:bg-rose-700 transition-colors">
+            <BtnAcao slug="settings.update" className={BTN_DANGER}>
               Zerar Sistema
-            </button>
+            </BtnAcao>
           </div>
         </div>
       </Card>

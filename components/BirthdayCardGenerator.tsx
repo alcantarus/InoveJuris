@@ -7,6 +7,7 @@ import { storageUrl } from '@/lib/storage-client'
 import { motion, AnimatePresence } from 'motion/react'
 import confetti from 'canvas-confetti'
 import { toast } from 'sonner'
+import { BTN_ICON, BTN_OUTLINE, BTN_PRIMARY_FOOTER } from '@/lib/button-styles'
 
 interface BirthdayTemplate {
   id: string
@@ -463,7 +464,7 @@ export function BirthdayCardGenerator({
                 </div>
                 <button
                   onClick={onClose}
-                  className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
+                  className={BTN_ICON}
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -594,7 +595,7 @@ export function BirthdayCardGenerator({
               <button
                 onClick={handleShare}
                 disabled={isGenerating || isLoadingData || !isArtReady}
-                className="flex-1 flex items-center justify-center px-6 py-4 text-base font-bold text-white bg-emerald-600 rounded-2xl hover:bg-emerald-700 disabled:opacity-50 transition-all shadow-lg shadow-emerald-600/20 hover:shadow-emerald-600/40 hover:-translate-y-0.5"
+                className={`${BTN_OUTLINE} flex-1`}
               >
                 {!isArtReady ? (
                   <>
@@ -612,7 +613,7 @@ export function BirthdayCardGenerator({
             <button
               onClick={handleDownload}
               disabled={isGenerating || isLoadingData || !isArtReady}
-              className="flex-1 flex items-center justify-center px-6 py-4 text-base font-bold text-white bg-blue-600 rounded-2xl hover:bg-blue-700 disabled:opacity-50 transition-all shadow-lg shadow-blue-600/20 hover:shadow-blue-600/40 hover:-translate-y-0.5"
+              className={BTN_PRIMARY_FOOTER}
             >
               {isGenerating ? (
                 <>

@@ -3,6 +3,7 @@
 import React from 'react'
 import { X } from 'lucide-react'
 import { motion, AnimatePresence } from 'motion/react'
+import { BTN_ICON } from '@/lib/button-styles'
 
 interface DrawerProps {
   isOpen: boolean
@@ -39,7 +40,7 @@ export function Drawer({ isOpen, onClose, title, children, footer }: DrawerProps
               </h3>
               <button
                 onClick={onClose}
-                className="shrink-0 rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+                className={BTN_ICON}
                 aria-label="Fechar"
               >
                 <X size={18} />

@@ -7,6 +7,7 @@ import { CheckCircle, Circle, Loader2, Clock, Edit2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { Modal } from '@/components/Modal';
+import { BTN_ICON, BTN_PRIMARY_FOOTER, BTN_SECONDARY } from '@/lib/button-styles';
 
 export default function TodayFocusWidget() {
   const { user } = useAuth();
@@ -275,7 +276,7 @@ export default function TodayFocusWidget() {
                 <div className="flex items-center gap-3">
                   <button 
                     onClick={() => completeTask(task.id)}
-                    className="text-slate-400 hover:text-emerald-500 transition-colors"
+                    className={BTN_ICON}
                   >
                     {isCompleting ? <CheckCircle className="text-emerald-500" /> : <Circle />}
                   </button>
@@ -297,14 +298,14 @@ export default function TodayFocusWidget() {
                       setEditTaskPriority(task.priority === 3 ? 'high' : task.priority === 2 ? 'medium' : 'low');
                       setIsEditTaskModalOpen(true);
                     }}
-                    className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-white rounded-lg transition-colors"
+                    className={BTN_ICON}
                     title="Editar tarefa"
                   >
                     <Edit2 size={16} />
                   </button>
                   <button 
                     onClick={() => postponeTask(task.id)}
-                    className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-white rounded-lg transition-colors"
+                    className={BTN_ICON}
                     title="Adiar para amanhã/aguardando"
                   >
                     <Clock size={16} />
@@ -371,13 +372,13 @@ export default function TodayFocusWidget() {
           <div className="flex gap-3 pt-2">
             <button 
               onClick={() => setIsEditTaskModalOpen(false)}
-              className="flex-1 py-3 px-4 bg-slate-100 text-slate-600 font-bold rounded-xl hover:bg-slate-200 transition-colors"
+              className={BTN_SECONDARY}
             >
               Cancelar
             </button>
             <button 
               onClick={updateTask}
-              className="flex-1 py-3 px-4 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-colors shadow-lg shadow-blue-200"
+              className={BTN_PRIMARY_FOOTER}
             >
               Salvar Alterações
             </button>

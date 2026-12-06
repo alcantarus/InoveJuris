@@ -4,12 +4,19 @@ import { useCallback, useEffect, useState } from 'react'
 import { Users, Plus, Pencil, Ban, ShieldCheck, AlertCircle, Loader2, Search, Eye, X, Settings2, Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
+  BTN_PRIMARY,
+  BTN_PRIMARY_FOOTER,
+  BTN_SECONDARY,
+  BTN_SECONDARY_SM,
+  BTN_OUTLINE,
+  BTN_ICON,
+  BTN_DANGER,
+} from '@/lib/button-styles'
+import {
   FormSection,
   ModalFooter,
   SETTINGS_INPUT,
   SETTINGS_LABEL,
-  SETTINGS_PRIMARY,
-  SETTINGS_SECONDARY,
   SETTINGS_SECTION_ICON,
 } from './SettingsForm'
 
@@ -251,7 +258,7 @@ export function OrganizationsTab() {
         </div>
         <button
           onClick={() => setInviteOpen(true)}
-          className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700"
+          className={BTN_PRIMARY}
         >
           <Plus size={16} /> Convidar membro
         </button>
@@ -316,20 +323,20 @@ export function OrganizationsTab() {
                     <button
                       onClick={() => { setEditMember(member); setEditRole(member.role_key) }}
                       disabled={busy || !member.is_active}
-                      className="flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                      className={BTN_SECONDARY_SM}
                     >
                       <Pencil size={13} /> Cargo
                     </button>
                     <button
                       onClick={() => void openPermissions(member)}
-                      className="rounded-md border border-amber-200 px-2.5 py-1.5 text-xs font-semibold text-amber-700 hover:bg-amber-50"
+                      className={BTN_OUTLINE}
                     >
                       Definir acesso
                     </button>
                     <button
                       onClick={() => void handleRemove(member)}
                       disabled={busy || !member.is_active}
-                      className="flex items-center gap-1 rounded-md border border-rose-200 px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                      className={BTN_DANGER}
                     >
                       <Ban size={13} /> Revogar
                     </button>
@@ -362,7 +369,7 @@ export function OrganizationsTab() {
               <button
                 type="button"
                 onClick={() => setInviteOpen(false)}
-                className="shrink-0 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+                className={BTN_ICON}
                 aria-label="Fechar"
               >
                 <X size={18} />
@@ -399,7 +406,7 @@ export function OrganizationsTab() {
               <button
                 type="button"
                 onClick={() => setInviteOpen(false)}
-                className={SETTINGS_SECONDARY}
+                className={BTN_SECONDARY}
               >
                 <X size={16} />
                 Cancelar
@@ -407,7 +414,7 @@ export function OrganizationsTab() {
               <button
                 type="submit"
                 disabled={busy}
-                className={SETTINGS_PRIMARY}
+                className={BTN_PRIMARY_FOOTER}
               >
                 <Check size={16} />
                 {busy ? 'Salvando...' : 'Salvar'}
@@ -436,7 +443,7 @@ export function OrganizationsTab() {
               <button
                 type="button"
                 onClick={() => setEditMember(null)}
-                className="shrink-0 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+                className={BTN_ICON}
                 aria-label="Fechar"
               >
                 <X size={18} />
@@ -462,7 +469,7 @@ export function OrganizationsTab() {
               <button
                 type="button"
                 onClick={() => setEditMember(null)}
-                className={SETTINGS_SECONDARY}
+                className={BTN_SECONDARY}
               >
                 <X size={16} />
                 Cancelar
@@ -470,7 +477,7 @@ export function OrganizationsTab() {
               <button
                 type="submit"
                 disabled={busy}
-                className={SETTINGS_PRIMARY}
+                className={BTN_PRIMARY_FOOTER}
               >
                 <Check size={16} />
                 {busy ? 'Salvando...' : 'Salvar'}
@@ -498,7 +505,7 @@ export function OrganizationsTab() {
                 </div>
                 <button
                   onClick={() => setPermTarget(null)}
-                  className="shrink-0 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+                  className={BTN_ICON}
                   aria-label="Fechar"
                 >
                   <X size={18} />
@@ -517,13 +524,13 @@ export function OrganizationsTab() {
                 </div>
                 <button
                   onClick={() => setPermKeys([...ALL_PERMISSION_KEYS])}
-                  className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  className={BTN_SECONDARY_SM}
                 >
                   Liberar todas
                 </button>
                 <button
                   onClick={() => setPermKeys([])}
-                  className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  className={BTN_SECONDARY_SM}
                 >
                   Remover todas
                 </button>
@@ -607,13 +614,13 @@ export function OrganizationsTab() {
             <ModalFooter className="flex-wrap px-4 sm:px-6">
               <button
                 onClick={() => setPermPreview((v) => !v)}
-                className="mr-auto flex h-10 items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/60 px-3 text-sm font-semibold text-amber-700 transition-colors hover:bg-amber-100"
+                className={BTN_OUTLINE + ' mr-auto'}
               >
                 <Eye size={16} /> {permPreview ? 'Ocultar prévia' : 'Ver como ele vê'}
               </button>
               <button
                 onClick={() => setPermTarget(null)}
-                className={SETTINGS_SECONDARY}
+                className={BTN_SECONDARY}
               >
                 <X size={16} />
                 Cancelar
@@ -621,7 +628,7 @@ export function OrganizationsTab() {
               <button
                 onClick={() => void savePermissions()}
                 disabled={permBusy}
-                className={SETTINGS_PRIMARY}
+                className={BTN_PRIMARY_FOOTER}
               >
                 <Check size={16} />
                 {permBusy ? 'Salvando...' : 'Salvar'}

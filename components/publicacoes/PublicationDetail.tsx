@@ -26,6 +26,7 @@ import {
   type PublicationLawyerOption,
   type PublicationProcessOption,
 } from '@/lib/publications'
+import { BTN_DANGER, BTN_ICON, BTN_OUTLINE, BTN_PRIMARY, BTN_SECONDARY } from '@/lib/button-styles'
 
 type Mode = 'view' | 'ignore' | 'deadline'
 
@@ -287,7 +288,7 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
             type="button"
             data-privacy-exempt
             onClick={() => setExpanded(previous => !previous)}
-            className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-blue-50 text-blue-700 text-sm font-bold hover:bg-blue-100 transition-colors"
+            className={BTN_OUTLINE}
           >
             {expanded ? <EyeOff size={15} /> : <BookOpen size={15} />}
             {expanded ? 'Ocultar texto' : 'Ler o texto'}
@@ -324,21 +325,21 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
               {publication.status === 'A triar' ? (
                 <>
                   <button type="button" onClick={() => setMode('deadline')}
-                    className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700">
+                    className={BTN_PRIMARY}>
                     <CalendarPlus size={15} /> Criar prazo
                   </button>
                   <button type="button" onClick={() => setMode('ignore')}
-                    className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-[#f6faff]">
+                    className={BTN_SECONDARY}>
                     <XCircle size={15} /> Ignorar
                   </button>
                   <button type="button" onClick={handleClassify} disabled={saving}
-                    className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-emerald-200 text-emerald-700 text-sm font-semibold hover:bg-emerald-50 disabled:opacity-60">
+                    className={BTN_OUTLINE}>
                     <CheckCircle2 size={15} /> Classificar sem prazo
                   </button>
                 </>
               ) : (
                 <button type="button" onClick={handleReopen} disabled={saving}
-                  className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-[#f6faff] disabled:opacity-60">
+                  className={BTN_OUTLINE}>
                   <RotateCcw size={15} /> Reabrir para triagem
                 </button>
               )}
@@ -355,11 +356,11 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
               </label>
               <div className="flex gap-2">
                 <button type="button" onClick={handleIgnore} disabled={saving}
-                  className="px-4 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700 disabled:opacity-60">
+                  className={BTN_DANGER}>
                   {saving ? 'Salvando...' : 'Confirmar ignoração'}
                 </button>
                 <button type="button" onClick={() => setMode('view')}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-[#f6faff]">
+                  className={BTN_SECONDARY}>
                   Cancelar
                 </button>
               </div>
@@ -431,11 +432,11 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
 
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={handleCreateDeadline} disabled={saving}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-60">
+                  className={BTN_PRIMARY}>
                   <CheckCircle2 size={15} /> {saving ? 'Criando...' : 'Confirmar e criar prazo'}
                 </button>
                 <button type="button" onClick={() => setMode('view')}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-[#f6faff]">
+                  className={BTN_SECONDARY}>
                   Cancelar
                 </button>
               </div>
@@ -456,7 +457,7 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
           <button
             type="button"
             onClick={onClose}
-            className="shrink-0 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+            className={BTN_ICON}
             aria-label="Fechar detalhe"
           >
             <X size={16} />

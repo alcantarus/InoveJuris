@@ -7,6 +7,7 @@ import { Modal } from '@/components/Modal'
 import { BtnAcao } from '@/components/BtnAcao'
 import { deleteDeadlineRecord } from '@/lib/deadline-mutations'
 import { formatDate } from '@/lib/utils'
+import { BTN_DANGER, BTN_SECONDARY } from '@/lib/button-styles'
 
 export interface DeleteDeadlineTarget {
   id: string | number
@@ -109,7 +110,7 @@ export function DeleteDeadlineModal({
               type="button"
               onClick={onClose}
               disabled={deleting}
-              className="min-h-[44px] rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700 disabled:opacity-60 sm:min-w-[120px]"
+              className={BTN_SECONDARY}
             >
               Cancelar
             </button>
@@ -118,7 +119,7 @@ export function DeleteDeadlineModal({
               type="button"
               onClick={handleDelete}
               disabled={deleting}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60 sm:min-w-[160px]"
+              className={BTN_DANGER}
             >
               {deleting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
               {deleting ? 'Excluindo...' : 'Excluir prazo'}

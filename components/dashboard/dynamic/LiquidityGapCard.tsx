@@ -5,6 +5,7 @@ import { AlertCircle, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Modal } from '@/components/Modal';
 import { supabase } from '@/lib/supabase';
+import { BTN_ICON, BTN_PRIMARY } from '@/lib/button-styles';
 
 export const LiquidityGapCard = ({ gap, isVisible, toggleVisibility }: { gap: number, isVisible: boolean, toggleVisibility: () => void }) => {
   usePrivacyVersion();
@@ -59,7 +60,7 @@ export const LiquidityGapCard = ({ gap, isVisible, toggleVisibility }: { gap: nu
           </h3>
           <button 
             onClick={toggleVisibility}
-            className="p-1 text-slate-400 hover:text-blue-600 transition-colors"
+            className={BTN_ICON}
             title={isVisible ? "Ocultar valor" : "Mostrar valor"}
           >
             {isVisible ? <Eye size={18} /> : <EyeOff size={18} />}
@@ -73,7 +74,7 @@ export const LiquidityGapCard = ({ gap, isVisible, toggleVisibility }: { gap: nu
         </p>
         <button 
           onClick={() => setIsModalOpen(true)}
-          className="mt-4 w-full py-2 bg-slate-900 text-white rounded-xl text-sm font-semibold hover:bg-slate-800 transition-colors"
+          className={`${BTN_PRIMARY} mt-4 w-full`}
         >
           {isNegative ? "Agendar Cobranças" : "Ver Projeção"}
         </button>

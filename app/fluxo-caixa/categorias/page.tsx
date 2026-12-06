@@ -25,6 +25,7 @@ import { formatCurrency } from '@/lib/utils'
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
 import Link from 'next/link'
 import { BtnAcao } from '@/components/BtnAcao'
+import { BTN_ICON, BTN_ICON_DANGER, BTN_PRIMARY, BTN_PRIMARY_FOOTER, BTN_SECONDARY } from '@/lib/button-styles'
 import { SynapseSubpageHeader } from '../_components/SynapseSubpageHeader'
 
 interface Category {
@@ -200,7 +201,7 @@ export default function CategoriasFinanceirasPage() {
           action={
             <button
               onClick={() => toggleVisibility('cashflow_all')}
-              className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+              className={BTN_ICON}
               title={isVisible('cashflow_all') ? "Ocultar valores" : "Mostrar valores"}
             >
               {isVisible('cashflow_all') ? <Eye size={18} /> : <EyeOff size={18} />}
@@ -211,7 +212,7 @@ export default function CategoriasFinanceirasPage() {
               slug="cashflow.create"
               type="button"
               onClick={() => handleOpenModal()}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
+              className={BTN_PRIMARY}
             >
               <Plus size={18} />
               Nova Categoria
@@ -271,13 +272,13 @@ export default function CategoriasFinanceirasPage() {
                   <div className="flex items-center gap-1 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                     <Link 
                       href={`/fluxo-caixa/movimentacoes?categoryId=${category.id}&startDate=${startDate}&endDate=${endDate}`}
-                      className="p-2 text-slate-600 md:text-slate-400 hover:text-emerald-600 bg-slate-50 md:bg-transparent rounded-lg"
+                      className={BTN_ICON}
                       title="Ver Extrato"
                     >
                       <FileText size={16} />
                     </Link>
-                    <BtnAcao slug="cashflow.update" type="button" onClick={() => handleOpenModal(category)} className="p-2 text-slate-600 md:text-slate-400 hover:text-blue-600 bg-slate-50 md:bg-transparent rounded-lg disabled:opacity-40 disabled:cursor-not-allowed"><Edit2 size={16} /></BtnAcao>
-                    <BtnAcao slug="cashflow.delete" type="button" onClick={() => handleDelete(category.id)} className="p-2 text-slate-600 md:text-slate-400 hover:text-rose-600 bg-slate-50 md:bg-transparent rounded-lg disabled:opacity-40 disabled:cursor-not-allowed"><Trash2 size={16} /></BtnAcao>
+                    <BtnAcao slug="cashflow.update" type="button" onClick={() => handleOpenModal(category)} className={BTN_ICON}><Edit2 size={16} /></BtnAcao>
+                    <BtnAcao slug="cashflow.delete" type="button" onClick={() => handleDelete(category.id)} className={BTN_ICON_DANGER}><Trash2 size={16} /></BtnAcao>
                   </div>
                 </div>
               ))}
@@ -315,13 +316,13 @@ export default function CategoriasFinanceirasPage() {
                   <div className="flex items-center gap-1 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                     <Link 
                       href={`/fluxo-caixa/movimentacoes?categoryId=${category.id}&startDate=${startDate}&endDate=${endDate}`}
-                      className="p-2 text-slate-600 md:text-slate-400 hover:text-emerald-600 bg-slate-50 md:bg-transparent rounded-lg"
+                      className={BTN_ICON}
                       title="Ver Extrato"
                     >
                       <FileText size={16} />
                     </Link>
-                    <BtnAcao slug="cashflow.update" type="button" onClick={() => handleOpenModal(category)} className="p-2 text-slate-600 md:text-slate-400 hover:text-blue-600 bg-slate-50 md:bg-transparent rounded-lg disabled:opacity-40 disabled:cursor-not-allowed"><Edit2 size={16} /></BtnAcao>
-                    <BtnAcao slug="cashflow.delete" type="button" onClick={() => handleDelete(category.id)} className="p-2 text-slate-600 md:text-slate-400 hover:text-rose-600 bg-slate-50 md:bg-transparent rounded-lg disabled:opacity-40 disabled:cursor-not-allowed"><Trash2 size={16} /></BtnAcao>
+                    <BtnAcao slug="cashflow.update" type="button" onClick={() => handleOpenModal(category)} className={BTN_ICON}><Edit2 size={16} /></BtnAcao>
+                    <BtnAcao slug="cashflow.delete" type="button" onClick={() => handleDelete(category.id)} className={BTN_ICON_DANGER}><Trash2 size={16} /></BtnAcao>
                   </div>
                 </div>
               ))}
@@ -389,7 +390,7 @@ export default function CategoriasFinanceirasPage() {
               <button 
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                className={BTN_SECONDARY}
               >
                 <X size={16} />
                 Cancelar
@@ -397,7 +398,7 @@ export default function CategoriasFinanceirasPage() {
               <BtnAcao
                 slug={editingCategory ? 'cashflow.update' : 'cashflow.create'}
                 type="submit"
-                className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                className={BTN_PRIMARY_FOOTER}
               >
                 <Check size={16} />
                 Salvar

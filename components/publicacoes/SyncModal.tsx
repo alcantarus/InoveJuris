@@ -7,6 +7,7 @@ import { Modal } from '@/components/Modal'
 import { supabase } from '@/lib/supabase'
 import { cn, getTodayBR } from '@/lib/utils'
 import { getAppEnv } from '@/lib/env'
+import { BTN_PRIMARY_FOOTER, BTN_SECONDARY, BTN_SECONDARY_SM } from '@/lib/button-styles'
 
 const COMMON_TRIBUNALS = ['TJSP', 'TJMG', 'TJRJ', 'TJBA', 'TRF1', 'TRF3', 'TRF4', 'TRT1', 'TRT2', 'TRT15']
 
@@ -19,10 +20,6 @@ const SYNAPSE_SECTION_ICON =
   'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
 const SYNAPSE_FOOTER =
   'sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4'
-const SYNAPSE_PRIMARY =
-  'inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none'
-const SYNAPSE_SECONDARY =
-  'inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none'
 
 function FormSection({
   title,
@@ -235,7 +232,7 @@ export function SyncModal({ isOpen, onClose, onSynced }: SyncModalProps) {
               </div>
               {lawyers.length > 1 && (
                 <button type="button" onClick={toggleAll} disabled={loadingLawyers || validSelectedLawyers.length === 0}
-                  className="text-[11px] font-semibold text-blue-600 hover:underline disabled:opacity-50">
+                  className={BTN_SECONDARY_SM}>
                   {allSelected ? 'Limpar seleção' : 'Selecionar todos'}
                 </button>
               )}
@@ -311,12 +308,12 @@ export function SyncModal({ isOpen, onClose, onSynced }: SyncModalProps) {
         )}
 
         <div className={SYNAPSE_FOOTER}>
-          <button type="button" onClick={onClose} className={SYNAPSE_SECONDARY}>
+          <button type="button" onClick={onClose} className={BTN_SECONDARY}>
             <X size={16} />
             Fechar
           </button>
           <button type="button" onClick={handleSync} disabled={saving || loadingLawyers || validSelectedLawyers.length === 0}
-            className={SYNAPSE_PRIMARY}>
+            className={BTN_PRIMARY_FOOTER}>
             <RefreshCw size={16} className={saving ? 'animate-spin' : ''} />
             {saving ? 'Sincronizando...' : 'Buscar no DJEN'}
           </button>
@@ -457,12 +454,12 @@ export function NewPublicationModal({ isOpen, onClose, onCreated, processOptions
         </FormSection>
 
         <div className={SYNAPSE_FOOTER}>
-          <button type="button" onClick={onClose} className={SYNAPSE_SECONDARY}>
+          <button type="button" onClick={onClose} className={BTN_SECONDARY}>
             <X size={16} />
             Cancelar
           </button>
           <button type="button" onClick={handleSave} disabled={saving}
-            className={SYNAPSE_PRIMARY}>
+            className={BTN_PRIMARY_FOOTER}>
             <Save size={16} /> {saving ? 'Salvando...' : 'Salvar'}
           </button>
         </div>

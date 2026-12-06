@@ -22,6 +22,7 @@ import { useAuth, Organization } from '@/lib/auth'
 import { AppEnv } from '@/lib/env'
 import { APP_VERSION } from '@/lib/version'
 import { cn } from '@/lib/utils'
+import { BTN_ICON, BTN_PRIMARY, BTN_SECONDARY_SM } from '@/lib/button-styles'
 
 import { Suspense } from 'react'
 
@@ -331,7 +332,7 @@ function LoginPageContent() {
                       <button
                         type="button"
                         onClick={() => setShowPassword((v) => !v)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700"
+                        className={`absolute right-2 top-1/2 -translate-y-1/2 ${BTN_ICON}`}
                         title={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
                       >
                         {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -347,7 +348,7 @@ function LoginPageContent() {
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="flex w-full items-center justify-between gap-2 rounded-[10px] bg-gradient-to-r from-blue-600 to-cyan-500 px-5 py-3 font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 focus:ring-4 focus:ring-blue-500/15 disabled:opacity-60"
+                    className={`w-full ${BTN_PRIMARY}`}
                   >
                     <span>{isLoading ? 'Validando...' : 'Entrar no sistema'}</span>
                     {isLoading ? <ChevronRight size={18} /> : <ArrowRight size={18} />}
@@ -420,14 +421,14 @@ function LoginPageContent() {
                   <div className="flex gap-3 pt-2">
                     <button
                       onClick={() => setLoginStep('credentials')}
-                      className="flex-1 rounded-[10px] border border-slate-200 bg-white py-3 px-4 font-semibold text-slate-600 transition-all hover:bg-slate-50"
+                      className={`flex-1 ${BTN_SECONDARY_SM}`}
                     >
                       Voltar
                     </button>
                     <button
                       onClick={handleOrganizationConfirm}
                       disabled={isLoading || !selectedOrgId}
-                      className="flex-[2] rounded-[10px] bg-gradient-to-r from-blue-600 to-cyan-500 py-3 px-4 font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:opacity-60"
+                      className={`flex-[2] ${BTN_PRIMARY}`}
                     >
                       {isLoading ? 'Entrando...' : 'Entrar na empresa'}
                     </button>

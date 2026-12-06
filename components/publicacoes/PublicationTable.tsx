@@ -4,6 +4,7 @@ import React from 'react'
 import { ArrowUpRight, FileSearch } from 'lucide-react'
 import { cn, formatDate } from '@/lib/utils'
 import { type PublicationItem } from '@/lib/publications'
+import { BTN_PRIMARY } from '@/lib/button-styles'
 
 export const publicationStatusClasses: Record<string, string> = {
   'A triar': 'border-amber-200 bg-amber-50 text-amber-700',
@@ -192,7 +193,7 @@ export function PublicationTable({ items, onSelect, selectedId = null }: Publica
               <button
                 type="button"
                 onClick={(event) => { event.stopPropagation(); onSelect(item) }}
-                className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-xl border border-blue-100 bg-[#edf5ff] px-3 text-sm font-bold text-blue-700 transition-colors hover:bg-[#e3eeff]"
+                className={BTN_PRIMARY}
               >
                 Ler e triar <ArrowUpRight size={14} />
               </button>

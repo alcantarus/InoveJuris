@@ -27,6 +27,18 @@ import { toast } from 'sonner'
 import { cn, formatDate, removeAccents } from '@/lib/utils'
 import { getAppEnv } from '@/lib/env'
 import { BtnAcao } from '@/components/BtnAcao'
+import {
+  BTN_CHIP,
+  BTN_CHIP_ACTIVE,
+  BTN_DANGER,
+  BTN_ICON,
+  BTN_ICON_DANGER,
+  BTN_OUTLINE,
+  BTN_PRIMARY,
+  BTN_PRIMARY_FOOTER,
+  BTN_SECONDARY,
+  BTN_SECONDARY_SM,
+} from '@/lib/button-styles'
 
 interface LawArea {
   id: number
@@ -52,10 +64,6 @@ const FIELD_CLASS =
 const LABEL_CLASS = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
 const MODAL_FOOTER_CLASS =
   'sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4'
-const MODAL_CANCEL_BTN_CLASS =
-  'inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none'
-const MODAL_SAVE_BTN_CLASS =
-  'inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none'
 
 const SECTION_ICON =
   'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
@@ -126,8 +134,8 @@ const ProductActions = ({
       type="button"
       onClick={(event) => { event.stopPropagation(); onEdit(product) }}
       className={touchOptimized
-        ? "inline-flex items-center justify-center min-h-[40px] min-w-[40px] p-2.5 text-slate-600 hover:text-blue-600 hover:bg-blue-50 bg-slate-50 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-        : "p-2 text-slate-600 md:text-slate-400 hover:text-blue-600 hover:bg-blue-50 bg-slate-50 md:bg-transparent rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"}
+        ? cn(BTN_ICON, 'min-h-[40px] min-w-[40px]')
+        : BTN_ICON}
       title="Editar Produto"
       aria-label="Editar Produto"
     >
@@ -138,8 +146,8 @@ const ProductActions = ({
       type="button"
       onClick={(e) => onDelete(e, product.id)}
       className={touchOptimized
-        ? "inline-flex items-center justify-center min-h-[40px] min-w-[40px] p-2.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-        : "p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"}
+        ? cn(BTN_ICON_DANGER, 'min-h-[40px] min-w-[40px]')
+        : BTN_ICON_DANGER}
       title="Excluir Produto"
       aria-label="Excluir Produto"
     >
@@ -540,7 +548,7 @@ export default function ProdutosPage() {
           <div className="flex flex-wrap items-center gap-2 self-start md:justify-end md:self-auto">
             <button 
               onClick={openDiseaseModal}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
+              className={BTN_OUTLINE}
             >
               <Stethoscope size={16} className="text-slate-400" />
               Nova Doença
@@ -548,7 +556,7 @@ export default function ProdutosPage() {
             <button
               type="button"
               onClick={openAreaModal}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
+              className={BTN_OUTLINE}
             >
               <Scale size={16} className="text-slate-400" />
               Áreas
@@ -557,7 +565,7 @@ export default function ProdutosPage() {
               slug="products.create"
               type="button"
               onClick={() => handleOpenModal()}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
+              className={BTN_PRIMARY}
             >
               <Plus size={18} />
               Novo Produto
@@ -612,10 +620,8 @@ export default function ProdutosPage() {
                 onClick={() => setAreaFilter(chip.id)}
                 aria-pressed={areaFilter === chip.id}
                 className={cn(
-                  'shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-[11px] font-bold transition-colors',
-                  areaFilter === chip.id
-                    ? 'border-blue-200 bg-[#edf5ff] text-blue-700'
-                    : 'border-slate-200 bg-white text-slate-500 hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700'
+                  'shrink-0',
+                  areaFilter === chip.id ? BTN_CHIP_ACTIVE : BTN_CHIP
                 )}
               >
                 {chip.label}
@@ -625,7 +631,7 @@ export default function ProdutosPage() {
               <button
                 type="button"
                 onClick={clearFilters}
-                className="ml-auto shrink-0 whitespace-nowrap rounded-full px-2 py-1.5 text-[11px] font-bold text-slate-400 transition-colors hover:text-rose-600"
+                className={cn(BTN_CHIP, 'ml-auto shrink-0')}
               >
                 Limpar
               </button>
@@ -738,7 +744,7 @@ export default function ProdutosPage() {
               {hasActiveFilters && (
                 <button
                   onClick={clearFilters}
-                  className="mt-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-600 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
+                  className={cn(BTN_OUTLINE, 'mt-4')}
                 >
                   Limpar filtros
                 </button>
@@ -780,14 +786,14 @@ export default function ProdutosPage() {
               <button
                 type="button"
                 onClick={() => { const product = selectedProduct; setSelectedProduct(null); handleOpenModal(product) }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#d7e0ff] bg-[#eef2ff] px-3 py-1.5 text-[12px] font-bold text-[#4f6af5] transition-colors hover:bg-[#e3e9ff]"
+                className={BTN_OUTLINE}
               >
                 <Pencil size={13} /> Alterar
               </button>
               <button
                 type="button"
                 onClick={() => setSelectedProduct(null)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-bold text-slate-600 transition-colors hover:bg-slate-50"
+                className={BTN_SECONDARY_SM}
               >
                 Fechar
               </button>
@@ -795,7 +801,7 @@ export default function ProdutosPage() {
                 slug="products.delete"
                 type="button"
                 onClick={(e) => { const id = selectedProduct.id; setSelectedProduct(null); handleDelete(e, id) }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-[12px] font-bold text-rose-600 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40"
+                className={BTN_DANGER}
               >
                 <Trash2 size={13} /> Excluir
               </BtnAcao>
@@ -857,14 +863,14 @@ export default function ProdutosPage() {
               <button 
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className={MODAL_CANCEL_BTN_CLASS}
+                className={BTN_SECONDARY}
               >
                 <X size={16} /> Cancelar
               </button>
               <BtnAcao
                 slug={editingProduct ? 'products.update' : 'products.create'}
                 type="submit"
-                className={MODAL_SAVE_BTN_CLASS}
+                className={BTN_PRIMARY_FOOTER}
               >
                 <Check size={16} /> Salvar
               </BtnAcao>
@@ -883,7 +889,7 @@ export default function ProdutosPage() {
             <button
               type="button"
               onClick={() => setIsAreaModalOpen(false)}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-blue-700"
+              className={BTN_SECONDARY_SM}
             >
               <ArrowLeft size={14} /> Voltar para Produtos
             </button>
@@ -948,7 +954,7 @@ export default function ProdutosPage() {
                           <button
                             type="button"
                             onClick={() => handleUpdateArea(area)}
-                            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-emerald-600 transition-colors hover:bg-emerald-50"
+                            className={BTN_ICON}
                             title="Salvar"
                             aria-label="Salvar"
                           >
@@ -957,7 +963,7 @@ export default function ProdutosPage() {
                           <button
                             type="button"
                             onClick={cancelEditArea}
-                            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+                            className={BTN_ICON}
                             title="Cancelar edição"
                             aria-label="Cancelar edição"
                           >
@@ -982,7 +988,7 @@ export default function ProdutosPage() {
                             slug="products.update"
                             type="button"
                             onClick={() => startEditArea(area)}
-                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-blue-50 hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
+                            className={BTN_ICON}
                             title="Editar Área"
                             aria-label="Editar Área"
                           >
@@ -992,7 +998,7 @@ export default function ProdutosPage() {
                             slug="products.delete"
                             type="button"
                             onClick={() => handleDeleteArea(area)}
-                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40"
+                            className={BTN_ICON_DANGER}
                             title="Excluir Área"
                             aria-label="Excluir Área"
                           >
@@ -1021,7 +1027,7 @@ export default function ProdutosPage() {
               <button 
                 type="button"
                 onClick={() => setIsAreaModalOpen(false)}
-                className={MODAL_CANCEL_BTN_CLASS}
+                className={BTN_SECONDARY}
               >
                 <X size={16} /> Cancelar
               </button>
@@ -1030,7 +1036,7 @@ export default function ProdutosPage() {
                 type="submit"
                 form="area-create-form"
                 disabled={!areaName.trim()}
-                className={MODAL_SAVE_BTN_CLASS}
+                className={BTN_PRIMARY_FOOTER}
               >
                 <Check size={16} /> Salvar
               </BtnAcao>
@@ -1049,7 +1055,7 @@ export default function ProdutosPage() {
             <button
               type="button"
               onClick={() => setIsDiseaseModalOpen(false)}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-blue-700"
+              className={BTN_SECONDARY_SM}
             >
               <ArrowLeft size={14} /> Voltar para Produtos
             </button>
@@ -1107,14 +1113,14 @@ export default function ProdutosPage() {
               <button 
                 type="button"
                 onClick={() => setIsDiseaseModalOpen(false)}
-                className={MODAL_CANCEL_BTN_CLASS}
+                className={BTN_SECONDARY}
               >
                 <X size={16} /> Cancelar
               </button>
               <BtnAcao
                 slug="diseases.create"
                 type="submit"
-                className={MODAL_SAVE_BTN_CLASS}
+                className={BTN_PRIMARY_FOOTER}
               >
                 <Check size={16} /> Salvar
               </BtnAcao>

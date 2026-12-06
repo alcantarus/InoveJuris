@@ -24,6 +24,7 @@ import { useAuth } from '@/lib/auth'
 import { formatCurrency, formatDate, getTodayBR } from '@/lib/utils'
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
 import { BtnAcao } from '@/components/BtnAcao'
+import { BTN_ICON, BTN_ICON_DANGER, BTN_PRIMARY, BTN_PRIMARY_FOOTER, BTN_SECONDARY } from '@/lib/button-styles'
 import { SynapseSubpageHeader } from '../_components/SynapseSubpageHeader'
 
 interface BankAccount {
@@ -263,7 +264,7 @@ export default function ContasBancariasPage() {
           action={
             <button
               onClick={() => toggleVisibility('cashflow_all')}
-              className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+              className={BTN_ICON}
               title={isVisible('cashflow_all') ? "Ocultar valores" : "Mostrar valores"}
             >
               {isVisible('cashflow_all') ? <Eye size={18} /> : <EyeOff size={18} />}
@@ -274,7 +275,7 @@ export default function ContasBancariasPage() {
               slug="cashflow.create"
               type="button"
               onClick={() => handleOpenModal()}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
+              className={BTN_PRIMARY}
             >
               <Plus size={18} />
               Nova Conta
@@ -333,7 +334,7 @@ export default function ContasBancariasPage() {
                     slug="cashflow.update"
                     type="button"
                     onClick={() => handleOpenModal(account)}
-                    className="p-2 text-slate-600 md:text-slate-400 hover:text-blue-600 hover:bg-blue-50 bg-slate-50 md:bg-transparent rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                    className={BTN_ICON}
                     title="Editar Conta"
                   >
                     <Edit2 size={16} />
@@ -342,7 +343,7 @@ export default function ContasBancariasPage() {
                     slug="cashflow.delete"
                     type="button"
                     onClick={() => handleDelete(account.id)}
-                    className="p-2 text-slate-600 md:text-slate-400 hover:text-rose-600 hover:bg-rose-50 bg-slate-50 md:bg-transparent rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                    className={BTN_ICON_DANGER}
                     title="Excluir Conta"
                   >
                     <Trash2 size={16} />
@@ -394,7 +395,7 @@ export default function ContasBancariasPage() {
               <p className="text-slate-500 mt-1">Cadastre sua primeira conta bancária ou caixa para começar.</p>
               <button 
                 onClick={() => handleOpenModal()}
-                className="mt-6 inline-flex items-center gap-2 text-blue-600 font-semibold hover:text-blue-700"
+                className={`mt-6 ${BTN_PRIMARY}`}
               >
                 <Plus size={20} />
                 Cadastrar agora
@@ -461,7 +462,7 @@ export default function ContasBancariasPage() {
               <button 
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                className={BTN_SECONDARY}
               >
                 <X size={16} />
                 Cancelar
@@ -469,7 +470,7 @@ export default function ContasBancariasPage() {
               <BtnAcao
                 slug={editingAccount ? 'cashflow.update' : 'cashflow.create'}
                 type="submit"
-                className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                className={BTN_PRIMARY_FOOTER}
               >
                 <Check size={16} />
                 Salvar

@@ -1,6 +1,7 @@
 import React from 'react'
 import Link from 'next/link'
 import { ArrowLeft, LucideIcon } from 'lucide-react'
+import { BTN_ICON } from '@/lib/button-styles'
 
 interface SynapseSubpageHeaderProps {
   /** Nome da subpágina exibido no fim do breadcrumb. */
@@ -25,7 +26,7 @@ export function SynapseSubpageHeader({ page, title, description, icon: Icon, act
         <div className="mb-3 flex items-center gap-2">
           <Link
             href="/fluxo-caixa"
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+            className={BTN_ICON}
             aria-label="Voltar para Fluxo de Caixa"
           >
             <ArrowLeft size={16} />

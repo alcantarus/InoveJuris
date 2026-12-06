@@ -6,6 +6,7 @@ import { Globe, Clock, AlertTriangle, CheckCircle2, SlidersHorizontal } from 'lu
 import { useSettings } from '@/components/providers/SettingsProvider';
 import { LogoUpload } from './LogoUpload';
 import { BtnAcao } from '@/components/BtnAcao';
+import { BTN_PRIMARY } from '@/lib/button-styles';
 import { SettingsCard } from './SettingsCard';
 import { SettingsPill } from './SettingsPill';
 
@@ -135,7 +136,7 @@ export function GeneralTab() {
           slug="settings.update"
           onClick={handleSave}
           disabled={isSaving}
-          className="rounded-xl bg-blue-600 px-6 py-2 font-medium text-white shadow-sm transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className={BTN_PRIMARY}
         >
           {isSaving ? 'Salvando...' : 'Salvar'}
         </BtnAcao>

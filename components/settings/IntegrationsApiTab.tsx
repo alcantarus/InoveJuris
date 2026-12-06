@@ -7,6 +7,7 @@ import { Mail, Webhook, Key, Copy, CheckCircle2, AlertCircle } from 'lucide-reac
 import { toast } from 'sonner';
 import { useSettings } from '@/components/providers/SettingsProvider';
 import { BtnAcao } from '@/components/BtnAcao';
+import { BTN_PRIMARY, BTN_OUTLINE, BTN_SECONDARY_SM, BTN_ICON, BTN_DANGER } from '@/lib/button-styles';
 
 // Fonte única das linhas da matriz, usada pela tabela desktop e pelos cards mobile.
 const notificationEvents = [
@@ -163,7 +164,7 @@ export function IntegrationsApiTab() {
               type="button"
               onClick={handleTestSmtp}
               disabled={isTesting}
-              className="px-4 py-2 text-sm font-medium text-blue-600 bg-blue-50 rounded-md hover:bg-blue-100 transition-colors flex items-center disabled:opacity-50"
+              className={BTN_OUTLINE}
             >
               <Mail className="h-4 w-4 mr-2" />
               {isTesting ? 'Testando...' : 'Testar Conexão SMTP'}
@@ -179,7 +180,7 @@ export function IntegrationsApiTab() {
                 slug="settings.update"
                 onClick={handleSaveSmtp}
                 disabled={isSaving}
-                className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 transition-colors disabled:opacity-50"
+                className={BTN_PRIMARY}
               >
                 {isSaving ? 'Salvando...' : 'Salvar'}
               </BtnAcao>
@@ -202,11 +203,11 @@ export function IntegrationsApiTab() {
               </div>
             </div>
             <div className="flex items-center space-x-3">
-              <button className="text-sm text-slate-600 hover:text-slate-800">Editar</button>
+              <button className={BTN_SECONDARY_SM}>Editar</button>
               <Switch initialChecked={true} />
             </div>
           </div>
-          <button className="text-sm text-blue-600 font-medium hover:text-blue-700">
+          <button className={BTN_PRIMARY}>
             + Adicionar Webhook
           </button>
         </div>
@@ -224,18 +225,18 @@ export function IntegrationsApiTab() {
                 <p className="text-sm font-medium text-slate-900">Integração ERP Externo</p>
                 <div className="flex items-center mt-1">
                   <code className="text-xs bg-slate-100 text-slate-600 px-2 py-1 rounded">sk_live_••••••••••••••••</code>
-                  <button className="ml-2 text-slate-600 hover:text-slate-800">
+                  <button className={BTN_ICON + ' ml-2'}>
                     <Copy className="h-3 w-3" />
                   </button>
                 </div>
                 <p className="text-xs text-slate-600 mt-1">Criada em 01/01/2026 • Expira em 01/01/2027</p>
               </div>
             </div>
-            <button className="text-sm text-rose-600 hover:text-rose-700 font-medium">
+            <button className={BTN_DANGER}>
               Revogar
             </button>
           </div>
-          <button className="text-sm text-blue-600 font-medium hover:text-blue-700">
+          <button className={BTN_PRIMARY}>
             + Gerar Nova Chave
           </button>
         </div>

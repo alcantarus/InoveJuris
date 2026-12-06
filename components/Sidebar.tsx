@@ -42,6 +42,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react'
 import Image from 'next/image'
 import { cn } from '@/lib/utils'
+import { BTN_ICON, BTN_OUTLINE } from '@/lib/button-styles'
 import { UserMenu } from '@/components/UserMenu'
 import { useAuth } from '@/lib/auth'
 import { getIsProduction, getEnvName } from '@/lib/env'
@@ -267,7 +268,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
         </div>
         <div className="flex items-center gap-1">
           <button
-            className="rounded-lg p-2 text-slate-600 transition-colors hover:bg-slate-50"
+            className={BTN_ICON}
             onClick={() => window.dispatchEvent(new Event('open-global-search'))}
             title="Buscar no sistema"
           >
@@ -276,7 +277,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
           <Link
             href="/notificacoes"
             onClick={() => setIsMobileOpen(false)}
-            className="relative rounded-lg p-2 text-slate-600 transition-colors hover:bg-slate-50"
+            className={cn(BTN_ICON, 'relative')}
             title="Notificações"
           >
             <Bell size={22} />
@@ -287,7 +288,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
             )}
           </Link>
           <button 
-            className="p-2 text-slate-600 hover:bg-slate-50 rounded-lg transition-colors"
+            className={BTN_ICON}
             onClick={() => setIsMobileOpen(!isMobileOpen)}
           >
             {isMobileOpen ? <X size={24} /> : <Menu size={24} />}
@@ -357,7 +358,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
             {isOpen && (
               <button
                 onClick={toggleMenu}
-                className="ml-auto rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                className={cn(BTN_ICON, 'ml-auto')}
                 title="Recolher menu"
                 aria-label="Recolher menu"
               >
@@ -617,7 +618,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
                     <button
                       type="button"
                       onClick={handleCopyPhone}
-                      className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-50"
+                      className={cn(BTN_OUTLINE, 'mt-3 w-full')}
                     >
                       {copiedPhone ? <Check size={14} /> : <Copy size={14} />}
                       {copiedPhone ? 'Telefone copiado!' : 'Copiar telefone'}

@@ -5,6 +5,7 @@ import { Card } from '../ui/Card';
 import { Search, Filter, Download, User, Settings, Database, ShieldAlert, Clock, ArrowRight } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { removeAccents } from '@/lib/utils';
+import { BTN_OUTLINE } from '@/lib/button-styles';
 
 interface AuditLog {
   id: number;
@@ -131,12 +132,12 @@ export function AuditLogsTab() {
             />
           </div>
           <div className="flex space-x-2 w-full sm:w-auto">
-            <button className="flex items-center justify-center px-4 py-2 border border-slate-300 rounded-md shadow-sm text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 w-full sm:w-auto">
-              <Filter className="h-4 w-4 mr-2 text-slate-600" />
+            <button className={BTN_OUTLINE + ' w-full sm:w-auto'}>
+              <Filter className="h-4 w-4" />
               Filtrar
             </button>
-            <button className="flex items-center justify-center px-4 py-2 border border-slate-300 rounded-md shadow-sm text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 w-full sm:w-auto">
-              <Download className="h-4 w-4 mr-2 text-slate-600" />
+            <button className={BTN_OUTLINE + ' w-full sm:w-auto'}>
+              <Download className="h-4 w-4" />
               Exportar
             </button>
           </div>
@@ -241,8 +242,8 @@ export function AuditLogsTab() {
               <ArrowRight size={14} />
             </a>
             <div className="flex space-x-2">
-              <button className="px-3 py-1 border border-slate-300 rounded-md text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed" disabled>Anterior</button>
-              <button className="px-3 py-1 border border-slate-300 rounded-md text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed" disabled>Próxima</button>
+              <button className={BTN_OUTLINE} disabled>Anterior</button>
+              <button className={BTN_OUTLINE} disabled>Próxima</button>
             </div>
           </div>
         </div>

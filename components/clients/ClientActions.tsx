@@ -1,12 +1,13 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { MoreVertical, Gift, User, Edit2, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { BTN_ICON } from '@/lib/button-styles';
 
 export function ClientActions({ client, onEdit, onDelete, onBirthday }: { client: any, onEdit: () => void, onDelete: () => void, onBirthday: () => void }) {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <button className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors">
+        <button className={BTN_ICON}>
           <MoreVertical size={18} />
         </button>
       </DropdownMenu.Trigger>

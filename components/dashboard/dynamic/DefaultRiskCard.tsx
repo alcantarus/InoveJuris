@@ -3,6 +3,7 @@ import { cn, formatCurrency } from '@/lib/utils';
 import { usePrivacyVersion } from '@/lib/usePrivacyVersion';
 import { AlertOctagon, ChevronRight } from 'lucide-react';
 import { motion } from 'motion/react';
+import { BTN_PRIMARY } from '@/lib/button-styles';
 
 export const DefaultRiskCard = ({ riskAmount, count, onAction }: { riskAmount: number, count: number, onAction: () => void }) => {
   usePrivacyVersion();
@@ -22,7 +23,7 @@ export const DefaultRiskCard = ({ riskAmount, count, onAction }: { riskAmount: n
       <p className="text-sm text-slate-500 mb-4">Total em risco: {formatCurrency(riskAmount)}</p>
       <button 
         onClick={onAction}
-        className="flex items-center justify-between w-full p-3 bg-rose-50 text-rose-800 rounded-xl text-sm font-semibold hover:bg-rose-100 transition-colors"
+        className={`${BTN_PRIMARY} w-full`}
       >
         <span>Iniciar Renegociação</span>
         <ChevronRight size={16} />

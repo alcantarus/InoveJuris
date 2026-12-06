@@ -28,6 +28,7 @@ import { SettingsSkeleton } from '@/components/settings/SettingsSkeleton';
 import { SettingsPill } from '@/components/settings/SettingsPill';
 import { useAuth } from '@/lib/auth';
 import { normalizeSearchText } from '@/lib/utils';
+import { BTN_SECONDARY_SM } from '@/lib/button-styles';
 
 const GeneralTab = lazy(() => import('@/components/settings/GeneralTab').then(m => ({ default: m.GeneralTab })));
 const AppearanceTab = lazy(() => import('@/components/settings/AppearanceTab').then(m => ({ default: m.AppearanceTab })));
@@ -86,7 +87,7 @@ export default function SettingsPage() {
         <p className="text-slate-500">Você não tem permissão para acessar as configurações do sistema.</p>
         <button
           onClick={() => router.push('/')}
-          className="text-blue-600 hover:text-blue-800 font-medium"
+          className={BTN_SECONDARY_SM}
         >
           Voltar para o Dashboard
         </button>

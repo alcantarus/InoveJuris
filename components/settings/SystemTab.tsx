@@ -6,6 +6,7 @@ import { supabase, getSupabaseConfig } from '@/lib/supabase';
 import { getAppEnv } from '@/lib/env';
 import { toast } from 'sonner';
 import { BtnAcao } from '@/components/BtnAcao';
+import { BTN_PRIMARY, BTN_OUTLINE, BTN_DANGER } from '@/lib/button-styles';
 
 const SQL_SCRIPT = `-- 1. Users Table (RBAC)
 CREATE TABLE IF NOT EXISTS users (
@@ -950,7 +951,7 @@ export function SystemTab() {
               <BtnAcao
                 slug="settings.update"
                 onClick={handleConfigureDatabase}
-                className="inline-flex items-center rounded-md bg-emerald-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+                className={BTN_PRIMARY}
               >
                 {copySuccess ? <CheckCircle2 className="mr-2 h-4 w-4" /> : <Copy className="mr-2 h-4 w-4" />}
                 {copySuccess ? 'Script Copiado!' : 'Configurar Banco de Dados (Abrir Supabase)'}
@@ -980,7 +981,7 @@ export function SystemTab() {
                 type="button"
                 onClick={handleVerifyIntegrity}
                 disabled={integrityStatus === 'checking'}
-                className="inline-flex items-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 hover:bg-slate-50 disabled:opacity-50"
+                className={BTN_OUTLINE}
               >
                 {integrityStatus === 'checking' ? 'Verificando Tabelas...' : 'Verificar Tabelas'}
               </button>
@@ -989,7 +990,7 @@ export function SystemTab() {
                 type="button"
                 onClick={runIntegrityCheck}
                 disabled={checkingIntegrity}
-                className="inline-flex items-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 hover:bg-slate-50 disabled:opacity-50"
+                className={BTN_OUTLINE}
               >
                 {checkingIntegrity ? (
                     <>
@@ -1175,7 +1176,7 @@ export function SystemTab() {
                 slug="audit.delete"
                 onClick={handleCleanAudit}
                 disabled={cleaningAudit || !auditStartDate || !auditEndDate}
-                className="inline-flex items-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-red-600 shadow-sm ring-1 ring-inset ring-red-300 hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                className={BTN_DANGER}
               >
                 {cleaningAudit ? (
                   <>
@@ -1247,7 +1248,7 @@ export function SystemTab() {
               <BtnAcao
                 requireSuperadmin
                 onClick={saveSupabaseConfig}
-                className="inline-flex items-center rounded-md bg-blue-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                className={BTN_PRIMARY}
               >
                 <Save className="mr-2 h-4 w-4" />
                 Salvar
@@ -1255,7 +1256,7 @@ export function SystemTab() {
               <BtnAcao
                 requireSuperadmin
                 onClick={restoreDefaultSupabaseConfig}
-                className="inline-flex items-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 hover:bg-slate-50"
+                className={BTN_OUTLINE}
               >
                 <RotateCcw className="mr-2 h-4 w-4" />
                 Restaurar Padrão

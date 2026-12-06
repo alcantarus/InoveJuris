@@ -34,6 +34,15 @@ import { formatCurrency, formatDate, cn, getTodayBR } from '@/lib/utils'
 import { usePrivacyVersion } from '@/lib/usePrivacyVersion'
 import { motion } from 'motion/react'
 import { BtnAcao } from '@/components/BtnAcao'
+import {
+  BTN_ICON,
+  BTN_ICON_DANGER,
+  BTN_OUTLINE,
+  BTN_PRIMARY,
+  BTN_PRIMARY_FOOTER,
+  BTN_SECONDARY,
+  BTN_SECONDARY_SM,
+} from '@/lib/button-styles'
 
 // Padrão visual SYNAPSE das telas cadastrais: labels pequenas em caixa alta,
 // inputs com foco azul suave, seções em card e rodapé fixo de ações.
@@ -208,7 +217,7 @@ export default function ClientProfilePage() {
       <DashboardLayout>
         <div className="rounded-2xl border border-[#e3e8f2] bg-white px-6 py-12 text-center shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
           <h2 className="text-xl font-extrabold tracking-tight text-slate-800">Cliente não encontrado</h2>
-          <button onClick={() => router.push('/clientes')} className="mt-4 text-sm font-bold text-blue-600 hover:underline">Voltar para Clientes</button>
+          <button onClick={() => router.push('/clientes')} className={cn(BTN_SECONDARY_SM, 'mt-4')}>Voltar para Clientes</button>
         </div>
       </DashboardLayout>
     )
@@ -400,7 +409,7 @@ export default function ClientProfilePage() {
         <div className="flex items-center gap-3">
           <button
             onClick={() => router.push('/clientes')}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-[#e3e8f2] bg-white text-slate-500 shadow-sm transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
+            className={BTN_ICON}
             title="Voltar para Clientes"
           >
             <ArrowLeft size={18} />
@@ -446,15 +455,15 @@ export default function ClientProfilePage() {
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={handleGenerateOnboardingLink}
-                className="inline-flex items-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2 text-xs font-bold text-slate-600 shadow-sm transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
+                className={BTN_OUTLINE}
                 title="Gerar Link de Atualização Cadastral"
               >
                 <LinkIcon size={16} /> Link Onboarding
               </button>
-              <button className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-700 shadow-sm transition-colors hover:bg-emerald-100">
+              <button className={BTN_OUTLINE}>
                 <MessageCircle size={16} /> WhatsApp
               </button>
-              <button className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3.5 py-2 text-xs font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110">
+              <button className={BTN_PRIMARY}>
                 <Edit2 size={16} /> Editar
               </button>
             </div>
@@ -470,7 +479,7 @@ export default function ClientProfilePage() {
             <BtnAcao
               slug="clients.update"
               onClick={() => setShowTagModal(true)}
-              className="inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 px-3 py-1 text-xs font-semibold text-slate-500 transition-colors hover:border-blue-300 hover:bg-[#f6faff] hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+              className={BTN_SECONDARY_SM}
             >
               <Plus size={12} /> Adicionar Tag
             </BtnAcao>
@@ -563,7 +572,7 @@ export default function ClientProfilePage() {
                 <h3 className="text-sm font-extrabold tracking-tight text-slate-900">Processos Vinculados</h3>
                 <button 
                   onClick={fetchAvailableProcesses}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-1.5 text-xs font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110"
+                  className={BTN_PRIMARY}
                 >
                   <Plus size={14} />
                   Vincular Processo
@@ -602,7 +611,7 @@ export default function ClientProfilePage() {
             <div className="overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e8eef5] p-4">
                 <h3 className="text-sm font-extrabold tracking-tight text-slate-900">Contratos</h3>
-                <button className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-1.5 text-xs font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110">
+                <button className={BTN_PRIMARY}>
                   <Plus size={14} />
                   Novo Contrato
                 </button>
@@ -653,7 +662,7 @@ export default function ClientProfilePage() {
                     slug="documents.create"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={isUploading}
-                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3.5 py-2 text-xs font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:opacity-70"
+                    className={BTN_PRIMARY}
                   >
                     {isUploading ? (
                       <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
@@ -681,7 +690,7 @@ export default function ClientProfilePage() {
                       </div>
                       <div className="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
                         <button
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-[#edf5ff] hover:text-blue-600"
+                          className={BTN_ICON}
                           title="Abrir/baixar"
                           onClick={(e) => { e.stopPropagation(); window.open(storageUrl(doc.file_url, 'client_documents'), '_blank') }}
                         >
@@ -692,7 +701,7 @@ export default function ClientProfilePage() {
                           onClick={(e: any) => { e?.stopPropagation?.(); void handleDeleteDocument(doc) }}
                           disabled={deletingDocId === doc.id}
                           title="Excluir documento"
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                          className={BTN_ICON_DANGER}
                         >
                           {deletingDocId === doc.id ? (
                             <div className="h-4 w-4 animate-spin rounded-full border-2 border-red-500 border-t-transparent" />
@@ -720,7 +729,7 @@ export default function ClientProfilePage() {
                 <h3 className="text-sm font-extrabold tracking-tight text-slate-900">Histórico de Interações</h3>
                 <button 
                   onClick={() => setShowInteractionModal(true)}
-                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3.5 py-2 text-xs font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110"
+                  className={BTN_PRIMARY}
                 >
                   <Plus size={16} /> Registrar Interação
                 </button>
@@ -769,7 +778,7 @@ export default function ClientProfilePage() {
               <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Registrar Interação</h2>
               <button 
                 onClick={() => setShowInteractionModal(false)}
-                className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
+                className={BTN_ICON}
               >
                 &times;
               </button>
@@ -820,7 +829,7 @@ export default function ClientProfilePage() {
                 <button 
                   type="button"
                   onClick={() => setShowInteractionModal(false)}
-                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                  className={BTN_SECONDARY}
                 >
                   Cancelar
                 </button>
@@ -828,7 +837,7 @@ export default function ClientProfilePage() {
                   slug="clients.update"
                   type="submit"
                   disabled={isSubmittingInteraction}
-                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                  className={BTN_PRIMARY_FOOTER}
                 >
                   <Check size={15} strokeWidth={3} />
                   {isSubmittingInteraction ? 'Salvando...' : 'Salvar'}
@@ -851,7 +860,7 @@ export default function ClientProfilePage() {
               <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Vincular Processo</h2>
               <button 
                 onClick={() => setShowLinkProcessModal(false)}
-                className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
+                className={BTN_ICON}
               >
                 &times;
               </button>
@@ -878,14 +887,14 @@ export default function ClientProfilePage() {
                 <button 
                   type="button"
                   onClick={() => setShowLinkProcessModal(false)}
-                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                  className={BTN_SECONDARY}
                 >
                   Cancelar
                 </button>
                 <button 
                   onClick={handleLinkProcess}
                   disabled={isLinkingProcess || !selectedProcessId}
-                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                  className={BTN_PRIMARY_FOOTER}
                 >
                   {isLinkingProcess ? 'Vinculando...' : 'Salvar'}
                 </button>
@@ -905,7 +914,7 @@ export default function ClientProfilePage() {
               <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Adicionar Tag</h2>
               <button 
                 onClick={() => setShowTagModal(false)}
-                className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
+                className={BTN_ICON}
               >
                 &times;
               </button>
@@ -930,7 +939,7 @@ export default function ClientProfilePage() {
                 <button 
                   type="button"
                   onClick={() => setShowTagModal(false)}
-                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                  className={BTN_SECONDARY}
                 >
                   Cancelar
                 </button>
@@ -938,7 +947,7 @@ export default function ClientProfilePage() {
                   slug="clients.update"
                   type="submit"
                   disabled={isAddingTag}
-                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                  className={BTN_PRIMARY_FOOTER}
                 >
                   <Check size={15} strokeWidth={3} />
                   {isAddingTag ? 'Salvando...' : 'Salvar'}

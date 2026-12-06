@@ -23,12 +23,18 @@ import {
 import { toast } from 'sonner'
 import { useAuth } from '@/lib/auth'
 import {
+  BTN_PRIMARY,
+  BTN_PRIMARY_FOOTER,
+  BTN_SECONDARY,
+  BTN_SECONDARY_SM,
+  BTN_OUTLINE,
+  BTN_ICON,
+} from '@/lib/button-styles'
+import {
   FormSection,
   ModalFooter,
   SETTINGS_INPUT,
   SETTINGS_LABEL,
-  SETTINGS_PRIMARY,
-  SETTINGS_SECONDARY,
   SETTINGS_SECTION_ICON,
 } from './SettingsForm'
 import {
@@ -291,8 +297,8 @@ export function VaultTab() {
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button onClick={exportReport} className="px-4 py-2.5 rounded-xl bg-white/10 border border-white/15 text-white text-sm font-semibold hover:bg-white/15 inline-flex items-center gap-2"><Download size={16} /> Exportar relatório</button>
-            {canManage && <button onClick={() => openArchive()} className="px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-sm font-black hover:bg-emerald-400 inline-flex items-center gap-2"><KeyRound size={16} /> Arquivar chave</button>}
+            <button onClick={exportReport} className={BTN_OUTLINE}><Download size={16} /> Exportar relatório</button>
+            {canManage && <button onClick={() => openArchive()} className={BTN_PRIMARY}><KeyRound size={16} /> Arquivar chave</button>}
           </div>
         </div>
       </div>
@@ -352,9 +358,9 @@ export function VaultTab() {
             <p className="text-sm text-slate-500">O banco guarda só o cofre cifrado. O segredo real só aparece após desbloqueio autorizado.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => void load()} disabled={loading} className="px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50 inline-flex items-center gap-2">{loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} Atualizar</button>
-            {canManage && <button onClick={() => setRotateOpen(true)} className="px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold hover:bg-slate-50 inline-flex items-center gap-2"><RefreshCw size={14} /> Rotação guiada</button>}
-            {canManage && <button onClick={() => openArchive()} className="px-3 py-2 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800 inline-flex items-center gap-2"><KeyRound size={14} /> Arquivar chave</button>}
+            <button onClick={() => void load()} disabled={loading} className={BTN_OUTLINE}>{loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} Atualizar</button>
+            {canManage && <button onClick={() => setRotateOpen(true)} className={BTN_OUTLINE}><RefreshCw size={14} /> Rotação guiada</button>}
+            {canManage && <button onClick={() => openArchive()} className={BTN_PRIMARY}><KeyRound size={14} /> Arquivar chave</button>}
           </div>
         </div>
         <div className="overflow-x-auto">
@@ -373,9 +379,9 @@ export function VaultTab() {
                   <td className="py-4 px-5">{entry.custody.last_verified_at ? <span className="text-emerald-700 font-semibold">{fmtShort(entry.custody.last_verified_at)}</span> : <span className="text-amber-700 font-semibold">Pendente</span>}</td>
                   <td className="py-4 px-5">
                     <div className="flex flex-wrap gap-2">
-                      <button onClick={() => openDetails(entry)} className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold hover:bg-slate-50">Detalhes</button>
-                      {canReveal && serverCanReveal && <button onClick={() => openReveal(entry)} className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold hover:bg-slate-50">Revelar</button>}
-                      {canManage && <button onClick={() => openCustody(entry)} className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold hover:bg-slate-50">Custódia</button>}
+                      <button onClick={() => openDetails(entry)} className={BTN_SECONDARY_SM}>Detalhes</button>
+                      {canReveal && serverCanReveal && <button onClick={() => openReveal(entry)} className={BTN_SECONDARY_SM}>Revelar</button>}
+                      {canManage && <button onClick={() => openCustody(entry)} className={BTN_SECONDARY_SM}>Custódia</button>}
                     </div>
                   </td>
                 </tr>
@@ -426,7 +432,7 @@ export function VaultTab() {
                   <p className="mt-1 text-sm text-slate-500">A chave é cifrada no navegador antes de ir ao banco. O banco nunca recebe a chave ou a frase secreta.</p>
                 </div>
               </div>
-              <button onClick={() => setArchiveOpen(false)} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50" aria-label="Fechar"><X size={16} /></button>
+              <button onClick={() => setArchiveOpen(false)} className={BTN_ICON} aria-label="Fechar"><X size={16} /></button>
             </div>
             <div className="p-5 md:p-6 space-y-5">
               <FormSection title="Identificação da chave" icon={FileKey2}>
@@ -447,8 +453,8 @@ export function VaultTab() {
                   <p className="text-xs text-slate-500">Cole a chave, importe de arquivo .env/.txt ou gere uma nova.</p>
                   <div className="flex flex-wrap gap-2">
                     <input ref={fileRef} type="file" accept=".env,.txt,.json,.key" className="hidden" onChange={(e) => void onImportFile(e.target.files?.[0] || null)} />
-                    <button type="button" onClick={() => fileRef.current?.click()} className="px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold hover:bg-slate-50 inline-flex items-center gap-1.5"><Upload size={13} /> Importar arquivo</button>
-                    <button type="button" onClick={() => { setSecret(generateBackupKeyBase64()); toast.success('Nova chave gerada. Salve no .env.local do agente e no cofre.') }} className="px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold hover:bg-slate-50 inline-flex items-center gap-1.5"><Sparkles size={13} /> Gerar nova chave</button>
+                    <button type="button" onClick={() => fileRef.current?.click()} className={BTN_SECONDARY_SM}><Upload size={13} /> Importar arquivo</button>
+                    <button type="button" onClick={() => { setSecret(generateBackupKeyBase64()); toast.success('Nova chave gerada. Salve no .env.local do agente e no cofre.') }} className={BTN_PRIMARY}><Sparkles size={13} /> Gerar nova chave</button>
                   </div>
                 </div>
                 <textarea rows={3} value={secret} onChange={(e) => setSecret(e.target.value)} className={`${SETTINGS_INPUT} font-mono`} placeholder="Cole BACKUP_ENCRYPTION_KEY (base64 32 bytes)" />
@@ -471,7 +477,7 @@ export function VaultTab() {
               <div className="rounded-2xl border border-blue-200 bg-blue-50/50 p-4 space-y-3">
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
                   <div><div className="font-semibold text-slate-900 flex items-center gap-2"><ShieldCheck size={16} className="text-blue-600" /> Recovery key corporativa (obrigatória)</div><div className="text-xs text-slate-500 mt-0.5">�0 a chave reserva caso a frase secreta seja esquecida. Mostrada uma vez.</div></div>
-                  <button type="button" onClick={() => { setRecoveryGenerated(generateRecoveryKey()); setRecoveryAck(false) }} className="px-3 py-2 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700">Gerar recovery key</button>
+                  <button type="button" onClick={() => { setRecoveryGenerated(generateRecoveryKey()); setRecoveryAck(false) }} className={BTN_PRIMARY}>Gerar recovery key</button>
                 </div>
                 {recoveryGenerated ? (
                   <div className="rounded-xl bg-slate-950 text-slate-100 p-4">
@@ -505,11 +511,11 @@ export function VaultTab() {
               <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900"><AlertTriangle size={14} className="inline mr-1" /> O banco salvará somente: blob cifrado, salt/KDF/iv/tag, key_id, fingerprint e metadados. <b>Não</b> salva frase secreta, recovery key nem chave em texto puro.</div>
             </div>
             <ModalFooter className="px-4 md:px-6">
-              <button onClick={() => setArchiveOpen(false)} className={SETTINGS_SECONDARY}>
+              <button onClick={() => setArchiveOpen(false)} className={BTN_SECONDARY}>
                 <X size={16} />
                 Cancelar
               </button>
-              <button onClick={() => void doArchive()} disabled={busy} className={SETTINGS_PRIMARY}>
+              <button onClick={() => void doArchive()} disabled={busy} className={BTN_PRIMARY_FOOTER}>
                 {busy ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
                 Salvar
               </button>
@@ -523,7 +529,7 @@ export function VaultTab() {
           <div className="max-w-2xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200" onClick={(e) => e.stopPropagation()}>
             <div className="p-5 md:p-6 border-b border-slate-100 flex items-start justify-between gap-4">
               <div><div className="text-xs font-bold uppercase tracking-wide text-slate-400">Ação sensível · auditada</div><h2 className="text-2xl font-black mt-1 text-slate-900">Revelar chave para restore</h2><p className="text-sm text-slate-500 mt-1">A chave será descriptografada no navegador. Nada é salvo em log.</p></div>
-              <button onClick={() => setRevealOpen(false)} className="w-9 h-9 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50"><X size={16} className="mx-auto" /></button>
+              <button onClick={() => setRevealOpen(false)} className={BTN_ICON}><X size={16} className="mx-auto" /></button>
             </div>
             <div className="p-5 md:p-6 space-y-4">
               <div className="grid sm:grid-cols-2 gap-3">
@@ -534,7 +540,7 @@ export function VaultTab() {
               <label className="block"><div className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">{useRecovery ? 'Recovery key' : 'Frase secreta do cofre'}</div><input type="password" value={revealPass} onChange={(e) => setRevealPass(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" placeholder={useRecovery ? 'Cole a recovery key' : 'Digite a frase secreta'} /></label>
               {revealed && (
                 <div className="rounded-2xl bg-slate-950 text-slate-100 p-5">
-                  <div className="flex items-center justify-between mb-3 gap-3"><div><div className="text-emerald-400 text-xs font-bold uppercase tracking-wide">Chave revelada</div><div className="text-slate-400 text-xs mt-1">Visível por 60 segundos · não registrada em log</div></div><div className="flex gap-2"><button onClick={() => setShowRevealed(v=>!v)} className="text-xs px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 inline-flex items-center gap-1">{showRevealed ? <EyeOff size={12}/> : <Eye size={12}/>} {showRevealed ? 'Ocultar' : 'Mostrar'}</button><button onClick={() => void copyRevealed()} className="text-xs px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 inline-flex items-center gap-1"><Copy size={12}/> Copiar</button></div></div>
+                  <div className="flex items-center justify-between mb-3 gap-3"><div><div className="text-emerald-400 text-xs font-bold uppercase tracking-wide">Chave revelada</div><div className="text-slate-400 text-xs mt-1">Visível por 60 segundos · não registrada em log</div></div><div className="flex gap-2"><button onClick={() => setShowRevealed(v=>!v)} className={BTN_SECONDARY_SM}>{showRevealed ? <EyeOff size={12}/> : <Eye size={12}/>} {showRevealed ? 'Ocultar' : 'Mostrar'}</button><button onClick={() => void copyRevealed()} className={BTN_SECONDARY_SM}><Copy size={12}/> Copiar</button></div></div>
                   <div className="font-mono text-sm break-all bg-black/20 rounded-xl p-3">{showRevealed ? revealed : '⬢'.repeat(Math.min(56, Math.max(28, revealed.length)))}</div>
                   <div className="mt-3 text-xs text-slate-400">Use no <code className="text-slate-300">RESTAURAR.ps1</code> ou no <code className="text-slate-300">.env.local</code> do agente.</div>
                 </div>
@@ -542,8 +548,8 @@ export function VaultTab() {
               <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900"><ShieldCheck size={14} className="inline mr-1" /> Validação criptográfica (GCM): frase/chave errada não revela nada. O evento será auditado.</div>
             </div>
             <div className="p-4 border-t border-slate-100 flex justify-end gap-2">
-              <button onClick={() => setRevealOpen(false)} className="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold">Fechar</button>
-              <button onClick={() => void doReveal()} disabled={busy || !canReveal} className="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold disabled:opacity-50 inline-flex items-center gap-2">{busy ? <Loader2 size={14} className="animate-spin" /> : <KeyRound size={14} />} Desbloquear</button>
+              <button onClick={() => setRevealOpen(false)} className={BTN_SECONDARY}>Fechar</button>
+              <button onClick={() => void doReveal()} disabled={busy || !canReveal} className={BTN_PRIMARY_FOOTER}>{busy ? <Loader2 size={14} className="animate-spin" /> : <KeyRound size={14} />} Desbloquear</button>
             </div>
           </div>
         </div>
@@ -553,7 +559,7 @@ export function VaultTab() {
       {custodyOpen && selected && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm p-4 md:p-8 overflow-y-auto" onClick={() => setCustodyOpen(false)}>
           <div className="max-w-xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200" onClick={(e) => e.stopPropagation()}>
-            <div className="p-5 border-b border-slate-100 flex items-start justify-between gap-4"><div><div className="text-xs font-bold uppercase tracking-wide text-slate-400">Custódia</div><h2 className="text-xl font-black mt-1">Editar custódia � {selected.key_id}</h2></div><button onClick={() => setCustodyOpen(false)} className="w-9 h-9 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50"><X size={16} className="mx-auto" /></button></div>
+            <div className="p-5 border-b border-slate-100 flex items-start justify-between gap-4"><div><div className="text-xs font-bold uppercase tracking-wide text-slate-400">Custódia</div><h2 className="text-xl font-black mt-1">Editar custódia � {selected.key_id}</h2></div><button onClick={() => setCustodyOpen(false)} className={BTN_ICON}><X size={16} className="mx-auto" /></button></div>
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
               <FormSection title="Dados da custódia" icon={Fingerprint}>
                 <div>
@@ -571,14 +577,14 @@ export function VaultTab() {
               </FormSection>
             </div>
             <ModalFooter className="flex-wrap px-4 sm:px-5">
-              <button onClick={() => setCustodyOpen(false)} className={SETTINGS_SECONDARY}>
+              <button onClick={() => setCustodyOpen(false)} className={BTN_SECONDARY}>
                 <X size={16} />
                 Cancelar
               </button>
-              <button onClick={() => void doSaveCustody(false)} disabled={busy} className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none">
+              <button onClick={() => void doSaveCustody(false)} disabled={busy} className={BTN_SECONDARY}>
                 Salvar sem confirmar
               </button>
-              <button onClick={() => void doSaveCustody(true)} disabled={busy} className={SETTINGS_PRIMARY}>
+              <button onClick={() => void doSaveCustody(true)} disabled={busy} className={BTN_PRIMARY_FOOTER}>
                 {busy ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
                 Salvar
               </button>
@@ -591,7 +597,7 @@ export function VaultTab() {
       {detailsOpen && selected && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm p-4 md:p-8 overflow-y-auto" onClick={() => setDetailsOpen(false)}>
           <div className="max-w-2xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200" onClick={(e) => e.stopPropagation()}>
-            <div className="p-5 border-b border-slate-100 flex items-start justify-between gap-4"><div><div className="text-xs font-bold uppercase tracking-wide text-slate-400">Detalhes da chave</div><h2 className="text-xl font-black mt-1">Chave {selected.key_id}</h2></div><button onClick={() => setDetailsOpen(false)} className="w-9 h-9 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50"><X size={16} className="mx-auto" /></button></div>
+            <div className="p-5 border-b border-slate-100 flex items-start justify-between gap-4"><div><div className="text-xs font-bold uppercase tracking-wide text-slate-400">Detalhes da chave</div><h2 className="text-xl font-black mt-1">Chave {selected.key_id}</h2></div><button onClick={() => setDetailsOpen(false)} className={BTN_ICON}><X size={16} className="mx-auto" /></button></div>
             <div className="p-5 space-y-4">
               <div className="grid sm:grid-cols-3 gap-3">
                 <div className="rounded-xl bg-slate-50 border border-slate-200 p-4"><div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Status</div><div className="mt-1"><span className={`px-2.5 py-1 rounded-lg border text-xs font-bold ${statusClass(selected.status)}`}>{statusLabel(selected.status)}</span></div></div>
@@ -616,7 +622,7 @@ export function VaultTab() {
       {rotateOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm p-4 md:p-8 overflow-y-auto" onClick={() => setRotateOpen(false)}>
           <div className="max-w-2xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200" onClick={(e) => e.stopPropagation()}>
-            <div className="p-5 border-b border-slate-100 flex items-start justify-between gap-4"><div><div className="text-xs font-bold uppercase tracking-wide text-slate-400">Rotação guiada</div><h2 className="text-xl font-black mt-1">Rotacionar chave do backup</h2><p className="text-sm text-slate-500 mt-1">Cria nova chave ativa sem quebrar backups antigos.</p></div><button onClick={() => setRotateOpen(false)} className="w-9 h-9 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50"><X size={16} className="mx-auto" /></button></div>
+            <div className="p-5 border-b border-slate-100 flex items-start justify-between gap-4"><div><div className="text-xs font-bold uppercase tracking-wide text-slate-400">Rotação guiada</div><h2 className="text-xl font-black mt-1">Rotacionar chave do backup</h2><p className="text-sm text-slate-500 mt-1">Cria nova chave ativa sem quebrar backups antigos.</p></div><button onClick={() => setRotateOpen(false)} className={BTN_ICON}><X size={16} className="mx-auto" /></button></div>
             <div className="p-5 space-y-4 text-sm">
               <div className="rounded-xl bg-slate-950 text-slate-100 p-4 font-mono">node scripts/backup-key.js rotate --id k2</div>
               <div className="grid sm:grid-cols-2 gap-3">
@@ -629,7 +635,7 @@ export function VaultTab() {
                 <li className="flex gap-2"><span className="font-bold text-slate-400">3.</span><span>Clique em <b>Arquivar chave</b> e registre a nova chave k2 no cofre (com recovery key).</span></li>
                 <li className="flex gap-2"><span className="font-bold text-slate-400">4.</span><span>Marque k1 como <b>Retida</b> (não aposentada enquanto houver backups antigos).</span></li>
               </ol>
-              <div className="flex justify-end"><button onClick={() => { setRotateOpen(false); openArchive(); }} className="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800">Arquivar nova chave</button></div>
+              <div className="flex justify-end"><button onClick={() => { setRotateOpen(false); openArchive(); }} className={BTN_PRIMARY}>Arquivar nova chave</button></div>
             </div>
           </div>
         </div>

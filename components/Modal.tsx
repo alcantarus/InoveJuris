@@ -4,6 +4,7 @@ import React from 'react'
 import { X } from 'lucide-react'
 import { motion, AnimatePresence } from 'motion/react'
 import { cn } from '@/lib/utils'
+import { BTN_ICON } from '@/lib/button-styles'
 
 interface ModalProps {
   isOpen: boolean
@@ -60,7 +61,7 @@ export function Modal({ isOpen, onClose, title, children, className }: ModalProp
               </h3>
               <button
                 onClick={onClose}
-                className="shrink-0 rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+                className={BTN_ICON}
                 aria-label="Fechar"
               >
                 <X size={18} />

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Sparkles, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { BTN_OUTLINE } from '@/lib/button-styles';
 
 interface TaskIntelligenceProps {
   taskTitle: string;
@@ -48,7 +49,7 @@ export default function TaskIntelligence({ taskTitle, onAddSubtasks }: TaskIntel
     <button
       onClick={generateSubtasks}
       disabled={loading}
-      className="flex items-center gap-2 text-sm text-blue-600 hover:text-blue-800 font-medium transition-colors"
+      className={BTN_OUTLINE}
     >
       {loading ? <Loader2 className="animate-spin" size={16} /> : <Sparkles size={16} />}
       Sugerir sub-tarefas com IA

@@ -34,6 +34,7 @@ import {
 
 import { getAppEnv } from '@/lib/env'
 import { getTodayBR } from '@/lib/utils'
+import { BTN_DANGER, BTN_OUTLINE, BTN_PRIMARY } from '@/lib/button-styles'
 
 const ptBRDateTimeFormatter = new Intl.DateTimeFormat('pt-BR', {
   day: '2-digit',
@@ -472,7 +473,7 @@ export function AuditAccessLogs() {
           <button
             onClick={exportToCSV}
             disabled={(activeTab === 'sessions' ? filteredLogs.length : filteredFailed.length) === 0}
-            className="w-full md:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 transition-colors font-medium text-sm shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            className={BTN_OUTLINE}
           >
             <Download size={16} />
             Exportar CSV
@@ -617,7 +618,7 @@ export function AuditAccessLogs() {
                           <div className="flex items-center justify-end gap-2">
                             <button
                               onClick={() => handleTrustDevice(log)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-emerald-200 text-emerald-600 hover:bg-emerald-50 rounded-lg text-xs font-medium transition-colors"
+                              className={BTN_PRIMARY}
                               title="Marcar como Confiável"
                             >
                               <ShieldCheck size={14} />
@@ -626,7 +627,7 @@ export function AuditAccessLogs() {
                             {status.label === 'Ativa' && (
                               <button
                                 onClick={() => handleTerminateSession(log.id)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 rounded-lg text-xs font-medium transition-colors"
+                                className={BTN_DANGER}
                               >
                                 <XCircle size={14} />
                                 Derrubar
@@ -690,7 +691,7 @@ export function AuditAccessLogs() {
                     <div className="flex flex-wrap gap-2 pt-2">
                       <button
                         onClick={() => handleTrustDevice(log)}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] bg-white border border-emerald-200 text-emerald-600 hover:bg-emerald-50 rounded-lg text-xs font-medium transition-colors"
+                        className={BTN_PRIMARY}
                         title="Marcar como Confiável"
                       >
                         <ShieldCheck size={14} />
@@ -699,7 +700,7 @@ export function AuditAccessLogs() {
                       {status.label === 'Ativa' && (
                         <button
                           onClick={() => handleTerminateSession(log.id)}
-                          className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 rounded-lg text-xs font-medium transition-colors"
+                          className={BTN_DANGER}
                         >
                           <XCircle size={14} />
                           Derrubar

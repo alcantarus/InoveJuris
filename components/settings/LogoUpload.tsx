@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { useSettings } from '@/components/providers/SettingsProvider';
 import { useCan } from '@/lib/use-permission';
 import { BtnAcao } from '@/components/BtnAcao';
+import { BTN_ICON_DANGER } from '@/lib/button-styles';
 import { toast } from 'sonner';
 
 export function LogoUpload() {
@@ -61,7 +62,7 @@ export function LogoUpload() {
             <BtnAcao
               slug="settings.update"
               onClick={() => updateSetting('office_logo', '')}
-              className="absolute top-1 right-1 p-1 bg-rose-500 text-white rounded-full hover:bg-rose-600"
+              className={BTN_ICON_DANGER + ' absolute top-1 right-1'}
             >
               <X size={12} />
             </BtnAcao>

@@ -24,6 +24,7 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/lib/auth'
 import { getAppEnv } from '@/lib/env'
 import { BtnAcao } from '@/components/BtnAcao'
+import { BTN_ICON, BTN_ICON_DANGER, BTN_PRIMARY } from '@/lib/button-styles'
 
 // ... (Interface Client and other logic remains the same as in /app/clientes/page.tsx)
 // I will copy the interface and necessary logic here to make it functional.
@@ -322,7 +323,7 @@ export default function ClientesPageV2() {
             </div>
             <button 
               onClick={() => handleOpenSlideOver()}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 sm:ml-auto"
+              className={BTN_PRIMARY}
             >
               <Plus size={18} />
               Novo Cliente
@@ -373,8 +374,8 @@ export default function ClientesPageV2() {
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right">
-                      <BtnAcao slug="clients.update" type="button" onClick={() => handleOpenSlideOver(client)} className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-[#edf5ff] hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40" title="Editar"><Edit2 size={18}/></BtnAcao>
-                      <BtnAcao slug="clients.delete" type="button" onClick={() => handleDelete(client.id)} className="rounded-lg p-2 text-rose-500 transition-colors hover:bg-rose-50 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-40" title="Excluir"><Trash2 size={18}/></BtnAcao>
+                      <BtnAcao slug="clients.update" type="button" onClick={() => handleOpenSlideOver(client)} className={BTN_ICON} title="Editar"><Edit2 size={18}/></BtnAcao>
+                      <BtnAcao slug="clients.delete" type="button" onClick={() => handleDelete(client.id)} className={BTN_ICON_DANGER} title="Excluir"><Trash2 size={18}/></BtnAcao>
                     </td>
                   </tr>
                 ))}
@@ -516,7 +517,7 @@ export default function ClientesPageV2() {
                 </div>
               )}
             </div>
-            <button type="submit" className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 py-2.5 font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110">Salvar</button>
+            <button type="submit" className={cn(BTN_PRIMARY, 'w-full')}>Salvar</button>
           </form>
         </SlideOver>
       </div>

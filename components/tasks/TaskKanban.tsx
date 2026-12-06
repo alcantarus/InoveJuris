@@ -28,6 +28,7 @@ import { BtnAcao } from '@/components/BtnAcao';
 import { toast } from 'sonner';
 import { Modal } from '@/components/Modal';
 import { motion } from 'motion/react';
+import { BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE, BTN_PRIMARY, BTN_PRIMARY_FOOTER, BTN_SECONDARY } from '@/lib/button-styles';
 
 interface Task {
   id: string;
@@ -80,14 +81,14 @@ function SortableColumn({ column, tasks, onAddTask, onRename, onDelete, onEditTa
           <div className="flex items-center gap-1 lg:opacity-0 lg:group-hover/column:opacity-100 transition-opacity" onPointerDown={(e) => e.stopPropagation()}>
             <BtnAcao slug="tasks.update" type="button"
               onClick={() => onRename(column.id, column.title, column.color)}
-              className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className={BTN_ICON}
               title="Editar coluna"
             >
               <Edit2 size={14} />
             </BtnAcao>
             <BtnAcao slug="tasks.delete" type="button"
               onClick={() => onDelete(column.id)}
-              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className={BTN_ICON_DANGER}
               title="Excluir coluna"
             >
               <Trash2 size={14} />
@@ -108,7 +109,7 @@ function SortableColumn({ column, tasks, onAddTask, onRename, onDelete, onEditTa
         </SortableContext>
         <BtnAcao slug="tasks.create" type="button"
           onClick={() => onAddTask(column.id)}
-          className="w-full py-2 flex items-center justify-center text-slate-400 hover:text-blue-600 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          className={`${BTN_OUTLINE} w-full`}
         >
           <Plus size={18} className="mr-1" /> Adicionar Ação
         </BtnAcao>
@@ -174,7 +175,7 @@ function SortableTask({ task, onEdit, onDelete, onComplete }: { task: Task, onEd
         <div className="flex items-center gap-1 opacity-100 lg:opacity-0 lg:group-hover/task:opacity-100 transition-opacity">
           <BtnAcao slug="tasks.update" type="button"
             onClick={(e) => { e.stopPropagation(); onEdit(task); }}
-            className="p-1 text-slate-300 hover:text-blue-500 hover:bg-blue-50 rounded-full transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className={BTN_ICON}
             title="Editar tarefa"
             onPointerDown={(e) => e.stopPropagation()}
           >
@@ -182,7 +183,7 @@ function SortableTask({ task, onEdit, onDelete, onComplete }: { task: Task, onEd
           </BtnAcao>
           <BtnAcao slug="tasks.update" type="button"
             onClick={handleComplete}
-            className="p-1 text-slate-300 hover:text-emerald-500 hover:bg-emerald-50 rounded-full transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className={BTN_ICON}
             title="Concluir tarefa"
             onPointerDown={(e) => e.stopPropagation()}
           >
@@ -550,7 +551,7 @@ export default function TaskKanban() {
         <h2 className="text-2xl font-bold text-slate-900">Fluxo de Compromissos</h2>
         <button 
           onClick={() => setIsHistoryModalOpen(true)}
-          className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors shadow-sm w-full sm:w-auto justify-center"
+          className={`${BTN_OUTLINE} w-full justify-center sm:w-auto`}
         >
           <CheckCircle size={16} className="text-emerald-500" />
           Ver Histórico
@@ -620,7 +621,7 @@ export default function TaskKanban() {
               <option value="high">Alta</option>
             </select>
           </div>
-          <button onClick={addTask} className="w-full bg-blue-600 text-white p-3 rounded-xl font-bold hover:bg-blue-700">
+          <button onClick={addTask} className={`${BTN_PRIMARY} w-full`}>
             Salvar Ação
           </button>
         </div>
@@ -681,13 +682,13 @@ export default function TaskKanban() {
           <div className="flex gap-3 pt-2">
             <button 
               onClick={() => setIsEditTaskModalOpen(false)}
-              className="flex-1 py-3 px-4 bg-slate-100 text-slate-600 font-bold rounded-xl hover:bg-slate-200 transition-colors"
+              className={BTN_SECONDARY}
             >
               Cancelar
             </button>
             <button 
               onClick={updateTask}
-              className="flex-1 py-3 px-4 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-colors shadow-lg shadow-blue-200"
+              className={BTN_PRIMARY_FOOTER}
             >
               Salvar Alterações
             </button>
@@ -727,7 +728,7 @@ export default function TaskKanban() {
           <div className="flex gap-3 pt-2">
             <button 
               onClick={() => setEditingColumnId(null)}
-              className="flex-1 py-3 px-4 bg-slate-100 text-slate-600 font-bold rounded-xl hover:bg-slate-200 transition-colors"
+              className={BTN_SECONDARY}
             >
               Cancelar
             </button>
@@ -737,7 +738,7 @@ export default function TaskKanban() {
                   renameColumn(editingColumnId, tempTitle, tempColor);
                 }
               }}
-              className="flex-1 py-3 px-4 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-colors shadow-lg shadow-blue-200"
+              className={BTN_PRIMARY_FOOTER}
             >
               Salvar Alterações
             </button>
@@ -765,7 +766,7 @@ export default function TaskKanban() {
                 </div>
                 <BtnAcao slug="tasks.delete" type="button"
                   onClick={() => deleteTask(task.id)}
-                  className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  className={BTN_ICON_DANGER}
                   title="Excluir permanentemente"
                 >
                   <Trash2 size={16} />

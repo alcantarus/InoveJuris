@@ -16,6 +16,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import { useAuth } from '@/lib/auth'
+import { BTN_PRIMARY } from '@/lib/button-styles'
 
 type InvitePreview = {
   email_masked: string
@@ -149,7 +150,7 @@ export default function ConvitePage() {
                 </p>
                 <Link
                   href="/"
-                  className="mt-1 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:from-blue-700 hover:to-cyan-600"
+                  className={`mt-1 ${BTN_PRIMARY}`}
                 >
                   Ir para o sistema <ArrowRight size={15} />
                 </Link>
@@ -196,7 +197,7 @@ export default function ConvitePage() {
                           type="button"
                           onClick={() => void accept()}
                           disabled={accepting}
-                          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-50"
+                          className={`w-full ${BTN_PRIMARY}`}
                         >
                           {accepting ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
                           {accepting ? 'Aceitando…' : 'Aceitar convite'}
@@ -210,7 +211,7 @@ export default function ConvitePage() {
                         <button
                           type="button"
                           onClick={() => router.push(loginHref)}
-                          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600"
+                          className={`w-full ${BTN_PRIMARY}`}
                         >
                           <LogIn size={16} /> Entrar para aceitar
                         </button>

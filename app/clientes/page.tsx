@@ -47,6 +47,17 @@ import {
   type GuardianLink,
 } from '@/lib/client-guardians'
 import Link from 'next/link'
+import {
+  BTN_CHIP,
+  BTN_DANGER,
+  BTN_ICON,
+  BTN_ICON_DANGER,
+  BTN_OUTLINE,
+  BTN_PRIMARY,
+  BTN_PRIMARY_FOOTER,
+  BTN_SECONDARY,
+  BTN_SECONDARY_SM,
+} from '@/lib/button-styles'
 
 interface Client {
   id: number
@@ -761,7 +772,7 @@ export default function ClientesPage() {
             <BtnAcao
               slug="clients.create"
               onClick={() => handleOpenModal()}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
+              className={BTN_PRIMARY}
             >
               <Plus size={18} />
               Novo Cliente
@@ -803,7 +814,7 @@ export default function ClientesPage() {
             {['Processos Ativos', 'Pendências', 'Aniversariantes'].map(filter => (
               <button 
                 key={filter}
-                className="px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 whitespace-nowrap"
+                className={BTN_CHIP}
               >
                 {filter}
               </button>
@@ -937,19 +948,19 @@ export default function ClientesPage() {
                       </td>
                       <td className="px-4 py-4 text-center">
                         <div className="flex items-center justify-center gap-0.5">
-                          <a href={`https://wa.me/${client.phone.replace(/\D/g, '')}`} target="_blank" className="text-emerald-600 hover:text-emerald-700 p-1 hover:bg-emerald-50 rounded transition-colors" title="WhatsApp">
+                          <a href={`https://wa.me/${client.phone.replace(/\D/g, '')}`} target="_blank" className={BTN_ICON} title="WhatsApp">
                             <Phone size={14} />
                           </a>
-                          <button onClick={(e) => { e.stopPropagation(); setSelectedBirthdayClient(client); }} className="text-amber-500 hover:text-amber-600 p-1 hover:bg-amber-50 rounded transition-colors" title="Card Aniversário">
+                          <button onClick={(e) => { e.stopPropagation(); setSelectedBirthdayClient(client); }} className={BTN_ICON} title="Card Aniversário">
                             <Gift size={14} />
                           </button>
-                          <Link href={`/clientes/${client.id}`} className="text-blue-500 hover:text-blue-600 p-1 hover:bg-blue-50 rounded transition-colors" title="Ver Perfil" onClick={(e) => e.stopPropagation()}>
+                          <Link href={`/clientes/${client.id}`} className={BTN_ICON} title="Ver Perfil" onClick={(e) => e.stopPropagation()}>
                             <User size={14} />
                           </Link>
-                          <BtnAcao slug="clients.update" onClick={(e) => { e.stopPropagation(); handleOpenModal(client); }} className="text-slate-500 hover:text-blue-600 p-1 hover:bg-slate-100 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Editar">
+                          <BtnAcao slug="clients.update" onClick={(e) => { e.stopPropagation(); handleOpenModal(client); }} className={BTN_ICON} title="Editar">
                             <Edit2 size={14} />
                           </BtnAcao>
-                          <BtnAcao slug="clients.delete" onClick={(e) => { e.stopPropagation(); handleDelete(e as any, client.id); }} className="text-slate-500 hover:text-rose-600 p-1 hover:bg-rose-50 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Excluir">
+                          <BtnAcao slug="clients.delete" onClick={(e) => { e.stopPropagation(); handleDelete(e as any, client.id); }} className={BTN_ICON_DANGER} title="Excluir">
                             <Trash2 size={14} />
                           </BtnAcao>
                         </div>
@@ -1011,27 +1022,27 @@ export default function ClientesPage() {
                     <div className="flex justify-end gap-2 pt-2">
                       <button 
                         onClick={() => setSelectedBirthdayClient(client)}
-                        className="px-3 py-1.5 bg-pink-50 text-pink-600 rounded-lg text-xs font-medium hover:bg-pink-100"
+                        className={BTN_OUTLINE}
                       >
                         Gerar Card
                       </button>
                       <Link 
                         href={`/clientes/${client.id}`}
-                        className="px-3 py-1.5 bg-blue-50 text-blue-600 rounded-lg text-xs font-medium hover:bg-blue-100"
+                        className={BTN_OUTLINE}
                       >
                         Ver Perfil
                       </Link>
                       <BtnAcao
                         slug="clients.update"
                         onClick={() => handleOpenModal(client)}
-                        className="px-3 py-1.5 bg-slate-50 text-slate-600 rounded-lg text-xs font-medium hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                        className={BTN_SECONDARY_SM}
                       >
                         Editar
                       </BtnAcao>
                       <BtnAcao
                         slug="clients.delete"
                         onClick={(e) => handleDelete(e, client.id)}
-                        className="px-3 py-1.5 bg-rose-50 text-rose-600 rounded-lg text-xs font-medium hover:bg-rose-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                        className={BTN_DANGER}
                       >
                         Excluir
                       </BtnAcao>
@@ -1057,14 +1068,14 @@ export default function ClientesPage() {
                 <button 
                   onClick={() => setPage(p => Math.max(1, p - 1))}
                   disabled={page === 1}
-                  className="px-3 py-1 border border-slate-200 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className={BTN_OUTLINE}
                 >
                   Anterior
                 </button>
                 <button 
                   onClick={() => setPage(p => p + 1)}
                   disabled={page * pageSize >= totalCount}
-                  className="px-3 py-1 border border-slate-200 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className={BTN_OUTLINE}
                 >
                   Próxima
                 </button>
@@ -1113,7 +1124,7 @@ export default function ClientesPage() {
                     setConflictWarning(null)
                     setPendingSubmitData(null)
                   }}
-                  className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50"
+                  className={BTN_OUTLINE}
                 >
                   Revisar Dados
                 </button>
@@ -1121,7 +1132,7 @@ export default function ClientesPage() {
                   slug={editingClient ? 'clients.update' : 'clients.create'}
                   type="button"
                   onClick={() => executeSubmit(pendingSubmitData)}
-                  className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 text-sm font-bold text-white shadow-[0_10px_24px_-10px_rgba(245,158,11,.6)] transition-all hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-50"
+                  className={BTN_PRIMARY}
                 >
                   <Check size={16} strokeWidth={3} />
                   Salvar
@@ -1519,7 +1530,7 @@ export default function ClientesPage() {
                           setGuardianPrimary(false)
                           setGuardianError('')
                         }}
-                        className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-xs font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+                        className={BTN_PRIMARY}
                       >
                         <Plus size={15} /> Adicionar vínculo
                       </button>
@@ -1556,7 +1567,7 @@ export default function ClientesPage() {
                                     ...item,
                                     is_primary: i === index,
                                   })))}
-                                  className="min-h-[40px] px-3 rounded-lg border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                                  className={BTN_OUTLINE}
                                 >
                                   Tornar principal
                                 </button>
@@ -1564,7 +1575,7 @@ export default function ClientesPage() {
                               <button
                                 type="button"
                                 onClick={() => setGuardianLinks(previous => previous.filter((_, i) => i !== index))}
-                                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 text-rose-500 hover:bg-rose-50"
+                                className={cn(BTN_ICON_DANGER, 'min-h-[40px] min-w-[40px]')}
                                 title="Remover vínculo"
                               >
                                 <Trash2 size={15} />
@@ -1622,7 +1633,7 @@ export default function ClientesPage() {
                   setConflictWarning(null)
                   setPendingSubmitData(null)
                 }}
-                className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                className={BTN_SECONDARY}
               >
                 <X size={16} />
                 Cancelar
@@ -1630,7 +1641,7 @@ export default function ClientesPage() {
               <BtnAcao
                 slug={editingClient ? 'clients.update' : 'clients.create'}
                 type="submit"
-                className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                className={BTN_PRIMARY_FOOTER}
               >
                 <Check size={16} />
                 Salvar

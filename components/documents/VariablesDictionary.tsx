@@ -6,6 +6,7 @@ import { Drawer } from '@/components/ui/Drawer'
 import { DOCUMENT_VARIABLES, VariableCategory, DocumentVariable } from '@/lib/document-variables'
 import { motion, AnimatePresence } from 'motion/react'
 import { cn, removeAccents } from '@/lib/utils'
+import { BTN_ICON } from '@/lib/button-styles'
 
 interface VariablesDictionaryProps {
   isOpen: boolean
@@ -121,10 +122,10 @@ export function VariablesDictionary({ isOpen, onClose }: VariablesDictionaryProp
                             <button
                               onClick={() => handleCopy(variable.tag)}
                               className={cn(
-                                "p-2 rounded-lg transition-all shrink-0",
+                                BTN_ICON,
                                 copiedTag === variable.tag 
                                   ? "bg-emerald-100 text-emerald-700" 
-                                  : "bg-white border border-slate-200 text-slate-400 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 opacity-0 group-hover:opacity-100 focus:opacity-100"
+                                  : "opacity-0 group-hover:opacity-100 focus:opacity-100"
                               )}
                               title="Copiar variável"
                             >

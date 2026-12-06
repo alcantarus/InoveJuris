@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { supabase } from '@/lib/supabase';
 import { Plus, Trash2, Edit2, Save, X, Image as ImageIcon, Type, AlertCircle, CheckCircle2, Sparkles, Upload, Loader2, ChevronUp, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { BtnAcao } from '@/components/BtnAcao';
+import { BTN_PRIMARY, BTN_SECONDARY_SM, BTN_OUTLINE, BTN_ICON, BTN_ICON_DANGER } from '@/lib/button-styles';
 import { toast } from 'sonner';
 import { analyzeTemplateImage } from '@/lib/actions/gemini';
 import { storageUrl, uploadStorageFile, removeStorageFile, storagePathFromUrl } from '@/lib/storage-client';
@@ -103,10 +104,10 @@ const TemplateCards = React.memo(function TemplateCards({
                 </span>
               </div>
               <div className="flex gap-2">
-                <button onClick={() => onEdit(template)} className="p-1.5 text-slate-400 hover:text-blue-600 rounded-md hover:bg-blue-50 transition-colors">
+                <button onClick={() => onEdit(template)} className={BTN_ICON}>
                   <Edit2 className="w-4 h-4" />
                 </button>
-                <BtnAcao slug="settings.update" type="button" onClick={() => onDelete(template)} className="p-1.5 text-slate-400 hover:text-rose-600 rounded-md hover:bg-rose-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Excluir template">
+                <BtnAcao slug="settings.update" type="button" onClick={() => onDelete(template)} className={BTN_ICON_DANGER} title="Excluir template">
                   <Trash2 className="w-4 h-4" />
                 </BtnAcao>
               </div>
@@ -143,10 +144,10 @@ const MessageCards = React.memo(function MessageCards({
               </span>
             </div>
             <div className="flex gap-2 shrink-0">
-              <button onClick={() => onEdit(msg)} className="p-1.5 text-slate-400 hover:text-blue-600 rounded-md hover:bg-blue-50 transition-colors">
+              <button onClick={() => onEdit(msg)} className={BTN_ICON}>
                 <Edit2 className="w-4 h-4" />
               </button>
-              <BtnAcao slug="settings.update" type="button" onClick={() => onDelete(msg.id)} className="p-1.5 text-slate-400 hover:text-rose-600 rounded-md hover:bg-rose-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Excluir mensagem">
+              <BtnAcao slug="settings.update" type="button" onClick={() => onDelete(msg.id)} className={BTN_ICON_DANGER} title="Excluir mensagem">
                 <Trash2 className="w-4 h-4" />
               </BtnAcao>
             </div>
@@ -190,13 +191,13 @@ const MessageEditor = React.memo(function MessageEditor({
       <div className="flex justify-end gap-3 pt-4">
         <button
           onClick={onCancel}
-          className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50"
+          className={BTN_SECONDARY_SM}
         >
           Cancelar
         </button>
         <button
           onClick={() => onSave(content)}
-          className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 flex items-center gap-2"
+          className={BTN_PRIMARY}
         >
           <Save className="w-4 h-4" />
           Salvar Mensagem
@@ -624,7 +625,7 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
         <div className="flex gap-3">
           <button 
             onClick={fetchData}
-            className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors text-sm font-medium"
+            className={BTN_PRIMARY}
           >
             Tentar Novamente
           </button>
@@ -675,7 +676,7 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
               <div className="flex gap-2">
                 <button
                   onClick={() => setEditingTemplate({})}
-                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
+                  className={BTN_PRIMARY}
                 >
                   <Plus className="w-4 h-4" />
                   Nova Arte
@@ -851,9 +852,9 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-xs text-slate-500">Tamanho</span>
                       <div className="flex gap-1">
-                        <button onClick={() => adjustFontSize('name_size', -2)} className="p-1 bg-white border border-slate-200 rounded hover:bg-slate-50 text-slate-600">-</button>
+                        <button onClick={() => adjustFontSize('name_size', -2)} className={BTN_ICON}>-</button>
                         <span className="px-3 py-1 bg-slate-100 rounded text-xs font-mono min-w-[3rem] text-center">{editingTemplate.name_size || '24px'}</span>
-                        <button onClick={() => adjustFontSize('name_size', 2)} className="p-1 bg-white border border-slate-200 rounded hover:bg-slate-50 text-slate-600">+</button>
+                        <button onClick={() => adjustFontSize('name_size', 2)} className={BTN_ICON}>+</button>
                       </div>
                     </div>
 
@@ -862,13 +863,13 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
                         <span className="text-xs text-slate-500">Posição</span>
                         <div className="grid grid-cols-3 gap-1 w-24">
                           <div />
-                          <button onClick={() => handleMove('name', 'up')} className="p-1 bg-white border border-slate-200 rounded hover:bg-slate-50 text-slate-600 flex justify-center"><ChevronUp size={14} /></button>
+                          <button onClick={() => handleMove('name', 'up')} className={BTN_ICON + ' flex justify-center'}><ChevronUp size={14} /></button>
                           <div />
-                          <button onClick={() => handleMove('name', 'left')} className="p-1 bg-white border border-slate-200 rounded hover:bg-slate-50 text-slate-600 flex justify-center"><ChevronLeft size={14} /></button>
+                          <button onClick={() => handleMove('name', 'left')} className={BTN_ICON + ' flex justify-center'}><ChevronLeft size={14} /></button>
                           <div className="w-full h-full bg-slate-100 rounded-full" />
-                          <button onClick={() => handleMove('name', 'right')} className="p-1 bg-white border border-slate-200 rounded hover:bg-slate-50 text-slate-600 flex justify-center"><ChevronRight size={14} /></button>
+                          <button onClick={() => handleMove('name', 'right')} className={BTN_ICON + ' flex justify-center'}><ChevronRight size={14} /></button>
                           <div />
-                          <button onClick={() => handleMove('name', 'down')} className="p-1 bg-white border border-slate-200 rounded hover:bg-slate-50 text-slate-600 flex justify-center"><ChevronDown size={14} /></button>
+                          <button onClick={() => handleMove('name', 'down')} className={BTN_ICON + ' flex justify-center'}><ChevronDown size={14} /></button>
                           <div />
                         </div>
                       </div>
@@ -882,18 +883,18 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-xs text-slate-500">Tamanho</span>
                       <div className="flex gap-1">
-                        <button onClick={() => adjustFontSize('msg_size', -2)} className="p-1 bg-white border border-slate-200 rounded hover:bg-slate-50 text-slate-600">-</button>
+                        <button onClick={() => adjustFontSize('msg_size', -2)} className={BTN_ICON}>-</button>
                         <span className="px-3 py-1 bg-slate-100 rounded text-xs font-mono min-w-[3rem] text-center">{editingTemplate.msg_size || '14px'}</span>
-                        <button onClick={() => adjustFontSize('msg_size', 2)} className="p-1 bg-white border border-slate-200 rounded hover:bg-slate-50 text-slate-600">+</button>
+                        <button onClick={() => adjustFontSize('msg_size', 2)} className={BTN_ICON}>+</button>
                       </div>
                     </div>
 
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-xs text-slate-500">Largura Máx.</span>
                       <div className="flex gap-1">
-                        <button onClick={() => setEditingTemplate({...editingTemplate, msg_max_width: (parseInt(editingTemplate.msg_max_width || '80') - 5) + '%'})} className="p-1 bg-white border border-slate-200 rounded hover:bg-slate-50 text-slate-600">-</button>
+                        <button onClick={() => setEditingTemplate({...editingTemplate, msg_max_width: (parseInt(editingTemplate.msg_max_width || '80') - 5) + '%'})} className={BTN_ICON}>-</button>
                         <span className="px-3 py-1 bg-slate-100 rounded text-xs font-mono min-w-[3rem] text-center">{editingTemplate.msg_max_width || '80%'}</span>
-                        <button onClick={() => setEditingTemplate({...editingTemplate, msg_max_width: (parseInt(editingTemplate.msg_max_width || '80') + 5) + '%'})} className="p-1 bg-white border border-slate-200 rounded hover:bg-slate-50 text-slate-600">+</button>
+                        <button onClick={() => setEditingTemplate({...editingTemplate, msg_max_width: (parseInt(editingTemplate.msg_max_width || '80') + 5) + '%'})} className={BTN_ICON}>+</button>
                       </div>
                     </div>
 
@@ -902,13 +903,13 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
                         <span className="text-xs text-slate-500">Posição</span>
                         <div className="grid grid-cols-3 gap-1 w-24">
                           <div />
-                          <button onClick={() => handleMove('msg', 'up')} className="p-1 bg-white border border-slate-200 rounded hover:bg-slate-50 text-slate-600 flex justify-center"><ChevronUp size={14} /></button>
+                          <button onClick={() => handleMove('msg', 'up')} className={BTN_ICON + ' flex justify-center'}><ChevronUp size={14} /></button>
                           <div />
-                          <button onClick={() => handleMove('msg', 'left')} className="p-1 bg-white border border-slate-200 rounded hover:bg-slate-50 text-slate-600 flex justify-center"><ChevronLeft size={14} /></button>
+                          <button onClick={() => handleMove('msg', 'left')} className={BTN_ICON + ' flex justify-center'}><ChevronLeft size={14} /></button>
                           <div className="w-full h-full bg-slate-100 rounded-full" />
-                          <button onClick={() => handleMove('msg', 'right')} className="p-1 bg-white border border-slate-200 rounded hover:bg-slate-50 text-slate-600 flex justify-center"><ChevronRight size={14} /></button>
+                          <button onClick={() => handleMove('msg', 'right')} className={BTN_ICON + ' flex justify-center'}><ChevronRight size={14} /></button>
                           <div />
-                          <button onClick={() => handleMove('msg', 'down')} className="p-1 bg-white border border-slate-200 rounded hover:bg-slate-50 text-slate-600 flex justify-center"><ChevronDown size={14} /></button>
+                          <button onClick={() => handleMove('msg', 'down')} className={BTN_ICON + ' flex justify-center'}><ChevronDown size={14} /></button>
                           <div />
                         </div>
                       </div>
@@ -921,7 +922,7 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
                     onClick={() => editingTemplate.image_url && analyzeImage(editingTemplate.image_url)}
                     disabled={isAnalyzing || !editingTemplate.image_url}
                     title={!editingTemplate.image_url ? 'Envie uma imagem ou informe a URL para habilitar a sugestão da IA' : undefined}
-                    className="flex items-center gap-2 px-6 py-2 bg-amber-50 text-amber-700 border border-amber-200 rounded-full hover:bg-amber-100 transition-all text-sm font-bold disabled:opacity-50"
+                    className={BTN_OUTLINE}
                   >
                     {isAnalyzing ? (
                       <><Loader2 className="w-4 h-4 animate-spin" /> IA Analisando...</>
@@ -939,13 +940,13 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
                 <div className="flex justify-end gap-3 pt-4">
                   <button 
                     onClick={() => setEditingTemplate(null)}
-                    className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50"
+                    className={BTN_SECONDARY_SM}
                   >
                     Cancelar
                   </button>
                   <button 
                     onClick={saveTemplate}
-                    className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 flex items-center gap-2"
+                    className={BTN_PRIMARY}
                   >
                     <Save className="w-4 h-4" />
                     Salvar Arte
@@ -972,14 +973,14 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
               <div className="flex gap-2">
                 <button
                   onClick={seedMessages}
-                  className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors text-sm font-medium"
+                  className={BTN_SECONDARY_SM}
                 >
                   <Sparkles className="w-4 h-4" />
                   Gerar Mensagens Padrão
                 </button>
                 <button
                   onClick={() => setEditingMessage({})}
-                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
+                  className={BTN_PRIMARY}
                 >
                   <Plus className="w-4 h-4" />
                   Nova Mensagem

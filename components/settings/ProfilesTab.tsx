@@ -6,12 +6,18 @@ import { Shield, Plus, Save, Trash2, Check, X, Loader2, Info } from 'lucide-reac
 import { useAuth } from '@/lib/auth';
 import { BtnAcao } from '@/components/BtnAcao';
 import {
+  BTN_PRIMARY,
+  BTN_PRIMARY_FOOTER,
+  BTN_SECONDARY,
+  BTN_SECONDARY_SM,
+  BTN_ICON,
+  BTN_DANGER,
+} from '@/lib/button-styles';
+import {
   FormSection,
   ModalFooter,
   SETTINGS_INPUT,
   SETTINGS_LABEL,
-  SETTINGS_PRIMARY,
-  SETTINGS_SECONDARY,
   SETTINGS_SECTION_ICON,
 } from './SettingsForm';
 
@@ -182,7 +188,7 @@ export function ProfilesTab() {
             setEditingRole({ id: '', name: '', description: '', permissions: [] });
             setIsModalOpen(true);
           }}
-          className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
+          className={BTN_PRIMARY}
         >
           <Plus size={18} />
           Novo Perfil
@@ -236,14 +242,14 @@ export function ProfilesTab() {
                         setEditingRole(role);
                         setIsModalOpen(true);
                       }}
-                      className="text-sm text-blue-600 hover:text-blue-800 font-medium"
+                      className={BTN_SECONDARY_SM}
                     >
                       Editar Nome/Descrição
                     </BtnAcao>
                     <BtnAcao 
                       requireSuperadmin
                       onClick={() => handleDeleteRole(role.id)}
-                      className="text-sm text-rose-600 hover:text-rose-800 font-medium"
+                      className={BTN_DANGER}
                     >
                       Excluir Perfil
                     </BtnAcao>
@@ -279,7 +285,7 @@ export function ProfilesTab() {
               </div>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="shrink-0 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+                className={BTN_ICON}
                 aria-label="Fechar"
               >
                 <X size={18} />
@@ -315,7 +321,7 @@ export function ProfilesTab() {
                 <button 
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className={SETTINGS_SECONDARY}
+                  className={BTN_SECONDARY}
                 >
                   <X size={16} />
                   Cancelar
@@ -323,7 +329,7 @@ export function ProfilesTab() {
                 <BtnAcao 
                   requireSuperadmin
                   type="submit"
-                  className={SETTINGS_PRIMARY}
+                  className={BTN_PRIMARY_FOOTER}
                 >
                   <Check size={16} />
                   Salvar

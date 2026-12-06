@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { useAuth } from '@/lib/auth'
 import { AppEnv } from '@/lib/env'
 import { cn } from '@/lib/utils'
+import { BTN_OUTLINE } from '@/lib/button-styles'
 
 /**
  * Pílula compacta no topo para trocar a empresa ativa.
@@ -94,7 +95,8 @@ export function OrganizationSwitcher() {
         onClick={() => setOpen((v) => !v)}
         disabled={busy}
         className={cn(
-          'flex h-8 w-full items-center justify-center gap-1.5 rounded-[10px] border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-600 shadow-sm transition-colors hover:bg-slate-50',
+          BTN_OUTLINE,
+          'h-8 w-full justify-center gap-1.5 px-2.5 text-[11px]',
           busy && 'opacity-70'
         )}
         title="Trocar empresa ativa"

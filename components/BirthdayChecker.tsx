@@ -8,6 +8,7 @@ import { BirthdayCardGenerator } from './BirthdayCardGenerator'
 import { getBirthdays, invalidateBirthdaysCache, type BirthdayPerson } from '@/lib/birthdays'
 import { motion, AnimatePresence } from 'motion/react'
 import confetti from 'canvas-confetti'
+import { BTN_CHIP, BTN_CHIP_COUNT, BTN_OUTLINE, BTN_PRIMARY } from '@/lib/button-styles'
 
 export function BirthdayChecker({ className = '' }: { className?: string }) {
   const { user } = useAuth()
@@ -213,7 +214,7 @@ export function BirthdayChecker({ className = '' }: { className?: string }) {
           onClick={() => setIsOpen(true)}
           title="Ver aniversariantes de hoje"
           aria-label={`Aniversariantes de hoje: ${pendingBirthdays.length} pendente(s)`}
-          className={`relative inline-flex items-center gap-1.5 overflow-hidden rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-slate-500 transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600 ${className}`}
+          className={`${BTN_CHIP} relative overflow-hidden ${className}`}
         >
           <canvas
             ref={triggerCanvasRef}
@@ -224,7 +225,7 @@ export function BirthdayChecker({ className = '' }: { className?: string }) {
             <Gift className="h-4 w-4" />
             <span className="text-xs font-medium">Aniversariantes</span>
             {pendingBirthdays.length > 0 && (
-              <span className="ml-0.5 rounded-full bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-600">
+              <span className={`${BTN_CHIP_COUNT} ml-0.5`}>
                 {pendingBirthdays.length}
               </span>
             )}
@@ -325,7 +326,7 @@ export function BirthdayChecker({ className = '' }: { className?: string }) {
                                     e.stopPropagation();
                                     setSelectedClient(client);
                                   }}
-                                  className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors shadow-sm"
+                                  className={BTN_OUTLINE}
                                   title="Reimprimir"
                                 >
                                   <Printer className="w-4 h-4" />
@@ -334,7 +335,7 @@ export function BirthdayChecker({ className = '' }: { className?: string }) {
                               ) : (
                                 <button
                                   onClick={() => setSelectedClient(client)}
-                                  className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
+                                  className={BTN_PRIMARY}
                                 >
                                   <ImageIcon className="w-4 h-4" />
                                   Gerar Card
@@ -397,7 +398,7 @@ export function BirthdayChecker({ className = '' }: { className?: string }) {
                                   </div>
                                   <button
                                     onClick={() => setSelectedClient(client)}
-                                    className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors"
+                                    className={BTN_OUTLINE}
                                     title="Gerar novamente"
                                   >
                                     <ImageIcon className="w-3 h-3" />

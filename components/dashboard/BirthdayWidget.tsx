@@ -8,6 +8,7 @@ import { getBirthdays, type BirthdayPerson } from '@/lib/birthdays'
 import { motion, AnimatePresence } from 'motion/react'
 import confetti from 'canvas-confetti'
 import { cn } from '@/lib/utils'
+import { BTN_ICON } from '@/lib/button-styles'
 
 export default function BirthdayWidget() {
   const { user } = useAuth()
@@ -211,12 +212,7 @@ export default function BirthdayWidget() {
               <button
                 onClick={() => setSelectedClient(client)}
                 title={generatedCards.includes(client.id) ? 'Reemitir Cartão' : 'Gerar Cartão'}
-                className={cn(
-                  "p-1.5 rounded-lg transition-colors",
-                  generatedCards.includes(client.id) 
-                    ? "text-blue-600 bg-blue-50 hover:bg-blue-100"
-                    : "text-white bg-blue-600 hover:bg-blue-700"
-                )}
+                className={BTN_ICON}
               >
                 {generatedCards.includes(client.id) ? <Printer className="w-4 h-4" /> : <ImageIcon className="w-4 h-4" />}
               </button>

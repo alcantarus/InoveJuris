@@ -31,12 +31,19 @@ import {
 import { Card } from '../ui/Card'
 import { BtnAcao } from '@/components/BtnAcao'
 import {
+  BTN_PRIMARY,
+  BTN_PRIMARY_FOOTER,
+  BTN_SECONDARY,
+  BTN_SECONDARY_SM,
+  BTN_OUTLINE,
+  BTN_ICON,
+  BTN_ICON_DANGER,
+} from '@/lib/button-styles'
+import {
   FormSection,
   ModalFooter,
   SETTINGS_INPUT,
   SETTINGS_LABEL,
-  SETTINGS_PRIMARY,
-  SETTINGS_SECONDARY,
   SETTINGS_SECTION_ICON,
 } from './SettingsForm'
 import { useAuth } from '@/lib/auth'
@@ -1303,7 +1310,7 @@ export function BackupCenterTab() {
                   <button
                     onClick={requestBackup}
                     disabled={!canManage || requesting || request?.status === 'pending' || request?.status === 'running'}
-                    className="px-5 py-3 rounded-xl bg-gradient-to-br from-[#2563eb] to-[#06b6d4] text-white font-bold hover:from-[#1d4ed8] hover:to-[#0891b2] shadow-[0_10px_24px_-10px_rgba(37,99,235,0.6)] disabled:opacity-50 inline-flex items-center gap-2"
+                    className={BTN_PRIMARY}
                   >
                     {requesting || request?.status === 'pending' || request?.status === 'running' ? (
                       <Loader2 size={16} className="animate-spin" />
@@ -1447,7 +1454,7 @@ export function BackupCenterTab() {
               </div>
               <button
                 onClick={() => setTab('historico')}
-                className="text-sm font-semibold text-blue-600 hover:underline"
+                className={BTN_SECONDARY_SM}
               >
                 Ver todos
               </button>
@@ -1592,7 +1599,7 @@ export function BackupCenterTab() {
                 <button
                   onClick={requestBackup}
                   disabled={!canManage || requesting || request?.status === 'pending' || request?.status === 'running'}
-                  className="px-5 py-3 rounded-xl bg-gradient-to-br from-[#2563eb] to-[#06b6d4] text-white font-bold hover:from-[#1d4ed8] hover:to-[#0891b2] disabled:opacity-50 inline-flex items-center gap-2"
+                  className={BTN_PRIMARY}
                 >
                   {requesting || request?.status === 'pending' || request?.status === 'running' ? (
                     <Loader2 size={16} className="animate-spin" />
@@ -1603,7 +1610,7 @@ export function BackupCenterTab() {
                 </button>
                 <button
                   onClick={() => setTab('historico')}
-                  className="px-5 py-3 rounded-xl border border-[#e3e8f2] font-semibold text-slate-700 hover:bg-slate-50"
+                  className={BTN_OUTLINE}
                 >
                   Ver último resultado
                 </button>
@@ -1765,7 +1772,7 @@ export function BackupCenterTab() {
                 <button
                   onClick={() => generateKit()}
                   disabled={!canManage || kitLoading || kit?.status === 'pending' || kit?.status === 'running'}
-                  className="mt-3 w-full px-4 py-3 rounded-xl bg-gradient-to-br from-[#2563eb] to-[#06b6d4] text-white font-bold hover:from-[#1d4ed8] hover:to-[#0891b2] disabled:opacity-50 inline-flex items-center justify-center gap-2"
+                  className={BTN_PRIMARY + ' mt-3 w-full'}
                 >
                   {kitLoading ? <Loader2 size={15} className="animate-spin" /> : <FileArchive size={15} />}
                   Gerar kit (.zip) e enviar ao Drive
@@ -1790,7 +1797,7 @@ export function BackupCenterTab() {
               <button
                 onClick={importLegacySchedules}
                 disabled={!canManage || savingSchedules}
-                className="shrink-0 px-3.5 py-2 rounded-xl bg-blue-600 text-white text-sm font-bold hover:bg-blue-700 disabled:opacity-50"
+                className={BTN_PRIMARY + ' shrink-0'}
               >
                 Importar para o novo editor
               </button>
@@ -1811,7 +1818,7 @@ export function BackupCenterTab() {
                     <button
                       onClick={() => setPresetOpen((open) => !open)}
                       disabled={!canManage}
-                      className="px-3 py-2 rounded-xl border border-[#e3e8f2] text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                      className={BTN_OUTLINE}
                     >
                       + Presets
                     </button>
@@ -1837,7 +1844,7 @@ export function BackupCenterTab() {
                   <button
                     onClick={openNewSchedule}
                     disabled={!canManage}
-                    className="px-3 py-2 rounded-xl bg-gradient-to-br from-[#2563eb] to-[#06b6d4] text-white text-sm font-bold hover:from-[#1d4ed8] hover:to-[#0891b2] disabled:opacity-50 inline-flex items-center gap-1.5"
+                    className={BTN_PRIMARY}
                   >
                     <Plus size={14} /> Adicionar horário
                   </button>
@@ -1891,7 +1898,7 @@ export function BackupCenterTab() {
                     <button
                       onClick={openNewSchedule}
                       disabled={!canManage}
-                      className="mt-3 px-3 py-2 rounded-lg bg-gradient-to-br from-[#2563eb] to-[#06b6d4] text-white text-sm font-semibold disabled:opacity-50"
+                      className={BTN_PRIMARY + ' mt-3'}
                     >
                       + Adicionar horário
                     </button>
@@ -1975,7 +1982,7 @@ export function BackupCenterTab() {
                             onClick={() => openEditSchedule(schedule)}
                             disabled={!canManage}
                             title="Editar horário"
-                            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50"
+                            className={BTN_ICON}
                           >
                             <Pencil size={14} />
                           </button>
@@ -1983,7 +1990,7 @@ export function BackupCenterTab() {
                             onClick={() => removeSchedule(schedule)}
                             disabled={!canManage}
                             title="Remover horário"
-                            className="p-1.5 rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                            className={BTN_ICON_DANGER}
                           >
                             <Trash2 size={14} />
                           </button>
@@ -2037,7 +2044,7 @@ export function BackupCenterTab() {
                 </span>
                 <button
                   onClick={() => setTab('backup')}
-                  className="font-semibold text-blue-600 hover:underline"
+                  className={BTN_SECONDARY_SM}
                 >
                   Ver preferências do backup
                 </button>
@@ -2156,7 +2163,7 @@ export function BackupCenterTab() {
                   </div>
                   <button
                     onClick={closeScheduleEditor}
-                    className="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                    className={BTN_ICON}
                     aria-label="Fechar"
                   >
                     <X size={18} />
@@ -2349,7 +2356,7 @@ export function BackupCenterTab() {
                 <ModalFooter className="px-4 sm:px-5">
                   <button
                     onClick={closeScheduleEditor}
-                    className={SETTINGS_SECONDARY}
+                    className={BTN_SECONDARY}
                   >
                     <X size={16} />
                     Cancelar
@@ -2357,7 +2364,7 @@ export function BackupCenterTab() {
                   <button
                     onClick={saveScheduleDraft}
                     disabled={!canManage || savingSchedules}
-                    className={SETTINGS_PRIMARY}
+                    className={BTN_PRIMARY_FOOTER}
                   >
                     {savingSchedules ? (
                       <Loader2 size={16} className="animate-spin" />
@@ -2408,14 +2415,14 @@ export function BackupCenterTab() {
                 <BtnAcao
                   slug="settings.update"
                   onClick={connectDrive}
-                  className="px-3 py-2 rounded-lg border border-[#e3e8f2] text-sm font-semibold"
+                  className={BTN_PRIMARY}
                 >
                   {drive?.connected ? 'Reconectar' : 'Conectar Google Drive'}
                 </BtnAcao>
                 <button
                   onClick={testDrive}
                   disabled={testingDrive || !drive?.connected}
-                  className="px-3 py-2 rounded-lg border border-[#e3e8f2] text-sm font-semibold disabled:opacity-50 inline-flex items-center gap-2"
+                  className={BTN_OUTLINE}
                 >
                   {testingDrive ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
                   Testar envio
@@ -2423,7 +2430,7 @@ export function BackupCenterTab() {
                 <button
                   onClick={repairDrive}
                   disabled={repairingDrive || !drive?.connected}
-                  className="px-3 py-2 rounded-lg border border-[#e3e8f2] text-sm font-semibold disabled:opacity-50 inline-flex items-center gap-2"
+                  className={BTN_OUTLINE}
                 >
                   {repairingDrive ? <Loader2 size={14} className="animate-spin" /> : <RotateCw size={14} />}
                   Corrigir pastas
@@ -2433,7 +2440,7 @@ export function BackupCenterTab() {
                     href={folderUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="px-3 py-2 rounded-lg border border-[#e3e8f2] text-sm font-semibold inline-flex items-center gap-2 hover:bg-slate-50"
+                    className={BTN_OUTLINE}
                   >
                     <FolderOpen size={14} /> Abrir pasta
                   </a>
@@ -2561,13 +2568,13 @@ export function BackupCenterTab() {
               </select>
               <button
                 onClick={exportCsv}
-                className="px-3 py-2 rounded-lg border border-[#e3e8f2] text-sm font-semibold hover:bg-slate-50"
+                className={BTN_OUTLINE}
               >
                 Exportar CSV
               </button>
               <button
                 onClick={() => void loadHistory()}
-                className="px-3 py-2 rounded-lg border border-[#e3e8f2] text-sm font-semibold inline-flex items-center gap-2"
+                className={BTN_OUTLINE}
               >
                 <RefreshCw size={14} className={historyLoading ? 'animate-spin' : ''} /> Atualizar
               </button>
@@ -2632,7 +2639,7 @@ export function BackupCenterTab() {
                         void generateKit(item.file_name || '')
                       }}
                       disabled={kit?.status === 'pending' || kit?.status === 'running'}
-                      className="text-slate-600 font-semibold hover:underline disabled:opacity-50 text-sm"
+                      className={BTN_SECONDARY_SM}
                     >
                       Kit portátil
                     </button>
@@ -2713,7 +2720,7 @@ export function BackupCenterTab() {
                             void generateKit(item.file_name || '')
                           }}
                           disabled={kit?.status === 'pending' || kit?.status === 'running'}
-                          className="text-slate-700 font-semibold hover:underline disabled:opacity-50"
+                          className={BTN_SECONDARY_SM}
                         >
                           Kit portátil
                         </button>
@@ -2803,7 +2810,7 @@ export function BackupCenterTab() {
                   <button
                     onClick={runRestore}
                     disabled={!canRestore || restoreLoading || !restoreFile}
-                    className="px-4 py-2 rounded-lg bg-gradient-to-br from-[#2563eb] to-[#06b6d4] text-white font-semibold disabled:opacity-50 inline-flex items-center gap-2 whitespace-nowrap"
+                    className={BTN_PRIMARY + ' whitespace-nowrap'}
                   >
                     {restoreLoading ? <Loader2 size={15} className="animate-spin" /> : <UploadCloud size={15} />}
                     Restaurar

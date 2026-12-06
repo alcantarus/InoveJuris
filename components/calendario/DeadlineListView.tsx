@@ -6,6 +6,7 @@ import { ArrowUpRight, CalendarClock, Pencil, Trash2 } from 'lucide-react'
 import { cn, formatDate } from '@/lib/utils'
 import { BUCKET_LABELS, type DeadlineItem } from '@/lib/deadlines'
 import { bucketClasses } from './CalendarGrid'
+import { BTN_DANGER, BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE } from '@/lib/button-styles'
 
 interface DeadlineListViewProps {
   items: DeadlineItem[]
@@ -40,9 +41,6 @@ function DeadlineActions({ item, onEdit, onDelete, mobile = false }: {
   onDelete?: (item: DeadlineItem) => void
   mobile?: boolean
 }) {
-  const baseClass = 'inline-flex items-center justify-center gap-1.5 rounded-lg transition-colors'
-  const sizeClass = mobile ? 'min-h-[40px] px-3 bg-slate-50 text-xs font-bold' : 'p-2'
-  const deleteClass = mobile ? 'min-h-[40px] px-3 bg-rose-50 text-xs font-bold' : 'p-2'
   return (
     <div className={cn('flex items-center gap-1', mobile && 'flex-wrap gap-2')}>
       {onEdit && (
@@ -50,7 +48,7 @@ function DeadlineActions({ item, onEdit, onDelete, mobile = false }: {
           type="button"
           onClick={() => onEdit(item)}
           title="Editar prazo"
-          className={cn(baseClass, sizeClass, 'text-slate-500 hover:text-blue-600 hover:bg-blue-50')}
+          className={mobile ? BTN_OUTLINE : BTN_ICON}
         >
           <Pencil size={14} />
           {mobile && 'Editar prazo'}
@@ -61,7 +59,7 @@ function DeadlineActions({ item, onEdit, onDelete, mobile = false }: {
           type="button"
           onClick={() => onDelete(item)}
           title="Excluir prazo"
-          className={cn(baseClass, deleteClass, 'text-rose-500 hover:text-rose-700 hover:bg-rose-50')}
+          className={mobile ? BTN_DANGER : BTN_ICON_DANGER}
         >
           <Trash2 size={14} />
           {mobile && 'Excluir prazo'}
@@ -71,7 +69,7 @@ function DeadlineActions({ item, onEdit, onDelete, mobile = false }: {
         <Link
           href={`/processos/${item.process_id}`}
           title="Abrir processo"
-          className={cn(baseClass, sizeClass, 'text-blue-600 hover:bg-blue-50')}
+          className={mobile ? BTN_OUTLINE : BTN_ICON}
         >
           <ArrowUpRight size={14} />
           {mobile && 'Abrir processo'}

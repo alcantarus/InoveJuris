@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { AlertTriangle, X } from 'lucide-react';
+import { BTN_DANGER, BTN_ICON, BTN_SECONDARY } from '@/lib/button-styles';
 
 interface ConfirmationModalProps {
   isOpen: boolean;
@@ -46,14 +47,14 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
                 <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
                 <p className="mt-2 text-sm text-slate-600">{message}</p>
               </div>
-              <button onClick={onClose} className="text-slate-400 hover:text-slate-600">
+              <button onClick={onClose} className={BTN_ICON}>
                 <X size={20} />
               </button>
             </div>
             <div className="mt-6 flex justify-end gap-3">
               <button
                 onClick={onClose}
-                className="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
+                className={BTN_SECONDARY}
               >
                 {cancelText}
               </button>
@@ -62,7 +63,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
                   onConfirm();
                   onClose();
                 }}
-                className="px-4 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition-colors"
+                className={BTN_DANGER}
               >
                 {confirmText}
               </button>

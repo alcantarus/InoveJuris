@@ -2,6 +2,7 @@ import React from 'react';
 import { cn } from '@/lib/utils';
 import { AlertTriangle, ChevronRight } from 'lucide-react';
 import { motion } from 'motion/react';
+import { BTN_PRIMARY } from '@/lib/button-styles';
 
 export const StuckProcessesCard = ({ count, onAction }: { count: number, onAction: () => void }) => {
   return (
@@ -20,7 +21,7 @@ export const StuckProcessesCard = ({ count, onAction }: { count: number, onActio
       <p className="text-sm text-slate-500 mb-4">Processos sem movimentação há mais de 30 dias.</p>
       <button 
         onClick={onAction}
-        className="flex items-center justify-between w-full p-3 bg-amber-50 text-amber-800 rounded-xl text-sm font-semibold hover:bg-amber-100 transition-colors"
+        className={`${BTN_PRIMARY} w-full`}
       >
         <span>Ver Processos</span>
         <ChevronRight size={16} />

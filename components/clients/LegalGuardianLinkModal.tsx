@@ -16,6 +16,7 @@ import {
   saveClientGuardians,
   type GuardianLink,
 } from '@/lib/client-guardians'
+import { BTN_PRIMARY_FOOTER, BTN_SECONDARY } from '@/lib/button-styles'
 
 // Padrão visual SYNAPSE das telas cadastrais: labels pequenas em caixa alta,
 // inputs com foco azul suave e seções agrupadas em card.
@@ -267,7 +268,7 @@ export function LegalGuardianLinkModal({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+            className={BTN_SECONDARY}
           >
             <X size={16} />
             Cancelar
@@ -276,7 +277,7 @@ export function LegalGuardianLinkModal({
             slug="clients.update"
             onClick={() => void handleSave()}
             disabled={isSaving || !pick}
-            className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+            className={BTN_PRIMARY_FOOTER}
           >
             {isSaving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} strokeWidth={3} />}
             {isSaving ? 'Salvando...' : 'Salvar'}

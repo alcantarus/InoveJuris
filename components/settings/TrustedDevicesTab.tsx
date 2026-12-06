@@ -3,6 +3,7 @@ import { useAuth } from '@/lib/auth';
 import { Shield, Trash2, Smartphone, Monitor, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatDate } from '@/lib/utils';
+import { BTN_ICON_DANGER } from '@/lib/button-styles';
 
 async function authAction(action: string, payload: Record<string, unknown> = {}) {
   const response = await fetch('/api/auth/session', {
@@ -130,7 +131,7 @@ export function TrustedDevicesTab() {
                     <div className="ml-4 shrink-0">
                       <button
                         onClick={() => handleRemoveDevice(device.id)}
-                        className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                        className={BTN_ICON_DANGER}
                         title="Remover dispositivo"
                       >
                         <Trash2 size={20} />

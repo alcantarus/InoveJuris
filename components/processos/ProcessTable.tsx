@@ -7,6 +7,7 @@ import { BtnAcao } from '@/components/BtnAcao'
 import { cn, formatCurrency, formatDate } from '@/lib/utils'
 import { usePrivacyVersion } from '@/lib/usePrivacyVersion'
 import { daysUntilDate, getNextDeadline, getResponsibleName, isActiveProcess } from '@/lib/processes'
+import { BTN_DANGER, BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE } from '@/lib/button-styles'
 
 interface Process {
   id: number
@@ -192,13 +193,13 @@ export function ProcessTable({ processes, lawyers, isVisible, syncingId, onEdit,
                       >
                         Abrir <ArrowUpRight size={13} />
                       </Link>
-                      <button onClick={() => onSync(process)} disabled={syncingId === process.id} title="Sincronizar DataJud" className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-[#eafbff] hover:text-cyan-600 disabled:opacity-50">
+                      <button onClick={() => onSync(process)} disabled={syncingId === process.id} title="Sincronizar DataJud" className={BTN_ICON}>
                         <RefreshCw size={15} className={syncingId === process.id ? 'animate-spin' : ''} />
                       </button>
-                      <BtnAcao slug="processes.update" onClick={() => onEdit(process)} title="Editar" className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-[#edf5ff] hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-40">
+                      <BtnAcao slug="processes.update" onClick={() => onEdit(process)} title="Editar" className={BTN_ICON}>
                         <Edit2 size={15} />
                       </BtnAcao>
-                      <BtnAcao slug="processes.delete" onClick={() => onDelete(process.id)} title="Excluir" className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40">
+                      <BtnAcao slug="processes.delete" onClick={() => onDelete(process.id)} title="Excluir" className={BTN_ICON_DANGER}>
                         <Trash2 size={15} />
                       </BtnAcao>
                     </div>
@@ -267,7 +268,7 @@ export function ProcessTable({ processes, lawyers, isVisible, syncingId, onEdit,
                     <button
                       onClick={() => onSync(process)}
                       disabled={syncingId === process.id}
-                      className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-slate-50 px-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-blue-50 disabled:opacity-50"
+                      className={BTN_OUTLINE}
                     >
                       <RefreshCw size={15} className={syncingId === process.id ? 'animate-spin' : ''} />
                       {syncingId === process.id ? 'Sincronizando' : 'Sincronizar'}
@@ -275,14 +276,14 @@ export function ProcessTable({ processes, lawyers, isVisible, syncingId, onEdit,
                     <BtnAcao
                       slug="processes.update"
                       onClick={() => onEdit(process)}
-                      className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-slate-50 px-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-blue-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                      className={BTN_OUTLINE}
                     >
                       <Edit2 size={15} /> Editar
                     </BtnAcao>
                     <BtnAcao
                       slug="processes.delete"
                       onClick={() => onDelete(process.id)}
-                      className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-rose-50 px-3 text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                      className={BTN_DANGER}
                     >
                       <Trash2 size={15} /> Excluir
                     </BtnAcao>

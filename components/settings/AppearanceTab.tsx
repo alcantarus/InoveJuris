@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { Palette, Sun, UploadCloud, CheckCircle2, LayoutTemplate } from 'lucide-react';
 import { useSettings } from '@/components/providers/SettingsProvider';
 import { BtnAcao } from '@/components/BtnAcao';
+import { BTN_PRIMARY } from '@/lib/button-styles';
 import { SettingsCard } from './SettingsCard';
 import { SettingsPill } from './SettingsPill';
 import { ThemeLayoutSelector } from './ThemeLayoutSelector';
@@ -166,7 +167,7 @@ export function AppearanceTab() {
           slug="settings.update"
           onClick={handleSave}
           disabled={isSaving}
-          className="rounded-xl bg-blue-600 px-6 py-2 font-medium text-white shadow-sm transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className={BTN_PRIMARY}
         >
           {isSaving ? 'Salvando...' : 'Salvar'}
         </BtnAcao>

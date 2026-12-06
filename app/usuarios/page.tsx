@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import DashboardLayout from '../dashboard-layout'
 import { useAuth } from '@/lib/auth'
+import { BTN_ICON, BTN_OUTLINE, BTN_PRIMARY } from '@/lib/button-styles'
 
 /**
  * Página legada de Usuários.
@@ -158,7 +159,7 @@ function ManageLink({ member }: { member: Member }) {
       href="/organizacao"
       title={`Gerenciar ${member.name} em Usuários & Organizações`}
       aria-label={`Gerenciar ${member.name} em Usuários & Organizações`}
-      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-blue-50 hover:text-blue-700"
+      className={BTN_ICON}
     >
       <Pencil size={16} />
     </Link>
@@ -245,7 +246,7 @@ export default function UsersPage() {
               type="button"
               onClick={() => void loadMembers()}
               disabled={loading}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2 text-xs font-semibold text-slate-600 shadow-sm transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className={BTN_OUTLINE}
               title="Atualizar lista de usuários"
             >
               <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
@@ -253,7 +254,7 @@ export default function UsersPage() {
             </button>
             <Link
               href="/organizacao"
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3.5 py-2 text-xs font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110"
+              className={BTN_PRIMARY}
             >
               Usuários &amp; Organizações
               <ArrowRight size={15} />
@@ -322,7 +323,7 @@ export default function UsersPage() {
                       <button
                         type="button"
                         onClick={() => void loadMembers()}
-                        className="mt-3 inline-flex items-center gap-2 rounded-xl border border-[#e3e8f2] px-3.5 py-2 text-xs font-bold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
+                        className={`mt-3 ${BTN_OUTLINE}`}
                       >
                         <RefreshCw size={14} /> Tentar novamente
                       </button>
@@ -387,7 +388,7 @@ export default function UsersPage() {
                   <button
                     type="button"
                     onClick={() => void loadMembers()}
-                    className="mt-3 inline-flex items-center gap-2 rounded-xl border border-[#e3e8f2] px-3.5 py-2 text-xs font-bold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
+                    className={`mt-3 ${BTN_OUTLINE}`}
                   >
                     <RefreshCw size={14} /> Tentar novamente
                   </button>

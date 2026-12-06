@@ -8,6 +8,7 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { cn, formatPercent } from '@/lib/utils'
 import { Drawer } from '@/components/leads/Drawer'
 import { BtnAcao } from '@/components/BtnAcao'
+import { BTN_CHIP, BTN_CHIP_ACTIVE, BTN_CHIP_COUNT, BTN_CHIP_COUNT_ACTIVE, BTN_ICON, BTN_OUTLINE, BTN_PRIMARY, BTN_PRIMARY_FOOTER, BTN_SECONDARY } from '@/lib/button-styles'
 
 const statusColors: Record<string, string> = {
   'Em Atendimento': 'bg-amber-100 text-amber-800 border-amber-200',
@@ -102,10 +103,6 @@ const SYNAPSE_INPUT =
   'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:bg-slate-50'
 const SYNAPSE_SECTION_ICON =
   'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
-const SYNAPSE_PRIMARY =
-  'inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none'
-const SYNAPSE_SECONDARY =
-  'inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none'
 
 function FormSection({
   title,
@@ -234,7 +231,7 @@ function LeadExpandedDetails({ lead, isAnalyzing, onEdit, onDiscard, onGenerateA
             type="button"
             onClick={(e) => { e.stopPropagation(); onGenerateAi(lead) }}
             disabled={isAnalyzing}
-            className="min-h-[40px] px-4 py-2 bg-purple-50 text-purple-700 rounded-lg text-sm font-medium hover:bg-purple-100 transition-colors flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+            className={BTN_OUTLINE}
           >
             <span className="text-lg">🤖</span> {isAnalyzing ? 'Analisando...' : 'Gerar Análise agora'}
           </BtnAcao>
@@ -257,7 +254,7 @@ function LeadExpandedDetails({ lead, isAnalyzing, onEdit, onDiscard, onGenerateA
       </div>
       <div className="md:col-span-2 lg:col-span-3 mt-2 flex flex-wrap gap-2 items-center justify-between pt-4 border-t border-slate-100">
         <div className="flex flex-wrap gap-2">
-          <BtnAcao slug="leads.update" type="button" onClick={(e) => { e.stopPropagation(); onEdit(lead) }} className="min-h-[40px] px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-100 transition shadow-sm inline-flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"><Edit2 size={14} /> Editar Lead</BtnAcao>
+          <BtnAcao slug="leads.update" type="button" onClick={(e) => { e.stopPropagation(); onEdit(lead) }} className={BTN_OUTLINE}><Edit2 size={14} /> Editar Lead</BtnAcao>
           <BtnAcao slug="leads.update" type="button" onClick={(e) => { e.stopPropagation(); onDiscard(lead.id, 'Descartado') }} className="min-h-[40px] px-4 py-2 bg-white border border-slate-200 text-rose-600 rounded-lg text-sm font-medium hover:bg-rose-50 transition shadow-sm inline-flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"><Trash2 size={14} /> Descartar</BtnAcao>
         </div>
         <div className="flex flex-wrap gap-2 items-center mt-2 md:mt-0">
@@ -656,7 +653,7 @@ export default function LeadsPage() {
             />
           </div>
           <div className="flex flex-wrap items-center gap-2 self-start md:justify-end md:self-auto">
-            <BtnAcao slug="leads.create" type="button" onClick={() => { setIsDrawerOpen(true); setEditingLead(null); }} className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40">
+            <BtnAcao slug="leads.create" type="button" onClick={() => { setIsDrawerOpen(true); setEditingLead(null); }} className={BTN_PRIMARY}>
               <Plus size={18} /> Novo Atendimento
             </BtnAcao>
           </div>
@@ -675,24 +672,10 @@ export default function LeadsPage() {
             <button 
               key={f} 
               onClick={() => setFilter(f)}
-              className={cn(
-                  "inline-flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition-all",
-                  filter === f
-                    ? f === 'Requer Atenção Hoje'
-                      ? "bg-rose-600 text-white shadow-[0_8px_18px_-8px_rgba(225,29,72,.55)]"
-                      : "bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]"
-                    : f === 'Requer Atenção Hoje'
-                      ? "border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
-                      : "border border-[#e3e8f2] bg-white text-slate-600 hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
-              )}
+              className={cn(BTN_CHIP, filter === f && BTN_CHIP_ACTIVE)}
             >
               {f}
-              <span className={cn(
-                  "rounded-full px-1.5 py-0.5 text-[10px] font-extrabold",
-                  filter === f ? "bg-white/25 text-white" :
-                    f === 'Requer Atenção Hoje' ? "bg-rose-200 text-rose-800" :
-                    "bg-slate-100 text-slate-500"
-              )}>
+              <span className={filter === f ? BTN_CHIP_COUNT_ACTIVE : BTN_CHIP_COUNT}>
                   {counts[f] || 0}
               </span>
             </button>
@@ -706,7 +689,7 @@ export default function LeadsPage() {
           title={editingLead ? 'Editando Atendimento' : 'Novo Atendimento'}
           footer={
             <div className="flex flex-nowrap items-center justify-end gap-3">
-              <button type="button" onClick={() => setIsDrawerOpen(false)} className={SYNAPSE_SECONDARY}>
+              <button type="button" onClick={() => setIsDrawerOpen(false)} className={BTN_SECONDARY}>
                 <X size={16} />
                 Cancelar
               </button>
@@ -714,7 +697,7 @@ export default function LeadsPage() {
                 slug={editingLead ? 'leads.update' : 'leads.create'}
                 type="button"
                 onClick={editingLead ? saveLead : addLead}
-                className={SYNAPSE_PRIMARY}
+                className={BTN_PRIMARY_FOOTER}
               >
                 <Save size={16} />
                 Salvar
@@ -824,7 +807,7 @@ export default function LeadsPage() {
                   <td className="p-4 text-center" onClick={(e) => e.stopPropagation()}>
                     <div className="flex gap-1 justify-center relative">
                         <div className="relative">
-                            <button onClick={() => { setActiveAgendaMenu(null); setActiveWhatsappMenu(activeWhatsappMenu === lead.id ? null : lead.id); }} className="rounded-lg border border-transparent p-2 text-emerald-600 transition-colors hover:border-emerald-100 hover:bg-emerald-50" title="WhatsApp Rápido"><Zap size={16} /></button>
+                            <button onClick={() => { setActiveAgendaMenu(null); setActiveWhatsappMenu(activeWhatsappMenu === lead.id ? null : lead.id); }} className={BTN_ICON} title="WhatsApp Rápido"><Zap size={16} /></button>
                             {activeWhatsappMenu === lead.id && (
                                 <WhatsappTemplatesMenu
                                     onClose={() => setActiveWhatsappMenu(null)}
@@ -837,13 +820,13 @@ export default function LeadsPage() {
                                 window.open(`tel:${lead.whatsapp}`, '_self');
                                 setCallPromptLead(lead); 
                             }} 
-                            className="rounded-lg border border-transparent p-2 text-slate-500 transition-colors hover:border-blue-100 hover:bg-[#f6faff] hover:text-blue-600" title="Marcar Ligação"
+                            className={BTN_ICON} title="Marcar Ligação"
                         >
                             <Phone size={16} />
                         </button>
                         
                         <div className="relative">
-                            <button onClick={() => { setActiveWhatsappMenu(null); setActiveAgendaMenu(activeAgendaMenu === lead.id ? null : lead.id); }} className="rounded-lg border border-transparent p-2 text-amber-600 transition-colors hover:border-amber-100 hover:bg-amber-50" title="Agendar">
+                            <button onClick={() => { setActiveWhatsappMenu(null); setActiveAgendaMenu(activeAgendaMenu === lead.id ? null : lead.id); }} className={BTN_ICON} title="Agendar">
                                 <Calendar size={16} />
                             </button>
                             {activeAgendaMenu === lead.id && (
@@ -854,7 +837,7 @@ export default function LeadsPage() {
                             )}
                         </div>
 
-                        <button onClick={() => convertToClient(lead)} className="rounded-lg border border-transparent p-2 text-blue-600 transition-colors hover:border-blue-100 hover:bg-[#edf5ff]" title="Avançar para Contrato"><UserPlus size={16} /></button>
+                        <button onClick={() => convertToClient(lead)} className={BTN_ICON} title="Avançar para Contrato"><UserPlus size={16} /></button>
                     </div>
                   </td>
                 </tr>
@@ -940,25 +923,25 @@ export default function LeadsPage() {
                       <div className="grid grid-cols-2 gap-2">
                         <button
                           onClick={() => { setActiveAgendaMenu(null); setActiveWhatsappMenu(activeWhatsappMenu === lead.id ? null : lead.id) }}
-                          className="min-h-[40px] px-2 py-2 flex items-center justify-center gap-2 text-sm font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors"
+                          className={BTN_PRIMARY}
                         >
                           <Zap size={16} className="shrink-0" /> WhatsApp
                         </button>
                         <button
                           onClick={() => { window.open(`tel:${lead.whatsapp}`, '_self'); setCallPromptLead(lead) }}
-                          className="min-h-[40px] px-2 py-2 flex items-center justify-center gap-2 text-sm font-medium text-slate-600 bg-slate-50 hover:bg-slate-100 rounded-lg transition-colors"
+                          className={BTN_OUTLINE}
                         >
                           <Phone size={16} className="shrink-0" /> Ligar
                         </button>
                         <button
                           onClick={() => { setActiveWhatsappMenu(null); setActiveAgendaMenu(activeAgendaMenu === lead.id ? null : lead.id) }}
-                          className="min-h-[40px] px-2 py-2 flex items-center justify-center gap-2 text-sm font-medium text-slate-600 bg-slate-50 hover:bg-slate-100 rounded-lg transition-colors"
+                          className={BTN_OUTLINE}
                         >
                           <Calendar size={16} className="shrink-0" /> Agendar
                         </button>
                         <button
                           onClick={() => convertToClient(lead)}
-                          className="min-h-[40px] px-2 py-2 flex items-center justify-center gap-2 text-sm font-medium text-blue-600 bg-[#edf5ff] hover:bg-[#e3eeff] rounded-lg transition-colors"
+                          className={BTN_OUTLINE}
                         >
                           <UserPlus size={16} className="shrink-0" /> Contrato
                         </button>
@@ -1006,11 +989,11 @@ export default function LeadsPage() {
         title="Feedback da Ligação"
         footer={
           <div className="flex flex-nowrap items-center justify-end gap-3">
-            <button type="button" onClick={() => setCallPromptLead(null)} className={SYNAPSE_SECONDARY}>
+            <button type="button" onClick={() => setCallPromptLead(null)} className={BTN_SECONDARY}>
               <X size={16} />
               Cancelar
             </button>
-            <BtnAcao slug="leads.update" type="button" onClick={handleCallComplete} className={SYNAPSE_PRIMARY}>
+            <BtnAcao slug="leads.update" type="button" onClick={handleCallComplete} className={BTN_PRIMARY_FOOTER}>
               <Save size={16} /> Salvar
             </BtnAcao>
           </div>
@@ -1039,11 +1022,11 @@ export default function LeadsPage() {
         title="Avançar para Contrato"
         footer={
           <div className="flex flex-nowrap items-center justify-end gap-3">
-            <button type="button" onClick={() => setContractPromptLead(null)} className={SYNAPSE_SECONDARY}>
+            <button type="button" onClick={() => setContractPromptLead(null)} className={BTN_SECONDARY}>
               <X size={16} />
               Cancelar
             </button>
-            <BtnAcao slug="clients.create" type="button" onClick={finishContract} className={SYNAPSE_PRIMARY}>
+            <BtnAcao slug="clients.create" type="button" onClick={finishContract} className={BTN_PRIMARY_FOOTER}>
               <UserPlus size={16} /> Gerar Cliente e Fechar Contrato
             </BtnAcao>
           </div>

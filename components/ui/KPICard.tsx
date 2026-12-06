@@ -2,6 +2,7 @@ import React from 'react';
 import { LucideIcon, Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { usePrivacyVersion } from '@/lib/usePrivacyVersion';
+import { BTN_ICON } from '@/lib/button-styles';
 
 interface KPICardProps {
   title: string;
@@ -43,7 +44,7 @@ export function KPICard({
           {onToggleVisibility && (
             <button 
               onClick={(e) => { e.preventDefault(); onToggleVisibility(); }}
-              className="rounded p-1 text-slate-300 transition-all hover:bg-[#edf5ff] hover:text-blue-600"
+              className={BTN_ICON}
               title={isVisible ? "Ocultar valor" : "Mostrar valor"}
             >
               {isVisible ? <Eye size={12} /> : <EyeOff size={12} />}

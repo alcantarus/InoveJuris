@@ -47,6 +47,7 @@ import { cn, formatProcessNumber, formatDate, formatCurrency, formatCurrencyEdit
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
 import { AutoResizeText } from '@/components/ui/AutoResizeText'
 import { ContractNumberBadge } from '@/components/ui/ContractNumberBadge'
+import { BTN_CHIP, BTN_CHIP_ACTIVE, BTN_DANGER, BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE, BTN_PRIMARY, BTN_PRIMARY_FOOTER, BTN_SECONDARY } from '@/lib/button-styles'
 import { groupContracts, type StatusGroupKey } from './_lib/contractGrouping'
 import { ReceiptModal } from '@/components/receipts/ReceiptModal'
 import type { ReceiptData } from '@/lib/receipt'
@@ -272,7 +273,7 @@ function ClientCombobox({ clients, value, onChange }: { clients: {id: number, na
                     setSearchTerm('')
                     setIsOpen(true)
                 }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                className={cn('absolute right-3 top-1/2 -translate-y-1/2', BTN_ICON)}
             >
                 <X size={16} />
             </button>
@@ -1311,7 +1312,7 @@ export default function FinanceiroPage() {
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+              className={BTN_OUTLINE}
             >
               <Printer size={16} className="text-slate-400" />
               Imprimir
@@ -1319,7 +1320,7 @@ export default function FinanceiroPage() {
             <BtnAcao
               slug="contracts.create"
               onClick={() => handleOpenModal()}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
+              className={BTN_PRIMARY}
             >
               <Plus size={18} />
               Novo Contrato
@@ -1437,12 +1438,7 @@ export default function FinanceiroPage() {
               <button
                 key={f}
                 onClick={() => setFilter(f)}
-                className={cn(
-                  "rounded-full border px-3 py-1.5 text-xs font-bold transition-all",
-                  filter === f 
-                    ? "border-blue-500/30 bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-sm" 
-                    : "border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
-                )}
+                className={filter === f ? BTN_CHIP_ACTIVE : BTN_CHIP}
               >
                 {f}
               </button>
@@ -1471,7 +1467,7 @@ export default function FinanceiroPage() {
                       Valor {getSortIcon('valor')}
                       <button 
                         onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleVisibility('finance_table_value'); }} 
-                        className="p-1 text-slate-400 hover:text-blue-600 transition-colors"
+                        className={BTN_ICON}
                       >
                         {isVisible('finance_table_value') ? <Eye size={12} /> : <EyeOff size={12} />}
                       </button>
@@ -1485,7 +1481,7 @@ export default function FinanceiroPage() {
                       A Receber {getSortIcon('receber')}
                       <button 
                         onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleVisibility('finance_table_receivable'); }} 
-                        className="p-1 text-slate-400 hover:text-blue-600 transition-colors"
+                        className={BTN_ICON}
                       >
                         {isVisible('finance_table_receivable') ? <Eye size={12} /> : <EyeOff size={12} />}
                       </button>
@@ -1707,7 +1703,7 @@ export default function FinanceiroPage() {
                                 toast.error('Nome do recém-nascido não informado neste contrato.')
                               }
                             }}
-                            className="p-2 text-slate-400 hover:text-pink-600 hover:bg-pink-50 rounded-lg transition-colors"
+                            className={BTN_ICON}
                             title="Gerar Cartão de Nascimento"
                           >
                             <Gift size={18} />
@@ -1717,12 +1713,7 @@ export default function FinanceiroPage() {
                           slug="contracts.update"
                           onClick={() => handleOpenModal(contract)}
                           disabled={contract.status === 'Cancelado'}
-                          className={cn(
-                            "p-2 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed",
-                            contract.status === 'Cancelado'
-                              ? "text-slate-300 cursor-not-allowed"
-                              : "text-slate-600 md:text-slate-400 hover:text-blue-600 hover:bg-blue-50 bg-slate-50 md:bg-transparent"
-                          )}
+                          className={BTN_ICON}
                           title={contract.status === 'Cancelado' ? "Contrato cancelado não pode ser editado" : "Editar Contrato"}
                         >
                           <Edit2 size={18} />
@@ -1731,7 +1722,7 @@ export default function FinanceiroPage() {
                           <BtnAcao
                             slug="contracts.read"
                             onClick={() => void openContractReceipt(contract)}
-                            className="p-2 rounded-lg text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 transition-colors"
+                            className={BTN_ICON}
                             title="Emitir recibo de quitação"
                           >
                             <Receipt size={18} />
@@ -1740,7 +1731,7 @@ export default function FinanceiroPage() {
                 {contract.status !== 'Cancelado' && !isContractQuitado(contract.status, contract.contractValue, contract.amountReceived) && Number(contract.amountReceived || 0) === 0 && (
                           <button 
                             onClick={(e) => handleCancelClick(e, contract)}
-                            className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                            className={BTN_ICON_DANGER}
                             title="Cancelar Contrato"
                           >
                             <Ban size={18} />
@@ -1852,7 +1843,7 @@ export default function FinanceiroPage() {
                           <BtnAcao
                             slug="contracts.read"
                             onClick={() => void openContractReceipt(contract)}
-                            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold hover:bg-emerald-100 transition-colors"
+                            className={BTN_OUTLINE}
                           >
                             <Receipt size={14} /> Recibo de quitação
                           </BtnAcao>
@@ -1861,12 +1852,7 @@ export default function FinanceiroPage() {
                           slug="contracts.update"
                           onClick={() => handleOpenModal(contract)}
                           disabled={contract.status === 'Cancelado' || contract.status === 'Quitado'}
-                          className={cn(
-                            "inline-flex min-h-[40px] items-center justify-center px-3 py-2 rounded-lg text-xs font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed",
-                            (contract.status === 'Cancelado' || contract.status === 'Quitado')
-                              ? "bg-slate-100 text-slate-400 cursor-not-allowed"
-                              : "bg-slate-50 text-slate-600 hover:bg-slate-100"
-                          )}
+                          className={BTN_OUTLINE}
                         >
                           Editar
                         </BtnAcao>
@@ -1874,7 +1860,7 @@ export default function FinanceiroPage() {
                           <BtnAcao
                             slug="contracts.update"
                             onClick={(e) => handleCancelClick(e, contract)}
-                            className="inline-flex min-h-[40px] items-center justify-center px-3 py-2 bg-rose-50 text-rose-600 rounded-lg text-xs font-medium hover:bg-rose-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                            className={BTN_DANGER}
                           >
                             Cancelar
                           </BtnAcao>
@@ -1994,7 +1980,7 @@ export default function FinanceiroPage() {
                 <button
                   type="button"
                   onClick={() => handleOpenModal(contract)}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#d7e0ff] bg-[#eef2ff] px-3 py-1.5 text-[12px] font-bold text-[#4f6af5] transition-colors hover:bg-[#e3e9ff]"
+                  className={BTN_OUTLINE}
                 >
                   <Edit2 size={13} /> Alterar
                 </button>
@@ -2002,7 +1988,7 @@ export default function FinanceiroPage() {
                   <button
                     type="button"
                     onClick={() => void openContractReceipt(contract)}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[12px] font-bold text-emerald-700 transition-colors hover:bg-emerald-100"
+                    className={BTN_OUTLINE}
                   >
                     <Receipt size={13} /> Emitir recibo de quitação
                   </button>
@@ -2010,21 +1996,21 @@ export default function FinanceiroPage() {
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-bold text-slate-600 transition-colors hover:bg-slate-50"
+                  className={BTN_OUTLINE}
                 >
                   <Printer size={13} /> Imprimir
                 </button>
                 <button
                   type="button"
                   onClick={(e) => handleCancelClick(e, contract)}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-[12px] font-bold text-rose-600 transition-colors hover:bg-rose-100"
+                  className={BTN_DANGER}
                 >
                   <Trash2 size={13} /> Excluir
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedContractPanel(null)}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-bold text-slate-600 transition-colors hover:bg-slate-50"
+                  className={BTN_SECONDARY}
                 >
                   <X size={13} /> Fechar
                 </button>
@@ -2178,7 +2164,7 @@ export default function FinanceiroPage() {
                             toast.error('Informe o nome do recém-nascido para gerar o cartão.')
                           }
                         }}
-                        className="w-full min-h-[42px] flex items-center justify-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-4 text-slate-700 font-bold shadow-sm transition-all hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700 active:scale-95"
+                        className={`w-full ${BTN_OUTLINE}`}
                       >
                         <Gift size={18} className="text-blue-600" />
                         <span className="leading-tight text-xs uppercase tracking-wider">Gerar<br/>Card</span>
@@ -2450,7 +2436,7 @@ export default function FinanceiroPage() {
                     <button 
                       type="button" 
                       onClick={generateInstallments}
-                      className="w-full min-h-[42px] rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50"
+                      className={`w-full ${BTN_PRIMARY}`}
                     >
                       Gerar Parcela Única
                     </button>
@@ -2459,7 +2445,7 @@ export default function FinanceiroPage() {
                     <button 
                       type="button" 
                       onClick={generateInstallments}
-                      className="w-full min-h-[42px] rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-50"
+                      className={`w-full ${BTN_PRIMARY}`}
                     >
                       {formData.paymentMethod === 'À Prazo' ? 'Gerar Vencimento' : 'Gerar Parcelas'}
                     </button>
@@ -2588,7 +2574,7 @@ export default function FinanceiroPage() {
                               <td className="px-4 py-3 text-right">
                                 <div className="flex items-center justify-end gap-2">
                                   {inst.status === 'Cancelado' ? (
-                                    <button type="button" onClick={() => updateInstallment(idx, 'status', 'Aberto')} className="p-1.5 text-slate-600 hover:bg-slate-100 rounded-lg transition-colors" title="Reabrir">
+                                    <button type="button" onClick={() => updateInstallment(idx, 'status', 'Aberto')} className={BTN_ICON} title="Reabrir">
                                       <History size={16} />
                                     </button>
                                   ) : (
@@ -2598,7 +2584,7 @@ export default function FinanceiroPage() {
                                         type="button" 
                                         onClick={() => updateInstallment(idx, 'status', 'Cancelado')} 
                                         disabled={!['Aberto', 'Atrasada'].includes(inst.status)}
-                                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:text-slate-400 disabled:hover:bg-transparent" 
+                                        className={BTN_ICON_DANGER} 
                                         title="Cancelar"
                                       >
                                         <Ban size={16} />
@@ -2724,7 +2710,7 @@ export default function FinanceiroPage() {
               <button 
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                className={BTN_SECONDARY}
               >
                 <X size={16} />
                 Cancelar
@@ -2732,7 +2718,7 @@ export default function FinanceiroPage() {
               <BtnAcao
                 slug={editingContract ? 'contracts.update' : 'contracts.create'}
                 type="submit"
-                className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                className={BTN_PRIMARY_FOOTER}
               >
                 <Check size={16} />
                 Salvar
@@ -2816,14 +2802,14 @@ export default function FinanceiroPage() {
               <div className="sticky bottom-0 z-10 flex gap-2 border-t border-slate-100 bg-white/95 py-3 backdrop-blur sm:gap-3 sm:py-4">
                 <button 
                   onClick={() => setEstornoModalOpen(false)}
-                  className="min-h-[42px] flex-1 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50"
+                  className={BTN_SECONDARY}
                 >
                   Cancelar
                 </button>
                 <button 
                   onClick={handleConfirmEstorno}
                   disabled={!estornoReason}
-                  className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 text-sm font-bold text-white shadow-[0_10px_24px_-10px_rgba(244,63,94,.6)] transition-all hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className={BTN_DANGER}
                 >
                   <History size={16} />
                   Confirmar Estorno
@@ -2926,14 +2912,14 @@ export default function FinanceiroPage() {
               <div className="sticky bottom-0 z-10 flex gap-2 border-t border-slate-100 bg-white/95 py-3 backdrop-blur sm:gap-3 sm:py-4">
                 <button 
                   onClick={() => setCancelModalOpen(false)}
-                  className="min-h-[42px] flex-1 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50"
+                  className={BTN_SECONDARY}
                 >
                   Voltar
                 </button>
                 <button 
                   onClick={executeCancelContract}
                   disabled={contractToCancel.status === 'Cancelado'}
-                  className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 text-sm font-bold text-white shadow-[0_10px_24px_-10px_rgba(244,63,94,.6)] transition-all hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className={BTN_DANGER}
                 >
                   <Ban size={16} />
                   {contractToCancel.status === 'Cancelado' ? 'Contrato já cancelado' : 'Confirmar Cancelamento'}

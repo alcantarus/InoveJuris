@@ -28,6 +28,20 @@ import { ModuleHeader } from '@/components/ModuleHeader'
 import { Modal } from '@/components/Modal'
 import { getAppEnv } from '@/lib/env'
 import { BtnAcao } from '@/components/BtnAcao'
+import {
+  BTN_CHIP,
+  BTN_CHIP_ACTIVE,
+  BTN_CHIP_COUNT,
+  BTN_CHIP_COUNT_ACTIVE,
+  BTN_DANGER,
+  BTN_ICON,
+  BTN_ICON_DANGER,
+  BTN_OUTLINE,
+  BTN_PRIMARY,
+  BTN_PRIMARY_FOOTER,
+  BTN_SECONDARY,
+  BTN_SECONDARY_SM,
+} from '@/lib/button-styles'
 
 interface Lawyer {
   id: number
@@ -407,7 +421,7 @@ export default function LawyersPage() {
           <div className="flex flex-wrap items-center gap-2 self-start md:justify-end md:self-auto">
             <button
               onClick={() => handleOpenModal()}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
+              className={BTN_PRIMARY}
             >
               <Plus size={18} />
               Novo Advogado
@@ -476,17 +490,12 @@ export default function LawyersPage() {
                 onClick={() => setSelectedFilter(id)}
                 aria-pressed={selectedFilter === id}
                 className={cn(
-                  'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[11px] font-bold transition-colors',
-                  selectedFilter === id
-                    ? 'border-blue-200 bg-[#edf5ff] text-blue-700'
-                    : 'border-slate-200 bg-white text-slate-500 hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700'
+                  'shrink-0',
+                  selectedFilter === id ? BTN_CHIP_ACTIVE : BTN_CHIP
                 )}
               >
                 {label}
-                <span className={cn(
-                  'rounded-full px-1.5 py-0.5 text-[9px] font-extrabold',
-                  selectedFilter === id ? 'bg-white/80 text-blue-700' : 'bg-slate-100 text-slate-500'
-                )}>
+                <span className={selectedFilter === id ? BTN_CHIP_COUNT_ACTIVE : BTN_CHIP_COUNT}>
                   {filterCount(id)}
                 </span>
               </button>
@@ -495,7 +504,7 @@ export default function LawyersPage() {
               <button
                 type="button"
                 onClick={clearFilters}
-                className="ml-auto shrink-0 whitespace-nowrap rounded-full px-2 py-1.5 text-[11px] font-bold text-slate-400 transition-colors hover:text-rose-600"
+                className={cn(BTN_CHIP, 'ml-auto shrink-0')}
               >
                 Limpar
               </button>
@@ -581,7 +590,7 @@ export default function LawyersPage() {
                       <button
                         type="button"
                         onClick={(event) => { event.stopPropagation(); handleOpenModal(lawyer) }}
-                        className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600"
+                        className={BTN_ICON}
                         title="Editar advogado"
                         aria-label="Editar advogado"
                       >
@@ -591,7 +600,7 @@ export default function LawyersPage() {
                         slug="lawyers.delete"
                         type="button"
                         onClick={(event) => { event.stopPropagation(); handleDelete(lawyer.id) }}
-                        className="grid h-8 w-8 place-items-center rounded-lg border border-slate-200 bg-white text-slate-400 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40"
+                        className={BTN_ICON_DANGER}
                         title="Excluir advogado"
                         aria-label="Excluir advogado"
                       >
@@ -621,14 +630,14 @@ export default function LawyersPage() {
               {hasActiveFilters && (
                 <button
                   onClick={clearFilters}
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-600 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
+                  className={BTN_OUTLINE}
                 >
                   Limpar filtros
                 </button>
               )}
               <button
                 onClick={() => handleOpenModal()}
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600"
+                className={BTN_PRIMARY}
               >
                 <Plus size={18} />
                 Cadastrar Advogado
@@ -680,14 +689,14 @@ export default function LawyersPage() {
               <button
                 type="button"
                 onClick={() => { const lawyer = selectedLawyer; setSelectedLawyer(null); handleOpenModal(lawyer) }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#d7e0ff] bg-[#eef2ff] px-3 py-1.5 text-[12px] font-bold text-[#4f6af5] transition-colors hover:bg-[#e3e9ff]"
+                className={BTN_OUTLINE}
               >
                 <Pencil size={13} /> Alterar
               </button>
               <button
                 type="button"
                 onClick={() => setSelectedLawyer(null)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-bold text-slate-600 transition-colors hover:bg-slate-50"
+                className={BTN_SECONDARY_SM}
               >
                 Fechar
               </button>
@@ -695,7 +704,7 @@ export default function LawyersPage() {
                 slug="lawyers.delete"
                 type="button"
                 onClick={() => { const id = selectedLawyer.id; setSelectedLawyer(null); handleDelete(id) }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-[12px] font-bold text-rose-600 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40"
+                className={BTN_DANGER}
               >
                 <Trash2 size={13} /> Excluir
               </BtnAcao>
@@ -880,14 +889,14 @@ export default function LawyersPage() {
               <button
                 type="button"
                 onClick={closeModal}
-                className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                className={BTN_SECONDARY}
               >
                 <X size={16} />
                 Cancelar
               </button>
               <button
                 type="submit"
-                className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                className={BTN_PRIMARY_FOOTER}
               >
                 <Check size={16} />
                 Salvar

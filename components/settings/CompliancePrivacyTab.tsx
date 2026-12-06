@@ -5,6 +5,7 @@ import { Save, Search, Download, Trash2, ShieldAlert, UserCheck, FileText, Loade
 import { toast } from 'sonner';
 import { Card } from '@/components/ui/Card';
 import { useAuth } from '@/lib/auth';
+import { BTN_PRIMARY, BTN_OUTLINE, BTN_DANGER } from '@/lib/button-styles';
 
 export function CompliancePrivacyTab() {
   const { user } = useAuth();
@@ -57,7 +58,7 @@ export function CompliancePrivacyTab() {
         description="Defina regras automáticas para retenção/expurgo. (Configuração avançada por categoria ainda em evolução.)"
         footer={
           <div className="flex justify-end">
-            <button className="flex items-center justify-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700" disabled>
+            <button className={BTN_PRIMARY} disabled>
               <Save className="h-4 w-4 mr-2" />
               Salvar
             </button>
@@ -80,11 +81,11 @@ export function CompliancePrivacyTab() {
           </div>
 
           <div className="flex flex-col sm:flex-row gap-3">
-            <button onClick={() => void callSelf('export')} disabled={!!busy} className="flex-1 flex items-center justify-center px-4 py-2 border border-slate-300 rounded-md shadow-sm text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 disabled:opacity-50">
+            <button onClick={() => void callSelf('export')} disabled={!!busy} className={BTN_OUTLINE + ' flex-1'}>
               {busy === 'export' ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Download className="h-4 w-4 mr-2 text-slate-600" />}
               Exportar meus dados (JSON)
             </button>
-            <button onClick={() => void callSelf('access_report')} disabled={!!busy} className="flex-1 flex items-center justify-center px-4 py-2 border border-slate-300 rounded-md shadow-sm text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 disabled:opacity-50">
+            <button onClick={() => void callSelf('access_report')} disabled={!!busy} className={BTN_OUTLINE + ' flex-1'}>
               {busy === 'access_report' ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <FileText className="h-4 w-4 mr-2 text-slate-600" />}
               Relatório de acesso
             </button>
@@ -104,7 +105,7 @@ export function CompliancePrivacyTab() {
               placeholder='Digite: ANONIMIZAR MINHA CONTA'
               className="w-full px-3 py-2 border border-rose-200 rounded-md text-sm bg-white"
             />
-            <button onClick={() => void callSelf('delete_my_data')} disabled={!!busy || confirmDelete !== 'ANONIMIZAR MINHA CONTA'} className="flex items-center justify-center px-4 py-2 border border-rose-300 rounded-md shadow-sm text-sm font-medium text-rose-700 bg-white hover:bg-rose-100 disabled:opacity-50">
+            <button onClick={() => void callSelf('delete_my_data')} disabled={!!busy || confirmDelete !== 'ANONIMIZAR MINHA CONTA'} className={BTN_DANGER}>
               {busy === 'delete_my_data' ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Trash2 className="h-4 w-4 mr-2" />}
               Anonimizar minha conta
             </button>
@@ -126,7 +127,7 @@ export function CompliancePrivacyTab() {
                 </div>
                 <input type="text" id="search-user" className="block w-full pl-10 sm:text-sm border-slate-300 rounded-md py-2 px-3 border" placeholder="Em breve" disabled />
               </div>
-              <button className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-300" disabled>Buscar</button>
+              <button className={BTN_PRIMARY} disabled>Buscar</button>
             </div>
           </div>
           <div className="text-xs text-slate-500">A versão atual cobre self-service da conta autenticada. Atendimento de DSAR de clientes/terceiros exige mapeamento de campos, base legal e procedimento operacional.</div>

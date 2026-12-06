@@ -7,6 +7,7 @@ import { Mail, Save, Loader2, Play, Database, HardDrive, CheckCircle, Clock, Ale
 import { useSettings } from '../providers/SettingsProvider';
 import { useAuth } from '@/lib/auth';
 import { BtnAcao } from '@/components/BtnAcao';
+import { BTN_PRIMARY, BTN_DANGER } from '@/lib/button-styles';
 import { SettingsPill } from './SettingsPill';
 import { toast } from 'sonner';
 import { motion } from 'motion/react';
@@ -225,7 +226,7 @@ export function DataBackupTab() {
                   const currentSchedules = settings.backup_schedules || [];
                   updateSetting('backup_schedules', [...currentSchedules, { id: Date.now(), days: [], time: '02:00' }]);
                 }}
-                className="text-sm text-blue-600 hover:text-blue-800 font-medium"
+                className={BTN_PRIMARY}
               >
                 + Adicionar Regra
               </BtnAcao>
@@ -242,7 +243,7 @@ export function DataBackupTab() {
                         const currentSchedules = settings.backup_schedules || [];
                         updateSetting('backup_schedules', currentSchedules.filter((s: any) => s.id !== schedule.id));
                       }}
-                      className="text-red-500 hover:text-red-700 text-xs"
+                      className={BTN_DANGER}
                     >
                       Remover
                     </BtnAcao>
@@ -311,7 +312,7 @@ export function DataBackupTab() {
                 }
               }}
               disabled={loading}
-              className="inline-flex items-center rounded-xl bg-gradient-to-br from-[#2563eb] to-[#06b6d4] px-4 py-2 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(37,99,235,0.6)] transition hover:from-[#1d4ed8] hover:to-[#0891b2] focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50"
+              className={BTN_PRIMARY}
             >
               {loading ? (
                 <>

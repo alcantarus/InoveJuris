@@ -39,6 +39,7 @@ import { motion } from 'motion/react'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/lib/auth'
 import { formatDate, cn, formatCurrency, formatCurrencyWith, getTodayBR } from '@/lib/utils'
+import { BTN_ICON, BTN_OUTLINE, BTN_PRIMARY } from '@/lib/button-styles'
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
 import Link from 'next/link'
 import { AutoResizeText } from '@/components/ui/AutoResizeText'
@@ -107,7 +108,7 @@ const StatCard = ({ stat, isVisible, toggleVisibility }: { stat: any, isVisible:
           <p className="truncate text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">{stat.label}</p>
           <button 
             onClick={(e) => { e.preventDefault(); toggleVisibility('cashflow_all'); }} 
-            className="rounded p-1 text-slate-300 transition-all hover:bg-[#edf5ff] hover:text-blue-600"
+            className={BTN_ICON}
             title={isVisible('cashflow_all') ? "Ocultar valor" : "Mostrar valor"}
           >
             {isVisible('cashflow_all') ? <Eye size={12} /> : <EyeOff size={12} />}
@@ -250,21 +251,21 @@ export default function FluxoCaixaPage() {
           <div className="flex flex-wrap items-center gap-2 self-start md:justify-end md:self-auto">
             <Link 
               href="/fluxo-caixa/contas"
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
+              className={BTN_OUTLINE}
             >
               <CreditCard size={16} className="text-slate-400" />
               Contas
             </Link>
             <Link 
               href="/fluxo-caixa/categorias"
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
+              className={BTN_OUTLINE}
             >
               <History size={16} className="text-slate-400" />
               Categorias
             </Link>
             <Link 
               href="/fluxo-caixa/movimentacoes"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600"
+              className={BTN_PRIMARY}
             >
               <Plus size={18} />
               Nova Movimentação
@@ -360,7 +361,7 @@ export default function FluxoCaixaPage() {
                   <h3 className="text-lg font-bold tracking-tight text-slate-900">Minhas Contas</h3>
                   <button 
                     onClick={(e) => { e.preventDefault(); toggleVisibility('cashflow_all'); }} 
-                    className="rounded p-1 text-slate-300 transition-all hover:bg-[#edf5ff] hover:text-blue-600"
+                    className={BTN_ICON}
                     title={isVisible('cashflow_all') ? "Ocultar valor" : "Mostrar valor"}
                   >
                     {isVisible('cashflow_all') ? <Eye size={14} /> : <EyeOff size={14} />}
@@ -368,7 +369,7 @@ export default function FluxoCaixaPage() {
                 </div>
                 <p className="text-sm font-medium text-slate-500">Saldos atuais por instituição</p>
               </div>
-              <Link href="/fluxo-caixa/contas" className="rounded-xl bg-slate-50 p-2 text-slate-400 transition-all hover:bg-blue-50 hover:text-blue-600">
+              <Link href="/fluxo-caixa/contas" className={BTN_ICON}>
                 <ChevronRight size={20} />
               </Link>
             </div>
@@ -441,7 +442,7 @@ export default function FluxoCaixaPage() {
                 </h3>
                 <button 
                   onClick={(e) => { e.preventDefault(); toggleVisibility('cashflow_all'); }} 
-                  className="p-1.5 text-slate-300 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all"
+                  className={BTN_ICON}
                   title={isVisible('cashflow_all') ? "Ocultar valor" : "Mostrar valor"}
                 >
                   {isVisible('cashflow_all') ? <Eye size={16} /> : <EyeOff size={16} />}
@@ -472,7 +473,7 @@ export default function FluxoCaixaPage() {
               </div>
               <Link 
                 href="/fluxo-caixa/movimentacoes" 
-                className="inline-flex items-center gap-2 rounded-xl bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-600 transition-all hover:bg-blue-100"
+                className={BTN_OUTLINE}
               >
                 Ver Tudo
                 <ChevronRight size={16} />
@@ -589,7 +590,7 @@ export default function FluxoCaixaPage() {
           <div className="flex items-center justify-center border-t border-slate-100 bg-slate-50/50 p-6">
             <Link 
               href="/fluxo-caixa/movimentacoes" 
-              className="text-xs font-black text-slate-400 uppercase tracking-[0.2em] hover:text-blue-600 transition-all flex items-center gap-2"
+              className={BTN_OUTLINE}
             >
               Ver Histórico Completo de Transações
               <ChevronRight size={14} />

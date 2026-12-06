@@ -4,6 +4,7 @@ import { BtnAcao } from '@/components/BtnAcao';
 import { LegalGuardianLinkModal } from '@/components/clients/LegalGuardianLinkModal';
 import type { GuardianLink } from '@/lib/client-guardians';
 import { X, Mail, Phone, MapPin, User, FileText, AlertTriangle, Pencil, Printer, Trash2, Link2 } from 'lucide-react';
+import { BTN_DANGER, BTN_OUTLINE, BTN_PRIMARY } from '@/lib/button-styles';
 
 interface Client {
   id: number
@@ -119,7 +120,7 @@ export const ClientSlideOver: React.FC<ClientSlideOverProps> = ({ isOpen, onClos
               <BtnAcao
                 slug="clients.update"
                 onClick={() => setShowLinkGuardian(true)}
-                className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-1.5 text-[12px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+                className={`${BTN_PRIMARY} mt-3`}
               >
                 <Link2 size={13} /> Vincular responsável
               </BtnAcao>
@@ -152,7 +153,7 @@ export const ClientSlideOver: React.FC<ClientSlideOverProps> = ({ isOpen, onClos
             <button
               type="button"
               onClick={() => onEdit(client)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#d7e0ff] bg-[#eef2ff] px-3 py-1.5 text-[12px] font-bold text-[#4f6af5] transition-colors hover:bg-[#e3e9ff]"
+              className={BTN_PRIMARY}
             >
               <Pencil size={13} /> Alterar
             </button>
@@ -160,7 +161,7 @@ export const ClientSlideOver: React.FC<ClientSlideOverProps> = ({ isOpen, onClos
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-bold text-slate-600 transition-colors hover:bg-slate-50"
+            className={BTN_OUTLINE}
           >
             <Printer size={13} /> Imprimir
           </button>
@@ -168,7 +169,7 @@ export const ClientSlideOver: React.FC<ClientSlideOverProps> = ({ isOpen, onClos
             <button
               type="button"
               onClick={() => onDelete(client)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-[12px] font-bold text-rose-600 transition-colors hover:bg-rose-100"
+              className={BTN_DANGER}
             >
               <Trash2 size={13} /> Excluir
             </button>

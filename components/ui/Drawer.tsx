@@ -4,6 +4,7 @@ import React, { useEffect } from 'react'
 import { X } from 'lucide-react'
 import { motion, AnimatePresence } from 'motion/react'
 import { cn } from '@/lib/utils'
+import { BTN_ICON } from '@/lib/button-styles'
 
 interface DrawerProps {
   isOpen: boolean
@@ -53,7 +54,7 @@ export function Drawer({ isOpen, onClose, title, children, className, width = 'm
               <h3 className="text-xl font-bold text-slate-900">{title}</h3>
               <button
                 onClick={onClose}
-                className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
+                className={BTN_ICON}
               >
                 <X size={20} />
               </button>

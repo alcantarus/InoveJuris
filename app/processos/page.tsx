@@ -46,6 +46,7 @@ import { ProcessTable } from '@/components/processos/ProcessTable'
 import { BentoProcessGrid } from '@/components/processos/BentoProcessGrid'
 import { useAuth } from '@/lib/auth'
 import { CurrencyInput } from '@/components/CurrencyInput'
+import { BTN_CHIP, BTN_ICON_DANGER, BTN_OUTLINE, BTN_PRIMARY, BTN_PRIMARY_FOOTER, BTN_SECONDARY, BTN_SECONDARY_SM } from '@/lib/button-styles'
 
 interface Process {
   id: number
@@ -763,7 +764,7 @@ export default function ProcessosPage() {
               <BtnAcao
                 slug="processes.create"
                 onClick={() => handleOpenModal('judicial')}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className={BTN_PRIMARY}
               >
                 <Scale size={20} />
                 <span className="hidden sm:inline">Novo Judicial</span>
@@ -772,7 +773,7 @@ export default function ProcessosPage() {
               <BtnAcao
                 slug="processes.create"
                 onClick={() => handleOpenModal('previdenciario')}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className={BTN_PRIMARY}
               >
                 <FileText size={20} />
                 <span className="hidden sm:inline">Novo Previdenciário</span>
@@ -780,7 +781,7 @@ export default function ProcessosPage() {
               </BtnAcao>
               <button
                 onClick={() => toggleVisibility('process_all')}
-                className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-2.5 text-sm font-bold text-slate-700 shadow-sm transition-all hover:bg-[#f6faff]"
+                className={BTN_OUTLINE}
                 title={isVisible('process_all') ? "Ocultar valores" : "Mostrar valores"}
               >
                 {isVisible('process_all') ? <Eye size={18} className="text-blue-600" /> : <EyeOff size={18} className="text-slate-400" />}
@@ -847,7 +848,7 @@ export default function ProcessosPage() {
                   setResponsibleFilter('')
                   setUrgencyFilter('all')
                 }}
-                className="rounded-full px-3 py-1.5 text-xs font-bold text-blue-600 transition-colors hover:bg-blue-50"
+                className={BTN_CHIP}
               >
                 Limpar filtros
               </button>
@@ -902,7 +903,7 @@ export default function ProcessosPage() {
                       type="button"
                       onClick={handleConsult}
                       disabled={isConsulting}
-                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#e3e8f2] bg-[#f6faff] px-4 py-2.5 text-sm font-bold text-blue-700 transition-colors hover:bg-blue-50 disabled:opacity-50"
+                      className={BTN_OUTLINE}
                     >
                       {isConsulting ? <Clock size={18} className="animate-spin" /> : <Search size={18} />}
                       Consultar
@@ -1210,7 +1211,7 @@ export default function ProcessosPage() {
                       ...formData,
                       deadlines: [...formData.deadlines, { deadline_date: '', description: '', status: 'Pendente' }]
                     })}
-                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-blue-600 transition-colors hover:bg-blue-50 hover:text-blue-700"
+                    className={BTN_SECONDARY_SM}
                   >
                     <Plus size={14} /> Adicionar Prazo
                   </button>
@@ -1266,7 +1267,7 @@ export default function ProcessosPage() {
                             const newDeadlines = formData.deadlines.filter((_, i) => i !== index)
                             setFormData({ ...formData, deadlines: newDeadlines })
                           }}
-                          className="rounded-lg p-2 text-rose-500 transition-colors hover:bg-rose-50"
+                          className={BTN_ICON_DANGER}
                           title="Remover prazo"
                         >
                           <Trash2 size={16} />
@@ -1297,7 +1298,7 @@ export default function ProcessosPage() {
               <button 
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                className={BTN_SECONDARY}
               >
                 <X size={16} />
                 Cancelar
@@ -1305,7 +1306,7 @@ export default function ProcessosPage() {
               <BtnAcao
                 slug={editingProcess ? 'processes.update' : 'processes.create'}
                 type="submit"
-                className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+                className={BTN_PRIMARY_FOOTER}
               >
                 <Check size={16} />
                 Salvar

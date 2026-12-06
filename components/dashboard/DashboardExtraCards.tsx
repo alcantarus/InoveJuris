@@ -6,6 +6,7 @@ import { Users, DollarSign, Clock, BarChart3, Eye, EyeOff } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils'
 import { usePrivacyVersion } from '@/lib/usePrivacyVersion'
 import { AutoResizeText } from '@/components/ui/AutoResizeText'
+import { BTN_ICON } from '@/lib/button-styles'
 
 interface DashboardExtraCardsProps {
   data: any;
@@ -59,7 +60,7 @@ export default function DashboardExtraCards({ data, isVisible, toggleVisibility,
             <div className="flex items-center gap-2">
               <button 
                 onClick={() => toggleVisibility('dashboard_new_clients')}
-                className="text-slate-400 hover:text-slate-600 transition-colors"
+                className={BTN_ICON}
               >
                 {isVisible('dashboard_new_clients') ? <Eye size={18} /> : <EyeOff size={18} />}
               </button>
@@ -83,7 +84,7 @@ export default function DashboardExtraCards({ data, isVisible, toggleVisibility,
             <h3 className="text-sm font-bold text-slate-500 uppercase tracking-wider">Resumo Financeiro</h3>
             <button 
               onClick={() => toggleVisibility('dashboard_finance')}
-              className="text-slate-400 hover:text-slate-600 transition-colors"
+              className={BTN_ICON}
             >
               {isVisible('dashboard_finance') ? <Eye size={18} /> : <EyeOff size={18} />}
             </button>
@@ -117,7 +118,7 @@ export default function DashboardExtraCards({ data, isVisible, toggleVisibility,
             <div className="flex items-center gap-2">
               <button 
                 onClick={() => toggleVisibility('dashboard_workload')}
-                className="text-slate-400 hover:text-slate-600 transition-colors"
+                className={BTN_ICON}
               >
                 {isVisible('dashboard_workload') ? <Eye size={18} /> : <EyeOff size={18} />}
               </button>
@@ -142,7 +143,7 @@ export default function DashboardExtraCards({ data, isVisible, toggleVisibility,
             <div className="flex items-center gap-2">
               <button 
                 onClick={() => toggleVisibility('dashboard_cycle_time')}
-                className="text-slate-400 hover:text-slate-600 transition-colors"
+                className={BTN_ICON}
               >
                 {isVisible('dashboard_cycle_time') ? <Eye size={18} /> : <EyeOff size={18} />}
               </button>

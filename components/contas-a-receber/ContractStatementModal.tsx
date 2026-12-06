@@ -8,6 +8,7 @@ import { cn, formatCurrency, formatDate } from '@/lib/utils'
 import { usePrivacyVersion } from '@/lib/usePrivacyVersion'
 import { ContractNumberBadge } from '@/components/ui/ContractNumberBadge'
 import { toast } from 'react-hot-toast'
+import { BTN_OUTLINE, BTN_SECONDARY } from '@/lib/button-styles'
 
 interface ContractStatementModalProps {
   isOpen: boolean
@@ -138,7 +139,7 @@ export function ContractStatementModal({ isOpen, onClose, contractId, contractTi
           </div>
           <button 
             onClick={() => toast.success('Funcionalidade de exportação em desenvolvimento')}
-            className="flex items-center gap-2 text-xs text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-md transition"
+            className={BTN_OUTLINE}
           >
             <Download className="w-3.5 h-3.5" />
             Exportar
@@ -231,7 +232,7 @@ export function ContractStatementModal({ isOpen, onClose, contractId, contractTi
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50"
+            className={BTN_SECONDARY}
           >
             <X size={16} />
             Fechar
