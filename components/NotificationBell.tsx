@@ -387,20 +387,28 @@ export function NotificationBell() {
                       </Link>
                       {item.notificationId !== undefined && (
                         <span className="mt-0.5 flex shrink-0 items-center gap-1">
-                          {item.unread && (
-                            <button
-                              type="button"
-                              onClick={() => markOneAsRead(item.notificationId!)}
-                              title="Marcar como lida"
-                              className="grid h-6 w-6 place-items-center rounded-md text-emerald-600 transition-colors hover:bg-emerald-50"
-                            >
-                              <CheckCircle2 size={14} />
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (item.unread) void markOneAsRead(item.notificationId!)
+                            }}
+                            disabled={!item.unread}
+                            title={item.unread ? 'Marcar como lida' : 'Notificação já lida'}
+                            aria-label={item.unread ? 'Marcar como lida' : 'Notificação já lida'}
+                            className={cn(
+                              'grid h-6 w-6 place-items-center rounded-md transition-colors',
+                              item.unread
+                                ? 'text-emerald-600 hover:bg-emerald-50'
+                                : 'cursor-default text-slate-300'
+                            )}
+                          >
+                            <CheckCircle2 size={14} />
+                          </button>
                           <button
                             type="button"
                             onClick={() => deleteOne(item.notificationId!)}
                             title="Excluir notificação"
+                            aria-label="Excluir notificação"
                             className="grid h-6 w-6 place-items-center rounded-md text-rose-500 transition-colors hover:bg-rose-50"
                           >
                             <Trash2 size={14} />
