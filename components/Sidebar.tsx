@@ -393,38 +393,7 @@ export function Sidebar() {
             </div>
           </nav>
 
-          {/* Footer */}
-          <div className="p-3 pb-6 lg:pb-3 border-t border-slate-200 flex flex-col gap-2 shrink-0">
-            {isOpen && user && (
-              <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-2.5">
-                <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-[11px] font-extrabold text-white">
-                  {user.name?.split(' ').map((p: string) => p.charAt(0)).slice(0, 2).join('').toUpperCase() || 'U'}
-                </div>
-                <div className="flex min-w-0 flex-col overflow-hidden">
-                  <span className="truncate text-[12px] font-bold text-slate-800">{user.name}</span>
-                  <span className="truncate text-[10px] text-slate-500">{user.role_name === 'admin' ? 'Administrador' : 'Usuário'}</span>
-                </div>
-                <span className={cn(
-                  "ml-auto shrink-0 rounded-full border px-2 py-0.5 text-[9px] font-extrabold",
-                  isProduction ? "border-emerald-200 bg-emerald-50 text-emerald-600" : "border-amber-200 bg-amber-50 text-amber-600"
-                )}>
-                  {isProduction ? 'PROD' : envName}
-                </span>
-              </div>
-            )}
 
-            <button 
-              onClick={logout}
-              className={cn(
-                "group flex w-full items-center gap-2 rounded-[10px] border border-slate-200 bg-white px-3 py-2 text-[12.5px] font-semibold text-slate-500 transition-all duration-200 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600",
-                !isOpen && "justify-center px-0 border-transparent bg-transparent hover:bg-rose-50"
-              )}
-              title="Sair do Sistema"
-            >
-              <LogOut size={15} className="shrink-0 text-slate-400 group-hover:text-rose-500" />
-              {isOpen && <span>Sair do Sistema</span>}
-            </button>
-          </div>
         </div>
       </aside>
 
