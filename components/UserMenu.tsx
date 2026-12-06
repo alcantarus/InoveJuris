@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { LogOut, Settings, ShieldCheck, Bell, ChevronDown } from 'lucide-react'
+import { LogOut, Settings, ShieldCheck, Bell, Building2, Beaker, Loader2 } from 'lucide-react'
+import { toast } from 'sonner'
 import { useAuth } from '@/lib/auth'
-import { getIsProduction } from '@/lib/env'
+import { AppEnv, getIsProduction } from '@/lib/env'
 import { cn } from '@/lib/utils'
 
 /**
@@ -12,10 +13,48 @@ import { cn } from '@/lib/utils'
  * botao de saida rapido apenas com icone.
  */
 export function UserMenu({ initials }: { initials: string }) {
-  const { user, logout, organizations, activeOrganizationId } = useAuth()
+  const { user, logout, organizations, activeOrganizationId, switchEnvironment, switchOrganization } = useAuth()
   const [open, setOpen] = useState(false)
+  const [switching, setSwitching] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const isProduction = getIsProduction()
+  const sortedOrgs = organizations
+    ?.slice()
+    .sort((a, b) => Number(a.is_demo) - Number(b.is_demo)) || []
+
+  async function handleOrgChange(id: string) {
+    const org = sortedOrgs.find((item) => item.id === id)
+    if (!org || switching || id === activeOrganizationId) return
+
+    const targetEnv: AppEnv = org.is_demo ? 'test' : 'production'
+    const label = targetEnv === 'test' ? 'Homologação' : 'Produção'
+
+    if (targetEnv === 'test' && user?.canAccessTestEnv !== true) {
+      toast.error('Você não tem acesso à homologação.')
+      return
+    }
+    if (targetEnv === 'production' && user?.canAccessProdEnv === false) {
+      toast.error('Você não tem acesso à produção.')
+      return
+    }
+
+    setSwitching(true)
+    const loading = toast.loading(`Alternando para ${label}: ${org.name}`)
+    const envResult = await switchEnvironment(targetEnv, { reload: false })
+    if (!envResult.success) {
+      toast.error(envResult.error || 'Falha ao trocar o ambiente.', { id: loading })
+      setSwitching(false)
+      return
+    }
+    const result = await switchOrganization(id, { reload: false })
+    if (!result.success) {
+      toast.error(result.error || 'Falha ao trocar a empresa.', { id: loading })
+      setSwitching(false)
+      return
+    }
+    toast.success(`Ambiente: ${label}`, { id: loading, description: `Organização: ${org.name}` })
+    window.location.reload()
+  }
 
   useEffect(() => {
     if (!open) return
@@ -74,6 +113,32 @@ export function UserMenu({ initials }: { initials: string }) {
             >
               {isProduction ? 'PROD' : 'TESTE'}
             </span>
+          </div>
+
+          <div className="border-b border-slate-100 p-3">
+            <p className="mb-1.5 text-[9px] font-extrabold uppercase tracking-[0.14em] text-slate-400">
+              Organização / ambiente
+            </p>
+            <div className="relative">
+              <Building2 size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <select
+                value={activeOrganizationId || ''}
+                onChange={(event) => handleOrgChange(event.target.value)}
+                disabled={switching}
+                className="h-9 w-full appearance-none rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-8 text-[11px] font-semibold text-slate-700 outline-none transition-colors focus:border-blue-300 focus:bg-white disabled:opacity-60"
+              >
+                {sortedOrgs.map((org) => (
+                  <option key={org.id} value={org.id}>
+                    {org.name} · {org.is_demo ? 'Homologação' : 'Produção'}
+                  </option>
+                ))}
+              </select>
+              {switching ? (
+                <Loader2 size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 animate-spin text-blue-600" />
+              ) : (
+                <Beaker size={13} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              )}
+            </div>
           </div>
 
           <div className="p-1.5">

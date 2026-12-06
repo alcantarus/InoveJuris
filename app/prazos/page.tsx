@@ -450,7 +450,7 @@ export default function PrazosPage() {
             >
               <option value="">Selecione o processo</option>
               {processOptions.map(p => (
-                <option key={p.id} value={p.id}>{p.number} â€” {p.client}</option>
+                <option key={p.id} value={p.id}>{p.number} — {p.client}</option>
               ))}
             </select>
           </div>

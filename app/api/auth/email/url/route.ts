@@ -18,10 +18,10 @@ export async function GET(request: Request) {
     const redirectUri = `${new URL(request.url).origin}/api/auth/email/callback`;
 
     if (provider !== 'google' && provider !== 'outlook') {
-      return NextResponse.json({ error: 'Provider invÃ¡lido.' }, { status: 400 });
+      return NextResponse.json({ error: 'Provider inválido.' }, { status: 400 });
     }
 
-    // 9.5: state ligado Ã  sessÃ£o/tenant para reduzir CSRF no callback.
+    // 9.5: state ligado Ã  sessão/tenant para reduzir CSRF no callback.
     const nonce = randomBytes(16).toString('hex');
     const state = `${nonce}:${provider}`;
     const cookieStore = await cookies();
@@ -50,7 +50,7 @@ export async function GET(request: Request) {
     if (provider === 'google') {
       const clientId = process.env.GOOGLE_CLIENT_ID;
       if (!clientId) {
-        return NextResponse.json({ error: 'Google Client ID nÃ£o configurado.' }, { status: 500 });
+        return NextResponse.json({ error: 'Google Client ID não configurado.' }, { status: 500 });
       }
       const params = new URLSearchParams({
         client_id: clientId,
@@ -65,7 +65,7 @@ export async function GET(request: Request) {
     } else {
       const clientId = process.env.OUTLOOK_CLIENT_ID;
       if (!clientId) {
-        return NextResponse.json({ error: 'Outlook Client ID nÃ£o configurado.' }, { status: 500 });
+        return NextResponse.json({ error: 'Outlook Client ID não configurado.' }, { status: 500 });
       }
       const params = new URLSearchParams({
         client_id: clientId,

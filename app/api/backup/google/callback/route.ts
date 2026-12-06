@@ -28,7 +28,7 @@ export async function GET(request: Request) {
     if (err) return redirect('error', { msg: err })
     if (!code || !state) return redirect('error', { msg: 'missing_params' })
 
-    // Revalida sessÃ£o admin (nÃ£o confia apenas no cookie de state).
+    // Revalida sessão admin (não confia apenas no cookie de state).
     const admin = await requireAdminContext('settings')
     if (!(await serverCan(admin, 'settings.update'))) {
       return redirect('error', { msg: 'forbidden' })
@@ -78,7 +78,7 @@ export async function GET(request: Request) {
 
     const supabase = createServiceRoleClient()
 
-    // Preserva refresh_token anterior quando o Google nÃ£o reenviar (reconexÃµes).
+    // Preserva refresh_token anterior quando o Google não reenviar (reconexões).
     const { data: existingTokenRow } = await supabase
       .from('system_settings')
       .select('value')

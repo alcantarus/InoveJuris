@@ -52,7 +52,7 @@ async function saveSyncStatus(client: SupabaseClient, row: SyncRow): Promise<voi
       await saveSyncStatus(client, fallback)
       return
     }
-    // Compatibilidade com bancos que ainda nÃ£o receberam a migration da coluna environment.
+    // Compatibilidade com bancos que ainda não receberam a migration da coluna environment.
     if (!isMissingEnvironment(error) || !row.environment) throw error
     const fallback = { ...row }
     delete fallback.environment
@@ -74,7 +74,7 @@ export async function POST(req: Request) {
 
     if (!Number.isInteger(processId) || processId <= 0 || !processNumber) {
       return NextResponse.json(
-        { success: false, error: 'process_id e process_number sÃ£o obrigatÃ³rios.' },
+        { success: false, error: 'process_id e process_number são obrigatórios.' },
         { status: 400 }
       )
     }
@@ -102,9 +102,9 @@ export async function POST(req: Request) {
       processRow = retry.data as any
       processLookupError = retry.error as any
     }
-    if (processLookupError) throw new Error(`NÃ£o foi possÃ­vel validar o processo: ${processLookupError.message}`)
+    if (processLookupError) throw new Error(`Não foi possível validar o processo: ${processLookupError.message}`)
     if (!processRow) {
-      return NextResponse.json({ success: false, error: 'Processo nÃ£o encontrado neste ambiente.' }, { status: 404 })
+      return NextResponse.json({ success: false, error: 'Processo não encontrado neste ambiente.' }, { status: 404 })
     }
     if (ctx.organizationId && processRow.organization_id && processRow.organization_id !== ctx.organizationId) {
       return NextResponse.json({ success: false, error: 'Acesso negado.' }, { status: 403 })
@@ -125,7 +125,7 @@ export async function POST(req: Request) {
         organization_id: ctx.organizationId || null,
       }).catch((saveError) => console.error('[process-sync] erro ao registrar falha:', saveError))
 
-      const status = message.includes('DATAJUD_API_KEY') || message.includes('invÃ¡lida') ? 500 : 502
+      const status = message.includes('DATAJUD_API_KEY') || message.includes('inválida') ? 500 : 502
       return NextResponse.json({ success: false, error: message }, { status })
     }
 
@@ -151,7 +151,7 @@ export async function POST(req: Request) {
     }
 
     if (updateError) {
-      throw new Error(`NÃ£o foi possÃ­vel salvar os andamentos no processo: ${updateError.message}`)
+      throw new Error(`Não foi possível salvar os andamentos no processo: ${updateError.message}`)
     }
 
     await saveSyncStatus(client, {
@@ -177,14 +177,14 @@ export async function POST(req: Request) {
 
     if (error instanceof ServiceRoleConfigError) {
       return NextResponse.json(
-        { success: false, error: 'Servidor sem configuraÃ§Ã£o de service role.' },
+        { success: false, error: 'Servidor sem configuração de service role.' },
         { status: 503 }
       )
     }
 
     console.error('[process-sync] erro:', error)
     return NextResponse.json(
-      { success: false, error: error?.message || 'Erro interno na sincronizaÃ§Ã£o.' },
+      { success: false, error: error?.message || 'Erro interno na sincronização.' },
       { status: 500 }
     )
   }

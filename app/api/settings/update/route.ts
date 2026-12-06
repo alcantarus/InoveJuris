@@ -131,12 +131,12 @@ export async function POST(request: Request) {
     const key = typeof body?.key === 'string' ? body.key.trim() : ''
 
     if (!isWritableKey(key)) {
-      return NextResponse.json({ error: 'ConfiguraÃ§Ã£o invÃ¡lida.' }, { status: 400 })
+      return NextResponse.json({ error: 'Configuração inválida.' }, { status: 400 })
     }
 
     if (!body || !('value' in body) || body.value === null || body.value === undefined) {
       return NextResponse.json(
-        { error: 'O valor da configuraÃ§Ã£o Ã© obrigatÃ³rio.' },
+        { error: 'O valor da configuração é obrigatório.' },
         { status: 400 }
       )
     }
@@ -168,7 +168,7 @@ export async function POST(request: Request) {
     if (error) {
       console.error(`[settings/update] Falha ao gravar "${key}":`, error)
       return NextResponse.json(
-        { error: 'NÃ£o foi possÃ­vel salvar a configuraÃ§Ã£o.' },
+        { error: 'Não foi possível salvar a configuração.' },
         { status: 500 }
       )
     }
@@ -192,14 +192,14 @@ export async function POST(request: Request) {
     if (error instanceof ServiceRoleConfigError) {
       console.error('[settings/update]', error.message)
       return NextResponse.json(
-        { error: 'Servidor sem configuraÃ§Ã£o de escrita.' },
+        { error: 'Servidor sem configuração de escrita.' },
         { status: 500 }
       )
     }
 
     console.error('[settings/update] Erro:', error)
     return NextResponse.json(
-      { error: 'Falha ao salvar configuraÃ§Ã£o.' },
+      { error: 'Falha ao salvar configuração.' },
       { status: 500 }
     )
   }

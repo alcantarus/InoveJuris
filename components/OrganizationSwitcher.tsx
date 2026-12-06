@@ -9,7 +9,7 @@ import { AppEnv } from '@/lib/env'
 import { cn } from '@/lib/utils'
 
 /**
- * PÃ­lula compacta no topo para trocar a empresa ativa.
+ * Pílula compacta no topo para trocar a empresa ativa.
  * A empresa define o ambiente: demonstracao -> teste, producao -> producao.
  * Nao e renderizada na tela de login, onde o ambiente ainda nao foi escolhido.
  */
@@ -50,11 +50,11 @@ export function OrganizationSwitcher() {
     const label = targetEnv === 'test' ? 'Homologa??o' : 'Produ??o'
 
     if (targetEnv === 'test' && user?.canAccessTestEnv !== true) {
-      toast.error('VocÃª nÃ£o tem acesso Ã  homologaÃ§Ã£o.')
+      toast.error('Você não tem acesso Ã  homologação.')
       return
     }
     if (targetEnv === 'production' && user?.canAccessProdEnv === false) {
-      toast.error('VocÃª nÃ£o tem acesso Ã  produÃ§Ã£o.')
+      toast.error('Você não tem acesso Ã  produção.')
       return
     }
 
@@ -144,7 +144,7 @@ export function OrganizationSwitcher() {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold text-slate-800">{org.name}</span>
                   <span className="block text-[10px] text-slate-500">
-                    {org.is_demo ? 'HomologaÃ§Ã£o Â· testes' : 'ProduÃ§Ã£o'}
+                    {org.is_demo ? 'Homologação Â· testes' : 'Produção'}
                   </span>
                 </span>
                 <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
