@@ -78,7 +78,7 @@ const getCommissionRowState = (contract: Contract, status: any) => {
     rowClass: isCancelado
       ? 'bg-red-50/50 opacity-75'
       : balance <= 0 ? 'bg-emerald-50' : '',
-    hoverClass: isCancelado ? '' : balance <= 0 ? 'hover:bg-emerald-100/50' : 'hover:bg-slate-50/50',
+    hoverClass: isCancelado ? '' : balance <= 0 ? 'hover:bg-emerald-100/50' : 'hover:bg-[#f6faff]',
     valueClass: isCancelado ? 'line-through text-slate-500' : 'text-slate-900',
     balanceClass: isCancelado ? 'text-slate-500 line-through' : 'text-emerald-600'
   }
@@ -470,20 +470,24 @@ export default function IndicadoresPage() {
   return (
     <DashboardLayout>
       <div className="space-y-8">
-        <ModuleHeader 
-          icon={DollarSign}
-          title="Indicadores" 
-          description="Gerencie os parceiros e indicadores de clientes."
-        />
-        <BtnAcao
-          slug="indicators.create"
-          type="button"
-          onClick={() => handleOpenModal()}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
-        >
-          <Plus size={20} />
-          Novo Indicador
-        </BtnAcao>
+        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+          <div className="min-w-0">
+            <ModuleHeader 
+              icon={DollarSign}
+              title="Indicadores" 
+              description="Gerencie os parceiros e indicadores de clientes."
+            />
+          </div>
+          <BtnAcao
+            slug="indicators.create"
+            type="button"
+            onClick={() => handleOpenModal()}
+            className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:opacity-40 disabled:cursor-not-allowed md:self-auto"
+          >
+            <Plus size={18} />
+            Novo Indicador
+          </BtnAcao>
+        </div>
 
         {!isSupabaseConfigured && (
           <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-center gap-3 text-amber-800">
@@ -497,18 +501,28 @@ export default function IndicadoresPage() {
           </div>
         )}
 
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
-          <input 
-            type="text" 
-            placeholder="Buscar por nome, CPF ou e-mail..." 
-            className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all shadow-sm"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
+        {/* Toolbar SYNAPSE: busca e contagem */}
+        <div className="relative overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
+          <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
+          <div className="flex flex-col gap-3 md:flex-row md:items-center">
+            <div className="relative min-w-0 flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+              <input 
+                type="text" 
+                placeholder="Buscar por nome, CPF ou e-mail..." 
+                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+            <span className="syn-pill shrink-0 self-start border border-slate-200 bg-slate-50 text-slate-500 md:self-auto">
+              {filteredIndicators.length} de {indicators.length} indicadores
+            </span>
+          </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="relative overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
+          <span className="absolute left-4 right-4 top-0 z-10 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
           <div className="hidden md:block overflow-x-auto -mx-4 sm:mx-0">
             <table className="w-full text-left border-collapse min-w-[800px] hidden md:table">
               <thead>
@@ -521,14 +535,14 @@ export default function IndicadoresPage() {
                   <th className="p-4 font-medium text-right">Ações</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#e8eef5]">
                 {filteredIndicators.map((indicator, index) => (
                   <motion.tr 
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: index * 0.05 }}
                     key={indicator.id} 
-                    className="hover:bg-slate-50/50 transition-colors group"
+                    className="group transition-colors hover:bg-[#f6faff]"
                   >
                     <td className="p-4">
                       <div className="font-medium text-slate-900">{indicator.name}</div>
@@ -546,7 +560,7 @@ export default function IndicadoresPage() {
                     <td className="p-4">
                       <button 
                         onClick={() => handleOpenAccessModal(indicator)}
-                        className="flex items-center gap-1 text-xs font-medium text-indigo-600 bg-indigo-50 px-2.5 py-1.5 rounded-lg hover:bg-indigo-100 transition-colors"
+                        className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-bold text-blue-700 transition-colors hover:bg-blue-100"
                       >
                         <LinkIcon size={14} />
                         Acessos
@@ -572,7 +586,7 @@ export default function IndicadoresPage() {
                           slug="indicators.update"
                           type="button"
                           onClick={() => handleOpenModal(indicator)}
-                          className="p-2 text-slate-600 md:text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 bg-slate-50 md:bg-transparent rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                          className="p-2 text-slate-600 md:text-slate-400 hover:text-blue-700 hover:bg-[#f6faff] bg-slate-50 md:bg-transparent rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                           title="Editar Indicador"
                         >
                           <Edit2 size={18} />
@@ -595,9 +609,9 @@ export default function IndicadoresPage() {
           </div>
 
           {/* Mobile Card View */}
-          <div className="md:hidden divide-y divide-slate-100">
+          <div className="md:hidden divide-y divide-[#e8eef5]">
             {filteredIndicators.map((indicator) => (
-              <div key={indicator.id} className="p-4 space-y-3">
+              <div key={indicator.id} className="p-4 space-y-3 transition-colors hover:bg-[#f6faff]">
                 <MobileField label="Nome">
                   <span className="font-semibold text-slate-900">{indicator.name}</span>
                 </MobileField>
@@ -614,7 +628,7 @@ export default function IndicadoresPage() {
                 <MobileField label="Portal">
                   <button
                     onClick={() => handleOpenAccessModal(indicator)}
-                    className="min-h-[40px] inline-flex items-center gap-1 text-xs font-medium text-indigo-600 bg-indigo-50 px-3 py-2 rounded-lg hover:bg-indigo-100 transition-colors"
+                    className="min-h-[40px] inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 transition-colors hover:bg-blue-100"
                   >
                     <LinkIcon size={14} /> Acessos
                   </button>
@@ -637,7 +651,7 @@ export default function IndicadoresPage() {
                       slug="indicators.update"
                       type="button"
                       onClick={() => handleOpenModal(indicator)}
-                      className="min-h-[40px] px-2 py-2 flex items-center justify-center gap-2 text-xs font-medium text-slate-600 bg-slate-50 hover:bg-indigo-50 hover:text-indigo-600 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="min-h-[40px] px-2 py-2 flex items-center justify-center gap-2 text-xs font-medium text-slate-600 bg-slate-50 hover:bg-[#f6faff] hover:text-blue-700 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <Edit2 size={16} className="shrink-0" /> Editar
                     </BtnAcao>
@@ -657,7 +671,11 @@ export default function IndicadoresPage() {
 
           {filteredIndicators.length === 0 && (
             <div className="p-12 text-center">
-              <h3 className="text-lg font-semibold text-slate-900">Nenhum indicador encontrado</h3>
+              <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)]">
+                <DollarSign size={26} />
+              </div>
+              <h3 className="text-lg font-bold text-slate-900">Nenhum indicador encontrado</h3>
+              <p className="mt-1 text-sm text-slate-500">Ajuste a busca ou cadastre um novo indicador.</p>
             </div>
           )}
         </div>
@@ -789,9 +807,10 @@ export default function IndicadoresPage() {
           className="max-w-4xl"
         >
           <div className="space-y-6">
-            <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 flex justify-between items-center">
+            <div className="relative flex flex-col gap-3 overflow-hidden rounded-xl border border-[#e3e8f2] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+              <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
               <div>
-                <p className="text-sm text-slate-500 font-medium">Total de Comissões Geradas</p>
+                <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">Total de Comissões Geradas</p>
                 <p className="text-2xl font-bold text-slate-900">
                   {formatCurrency(
                     indicatorContracts.filter(c => c.status !== 'Cancelado').reduce((acc, c) => acc + Number(c.commissionValue || 0), 0),
@@ -800,13 +819,13 @@ export default function IndicadoresPage() {
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-sm text-slate-500 font-medium">A Pagar</p>
+                <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">A Pagar</p>
                 {commissionStatus.reduce((acc, s) => {
                   const contract = indicatorContracts.find(c => c.id === s.contract_id);
                   if (contract?.status === 'Cancelado') return acc;
                   return acc + Number(s.remaining_balance || 0);
                 }, 0) > 0 ? (
-                  <p className="text-2xl font-bold text-indigo-600">
+                  <p className="text-2xl font-bold text-blue-600">
                     {formatCurrency(
                       commissionStatus.reduce((acc, s) => {
                         const contract = indicatorContracts.find(c => c.id === s.contract_id);
@@ -822,7 +841,7 @@ export default function IndicadoresPage() {
               </div>
             </div>
 
-            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+            <div className="bg-white rounded-xl border border-[#e3e8f2] overflow-hidden">
               <div className="hidden md:block overflow-x-auto -mx-4 sm:mx-0">
                 <table className="w-full text-left border-collapse min-w-[800px] hidden md:table">
                   <thead>
@@ -956,9 +975,10 @@ export default function IndicadoresPage() {
         >
           <div className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
-                <h3 className="font-semibold text-slate-800 mb-2 flex items-center gap-2">
-                  <LinkIcon size={18} className="text-indigo-600" />
+              <div className="relative overflow-hidden rounded-xl border border-[#e3e8f2] bg-white p-4">
+                <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
+                <h3 className="font-bold text-slate-800 mb-2 flex items-center gap-2">
+                  <LinkIcon size={18} className="text-blue-600" />
                   Link Fixo
                 </h3>
                 <p className="text-sm text-slate-600 mb-4">
@@ -968,15 +988,16 @@ export default function IndicadoresPage() {
                   slug="indicators.update"
                   type="button"
                   onClick={generateFixedLink}
-                  className="w-full flex items-center justify-center gap-2 bg-white border border-indigo-200 text-indigo-700 px-4 py-2 rounded-lg hover:bg-indigo-50 transition-colors font-medium disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="w-full flex items-center justify-center gap-2 bg-white border border-blue-200 text-blue-700 px-4 py-2 rounded-lg hover:bg-[#f6faff] transition-colors font-medium disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <RefreshCw size={16} />
                   Gerar Novo Link Fixo
                 </BtnAcao>
               </div>
 
-              <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
-                <h3 className="font-semibold text-slate-800 mb-2 flex items-center gap-2">
+              <div className="relative overflow-hidden rounded-xl border border-[#e3e8f2] bg-white p-4">
+                <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-amber-400 to-orange-400" />
+                <h3 className="font-bold text-slate-800 mb-2 flex items-center gap-2">
                   <Clock size={18} className="text-amber-600" />
                   Link Temporário
                 </h3>
@@ -1012,13 +1033,13 @@ export default function IndicadoresPage() {
                 <button
                   type="button"
                   onClick={() => selectedIndicatorForAccess && fetchIndicatorTokens(selectedIndicatorForAccess.id)}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-indigo-600 px-2 py-1 rounded-lg hover:bg-indigo-50 transition-colors"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-blue-700 px-2 py-1 rounded-lg hover:bg-[#f6faff] transition-colors"
                 >
                   <RefreshCw size={14} />
                   Atualizar
                 </button>
               </div>
-              <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+              <div className="bg-white border border-[#e3e8f2] rounded-xl overflow-hidden">
                 <div className="hidden md:block">
                 <table className="w-full table-fixed text-left border-collapse hidden md:table">
                   <thead>
@@ -1045,7 +1066,7 @@ export default function IndicadoresPage() {
                         return (
                           <tr key={token.id} className="hover:bg-slate-50 transition-colors">
                             <td className="px-2.5 py-3 align-top">
-                              <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${token.type === 'fixed' ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-slate-700'}`}>
+                              <span className={`syn-pill border ${token.type === 'fixed' ? 'border-blue-200 bg-blue-50 text-blue-700' : 'border-slate-200 bg-slate-100 text-slate-600'}`}>
                                 {token.type === 'fixed' ? 'Fixo' : 'Temporário'}
                               </span>
                             </td>
@@ -1059,7 +1080,7 @@ export default function IndicadoresPage() {
                               {token.last_accessed_at ? formatDateTime(token.last_accessed_at) : 'Nunca acessado'}
                             </td>
                             <td className="px-2.5 py-3 align-top">
-                              <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${tokenStatus.colorClass}`}>
+                              <span className={`syn-pill border ${tokenStatus.colorClass}`}>
                                 {tokenStatus.label}
                               </span>
                             </td>
@@ -1067,7 +1088,7 @@ export default function IndicadoresPage() {
                               <div className="flex items-center justify-end gap-1">
                                 <button
                                   onClick={() => copyPortalLink(token.token)}
-                                  className="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded transition-colors"
+                                  className="p-1.5 text-slate-500 hover:text-blue-700 hover:bg-[#f6faff] rounded transition-colors"
                                   title="Copiar Link"
                                 >
                                   <Copy size={16} />
@@ -1105,12 +1126,12 @@ export default function IndicadoresPage() {
                         <div key={token.id} className="p-4 space-y-3">
                           <div className="flex items-start justify-between gap-2">
                             <MobileField label="Tipo" className="flex-1">
-                              <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${token.type === 'fixed' ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-slate-700'}`}>
+                              <span className={`syn-pill border ${token.type === 'fixed' ? 'border-blue-200 bg-blue-50 text-blue-700' : 'border-slate-200 bg-slate-100 text-slate-600'}`}>
                                 {token.type === 'fixed' ? 'Fixo' : 'Temporário'}
                               </span>
                             </MobileField>
                             <MobileField label="Status">
-                              <span className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${tokenStatus.colorClass}`}>
+                              <span className={`syn-pill border ${tokenStatus.colorClass}`}>
                                 {tokenStatus.label}
                               </span>
                             </MobileField>
@@ -1126,7 +1147,7 @@ export default function IndicadoresPage() {
                             <div className="grid grid-cols-2 gap-2">
                               <button
                                 onClick={() => copyPortalLink(token.token)}
-                                className="min-h-[40px] px-2 py-2 flex items-center justify-center gap-2 text-xs font-medium text-slate-600 bg-slate-50 hover:bg-indigo-50 hover:text-indigo-600 rounded-lg transition-colors"
+                                className="min-h-[40px] px-2 py-2 flex items-center justify-center gap-2 text-xs font-medium text-slate-600 bg-slate-50 hover:bg-[#f6faff] hover:text-blue-700 rounded-lg transition-colors"
                                 title="Copiar Link"
                               >
                                 <Copy size={16} className="shrink-0" /> Copiar Link

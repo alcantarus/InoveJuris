@@ -3,10 +3,9 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
-import { MessageSquare, Plus, Phone, Calendar, Trash2, UserPlus, Filter, Edit2, Zap, ChevronRight } from 'lucide-react'
+import { MessageSquare, Plus, Phone, Calendar, Trash2, UserPlus, Filter, Edit2, Zap, ChevronRight, Users, Target, Clock, type LucideIcon } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
-import { cn } from '@/lib/utils'
-import { LeadKpiHeader } from '@/components/leads/LeadKpiHeader'
+import { cn, formatPercent } from '@/lib/utils'
 import { Drawer } from '@/components/leads/Drawer'
 import { BtnAcao } from '@/components/BtnAcao'
 
@@ -61,7 +60,7 @@ const getNextActionInfo = (lead: Lead) => {
 
 const getLeadRowTone = (lead: Lead, expanded: boolean) => cn(
   'transition',
-  expanded ? 'bg-indigo-50/50' : 'hover:bg-slate-50',
+  expanded ? 'bg-[#f6faff]' : 'hover:bg-[#f6faff]',
   lead.score === '🔥' && !expanded ? 'bg-orange-50/30' : '',
   !expanded && lead.status === 'Em Atendimento' && getNextActionInfo(lead).isOverdue ? 'bg-rose-50/30' : ''
 )
@@ -76,20 +75,42 @@ const MobileField = ({ label, children, className }: { label: string, children: 
   </div>
 )
 
+const KpiCard = ({ title, value, icon: Icon }: { title: string, value: string | number, icon: LucideIcon }) => (
+  <div className="relative flex items-center gap-3 overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] transition-shadow hover:shadow-[0_14px_34px_rgba(20,35,70,.10)] sm:gap-4 sm:p-5">
+    <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
+    <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] sm:h-11 sm:w-11">
+      <Icon size={20} />
+    </div>
+    <div className="min-w-0">
+      <p className="truncate text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">{title}</p>
+      <p className="text-xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-2xl">{value}</p>
+    </div>
+  </div>
+)
+
+const FUNNEL_PILLS = [
+  'border-slate-200 bg-slate-50 text-slate-600',
+  'border-sky-200 bg-sky-50 text-sky-700',
+  'border-amber-200 bg-amber-50 text-amber-700',
+  'border-emerald-200 bg-emerald-50 text-emerald-700',
+]
+
 function FunnelStage({ lead, onAdvance, mobile = false }: { lead: Lead, onAdvance: (lead: Lead, stage: string) => void, mobile?: boolean }) {
   const index = getFunnelIndex(lead.funnel_stage)
   return (
     <div className="text-sm text-slate-700">
-      <div className="font-medium text-slate-900 text-xs uppercase flex items-center justify-between gap-2">
-        <span className="min-w-0 break-words">{lead.funnel_stage || 'Contato'}</span>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className={cn('inline-flex min-w-0 items-center rounded-full border px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide', FUNNEL_PILLS[index])}>
+          <span className="truncate">{lead.funnel_stage || 'Contato'}</span>
+        </span>
         {index < FUNNEL_STAGES.length - 1 && (
           <BtnAcao
             slug="leads.update"
             type="button"
             onClick={(e) => { e.stopPropagation(); onAdvance(lead, FUNNEL_STAGES[index + 1]) }}
             className={cn(
-              "text-indigo-600 bg-indigo-50 rounded-full flex items-center shrink-0 hover:text-indigo-800 hover:bg-indigo-100 transition-colors disabled:opacity-40 disabled:cursor-not-allowed",
-              mobile ? "min-h-[40px] px-3 py-2 text-xs" : "text-[10px] px-2 py-0.5"
+              "inline-flex shrink-0 items-center rounded-full border border-blue-100 bg-[#edf5ff] font-bold text-blue-700 transition-colors hover:bg-[#e3eeff] disabled:cursor-not-allowed disabled:opacity-40",
+              mobile ? "min-h-[40px] px-3 py-2 text-xs" : "px-2 py-0.5 text-[10px]"
             )}
             title="Avançar Funil Rapidamente"
           >
@@ -97,9 +118,9 @@ function FunnelStage({ lead, onAdvance, mobile = false }: { lead: Lead, onAdvanc
           </BtnAcao>
         )}
       </div>
-      <div className="flex items-center gap-1.5 mt-2">
+      <div className="mt-2 flex items-center gap-1.5">
         {FUNNEL_STAGES.map((stage, idx) => (
-          <div key={stage} className={cn("h-1.5 w-8 rounded-full", idx <= index ? "bg-indigo-600" : "bg-slate-200")} title={stage} />
+          <div key={stage} className={cn("h-1.5 w-6 rounded-full sm:w-8", idx <= index ? "bg-gradient-to-r from-blue-600 to-cyan-500" : "bg-slate-200")} title={stage} />
         ))}
       </div>
     </div>
@@ -121,7 +142,7 @@ function WhatsappTemplatesMenu({ onClose, onSelect, mobile = false }: { onClose:
           key={t.label}
           slug="leads.update"
           type="button"
-          className="w-full text-left block p-3 text-sm hover:bg-indigo-50 border-b last:border-0 text-slate-700 hover:text-indigo-700 transition disabled:opacity-40 disabled:cursor-not-allowed"
+          className="w-full text-left block p-3 text-sm hover:bg-[#f6faff] border-b last:border-0 text-slate-700 hover:text-blue-700 transition disabled:opacity-40 disabled:cursor-not-allowed"
           onClick={(e) => { e.stopPropagation(); onSelect(t) }}
         >
           {t.label}
@@ -141,9 +162,9 @@ function AgendaMenu({ onClose, onSelect, mobile = false }: { onClose: () => void
         <span>Agendar</span>
         <button onClick={(e) => { e.stopPropagation(); onClose() }} className="text-slate-400 hover:text-slate-600 min-w-[24px] min-h-[24px]">×</button>
       </div>
-      <BtnAcao slug="leads.update" type="button" onClick={(e) => { e.stopPropagation(); onSelect(0, 'Reunião Hoje') }} className="w-full text-left block p-3 text-sm hover:bg-indigo-50 border-b text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed">Para Hoje</BtnAcao>
-      <BtnAcao slug="leads.update" type="button" onClick={(e) => { e.stopPropagation(); onSelect(1, 'Ligar Amanhã') }} className="w-full text-left block p-3 text-sm hover:bg-indigo-50 border-b text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed">Ligar Amanhã</BtnAcao>
-      <BtnAcao slug="leads.update" type="button" onClick={(e) => { e.stopPropagation(); onSelect(2, 'Mandar Mensagem') }} className="w-full text-left block p-3 text-sm hover:bg-indigo-50 text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed">Em 2 dias</BtnAcao>
+      <BtnAcao slug="leads.update" type="button" onClick={(e) => { e.stopPropagation(); onSelect(0, 'Reunião Hoje') }} className="w-full text-left block p-3 text-sm hover:bg-[#f6faff] border-b text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed">Para Hoje</BtnAcao>
+      <BtnAcao slug="leads.update" type="button" onClick={(e) => { e.stopPropagation(); onSelect(1, 'Ligar Amanhã') }} className="w-full text-left block p-3 text-sm hover:bg-[#f6faff] border-b text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed">Ligar Amanhã</BtnAcao>
+      <BtnAcao slug="leads.update" type="button" onClick={(e) => { e.stopPropagation(); onSelect(2, 'Mandar Mensagem') }} className="w-full text-left block p-3 text-sm hover:bg-[#f6faff] text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed">Em 2 dias</BtnAcao>
     </div>
   )
 }
@@ -216,7 +237,7 @@ function LeadExpandedDetails({ lead, isAnalyzing, onEdit, onDiscard, onGenerateA
                 onClick={(e) => { e.stopPropagation(); onAdvanceFunnel(lead, stage) }}
                 className={cn(
                   "min-h-[40px] px-3 py-1 rounded-full text-xs font-semibold border transition disabled:opacity-40 disabled:cursor-not-allowed",
-                  (lead.funnel_stage || 'Contato') === stage ? "border-indigo-600 text-indigo-700 bg-indigo-50" : "border-slate-200 text-slate-500 hover:border-slate-300 bg-white"
+                  (lead.funnel_stage || 'Contato') === stage ? "border-blue-600 text-blue-700 bg-[#edf5ff]" : "border-slate-200 text-slate-500 hover:border-blue-200 hover:bg-[#f6faff] bg-white"
                 )}
               >
                 {stage}
@@ -587,6 +608,10 @@ export default function LeadsPage() {
 
   const inputClass = "w-full p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all bg-white"
 
+  const activeLeadsCount = leads.filter(l => l.status === 'Em Atendimento' || l.status === 'Stand-by').length
+  const attendedLeadsCount = leads.filter(l => l.status === 'Atendido').length
+  const conversionRate = leads.length > 0 ? Math.round((attendedLeadsCount / leads.length) * 100) : 0
+
   return (
     <DashboardLayout>
       <div className="space-y-6 pb-20">
@@ -596,30 +621,39 @@ export default function LeadsPage() {
               title="Gestão de Leads" 
               description="Atendimento rápido e eficiente."
             />
-            <BtnAcao slug="leads.create" type="button" onClick={() => { setIsDrawerOpen(true); setEditingLead(null); }} className="px-4 py-2 bg-indigo-600 text-white rounded-xl font-semibold flex items-center gap-2 hover:bg-indigo-700 transition w-full sm:w-auto justify-center disabled:opacity-40 disabled:cursor-not-allowed">
-                <Plus size={20} /> Novo Atendimento
+            <BtnAcao slug="leads.create" type="button" onClick={() => { setIsDrawerOpen(true); setEditingLead(null); }} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto">
+                <Plus size={18} /> Novo Atendimento
             </BtnAcao>
         </div>
 
-        <LeadKpiHeader leads={leads} />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+          <KpiCard title="Leads Ativos" value={activeLeadsCount} icon={Users} />
+          <KpiCard title="Taxa de Conversão" value={formatPercent(conversionRate, true, 0)} icon={Target} />
+          <KpiCard title="Tempo Médio Resposta" value="2h" icon={Clock} />
+        </div>
 
-        <div className="flex gap-2 items-center bg-white p-4 rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
-          <Filter size={18} className="text-slate-400 shrink-0" />
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#e3e8f2] bg-white p-3 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
+          <Filter size={16} className="shrink-0 text-slate-400" />
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
           {['Requer Atenção Hoje', 'Todos', 'Em Atendimento', 'Atendido', 'Descartado', 'Stand-by'].map(f => (
             <button 
               key={f} 
               onClick={() => setFilter(f)}
               className={cn(
-                  "px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap flex items-center gap-2 transition-all", 
-                  filter === f ? "bg-indigo-600 text-white shadow-md shadow-indigo-200" : 
-                    f === 'Requer Atenção Hoje' ? "bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200" :
-                    "bg-white text-slate-600 hover:bg-slate-50 border border-slate-200"
+                  "inline-flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold transition-all",
+                  filter === f
+                    ? f === 'Requer Atenção Hoje'
+                      ? "bg-rose-600 text-white shadow-[0_8px_18px_-8px_rgba(225,29,72,.55)]"
+                      : "bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]"
+                    : f === 'Requer Atenção Hoje'
+                      ? "border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
+                      : "border border-[#e3e8f2] bg-white text-slate-600 hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
               )}
             >
               {f}
               <span className={cn(
-                  "px-1.5 py-0.5 rounded-md text-[10px] font-bold",
-                  filter === f ? "bg-white/20 text-white" : 
+                  "rounded-full px-1.5 py-0.5 text-[10px] font-extrabold",
+                  filter === f ? "bg-white/25 text-white" :
                     f === 'Requer Atenção Hoje' ? "bg-rose-200 text-rose-800" :
                     "bg-slate-100 text-slate-500"
               )}>
@@ -627,6 +661,7 @@ export default function LeadsPage() {
               </span>
             </button>
           ))}
+          </div>
         </div>
 
         <Drawer isOpen={isDrawerOpen} onClose={() => setIsDrawerOpen(false)} title={editingLead ? 'Editando Atendimento' : 'Novo Atendimento'}>
@@ -642,7 +677,7 @@ export default function LeadsPage() {
             </select>
             <input placeholder="Fonte de Prospecção" className={inputClass} value={prospectingSource} onChange={e => setProspectingSource(e.target.value)} />
             
-            <BtnAcao slug={editingLead ? 'leads.update' : 'leads.create'} type="button" onClick={editingLead ? saveLead : addLead} className="w-full px-6 py-3 bg-indigo-600 text-white rounded-xl font-semibold flex items-center justify-center gap-2 hover:bg-indigo-700 transition disabled:opacity-40 disabled:cursor-not-allowed">
+            <BtnAcao slug={editingLead ? 'leads.update' : 'leads.create'} type="button" onClick={editingLead ? saveLead : addLead} className="w-full px-6 py-3 bg-gradient-to-r from-blue-600 to-cyan-500 text-white rounded-xl font-semibold shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] flex items-center justify-center gap-2 hover:from-blue-700 hover:to-cyan-600 transition disabled:opacity-40 disabled:cursor-not-allowed">
                 {editingLead ? 'Salvar Alterações' : 'Registrar Lead'}
             </BtnAcao>
             
@@ -657,10 +692,19 @@ export default function LeadsPage() {
           </div>
         </Drawer>
 
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="hidden md:block overflow-x-auto">
-            <table className="w-full text-left min-w-[900px] hidden md:table">
-              <thead className="bg-slate-50 border-b">
+        <div className="overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#eef2f9] px-4 py-3">
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-bold text-slate-800">Atendimentos</h2>
+              <span className="syn-pill bg-blue-50 text-blue-600">{filteredLeads.length}</span>
+            </div>
+            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
+              Ordenados por urgência
+            </span>
+          </div>
+          <div className="syn-scroll hidden overflow-x-auto md:block">
+            <table className="w-full min-w-[900px] text-left">
+              <thead>
                 <tr>
                   <th className="p-4 text-sm font-medium text-slate-500 w-16">Score</th>
                   <th className="p-4 text-sm font-medium text-slate-500">Lead</th>
@@ -684,6 +728,12 @@ export default function LeadsPage() {
                   <td className="p-4">
                     <div className="font-semibold text-slate-900">{lead.name}</div>
                     <div className="text-xs text-slate-500">{lead.whatsapp}</div>
+                    <span className={cn(
+                      "mt-1 inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold",
+                      statusColors[lead.status] || 'bg-slate-100 text-slate-600 border-slate-200'
+                    )}>
+                      {lead.status}
+                    </span>
                   </td>
                   <td className="p-4 text-sm text-slate-700">
                     <FunnelStage lead={lead} onAdvance={updateFunnelStage} />
@@ -697,7 +747,7 @@ export default function LeadsPage() {
                   <td className="p-4 text-center" onClick={(e) => e.stopPropagation()}>
                     <div className="flex gap-1 justify-center relative">
                         <div className="relative">
-                            <button onClick={() => { setActiveAgendaMenu(null); setActiveWhatsappMenu(activeWhatsappMenu === lead.id ? null : lead.id); }} className="text-emerald-600 p-2 hover:bg-emerald-50 rounded-lg" title="WhatsApp Rápido"><Zap size={16} /></button>
+                            <button onClick={() => { setActiveAgendaMenu(null); setActiveWhatsappMenu(activeWhatsappMenu === lead.id ? null : lead.id); }} className="rounded-lg border border-transparent p-2 text-emerald-600 transition-colors hover:border-emerald-100 hover:bg-emerald-50" title="WhatsApp Rápido"><Zap size={16} /></button>
                             {activeWhatsappMenu === lead.id && (
                                 <WhatsappTemplatesMenu
                                     onClose={() => setActiveWhatsappMenu(null)}
@@ -710,13 +760,13 @@ export default function LeadsPage() {
                                 window.open(`tel:${lead.whatsapp}`, '_self');
                                 setCallPromptLead(lead); 
                             }} 
-                            className="text-slate-500 p-2 hover:bg-slate-100 rounded-lg" title="Marcar Ligação"
+                            className="rounded-lg border border-transparent p-2 text-slate-500 transition-colors hover:border-blue-100 hover:bg-[#f6faff] hover:text-blue-600" title="Marcar Ligação"
                         >
                             <Phone size={16} />
                         </button>
                         
                         <div className="relative">
-                            <button onClick={() => { setActiveWhatsappMenu(null); setActiveAgendaMenu(activeAgendaMenu === lead.id ? null : lead.id); }} className="text-slate-500 p-2 hover:bg-slate-100 rounded-lg" title="Agendar">
+                            <button onClick={() => { setActiveWhatsappMenu(null); setActiveAgendaMenu(activeAgendaMenu === lead.id ? null : lead.id); }} className="rounded-lg border border-transparent p-2 text-amber-600 transition-colors hover:border-amber-100 hover:bg-amber-50" title="Agendar">
                                 <Calendar size={16} />
                             </button>
                             {activeAgendaMenu === lead.id && (
@@ -727,12 +777,12 @@ export default function LeadsPage() {
                             )}
                         </div>
 
-                        <button onClick={() => convertToClient(lead)} className="text-indigo-600 p-2 hover:bg-indigo-50 rounded-lg" title="Avançar para Contrato"><UserPlus size={16} /></button>
+                        <button onClick={() => convertToClient(lead)} className="rounded-lg border border-transparent p-2 text-blue-600 transition-colors hover:border-blue-100 hover:bg-[#edf5ff]" title="Avançar para Contrato"><UserPlus size={16} /></button>
                     </div>
                   </td>
                 </tr>
                 {expandedLeadId === lead.id && (
-                    <tr className="bg-slate-50/80 border-b border-t shadow-inner">
+                    <tr className="border-y border-[#e3e8f2] bg-[#f8fbfe]">
                         <td colSpan={5} className="p-6">
                             <LeadExpandedDetails
                                 lead={lead}
@@ -752,10 +802,10 @@ export default function LeadsPage() {
           </div>
 
           {/* Mobile Card View */}
-          <div className="md:hidden divide-y divide-slate-100">
+          <div className="md:hidden divide-y divide-[#e8eef5]">
             {isLoading ? (
               <div className="p-8 text-center text-sm text-slate-500">
-                <div className="animate-spin w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full mx-auto mb-3" />
+                <div className="animate-spin w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full mx-auto mb-3" />
                 Buscando leads...
               </div>
             ) : filteredLeads.length === 0 ? (
@@ -780,7 +830,7 @@ export default function LeadsPage() {
                       <button
                         type="button"
                         onClick={() => setExpandedLeadId(expanded ? null : lead.id)}
-                        className="min-h-[40px] px-3 flex items-center gap-1 shrink-0 text-xs font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors"
+                        className="min-h-[40px] px-3 flex items-center gap-1 shrink-0 text-xs font-medium text-blue-600 bg-[#edf5ff] hover:bg-[#e3eeff] rounded-lg transition-colors"
                       >
                         {expanded ? 'Ocultar' : 'Detalhes'}
                         <ChevronRight size={14} className={cn("transition-transform", expanded && "rotate-90")} />
@@ -831,7 +881,7 @@ export default function LeadsPage() {
                         </button>
                         <button
                           onClick={() => convertToClient(lead)}
-                          className="min-h-[40px] px-2 py-2 flex items-center justify-center gap-2 text-sm font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors"
+                          className="min-h-[40px] px-2 py-2 flex items-center justify-center gap-2 text-sm font-medium text-blue-600 bg-[#edf5ff] hover:bg-[#e3eeff] rounded-lg transition-colors"
                         >
                           <UserPlus size={16} className="shrink-0" /> Contrato
                         </button>
@@ -853,7 +903,7 @@ export default function LeadsPage() {
                     )}
 
                     {expanded && (
-                      <div className="bg-slate-50/80 border border-slate-200 rounded-xl p-4 shadow-inner">
+                      <div className="rounded-xl border border-[#e3e8f2] bg-[#f8fbfe] p-4">
                         <LeadExpandedDetails
                           lead={lead}
                           isAnalyzing={isAnalyzingId === lead.id}
@@ -883,7 +933,7 @@ export default function LeadsPage() {
                 value={callNotes}
                 onChange={e => setCallNotes(e.target.value)}
             />
-            <BtnAcao slug="leads.update" type="button" onClick={handleCallComplete} className="w-full px-6 py-3 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition disabled:opacity-40 disabled:cursor-not-allowed">
+            <BtnAcao slug="leads.update" type="button" onClick={handleCallComplete} className="w-full px-6 py-3 bg-gradient-to-r from-blue-600 to-cyan-500 text-white rounded-xl font-semibold shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] hover:from-blue-700 hover:to-cyan-600 transition disabled:opacity-40 disabled:cursor-not-allowed">
                 Salvar Feedback
             </BtnAcao>
         </div>
@@ -892,10 +942,10 @@ export default function LeadsPage() {
       {/* Contract Generate Modal */}
       <Drawer isOpen={!!contractPromptLead} onClose={() => setContractPromptLead(null)} title="Avançar para Contrato">
         <div className="space-y-4">
-            <div className="p-4 bg-indigo-50 border border-indigo-100 rounded-xl mb-4">
-                <div className="text-sm font-semibold text-indigo-900">{contractPromptLead?.name}</div>
-                <div className="text-xs text-indigo-700">{contractPromptLead?.whatsapp}</div>
-                <div className="text-xs text-indigo-700 mt-1">{contractPromptLead?.subject}</div>
+            <div className="mb-4 rounded-xl border border-blue-100 bg-[#edf5ff] p-4">
+                <div className="text-sm font-semibold text-blue-900">{contractPromptLead?.name}</div>
+                <div className="text-xs text-blue-700">{contractPromptLead?.whatsapp}</div>
+                <div className="mt-1 text-xs text-blue-700">{contractPromptLead?.subject}</div>
             </div>
             
             <input 

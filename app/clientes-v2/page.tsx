@@ -13,7 +13,10 @@ import {
   AlertTriangle,
   Edit2,
   Trash2,
-  Users
+  Users,
+  UserCheck,
+  UserX,
+  type LucideIcon
 } from 'lucide-react'
 import { motion } from 'motion/react'
 import { validateCPF, validateCNPJ, validatePIS, formatCPF, formatCNPJ, formatCEP, formatPhone, removeAccents, normalizeSearchText, cn } from '@/lib/utils'
@@ -50,6 +53,27 @@ interface Client {
   isMinor: boolean
   legalRepresentative?: string
 }
+
+/** KPI SYNAPSE: acento azul → ciano, label uppercase pequena e número em destaque. */
+function KpiCard({ label, value, icon: Icon }: { label: string; value: number; icon: LucideIcon }) {
+  return (
+    <div className="relative overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] transition-shadow hover:shadow-[0_14px_34px_rgba(20,35,70,.10)] sm:p-5">
+      <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
+      <div className="flex items-center gap-3 sm:gap-4">
+        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] sm:h-11 sm:w-11">
+          <Icon size={20} />
+        </div>
+        <div className="min-w-0">
+          <p className="truncate text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">{label}</p>
+          <p className="text-2xl font-extrabold leading-tight tracking-tight text-slate-900">{value}</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+const initials = (name: string) =>
+  name.split(' ').filter(Boolean).map(n => n[0]).join('').slice(0, 2).toUpperCase()
 
 export default function ClientesPageV2() {
   const { user } = useAuth()
@@ -275,58 +299,107 @@ export default function ClientesPageV2() {
           description="Gerencie sua base de clientes com uma interface otimizada."
         />
         
-        <div className="flex justify-between items-center">
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
-            <input 
-              type="text" 
-              placeholder="Buscar por nome ou documento..."
-              className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20"
-              value={searchTerm}
-              onChange={(e) => {
-                setSearchTerm(e.target.value)
-                setCurrentPage(1)
-              }}
-            />
-          </div>
-          <button 
-            onClick={() => handleOpenSlideOver()}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700"
-          >
-            <Plus size={20} />
-            Novo Cliente
-          </button>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+          <KpiCard label="Total de clientes" value={clients.length} icon={Users} />
+          <KpiCard label="Ativos" value={clients.filter(c => c.status === 'Ativo').length} icon={UserCheck} />
+          <KpiCard label="Inativos" value={clients.filter(c => c.status !== 'Ativo').length} icon={UserX} />
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <table className="w-full text-left">
-            <thead className="bg-slate-50 border-b border-slate-200">
-              <tr>
-                <th className="px-6 py-4 text-sm font-semibold text-slate-600">Cliente</th>
-                <th className="px-6 py-4 text-sm font-semibold text-slate-600">Documento</th>
-                <th className="px-6 py-4 text-sm font-semibold text-slate-600 text-right">Ações</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {paginatedClients.map(client => (
-                <tr key={client.id} className="hover:bg-slate-50">
-                  <td className="px-6 py-4 font-medium">{client.name}</td>
-                  <td className="px-6 py-4 text-sm text-slate-600">{client.document}</td>
-                  <td className="px-6 py-4 text-right">
-                    <BtnAcao slug="clients.update" type="button" onClick={() => handleOpenSlideOver(client)} className="p-2 hover:text-indigo-600 disabled:opacity-40 disabled:cursor-not-allowed" title="Editar"><Edit2 size={18}/></BtnAcao>
-                    <BtnAcao slug="clients.delete" type="button" onClick={() => handleDelete(client.id)} className="p-2 text-rose-500 hover:text-rose-700 disabled:opacity-40 disabled:cursor-not-allowed" title="Excluir"><Trash2 size={18}/></BtnAcao>
-                  </td>
+        <div className="space-y-3 rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="relative min-w-0 flex-1 sm:max-w-md">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+              <input 
+                type="text" 
+                placeholder="Buscar por nome ou documento..."
+                className="w-full rounded-xl border border-[#e3e8f2] bg-white py-2.5 pl-10 pr-4 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value)
+                  setCurrentPage(1)
+                }}
+              />
+            </div>
+            <button 
+              onClick={() => handleOpenSlideOver()}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 sm:ml-auto"
+            >
+              <Plus size={18} />
+              Novo Cliente
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Visão</span>
+            <span className="syn-pill border border-slate-200 bg-slate-100 text-slate-500">{filteredClients.length} clientes</span>
+            <span className="syn-pill border border-blue-200 bg-[#edf5ff] text-blue-700">{paginatedClients.length} nesta página</span>
+            <span className="ml-auto text-xs font-semibold text-slate-500">
+              Página {currentPage} de {Math.max(totalPages, 1)}
+            </span>
+          </div>
+        </div>
+
+        <div className="overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
+          <div className="syn-scroll overflow-x-auto">
+            <table className="w-full min-w-[640px] text-left">
+              <thead className="border-b border-[#dfe8f3] bg-gradient-to-b from-[#f9fbfe] to-[#f3f7fb]">
+                <tr>
+                  <th className="px-6 py-4 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6f83a0]">Cliente</th>
+                  <th className="px-6 py-4 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6f83a0]">Documento</th>
+                  <th className="px-6 py-4 text-right text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6f83a0]">Ações</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-[#e8eef5]">
+                {paginatedClients.map(client => (
+                  <tr key={client.id} className="transition-colors hover:bg-[#f6faff]">
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-[11px] font-extrabold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
+                          {initials(client.name)}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate font-bold text-slate-800">{client.name}</p>
+                          <p className="truncate text-xs text-slate-400">{client.type || 'Cliente'}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className="font-mono text-xs text-slate-600">{client.document || '—'}</span>
+                      <span className={cn(
+                        "syn-pill ml-2 border",
+                        client.status === 'Ativo' ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-slate-100 text-slate-500"
+                      )}>
+                        <span aria-hidden="true" className={cn("h-1.5 w-1.5 rounded-full", client.status === 'Ativo' ? "bg-emerald-500" : "bg-slate-400")} />
+                        {client.status}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <BtnAcao slug="clients.update" type="button" onClick={() => handleOpenSlideOver(client)} className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-[#edf5ff] hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40" title="Editar"><Edit2 size={18}/></BtnAcao>
+                      <BtnAcao slug="clients.delete" type="button" onClick={() => handleDelete(client.id)} className="rounded-lg p-2 text-rose-500 transition-colors hover:bg-rose-50 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-40" title="Excluir"><Trash2 size={18}/></BtnAcao>
+                    </td>
+                  </tr>
+                ))}
+                {paginatedClients.length === 0 && (
+                  <tr>
+                    <td colSpan={3} className="px-6 py-12 text-center text-sm text-slate-500">
+                      Nenhum cliente encontrado.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
           {totalPages > 1 && (
-            <div className="px-6 py-4 border-t border-slate-200 flex justify-center gap-2">
+            <div className="flex flex-wrap justify-center gap-2 border-t border-[#e8eef5] px-6 py-4">
               {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
                 <button
                   key={page}
                   onClick={() => setCurrentPage(page)}
-                  className={cn("px-3 py-1 rounded-lg text-sm", currentPage === page ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-600")}
+                  className={cn(
+                    "min-w-8 rounded-lg px-3 py-1.5 text-xs font-bold transition-all",
+                    currentPage === page
+                      ? "bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]"
+                      : "border border-[#e3e8f2] bg-white text-slate-600 hover:bg-[#f6faff] hover:text-blue-700"
+                  )}
                 >
                   {page}
                 </button>
@@ -343,66 +416,66 @@ export default function ClientesPageV2() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-slate-700">Nome</label>
-                <input required className="w-full px-4 py-2 border border-slate-200 rounded-xl" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} />
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Nome</label>
+                <input required className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700">E-mail</label>
-                <input type="email" className="w-full px-4 py-2 border border-slate-200 rounded-xl" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} />
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">E-mail</label>
+                <input type="email" className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700">Telefone</label>
-                <input className="w-full px-4 py-2 border border-slate-200 rounded-xl" value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} />
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Telefone</label>
+                <input className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20" value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700">Tipo</label>
-                <select className="w-full px-4 py-2 border border-slate-200 rounded-xl" value={formData.type} onChange={e => setFormData({...formData, type: e.target.value})}>
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Tipo</label>
+                <select className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20" value={formData.type} onChange={e => setFormData({...formData, type: e.target.value})}>
                   <option>Pessoa Física</option>
                   <option>Pessoa Jurídica</option>
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700">Documento</label>
-                <input className={cn("w-full px-4 py-2 border rounded-xl", errors.document ? "border-rose-500" : "border-slate-200")} value={formData.document || ''} onChange={e => setFormData({...formData, document: e.target.value})} />
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Documento</label>
+                <input className={cn("w-full rounded-xl border px-4 py-2 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20", errors.document ? "border-rose-500" : "border-[#e3e8f2]")} value={formData.document || ''} onChange={e => setFormData({...formData, document: e.target.value})} />
               </div>
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-slate-700">Endereço</label>
-                <input className="w-full px-4 py-2 border border-slate-200 rounded-xl" value={formData.address} onChange={e => setFormData({...formData, address: e.target.value})} />
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Endereço</label>
+                <input className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20" value={formData.address} onChange={e => setFormData({...formData, address: e.target.value})} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700">Número</label>
-                <input className="w-full px-4 py-2 border border-slate-200 rounded-xl" value={formData.addressNumber} onChange={e => setFormData({...formData, addressNumber: e.target.value})} />
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Número</label>
+                <input className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20" value={formData.addressNumber} onChange={e => setFormData({...formData, addressNumber: e.target.value})} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700">Complemento</label>
-                <input className="w-full px-4 py-2 border border-slate-200 rounded-xl" value={formData.addressComplement} onChange={e => setFormData({...formData, addressComplement: e.target.value})} />
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Complemento</label>
+                <input className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20" value={formData.addressComplement} onChange={e => setFormData({...formData, addressComplement: e.target.value})} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700">Bairro</label>
-                <input className="w-full px-4 py-2 border border-slate-200 rounded-xl" value={formData.neighborhood} onChange={e => setFormData({...formData, neighborhood: e.target.value})} />
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Bairro</label>
+                <input className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20" value={formData.neighborhood} onChange={e => setFormData({...formData, neighborhood: e.target.value})} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700">Cidade</label>
-                <input className="w-full px-4 py-2 border border-slate-200 rounded-xl" value={formData.city} onChange={e => setFormData({...formData, city: e.target.value})} />
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Cidade</label>
+                <input className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20" value={formData.city} onChange={e => setFormData({...formData, city: e.target.value})} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700">UF</label>
-                <input className="w-full px-4 py-2 border border-slate-200 rounded-xl" value={formData.uf} onChange={e => setFormData({...formData, uf: e.target.value})} />
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">UF</label>
+                <input className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20" value={formData.uf} onChange={e => setFormData({...formData, uf: e.target.value})} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700">CEP</label>
-                <input className="w-full px-4 py-2 border border-slate-200 rounded-xl" value={formData.cep} onChange={e => setFormData({...formData, cep: e.target.value})} />
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">CEP</label>
+                <input className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20" value={formData.cep} onChange={e => setFormData({...formData, cep: e.target.value})} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700">Status</label>
-                <select className="w-full px-4 py-2 border border-slate-200 rounded-xl" value={formData.status} onChange={e => setFormData({...formData, status: e.target.value})}>
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Status</label>
+                <select className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20" value={formData.status} onChange={e => setFormData({...formData, status: e.target.value})}>
                   <option>Ativo</option>
                   <option>Inativo</option>
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700">Estado Civil</label>
-                <select className="w-full px-4 py-2 border border-slate-200 rounded-xl" value={formData.civilStatus} onChange={e => setFormData({...formData, civilStatus: e.target.value})}>
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Estado Civil</label>
+                <select className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20" value={formData.civilStatus} onChange={e => setFormData({...formData, civilStatus: e.target.value})}>
                   <option>Solteiro(a)</option>
                   <option>Casado(a)</option>
                   <option>União Estável</option>
@@ -411,16 +484,16 @@ export default function ClientesPageV2() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700">Profissão</label>
-                <input className="w-full px-4 py-2 border border-slate-200 rounded-xl" value={formData.profession} onChange={e => setFormData({...formData, profession: e.target.value})} />
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Profissão</label>
+                <input className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20" value={formData.profession} onChange={e => setFormData({...formData, profession: e.target.value})} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700">Data de Nascimento</label>
-                <input type="date" className="w-full px-4 py-2 border border-slate-200 rounded-xl" value={formData.birthDate || ''} onChange={e => setFormData({...formData, birthDate: e.target.value})} />
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Data de Nascimento</label>
+                <input type="date" className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20" value={formData.birthDate || ''} onChange={e => setFormData({...formData, birthDate: e.target.value})} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700">PIS/NIS/NIT</label>
-                <input className="w-full px-4 py-2 border border-slate-200 rounded-xl" value={formData.pisNisNit || ''} onChange={e => setFormData({...formData, pisNisNit: e.target.value})} />
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">PIS/NIS/NIT</label>
+                <input className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20" value={formData.pisNisNit || ''} onChange={e => setFormData({...formData, pisNisNit: e.target.value})} />
               </div>
               <div className="md:col-span-2 flex items-center gap-4">
                 <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
@@ -438,12 +511,12 @@ export default function ClientesPageV2() {
               </div>
               {formData.isMinor && (
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-slate-700">Representante Legal</label>
-                  <input className="w-full px-4 py-2 border border-slate-200 rounded-xl" value={formData.legalRepresentative} onChange={e => setFormData({...formData, legalRepresentative: e.target.value})} />
+                  <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Representante Legal</label>
+                  <input className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20" value={formData.legalRepresentative} onChange={e => setFormData({...formData, legalRepresentative: e.target.value})} />
                 </div>
               )}
             </div>
-            <button type="submit" className="w-full py-2.5 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700">Salvar</button>
+            <button type="submit" className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 py-2.5 font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110">Salvar</button>
           </form>
         </SlideOver>
       </div>

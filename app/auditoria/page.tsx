@@ -251,48 +251,50 @@ export default function AuditoriaPage() {
           </div>
         )}
 
-        {/* Tabs */}
-        <div className="flex overflow-x-auto hide-scrollbar border-b border-slate-200 mb-6">
+        {/* Abas em chips SYNAPSE */}
+        <div className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-full border border-[#e3e8f2] bg-white p-1 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
           <button
-            className={`whitespace-nowrap px-6 py-3 text-sm font-medium border-b-2 transition-colors ${
+            type="button"
+            className={`inline-flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition-all ${
               activeTab === 'data'
-                ? 'border-indigo-600 text-indigo-600'
-                : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
+                ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
+                : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
             }`}
             onClick={() => setActiveTab('data')}
           >
-            Logs de Dados
+            <Database size={15} /> Logs de Dados
           </button>
           <button
-            className={`whitespace-nowrap px-6 py-3 text-sm font-medium border-b-2 transition-colors ${
+            type="button"
+            className={`inline-flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition-all ${
               activeTab === 'access'
-                ? 'border-indigo-600 text-indigo-600'
-                : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
+                ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
+                : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
             }`}
             onClick={() => setActiveTab('access')}
           >
-            Acessos do Sistema
+            <User size={15} /> Acessos do Sistema
           </button>
         </div>
 
         {activeTab === 'data' ? (
           <>
-            {/* Filters */}
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row gap-4 items-center">
-          <div className="relative flex-1 w-full">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
+            {/* Filtros SYNAPSE */}
+            <div className="flex flex-col items-stretch gap-3 rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] md:flex-row md:items-center">
+          <div className="relative w-full flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
             <input 
               type="text" 
               placeholder="Buscar por tabela, usuário ou campo alterado..." 
-              className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all"
+              className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm transition-all focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
           
-          <div className="flex gap-2 w-full md:w-auto">
+          <div className="flex w-full flex-wrap gap-2 md:w-auto">
             <select 
-              className="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 outline-none focus:border-indigo-500"
+              className="min-w-0 flex-1 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400 md:flex-none"
               value={tableFilter}
               onChange={(e) => setTableFilter(e.target.value)}
             >
@@ -311,7 +313,7 @@ export default function AuditoriaPage() {
             </select>
 
             <select 
-              className="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 outline-none focus:border-indigo-500"
+              className="min-w-0 flex-1 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400 md:flex-none"
               value={actionFilter}
               onChange={(e) => setActionFilter(e.target.value)}
             >
@@ -324,10 +326,19 @@ export default function AuditoriaPage() {
         </div>
 
         {/* Logs List */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#eef2f9] px-4 py-3">
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-bold text-slate-800">Logs de dados</h2>
+              <span className="syn-pill bg-blue-50 text-blue-600">{filteredLogs.length}</span>
+            </div>
+            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
+              Últimos 100 registros
+            </span>
+          </div>
           {loading ? (
-            <div className="p-12 flex justify-center">
-              <div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+            <div className="flex justify-center p-12">
+              <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent"></div>
             </div>
           ) : filteredLogs.length === 0 ? (
             <div className="p-12 text-center text-slate-500">
@@ -335,30 +346,28 @@ export default function AuditoriaPage() {
               <p>Nenhum registro de auditoria encontrado.</p>
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-[#e8eef5]">
               {filteredLogs.map((log) => (
                 <div key={log.id} className="group">
                   <div 
-                    className="p-4 hover:bg-slate-50 cursor-pointer transition-colors flex items-center justify-between"
+                    className="flex cursor-pointer flex-col gap-3 p-4 transition-colors hover:bg-[#f6faff] sm:flex-row sm:items-center sm:justify-between"
                     onClick={() => setExpandedLogId(expandedLogId === log.id ? null : log.id)}
                   >
-                    <div className="flex items-center gap-4">
-                      <div className={`p-2 rounded-lg shrink-0 ${
-                        log.action === 'INSERT' ? 'bg-emerald-100 text-emerald-700' :
-                        log.action === 'UPDATE' ? 'bg-amber-100 text-amber-700' :
-                        'bg-rose-100 text-rose-700'
+                    <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+                      <span className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider ${
+                        log.action === 'INSERT' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' :
+                        log.action === 'UPDATE' ? 'border-amber-200 bg-amber-50 text-amber-700' :
+                        'border-rose-200 bg-rose-50 text-rose-700'
                       }`}>
-                        {log.action === 'INSERT' && <div className="font-bold text-xs">INC</div>}
-                        {log.action === 'UPDATE' && <div className="font-bold text-xs">ALT</div>}
-                        {log.action === 'DELETE' && <div className="font-bold text-xs">EXC</div>}
-                      </div>
+                        {log.action === 'INSERT' ? 'Inclusão' : log.action === 'UPDATE' ? 'Alteração' : 'Exclusão'}
+                      </span>
                       
-                      <div>
-                        <div className="flex items-center gap-2">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="font-semibold text-slate-900">{tableTranslations[log.table_name] || log.table_name}</span>
-                          <span className="text-slate-400 text-xs">#{log.record_id}</span>
+                          <span className="text-xs text-slate-400">#{log.record_id}</span>
                         </div>
-                        <div className="flex items-center gap-2 text-sm text-slate-500 mt-0.5">
+                        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-slate-500">
                           <User size={12} />
                           <span>{log.performer_name}</span>
                           <span>•</span>
@@ -368,14 +377,14 @@ export default function AuditoriaPage() {
                       </div>
                     </div>
 
-                    <div className="text-slate-400">
+                    <div className="shrink-0 self-end text-slate-400 sm:self-auto">
                       {expandedLogId === log.id ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
                     </div>
                   </div>
 
                   {expandedLogId === log.id && (
-                    <div className="px-4 pb-4 pt-0 animate-in slide-in-from-top-2 duration-200">
-                      <div className="pl-14">
+                    <div className="animate-in slide-in-from-top-2 px-4 pb-4 pt-0 duration-200">
+                      <div className="md:pl-14">
                         {renderDiff(log)}
                       </div>
                     </div>
@@ -387,7 +396,18 @@ export default function AuditoriaPage() {
         </div>
           </>
         ) : (
-          <AuditAccessLogs />
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#e3e8f2] bg-white px-4 py-3 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-bold text-slate-800">Acessos do sistema</h2>
+                <span className="syn-pill bg-blue-50 text-blue-600">Sessões, falhas e métricas</span>
+              </div>
+              <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
+                Somente leitura
+              </span>
+            </div>
+            <AuditAccessLogs />
+          </div>
         )}
       </div>
     </DashboardLayout>

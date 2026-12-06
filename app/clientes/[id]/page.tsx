@@ -165,7 +165,7 @@ export default function ClientProfilePage() {
     return (
       <DashboardLayout>
         <div className="flex items-center justify-center h-64">
-          <div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+          <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
         </div>
       </DashboardLayout>
     )
@@ -174,9 +174,9 @@ export default function ClientProfilePage() {
   if (!client) {
     return (
       <DashboardLayout>
-        <div className="text-center py-12">
-          <h2 className="text-2xl font-bold text-slate-700">Cliente não encontrado</h2>
-          <button onClick={() => router.push('/clientes')} className="mt-4 text-indigo-600 hover:underline">Voltar para Clientes</button>
+        <div className="rounded-2xl border border-[#e3e8f2] bg-white px-6 py-12 text-center shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
+          <h2 className="text-xl font-extrabold tracking-tight text-slate-800">Cliente não encontrado</h2>
+          <button onClick={() => router.push('/clientes')} className="mt-4 text-sm font-bold text-blue-600 hover:underline">Voltar para Clientes</button>
         </div>
       </DashboardLayout>
     )
@@ -365,67 +365,80 @@ export default function ClientProfilePage() {
     <DashboardLayout>
       <div className="space-y-6 pb-10">
         {/* Header / Back Button */}
-        <div className="flex items-center gap-4">
-          <button onClick={() => router.push('/clientes')} className="p-2 hover:bg-slate-100 rounded-lg transition-colors text-slate-500">
-            <ArrowLeft size={20} />
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => router.push('/clientes')}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-[#e3e8f2] bg-white text-slate-500 shadow-sm transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
+            title="Voltar para Clientes"
+          >
+            <ArrowLeft size={18} />
           </button>
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">Perfil do Cliente</h1>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
+              <span>InoveJuris</span>
+              <span className="text-slate-300">/</span>
+              <span>Clientes</span>
+              <span className="text-slate-300">/</span>
+              <span className="text-slate-500">Perfil</span>
+            </div>
+            <h1 className="text-xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-2xl">Perfil do Cliente</h1>
           </div>
         </div>
 
         {/* Client Card */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="flex flex-col md:flex-row gap-6 items-start md:items-center justify-between">
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-2xl shrink-0">
+        <div className="relative overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white p-5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-6">
+          <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
+          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
+            <div className="flex min-w-0 items-center gap-4">
+              <div className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-2xl font-extrabold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)]">
                 {client.name.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()}
               </div>
-              <div>
-                <h2 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-                  {client.name}
+              <div className="min-w-0">
+                <h2 className="flex flex-wrap items-center gap-2 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
+                  <span className="break-words">{client.name}</span>
                   <span className={cn(
-                    "px-2.5 py-1 rounded-full text-xs font-medium",
-                    client.status === 'Ativo' ? "bg-emerald-50 text-emerald-600" : "bg-slate-100 text-slate-600"
+                    "syn-pill border",
+                    client.status === 'Ativo' ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-slate-100 text-slate-500"
                   )}>
+                    <span aria-hidden="true" className={cn("h-1.5 w-1.5 rounded-full", client.status === 'Ativo' ? "bg-emerald-500" : "bg-slate-400")} />
                     {client.status}
                   </span>
                 </h2>
-                <div className="flex flex-wrap gap-4 mt-2 text-sm text-slate-500">
-                  <div className="flex items-center gap-1.5"><Mail size={14} /> {client.email || 'Sem e-mail'}</div>
-                  <div className="flex items-center gap-1.5"><Phone size={14} /> {client.phone || 'Sem telefone'}</div>
-                  <div className="flex items-center gap-1.5"><User size={14} /> {client.document || 'Sem documento'}</div>
+                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-slate-500">
+                  <div className="flex items-center gap-1.5"><Mail size={14} className="text-slate-400" /> {client.email || 'Sem e-mail'}</div>
+                  <div className="flex items-center gap-1.5"><Phone size={14} className="text-slate-400" /> {client.phone || 'Sem telefone'}</div>
+                  <div className="flex items-center gap-1.5"><User size={14} className="text-slate-400" /> {client.document || 'Sem documento'}</div>
                 </div>
               </div>
             </div>
-            <div className="flex gap-2 flex-wrap">
-              <button 
+            <div className="flex flex-wrap gap-2">
+              <button
                 onClick={handleGenerateOnboardingLink}
-                className="px-4 py-2 bg-slate-50 text-slate-600 rounded-xl font-medium hover:bg-slate-100 transition-colors flex items-center gap-2"
+                className="inline-flex items-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2 text-xs font-bold text-slate-600 shadow-sm transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
                 title="Gerar Link de Atualização Cadastral"
               >
-                <LinkIcon size={18} /> Link Onboarding
+                <LinkIcon size={16} /> Link Onboarding
               </button>
-              <button className="px-4 py-2 bg-emerald-50 text-emerald-600 rounded-xl font-medium hover:bg-emerald-100 transition-colors flex items-center gap-2">
-                <MessageCircle size={18} /> WhatsApp
+              <button className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-700 shadow-sm transition-colors hover:bg-emerald-100">
+                <MessageCircle size={16} /> WhatsApp
               </button>
-              <button className="px-4 py-2 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition-colors flex items-center gap-2">
-                <Edit2 size={18} /> Editar
+              <button className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3.5 py-2 text-xs font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110">
+                <Edit2 size={16} /> Editar
               </button>
             </div>
           </div>
-          
+
           {/* Tags */}
           <div className="mt-6 flex flex-wrap gap-2">
             {tags.map(tag => (
-              <span key={tag.id} className="px-3 py-1 bg-slate-100 text-slate-600 rounded-full text-xs font-medium flex items-center gap-1">
-                <Tag size={12} /> {tag.tag}
+              <span key={tag.id} className="inline-flex items-center gap-1 rounded-full border border-[#e3e8f2] bg-[#f6faff] px-3 py-1 text-xs font-semibold text-slate-600">
+                <Tag size={12} className="text-blue-600" /> {tag.tag}
               </span>
             ))}
             <BtnAcao
               slug="clients.update"
               onClick={() => setShowTagModal(true)}
-              className="px-3 py-1 border border-dashed border-slate-300 text-slate-500 rounded-full text-xs font-medium hover:bg-slate-50 transition-colors flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-1 rounded-full border border-dashed border-slate-300 px-3 py-1 text-xs font-semibold text-slate-500 transition-colors hover:border-blue-300 hover:bg-[#f6faff] hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Plus size={12} /> Adicionar Tag
             </BtnAcao>
@@ -433,7 +446,7 @@ export default function ClientProfilePage() {
         </div>
 
         {/* Tabs */}
-        <div className="flex overflow-x-auto border-b border-slate-200 hide-scrollbar">
+        <div className="syn-scroll flex overflow-x-auto rounded-2xl border border-[#e3e8f2] bg-white p-1.5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
           {[
             { id: 'overview', label: 'Visão Geral', icon: User },
             { id: 'processes', label: 'Processos', icon: Briefcase },
@@ -445,13 +458,13 @@ export default function ClientProfilePage() {
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                "flex items-center gap-2 px-6 py-4 text-sm font-medium border-b-2 transition-colors whitespace-nowrap",
-                activeTab === tab.id 
-                  ? "border-indigo-600 text-indigo-600" 
-                  : "border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300"
+                "inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-xs font-bold transition-all",
+                activeTab === tab.id
+                  ? "bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]"
+                  : "text-slate-500 hover:bg-[#f6faff] hover:text-blue-700"
               )}
             >
-              <tab.icon size={18} />
+              <tab.icon size={16} />
               {tab.label}
             </button>
           ))}
@@ -460,30 +473,30 @@ export default function ClientProfilePage() {
         {/* Tab Content */}
         <div className="mt-6">
           {activeTab === 'overview' && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="md:col-span-2 space-y-6">
-                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-                  <h3 className="text-lg font-bold text-slate-900 mb-4">Informações Pessoais</h3>
-                  <div className="grid grid-cols-2 gap-y-4 gap-x-6">
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+              <div className="space-y-6 md:col-span-2">
+                <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-6">
+                  <h3 className="mb-4 text-base font-extrabold tracking-tight text-slate-900">Informações Pessoais</h3>
+                  <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
                     <div>
-                      <p className="text-sm text-slate-500">Tipo</p>
-                      <p className="font-medium text-slate-900">{client.type}</p>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">Tipo</p>
+                      <p className="mt-1 font-semibold text-slate-800">{client.type}</p>
                     </div>
                     <div>
-                      <p className="text-sm text-slate-500">Estado Civil</p>
-                      <p className="font-medium text-slate-900">{client.civilStatus || '-'}</p>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">Estado Civil</p>
+                      <p className="mt-1 font-semibold text-slate-800">{client.civilStatus || '-'}</p>
                     </div>
                     <div>
-                      <p className="text-sm text-slate-500">Profissão</p>
-                      <p className="font-medium text-slate-900">{client.profession || '-'}</p>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">Profissão</p>
+                      <p className="mt-1 font-semibold text-slate-800">{client.profession || '-'}</p>
                     </div>
                     <div>
-                      <p className="text-sm text-slate-500">Data de Nascimento</p>
-                      <p className="font-medium text-slate-900">{client.birthDate ? formatDate(client.birthDate) : '-'}</p>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">Data de Nascimento</p>
+                      <p className="mt-1 font-semibold text-slate-800">{client.birthDate ? formatDate(client.birthDate) : '-'}</p>
                     </div>
-                    <div className="col-span-2">
-                      <p className="text-sm text-slate-500">Endereço</p>
-                      <p className="font-medium text-slate-900">
+                    <div className="sm:col-span-2">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">Endereço</p>
+                      <p className="mt-1 font-semibold text-slate-800">
                         {client.address ? `${client.address}, ${client.addressNumber} ${client.addressComplement ? '- ' + client.addressComplement : ''} - ${client.neighborhood}, ${client.city}/${client.uf} - CEP: ${client.cep}` : 'Não informado'}
                       </p>
                     </div>
@@ -491,20 +504,20 @@ export default function ClientProfilePage() {
                 </div>
               </div>
               <div className="space-y-6">
-                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-                  <h3 className="text-lg font-bold text-slate-900 mb-4">Resumo</h3>
+                <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-6">
+                  <h3 className="mb-4 text-base font-extrabold tracking-tight text-slate-900">Resumo</h3>
                   <div className="space-y-4">
                     <div className="flex justify-between items-center">
-                      <span className="text-slate-500">Processos Ativos</span>
-                      <span className="font-bold text-slate-900">{processes.length}</span>
+                      <span className="text-sm text-slate-500">Processos Ativos</span>
+                      <span className="font-extrabold text-slate-900">{processes.length}</span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="text-slate-500">Contratos</span>
-                      <span className="font-bold text-slate-900">{contracts.length}</span>
+                      <span className="text-sm text-slate-500">Contratos</span>
+                      <span className="font-extrabold text-slate-900">{contracts.length}</span>
                     </div>
-                    <div className="flex justify-between items-center pt-4 border-t border-slate-100">
-                      <span className="text-slate-500">Valor Total em Contratos</span>
-                      <span className="font-bold text-indigo-600">{formatCurrency(totalContractValue)}</span>
+                    <div className="flex justify-between items-center border-t border-slate-100 pt-4">
+                      <span className="text-sm text-slate-500">Valor Total em Contratos</span>
+                      <span className="font-extrabold text-blue-700">{formatCurrency(totalContractValue)}</span>
                     </div>
                   </div>
                 </div>
@@ -513,82 +526,90 @@ export default function ClientProfilePage() {
           )}
 
           {activeTab === 'processes' && (
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-              <div className="p-4 border-b border-slate-200 flex justify-between items-center">
-                <h3 className="font-bold text-slate-900">Processos Vinculados</h3>
+            <div className="overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e8eef5] p-4">
+                <h3 className="text-sm font-extrabold tracking-tight text-slate-900">Processos Vinculados</h3>
                 <button 
                   onClick={fetchAvailableProcesses}
-                  className="text-sm text-indigo-600 font-medium hover:underline"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-1.5 text-xs font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110"
                 >
+                  <Plus size={14} />
                   Vincular Processo
                 </button>
               </div>
               {processes.length > 0 ? (
-                <table className="w-full text-left">
-                  <thead className="bg-slate-50 border-b border-slate-200">
-                    <tr>
-                      <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase">Número</th>
-                      <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase">Tipo</th>
-                      <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {processes.map(proc => (
-                      <tr key={proc.id} className="hover:bg-slate-50">
-                        <td className="px-6 py-4 font-medium text-indigo-600">{proc.number}</td>
-                        <td className="px-6 py-4 text-slate-600">{proc.type}</td>
-                        <td className="px-6 py-4">
-                          <span className="px-2.5 py-1 bg-slate-100 text-slate-600 rounded-full text-xs font-medium">{proc.status}</span>
-                        </td>
+                <div className="syn-scroll overflow-x-auto">
+                  <table className="w-full min-w-[520px] text-left">
+                    <thead className="border-b border-[#dfe8f3] bg-gradient-to-b from-[#f9fbfe] to-[#f3f7fb]">
+                      <tr>
+                        <th className="px-6 py-3 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6f83a0]">Número</th>
+                        <th className="px-6 py-3 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6f83a0]">Tipo</th>
+                        <th className="px-6 py-3 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6f83a0]">Status</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-[#e8eef5]">
+                      {processes.map(proc => (
+                        <tr key={proc.id} className="transition-colors hover:bg-[#f6faff]">
+                          <td className="px-6 py-4 font-mono text-xs font-semibold text-blue-700">{proc.number}</td>
+                          <td className="px-6 py-4 text-slate-600">{proc.type}</td>
+                          <td className="px-6 py-4">
+                            <span className="syn-pill border border-slate-200 bg-slate-100 text-slate-500">{proc.status}</span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               ) : (
-                <div className="p-8 text-center text-slate-500">Nenhum processo vinculado a este cliente.</div>
+                <div className="p-8 text-center text-sm text-slate-500">Nenhum processo vinculado a este cliente.</div>
               )}
             </div>
           )}
 
           {activeTab === 'contracts' && (
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-              <div className="p-4 border-b border-slate-200 flex justify-between items-center">
-                <h3 className="font-bold text-slate-900">Contratos</h3>
-                <button className="text-sm text-indigo-600 font-medium hover:underline">Novo Contrato</button>
+            <div className="overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e8eef5] p-4">
+                <h3 className="text-sm font-extrabold tracking-tight text-slate-900">Contratos</h3>
+                <button className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-1.5 text-xs font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110">
+                  <Plus size={14} />
+                  Novo Contrato
+                </button>
               </div>
               {contracts.length > 0 ? (
-                <table className="w-full text-left">
-                  <thead className="bg-slate-50 border-b border-slate-200">
-                    <tr>
-                      <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase">Produto/Serviço</th>
-                      <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase">Data</th>
-                      <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase">Valor</th>
-                      <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {contracts.map(contract => (
-                      <tr key={contract.id} className="hover:bg-slate-50">
-                        <td className="px-6 py-4 font-medium text-slate-900">{contract.product}</td>
-                        <td className="px-6 py-4 text-slate-600">{contract.contractDate ? formatDate(contract.contractDate) : '-'}</td>
-                        <td className="px-6 py-4 font-medium text-slate-900">{formatCurrency(contract.contractValue)}</td>
-                        <td className="px-6 py-4">
-                          <span className="px-2.5 py-1 bg-slate-100 text-slate-600 rounded-full text-xs font-medium">{contract.status}</span>
-                        </td>
+                <div className="syn-scroll overflow-x-auto">
+                  <table className="w-full min-w-[640px] text-left">
+                    <thead className="border-b border-[#dfe8f3] bg-gradient-to-b from-[#f9fbfe] to-[#f3f7fb]">
+                      <tr>
+                        <th className="px-6 py-3 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6f83a0]">Produto/Serviço</th>
+                        <th className="px-6 py-3 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6f83a0]">Data</th>
+                        <th className="px-6 py-3 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6f83a0]">Valor</th>
+                        <th className="px-6 py-3 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6f83a0]">Status</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-[#e8eef5]">
+                      {contracts.map(contract => (
+                        <tr key={contract.id} className="transition-colors hover:bg-[#f6faff]">
+                          <td className="px-6 py-4 font-semibold text-slate-800">{contract.product}</td>
+                          <td className="px-6 py-4 text-slate-600">{contract.contractDate ? formatDate(contract.contractDate) : '-'}</td>
+                          <td className="px-6 py-4 font-semibold text-slate-800">{formatCurrency(contract.contractValue)}</td>
+                          <td className="px-6 py-4">
+                            <span className="syn-pill border border-slate-200 bg-slate-100 text-slate-500">{contract.status}</span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               ) : (
-                <div className="p-8 text-center text-slate-500">Nenhum contrato encontrado.</div>
+                <div className="p-8 text-center text-sm text-slate-500">Nenhum contrato encontrado.</div>
               )}
             </div>
           )}
 
           {activeTab === 'documents' && (
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-              <div className="flex justify-between items-center mb-6">
-                <h3 className="font-bold text-slate-900">Documentos do Cliente</h3>
+            <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-6">
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                <h3 className="text-sm font-extrabold tracking-tight text-slate-900">Documentos do Cliente</h3>
                 <div>
                   <input 
                     type="file" 
@@ -600,10 +621,10 @@ export default function ClientProfilePage() {
                     slug="documents.create"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={isUploading}
-                    className="px-4 py-2 bg-indigo-50 text-indigo-600 rounded-xl font-medium hover:bg-indigo-100 transition-colors flex items-center gap-2 text-sm disabled:opacity-70"
+                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3.5 py-2 text-xs font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:opacity-70"
                   >
                     {isUploading ? (
-                      <div className="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
                     ) : (
                       <Plus size={16} />
                     )}
@@ -612,23 +633,23 @@ export default function ClientProfilePage() {
                 </div>
               </div>
               {documents.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
                   {documents.map(doc => (
                     <div
                       key={doc.id}
-                      className="border border-slate-200 rounded-xl p-4 flex items-start gap-3 hover:border-indigo-300 transition-colors group cursor-pointer"
+                      className="group flex cursor-pointer items-start gap-3 rounded-xl border border-[#e3e8f2] p-4 transition-colors hover:border-blue-200 hover:bg-[#f6faff]"
                       onClick={() => window.open(storageUrl(doc.file_url, 'client_documents'), '_blank')}
                     >
-                      <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
+                      <div className="rounded-lg bg-[#edf5ff] p-2 text-blue-600">
                         <FileText size={24} />
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-slate-900 truncate">{doc.document_type || 'Documento'}</p>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-semibold text-slate-800">{doc.document_type || 'Documento'}</p>
                         <p className="text-xs text-slate-500">{formatDate(doc.uploaded_at)}</p>
                       </div>
-                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
                         <button
-                          className="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg hover:bg-indigo-50"
+                          className="rounded-lg p-1.5 text-slate-400 hover:bg-[#edf5ff] hover:text-blue-600"
                           title="Abrir/baixar"
                           onClick={(e) => { e.stopPropagation(); window.open(storageUrl(doc.file_url, 'client_documents'), '_blank') }}
                         >
@@ -639,10 +660,10 @@ export default function ClientProfilePage() {
                           onClick={(e: any) => { e?.stopPropagation?.(); void handleDeleteDocument(doc) }}
                           disabled={deletingDocId === doc.id}
                           title="Excluir documento"
-                          className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 disabled:opacity-50"
+                          className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
                         >
                           {deletingDocId === doc.id ? (
-                            <div className="w-4 h-4 border-2 border-red-500 border-t-transparent rounded-full animate-spin" />
+                            <div className="h-4 w-4 animate-spin rounded-full border-2 border-red-500 border-t-transparent" />
                           ) : (
                             <Trash2 size={18} />
                           )}
@@ -652,49 +673,49 @@ export default function ClientProfilePage() {
                   ))}
                 </div>
               ) : (
-                <div className="text-center py-12 border-2 border-dashed border-slate-200 rounded-xl">
-                  <FileText className="mx-auto text-slate-300 mb-3" size={48} />
-                  <p className="text-slate-500 font-medium">Nenhum documento anexado</p>
-                  <p className="text-sm text-slate-400 mt-1">Clique no botão acima para adicionar arquivos.</p>
+                <div className="rounded-xl border-2 border-dashed border-[#e3e8f2] py-12 text-center">
+                  <FileText className="mx-auto mb-3 text-slate-300" size={48} />
+                  <p className="font-semibold text-slate-500">Nenhum documento anexado</p>
+                  <p className="mt-1 text-sm text-slate-400">Clique no botão acima para adicionar arquivos.</p>
                 </div>
               )}
             </div>
           )}
 
           {activeTab === 'history' && (
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-              <div className="flex justify-between items-center mb-6">
-                <h3 className="font-bold text-slate-900">Histórico de Interações</h3>
+            <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-6">
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                <h3 className="text-sm font-extrabold tracking-tight text-slate-900">Histórico de Interações</h3>
                 <button 
                   onClick={() => setShowInteractionModal(true)}
-                  className="px-4 py-2 bg-indigo-50 text-indigo-600 rounded-xl font-medium hover:bg-indigo-100 transition-colors flex items-center gap-2 text-sm"
+                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3.5 py-2 text-xs font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110"
                 >
                   <Plus size={16} /> Registrar Interação
                 </button>
               </div>
               
-              <div className="space-y-6 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-slate-200 before:to-transparent">
+              <div className="relative space-y-6 before:absolute before:inset-0 before:ml-5 before:h-full before:w-0.5 before:-translate-x-px before:bg-gradient-to-b before:from-transparent before:via-slate-200 before:to-transparent md:before:mx-auto md:before:translate-x-0">
                 {interactions.length > 0 ? interactions.map(interaction => (
-                  <div key={interaction.id} className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
-                    <div className="flex items-center justify-center w-10 h-10 rounded-full border border-white bg-slate-100 text-slate-500 shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2">
+                  <div key={interaction.id} className="group is-active relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse">
+                    <div className="z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#e3e8f2] bg-[#f6faff] text-blue-600 shadow-sm md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2">
                       {interaction.type === 'Call' && <PhoneCall size={18} />}
                       {interaction.type === 'Email' && <Mail size={18} />}
                       {interaction.type === 'Meeting' && <Video size={18} />}
                       {interaction.type === 'WhatsApp' && <MessageCircle size={18} />}
                     </div>
-                    <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] p-4 rounded-xl border border-slate-200 bg-white shadow-sm">
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="font-bold text-slate-900">{interaction.type}</span>
+                    <div className="w-[calc(100%-4rem)] rounded-xl border border-[#e3e8f2] bg-white p-4 shadow-sm transition-colors hover:bg-[#f6faff] md:w-[calc(50%-2.5rem)]">
+                      <div className="mb-1 flex items-center justify-between gap-2">
+                        <span className="font-extrabold text-slate-900">{interaction.type}</span>
                         <span className="text-xs text-slate-500">{formatDate(interaction.date)}</span>
                       </div>
                       <p className="text-sm text-slate-600">{interaction.notes}</p>
                       {interaction.users?.name && (
-                        <p className="text-xs text-slate-400 mt-2">Por {interaction.users.name}</p>
+                        <p className="mt-2 text-xs text-slate-400">Por {interaction.users.name}</p>
                       )}
                     </div>
                   </div>
                 )) : (
-                  <div className="text-center py-8 text-slate-500 relative z-10 bg-white">
+                  <div className="relative z-10 bg-white py-8 text-center text-sm text-slate-500">
                     Nenhuma interação registrada.
                   </div>
                 )}
@@ -710,13 +731,13 @@ export default function ClientProfilePage() {
           <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden"
+            className="w-full max-w-md overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-xl"
           >
-            <div className="p-6 border-b border-slate-100 flex justify-between items-center">
-              <h2 className="text-xl font-bold text-slate-800">Registrar Interação</h2>
+            <div className="flex items-center justify-between border-b border-[#e8eef5] p-6">
+              <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Registrar Interação</h2>
               <button 
                 onClick={() => setShowInteractionModal(false)}
-                className="text-slate-400 hover:text-slate-600 transition-colors"
+                className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
               >
                 &times;
               </button>
@@ -724,9 +745,9 @@ export default function ClientProfilePage() {
             
             <form onSubmit={handleAddInteraction} className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Tipo de Interação</label>
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Tipo de Interação</label>
                 <select 
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                  className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 outline-none"
                   value={newInteraction.type}
                   onChange={e => setNewInteraction({...newInteraction, type: e.target.value})}
                   required
@@ -739,10 +760,10 @@ export default function ClientProfilePage() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Data</label>
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Data</label>
                 <input 
                   type="date" 
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                  className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 outline-none"
                   value={newInteraction.date}
                   onChange={e => setNewInteraction({...newInteraction, date: e.target.value})}
                   required
@@ -750,9 +771,9 @@ export default function ClientProfilePage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Anotações</label>
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Anotações</label>
                 <textarea 
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none resize-none"
+                  className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 outline-none resize-none"
                   rows={4}
                   value={newInteraction.notes}
                   onChange={e => setNewInteraction({...newInteraction, notes: e.target.value})}
@@ -765,7 +786,7 @@ export default function ClientProfilePage() {
                 <button 
                   type="button"
                   onClick={() => setShowInteractionModal(false)}
-                  className="px-4 py-2 text-slate-600 font-medium hover:bg-slate-100 rounded-xl transition-colors"
+                  className="rounded-xl px-4 py-2 font-semibold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
                 >
                   Cancelar
                 </button>
@@ -773,7 +794,7 @@ export default function ClientProfilePage() {
                   slug="clients.update"
                   type="submit"
                   disabled={isSubmittingInteraction}
-                  className="px-6 py-2 bg-indigo-600 text-white font-medium rounded-xl hover:bg-indigo-700 transition-colors disabled:opacity-70 flex items-center gap-2"
+                  className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-6 py-2 font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:opacity-70"
                 >
                   {isSubmittingInteraction ? 'Salvando...' : 'Salvar Interação'}
                 </BtnAcao>
@@ -789,13 +810,13 @@ export default function ClientProfilePage() {
           <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden"
+            className="w-full max-w-md overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-xl"
           >
-            <div className="p-6 border-b border-slate-100 flex justify-between items-center">
-              <h2 className="text-xl font-bold text-slate-800">Vincular Processo</h2>
+            <div className="flex items-center justify-between border-b border-[#e8eef5] p-6">
+              <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Vincular Processo</h2>
               <button 
                 onClick={() => setShowLinkProcessModal(false)}
-                className="text-slate-400 hover:text-slate-600 transition-colors"
+                className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
               >
                 &times;
               </button>
@@ -803,9 +824,9 @@ export default function ClientProfilePage() {
             
             <div className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Selecione o Processo</label>
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Selecione o Processo</label>
                 <select 
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                  className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 outline-none"
                   value={selectedProcessId}
                   onChange={e => setSelectedProcessId(e.target.value)}
                 >
@@ -820,14 +841,14 @@ export default function ClientProfilePage() {
                 <button 
                   type="button"
                   onClick={() => setShowLinkProcessModal(false)}
-                  className="px-4 py-2 text-slate-600 font-medium hover:bg-slate-100 rounded-xl transition-colors"
+                  className="rounded-xl px-4 py-2 font-semibold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
                 >
                   Cancelar
                 </button>
                 <button 
                   onClick={handleLinkProcess}
                   disabled={isLinkingProcess || !selectedProcessId}
-                  className="px-6 py-2 bg-indigo-600 text-white font-medium rounded-xl hover:bg-indigo-700 transition-colors disabled:opacity-70 flex items-center gap-2"
+                  className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-6 py-2 font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:opacity-70"
                 >
                   {isLinkingProcess ? 'Vinculando...' : 'Vincular'}
                 </button>
@@ -841,13 +862,13 @@ export default function ClientProfilePage() {
           <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden"
+            className="w-full max-w-sm overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-xl"
           >
-            <div className="p-6 border-b border-slate-100 flex justify-between items-center">
-              <h2 className="text-xl font-bold text-slate-800">Adicionar Tag</h2>
+            <div className="flex items-center justify-between border-b border-[#e8eef5] p-6">
+              <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Adicionar Tag</h2>
               <button 
                 onClick={() => setShowTagModal(false)}
-                className="text-slate-400 hover:text-slate-600 transition-colors"
+                className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
               >
                 &times;
               </button>
@@ -855,10 +876,10 @@ export default function ClientProfilePage() {
             
             <form onSubmit={handleAddTag} className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Nome da Tag</label>
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">Nome da Tag</label>
                 <input 
                   type="text" 
-                  className="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none"
+                  className="w-full rounded-xl border border-[#e3e8f2] px-4 py-2 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 outline-none"
                   value={newTag}
                   onChange={e => setNewTag(e.target.value)}
                   placeholder="Ex: Prioridade Alta"
@@ -870,7 +891,7 @@ export default function ClientProfilePage() {
                 <button 
                   type="button"
                   onClick={() => setShowTagModal(false)}
-                  className="px-4 py-2 text-slate-600 font-medium hover:bg-slate-100 rounded-xl transition-colors"
+                  className="rounded-xl px-4 py-2 font-semibold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
                 >
                   Cancelar
                 </button>
@@ -878,7 +899,7 @@ export default function ClientProfilePage() {
                   slug="clients.update"
                   type="submit"
                   disabled={isAddingTag}
-                  className="px-6 py-2 bg-indigo-600 text-white font-medium rounded-xl hover:bg-indigo-700 transition-colors disabled:opacity-70 flex items-center gap-2"
+                  className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-6 py-2 font-bold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)] transition-all hover:brightness-110 disabled:opacity-70"
                 >
                   {isAddingTag ? 'Salvando...' : 'Salvar Tag'}
                 </BtnAcao>

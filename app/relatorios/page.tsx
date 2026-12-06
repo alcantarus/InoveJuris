@@ -22,7 +22,9 @@ import {
   AlertTriangle,
   Receipt,
   Eye,
-  EyeOff
+  EyeOff,
+  Download,
+  Printer
 } from 'lucide-react'
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
 import DashboardLayout from '../dashboard-layout'
@@ -88,6 +90,32 @@ interface ReportColumn {
   label: string
   cellClassName: string
   value: React.ReactNode
+}
+
+const SYNAPSE_CARD =
+  'rounded-2xl border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]'
+
+const SYNAPSE_ACTION =
+  'inline-flex items-center gap-1.5 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 shadow-sm transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700'
+
+// Chaves de privacidade exibidas pelos relatórios sensíveis (mesmas usadas nas células).
+const PRIVACY_KEYS_BY_REPORT: Partial<Record<ReportType, string[]>> = {
+  gps: ['reports_gps'],
+  recebimentos: ['reports_recebimentos'],
+  commissions: ['reports_commissions'],
+  'a-receber': ['reports_total_pendente', 'reports_vencendo', 'reports_atraso', 'reports_residuais'],
+}
+
+// Extrai texto simples de uma célula (string, número ou JSX) para o CSV.
+const nodeToText = (node: React.ReactNode): string => {
+  if (node === null || node === undefined || typeof node === 'boolean') return ''
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (Array.isArray(node)) return node.map(nodeToText).filter(Boolean).join(' ')
+  if (React.isValidElement(node)) {
+    const { children } = node.props as { children?: React.ReactNode }
+    return nodeToText(children)
+  }
+  return ''
 }
 
 const ReportCardField = ({ label, value }: { label: string; value: React.ReactNode }) => (
@@ -1288,6 +1316,35 @@ function RelatoriosPageContent() {
     }
   }
 
+  const activePrivacyKeys = PRIVACY_KEYS_BY_REPORT[activeReport] ?? []
+  const activeValuesVisible = activePrivacyKeys.every(key => isVisible(key))
+  const toggleActiveValues = () => {
+    const show = !activeValuesVisible
+    activePrivacyKeys.forEach(key => {
+      if (isVisible(key) !== show) toggleVisibility(key)
+    })
+  }
+
+  // Exporta exatamente as linhas/colunas exibidas (mesmo filtro da tela).
+  const exportActiveReportCsv = () => {
+    if (reportRows.length === 0) return
+    const columns = reportRows.map(item => getReportColumns(item))
+    const headers = columns[0].map(column => column.label)
+    const lines = columns.map(row => row.map(column => nodeToText(column.value)))
+    const csv = [headers, ...lines]
+      .map(line => line.map(value => `"${value.replace(/"/g, '""')}"`).join(';'))
+      .join('\r\n')
+    const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `relatorio-${activeReport}-${new Date().toISOString().slice(0, 10)}.csv`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+  }
+
   return (
     <DashboardLayout>
       <div className="space-y-6">
@@ -1310,13 +1367,13 @@ function RelatoriosPageContent() {
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3 sm:gap-4">
           <button
             onClick={() => setActiveReport('deadlines')}
-            className={`p-3 sm:p-4 rounded-xl border text-left transition-all ${
+            className={`p-3 sm:p-4 rounded-2xl border text-left transition-all ${
               activeReport === 'deadlines'
                 ? 'bg-indigo-50 border-indigo-200 ring-2 ring-indigo-500/20'
-                : 'bg-white border-slate-200 hover:border-indigo-200 hover:bg-slate-50'
+                : 'bg-white border-[#e3e8f2] hover:border-indigo-200 hover:bg-[#f6faff]'
             }`}
           >
-            <div className={`w-10 h-10 rounded-lg flex items-center justify-center mb-2 sm:mb-3 ${
+            <div className={`grid h-10 w-10 place-items-center rounded-[10px] mb-2 sm:mb-3 ${
               activeReport === 'deadlines' ? 'bg-indigo-200 text-indigo-700' : 'bg-slate-100 text-slate-500'
             }`}>
               <Clock size={20} />
@@ -1331,13 +1388,13 @@ function RelatoriosPageContent() {
 
           <button
             onClick={() => setActiveReport('childbirth')}
-            className={`p-3 sm:p-4 rounded-xl border text-left transition-all ${
+            className={`p-3 sm:p-4 rounded-2xl border text-left transition-all ${
               activeReport === 'childbirth'
                 ? 'bg-rose-50 border-rose-200 ring-2 ring-rose-500/20'
-                : 'bg-white border-slate-200 hover:border-rose-200 hover:bg-slate-50'
+                : 'bg-white border-[#e3e8f2] hover:border-rose-200 hover:bg-[#f6faff]'
             }`}
           >
-            <div className={`w-10 h-10 rounded-lg flex items-center justify-center mb-2 sm:mb-3 ${
+            <div className={`grid h-10 w-10 place-items-center rounded-[10px] mb-2 sm:mb-3 ${
               activeReport === 'childbirth' ? 'bg-rose-200 text-rose-700' : 'bg-slate-100 text-slate-500'
             }`}>
               <Baby size={20} />
@@ -1352,13 +1409,13 @@ function RelatoriosPageContent() {
 
           <button
             onClick={() => setActiveReport('birthdays')}
-            className={`p-3 sm:p-4 rounded-xl border text-left transition-all ${
+            className={`p-3 sm:p-4 rounded-2xl border text-left transition-all ${
               activeReport === 'birthdays'
                 ? 'bg-emerald-50 border-emerald-200 ring-2 ring-emerald-500/20'
-                : 'bg-white border-slate-200 hover:border-emerald-200 hover:bg-slate-50'
+                : 'bg-white border-[#e3e8f2] hover:border-emerald-200 hover:bg-[#f6faff]'
             }`}
           >
-            <div className={`w-10 h-10 rounded-lg flex items-center justify-center mb-2 sm:mb-3 ${
+            <div className={`grid h-10 w-10 place-items-center rounded-[10px] mb-2 sm:mb-3 ${
               activeReport === 'birthdays' ? 'bg-emerald-200 text-emerald-700' : 'bg-slate-100 text-slate-500'
             }`}>
               <Gift size={20} />
@@ -1373,13 +1430,13 @@ function RelatoriosPageContent() {
 
           <button
             onClick={() => setActiveReport('commissions')}
-            className={`p-3 sm:p-4 rounded-xl border text-left transition-all ${
+            className={`p-3 sm:p-4 rounded-2xl border text-left transition-all ${
               activeReport === 'commissions'
                 ? 'bg-amber-50 border-amber-200 ring-2 ring-amber-500/20'
-                : 'bg-white border-slate-200 hover:border-amber-200 hover:bg-slate-50'
+                : 'bg-white border-[#e3e8f2] hover:border-amber-200 hover:bg-[#f6faff]'
             }`}
           >
-            <div className={`w-10 h-10 rounded-lg flex items-center justify-center mb-2 sm:mb-3 ${
+            <div className={`grid h-10 w-10 place-items-center rounded-[10px] mb-2 sm:mb-3 ${
               activeReport === 'commissions' ? 'bg-amber-200 text-amber-700' : 'bg-slate-100 text-slate-500'
             }`}>
               <Coins size={20} />
@@ -1394,13 +1451,13 @@ function RelatoriosPageContent() {
 
           <button
             onClick={() => setActiveReport('gps')}
-            className={`p-3 sm:p-4 rounded-xl border text-left transition-all ${
+            className={`p-3 sm:p-4 rounded-2xl border text-left transition-all ${
               activeReport === 'gps'
                 ? 'bg-blue-50 border-blue-200 ring-2 ring-blue-500/20'
-                : 'bg-white border-slate-200 hover:border-blue-200 hover:bg-slate-50'
+                : 'bg-white border-[#e3e8f2] hover:border-blue-200 hover:bg-[#f6faff]'
             }`}
           >
-            <div className={`w-10 h-10 rounded-lg flex items-center justify-center mb-2 sm:mb-3 ${
+            <div className={`grid h-10 w-10 place-items-center rounded-[10px] mb-2 sm:mb-3 ${
               activeReport === 'gps' ? 'bg-blue-200 text-blue-700' : 'bg-slate-100 text-slate-500'
             }`}>
               <Calendar size={20} />
@@ -1415,13 +1472,13 @@ function RelatoriosPageContent() {
 
           <button
             onClick={() => setActiveReport('recebimentos')}
-            className={`p-3 sm:p-4 rounded-xl border text-left transition-all ${
+            className={`p-3 sm:p-4 rounded-2xl border text-left transition-all ${
               activeReport === 'recebimentos'
                 ? 'bg-emerald-50 border-emerald-200 ring-2 ring-emerald-500/20'
-                : 'bg-white border-slate-200 hover:border-emerald-200 hover:bg-slate-50'
+                : 'bg-white border-[#e3e8f2] hover:border-emerald-200 hover:bg-[#f6faff]'
             }`}
           >
-            <div className={`w-10 h-10 rounded-lg flex items-center justify-center mb-2 sm:mb-3 ${
+            <div className={`grid h-10 w-10 place-items-center rounded-[10px] mb-2 sm:mb-3 ${
               activeReport === 'recebimentos' ? 'bg-emerald-200 text-emerald-700' : 'bg-slate-100 text-slate-500'
             }`}>
               <Receipt size={20} />
@@ -1435,13 +1492,13 @@ function RelatoriosPageContent() {
           </button>
           <button
             onClick={() => setActiveReport('a-receber')}
-            className={`col-span-2 sm:col-span-1 p-3 sm:p-4 rounded-xl border text-left transition-all ${
+            className={`col-span-2 sm:col-span-1 p-3 sm:p-4 rounded-2xl border text-left transition-all ${
               activeReport === 'a-receber'
                 ? 'bg-amber-50 border-amber-200 ring-2 ring-amber-500/20'
-                : 'bg-white border-slate-200 hover:border-amber-200 hover:bg-slate-50'
+                : 'bg-white border-[#e3e8f2] hover:border-amber-200 hover:bg-[#f6faff]'
             }`}
           >
-            <div className={`w-10 h-10 rounded-lg flex items-center justify-center mb-2 sm:mb-3 ${
+            <div className={`grid h-10 w-10 place-items-center rounded-[10px] mb-2 sm:mb-3 ${
               activeReport === 'a-receber' ? 'bg-amber-200 text-amber-700' : 'bg-slate-100 text-slate-500'
             }`}>
               <Coins size={20} />
@@ -1455,17 +1512,10 @@ function RelatoriosPageContent() {
           </button>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className={`p-2 rounded-lg ${
-                activeReport === 'deadlines' ? 'bg-indigo-100 text-indigo-600' : 
-                activeReport === 'childbirth' ? 'bg-rose-100 text-rose-600' :
-                activeReport === 'birthdays' ? 'bg-emerald-100 text-emerald-600' :
-                activeReport === 'gps' ? 'bg-blue-100 text-blue-600' :
-                activeReport === 'recebimentos' ? 'bg-emerald-100 text-emerald-600' :
-                'bg-amber-100 text-amber-600'
-              }`}>
+        <div className={`${SYNAPSE_CARD} overflow-hidden`}>
+          <div className="flex flex-col justify-between gap-4 border-b border-[#eef2f9] px-4 py-4 sm:flex-row sm:items-center sm:px-6">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
                 {activeReport === 'deadlines' ? <Clock size={20} /> : 
                  activeReport === 'childbirth' ? <Baby size={20} /> :
                  activeReport === 'birthdays' ? <Gift size={20} /> :
@@ -1501,34 +1551,52 @@ function RelatoriosPageContent() {
             </div>
             
             <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+              {activePrivacyKeys.length > 0 && (
+                <button
+                  type="button"
+                  onClick={toggleActiveValues}
+                  className={SYNAPSE_ACTION}
+                  title={activeValuesVisible ? 'Ocultar valores deste relatório' : 'Visualizar valores deste relatório'}
+                >
+                  {activeValuesVisible ? <EyeOff size={15} /> : <Eye size={15} />}
+                  {activeValuesVisible ? 'Ocultar' : 'Visualizar'}
+                </button>
+              )}
+              <button type="button" onClick={() => window.print()} className={SYNAPSE_ACTION} title="Imprimir relatório">
+                <Printer size={15} /> Imprimir
+              </button>
+              <button type="button" onClick={exportActiveReportCsv} className={SYNAPSE_ACTION} title="Exportar relatório em CSV">
+                <Download size={15} /> Exportar
+              </button>
+              <span className="mx-1 hidden h-5 w-px bg-[#e3e8f2] sm:block" />
               {activeReport === 'childbirth' && (
-                <div className="flex flex-wrap items-center gap-1.5 bg-slate-50 p-1.5 rounded-xl border border-slate-200">
+                <div className="flex flex-wrap items-center gap-1 rounded-full border border-[#e3e8f2] bg-white p-1 shadow-sm">
                   <button
                     onClick={() => setChildbirthFilter('all')}
-                    className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
+                    className={`px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${
                       childbirthFilter === 'all' 
-                        ? 'bg-white text-rose-600 shadow-sm border border-slate-200/50' 
-                        : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'
+                        ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
+                        : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
                     }`}
                   >
                     Todos
                   </button>
                   <button
                     onClick={() => setChildbirthFilter('financed')}
-                    className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
+                    className={`px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${
                       childbirthFilter === 'financed' 
-                        ? 'bg-white text-rose-600 shadow-sm border border-slate-200/50' 
-                        : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'
+                        ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
+                        : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
                     }`}
                   >
                     Financiado
                   </button>
                   <button
                     onClick={() => setChildbirthFilter('probono')}
-                    className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
+                    className={`px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${
                       childbirthFilter === 'probono' 
-                        ? 'bg-white text-rose-600 shadow-sm border border-slate-200/50' 
-                        : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'
+                        ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
+                        : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
                     }`}
                   >
                     Pro Bono
@@ -1537,7 +1605,7 @@ function RelatoriosPageContent() {
               )}
 
               {activeReport === 'recebimentos' && (
-                <div className="flex flex-wrap items-center gap-2 bg-slate-50 p-1.5 rounded-xl border border-slate-200 w-full sm:w-auto">
+                <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#e3e8f2] bg-white p-2 shadow-sm w-full sm:w-auto">
                   <div className="flex items-center gap-1 text-xs font-medium text-slate-600 px-1">
                     <span>De:</span>
                     <input
@@ -1583,33 +1651,33 @@ function RelatoriosPageContent() {
               )}
 
               {activeReport === 'gps' && (
-                <div className="flex flex-wrap items-center gap-1.5 bg-slate-50 p-1.5 rounded-xl border border-slate-200">
+                <div className="flex flex-wrap items-center gap-1 rounded-full border border-[#e3e8f2] bg-white p-1 shadow-sm">
                   <button
                     onClick={() => setGpsFilter('all')}
-                    className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                    className={`px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
                       gpsFilter === 'all' 
-                        ? 'bg-white text-indigo-600 shadow-sm border border-slate-200/50' 
-                        : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'
+                        ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
+                        : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
                     }`}
                   >
                     Todos
                   </button>
                   <button
                     onClick={() => setGpsFilter('paid')}
-                    className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                    className={`px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
                       gpsFilter === 'paid' 
-                        ? 'bg-white text-emerald-600 shadow-sm border border-slate-200/50' 
-                        : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'
+                        ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
+                        : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
                     }`}
                   >
                     Pagas
                   </button>
                   <button
                     onClick={() => setGpsFilter('unpaid')}
-                    className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                    className={`px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
                       gpsFilter === 'unpaid' 
-                        ? 'bg-white text-rose-600 shadow-sm border border-slate-200/50' 
-                        : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'
+                        ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
+                        : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
                     }`}
                   >
                     Não Pagas
@@ -1617,30 +1685,30 @@ function RelatoriosPageContent() {
                   <div className="w-px h-5 bg-slate-200 mx-0.5 hidden sm:block"></div>
                   <button
                     onClick={() => setGpsFilter('financed')}
-                    className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                    className={`px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
                       gpsFilter === 'financed' 
-                        ? 'bg-white text-blue-600 shadow-sm border border-slate-200/50' 
-                        : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'
+                        ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
+                        : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
                     }`}
                   >
                     Financiados
                   </button>
                   <button
                     onClick={() => setGpsFilter('normal')}
-                    className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                    className={`px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
                       gpsFilter === 'normal' 
-                        ? 'bg-white text-slate-900 shadow-sm border border-slate-200/50' 
-                        : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'
+                        ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
+                        : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
                     }`}
                   >
                     Normal
                   </button>
                   <button
                     onClick={() => setGpsFilter('divergence')}
-                    className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                    className={`px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
                       gpsFilter === 'divergence' 
-                        ? 'bg-white text-rose-600 shadow-sm border border-slate-200/50' 
-                        : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'
+                        ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
+                        : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
                     }`}
                   >
                     Divergências
@@ -1648,13 +1716,13 @@ function RelatoriosPageContent() {
                 </div>
               )}
 
-              <div className="flex items-center gap-1.5 bg-slate-50 p-1.5 rounded-xl border border-slate-200">
+              <div className="flex items-center gap-1 rounded-full border border-[#e3e8f2] bg-white p-1 shadow-sm">
                 <button
                   onClick={() => setSortOrder('asc')}
-                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${
                     sortOrder === 'asc' 
-                      ? 'bg-white text-indigo-600 shadow-sm border border-slate-200/50' 
-                      : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'
+                      ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
+                      : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
                   }`}
                 >
                   <ArrowUpCircle size={15} />
@@ -1662,10 +1730,10 @@ function RelatoriosPageContent() {
                 </button>
                 <button
                   onClick={() => setSortOrder('desc')}
-                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${
                     sortOrder === 'desc' 
-                      ? 'bg-white text-indigo-600 shadow-sm border border-slate-200/50' 
-                      : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'
+                      ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
+                      : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
                   }`}
                 >
                   <ArrowDownCircle size={15} />
@@ -1683,7 +1751,7 @@ function RelatoriosPageContent() {
                 return (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                     {/* Card 1: Total Pendente */}
-                    <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#e3e8f2] shadow-sm flex items-center justify-between">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 mb-1">
                           <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Pendente</span>
@@ -1706,7 +1774,7 @@ function RelatoriosPageContent() {
                     </div>
 
                     {/* Card 2: Vencendo Este Mês */}
-                    <div className="bg-white p-4 sm:p-5 rounded-2xl border border-indigo-100 shadow-sm flex items-center justify-between">
+                    <div className="bg-white p-4 sm:p-5 rounded-2xl border border-blue-100 shadow-sm flex items-center justify-between">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 mb-1">
                           <span className="text-xs font-semibold text-indigo-600 uppercase tracking-wider block">Vencendo este mês</span>
@@ -1778,7 +1846,7 @@ function RelatoriosPageContent() {
               })()}
 
               {/* Innovative Filter Bar */}
-              <div className="bg-slate-50/90 p-4 rounded-2xl border border-slate-200/95 space-y-3">
+              <div className="space-y-3 rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-sm">
                 <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
                   {/* Search Input */}
                   <div className="relative flex-1 max-w-md">
@@ -1844,7 +1912,7 @@ function RelatoriosPageContent() {
                       <button
                         onClick={() => setAReceberStatusFilter('all')}
                         className={cn(
-                          "flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-center",
+                          "flex-1 sm:flex-none px-3 py-1.5 rounded-full text-xs font-semibold transition-all text-center",
                           aReceberStatusFilter === 'all'
                             ? "bg-slate-900 text-white shadow-2xs"
                             : "text-slate-600 hover:text-slate-900"
@@ -1855,7 +1923,7 @@ function RelatoriosPageContent() {
                       <button
                         onClick={() => setAReceberStatusFilter('pending')}
                         className={cn(
-                          "flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-center",
+                          "flex-1 sm:flex-none px-3 py-1.5 rounded-full text-xs font-semibold transition-all text-center",
                           aReceberStatusFilter === 'pending'
                             ? "bg-indigo-600 text-white shadow-2xs"
                             : "text-slate-600 hover:text-indigo-600"
@@ -1866,7 +1934,7 @@ function RelatoriosPageContent() {
                       <button
                         onClick={() => setAReceberStatusFilter('overdue')}
                         className={cn(
-                          "flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-center",
+                          "flex-1 sm:flex-none px-3 py-1.5 rounded-full text-xs font-semibold transition-all text-center",
                           aReceberStatusFilter === 'overdue'
                             ? "bg-rose-600 text-white shadow-2xs"
                             : "text-slate-600 hover:text-rose-600"
@@ -1896,7 +1964,7 @@ function RelatoriosPageContent() {
           {activeReport === 'recebimentos' && (
             <div className="p-4 sm:p-6 pb-2">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl">
-                <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+                <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-[#e3e8f2] flex items-center justify-between">
                   <div>
                     <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Total Recebido no Período</div>
                     <div className="text-xl sm:text-2xl font-bold text-emerald-600">
@@ -1907,7 +1975,7 @@ function RelatoriosPageContent() {
                     <Receipt size={22} />
                   </div>
                 </div>
-                <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between">
+                <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-[#e3e8f2] flex items-center justify-between">
                   <div>
                     <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Total de Lançamentos</div>
                     <div className="text-xl sm:text-2xl font-bold text-slate-900">
@@ -1962,10 +2030,10 @@ function RelatoriosPageContent() {
             })()
           )}
 
-          <div className="overflow-x-auto">
+          <div className="syn-scroll overflow-x-auto">
             <table className="w-full text-left border-collapse hidden md:table">
               <thead>
-                <tr className="bg-slate-50/50 border-b border-slate-100">
+                <tr className="bg-gradient-to-b from-[#f9fbfe] to-[#f3f7fb] border-b border-[#dfe8f3]">
                   {activeReport === 'gps' ? (
                     <>
                       <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider w-1/4">Cliente</th>
@@ -2041,7 +2109,7 @@ function RelatoriosPageContent() {
                 {loading ? (
                   <tr>
                     <td colSpan={7} className="p-8 text-center">
-                      <div className="inline-block w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+                      <div className="inline-block w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
                       <p className="text-sm text-slate-500 mt-2">Carregando relatório...</p>
                     </td>
                   </tr>
@@ -2061,7 +2129,7 @@ function RelatoriosPageContent() {
                         transition={{ duration: 0.15 }}
                         key={item.id}
                         className={cn(
-                          "hover:bg-slate-50/50 transition-colors",
+                          "hover:bg-[#f6faff] transition-colors",
                           (activeReport === 'childbirth' && item.status?.toLowerCase().trim() === 'cancelado') ||
                           (activeReport === 'gps' && item.status?.toLowerCase().trim() === 'cancelado') ||
                           (activeReport === 'commissions' && item.status?.toLowerCase().trim() === 'cancelado')
@@ -2079,10 +2147,10 @@ function RelatoriosPageContent() {
             </table>
           </div>
           {/* Mobile Card View */}
-          <div className="md:hidden divide-y divide-slate-100">
+          <div className="md:hidden divide-y divide-[#e8eef5]">
             {loading ? (
               <div className="p-8 text-center">
-                <div className="inline-block w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+                <div className="inline-block w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
                 <p className="text-sm text-slate-500 mt-2">Carregando relatório...</p>
               </div>
             ) : reportRows.length === 0 ? (
@@ -2091,7 +2159,7 @@ function RelatoriosPageContent() {
               </div>
             ) : (
               reportRows.map((item: any) => (
-                <div key={item.id} className="p-4 space-y-3">
+                <div key={item.id} className="p-4 space-y-3 transition-colors hover:bg-[#f6faff]">
                   {getReportColumns(item).map((column) => (
                     <ReportCardField key={column.key} label={column.label} value={column.value} />
                   ))}
@@ -2162,7 +2230,7 @@ export default function RelatoriosPage() {
     <Suspense fallback={
       <DashboardLayout>
         <div className="flex items-center justify-center h-64">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
         </div>
       </DashboardLayout>
     }>

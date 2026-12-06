@@ -265,74 +265,81 @@ export default function LawyersPage() {
   return (
     <DashboardLayout>
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <ModuleHeader 
-            title="Gestão de Advogados" 
-            description="Gerencie o corpo jurídico e os filtros de OAB usados na captura do DJEN"
-            icon={Scale}
-          />
+        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+          <div className="min-w-0">
+            <ModuleHeader 
+              title="Gestão de Advogados" 
+              description="Gerencie o corpo jurídico e os filtros de OAB usados na captura do DJEN"
+              icon={Scale}
+            />
+          </div>
           <button 
             onClick={() => handleOpenModal()}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition-all shadow-sm font-semibold"
+            className="inline-flex shrink-0 items-center gap-2 self-start rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 md:self-auto"
           >
-            <Plus size={20} />
+            <Plus size={18} />
             Novo Advogado
           </button>
         </div>
 
-        {/* Filters & Search */}
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row gap-4">
-          <div className="relative flex-1">
+        {/* Toolbar SYNAPSE: busca e filtros */}
+        <div className="flex flex-col gap-3 rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] md:flex-row md:items-center">
+          <div className="relative min-w-0 flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
             <input 
               type="text" 
               placeholder="Buscar por nome, OAB/UF ou especialidade..."
-              className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all"
+              className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <button className="inline-flex items-center gap-2 px-4 py-2 text-slate-600 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition-all font-medium">
-            <Filter size={18} />
-            Filtros
-          </button>
+          <div className="flex items-center gap-2">
+            <span className="syn-pill border border-slate-200 bg-slate-50 text-slate-500">
+              {filteredLawyers.length} {filteredLawyers.length === 1 ? 'advogado' : 'advogados'}
+            </span>
+            <button className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700">
+              <Filter size={18} />
+              Filtros
+            </button>
+          </div>
         </div>
 
         {/* Lawyers Grid/List */}
         {loading ? (
           <div className="flex items-center justify-center py-12">
-            <div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+            <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
           </div>
         ) : filteredLawyers.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {filteredLawyers.map((lawyer) => (
               <motion.div 
                 layout
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 key={lawyer.id}
-                className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-all overflow-hidden group"
+                className="group relative overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] transition-all hover:border-blue-200 hover:bg-[#f6faff] hover:shadow-[0_14px_34px_rgba(20,35,70,.10)]"
               >
-                <div className="h-2 w-full" style={{ backgroundColor: lawyer.color_code }} />
+                <div className="h-[3px] w-full" style={{ backgroundColor: lawyer.color_code }} />
                 <div className="p-5">
-                  <div className="flex justify-between items-start mb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
-                        <UserIcon size={24} />
+                  <div className="mb-4 flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
+                        <UserIcon size={20} />
                       </div>
-                      <div>
-                        <h3 className="font-bold text-slate-800 leading-tight">{lawyer.users?.name || lawyer.name}</h3>
-                        <p className="text-xs text-slate-500">{lawyer.users?.email || 'Sem usuário vinculado'}</p>
+                      <div className="min-w-0">
+                        <h3 className="truncate font-bold leading-tight text-slate-800">{lawyer.users?.name || lawyer.name}</h3>
+                        <p className="truncate text-xs text-slate-500">{lawyer.users?.email || 'Sem usuário vinculado'}</p>
                       </div>
                     </div>
-                    <div className="relative group/menu">
-                      <button className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-50 rounded-lg transition-all">
+                    <div className="relative group/menu shrink-0">
+                      <button className="rounded-lg p-2 text-slate-400 transition-all hover:bg-white hover:text-blue-700">
                         <MoreVertical size={18} />
                       </button>
-                      <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-xl shadow-xl border border-slate-100 py-1 z-10 hidden group-hover/menu:block">
+                      <div className="absolute right-0 top-full z-10 mt-1 hidden w-40 rounded-xl border border-[#e3e8f2] bg-white py-1 shadow-xl group-hover/menu:block">
                         <button 
                           onClick={() => handleOpenModal(lawyer)}
-                          className="w-full flex items-center gap-2 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50 hover:text-indigo-600"
+                          className="flex w-full items-center gap-2 px-4 py-2 text-sm text-slate-600 hover:bg-[#f6faff] hover:text-blue-700"
                         >
                           <Edit2 size={14} /> Editar
                         </button>
@@ -340,7 +347,7 @@ export default function LawyersPage() {
                           slug="lawyers.delete"
                           type="button"
                           onClick={() => handleDelete(lawyer.id)}
-                          className="w-full flex items-center gap-2 px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                          className="flex w-full items-center gap-2 px-4 py-2 text-sm text-rose-600 hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           <Trash2 size={14} /> Excluir
                         </BtnAcao>
@@ -348,51 +355,57 @@ export default function LawyersPage() {
                     </div>
                   </div>
 
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-slate-500">OAB/UF</span>
-                      <span className="font-medium text-slate-700">
-                        {lawyer.oab_number ? `${lawyer.oab_number}/${lawyer.uf_oab || '--'}` : 'Não informado'}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-slate-500">Especialidade</span>
-                      <span className="font-medium text-slate-700">{lawyer.specialty || 'Geral'}</span>
-                    </div>
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-slate-500">Tipo</span>
-                      <span className={cn(
-                        "px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider",
-                        lawyer.is_partner ? "bg-amber-100 text-amber-700" : "bg-indigo-100 text-indigo-700"
-                      )}>
-                        {lawyer.is_partner ? 'Sócio' : 'Associado'}
-                      </span>
-                    </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="syn-pill border border-blue-200 bg-blue-50 text-blue-700">
+                      <Shield size={11} />
+                      {lawyer.oab_number ? `OAB ${lawyer.oab_number}/${lawyer.uf_oab || '--'}` : 'OAB não informada'}
+                    </span>
+                    <span className="syn-pill border border-slate-200 bg-slate-50 text-slate-600">
+                      <Scale size={11} />
+                      {lawyer.specialty || 'Geral'}
+                    </span>
+                    <span className={cn(
+                      "syn-pill border",
+                      lawyer.is_partner
+                        ? "border-amber-200 bg-amber-50 text-amber-700"
+                        : "border-cyan-200 bg-cyan-50 text-cyan-700"
+                    )}>
+                      <span
+                        aria-hidden="true"
+                        className={cn("h-1.5 w-1.5 rounded-full", lawyer.is_partner ? "bg-amber-500" : "bg-cyan-500")}
+                      />
+                      {lawyer.is_partner ? 'Sócio' : 'Associado'}
+                    </span>
                   </div>
 
-                  <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
-                    <div className="flex items-center gap-1.5 text-xs text-slate-400">
-                      <Shield size={12} />
-                      <span>Acesso Ativo</span>
-                    </div>
-                    <div className="w-4 h-4 rounded-full border border-slate-200" style={{ backgroundColor: lawyer.color_code }} />
+                  <div className="mt-4 flex items-center justify-between border-t border-[#eef2f9] pt-3">
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
+                      <Shield size={12} className="text-emerald-500" />
+                      Acesso Ativo
+                    </span>
+                    <span
+                      className="h-4 w-4 rounded-full border border-white shadow ring-1 ring-[#e3e8f2]"
+                      style={{ backgroundColor: lawyer.color_code }}
+                      title="Cor de identificação"
+                    />
                   </div>
                 </div>
               </motion.div>
             ))}
           </div>
         ) : (
-          <div className="bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center">
-            <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-400">
-              <Scale size={32} />
+          <div className="relative overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white p-12 text-center shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
+            <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
+            <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)]">
+              <Scale size={30} />
             </div>
-            <h3 className="text-lg font-medium text-slate-800">Nenhum advogado encontrado</h3>
-            <p className="text-slate-500 max-w-xs mx-auto mt-1">
+            <h3 className="text-lg font-bold text-slate-800">Nenhum advogado encontrado</h3>
+            <p className="mx-auto mt-1 max-w-xs text-sm text-slate-500">
               Comece cadastrando os profissionais do seu escritório para gerenciar seus processos.
             </p>
             <button 
               onClick={() => handleOpenModal()}
-              className="mt-6 inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition-all font-medium"
+              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600"
             >
               <Plus size={18} />
               Cadastrar Primeiro Advogado
