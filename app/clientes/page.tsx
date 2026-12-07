@@ -1127,7 +1127,7 @@ export default function ClientesPage() {
                     setConflictWarning(null)
                     setPendingSubmitData(null)
                   }}
-                  className={BTN_OUTLINE}
+                  className={BTN_SECONDARY}
                 >
                   Revisar Dados
                 </button>
@@ -1135,7 +1135,7 @@ export default function ClientesPage() {
                   slug={editingClient ? 'clients.update' : 'clients.create'}
                   type="button"
                   onClick={() => executeSubmit(pendingSubmitData)}
-                  className={BTN_PRIMARY}
+                  className={BTN_PRIMARY_FOOTER}
                 >
                   <Check size={16} strokeWidth={3} />
                   Salvar

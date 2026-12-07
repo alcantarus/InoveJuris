@@ -33,7 +33,7 @@ import { createDeadlineRecord } from '@/lib/deadline-mutations'
 import { DeadlineEditModal } from '@/components/prazos/DeadlineEditModal'
 import { DeleteDeadlineModal, type DeleteDeadlineTarget } from '@/components/prazos/DeleteDeadlineModal'
 import { BtnAcao } from '@/components/BtnAcao'
-import { BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE, BTN_PRIMARY_FOOTER, BTN_SECONDARY, BTN_TILE_DANGER, BTN_TILE_INFO } from '@/lib/button-styles'
+import { BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE, BTN_PRIMARY, BTN_PRIMARY_FOOTER, BTN_SECONDARY, BTN_TILE_DANGER, BTN_TILE_INFO } from '@/lib/button-styles'
 import {
   BUCKET_LABELS,
   countBuckets,
@@ -278,13 +278,13 @@ export default function PrazosPage() {
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Link
               href="/calendario"
-              className="inline-flex items-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-[#f6faff] hover:text-blue-700"
+              className={BTN_OUTLINE}
             >
               <CalendarDays size={16} /> Calendário
             </Link>
             <button
               onClick={exportCsv}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-[#f6faff] hover:text-blue-700"
+              className={BTN_OUTLINE}
             >
               <Download size={16} /> Exportar CSV
             </button>
@@ -292,7 +292,7 @@ export default function PrazosPage() {
               slug="prazos.create"
               type="button"
               onClick={() => setIsModalOpen(true)}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3.5 py-2.5 text-sm font-semibold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
+              className={BTN_PRIMARY}
             >
               <Plus size={16} /> Novo prazo
             </BtnAcao>

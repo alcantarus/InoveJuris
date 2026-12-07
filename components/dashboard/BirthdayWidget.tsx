@@ -8,7 +8,7 @@ import { getBirthdays, type BirthdayPerson } from '@/lib/birthdays'
 import { motion, AnimatePresence } from 'motion/react'
 import confetti from 'canvas-confetti'
 import { cn } from '@/lib/utils'
-import { BTN_ICON } from '@/lib/button-styles'
+import { BTN_ICON, BTN_ICON_SUCCESS } from '@/lib/button-styles'
 
 export default function BirthdayWidget() {
   const { user } = useAuth()
@@ -222,10 +222,7 @@ export default function BirthdayWidget() {
                 rel="noopener noreferrer"
                 title={client.phone ? "Enviar WhatsApp" : "Telefone não disponível"}
                 className={cn(
-                  "p-1.5 rounded-lg transition-colors",
-                  client.phone 
-                    ? "text-emerald-600 bg-emerald-50 hover:bg-emerald-100"
-                    : "text-slate-400 bg-slate-100 cursor-not-allowed"
+                  client.phone ? BTN_ICON_SUCCESS : 'rounded-lg bg-slate-100 p-2 text-slate-400 cursor-not-allowed'
                 )}
                 onClick={(e) => !client.phone && e.preventDefault()}
               >

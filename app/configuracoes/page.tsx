@@ -13,7 +13,6 @@ import {
   Webhook,
   Activity,
   FileCheck,
-  Upload,
   Search,
   ChevronRight,
   Server,
@@ -38,7 +37,6 @@ const ProfilesTab = lazy(() => import('@/components/settings/ProfilesTab').then(
 const IntegrationsApiTab = lazy(() => import('@/components/settings/IntegrationsApiTab').then(m => ({ default: m.IntegrationsApiTab })));
 const AuditLogsTab = lazy(() => import('@/components/settings/AuditLogsTab').then(m => ({ default: m.AuditLogsTab })));
 const CompliancePrivacyTab = lazy(() => import('@/components/settings/CompliancePrivacyTab').then(m => ({ default: m.CompliancePrivacyTab })));
-const DataImportTab = lazy(() => import('@/components/settings/DataImportTab').then(m => ({ default: m.DataImportTab })));
 const SystemTab = lazy(() => import('@/components/settings/SystemTab').then(m => ({ default: m.SystemTab })));
 const GoalsTab = lazy(() => import('@/components/settings/GoalsTab').then(m => ({ default: m.GoalsTab })));
 const MarketingTab = lazy(() => import('@/components/settings/MarketingTab').then(m => ({ default: m.MarketingTab })));
@@ -58,7 +56,6 @@ const tabs = [
   { id: 'integrations', name: 'Integrações & API', icon: Webhook, component: IntegrationsApiTab },
   { id: 'audit', name: 'Auditoria (Logs)', icon: Activity, component: AuditLogsTab },
   { id: 'compliance', name: 'Conformidade (LGPD)', icon: FileCheck, component: CompliancePrivacyTab },
-  { id: 'import', name: 'Importação de Dados', icon: Upload, component: DataImportTab },
   { id: 'system', name: 'Sistema / Banco de Dados', icon: Server, component: SystemTab },
 ];
 

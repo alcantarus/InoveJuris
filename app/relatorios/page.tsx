@@ -27,7 +27,7 @@ import {
   Printer
 } from 'lucide-react'
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts'
-import { BTN_ICON, BTN_OUTLINE, BTN_PRIMARY, BTN_SECONDARY_SM } from '@/lib/button-styles'
+import { BTN_CHIP, BTN_CHIP_ACTIVE, BTN_ICON, BTN_OUTLINE, BTN_PRIMARY, BTN_SECONDARY_SM } from '@/lib/button-styles'
 import DashboardLayout from '../dashboard-layout'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { BtnAcao } from '@/components/BtnAcao'
@@ -1906,37 +1906,22 @@ function RelatoriosPageContent() {
 
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 justify-end">
                     {/* Status Filter Buttons */}
-                    <div className="flex items-center bg-white p-1 rounded-xl border border-slate-200 shadow-2xs">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <button
                         onClick={() => setAReceberStatusFilter('all')}
-                        className={cn(
-                          "flex-1 sm:flex-none px-3 py-1.5 rounded-full text-xs font-semibold transition-all text-center",
-                          aReceberStatusFilter === 'all'
-                            ? "bg-slate-900 text-white shadow-2xs"
-                            : "text-slate-600 hover:text-slate-900"
-                        )}
+                        className={aReceberStatusFilter === 'all' ? BTN_CHIP_ACTIVE : BTN_CHIP}
                       >
                         Todas
                       </button>
                       <button
                         onClick={() => setAReceberStatusFilter('pending')}
-                        className={cn(
-                          "flex-1 sm:flex-none px-3 py-1.5 rounded-full text-xs font-semibold transition-all text-center",
-                          aReceberStatusFilter === 'pending'
-                            ? "bg-blue-600 text-white shadow-2xs"
-                            : "text-slate-600 hover:text-blue-600"
-                        )}
+                        className={aReceberStatusFilter === 'pending' ? BTN_CHIP_ACTIVE : BTN_CHIP}
                       >
                         A Vencer
                       </button>
                       <button
                         onClick={() => setAReceberStatusFilter('overdue')}
-                        className={cn(
-                          "flex-1 sm:flex-none px-3 py-1.5 rounded-full text-xs font-semibold transition-all text-center",
-                          aReceberStatusFilter === 'overdue'
-                            ? "bg-rose-600 text-white shadow-2xs"
-                            : "text-slate-600 hover:text-rose-600"
-                        )}
+                        className={aReceberStatusFilter === 'overdue' ? BTN_CHIP_ACTIVE : BTN_CHIP}
                       >
                         Atrasadas
                       </button>

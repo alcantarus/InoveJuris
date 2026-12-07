@@ -140,8 +140,8 @@ function FunnelStage({ lead, onAdvance, mobile = false }: { lead: Lead, onAdvanc
             type="button"
             onClick={(e) => { e.stopPropagation(); onAdvance(lead, FUNNEL_STAGES[index + 1]) }}
             className={cn(
-              "inline-flex shrink-0 items-center rounded-full border border-blue-100 bg-[#edf5ff] font-bold text-blue-700 transition-colors hover:bg-[#e3eeff] disabled:cursor-not-allowed disabled:opacity-40",
-              mobile ? "min-h-[40px] px-3 py-2 text-xs" : "px-2 py-0.5 text-[10px]"
+              mobile ? BTN_TILE_INFO : BTN_CHIP,
+              'shrink-0'
             )}
             title="Avançar Funil Rapidamente"
           >
@@ -266,10 +266,9 @@ function LeadExpandedDetails({ lead, isAnalyzing, onEdit, onDiscard, onGenerateA
                 slug="leads.update"
                 type="button"
                 onClick={(e) => { e.stopPropagation(); onAdvanceFunnel(lead, stage) }}
-                className={cn(
-                  "min-h-[40px] px-3 py-1 rounded-full text-xs font-semibold border transition disabled:opacity-40 disabled:cursor-not-allowed",
-                  (lead.funnel_stage || 'Contato') === stage ? "border-blue-600 text-blue-700 bg-[#edf5ff]" : "border-slate-200 text-slate-500 hover:border-blue-200 hover:bg-[#f6faff] bg-white"
-                )}
+                className={
+                  (lead.funnel_stage || 'Contato') === stage ? BTN_CHIP_ACTIVE : BTN_CHIP
+                }
               >
                 {stage}
               </BtnAcao>
