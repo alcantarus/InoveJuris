@@ -7,6 +7,7 @@ import { formatCurrency } from '@/lib/utils'
 import { usePrivacyVersion } from '@/lib/usePrivacyVersion'
 import { AutoResizeText } from '@/components/ui/AutoResizeText'
 import { BTN_ICON } from '@/lib/button-styles'
+import { useAuth } from '@/lib/auth'
 
 interface DashboardExtraCardsProps {
   data: any;
@@ -20,6 +21,7 @@ import { getAppEnv } from '@/lib/env'
 
 export default function DashboardExtraCards({ data, isVisible, toggleVisibility, user }: DashboardExtraCardsProps) {
   usePrivacyVersion()
+  const { can } = useAuth()
   const newClientsRef = useRef<HTMLDivElement>(null);
   const financeRef = useRef<HTMLDivElement>(null);
   const workloadRef = useRef<HTMLDivElement>(null);
@@ -78,7 +80,7 @@ export default function DashboardExtraCards({ data, isVisible, toggleVisibility,
       )}
 
       {/* Resumo Financeiro */}
-      {user?.canAccessFinance && (
+      {can('receivables.read') && (
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm" ref={financeRef}>
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-bold text-slate-500 uppercase tracking-wider">Resumo Financeiro</h3>
