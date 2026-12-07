@@ -23,12 +23,13 @@ Comando de reprodução: executar cada `docs/VERIFY-FASE3D-*.sql` com `psql` den
 
 Checklist a acompanhar em produção:
 
+- [x] **Troca de ambiente** - 07/12: um relato de logout ao trocar; retestado exaustivamente pelo usuário sem recorrência. Nenhum caminho de código encerra a sessão na troca (`app_switch_environment`/`app_switch_organization` só atualizam a sessão; timeout de 30 min). Incidente registrado como não reproduzido.
+- [x] **Onboarding de cliente** (link público) - 07/12: testado OK pelo usuário.
+- [x] **Portal do indicador** (link público) - 07/12: testado OK pelo usuário.
 - [ ] 403 inesperados em telas de uso legítimo
-- [ ] Login, expiração de sessão e troca de ambiente
 - [ ] Troca de organização
 - [ ] Notificações (sino e página)
-- [ ] Portal do indicador (link público)
-- [ ] Onboarding de cliente (link público)
+- [ ] Expiração de sessão
 
 ## Próximos passos registrados
 
