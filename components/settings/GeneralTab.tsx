@@ -16,6 +16,7 @@ export function GeneralTab() {
   const [timezone, setTimezone] = useState(settings.general_preferences.timezone);
   const [dateFormat, setDateFormat] = useState(settings.general_preferences.date_format);
   const [maintenanceMode, setMaintenanceMode] = useState(settings.maintenance_mode.enabled);
+  const [maintenanceMessage, setMaintenanceMessage] = useState(settings.maintenance_mode.message || '');
   const [showSuccess, setShowSuccess] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -23,6 +24,7 @@ export function GeneralTab() {
     setTimezone(settings.general_preferences.timezone);
     setDateFormat(settings.general_preferences.date_format);
     setMaintenanceMode(settings.maintenance_mode.enabled);
+    setMaintenanceMessage(settings.maintenance_mode.message || '');
   }, [settings]);
 
   const handleSave = async () => {
@@ -33,7 +35,8 @@ export function GeneralTab() {
         date_format: dateFormat
       });
       await updateSetting('maintenance_mode', {
-        enabled: maintenanceMode
+        enabled: maintenanceMode,
+        message: maintenanceMessage.trim()
       });
 
       setShowSuccess(true);
@@ -122,6 +125,22 @@ export function GeneralTab() {
             initialChecked={maintenanceMode}
             onChange={setMaintenanceMode}
           />
+        </div>
+        <div className="mt-4">
+          <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-[#7f95b1]" htmlFor="maintenance-message">
+            Mensagem exibida aos usuários
+          </label>
+          <textarea
+            id="maintenance-message"
+            rows={2}
+            value={maintenanceMessage}
+            onChange={(e) => setMaintenanceMessage(e.target.value)}
+            placeholder="O InoveJuris está em atualização. Voltamos em breve."
+            className="w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-[#16263f] outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
+          />
+          <p className="mt-1 text-[11px] text-[#6f83a0]">
+            Aplicada no login: usuários comuns recebem esta mensagem; superadministradores continuam entrando.
+          </p>
         </div>
       </SettingsCard>
 

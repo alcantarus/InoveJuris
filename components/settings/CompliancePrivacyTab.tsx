@@ -113,27 +113,6 @@ export function CompliancePrivacyTab() {
           </div>
         </div>
       </Card>
-
-      <Card
-        title="Solicitação por titular (cliente/terceiro)"
-        description="Fluxo administrativo para localizar titular e atender solicitação (exportar/anonimizar) ainda precisa ser implementado após validação jurídica."
-      >
-        <div className="space-y-4">
-          <div className="bg-slate-50 p-4 rounded-lg border border-slate-200 opacity-70">
-            <label htmlFor="search-user" className="block text-sm font-medium text-slate-700 mb-2">Buscar Cliente (CPF ou E-mail) — em desenvolvimento</label>
-            <div className="flex space-x-3">
-              <div className="relative flex-grow">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Search className="h-4 w-4 text-slate-600" />
-                </div>
-                <input type="text" id="search-user" className="block w-full pl-10 sm:text-sm border-slate-300 rounded-md py-2 px-3 border" placeholder="Em breve" disabled />
-              </div>
-              <button className={BTN_PRIMARY} disabled>Buscar</button>
-            </div>
-          </div>
-          <div className="text-xs text-slate-500">A versão atual cobre self-service da conta autenticada. Atendimento de DSAR de clientes/terceiros exige mapeamento de campos, base legal e procedimento operacional.</div>
-        </div>
-      </Card>
     </div>
   );
 }

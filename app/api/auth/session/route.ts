@@ -7,6 +7,7 @@ import { signSessionToken } from '@/lib/jwt'
 import { resolveOrganizationId } from '@/lib/organization'
 import { requireSessionContext, serverCan, authErrorResponse } from '@/lib/server-auth'
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
+import { getMaintenanceState } from '@/lib/maintenance'
 
 const isEnv = (value: unknown): value is AppEnv => value === 'production' || value === 'test'
 
@@ -169,6 +170,12 @@ export async function POST(request: Request) {
 
       if (error) return fail('Não foi possível validar as credenciais.', 500)
       if (!data?.success) return fail(data?.error || 'E-mail ou senha inválidos.', 401, typeof data?.code === 'string' ? data.code : undefined)
+
+      // Modo de manutenção: bloqueia novos logins de usuários comuns.
+      const maintenance = await getMaintenanceState()
+      if (maintenance.enabled && data.user?.is_superadmin !== true) {
+        return fail(maintenance.message, 503, 'MAINTENANCE')
+      }
 
       return NextResponse.json({
         success: true,

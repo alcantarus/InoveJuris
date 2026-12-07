@@ -17,6 +17,7 @@ interface SystemSettings {
   };
   maintenance_mode: {
     enabled: boolean;
+    message?: string;
   };
   general_preferences: {
     timezone: string;
