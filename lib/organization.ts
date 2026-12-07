@@ -3,7 +3,7 @@
 // Regra adotada em 26/11/2026, alinhada ao trigger `trg_fill_organization_id`:
 //   - production -> organizacao do usuario;
 //   - test       -> organizacao demo (is_demo = true), compartilhada por quem
-//                   tiver canAccessTestEnv.
+//                   tem vinculo ativo com ela.
 //
 // Nunca aceita organization_id enviada pelo cliente.
 

@@ -29,11 +29,12 @@ export function UserMenu({ initials }: { initials: string }) {
     const targetEnv: AppEnv = org.is_demo ? 'test' : 'production'
     const label = targetEnv === 'test' ? 'Homologação' : 'Produção'
 
-    if (targetEnv === 'test' && user?.canAccessTestEnv !== true) {
+    const envs: string[] = Array.isArray(user?.environments) ? user.environments : []
+    if (targetEnv === 'test' && !envs.includes('test')) {
       toast.error('Você não tem acesso à homologação.')
       return
     }
-    if (targetEnv === 'production' && user?.canAccessProdEnv === false) {
+    if (targetEnv === 'production' && !envs.includes('production')) {
       toast.error('Você não tem acesso à produção.')
       return
     }

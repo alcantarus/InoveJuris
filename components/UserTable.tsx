@@ -52,7 +52,6 @@ export const UserTable: React.FC<UserTableProps> = ({ users, onEdit, onDelete, o
             <tr className="bg-slate-50/50 border-b border-slate-200 text-sm text-slate-500">
               <th className="p-4 font-medium">Usuário</th>
               <th className="p-4 font-medium">Expiração</th>
-              <th className="p-4 font-medium">Permissões</th>
               <th className="p-4 font-medium text-right">Ações</th>
             </tr>
           </thead>
@@ -90,33 +89,7 @@ export const UserTable: React.FC<UserTableProps> = ({ users, onEdit, onDelete, o
                   <div className="text-sm text-slate-600">
                     {user.expiration_date ? formatDate(user.expiration_date) : 'Nunca'}
                   </div>
-                </td>
-                <td className="p-4">
-                  <div className="flex flex-wrap gap-2">
-                    <PermissionBadge hasPermission={user.canAccessDashboard} label="Dashboard" />
-                    <PermissionBadge hasPermission={user.canAccessClients} label="Clientes" />
-                    <PermissionBadge hasPermission={user.canAccessLawyers} label="Advogados" />
-                    <PermissionBadge hasPermission={user.canAccessProcesses} label="Processos" />
-                    <PermissionBadge hasPermission={user.canAccessPrazos} label="Prazos" />
-                    <PermissionBadge hasPermission={user.canAccessCalendario} label="Calendário" />
-                    <PermissionBadge hasPermission={user.canAccessPublicacoes} label="Publicações" />
-                    <PermissionBadge hasPermission={user.canAccessContracts} label="Contratos" />
-                    <PermissionBadge hasPermission={user.canAccessReceivables} label="Contas a Receber" />
-                    <PermissionBadge hasPermission={user.canAccessCashFlow} label="Fluxo de Caixa" />
-                    <PermissionBadge hasPermission={user.canAccessProducts} label="Produtos" />
-                    <PermissionBadge hasPermission={user.canAccessIndicators} label="Indicadores" />
-                    <PermissionBadge hasPermission={user.canAccessReports} label="Relatórios" />
-                    <PermissionBadge hasPermission={user.canAccessUsers} label="Usuários" />
-                    <PermissionBadge hasPermission={user.canAccessSettings} label="Configurações" />
-                    <PermissionBadge hasPermission={user.canAccessAudit} label="Auditoria" />
-                    <PermissionBadge hasPermission={user.canAccessDocuments} label="Documentos" />
-                    <PermissionBadge hasPermission={user.canAccessDocTemplates} label="Gestão Modelos" />
-                    <PermissionBadge hasPermission={user.canAccessDocGeneration} label="Geração Docs" />
-                    <PermissionBadge hasPermission={user.canAccessLeads} label="Gestão Leads" />
-                    <PermissionBadge hasPermission={user.canAccessProdEnv !== false} label="Amb. Produção" />
-                    <PermissionBadge hasPermission={user.canAccessTestEnv} label="Amb. Testes" />
-                  </div>
-                </td>
+                </td>
                 <td className="p-4">
                   <div className="flex items-center justify-end gap-2 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                     {onImpersonate && user.id !== currentUser?.id && isEditable && (
@@ -203,30 +176,6 @@ export const UserTable: React.FC<UserTableProps> = ({ users, onEdit, onDelete, o
             </div>
             <div className="text-sm text-slate-600">
               <span className="font-medium text-slate-500">Expiração:</span> {user.expiration_date ? formatDate(user.expiration_date) : 'Nunca'}
-            </div>
-            <div className="flex flex-wrap gap-1">
-              <PermissionBadge hasPermission={user.canAccessDashboard} label="Dashboard" />
-              <PermissionBadge hasPermission={user.canAccessClients} label="Clientes" />
-              <PermissionBadge hasPermission={user.canAccessLawyers} label="Advogados" />
-              <PermissionBadge hasPermission={user.canAccessProcesses} label="Processos" />
-              <PermissionBadge hasPermission={user.canAccessPrazos} label="Prazos" />
-              <PermissionBadge hasPermission={user.canAccessCalendario} label="Calendário" />
-              <PermissionBadge hasPermission={user.canAccessPublicacoes} label="Publicações" />
-              <PermissionBadge hasPermission={user.canAccessContracts} label="Contratos" />
-              <PermissionBadge hasPermission={user.canAccessReceivables} label="Contas a Receber" />
-              <PermissionBadge hasPermission={user.canAccessCashFlow} label="Fluxo de Caixa" />
-              <PermissionBadge hasPermission={user.canAccessProducts} label="Produtos" />
-              <PermissionBadge hasPermission={user.canAccessIndicators} label="Indicadores" />
-              <PermissionBadge hasPermission={user.canAccessReports} label="Relatórios" />
-              <PermissionBadge hasPermission={user.canAccessUsers} label="Usuários" />
-              <PermissionBadge hasPermission={user.canAccessSettings} label="Configurações" />
-              <PermissionBadge hasPermission={user.canAccessAudit} label="Auditoria" />
-              <PermissionBadge hasPermission={user.canAccessDocuments} label="Documentos" />
-              <PermissionBadge hasPermission={user.canAccessDocTemplates} label="Gestão Modelos" />
-              <PermissionBadge hasPermission={user.canAccessDocGeneration} label="Geração Docs" />
-              <PermissionBadge hasPermission={user.canAccessLeads} label="Gestão Leads" />
-              <PermissionBadge hasPermission={user.canAccessProdEnv !== false} label="Amb. Produção" />
-              <PermissionBadge hasPermission={user.canAccessTestEnv} label="Amb. Testes" />
             </div>
           </div>
           );

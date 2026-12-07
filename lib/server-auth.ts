@@ -102,9 +102,8 @@ export async function serverCan(ctx: SessionContext, slug: string): Promise<bool
 /**
  * Valida a sessao e exige exatamente a permissao administrativa pedida.
  *
- * canAccessUsers NAO e atalho para settings/audit: gerenciar usuarios nao
- * pode conceder acesso a configuracoes, logs ou backup. O unico atalho e
- * is_superadmin.
+ * Acesso a um modulo NAO e atalho para outro: a chave CRUD da tela pedida
+ * (settings.read / audit.read) e obrigatoria. O unico atalho e is_superadmin.
  */
 export async function requireAdminContext(
   permission: 'settings' | 'audit' = 'settings'

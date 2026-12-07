@@ -3,12 +3,12 @@
 import React, { useEffect, useState, useMemo } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { Sidebar } from '@/components/Sidebar'
-import { useAuth, User } from '@/lib/auth'
+import { useAuth } from '@/lib/auth'
 import { ShieldAlert } from 'lucide-react'
 
 import { GPSNotificationChecker } from '@/components/GPSNotificationChecker'
 
-const PERMISSION_MAP: Record<string, keyof User> = {
+const PERMISSION_MAP: Record<string, string> = {
   '/': 'canAccessDashboard',
   '/clientes': 'canAccessClients',
   '/advogados': 'canAccessLawyers',
@@ -37,8 +37,9 @@ export default function DashboardLayout({
   const hasPermission = useMemo(() => {
     if (!user) return null
     const requiredPermission = PERMISSION_MAP[pathname] || Object.entries(PERMISSION_MAP).find(([path]) => pathname.startsWith(path) && path !== '/')?.[1]
-    console.log('DashboardLayout: pathname:', pathname, 'requiredPermission:', requiredPermission, 'user permission:', user[requiredPermission as keyof User]);
-    if (requiredPermission && user[requiredPermission as keyof User] === false) {
+    const current = requiredPermission ? (user as unknown as Record<string, unknown>)[requiredPermission] : undefined
+    console.log('DashboardLayout: pathname:', pathname, 'requiredPermission:', requiredPermission, 'user permission:', current);
+    if (requiredPermission && current === false) {
       return false
     }
     return true

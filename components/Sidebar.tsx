@@ -80,7 +80,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
   const [isAboutOpen, setIsAboutOpen] = React.useState(false)
   const [copiedPhone, setCopiedPhone] = React.useState(false)
   const copyTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
-  const { user, logout, demoPermissions, permissionsReady, can } = useAuth()
+  const { user, logout, permissionsReady, can } = useAuth()
   const { settings } = useSettings()
   const [unreadCount, setUnreadCount] = useState(0)
 
@@ -174,62 +174,34 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
     }
   }, [user, fetchUnreadCount])
 
-  // Na homologacao o menu reflete as permissoes concedidas. Fora dela, nada muda.
-  // Fase 3: homologacao usa CRUD (`can`). As 12 chaves ficam apenas como
-  // fallback enquanto o CRUD nao carrega (evita piscar o menu).
-  const LEGACY_DEMO_PERMISSION: Record<string, string> = {
-    '/': 'p1',
-    '/clientes': 'p2',
-    '/advogados': 'p2',
-    '/processos': 'p2',
-    '/documentos': 'p8',
-    '/contratos': 'p2',
-    '/contas-a-receber': 'p3',
-    '/fluxo-caixa': 'p3',
-    '/prazos': 'p2',
-    '/calendario': 'p2',
-    '/publicacoes': 'p4',
-    '/produtos': 'p2',
-    '/indicadores': 'p4',
-    '/leads': 'p11',
-    '/relatorios': 'p4',
-    '/auditoria': 'p10',
-    '/usuarios': 'p9',
-    '/organizacao': 'p9',
-    '/configuracoes': 'p10',
-  }
+  // O menu é decidido pelo CRUD (permissionsReady); enquanto carrega, mostra tudo.
 
   const navItems = [
-    { name: 'Dashboard', href: '/', icon: LayoutDashboard, show: user?.canAccessDashboard, group: 'Gestão Jurídica' },
-    { name: 'Clientes', href: '/clientes', icon: Users, show: user?.canAccessClients, group: 'Gestão Jurídica' },
-    { name: 'Advogados', href: '/advogados', icon: UserCog, show: user?.canAccessLawyers, group: 'Gestão Jurídica' },
-    { name: 'Processos', href: '/processos', icon: Gavel, show: user?.canAccessProcesses, group: 'Gestão Jurídica' },
-    { name: 'Documentos', href: '/documentos', icon: FileText, show: user?.canAccessDocuments, group: 'Gestão Jurídica' },
-    { name: 'Contratos', href: '/contratos', icon: Briefcase, show: user?.canAccessContracts, group: 'Controladoria' },
-    { name: 'Contas a Receber', href: '/contas-a-receber', icon: Wallet, show: user?.canAccessReceivables, group: 'Controladoria' },
-    { name: 'Fluxo de Caixa', href: '/fluxo-caixa', icon: TrendingUp, show: user?.canAccessCashFlow, group: 'Controladoria' },
-    { name: 'Prazos', href: '/prazos', icon: CalendarClock, show: user?.canAccessPrazos, group: 'Operacional' },
-    { name: 'Calendário', href: '/calendario', icon: CalendarDays, show: user?.canAccessCalendario, group: 'Operacional' },
-    { name: 'Publicações', href: '/publicacoes', icon: Newspaper, show: user?.canAccessPublicacoes, group: 'Operacional' },
-    { name: 'Notificações', href: '/notificacoes', icon: Bell, show: true, group: 'Operacional' },
-    { name: 'Produtos', href: '/produtos', icon: Package, show: user?.canAccessProducts, group: 'Operacional' },
-    { name: 'Indicadores', href: '/indicadores', icon: BarChart3, show: user?.canAccessIndicators, group: 'Operacional' },
-    { name: 'Gestão de Leads', href: '/leads', icon: MessageSquare, show: user?.canAccessLeads, group: 'Operacional' },
-    { name: 'Relatórios', href: '/relatorios', icon: FileText, show: user?.canAccessReports, group: 'Relatórios' },
-    { name: 'Auditoria', href: '/auditoria', icon: ShieldCheck, show: user?.canAccessAudit, group: 'Administrativo' },
-    { name: 'Usuários & Organizações', href: '/organizacao', icon: Users, show: user?.canAccessUsers, group: 'Administrativo' },
-    { name: 'Configurações', href: '/configuracoes', icon: Settings, show: user?.canAccessSettings, group: 'Administrativo' },
+    { name: 'Dashboard', href: '/', icon: LayoutDashboard, group: 'Gestão Jurídica' },
+    { name: 'Clientes', href: '/clientes', icon: Users, group: 'Gestão Jurídica' },
+    { name: 'Advogados', href: '/advogados', icon: UserCog, group: 'Gestão Jurídica' },
+    { name: 'Processos', href: '/processos', icon: Gavel, group: 'Gestão Jurídica' },
+    { name: 'Documentos', href: '/documentos', icon: FileText, group: 'Gestão Jurídica' },
+    { name: 'Contratos', href: '/contratos', icon: Briefcase, group: 'Controladoria' },
+    { name: 'Contas a Receber', href: '/contas-a-receber', icon: Wallet, group: 'Controladoria' },
+    { name: 'Fluxo de Caixa', href: '/fluxo-caixa', icon: TrendingUp, group: 'Controladoria' },
+    { name: 'Prazos', href: '/prazos', icon: CalendarClock, group: 'Operacional' },
+    { name: 'Calendário', href: '/calendario', icon: CalendarDays, group: 'Operacional' },
+    { name: 'Publicações', href: '/publicacoes', icon: Newspaper, group: 'Operacional' },
+    { name: 'Notificações', href: '/notificacoes', icon: Bell, group: 'Operacional' },
+    { name: 'Produtos', href: '/produtos', icon: Package, group: 'Operacional' },
+    { name: 'Indicadores', href: '/indicadores', icon: BarChart3, group: 'Operacional' },
+    { name: 'Gestão de Leads', href: '/leads', icon: MessageSquare, group: 'Operacional' },
+    { name: 'Relatórios', href: '/relatorios', icon: FileText, group: 'Relatórios' },
+    { name: 'Auditoria', href: '/auditoria', icon: ShieldCheck, group: 'Administrativo' },
+    { name: 'Usuários & Organizações', href: '/organizacao', icon: Users, group: 'Administrativo' },
+    { name: 'Configurações', href: '/configuracoes', icon: Settings, group: 'Administrativo' },
   ].filter((item) => {
-    // CRUD carregado: é a única fonte do menu.
-    if (permissionsReady) {
-      const slug = MENU_PERMISSION[item.href]
-      return !slug || can(slug)
-    }
-
-    // Fallback (CRUD ainda carregando): regra antiga, flag E chave.
-    if (!item.show) return false
-    const permission = LEGACY_DEMO_PERMISSION[item.href]
-    return !permission || demoPermissions.includes(permission)
+    const slug = MENU_PERMISSION[item.href]
+    if (!slug) return true
+    // Enquanto o CRUD carrega, não esconde nada (evita menu piscando vazio).
+    if (!permissionsReady) return true
+    return can(slug)
   })
 
   const groupedNavItems = navItems.reduce((acc, item) => {

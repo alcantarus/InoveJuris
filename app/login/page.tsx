@@ -107,12 +107,13 @@ function LoginPageContent() {
     }
 
     const targetEnv: AppEnv = org.is_demo ? 'test' : 'production'
-    if (targetEnv === 'test' && validatedUser?.canAccessTestEnv !== true) {
+    const userEnvs: string[] = Array.isArray(validatedUser?.environments) ? validatedUser.environments : []
+    if (targetEnv === 'test' && !userEnvs.includes('test')) {
       setError('Você não tem permissão para acessar a homologação.')
       setIsLoading(false)
       return
     }
-    if (targetEnv === 'production' && validatedUser?.canAccessProdEnv === false) {
+    if (targetEnv === 'production' && !userEnvs.includes('production')) {
       setError('Você não tem permissão para acessar a produção.')
       setIsLoading(false)
       return
@@ -146,8 +147,9 @@ function LoginPageContent() {
 
     if (result.success && result.user && result.challenge) {
       const user = result.user
-      const canProd = user.canAccessProdEnv !== false
-      const canTest = user.canAccessTestEnv === true
+      const envs: string[] = Array.isArray(user.environments) ? user.environments : []
+      const canProd = envs.includes('production')
+      const canTest = envs.includes('test')
 
       setValidatedUser(user)
       setChallenge(result.challenge)

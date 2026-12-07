@@ -14,28 +14,8 @@ export interface User {
   name: string
   email: string
   role_name?: string
-  canAccessClients: boolean
-  canAccessProcesses: boolean
-  canAccessPrazos: boolean
-  canAccessCalendario: boolean
-  canAccessPublicacoes: boolean
-  canAccessContracts: boolean
-  canAccessCashFlow: boolean
-  canAccessReceivables: boolean
-  canAccessProducts: boolean
-  canAccessIndicators: boolean
-  canAccessReports: boolean
-  canAccessUsers: boolean
-  canAccessSettings: boolean
-  canAccessAudit: boolean
-  canAccessLawyers: boolean
-  canAccessDocuments: boolean
-  canAccessDocTemplates: boolean
-  canAccessDocGeneration: boolean
-  canAccessLeads: boolean
-  canAccessDashboard: boolean
-  canAccessProdEnv: boolean
-  canAccessTestEnv: boolean
+  /** Ambientes em que o usuário tem vínculo ativo (derivado das organizações). */
+  environments?: string[]
   is_superadmin: boolean
   expiration_date?: string
   selectedEnv?: AppEnv
@@ -347,10 +327,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     options?: { promptOrganization?: boolean }
   ): Promise<{ success: boolean; error?: string; organizations?: Organization[] }> => {
     try {
-      if (selectedEnv === 'production' && userFromAuth.canAccessProdEnv === false) {
+      const envs: string[] = Array.isArray(userFromAuth.environments) ? userFromAuth.environments : []
+      if (selectedEnv === 'production' && !envs.includes('production')) {
         return { success: false, error: 'Você não tem permissão para acessar o Ambiente de Produção.' }
       }
-      if (selectedEnv === 'test' && !userFromAuth.canAccessTestEnv) {
+      if (selectedEnv === 'test' && !envs.includes('test')) {
         return { success: false, error: 'Você não tem permissão para acessar o Ambiente de Teste.' }
       }
 
@@ -423,11 +404,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   ): Promise<{ success: boolean; error?: string }> => {
     if (!user) return { success: false, error: 'Usuário não autenticado.' }
 
-    if (newEnv === 'production' && user.canAccessProdEnv === false) {
-      return { success: false, error: 'Você não tem permissão para acessar o Ambiente de Produção.' }
-    }
-    if (newEnv === 'test' && !user.canAccessTestEnv) {
-      return { success: false, error: 'Você não tem permissão para acessar o Ambiente de Teste.' }
+    const envs: string[] = Array.isArray(user.environments) ? user.environments : []
+    if (!envs.includes(newEnv)) {
+      return {
+        success: false,
+        error: `Você não tem permissão para acessar o Ambiente de ${newEnv === 'test' ? 'Teste' : 'Produção'}.`,
+      }
     }
 
     try {

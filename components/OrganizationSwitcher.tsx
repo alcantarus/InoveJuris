@@ -50,12 +50,13 @@ export function OrganizationSwitcher() {
     const targetEnv: AppEnv = org.is_demo ? 'test' : 'production'
     const label = targetEnv === 'test' ? 'Homologa??o' : 'Produ??o'
 
-    if (targetEnv === 'test' && user?.canAccessTestEnv !== true) {
-      toast.error('Você não tem acesso Ã  homologação.')
+    const envs: string[] = Array.isArray(user?.environments) ? user.environments : []
+    if (targetEnv === 'test' && !envs.includes('test')) {
+      toast.error('Você não tem acesso Ã homologação.')
       return
     }
-    if (targetEnv === 'production' && user?.canAccessProdEnv === false) {
-      toast.error('Você não tem acesso Ã  produção.')
+    if (targetEnv === 'production' && !envs.includes('production')) {
+      toast.error('Você não tem acesso Ã produção.')
       return
     }
 
