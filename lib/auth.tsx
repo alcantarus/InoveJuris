@@ -325,7 +325,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     selectedEnv: AppEnv,
     challenge: string,
     options?: { promptOrganization?: boolean }
-  ): Promise<{ success: boolean; error?: string; organizations?: Organization[] }> => {
+  ): Promise<{ success: boolean; error?: string; organizations?: Organization[]; code?: string; challenge?: string }> => {
     try {
       const envs: string[] = Array.isArray(userFromAuth.environments) ? userFromAuth.environments : []
       if (selectedEnv === 'production' && !envs.includes('production')) {
@@ -338,7 +338,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const data = await postAuth('login', { challenge, environment: selectedEnv })
 
       if (!data.success || !data.user) {
-        return { success: false, error: data.error || 'Erro ao registrar sessão de acesso.' }
+        return {
+          success: false,
+          error: data.error || 'Erro ao registrar sessão de acesso.',
+          code: data.code,
+          challenge: data.challenge,
+        }
       }
 
       const nextUser = withEnvironment(data.user, selectedEnv)

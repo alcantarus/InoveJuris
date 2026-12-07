@@ -8,6 +8,7 @@ import {
   Mail,
   Pencil,
   RefreshCw,
+  RotateCcw,
   ShieldAlert,
   ShieldCheck,
   UserCheck,
@@ -16,7 +17,7 @@ import {
 } from 'lucide-react'
 import DashboardLayout from '../dashboard-layout'
 import { useAuth } from '@/lib/auth'
-import { BTN_ICON, BTN_OUTLINE, BTN_PRIMARY } from '@/lib/button-styles'
+import { BTN_ICON, BTN_ICON_DANGER, BTN_ICON_WARN, BTN_OUTLINE, BTN_PRIMARY } from '@/lib/button-styles'
 
 /**
  * Página legada de Usuários.
@@ -37,6 +38,8 @@ type Member = {
   profile?: string | null
   is_active?: boolean | null
   is_superadmin?: boolean | null
+  mfa_required?: boolean | null
+  mfa_enabled?: boolean | null
 }
 
 const ROLE_LABELS: Record<string, string> = {
@@ -166,11 +169,30 @@ function ManageLink({ member }: { member: Member }) {
   )
 }
 
+function MfaPill({ member }: { member: Member }) {
+  if (member.mfa_enabled) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+        <ShieldCheck size={11} /> MFA ativa
+      </span>
+    )
+  }
+  if (member.mfa_required) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">
+        <ShieldAlert size={11} /> MFA pendente
+      </span>
+    )
+  }
+  return null
+}
+
 export default function UsersPage() {
   const { organizations, activeOrganizationId } = useAuth()
   const [members, setMembers] = useState<Member[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [mfaBusy, setMfaBusy] = useState<number | null>(null)
 
   const activeOrg = organizations.find((org) => org.id === activeOrganizationId)
 
@@ -211,6 +233,33 @@ export default function UsersPage() {
         members.map((member) => member.profile || member.role_key || 'sem-perfil')
       ).size,
     [members]
+  )
+
+  const mfaAction = useCallback(
+    async (member: Member, action: 'admin_set_required' | 'admin_reset') => {
+      if (mfaBusy !== null) return
+      setMfaBusy(member.user_id)
+      setError('')
+      try {
+        const body =
+          action === 'admin_set_required'
+            ? { action, user_id: member.user_id, required: !member.mfa_required }
+            : { action, user_id: member.user_id }
+        const response = await fetch('/api/auth/mfa', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        })
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok) throw new Error(data?.error || 'Falha na operação de MFA.')
+        await loadMembers()
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Falha na operação de MFA.')
+      } finally {
+        setMfaBusy(null)
+      }
+    },
+    [loadMembers, mfaBusy]
   )
 
   return (
@@ -365,7 +414,28 @@ export default function UsersPage() {
                         <StatusPill active={member.is_active !== false} />
                       </td>
                       <td className="px-4 py-3">
-                        <div className="flex justify-end">
+                        <div className="flex items-center justify-end gap-2">
+                          <MfaPill member={member} />
+                          <button
+                            type="button"
+                            onClick={() => void mfaAction(member, 'admin_set_required')}
+                            disabled={mfaBusy === member.user_id}
+                            title={member.mfa_required ? 'Deixar de exigir MFA' : 'Exigir MFA deste usuário'}
+                            className={member.mfa_required ? BTN_ICON_WARN : BTN_ICON}
+                          >
+                            <ShieldCheck size={16} />
+                          </button>
+                          {(member.mfa_enabled || member.mfa_required) && (
+                            <button
+                              type="button"
+                              onClick={() => void mfaAction(member, 'admin_reset')}
+                              disabled={mfaBusy === member.user_id}
+                              title="Resetar MFA (aparelho perdido)"
+                              className={BTN_ICON_DANGER}
+                            >
+                              <RotateCcw size={16} />
+                            </button>
+                          )}
                           <ManageLink member={member} />
                         </div>
                       </td>
@@ -414,7 +484,28 @@ export default function UsersPage() {
                           <p className="break-all text-xs text-slate-500">{member.email}</p>
                         </div>
                       </div>
-                      <div className="shrink-0">
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <MfaPill member={member} />
+                        <button
+                          type="button"
+                          onClick={() => void mfaAction(member, 'admin_set_required')}
+                          disabled={mfaBusy === member.user_id}
+                          title={member.mfa_required ? 'Deixar de exigir MFA' : 'Exigir MFA deste usuário'}
+                          className={member.mfa_required ? BTN_ICON_WARN : BTN_ICON}
+                        >
+                          <ShieldCheck size={15} />
+                        </button>
+                        {(member.mfa_enabled || member.mfa_required) && (
+                          <button
+                            type="button"
+                            onClick={() => void mfaAction(member, 'admin_reset')}
+                            disabled={mfaBusy === member.user_id}
+                            title="Resetar MFA (aparelho perdido)"
+                            className={BTN_ICON_DANGER}
+                          >
+                            <RotateCcw size={15} />
+                          </button>
+                        )}
                         <ManageLink member={member} />
                       </div>
                     </div>

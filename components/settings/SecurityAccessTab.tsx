@@ -7,6 +7,7 @@ import { Shield, Smartphone, Monitor, Trash2, AlertTriangle, Key, Clock, CheckCi
 import { useSettings } from '@/components/providers/SettingsProvider';
 import { BtnAcao } from '@/components/BtnAcao';
 import { BTN_DANGER, BTN_DANGER_SOFT, BTN_OUTLINE, BTN_PRIMARY } from '@/lib/button-styles';
+import { MfaCard } from './MfaCard';
 import {
   SESSION_TIMEOUT_MIN_SECONDS,
   SESSION_TIMEOUT_MAX_SECONDS,
@@ -224,27 +225,7 @@ export function SecurityAccessTab() {
         </div>
       </Card>
 
-      <Card
-        title="Autenticação em Duas Etapas (2FA)"
-        description="Adicione uma camada extra de segurança à sua conta exigindo um código de verificação."
-      >
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <div className="flex-shrink-0">
-              <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
-                <Smartphone className="h-5 w-5 text-blue-600" />
-              </div>
-            </div>
-            <div>
-              <p className="text-sm font-medium text-slate-900">Aplicativo Autenticador</p>
-              <p className="text-sm text-slate-600">Use o Google Authenticator ou Authy.</p>
-            </div>
-          </div>
-          <button className={BTN_OUTLINE}>
-            Configurar
-          </button>
-        </div>
-      </Card>
+      <MfaCard />
 
       <Card
         title="Sessões Ativas"

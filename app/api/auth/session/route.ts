@@ -193,7 +193,18 @@ export async function POST(request: Request) {
       })
 
       if (error) return fail('Não foi possível iniciar a sessão.', 500)
-      if (!data?.success) return fail(data?.error || 'Não foi possível iniciar a sessão.', 403)
+      if (!data?.success) {
+        // MFA ativa: devolve o código e o challenge para a segunda etapa.
+        return NextResponse.json(
+          {
+            success: false,
+            error: data?.error || 'Não foi possível iniciar a sessão.',
+            code: data?.code,
+            challenge: data?.challenge,
+          },
+          { status: 403 }
+        )
+      }
 
       const response = NextResponse.json(
         await withSessionToken(

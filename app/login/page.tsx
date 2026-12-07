@@ -47,6 +47,9 @@ function LoginPageContent() {
   const [organizations, setOrganizations] = useState<Organization[]>([])
   const [selectedOrgId, setSelectedOrgId] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [mfaChallenge, setMfaChallenge] = useState<string | null>(null)
+  const [mfaCode, setMfaCode] = useState('')
+  const [mfaLoading, setMfaLoading] = useState(false)
 
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -77,8 +80,17 @@ function LoginPageContent() {
     success: boolean
     error?: string
     organizations?: Organization[]
+    code?: string
+    challenge?: string
   }) => {
     if (!result.success) {
+      // MFA ativa: pede o código antes de concluir o login.
+      if (result.code === 'mfa_required' && result.challenge) {
+        setMfaChallenge(result.challenge)
+        setMfaCode('')
+        setIsLoading(false)
+        return
+      }
       setError(result.error || 'Erro ao entrar no sistema.')
       setIsLoading(false)
       return
@@ -176,8 +188,33 @@ function LoginPageContent() {
     }
   }
 
-  const brandFeatures = [
-    { icon: ShieldCheck, title: 'Segurança & RBAC', desc: 'Permissões por perfil e trilha de auditoria.' },
+  const verifyMfa = async () => {
+    if (!mfaChallenge || mfaCode.length !== 6 || mfaLoading) return
+    setMfaLoading(true)
+    setError('')
+    try {
+      const response = await fetch('/api/auth/mfa', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'verify', challenge: mfaChallenge, code: mfaCode }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        setError(data.error || 'Código inválido.')
+        setMfaCode('')
+        return
+      }
+      const challenge = mfaChallenge
+      setMfaChallenge(null)
+      setMfaCode('')
+      const result = await login(validatedUser, selectedEnv, challenge, { promptOrganization: true })
+      await finishLogin(result)
+    } finally {
+      setMfaLoading(false)
+    }
+  }
+
+  const brandFeatures = [    { icon: ShieldCheck, title: 'Segurança & RBAC', desc: 'Permissões por perfil e trilha de auditoria.' },
     { icon: Zap, title: 'Operação ágil', desc: 'Processos, prazos e publicações em um só lugar.' },
     { icon: BarChart3, title: 'Visão gerencial', desc: 'Indicadores e financeiro para decidir com confiança.' },
   ]
@@ -294,7 +331,7 @@ function LoginPageContent() {
                   initial={{ opacity: 0, x: -16 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: 16 }}
-                  onSubmit={handleValidate}
+                  onSubmit={mfaChallenge ? (e) => { e.preventDefault(); void verifyMfa() } : handleValidate}
                   className="space-y-5"
                 >
                   <div>
@@ -347,13 +384,40 @@ function LoginPageContent() {
                     Manter conectado neste dispositivo
                   </label>
 
+                  {mfaChallenge && (
+                    <div className="rounded-xl border border-blue-300/40 bg-blue-500/10 p-3">
+                      <label htmlFor="login-mfa" className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-blue-200">
+                        <ShieldCheck size={13} /> Código do autenticador
+                      </label>
+                      <input
+                        id="login-mfa"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        maxLength={6}
+                        placeholder="000000"
+                        className="w-full rounded-[10px] border border-slate-800 bg-[#0f172a] py-3 text-center font-mono text-lg tracking-[0.35em] text-white placeholder-slate-500 outline-none transition-all focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
+                        value={mfaCode}
+                        onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      />
+                      <p className="mt-1 text-[10px] text-blue-200/80">
+                        Abra o app autenticador e digite os 6 dígitos.
+                      </p>
+                    </div>
+                  )}
+
                   <button
                     type="submit"
-                    disabled={isLoading}
+                    disabled={isLoading || mfaLoading}
                     className={`w-full ${BTN_PRIMARY}`}
                   >
-                    <span>{isLoading ? 'Validando...' : 'Entrar no sistema'}</span>
-                    {isLoading ? <ChevronRight size={18} /> : <ArrowRight size={18} />}
+                    <span>
+                      {isLoading || mfaLoading
+                        ? 'Validando...'
+                        : mfaChallenge
+                          ? 'Verificar código'
+                          : 'Entrar no sistema'}
+                    </span>
+                    {isLoading || mfaLoading ? <ChevronRight size={18} /> : <ArrowRight size={18} />}
                   </button>
 
                 </motion.form>
