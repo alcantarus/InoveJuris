@@ -1,13 +1,14 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Palette, Sun, UploadCloud, CheckCircle2, LayoutTemplate } from 'lucide-react';
+import { Palette, Sun, CheckCircle2, LayoutTemplate } from 'lucide-react';
 import { useSettings } from '@/components/providers/SettingsProvider';
 import { BtnAcao } from '@/components/BtnAcao';
 import { BTN_PRIMARY } from '@/lib/button-styles';
 import { SettingsCard } from './SettingsCard';
 import { SettingsPill } from './SettingsPill';
-import { ThemeLayoutSelector } from './ThemeLayoutSelector';
+import { ThemeLayoutSelector } from './ThemeLayoutSelector'
+import { LogoUpload } from './LogoUpload';
 import {
   DEFAULT_LAYOUT_THEME,
   isLayoutThemeId,
@@ -110,25 +111,7 @@ export function AppearanceTab() {
         actions={<SettingsPill tone="cyan">White-label</SettingsPill>}
       >
         <div className="space-y-6">
-          <div>
-            <label className="mb-2 block text-sm font-semibold text-[#16263f]">Logotipo da Empresa</label>
-            <div className="mt-1 flex cursor-pointer justify-center rounded-xl border-2 border-dashed border-[#dbe4f0] px-6 pb-6 pt-5 transition-colors hover:border-[#93c5fd] hover:bg-[#f8fbff]">
-              <div className="space-y-1 text-center">
-                <UploadCloud className="mx-auto h-12 w-12 text-[#6f83a0]" />
-                <div className="flex justify-center text-sm text-[#6f83a0]">
-                  <label
-                    htmlFor="file-upload"
-                    className="relative cursor-pointer rounded-md bg-white font-medium text-[#2563eb] hover:text-[#1d4ed8] focus-within:outline-none focus-within:ring-2 focus-within:ring-[#2563eb] focus-within:ring-offset-2"
-                  >
-                    <span>Fazer upload de um arquivo</span>
-                    <input id="file-upload" name="file-upload" type="file" className="sr-only" />
-                  </label>
-                  <p className="pl-1">ou arraste e solte</p>
-                </div>
-                <p className="text-xs text-[#8b9cb5]">PNG, JPG, GIF até 2MB</p>
-              </div>
-            </div>
-          </div>
+          <LogoUpload />
 
           <div>
             <label className="mb-2 block text-sm font-semibold text-[#16263f]">Cor Primária</label>
