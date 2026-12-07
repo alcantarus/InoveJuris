@@ -1309,7 +1309,8 @@ export function BackupCenterTab() {
                   <div className="text-xs text-slate-500">
                     Padrão: <span className="font-mono text-slate-700">backup-DD-MM-AAAA-HH-mm-completo.dump.enc</span>
                   </div>
-                  <button
+                  <BtnAcao
+                    slug="backup.create"
                     onClick={requestBackup}
                     disabled={!canManage || requesting || request?.status === 'pending' || request?.status === 'running'}
                     className={BTN_PRIMARY}
@@ -1320,7 +1321,7 @@ export function BackupCenterTab() {
                       <Play size={16} />
                     )}
                     Solicitar backup completo
-                  </button>
+                  </BtnAcao>
                 </div>
               </div>
 
@@ -1598,7 +1599,8 @@ export function BackupCenterTab() {
               </label>
 
               <div className="mt-5 flex flex-wrap gap-2">
-                <button
+                <BtnAcao
+                  slug="backup.create"
                   onClick={requestBackup}
                   disabled={!canManage || requesting || request?.status === 'pending' || request?.status === 'running'}
                   className={BTN_PRIMARY}
@@ -1609,7 +1611,7 @@ export function BackupCenterTab() {
                     <Play size={16} />
                   )}
                   Solicitar backup
-                </button>
+                </BtnAcao>
                 <button
                   onClick={() => setTab('historico')}
                   className={BTN_OUTLINE}
@@ -1771,14 +1773,15 @@ export function BackupCenterTab() {
                 {kit?.status === 'error' && (
                   <div className="mt-2 text-xs text-red-600">{kit.error || kit.message || 'Falha ao gerar o kit.'}</div>
                 )}
-                <button
+                <BtnAcao
+                  slug="backup.create"
                   onClick={() => generateKit()}
                   disabled={!canManage || kitLoading || kit?.status === 'pending' || kit?.status === 'running'}
                   className={BTN_PRIMARY + ' mt-3 w-full'}
                 >
                   {kitLoading ? <Loader2 size={15} className="animate-spin" /> : <FileArchive size={15} />}
                   Gerar kit (.zip) e enviar ao Drive
-                </button>
+                </BtnAcao>
                 <div className="text-[10px] text-slate-400 mt-2 text-center">
                   Download único · funciona offline
                 </div>
@@ -1796,13 +1799,14 @@ export function BackupCenterTab() {
                 <b>Regras antigas detectadas.</b> Elas continuam valendo no agente.
                 Importe para o novo editor para editar horário, dias e tipo de cada uma.
               </div>
-              <button
+              <BtnAcao
+                slug="backup.create"
                 onClick={importLegacySchedules}
                 disabled={!canManage || savingSchedules}
                 className={BTN_PRIMARY + ' shrink-0'}
               >
                 Importar para o novo editor
-              </button>
+              </BtnAcao>
             </div>
           )}
 
@@ -1827,7 +1831,8 @@ export function BackupCenterTab() {
                     {presetOpen && (
                       <div className="absolute right-0 top-full mt-1 z-20 w-56 rounded-xl border border-[#e3e8f2] bg-white shadow-lg p-1.5">
                         {BACKUP_SCHEDULE_PRESETS.map((preset) => (
-                          <button
+                          <BtnAcao
+                            slug="backup.create"
                             key={preset.id}
                             onClick={() => applyPreset(preset.id)}
                             className="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100"
@@ -1838,18 +1843,19 @@ export function BackupCenterTab() {
                                 .map((item) => `${item.time} ${scheduleDaysLabel(item.days)}`)
                                 .join(' · ')}
                             </span>
-                          </button>
+                          </BtnAcao>
                         ))}
                       </div>
                     )}
                   </div>
-                  <button
+                  <BtnAcao
+                    slug="backup.create"
                     onClick={openNewSchedule}
                     disabled={!canManage}
                     className={BTN_PRIMARY}
                   >
                     <Plus size={14} /> Adicionar horário
-                  </button>
+                  </BtnAcao>
                   <label className="flex items-center gap-2 text-sm font-semibold text-slate-600">
                     <span>Agenda ativa</span>
                     <button
@@ -1897,13 +1903,14 @@ export function BackupCenterTab() {
                     <p className="text-sm text-slate-500 mt-1">
                       Adicione um horário ou use um preset para começar.
                     </p>
-                    <button
+                    <BtnAcao
+                      slug="backup.create"
                       onClick={openNewSchedule}
                       disabled={!canManage}
                       className={BTN_PRIMARY + ' mt-3'}
                     >
                       + Adicionar horário
-                    </button>
+                    </BtnAcao>
                   </div>
                 )}
 
@@ -1988,14 +1995,15 @@ export function BackupCenterTab() {
                           >
                             <Pencil size={14} />
                           </button>
-                          <button
+                          <BtnAcao
+                            slug="backup.create"
                             onClick={() => removeSchedule(schedule)}
                             disabled={!canManage}
                             title="Remover horário"
                             className={BTN_ICON_DANGER}
                           >
                             <Trash2 size={14} />
-                          </button>
+                          </BtnAcao>
                           </div>
                         </div>
                       </div>
@@ -2359,7 +2367,8 @@ export function BackupCenterTab() {
                     <X size={16} />
                     Cancelar
                   </button>
-                  <button
+                  <BtnAcao
+                    slug="backup.create"
                     onClick={saveScheduleDraft}
                     disabled={!canManage || savingSchedules}
                     className={BTN_PRIMARY_FOOTER}
@@ -2370,7 +2379,7 @@ export function BackupCenterTab() {
                       <CheckCircle2 size={16} />
                     )}
                     Salvar
-                  </button>
+                  </BtnAcao>
                 </ModalFooter>
               </div>
             </div>
@@ -2425,14 +2434,15 @@ export function BackupCenterTab() {
                   {testingDrive ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
                   Testar envio
                 </button>
-                <button
+                <BtnAcao
+                  slug="settings.update"
                   onClick={repairDrive}
                   disabled={repairingDrive || !drive?.connected}
                   className={BTN_OUTLINE}
                 >
                   {repairingDrive ? <Loader2 size={14} className="animate-spin" /> : <RotateCw size={14} />}
                   Corrigir pastas
-                </button>
+                </BtnAcao>
                 {folderUrl && (
                   <a
                     href={folderUrl}
@@ -2630,7 +2640,8 @@ export function BackupCenterTab() {
                     </a>
                   )}
                   {item.status === 'success' && item.file_name && (
-                    <button
+                    <BtnAcao
+                      slug="backup.create"
                       onClick={() => {
                         setKitSource(item.file_name || '')
                         setTab('backup')
@@ -2640,7 +2651,7 @@ export function BackupCenterTab() {
                       className={BTN_SECONDARY_SM}
                     >
                       Kit portátil
-                    </button>
+                    </BtnAcao>
                   )}
                 </div>
               </div>
@@ -2711,7 +2722,8 @@ export function BackupCenterTab() {
                         </a>
                       )}
                       {item.status === 'success' && item.file_name && (
-                        <button
+                        <BtnAcao
+                          slug="backup.create"
                           onClick={() => {
                             setKitSource(item.file_name || '')
                             setTab('backup')
@@ -2721,7 +2733,7 @@ export function BackupCenterTab() {
                           className={BTN_SECONDARY_SM}
                         >
                           Kit portátil
-                        </button>
+                        </BtnAcao>
                       )}
                     </td>
                   </tr>
@@ -2805,14 +2817,15 @@ export function BackupCenterTab() {
                     onChange={(event) => setRestoreFile(event.target.files?.[0] || null)}
                     className="block w-full text-sm"
                   />
-                  <button
+                  <BtnAcao
+                    slug="backup.restore"
                     onClick={runRestore}
                     disabled={!canRestore || restoreLoading || !restoreFile}
                     className={BTN_PRIMARY + ' whitespace-nowrap'}
                   >
                     {restoreLoading ? <Loader2 size={15} className="animate-spin" /> : <UploadCloud size={15} />}
                     Restaurar
-                  </button>
+                  </BtnAcao>
                 </div>
               </div>
             </div>

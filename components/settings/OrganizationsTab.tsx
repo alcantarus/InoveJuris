@@ -13,6 +13,7 @@ import {
   BTN_DANGER,
   BTN_DANGER_SOFT,
 } from '@/lib/button-styles'
+import { BtnAcao } from '@/components/BtnAcao'
 import {
   FormSection,
   ModalFooter,
@@ -334,13 +335,14 @@ export function OrganizationsTab() {
                     >
                       Definir acesso
                     </button>
-                    <button
+                    <BtnAcao
+                      slug="members.manage"
                       onClick={() => void handleRemove(member)}
                       disabled={busy || !member.is_active}
                       className={BTN_DANGER_SOFT}
                     >
                       <Ban size={13} /> Revogar
-                    </button>
+                    </BtnAcao>
                   </div>
                 </div>
               ))}
@@ -412,14 +414,15 @@ export function OrganizationsTab() {
                 <X size={16} />
                 Cancelar
               </button>
-              <button
+              <BtnAcao
+                slug="members.manage"
                 type="submit"
                 disabled={busy}
                 className={BTN_PRIMARY_FOOTER}
               >
                 <Check size={16} />
                 {busy ? 'Salvando...' : 'Salvar'}
-              </button>
+              </BtnAcao>
             </ModalFooter>
           </form>
         </div>
@@ -475,14 +478,15 @@ export function OrganizationsTab() {
                 <X size={16} />
                 Cancelar
               </button>
-              <button
+              <BtnAcao
+                slug="members.manage"
                 type="submit"
                 disabled={busy}
                 className={BTN_PRIMARY_FOOTER}
               >
                 <Check size={16} />
                 {busy ? 'Salvando...' : 'Salvar'}
-              </button>
+              </BtnAcao>
             </ModalFooter>
           </form>
         </div>
@@ -626,14 +630,15 @@ export function OrganizationsTab() {
                 <X size={16} />
                 Cancelar
               </button>
-              <button
+              <BtnAcao
+                slug="members.manage"
                 onClick={() => void savePermissions()}
                 disabled={permBusy}
                 className={BTN_PRIMARY_FOOTER}
               >
                 <Check size={16} />
                 {permBusy ? 'Salvando...' : 'Salvar'}
-              </button>
+              </BtnAcao>
             </ModalFooter>
           </div>
         </div>

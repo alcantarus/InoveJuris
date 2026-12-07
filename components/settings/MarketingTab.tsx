@@ -195,13 +195,14 @@ const MessageEditor = React.memo(function MessageEditor({
         >
           Cancelar
         </button>
-        <button
+        <BtnAcao
+          slug="settings.update"
           onClick={() => onSave(content)}
           className={BTN_PRIMARY}
         >
           <Save className="w-4 h-4" />
           Salvar Mensagem
-        </button>
+        </BtnAcao>
       </div>
     </div>
   )
@@ -944,13 +945,14 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
                   >
                     Cancelar
                   </button>
-                  <button 
+                  <BtnAcao 
+                    slug="settings.update"
                     onClick={saveTemplate}
                     className={BTN_PRIMARY}
                   >
                     <Save className="w-4 h-4" />
                     Salvar Arte
-                  </button>
+                  </BtnAcao>
                 </div>
               </div>
             ) : (
@@ -971,13 +973,14 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
                 <p className="text-sm text-slate-500">Cadastre os textos que poderão ser escolhidos na hora de gerar o cartão.</p>
               </div>
               <div className="flex gap-2">
-                <button
+                <BtnAcao
+                  slug="settings.update"
                   onClick={seedMessages}
                   className={BTN_SECONDARY_SM}
                 >
                   <Sparkles className="w-4 h-4" />
                   Gerar Mensagens Padrão
-                </button>
+                </BtnAcao>
                 <button
                   onClick={() => setEditingMessage({})}
                   className={BTN_PRIMARY}

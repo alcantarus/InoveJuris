@@ -4,6 +4,7 @@ import { Shield, Trash2, Smartphone, Monitor, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatDate } from '@/lib/utils';
 import { BTN_ICON_DANGER } from '@/lib/button-styles';
+import { BtnAcao } from '@/components/BtnAcao';
 
 async function authAction(action: string, payload: Record<string, unknown> = {}) {
   const response = await fetch('/api/auth/session', {
@@ -129,13 +130,14 @@ export function TrustedDevicesTab() {
                       </div>
                     </div>
                     <div className="ml-4 shrink-0">
-                      <button
+                      <BtnAcao
+                        slug="settings.update"
                         onClick={() => handleRemoveDevice(device.id)}
                         className={BTN_ICON_DANGER}
                         title="Remover dispositivo"
                       >
                         <Trash2 size={20} />
-                      </button>
+                      </BtnAcao>
                     </div>
                   </div>
                 </li>

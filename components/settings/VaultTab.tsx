@@ -30,6 +30,7 @@ import {
   BTN_OUTLINE,
   BTN_ICON,
 } from '@/lib/button-styles'
+import { BtnAcao } from '@/components/BtnAcao'
 import {
   FormSection,
   ModalFooter,
@@ -515,10 +516,10 @@ export function VaultTab() {
                 <X size={16} />
                 Cancelar
               </button>
-              <button onClick={() => void doArchive()} disabled={busy} className={BTN_PRIMARY_FOOTER}>
+              <BtnAcao slug="settings.update" onClick={() => void doArchive()} disabled={busy} className={BTN_PRIMARY_FOOTER}>
                 {busy ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
                 Salvar
-              </button>
+              </BtnAcao>
             </ModalFooter>
           </div>
         </div>
@@ -581,13 +582,13 @@ export function VaultTab() {
                 <X size={16} />
                 Cancelar
               </button>
-              <button onClick={() => void doSaveCustody(false)} disabled={busy} className={BTN_SECONDARY}>
+              <BtnAcao slug="settings.update" onClick={() => void doSaveCustody(false)} disabled={busy} className={BTN_SECONDARY}>
                 Salvar sem confirmar
-              </button>
-              <button onClick={() => void doSaveCustody(true)} disabled={busy} className={BTN_PRIMARY_FOOTER}>
+              </BtnAcao>
+              <BtnAcao slug="settings.update" onClick={() => void doSaveCustody(true)} disabled={busy} className={BTN_PRIMARY_FOOTER}>
                 {busy ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
                 Salvar
-              </button>
+              </BtnAcao>
             </ModalFooter>
           </div>
         </div>
