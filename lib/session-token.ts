@@ -1,25 +1,64 @@
 // Token de sessão do Supabase (F4b-2b / Fase A).
 //
-// O token NUNCA vai para localStorage. Ele fica em memória e, no navegador,
-// também em sessionStorage: isso cobre o recarregamento da mesma aba e evita
-// que a primeira consulta de cada tela saia como anon antes do bootstrap do
-// useAuth() terminar. Ao fechar a aba, o sessionStorage some; logout chama
-// setSessionToken(null) e remove a cópia.
+// O token NUNCA é persistido: vive apenas em memória. No recarregamento da
+// página ele é reemitido por /api/auth/session (ação `validate`/`heartbeat`),
+// e as consultas aguardam o bootstrap terminar (`awaitSessionReady`) para não
+// saírem como `anon`. Persistir em sessionStorage expunha o JWT a qualquer XSS.
 
-const STORAGE_KEY = 'inovejuris_session_token'
+// Chave usada por versões anteriores; só existe para limpar resíduo no boot.
+const LEGACY_STORAGE_KEY = 'inovejuris_session_token'
 
-function readStoredToken(): string | null {
-  if (typeof window === 'undefined') return null
+let currentToken: string | null = null
+let portalAccessToken: string | null = null
+
+let readyResolved = false
+let resolveReady: (() => void) | null = null
+const readyPromise = new Promise<void>((resolve) => {
+  resolveReady = resolve
+})
+
+if (typeof window !== 'undefined') {
   try {
-    const value = window.sessionStorage.getItem(STORAGE_KEY)
-    return value && value.trim() ? value : null
+    window.sessionStorage.removeItem(LEGACY_STORAGE_KEY)
   } catch {
-    return null
+    // storage bloqueado: nada a limpar.
   }
 }
 
-let currentToken: string | null = readStoredToken()
-let portalAccessToken: string | null = null
+/**
+ * Libera as consultas que aguardam o bootstrap da sessão. Idempotente.
+ * Chamado pelo AuthProvider quando termina de validar (com ou sem usuário).
+ */
+export function markSessionReady(): void {
+  if (readyResolved) return
+  readyResolved = true
+  resolveReady?.()
+  resolveReady = null
+}
+
+export function isSessionReady(): boolean {
+  return readyResolved
+}
+
+/**
+ * Espera o bootstrap da sessão, com timeout de segurança: se a validação
+ * travar, as consultas seguem como antes em vez de congelar a tela.
+ */
+export async function awaitSessionReady(timeoutMs = 8000): Promise<void> {
+  if (readyResolved) return
+
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    await Promise.race([
+      readyPromise,
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, timeoutMs)
+      }),
+    ])
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+}
 
 /** Token de link público (onboarding/portal). Nunca persistido. */
 export function setAccessToken(token: string | null | undefined) {
@@ -32,14 +71,6 @@ export function getAccessToken(): string | null {
 
 export function setSessionToken(token: string | null | undefined) {
   currentToken = typeof token === 'string' && token.trim() ? token : null
-
-  if (typeof window === 'undefined') return
-  try {
-    if (currentToken) window.sessionStorage.setItem(STORAGE_KEY, currentToken)
-    else window.sessionStorage.removeItem(STORAGE_KEY)
-  } catch {
-    // sessionStorage bloqueado: o token continua disponível em memória.
-  }
 }
 
 export function getSessionToken(): string | null {

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { createServiceRoleClient, ServiceRoleConfigError } from '@/lib/supabase-service';
 import { authErrorResponse, requireAdminContext, serverCan } from '@/lib/server-auth';
 
@@ -27,6 +27,9 @@ function toScriptLiteral(value: unknown): string {
 
 export async function GET(request: Request) {
   const origin = new URL(request.url).origin;
+  // Nonce da CSP gerada no middleware; sem ele o script inline não executa.
+  const nonce = (await headers()).get('x-nonce') || '';
+  const nonceAttr = nonce ? ` nonce="${escapeHtml(nonce)}"` : '';
   const { searchParams } = new URL(request.url);
   const code = searchParams.get('code');
   const state = searchParams.get('state');
@@ -34,7 +37,7 @@ export async function GET(request: Request) {
 
   const htmlError = (msg: string) =>
     new NextResponse(
-      `<html><body><script>window.opener?.postMessage({ type: 'OAUTH_ERROR', error: ${toScriptLiteral(msg)} }, ${toScriptLiteral(origin)}); window.close();</script><p>${escapeHtml(msg)}</p></body></html>`,
+      `<html><body><script${nonceAttr}>window.opener?.postMessage({ type: 'OAUTH_ERROR', error: ${toScriptLiteral(msg)} }, ${toScriptLiteral(origin)}); window.close();</script><p>${escapeHtml(msg)}</p></body></html>`,
       { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } }
     );
 
@@ -148,7 +151,7 @@ export async function GET(request: Request) {
     }, { onConflict: 'key,environment,organization_id' });
 
     return new NextResponse(
-      `<html><body><script>if(window.opener){window.opener.postMessage({ type: 'OAUTH_SUCCESS', provider: ${toScriptLiteral(provider)}, email: ${toScriptLiteral(userEmail)} }, ${toScriptLiteral(origin)}); window.close();} else { document.body.innerHTML='Authentication successful! You can close this window.'; }</script><p>Authentication successful. Closing...</p></body></html>`,
+      `<html><body><script${nonceAttr}>if(window.opener){window.opener.postMessage({ type: 'OAUTH_SUCCESS', provider: ${toScriptLiteral(provider)}, email: ${toScriptLiteral(userEmail)} }, ${toScriptLiteral(origin)}); window.close();} else { document.body.innerHTML='Authentication successful! You can close this window.'; }</script><p>Authentication successful. Closing...</p></body></html>`,
       { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } }
     );
   } catch (err: any) {

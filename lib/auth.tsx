@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { AppEnv } from './env'
-import { getSessionOrganizationId, setSessionToken } from './session-token'
+import { getSessionOrganizationId, markSessionReady, setSessionToken } from './session-token'
 
 const AUTH_ENDPOINT = '/api/auth/session'
 const USER_KEY = 'inovejuris_user'
@@ -263,6 +263,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (pathname === '/login') {
         clearLocalSession()
         if (!cancelled) setLoading(false)
+        markSessionReady()
         return
       }
 
@@ -271,6 +272,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // ao painel sem precisar logar de novo.
       if (isPublicLinkRoute(pathname)) {
         if (!cancelled) setLoading(false)
+        markSessionReady()
         return
       }
 
@@ -301,6 +303,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         clearLocalSession()
         window.location.replace('/login')
       } finally {
+        // Libera as consultas que aguardavam o JWT (ou a ausência dele).
+        markSessionReady()
         if (!cancelled) setLoading(false)
       }
     }

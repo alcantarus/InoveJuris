@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { getAppEnv } from './env'
-import { getAccessToken, getSessionOrganizationId, getSessionToken } from './session-token'
+import { getAccessToken, getSessionOrganizationId, getSessionToken, awaitSessionReady } from './session-token'
 
 // Helper to ensure URL is valid or fallback
 const getValidUrl = (url: string | undefined, fallback: string, name: string) => {
@@ -68,7 +68,13 @@ const TABELAS_COM_ORGANIZATION_ID = new Set<string>([
 
 // Token de sessão (F4b-2b / Fase A). Sem token, a requisição sai como hoje.
 // Com token, o Bearer da chave publicável é substituído pelo JWT de sessão.
-const sessionAwareFetch: typeof fetch = (input, init) => {
+const sessionAwareFetch: typeof fetch = async (input, init) => {
+  // Após reload o JWT é reemitido pelo bootstrap do AuthProvider. Aguardar
+  // evita consultar o PostgREST como anon (a RLS devolveria vazio).
+  if (typeof window !== 'undefined' && !getSessionToken() && !getAccessToken()) {
+    await awaitSessionReady()
+  }
+
   const sessionToken = typeof window === 'undefined' ? null : getSessionToken()
   const accessToken = typeof window === 'undefined' ? null : getAccessToken()
 
