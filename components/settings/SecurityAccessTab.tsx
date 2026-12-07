@@ -143,7 +143,7 @@ export function SecurityAccessTab() {
                       id="timeout"
                       type="number"
                       min={timeoutUnit === 'minutes' ? 0.5 : SESSION_TIMEOUT_MIN_SECONDS}
-                      max={timeoutUnit === 'minutes' ? 30 : SESSION_TIMEOUT_MAX_SECONDS}
+                      max={timeoutUnit === 'minutes' ? 60 : SESSION_TIMEOUT_MAX_SECONDS}
                       step={timeoutUnit === 'minutes' ? 0.5 : 5}
                       value={timeoutValue}
                       onChange={(e) => setTimeoutValue(e.target.value)}
@@ -160,7 +160,7 @@ export function SecurityAccessTab() {
                     </select>
                   </div>
                   <p className="mt-1 text-xs text-slate-500">
-                    De 30 segundos a 30 minutos.
+                    De 30 segundos a 60 minutos.
                     {timeoutSeconds !== null && timeoutSeconds >= SESSION_TIMEOUT_MIN_SECONDS && timeoutSeconds <= SESSION_TIMEOUT_MAX_SECONDS
                       ? ` Equivale a ${formatSessionDuration(timeoutSeconds)}.`
                       : ''}
