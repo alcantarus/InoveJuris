@@ -7,7 +7,7 @@ import { BtnAcao } from '@/components/BtnAcao'
 import { cn, formatCurrency, formatDate } from '@/lib/utils'
 import { usePrivacyVersion } from '@/lib/usePrivacyVersion'
 import { daysUntilDate, getNextDeadline, getResponsibleName, isActiveProcess } from '@/lib/processes'
-import { BTN_DANGER, BTN_DANGER_SOFT, BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE } from '@/lib/button-styles'
+import { BTN_DANGER, BTN_DANGER_SOFT, BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE, BTN_TILE_DANGER, BTN_TILE_INFO } from '@/lib/button-styles'
 
 interface Process {
   id: number
@@ -261,14 +261,14 @@ export function ProcessTable({ processes, lawyers, isVisible, syncingId, onEdit,
                   <div className="mt-2 grid grid-cols-2 gap-2">
                     <Link
                       href={`/processos/${process.id}`}
-                      className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg bg-blue-50 px-3 text-sm font-bold text-blue-700 transition-colors hover:bg-blue-100"
+                      className={BTN_TILE_INFO}
                     >
                       Abrir <ArrowUpRight size={14} />
                     </Link>
                     <button
                       onClick={() => onSync(process)}
                       disabled={syncingId === process.id}
-                      className={BTN_OUTLINE}
+                      className={BTN_TILE_INFO}
                     >
                       <RefreshCw size={15} className={syncingId === process.id ? 'animate-spin' : ''} />
                       {syncingId === process.id ? 'Sincronizando' : 'Sincronizar'}
@@ -276,14 +276,14 @@ export function ProcessTable({ processes, lawyers, isVisible, syncingId, onEdit,
                     <BtnAcao
                       slug="processes.update"
                       onClick={() => onEdit(process)}
-                      className={BTN_OUTLINE}
+                      className={BTN_TILE_INFO}
                     >
                       <Edit2 size={15} /> Editar
                     </BtnAcao>
                     <BtnAcao
                       slug="processes.delete"
                       onClick={() => onDelete(process.id)}
-                      className={BTN_DANGER_SOFT}
+                      className={BTN_TILE_DANGER}
                     >
                       <Trash2 size={15} /> Excluir
                     </BtnAcao>

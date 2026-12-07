@@ -17,7 +17,7 @@ import { usePrivacy } from '@/components/providers/PrivacyProvider'
 import { ContractStatementModal } from '@/components/contas-a-receber/ContractStatementModal'
 import { ContractNumberBadge } from '@/components/ui/ContractNumberBadge'
 import { BtnAcao } from '@/components/BtnAcao'
-import { BTN_CHIP, BTN_CHIP_ACTIVE, BTN_DANGER, BTN_DANGER_SOFT, BTN_ICON, BTN_OUTLINE, BTN_PRIMARY, BTN_PRIMARY_FOOTER, BTN_SECONDARY } from '@/lib/button-styles'
+import { BTN_CHIP, BTN_CHIP_ACTIVE, BTN_DANGER, BTN_DANGER_SOFT, BTN_ICON, BTN_OUTLINE, BTN_PRIMARY, BTN_PRIMARY_FOOTER, BTN_SECONDARY, BTN_TILE_DANGER, BTN_TILE_INFO, BTN_TILE_SUCCESS } from '@/lib/button-styles'
 import { ReverseInstallmentModal } from '@/components/contas-a-receber/ReverseInstallmentModal'
 import { ReceiveInstallmentModal, type LastPaymentSelection } from '@/components/contas-a-receber/ReceiveInstallmentModal'
 import { ReceiptModal } from '@/components/receipts/ReceiptModal'
@@ -1518,7 +1518,7 @@ export default function ContasAReceberPage() {
                   {selectedContract.status === 'Cancelado' ? 'Contrato Cancelado' : 'Cancelar Contrato'}
                 </BtnAcao>
                 <button 
-                  className={BTN_SECONDARY}
+                  className={BTN_OUTLINE}
                   onClick={() => setStatementModalOpen(true)}
                 >
                   Ver Extrato de Recebimentos
@@ -1933,28 +1933,28 @@ export default function ContasAReceberPage() {
                         <BtnAcao
                           slug="receivables.update"
                           type="button"
-                          className={BTN_OUTLINE}
+                          className={BTN_TILE_SUCCESS}
                           disabled={isClosed}
                           onClick={() => openReceiveModal(i)}
                         ><CheckCircle2 size={14} />Receber</BtnAcao>
                         <BtnAcao
                           slug="receivables.update"
                           type="button"
-                          className={BTN_OUTLINE}
+                          className={BTN_TILE_INFO}
                           disabled={isClosed}
                           onClick={() => openAdjustModal(i)}
                         ><Calendar size={14} />Ajustar previsão</BtnAcao>
                         <BtnAcao
                           slug="receivables.update"
                           type="button"
-                          className={BTN_OUTLINE}
+                          className={BTN_TILE_INFO}
                           disabled={isClosed}
                           onClick={() => openProrogueModal(i)}
                         ><Clock size={14} />Prorrogar</BtnAcao>
                         <BtnAcao
                           slug="receivables.update"
                           type="button"
-                          className={BTN_OUTLINE}
+                          className={BTN_TILE_DANGER}
                           disabled={!canReverse}
                           title={hasChildren && !canCollapse
                             ? 'Estorne as subparcelas com valor pago antes de desfazer o desdobramento'
@@ -1972,7 +1972,7 @@ export default function ContasAReceberPage() {
                         <BtnAcao
                           slug="receivables.read"
                           type="button"
-                          className={`col-span-2 ${BTN_OUTLINE}`}
+                          className={`col-span-2 ${BTN_TILE_INFO}`}
                           disabled={isCancelled || contractCancelled || Number(i.amountPaid || 0) <= 0}
                           title={Number(i.amountPaid || 0) <= 0 ? 'Receba um valor antes de emitir o recibo' : 'Emitir recibo'}
                           onClick={() => void openReceipt(i, 'parcela')}
@@ -2103,7 +2103,7 @@ export default function ContasAReceberPage() {
                     <button
                       type="button"
                       onClick={() => setSelectedReceivable(null)}
-                      className={BTN_SECONDARY}
+                      className={BTN_OUTLINE}
                     >
                       <X size={13} /> Fechar
                     </button>

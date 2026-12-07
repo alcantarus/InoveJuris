@@ -47,7 +47,7 @@ import { cn, formatProcessNumber, formatDate, formatCurrency, formatCurrencyEdit
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
 import { AutoResizeText } from '@/components/ui/AutoResizeText'
 import { ContractNumberBadge } from '@/components/ui/ContractNumberBadge'
-import { BTN_CHIP, BTN_CHIP_ACTIVE, BTN_DANGER, BTN_DANGER_SOFT, BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE, BTN_PRIMARY, BTN_PRIMARY_FOOTER, BTN_SECONDARY } from '@/lib/button-styles'
+import { BTN_CHIP, BTN_CHIP_ACTIVE, BTN_DANGER, BTN_DANGER_SOFT, BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE, BTN_PRIMARY, BTN_PRIMARY_FOOTER, BTN_SECONDARY, BTN_TILE_DANGER, BTN_TILE_INFO } from '@/lib/button-styles'
 import { groupContracts, type StatusGroupKey } from './_lib/contractGrouping'
 import { ReceiptModal } from '@/components/receipts/ReceiptModal'
 import type { ReceiptData } from '@/lib/receipt'
@@ -1838,12 +1838,12 @@ export default function FinanceiroPage() {
                     <div className="text-sm text-slate-700 font-medium">
                       <span className="font-medium text-slate-500">Valor:</span> {isVisible('finance_table_value') ? formatCurrency(contract.contractValue) : 'R$ •••••'}
                     </div>
-                    <div className="flex justify-end gap-2 pt-2">
+                    <div className="grid grid-cols-2 gap-2 pt-2">
                         {isQuitado && (
                           <BtnAcao
                             slug="contracts.read"
                             onClick={() => void openContractReceipt(contract)}
-                            className={BTN_OUTLINE}
+                            className={BTN_TILE_INFO}
                           >
                             <Receipt size={14} /> Recibo de quitação
                           </BtnAcao>
@@ -1852,7 +1852,7 @@ export default function FinanceiroPage() {
                           slug="contracts.update"
                           onClick={() => handleOpenModal(contract)}
                           disabled={contract.status === 'Cancelado' || contract.status === 'Quitado'}
-                          className={BTN_OUTLINE}
+                          className={BTN_TILE_INFO}
                         >
                           Editar
                         </BtnAcao>
@@ -1860,7 +1860,7 @@ export default function FinanceiroPage() {
                           <BtnAcao
                             slug="contracts.update"
                             onClick={(e) => handleCancelClick(e, contract)}
-                            className={BTN_DANGER_SOFT}
+                            className={BTN_TILE_DANGER}
                           >
                             Cancelar
                           </BtnAcao>
@@ -2010,7 +2010,7 @@ export default function FinanceiroPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedContractPanel(null)}
-                  className={BTN_SECONDARY}
+                  className={BTN_OUTLINE}
                 >
                   <X size={13} /> Fechar
                 </button>
