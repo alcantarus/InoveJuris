@@ -58,7 +58,28 @@ export async function POST(request: Request) {
 
       if (!user?.mfa_secret) return fail('MFA não configurada. Faça login novamente.', 400)
 
-      if (!/^\d{6}$/.test(code) || !verifyTotp(user.mfa_secret, code)) {
+      let ok = false
+      if (/^\d{6}$/.test(code) && verifyTotp(user.mfa_secret, code)) {
+        ok = true
+      } else {
+        // Alternativa ao aparelho perdido: código de recuperação de uso único.
+        const { data: recovery } = await service
+          .from('user_mfa_recovery_codes')
+          .select('id')
+          .eq('user_id', challenge.user_id)
+          .eq('code_hash', hashRecoveryCode(code))
+          .is('used_at', null)
+          .maybeSingle()
+        if (recovery) {
+          await service
+            .from('user_mfa_recovery_codes')
+            .update({ used_at: new Date().toISOString() })
+            .eq('id', recovery.id)
+          ok = true
+        }
+      }
+
+      if (!ok) {
         await service
           .from('login_challenges')
           .update({ mfa_attempts: Number(challenge.mfa_attempts || 0) + 1 })

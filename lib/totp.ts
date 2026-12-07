@@ -117,7 +117,18 @@ export function generateRecoveryCodes(quantity = 10): string[] {
   return codes
 }
 
-/** Hash SHA-256 do código de recuperação (nunca armazenamos o código puro). */
+/**
+ * Normaliza o código de recuperação para XXXX-XXXX (aceita com ou sem hífen,
+ * maiúsculas/minúsculas) e devolve o hash SHA-256. Nunca armazenamos o código
+ * puro - só o hash.
+ */
+export function normalizeRecoveryCode(code: string): string {
+  const raw = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
+  return raw.length === 8 ? `${raw.slice(0, 4)}-${raw.slice(4)}` : raw
+}
+
 export function hashRecoveryCode(code: string): string {
-  return createHmac('sha256', 'inovejuris-mfa-recovery').update(code.trim().toUpperCase()).digest('hex')
+  return createHmac('sha256', 'inovejuris-mfa-recovery')
+    .update(normalizeRecoveryCode(code))
+    .digest('hex')
 }

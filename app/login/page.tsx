@@ -189,7 +189,7 @@ function LoginPageContent() {
   }
 
   const verifyMfa = async () => {
-    if (!mfaChallenge || mfaCode.length !== 6 || mfaLoading) return
+    if (!mfaChallenge || mfaCode.replace(/[^A-Z0-9]/g, '').length < 6 || mfaLoading) return
     setMfaLoading(true)
     setError('')
     try {
@@ -396,16 +396,16 @@ function LoginPageContent() {
                       <input
                         id="login-mfa"
                         autoFocus
-                        inputMode="numeric"
+                        inputMode="text"
                         autoComplete="one-time-code"
-                        maxLength={6}
-                        placeholder="000000"
-                        className="w-full rounded-[10px] border border-slate-800 bg-[#0f172a] py-3 text-center font-mono text-lg tracking-[0.35em] text-white placeholder-slate-500 outline-none transition-all focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
+                        maxLength={9}
+                        placeholder="000000 ou XXXX-XXXX"
+                        className="w-full rounded-[10px] border border-slate-800 bg-[#0f172a] py-3 text-center font-mono text-base tracking-[0.2em] text-white placeholder-slate-500 outline-none transition-all focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                         value={mfaCode}
-                        onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        onChange={(e) => setMfaCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 9))}
                       />
                       <p className="mt-1 text-[10px] text-blue-200/80">
-                        Abra o app autenticador e digite os 6 dígitos gerados para sua conta.
+                        Abra o app autenticador e digite os 6 dígitos gerados para sua conta - ou use um código de recuperação.
                       </p>
                     </div>
                   )}
