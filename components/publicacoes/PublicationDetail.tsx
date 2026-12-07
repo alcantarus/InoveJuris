@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useEffect, useState } from 'react'
+import { BtnAcao } from '@/components/BtnAcao'
 import { toast } from 'sonner'
 import {
   BookOpen,
@@ -332,16 +333,16 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
                     className={BTN_SECONDARY_SM}>
                     <XCircle size={15} /> Ignorar
                   </button>
-                  <button type="button" onClick={handleClassify} disabled={saving}
+                  <BtnAcao slug="publicacoes.update" type="button" onClick={handleClassify} disabled={saving}
                     className={BTN_OUTLINE}>
                     <CheckCircle2 size={15} /> Classificar sem prazo
-                  </button>
+                  </BtnAcao>
                 </>
               ) : (
-                <button type="button" onClick={handleReopen} disabled={saving}
+                <BtnAcao slug="publicacoes.update" type="button" onClick={handleReopen} disabled={saving}
                   className={BTN_OUTLINE}>
                   <RotateCcw size={15} /> Reabrir para triagem
-                </button>
+                </BtnAcao>
               )}
             </div>
           )}
@@ -355,10 +356,10 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
                   className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400 resize-y" />
               </label>
               <div className="flex gap-2">
-                <button type="button" onClick={handleIgnore} disabled={saving}
+                <BtnAcao slug="publicacoes.update" type="button" onClick={handleIgnore} disabled={saving}
                   className={BTN_DANGER_SOFT}>
                   {saving ? 'Salvando...' : 'Confirmar ignoração'}
-                </button>
+                </BtnAcao>
                 <button type="button" onClick={() => setMode('view')}
                   className={BTN_SECONDARY_SM}>
                   Cancelar
@@ -431,10 +432,10 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
               </p>
 
               <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={handleCreateDeadline} disabled={saving}
+                <BtnAcao slug="prazos.create" type="button" onClick={handleCreateDeadline} disabled={saving}
                   className={BTN_PRIMARY}>
                   <CheckCircle2 size={15} /> {saving ? 'Criando...' : 'Confirmar e criar prazo'}
-                </button>
+                </BtnAcao>
                 <button type="button" onClick={() => setMode('view')}
                   className={BTN_SECONDARY_SM}>
                   Cancelar

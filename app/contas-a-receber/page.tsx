@@ -2289,7 +2289,8 @@ export default function ContasAReceberPage() {
                   <X size={16} />
                   Cancelar
                 </button>
-                <button
+                <BtnAcao
+                  slug="receivables.update"
                   className={BTN_PRIMARY_FOOTER}
                   disabled={
                     batchProcessing || !batchAccount || !batchCategory || !batchMethod
@@ -2298,7 +2299,7 @@ export default function ContasAReceberPage() {
                 >
                   <Check size={16} />
                   {batchProcessing ? 'Processando...' : 'Salvar'}
-                </button>
+                </BtnAcao>
               </div>
 
               {batchErrorCount > 0 && (

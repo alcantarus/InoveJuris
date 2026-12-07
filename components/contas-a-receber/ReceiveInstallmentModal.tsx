@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useEffect, useState } from 'react'
+import { BtnAcao } from '@/components/BtnAcao'
 import { Modal } from '@/components/Modal'
 import { CurrencyInput } from '@/components/CurrencyInput'
 import { supabase } from '@/lib/supabase'
@@ -228,14 +229,14 @@ export const ReceiveInstallmentModal = React.memo(function ReceiveInstallmentMod
             <X size={16} />
             Cancelar
           </button>
-          <button
+          <BtnAcao slug="receivables.update"
             className={BTN_PRIMARY_FOOTER}
             disabled={!account || !category || !method || processing}
             onClick={handleConfirm}
           >
             <Check size={16} />
             {processing ? 'Processando...' : 'Salvar'}
-          </button>
+          </BtnAcao>
         </div>
       </div>
     </Modal>

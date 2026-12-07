@@ -193,9 +193,9 @@ export function ProcessTable({ processes, lawyers, isVisible, syncingId, onEdit,
                       >
                         Abrir <ArrowUpRight size={13} />
                       </Link>
-                      <button onClick={() => onSync(process)} disabled={syncingId === process.id} title="Sincronizar DataJud" className={BTN_ICON}>
+                      <BtnAcao slug="processes.update" onClick={() => onSync(process)} disabled={syncingId === process.id} title="Sincronizar DataJud" className={BTN_ICON}>
                         <RefreshCw size={15} className={syncingId === process.id ? 'animate-spin' : ''} />
-                      </button>
+                      </BtnAcao>
                       <BtnAcao slug="processes.update" onClick={() => onEdit(process)} title="Editar" className={BTN_ICON}>
                         <Edit2 size={15} />
                       </BtnAcao>
@@ -265,14 +265,14 @@ export function ProcessTable({ processes, lawyers, isVisible, syncingId, onEdit,
                     >
                       Abrir <ArrowUpRight size={14} />
                     </Link>
-                    <button
+                    <BtnAcao slug="processes.update"
                       onClick={() => onSync(process)}
                       disabled={syncingId === process.id}
                       className={BTN_TILE_INFO}
                     >
                       <RefreshCw size={15} className={syncingId === process.id ? 'animate-spin' : ''} />
                       {syncingId === process.id ? 'Sincronizando' : 'Sincronizar'}
-                    </button>
+                    </BtnAcao>
                     <BtnAcao
                       slug="processes.update"
                       onClick={() => onEdit(process)}

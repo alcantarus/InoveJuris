@@ -951,7 +951,8 @@ export default function ProdutosPage() {
                             }}
                             className="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 px-3 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
                           />
-                          <button
+                          <BtnAcao
+                            slug="products.update"
                             type="button"
                             onClick={() => handleUpdateArea(area)}
                             className={BTN_ICON}
@@ -959,7 +960,7 @@ export default function ProdutosPage() {
                             aria-label="Salvar"
                           >
                             <Check size={16} />
-                          </button>
+                          </BtnAcao>
                           <button
                             type="button"
                             onClick={cancelEditArea}

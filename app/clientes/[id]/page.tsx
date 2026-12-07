@@ -453,13 +453,14 @@ export default function ClientProfilePage() {
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button
+              <BtnAcao
+                slug="clients.update"
                 onClick={handleGenerateOnboardingLink}
                 className={BTN_OUTLINE}
                 title="Gerar Link de Atualização Cadastral"
               >
                 <LinkIcon size={16} /> Link Onboarding
-              </button>
+              </BtnAcao>
               <button className={BTN_OUTLINE}>
                 <MessageCircle size={16} /> WhatsApp
               </button>
@@ -891,13 +892,14 @@ export default function ClientProfilePage() {
                 >
                   Cancelar
                 </button>
-                <button 
+                <BtnAcao
+                  slug="processes.update"
                   onClick={handleLinkProcess}
                   disabled={isLinkingProcess || !selectedProcessId}
                   className={BTN_PRIMARY_FOOTER}
                 >
                   {isLinkingProcess ? 'Vinculando...' : 'Salvar'}
-                </button>
+                </BtnAcao>
               </div>
             </div>
           </motion.div>

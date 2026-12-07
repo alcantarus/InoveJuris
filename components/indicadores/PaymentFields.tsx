@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import { BtnAcao } from '@/components/BtnAcao'
 import { BTN_PRIMARY } from '@/lib/button-styles'
 
 const paymentValueFormatter = new Intl.NumberFormat('pt-BR', {
@@ -40,12 +41,12 @@ function PaymentFieldsInner({ contractId, mobile, onPay }: PaymentFieldsProps) {
         value={description}
         onChange={(e) => setDescription(e.target.value)}
       />
-      <button
+      <BtnAcao slug="indicators.update"
         className={BTN_PRIMARY + (mobile ? ' w-full' : ' py-1 text-sm')}
         onClick={() => onPay(contractId, value, description)}
       >
         Pagar
-      </button>
+      </BtnAcao>
     </div>
   )
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { BtnAcao } from '@/components/BtnAcao'
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import { CheckCircle, Circle, Loader2, Clock, Edit2 } from 'lucide-react';
@@ -274,12 +275,12 @@ export default function TodayFocusWidget() {
                 )}
               >
                 <div className="flex items-center gap-3">
-                  <button 
+                  <BtnAcao slug="tasks.update" 
                     onClick={() => completeTask(task.id)}
                     className={BTN_ICON}
                   >
                     {isCompleting ? <CheckCircle className="text-emerald-500" /> : <Circle />}
-                  </button>
+                  </BtnAcao>
                   <span className={cn(
                     "text-sm font-medium transition-all",
                     isCompleting ? "line-through text-slate-400" : "text-slate-900"
@@ -303,13 +304,13 @@ export default function TodayFocusWidget() {
                   >
                     <Edit2 size={16} />
                   </button>
-                  <button 
+                  <BtnAcao slug="tasks.update" 
                     onClick={() => postponeTask(task.id)}
                     className={BTN_ICON}
                     title="Adiar para amanhã/aguardando"
                   >
                     <Clock size={16} />
-                  </button>
+                  </BtnAcao>
                 </div>
               </li>
             );
@@ -376,12 +377,12 @@ export default function TodayFocusWidget() {
             >
               Cancelar
             </button>
-            <button 
+            <BtnAcao slug="tasks.update" 
               onClick={updateTask}
               className={BTN_PRIMARY_FOOTER}
             >
               Salvar Alterações
-            </button>
+            </BtnAcao>
           </div>
         </div>
       </Modal>

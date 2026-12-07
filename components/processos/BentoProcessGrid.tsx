@@ -160,14 +160,14 @@ export function BentoProcessGrid({ processes, onEdit, onDelete, onSync, syncingI
                 <BtnAcao slug="processes.update" onClick={() => onEdit(process)} className={BTN_ICON} title="Editar"><Edit2 size={16} /></BtnAcao>
                 <BtnAcao slug="processes.delete" onClick={() => onDelete(process.id)} className={BTN_ICON_DANGER} title="Excluir"><Trash2 size={16} /></BtnAcao>
               </div>
-              <button
+              <BtnAcao slug="processes.update"
                 onClick={() => onSync(process)}
                 disabled={syncingId === process.id}
                 className={BTN_OUTLINE}
               >
                 <RefreshCw size={12} className={syncingId === process.id ? "animate-spin" : ""} />
                 {syncingId === process.id ? '...' : 'Sinc'}
-              </button>
+              </BtnAcao>
             </div>
           </motion.div>
         )

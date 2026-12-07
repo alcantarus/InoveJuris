@@ -895,13 +895,14 @@ export default function LawyersPage() {
                 <X size={16} />
                 Cancelar
               </button>
-              <button
+              <BtnAcao
+                anyOf={['lawyers.create', 'lawyers.update']}
                 type="submit"
                 className={BTN_PRIMARY_FOOTER}
               >
                 <Check size={16} />
                 Salvar
-              </button>
+              </BtnAcao>
             </div>
           </form>
         </Modal>

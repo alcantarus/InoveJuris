@@ -150,13 +150,13 @@ export const ClientSlideOver: React.FC<ClientSlideOverProps> = ({ isOpen, onClos
 
         <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-4">
           {onEdit && (
-            <button
+            <BtnAcao slug="clients.update"
               type="button"
               onClick={() => onEdit(client)}
               className={BTN_PRIMARY}
             >
               <Pencil size={13} /> Alterar
-            </button>
+            </BtnAcao>
           )}
           <button
             type="button"
@@ -166,13 +166,13 @@ export const ClientSlideOver: React.FC<ClientSlideOverProps> = ({ isOpen, onClos
             <Printer size={13} /> Imprimir
           </button>
           {onDelete && (
-            <button
+            <BtnAcao slug="clients.delete"
               type="button"
               onClick={() => onDelete(client)}
               className={BTN_DANGER_SOFT}
             >
               <Trash2 size={13} /> Excluir
-            </button>
+            </BtnAcao>
           )}
         </div>
       </div>

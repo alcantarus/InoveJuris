@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useCallback, useEffect, useState } from 'react'
+import { BtnAcao } from '@/components/BtnAcao'
 import { toast } from 'sonner'
 import { Calendar, FileText, Filter, RefreshCw, Save, Users, X, type LucideIcon } from 'lucide-react'
 import { Modal } from '@/components/Modal'
@@ -312,11 +313,11 @@ export function SyncModal({ isOpen, onClose, onSynced }: SyncModalProps) {
             <X size={16} />
             Fechar
           </button>
-          <button type="button" onClick={handleSync} disabled={saving || loadingLawyers || validSelectedLawyers.length === 0}
+          <BtnAcao slug="publicacoes.update" type="button" onClick={handleSync} disabled={saving || loadingLawyers || validSelectedLawyers.length === 0}
             className={BTN_PRIMARY_FOOTER}>
             <RefreshCw size={16} className={saving ? 'animate-spin' : ''} />
             {saving ? 'Sincronizando...' : 'Buscar no DJEN'}
-          </button>
+          </BtnAcao>
         </div>
       </div>
     </Modal>
@@ -458,10 +459,10 @@ export function NewPublicationModal({ isOpen, onClose, onCreated, processOptions
             <X size={16} />
             Cancelar
           </button>
-          <button type="button" onClick={handleSave} disabled={saving}
+          <BtnAcao slug="publicacoes.create" type="button" onClick={handleSave} disabled={saving}
             className={BTN_PRIMARY_FOOTER}>
             <Save size={16} /> {saving ? 'Salvando...' : 'Salvar'}
-          </button>
+          </BtnAcao>
         </div>
       </div>
     </Modal>

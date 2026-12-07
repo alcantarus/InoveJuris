@@ -365,7 +365,8 @@ export default function ProcessoDetalhePage() {
               <ArrowLeft size={16} /> Voltar
             </Link>
             {canRefreshPublications && (
-              <button
+              <BtnAcao
+                slug="publicacoes.update"
                 onClick={handleRefreshPublications}
                 disabled={refreshingPublications || publicationsCooldown > 0}
                 title={
@@ -381,16 +382,17 @@ export default function ProcessoDetalhePage() {
                   : publicationsCooldown > 0
                     ? `Aguarde ${publicationsCooldown}s`
                     : 'Atualizar publicações'}
-              </button>
+              </BtnAcao>
             )}
-            <button
+            <BtnAcao
+              slug="processes.update"
               onClick={handleSync}
               disabled={syncing}
               className={BTN_PRIMARY}
             >
               <RefreshCw size={16} className={syncing ? 'animate-spin' : ''} />
               {syncing ? 'Sincronizando...' : 'Sincronizar movimentações'}
-            </button>
+            </BtnAcao>
           </div>
         </div>
 

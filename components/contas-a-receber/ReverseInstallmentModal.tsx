@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import { BtnAcao } from '@/components/BtnAcao'
 import { Check, History, X } from 'lucide-react'
 import { Modal } from '@/components/Modal'
 import { supabase } from '@/lib/supabase'
@@ -161,14 +162,14 @@ export const ReverseInstallmentModal = React.memo(function ReverseInstallmentMod
             <X size={16} />
             Cancelar
           </button>
-          <button
+          <BtnAcao slug="receivables.update"
             className={BTN_DANGER}
             disabled={!reason || !accountId || processing}
             onClick={handleConfirm}
           >
             <Check size={16} />
             {processing ? 'Processando...' : 'Salvar'}
-          </button>
+          </BtnAcao>
         </div>
       </div>
     </Modal>

@@ -2806,14 +2806,15 @@ export default function FinanceiroPage() {
                 >
                   Cancelar
                 </button>
-                <button 
+                <BtnAcao
+                  slug="contracts.update"
                   onClick={handleConfirmEstorno}
                   disabled={!estornoReason}
                   className={BTN_DANGER}
                 >
                   <History size={16} />
                   Confirmar Estorno
-                </button>
+                </BtnAcao>
               </div>
             </div>
           </div>
@@ -2916,14 +2917,15 @@ export default function FinanceiroPage() {
                 >
                   Voltar
                 </button>
-                <button 
+                <BtnAcao
+                  slug="contracts.update"
                   onClick={executeCancelContract}
                   disabled={contractToCancel.status === 'Cancelado'}
                   className={BTN_DANGER}
                 >
                   <Ban size={16} />
                   {contractToCancel.status === 'Cancelado' ? 'Contrato já cancelado' : 'Confirmar Cancelamento'}
-                </button>
+                </BtnAcao>
               </div>
             </div>
           </div>

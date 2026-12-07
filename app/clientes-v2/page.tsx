@@ -517,7 +517,7 @@ export default function ClientesPageV2() {
                 </div>
               )}
             </div>
-            <button type="submit" className={cn(BTN_PRIMARY, 'w-full')}>Salvar</button>
+            <BtnAcao anyOf={['clients.create', 'clients.update']} type="submit" className={cn(BTN_PRIMARY, 'w-full')}>Salvar</BtnAcao>
           </form>
         </SlideOver>
       </div>

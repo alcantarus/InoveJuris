@@ -178,14 +178,14 @@ export default function GlobalActionCenter() {
             <TaskEditor content={content} onChange={setContent} />
           </div>
 
-          <button
+          <BtnAcao slug="tasks.create"
             onClick={handleSave}
             disabled={loading}
             className={`${BTN_PRIMARY} w-full`}
           >
             {loading ? <Loader2 className="animate-spin" size={20} /> : <Plus size={20} />}
             Criar Compromisso
-          </button>
+          </BtnAcao>
         </div>
       </Modal>
     </>

@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import { BtnAcao } from '@/components/BtnAcao'
 import { Modal } from '@/components/Modal'
 import { ArrowRightLeft, Calendar, Check, Landmark, TrendingDown, TrendingUp, X } from 'lucide-react'
 import { formatCurrencyEditable, getTodayBR } from '@/lib/utils'
@@ -228,13 +229,13 @@ export const NewTransactionModal = React.memo(function NewTransactionModal({
             <X size={16} />
             Cancelar
           </button>
-          <button
+          <BtnAcao slug="cashflow.create"
             type="submit"
             className={BTN_PRIMARY_FOOTER}
           >
             <Check size={16} />
             Salvar
-          </button>
+          </BtnAcao>
         </div>
       </form>
     </Modal>

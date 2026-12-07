@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
+import { BtnAcao } from '@/components/BtnAcao'
 import { supabase } from '@/lib/supabase';
 import { getAppEnv } from '@/lib/env';
 import { BTN_PRIMARY, BTN_TILE_INFO } from '@/lib/button-styles';
@@ -101,12 +102,12 @@ export default function SyncDashboard() {
                 <td className="p-2"><SyncStatusBadge status={item.sync_status} /></td>
                 <td className="p-2">{item.last_sync ? new Date(item.last_sync).toLocaleString() : 'Nunca'}</td>
                 <td className="p-2">
-                  <button 
+                  <BtnAcao slug="processes.update" 
                     onClick={() => syncProcess(item.process_id, item.process_number)}
                     className={BTN_PRIMARY}
                   >
                     Sincronizar Agora
-                  </button>
+                  </BtnAcao>
                 </td>
               </tr>
             ))}
@@ -124,12 +125,12 @@ export default function SyncDashboard() {
               <span className="break-words">{item.last_sync ? new Date(item.last_sync).toLocaleString() : 'Nunca'}</span>
             </SyncCardField>
             <SyncCardField label="Ação">
-              <button
+              <BtnAcao slug="processes.update"
                 onClick={() => syncProcess(item.process_id, item.process_number)}
                 className={BTN_TILE_INFO + ' w-full'}
               >
                 Sincronizar Agora
-              </button>
+              </BtnAcao>
             </SyncCardField>
           </div>
         ))}

@@ -621,9 +621,9 @@ export default function TaskKanban() {
               <option value="high">Alta</option>
             </select>
           </div>
-          <button onClick={addTask} className={`${BTN_PRIMARY} w-full`}>
+          <BtnAcao slug="tasks.create" onClick={addTask} className={`${BTN_PRIMARY} w-full`}>
             Salvar Ação
-          </button>
+          </BtnAcao>
         </div>
       </Modal>
 
@@ -686,12 +686,12 @@ export default function TaskKanban() {
             >
               Cancelar
             </button>
-            <button 
+            <BtnAcao slug="tasks.update" 
               onClick={updateTask}
               className={BTN_PRIMARY_FOOTER}
             >
               Salvar Alterações
-            </button>
+            </BtnAcao>
           </div>
         </div>
       </Modal>
@@ -732,7 +732,7 @@ export default function TaskKanban() {
             >
               Cancelar
             </button>
-            <button 
+            <BtnAcao slug="tasks.update" 
               onClick={() => {
                 if (editingColumnId && tempTitle) {
                   renameColumn(editingColumnId, tempTitle, tempColor);
@@ -741,7 +741,7 @@ export default function TaskKanban() {
               className={BTN_PRIMARY_FOOTER}
             >
               Salvar Alterações
-            </button>
+            </BtnAcao>
           </div>
         </div>
       </Modal>
