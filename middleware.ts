@@ -13,6 +13,8 @@ export function middleware(request: NextRequest) {
     pathname.startsWith('/api/invites') ||
     pathname.startsWith('/_next') ||
     pathname.startsWith('/favicon.ico') ||
+    pathname.startsWith('/icon.svg') ||
+    pathname.startsWith('/apple-icon') ||
     /^\/onboarding\/[^/]+\/?$/.test(pathname) ||
     /^\/convite\/[^/]+\/?$/.test(pathname) ||
     /^\/portal\/indicador\/[^/]+\/?$/.test(pathname)
