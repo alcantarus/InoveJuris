@@ -27,11 +27,10 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode
 }) {
-  const { user, loading, can, permissionsReady, crudMode } = useAuth()
+  const { user, loading, can, permissionsReady } = useAuth()
   const router = useRouter()
   const pathname = usePathname()
 
-  const inCrud = crudMode
   // Estado Ãºnico da sidebar: o layout Ã© o dono da preferÃªncia (persistida),
   // e a Sidebar apenas a recebe. Antes, um CustomEvent avisava o layout e o
   // estado podia se perder entre navegaÃ§Ãµes/recarregamentos.
@@ -65,11 +64,11 @@ export default function DashboardLayout({
         ([path]) => path !== '/' && pathname.startsWith(path)
       )?.[1]
     if (!slug) return true
-    // Homologacao/CRUD: o CRUD decide. Enquanto a lista carrega, nao bloqueia
-    // (evita "Acesso Negado" piscando por causa da flag antiga).
-    if (inCrud && !permissionsReady) return true
+    // CRUD é a única fonte. Enquanto a lista carrega, não bloqueia (evita
+    // "Acesso Negado" piscando).
+    if (!permissionsReady) return true
     return can(slug)
-  }, [user, pathname, can, inCrud, permissionsReady])
+  }, [user, pathname, can, permissionsReady])
 
   useEffect(() => {
     if (!loading && !user) {

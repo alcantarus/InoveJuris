@@ -80,7 +80,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
   const [isAboutOpen, setIsAboutOpen] = React.useState(false)
   const [copiedPhone, setCopiedPhone] = React.useState(false)
   const copyTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
-  const { user, logout, demoPermissions, permissionsReady, crudMode, can } = useAuth()
+  const { user, logout, demoPermissions, permissionsReady, can } = useAuth()
   const { settings } = useSettings()
   const [unreadCount, setUnreadCount] = useState(0)
 
@@ -198,7 +198,6 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
     '/organizacao': 'p9',
     '/configuracoes': 'p10',
   }
-  const inCrud = crudMode
 
   const navItems = [
     { name: 'Dashboard', href: '/', icon: LayoutDashboard, show: user?.canAccessDashboard, group: 'Gestão Jurídica' },
@@ -221,10 +220,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
     { name: 'Usuários & Organizações', href: '/organizacao', icon: Users, show: user?.canAccessUsers, group: 'Administrativo' },
     { name: 'Configurações', href: '/configuracoes', icon: Settings, show: user?.canAccessSettings, group: 'Administrativo' },
   ].filter((item) => {
-    // Producao em flags/shadow: comportamento original, flag global por item.
-    if (!inCrud) return Boolean(item.show)
-
-    // Homologacao/CRUD carregado: a flag global NAO gateia mais o menu.
+    // CRUD carregado: é a única fonte do menu.
     if (permissionsReady) {
       const slug = MENU_PERMISSION[item.href]
       return !slug || can(slug)

@@ -64,7 +64,7 @@ const tabs = [
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { user, loading, can, crudMode, permissionsReady } = useAuth();
+  const { user, loading, can, permissionsReady } = useAuth();
   const [activeTab, setActiveTab] = useState(tabs[0].id);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -76,8 +76,8 @@ export default function SettingsPage() {
     );
   }
 
-  // Na homologacao/CRUD o CRUD decide; enquanto carrega, nao bloqueia por flag antiga.
-  const allowed = can('settings.read') || (crudMode && !permissionsReady);
+  // CRUD decide; enquanto carrega, não bloqueia.
+  const allowed = can('settings.read') || !permissionsReady;
 
   if (!allowed) {
     return (

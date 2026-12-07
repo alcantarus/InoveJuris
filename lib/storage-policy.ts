@@ -1,5 +1,4 @@
 import { AdminAuthError, requireSessionContext, serverCan, type SessionContext } from '@/lib/server-auth'
-import { getPermissionsMode } from '@/lib/permissions-mode'
 import {
   getStorageServiceClient,
   hasOrganizationPrefix,
@@ -11,41 +10,12 @@ const CLIENT_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/
 
 type StorageMode = 'read' | 'write' | 'delete'
 
-/**
- * Decisão legada por flags de módulo (modo `flags`/`shadow` em produção).
- */
-function flagAllows(
-  user: Record<string, any>,
-  bucket: StorageBucket,
-  mode: StorageMode
-): boolean {
-  if (user.is_superadmin === true) return true
-
-  switch (bucket) {
-    case 'client_documents':
-      return user.canAccessClients === true
-    case 'templates':
-      return (
-        user.canAccessDocTemplates === true ||
-        (mode === 'read' && user.canAccessDocGeneration === true)
-      )
-    case 'marketing':
-      return user.canAccessSettings === true
-    default:
-      return false
-  }
-}
-
 async function crudAllows(
   ctx: SessionContext,
   bucket: StorageBucket,
   access: StorageMode
 ): Promise<boolean> {
-  // Em producao usamos o CRUD bruto, mesmo no modo shadow, para poder
-  // comparar com a decisao por flags. Em homologacao mantemos o fallback
-  // legado de serverCan caso o helper ainda nao exista.
-  const options = ctx.environment === 'test' ? {} : { forceCrud: true }
-  const can = (slug: string) => serverCan(ctx, slug, options)
+  const can = (slug: string) => serverCan(ctx, slug)
 
   switch (bucket) {
     case 'client_documents':
@@ -76,33 +46,7 @@ async function hasBucketPermission(
 ): Promise<boolean> {
   if (ctx.user.is_superadmin === true) return true
 
-  const permissionsMode = getPermissionsMode()
-  const isProduction = ctx.environment !== 'test'
-
-  // Producao no modo legado: comportamento exato de antes do Lote 3.
-  if (isProduction && permissionsMode === 'flags') {
-    return flagAllows(ctx.user, bucket, mode)
-  }
-
-  const crud = await crudAllows(ctx, bucket, mode)
-
-  // Shadow: calcula o CRUD, mas a decisao de producao continua nas flags.
-  if (isProduction && permissionsMode === 'shadow') {
-    const flags = flagAllows(ctx.user, bucket, mode)
-    if (crud !== flags) {
-      console.warn('[permissions-shadow] divergencia storage flags x CRUD', {
-        user_id: ctx.user.id,
-        organization_id: ctx.organizationId,
-        bucket,
-        mode,
-        flags,
-        crud,
-      })
-    }
-    return flags
-  }
-
-  return crud
+  return crudAllows(ctx, bucket, mode)
 }
 
 /**

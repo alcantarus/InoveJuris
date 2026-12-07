@@ -40,9 +40,8 @@ async function getAuthContext() {
 }
 
 /**
- * Autoriza uma acao administrativa pela chave CRUD, sem confiar apenas na
- * flag `canAccessUsers`. Em producao a ponte ADMIN_WRITE_FLAG mantem o
- * comportamento por modulo; em homologacao vale o CRUD da empresa ativa.
+ * Autoriza uma acao administrativa pela chave CRUD (`user_can_for`),
+ * sem confiar apenas na flag `canAccessUsers`.
  */
 async function authorizeAction(slug: string): Promise<NextResponse | null> {
   try {

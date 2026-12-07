@@ -2,8 +2,6 @@ import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 import { createServiceRoleClient } from '@/lib/supabase-service'
 import { resolveOrganizationId } from '@/lib/organization'
-import { canFromFlags } from '@/lib/permissions'
-import { getPermissionsMode } from '@/lib/permissions-mode'
 import type { AppEnv } from '@/lib/env'
 
 export class AdminAuthError extends Error {
@@ -79,85 +77,26 @@ export async function requireSessionContext(): Promise<SessionContext> {
  * rollback), mantemos o fallback para flags. Em producao no modo `crud`,
  * funcao ausente ou erro de RPC negam acesso (fail-closed).
  */
-export async function serverCan(
-  ctx: SessionContext,
-  slug: string,
-  options: { forceCrud?: boolean } = {}
-): Promise<boolean> {
+export async function serverCan(ctx: SessionContext, slug: string): Promise<boolean> {
   if (ctx.user?.is_superadmin === true) return true
-
-  const forceCrud = options.forceCrud === true
-  const flagAllows = () => canFromFlags(ctx.user, slug)
-  const mode = getPermissionsMode()
-  const isProduction = ctx.environment !== 'test'
-  const shadow = !forceCrud && isProduction && mode === 'shadow'
-
-  // Producao no modo legado: comportamento exato de antes do Lote 3.
-  if (!forceCrud && isProduction && mode === 'flags') return flagAllows()
-
-  if (!ctx.organizationId) {
-    if (shadow) {
-      const flags = flagAllows()
-      if (flags) {
-        console.warn('[permissions-shadow] sem organizacao: flags permitem, CRUD negaria', {
-          user_id: ctx.userId,
-          slug,
-        })
-      }
-      return flags
-    }
-    return false
-  }
-
-  let data: unknown
-  let error: { message?: string } | null = null
+  if (!ctx.organizationId) return false
 
   try {
     const client = createServiceRoleClient()
-    const result = await client.rpc('user_can_for', {
+    const { data, error } = await client.rpc('user_can_for', {
       p_user_id: ctx.userId,
       p_organization_id: ctx.organizationId,
       p_slug: slug,
     })
-    data = result.data
-    error = result.error
+    if (error) {
+      console.error('[server-auth] user_can_for falhou:', error.message)
+      return false
+    }
+    return data === true
   } catch (err: any) {
     console.error('[server-auth] falha ao consultar user_can_for:', err?.message || err)
-    if (shadow) return flagAllows()
     return false
   }
-
-  if (error) {
-    // PGRST202 / 42883 = funcao ausente no schema cache (SQL nao aplicado).
-    if (/PGRST202|does not exist|could not find the function/i.test(error.message || '')) {
-      console.warn('[server-auth] user_can_for ausente; fallback depende do modo.')
-      if (forceCrud || (isProduction && mode === 'crud')) return false
-      return flagAllows()
-    }
-    console.error('[server-auth] user_can_for falhou:', error.message)
-    if (shadow) return flagAllows()
-    return false
-  }
-
-  const crudAllows = data === true
-
-  if (forceCrud) return crudAllows
-
-  if (shadow) {
-    const flags = flagAllows()
-    if (crudAllows !== flags) {
-      console.warn('[permissions-shadow] divergencia flags x CRUD', {
-        user_id: ctx.userId,
-        organization_id: ctx.organizationId,
-        slug,
-        flags,
-        crud: crudAllows,
-      })
-    }
-    return flags
-  }
-
-  return crudAllows
 }
 
 /**

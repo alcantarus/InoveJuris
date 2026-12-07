@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getSupabaseServer } from '@/lib/supabase-server'
 import { AdminAuthError, authErrorResponse, requireSessionContext } from '@/lib/server-auth'
-import { getPermissionsMode } from '@/lib/permissions-mode'
 
 export const runtime = 'nodejs'
 
@@ -35,7 +34,6 @@ export async function POST(request: Request) {
       environment: data.environment,
       is_demo: data.is_demo === true,
       is_superadmin: data.is_superadmin === true,
-      permissions_mode: getPermissionsMode(),
       permissions: data.permissions || [],
     })
   } catch (error) {
