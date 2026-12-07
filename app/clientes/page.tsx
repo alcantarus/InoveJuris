@@ -57,6 +57,9 @@ import {
   BTN_PRIMARY_FOOTER,
   BTN_SECONDARY,
   BTN_SECONDARY_SM,
+  BTN_TILE_DANGER,
+  BTN_TILE_INFO,
+  BTN_TILE_WARN,
 } from '@/lib/button-styles'
 
 interface Client {
@@ -1019,30 +1022,30 @@ export default function ClientesPage() {
                         {client.phone}
                       </div>
                     </div>
-                    <div className="flex justify-end gap-2 pt-2">
+                    <div className="grid grid-cols-2 gap-2 pt-2">
                       <button 
                         onClick={() => setSelectedBirthdayClient(client)}
-                        className={BTN_OUTLINE}
+                        className={BTN_TILE_WARN}
                       >
                         Gerar Card
                       </button>
                       <Link 
                         href={`/clientes/${client.id}`}
-                        className={BTN_OUTLINE}
+                        className={BTN_TILE_INFO}
                       >
                         Ver Perfil
                       </Link>
                       <BtnAcao
                         slug="clients.update"
                         onClick={() => handleOpenModal(client)}
-                        className={BTN_SECONDARY_SM}
+                        className={BTN_TILE_INFO}
                       >
                         Editar
                       </BtnAcao>
                       <BtnAcao
                         slug="clients.delete"
                         onClick={(e) => handleDelete(e, client.id)}
-                        className={BTN_DANGER}
+                        className={BTN_TILE_DANGER}
                       >
                         Excluir
                       </BtnAcao>

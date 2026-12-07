@@ -6,7 +6,7 @@ import { ArrowUpRight, CalendarClock, Pencil, Trash2 } from 'lucide-react'
 import { cn, formatDate } from '@/lib/utils'
 import { BUCKET_LABELS, type DeadlineItem } from '@/lib/deadlines'
 import { bucketClasses } from './CalendarGrid'
-import { BTN_DANGER, BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE } from '@/lib/button-styles'
+import { BTN_DANGER, BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE, BTN_TILE_DANGER } from '@/lib/button-styles'
 
 interface DeadlineListViewProps {
   items: DeadlineItem[]
@@ -59,7 +59,7 @@ function DeadlineActions({ item, onEdit, onDelete, mobile = false }: {
           type="button"
           onClick={() => onDelete(item)}
           title="Excluir prazo"
-          className={mobile ? BTN_DANGER : BTN_ICON_DANGER}
+          className={mobile ? BTN_TILE_DANGER : BTN_ICON_DANGER}
         >
           <Trash2 size={14} />
           {mobile && 'Excluir prazo'}

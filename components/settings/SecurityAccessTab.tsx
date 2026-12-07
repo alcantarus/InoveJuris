@@ -6,7 +6,7 @@ import { Switch } from '../ui/Switch';
 import { Shield, Smartphone, Monitor, Trash2, AlertTriangle, Key, Clock, CheckCircle2 } from 'lucide-react';
 import { useSettings } from '@/components/providers/SettingsProvider';
 import { BtnAcao } from '@/components/BtnAcao';
-import { BTN_PRIMARY, BTN_OUTLINE, BTN_DANGER } from '@/lib/button-styles';
+import { BTN_DANGER, BTN_DANGER_SOFT, BTN_OUTLINE, BTN_PRIMARY } from '@/lib/button-styles';
 import {
   SESSION_TIMEOUT_MIN_SECONDS,
   SESSION_TIMEOUT_MAX_SECONDS,
@@ -269,13 +269,13 @@ export function SecurityAccessTab() {
                 <p className="text-xs text-slate-600">Rio de Janeiro, BR • Há 2 dias</p>
               </div>
             </div>
-            <button className={BTN_DANGER}>
+            <button className={BTN_DANGER_SOFT}>
               Encerrar
             </button>
           </div>
 
           <div className="pt-2">
-            <button className={BTN_DANGER}>
+            <button className={BTN_DANGER_SOFT}>
               Encerrar todas as outras sessões
             </button>
           </div>

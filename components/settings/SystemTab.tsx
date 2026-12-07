@@ -6,7 +6,7 @@ import { supabase, getSupabaseConfig } from '@/lib/supabase';
 import { getAppEnv } from '@/lib/env';
 import { toast } from 'sonner';
 import { BtnAcao } from '@/components/BtnAcao';
-import { BTN_PRIMARY, BTN_OUTLINE, BTN_DANGER } from '@/lib/button-styles';
+import { BTN_DANGER, BTN_DANGER_SOFT, BTN_OUTLINE, BTN_PRIMARY } from '@/lib/button-styles';
 
 const SQL_SCRIPT = `-- 1. Users Table (RBAC)
 CREATE TABLE IF NOT EXISTS users (
@@ -1176,7 +1176,7 @@ export function SystemTab() {
                 slug="audit.delete"
                 onClick={handleCleanAudit}
                 disabled={cleaningAudit || !auditStartDate || !auditEndDate}
-                className={BTN_DANGER}
+                className={BTN_DANGER_SOFT}
               >
                 {cleaningAudit ? (
                   <>

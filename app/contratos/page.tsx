@@ -47,7 +47,7 @@ import { cn, formatProcessNumber, formatDate, formatCurrency, formatCurrencyEdit
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
 import { AutoResizeText } from '@/components/ui/AutoResizeText'
 import { ContractNumberBadge } from '@/components/ui/ContractNumberBadge'
-import { BTN_CHIP, BTN_CHIP_ACTIVE, BTN_DANGER, BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE, BTN_PRIMARY, BTN_PRIMARY_FOOTER, BTN_SECONDARY } from '@/lib/button-styles'
+import { BTN_CHIP, BTN_CHIP_ACTIVE, BTN_DANGER, BTN_DANGER_SOFT, BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE, BTN_PRIMARY, BTN_PRIMARY_FOOTER, BTN_SECONDARY } from '@/lib/button-styles'
 import { groupContracts, type StatusGroupKey } from './_lib/contractGrouping'
 import { ReceiptModal } from '@/components/receipts/ReceiptModal'
 import type { ReceiptData } from '@/lib/receipt'
@@ -1860,7 +1860,7 @@ export default function FinanceiroPage() {
                           <BtnAcao
                             slug="contracts.update"
                             onClick={(e) => handleCancelClick(e, contract)}
-                            className={BTN_DANGER}
+                            className={BTN_DANGER_SOFT}
                           >
                             Cancelar
                           </BtnAcao>
@@ -2003,7 +2003,7 @@ export default function FinanceiroPage() {
                 <button
                   type="button"
                   onClick={(e) => handleCancelClick(e, contract)}
-                  className={BTN_DANGER}
+                  className={BTN_DANGER_SOFT}
                 >
                   <Trash2 size={13} /> Excluir
                 </button>

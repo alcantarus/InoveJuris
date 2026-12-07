@@ -7,7 +7,7 @@ import { BtnAcao } from '@/components/BtnAcao'
 import { cn, formatCurrency, formatDate } from '@/lib/utils'
 import { usePrivacyVersion } from '@/lib/usePrivacyVersion'
 import { daysUntilDate, getNextDeadline, getResponsibleName, isActiveProcess } from '@/lib/processes'
-import { BTN_DANGER, BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE } from '@/lib/button-styles'
+import { BTN_DANGER, BTN_DANGER_SOFT, BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE } from '@/lib/button-styles'
 
 interface Process {
   id: number
@@ -283,7 +283,7 @@ export function ProcessTable({ processes, lawyers, isVisible, syncingId, onEdit,
                     <BtnAcao
                       slug="processes.delete"
                       onClick={() => onDelete(process.id)}
-                      className={BTN_DANGER}
+                      className={BTN_DANGER_SOFT}
                     >
                       <Trash2 size={15} /> Excluir
                     </BtnAcao>

@@ -17,7 +17,7 @@ import { usePrivacy } from '@/components/providers/PrivacyProvider'
 import { ContractStatementModal } from '@/components/contas-a-receber/ContractStatementModal'
 import { ContractNumberBadge } from '@/components/ui/ContractNumberBadge'
 import { BtnAcao } from '@/components/BtnAcao'
-import { BTN_CHIP, BTN_CHIP_ACTIVE, BTN_DANGER, BTN_ICON, BTN_OUTLINE, BTN_PRIMARY, BTN_PRIMARY_FOOTER, BTN_SECONDARY } from '@/lib/button-styles'
+import { BTN_CHIP, BTN_CHIP_ACTIVE, BTN_DANGER, BTN_DANGER_SOFT, BTN_ICON, BTN_OUTLINE, BTN_PRIMARY, BTN_PRIMARY_FOOTER, BTN_SECONDARY } from '@/lib/button-styles'
 import { ReverseInstallmentModal } from '@/components/contas-a-receber/ReverseInstallmentModal'
 import { ReceiveInstallmentModal, type LastPaymentSelection } from '@/components/contas-a-receber/ReceiveInstallmentModal'
 import { ReceiptModal } from '@/components/receipts/ReceiptModal'
@@ -1504,7 +1504,7 @@ export default function ContasAReceberPage() {
                 <BtnAcao
                   slug="contracts.update"
                   type="button"
-                  className={BTN_DANGER}
+                  className={BTN_DANGER_SOFT}
                   onClick={cancelContract}
                   disabled={cancelBlocked}
                   title={
@@ -2063,7 +2063,7 @@ export default function ContasAReceberPage() {
                       type="button"
                       onClick={() => hasChildren && canCollapse ? openCollapseModal(rec) : openReverseModal(rec)}
                       disabled={!canReverse}
-                      className={BTN_DANGER}
+                      className={BTN_DANGER_SOFT}
                     >
                       <RotateCcw size={13} /> Estornar
                     </button>

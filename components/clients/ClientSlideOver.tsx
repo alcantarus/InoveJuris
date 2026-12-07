@@ -4,7 +4,7 @@ import { BtnAcao } from '@/components/BtnAcao';
 import { LegalGuardianLinkModal } from '@/components/clients/LegalGuardianLinkModal';
 import type { GuardianLink } from '@/lib/client-guardians';
 import { X, Mail, Phone, MapPin, User, FileText, AlertTriangle, Pencil, Printer, Trash2, Link2 } from 'lucide-react';
-import { BTN_DANGER, BTN_OUTLINE, BTN_PRIMARY } from '@/lib/button-styles';
+import { BTN_DANGER, BTN_DANGER_SOFT, BTN_OUTLINE, BTN_PRIMARY } from '@/lib/button-styles';
 
 interface Client {
   id: number
@@ -169,7 +169,7 @@ export const ClientSlideOver: React.FC<ClientSlideOverProps> = ({ isOpen, onClos
             <button
               type="button"
               onClick={() => onDelete(client)}
-              className={BTN_DANGER}
+              className={BTN_DANGER_SOFT}
             >
               <Trash2 size={13} /> Excluir
             </button>

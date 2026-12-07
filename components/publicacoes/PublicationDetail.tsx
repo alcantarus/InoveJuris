@@ -26,7 +26,7 @@ import {
   type PublicationLawyerOption,
   type PublicationProcessOption,
 } from '@/lib/publications'
-import { BTN_DANGER, BTN_ICON, BTN_OUTLINE, BTN_PRIMARY, BTN_SECONDARY } from '@/lib/button-styles'
+import { BTN_DANGER, BTN_DANGER_SOFT, BTN_ICON, BTN_OUTLINE, BTN_PRIMARY, BTN_SECONDARY } from '@/lib/button-styles'
 
 type Mode = 'view' | 'ignore' | 'deadline'
 
@@ -356,7 +356,7 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
               </label>
               <div className="flex gap-2">
                 <button type="button" onClick={handleIgnore} disabled={saving}
-                  className={BTN_DANGER}>
+                  className={BTN_DANGER_SOFT}>
                   {saving ? 'Salvando...' : 'Confirmar ignoração'}
                 </button>
                 <button type="button" onClick={() => setMode('view')}

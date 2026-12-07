@@ -34,7 +34,7 @@ import {
 
 import { getAppEnv } from '@/lib/env'
 import { getTodayBR } from '@/lib/utils'
-import { BTN_DANGER, BTN_OUTLINE, BTN_PRIMARY } from '@/lib/button-styles'
+import { BTN_DANGER, BTN_DANGER_SOFT, BTN_OUTLINE, BTN_PRIMARY } from '@/lib/button-styles'
 
 const ptBRDateTimeFormatter = new Intl.DateTimeFormat('pt-BR', {
   day: '2-digit',
@@ -627,7 +627,7 @@ export function AuditAccessLogs() {
                             {status.label === 'Ativa' && (
                               <button
                                 onClick={() => handleTerminateSession(log.id)}
-                                className={BTN_DANGER}
+                                className={BTN_DANGER_SOFT}
                               >
                                 <XCircle size={14} />
                                 Derrubar
@@ -700,7 +700,7 @@ export function AuditAccessLogs() {
                       {status.label === 'Ativa' && (
                         <button
                           onClick={() => handleTerminateSession(log.id)}
-                          className={BTN_DANGER}
+                          className={BTN_DANGER_SOFT}
                         >
                           <XCircle size={14} />
                           Derrubar

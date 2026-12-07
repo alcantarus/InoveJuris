@@ -22,6 +22,7 @@ import {
   BTN_CHIP,
   BTN_CHIP_ACTIVE,
   BTN_DANGER,
+  BTN_DANGER_SOFT,
   BTN_ICON_DANGER,
   BTN_OUTLINE,
   BTN_PRIMARY,
@@ -1172,7 +1173,7 @@ export default function DocumentosPage() {
                         slug="doc_templates.delete"
                         type="button"
                         onClick={() => handleDeleteTemplate(selectedTemplate.id, selectedTemplate.file_url)}
-                        className={BTN_DANGER}
+                        className={BTN_DANGER_SOFT}
                       >
                         <Trash2 size={13} /> Excluir
                       </BtnAcao>
