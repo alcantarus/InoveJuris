@@ -334,6 +334,8 @@ function LoginPageContent() {
                   onSubmit={mfaChallenge ? (e) => { e.preventDefault(); void verifyMfa() } : handleValidate}
                   className="space-y-5"
                 >
+                  {!mfaChallenge && (
+                    <>
                   <div>
                     <label htmlFor="login-email" className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">E-mail</label>
                     <div className="relative">
@@ -383,6 +385,8 @@ function LoginPageContent() {
                     <input type="checkbox" className="h-3.5 w-3.5 rounded border-slate-300 accent-blue-600" />
                     Manter conectado neste dispositivo
                   </label>
+                    </>
+                  )}
 
                   {mfaChallenge && (
                     <div className="rounded-xl border border-blue-300/40 bg-blue-500/10 p-3">
@@ -391,6 +395,7 @@ function LoginPageContent() {
                       </label>
                       <input
                         id="login-mfa"
+                        autoFocus
                         inputMode="numeric"
                         autoComplete="one-time-code"
                         maxLength={6}
@@ -400,7 +405,7 @@ function LoginPageContent() {
                         onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                       />
                       <p className="mt-1 text-[10px] text-blue-200/80">
-                        Abra o app autenticador e digite os 6 dígitos.
+                        Abra o app autenticador e digite os 6 dígitos gerados para sua conta.
                       </p>
                     </div>
                   )}
@@ -419,6 +424,20 @@ function LoginPageContent() {
                     </span>
                     {isLoading || mfaLoading ? <ChevronRight size={18} /> : <ArrowRight size={18} />}
                   </button>
+
+                  {mfaChallenge && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMfaChallenge(null)
+                        setMfaCode('')
+                        setError('')
+                      }}
+                      className="w-full text-center text-xs font-semibold text-slate-500 transition-colors hover:text-slate-700"
+                    >
+                      Cancelar e voltar
+                    </button>
+                  )}
 
                 </motion.form>
               ) : (

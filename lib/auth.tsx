@@ -96,11 +96,14 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 export class AuthRequestError extends Error {
   code?: string
   status?: number
-  constructor(message: string, code?: string, status?: number) {
+  /** Challenge de login pendente (ex.: segundo fator de MFA). */
+  challenge?: string
+  constructor(message: string, code?: string, status?: number, challenge?: string) {
     super(message)
     this.name = 'AuthRequestError'
     this.code = code
     this.status = status
+    this.challenge = challenge
   }
 }
 
@@ -117,7 +120,8 @@ async function postAuth(action: string, payload: Record<string, unknown> = {}): 
     throw new AuthRequestError(
       data?.error || 'Falha de comunicação com o servidor de autenticação.',
       typeof data?.code === 'string' ? data.code : undefined,
-      response.status
+      response.status,
+      typeof data?.challenge === 'string' ? data.challenge : undefined
     )
   }
 
@@ -368,7 +372,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       window.location.assign(nextPath)
       return { success: true }
     } catch (err: any) {
-      return { success: false, error: err?.message || 'Erro ao conectar ao servidor de sessão.' }
+      return {
+        success: false,
+        error: err?.message || 'Erro ao conectar ao servidor de sessão.',
+        code: err?.code,
+        challenge: err?.challenge,
+      }
     }
   }, [loadOrganizations, loadDemoPermissions, loadPermissions])
 
