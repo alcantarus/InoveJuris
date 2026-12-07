@@ -3,7 +3,30 @@ import { cookies } from 'next/headers';
 import { createServiceRoleClient, ServiceRoleConfigError } from '@/lib/supabase-service';
 import { authErrorResponse, requireAdminContext, serverCan } from '@/lib/server-auth';
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * Serializa um valor para dentro de <script>. JSON.stringify NAO escapa
+ * `</script>`, entao os caracteres perigosos viram escapes unicode.
+ */
+function toScriptLiteral(value: unknown): string {
+  return JSON.stringify(value ?? null)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
 export async function GET(request: Request) {
+  const origin = new URL(request.url).origin;
   const { searchParams } = new URL(request.url);
   const code = searchParams.get('code');
   const state = searchParams.get('state');
@@ -11,8 +34,8 @@ export async function GET(request: Request) {
 
   const htmlError = (msg: string) =>
     new NextResponse(
-      `<html><body><script>window.opener?.postMessage({ type: 'OAUTH_ERROR', error: ${JSON.stringify(msg)} }, '*'); window.close();</script><p>${msg}</p></body></html>`,
-      { headers: { 'Content-Type': 'text/html' } }
+      `<html><body><script>window.opener?.postMessage({ type: 'OAUTH_ERROR', error: ${toScriptLiteral(msg)} }, ${toScriptLiteral(origin)}); window.close();</script><p>${escapeHtml(msg)}</p></body></html>`,
+      { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } }
     );
 
   if (error) return htmlError(error);
@@ -125,8 +148,8 @@ export async function GET(request: Request) {
     }, { onConflict: 'key,environment,organization_id' });
 
     return new NextResponse(
-      `<html><body><script>if(window.opener){window.opener.postMessage({ type: 'OAUTH_SUCCESS', provider: ${JSON.stringify(provider)}, email: ${JSON.stringify(userEmail)} }, '*'); window.close();} else { document.body.innerHTML='Authentication successful! You can close this window.'; }</script><p>Authentication successful. Closing...</p></body></html>`,
-      { headers: { 'Content-Type': 'text/html' } }
+      `<html><body><script>if(window.opener){window.opener.postMessage({ type: 'OAUTH_SUCCESS', provider: ${toScriptLiteral(provider)}, email: ${toScriptLiteral(userEmail)} }, ${toScriptLiteral(origin)}); window.close();} else { document.body.innerHTML='Authentication successful! You can close this window.'; }</script><p>Authentication successful. Closing...</p></body></html>`,
+      { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } }
     );
   } catch (err: any) {
     const unauthorized = authErrorResponse(err);

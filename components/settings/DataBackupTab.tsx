@@ -77,6 +77,8 @@ export function DataBackupTab() {
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
+      // Só aceita mensagens do próprio app (callback OAuth same-origin).
+      if (event.origin !== window.location.origin) return;
       if (event.data?.type === 'OAUTH_SUCCESS') {
         toast.success(`Conectado com sucesso: ${event.data.email}`);
         // Optionally update local state or refresh settings

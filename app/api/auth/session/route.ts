@@ -5,7 +5,7 @@ import { UAParser } from 'ua-parser-js'
 import { AppEnv } from '@/lib/env'
 import { signSessionToken } from '@/lib/jwt'
 import { resolveOrganizationId } from '@/lib/organization'
-import { requireSessionContext, serverCan, authErrorResponse } from '@/lib/server-auth'
+import { requireSessionContext, requireSuperadminContext, serverCan, authErrorResponse } from '@/lib/server-auth'
 import { rateLimit, getClientIp } from '@/lib/rate-limit'
 import { getMaintenanceState } from '@/lib/maintenance'
 
@@ -15,6 +15,15 @@ function getIp(request: Request) {
   const forwarded = request.headers.get('x-forwarded-for')
   if (forwarded) return forwarded.split(',')[0].trim()
   return request.headers.get('x-real-ip') || 'Unknown'
+}
+
+/**
+ * Política mínima de senha para criação/definição de credenciais.
+ * Login continua aceitando senhas antigas (o usuário é quem digita a senha),
+ * mas nenhuma senha nova fraca pode ser gravada.
+ */
+function isStrongPassword(value: string): boolean {
+  return value.length >= 12 && /[A-Za-z]/.test(value) && /\d/.test(value)
 }
 
 function getReadableUserAgent(request: Request, supplied?: unknown) {
@@ -172,7 +181,7 @@ export async function POST(request: Request) {
       if (!data?.success) return fail(data?.error || 'E-mail ou senha inválidos.', 401, typeof data?.code === 'string' ? data.code : undefined)
 
       // Modo de manutenção: bloqueia novos logins de usuários comuns.
-      const maintenance = await getMaintenanceState()
+      const maintenance = await getMaintenanceState(context.environment)
       if (maintenance.enabled && data.user?.is_superadmin !== true) {
         return fail(maintenance.message, 503, 'MAINTENANCE')
       }
@@ -417,6 +426,11 @@ if (action === 'logout') {
       const denied = await authorizeAction(payload.id ? 'users.update' : 'users.create')
       if (denied) return denied
 
+      const newPassword = typeof payload.password === 'string' ? payload.password : ''
+      if (newPassword && !isStrongPassword(newPassword)) {
+        return fail('A senha deve ter ao menos 12 caracteres, incluindo letras e números.', 400)
+      }
+
       const { data, error } = await supabase.rpc('app_admin_save_user', {
         p_session_id: context.sessionId,
         p_payload: payload,
@@ -444,11 +458,18 @@ if (action === 'logout') {
     }
 
     if (action === 'impersonate') {
-      if (!context.sessionId) return fail('Sessão inválida.', 401)
+      // Assumir outra conta é operação de suporte da plataforma: somente
+      // superadministrador. O RPC também valida (defesa em profundidade).
+      await requireSuperadminContext()
+
+      const targetUserId = Number(body.targetUserId)
+      if (!Number.isFinite(targetUserId) || targetUserId <= 0) {
+        return fail('Usuário inválido.')
+      }
 
       const { data, error } = await supabase.rpc('app_admin_impersonate', {
         p_session_id: context.sessionId,
-        p_target_user_id: body.targetUserId,
+        p_target_user_id: targetUserId,
         p_ip: ip,
         p_user_agent: userAgent,
       })
@@ -522,7 +543,9 @@ if (action === 'logout') {
     }
 
     return fail('Ação inválida.')
-  } catch {
+  } catch (error) {
+    const authResponse = authErrorResponse(error)
+    if (authResponse) return authResponse
     return fail('Erro interno de autenticação.', 500)
   }
 }

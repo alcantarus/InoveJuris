@@ -115,110 +115,12 @@ export function SessionMonitor() {
     };
   }, [user, logout, isLoginPage]);
 
-  // Aviso de fechamento da aba/janela. O sendBeacon funciona durante o
-  // descarregamento e envia os cookies httpOnly da sessão ao servidor.
-  //
-  // Cuidado: no celular/tablet o navegador também dispara pagehide quando o
-  // usuário navega para outra página do sistema, troca de app, bloqueia a tela
-  // ou abre o teclado. Nesses casos o aviso NÃO deve ser enviado, senão
-  // `app_logout_all_user_sessions` encerra a sessão em todos os dispositivos.
-  // Para esses cenários vale a tolerância de 20 min do servidor.
-  useEffect(() => {
-    if (isLoginPage || !user) return;
-
-    let closeNotified = false;
-    let navigatingInsideApp = false;
-    let navigationResetTimer: ReturnType<typeof setTimeout> | null = null;
-
-    // Ponteiro grosso = celular/tablet. Nesses aparelhos não há sinal
-    // confiável que diferencie "fechou a aba" de "trocou de app".
-    const isTouchDevice =
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(pointer: coarse)').matches;
-
-    const markInternalNavigation = (event: MouseEvent) => {
-      if (event.defaultPrevented || event.button !== 0) return;
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-
-      const target = event.target as Element | null;
-      const anchor = target?.closest?.('a[href]') as HTMLAnchorElement | null;
-      if (!anchor) return;
-      if (anchor.target && anchor.target !== '_self') return;
-      if (anchor.hasAttribute('download')) return;
-
-      try {
-        const url = new URL(anchor.href, window.location.href);
-        if (url.origin === window.location.origin && url.href !== window.location.href) {
-          navigatingInsideApp = true;
-          // Se a navegação for cancelada, volta a permitir o aviso de fechamento.
-          if (navigationResetTimer) clearTimeout(navigationResetTimer);
-          navigationResetTimer = setTimeout(() => {
-            navigatingInsideApp = false;
-          }, 5000);
-        }
-      } catch {
-        // href inválido: ignora
-      }
-    };
-
-    const notifyClose = () => {
-      if (closeNotified) return;
-      if (isTouchDevice) return; // celular/tablet: usa a tolerância de 90 s
-      if (navigatingInsideApp) return; // navegação interna não é fechamento
-      closeNotified = true;
-
-      const payload = JSON.stringify({ action: 'close_session' });
-
-      if (typeof navigator.sendBeacon === 'function') {
-        navigator.sendBeacon(
-          '/api/auth/session',
-          new Blob([payload], { type: 'application/json' })
-        );
-        return;
-      }
-
-      void fetch('/api/auth/session', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: payload,
-        credentials: 'same-origin',
-        keepalive: true,
-      }).catch(() => undefined);
-    };
-
-    const handlePageHide = () => {
-      // Reload mantém a página visível; aba/janela fechada ou saída do sistema
-      // passa por visibilitychange -> hidden antes do pagehide.
-      if (document.visibilityState === 'hidden') {
-        notifyClose();
-      }
-    };
-    const handleBeforeUnload = () => {
-      if (document.visibilityState === 'hidden') {
-        notifyClose();
-      }
-    };
-    const handlePageShow = (event: PageTransitionEvent) => {
-      // Retorno do BFCache: a aba voltou a existir e pode gerar novo aviso.
-      if (event.persisted) {
-        closeNotified = false;
-        navigatingInsideApp = false;
-      }
-    };
-
-    document.addEventListener('click', markInternalNavigation, true);
-    window.addEventListener('pagehide', handlePageHide);
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    window.addEventListener('pageshow', handlePageShow);
-
-    return () => {
-      if (navigationResetTimer) clearTimeout(navigationResetTimer);
-      document.removeEventListener('click', markInternalNavigation, true);
-      window.removeEventListener('pagehide', handlePageHide);
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-      window.removeEventListener('pageshow', handlePageShow);
-    };
-  }, [user, isLoginPage]);
+  // O aviso de fechamento (close_session via sendBeacon) foi removido em
+  // 07/12/2026. O cookie de sessão é compartilhado por TODAS as abas do
+  // navegador: fechar uma aba encerrava a sessão das demais, e reloads em
+  // alguns navegadores também disparavam o beacon. A sessão agora termina por
+  // inatividade (timeout configurado), logout explícito, novo login no mesmo
+  // ambiente, encerramento administrativo ou pelo limite absoluto de 12 h.
 
   useEffect(() => {
     if (isLoginPage) return;

@@ -1,14 +1,40 @@
 ﻿import type { NextConfig } from 'next';
 
+const isDev = process.env.NODE_ENV !== 'production';
+
+// Host do projeto Supabase (REST + Realtime). Mantido explícito: um `https:`
+// genérico em connect-src permitiria exfiltração para qualquer host.
+const SUPABASE_HOST = 'https://jhlxzqsgmudkbjkynqdl.supabase.co';
+const SUPABASE_WS = 'wss://jhlxzqsgmudkbjkynqdl.supabase.co';
+
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  // 'unsafe-inline' ainda é exigido pelos scripts inline do Next; 'unsafe-eval'
+  // fica restrito ao desenvolvimento (HMR). Próximo passo: CSP por nonce.
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
+  "style-src 'self' 'unsafe-inline'",
+  // Imagens podem vir de URLs externas cadastradas (avatar, marketing).
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  `connect-src 'self' ${SUPABASE_HOST} ${SUPABASE_WS} https://viacep.com.br`,
+  "media-src 'self' data: blob:",
+  "worker-src 'self' blob:",
+  "frame-src 'self' blob: data:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
+
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-  { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+  { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=()' },
   { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
   // HSTS: efetivo apenas em HTTPS (produção). Não prejudica localhost HTTP.
   { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
-  { key: 'Content-Security-Policy', value: "default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-ancestors 'self'; object-src 'none'; base-uri 'self'" },
+  { key: 'Content-Security-Policy', value: contentSecurityPolicy },
 ];
 
 const nextConfig: NextConfig = {

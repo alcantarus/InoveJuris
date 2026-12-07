@@ -47,7 +47,7 @@ export async function POST(request: Request) {
 
     if (error) {
       console.error('Error deleting audit logs:', error);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ error: 'Não foi possível excluir os logs de auditoria.' }, { status: 500 });
     }
 
     return NextResponse.json({ 
@@ -69,7 +69,7 @@ export async function POST(request: Request) {
 
     console.error('Audit Cleanup Error:', error);
     return NextResponse.json(
-      { error: error.message || 'Falha ao limpar logs de auditoria' },
+      { error: 'Falha ao limpar logs de auditoria' },
       { status: 500 }
     );
   }

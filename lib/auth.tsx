@@ -441,6 +441,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem(USER_KEY, JSON.stringify(updatedUser))
       localStorage.setItem(ACTIVITY_KEY, Date.now().toString())
       sessionStorage.setItem(SESSION_MARKER, '1')
+      // getAppEnv() lê o dataset: mantém coerente com o novo ambiente mesmo
+      // antes do reload (evita consultas filtradas pelo ambiente antigo).
+      document.documentElement.dataset.env = newEnv
       setUser(updatedUser)
       await loadPermissions()
       if (options?.reload !== false) window.location.reload()

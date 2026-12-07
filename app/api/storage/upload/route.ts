@@ -15,6 +15,17 @@ export const runtime = 'nodejs'
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
+// Tipos que o navegador pode interpretar como conteúdo ativo. São rebaixados
+// para octet-stream porque o Content-Type vem do cliente e não é confiável.
+const ACTIVE_CONTENT_TYPE_RE =
+  /^(text\/html|application\/xhtml\+xml|image\/svg\+xml|application\/xml|text\/xml|application\/javascript|text\/javascript|application\/x-javascript|application\/x-shockwave-flash)$/i
+
+function safeContentType(file: File): string {
+  const declared = typeof file.type === 'string' ? file.type.trim() : ''
+  if (!declared || ACTIVE_CONTENT_TYPE_RE.test(declared)) return 'application/octet-stream'
+  return declared
+}
+
 function safeExtension(name: string): string {
   const parts = name.split('.')
   if (parts.length < 2) return ''
@@ -92,7 +103,7 @@ export async function POST(request: Request) {
 
     const client = getStorageServiceClient()
     const { error } = await client.storage.from(bucket).upload(path, file, {
-      contentType: file.type || undefined,
+      contentType: safeContentType(file),
       upsert: false,
     })
 

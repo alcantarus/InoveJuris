@@ -80,13 +80,13 @@ export default function OnboardingPage() {
           return
         }
 
-        // Check if environment matches
+        // Ajusta o ambiente apenas nesta página (sem cookie e sem reload): o
+        // cookie app_env é compartilhado com o painel autenticado e
+        // sobrescrevê-lo dessincronizava a sessão do usuário.
         const currentEnv = getAppEnv();
         if (tokenData.environment && tokenData.environment !== currentEnv) {
           console.log(`[Onboarding] Switching environment from ${currentEnv} to ${tokenData.environment}`);
-          document.cookie = `app_env=${tokenData.environment}; path=/; max-age=31536000`;
-          window.location.reload();
-          return;
+          document.documentElement.dataset.env = tokenData.environment;
         }
 
         if (tokenData.used) {

@@ -140,11 +140,12 @@ export async function GET(_req: Request, context: { params: Promise<{ id: string
 
     return NextResponse.json(timeline)
   } catch (error) {
+    console.error('[processes/timeline]', errorMessage(error))
     if (error instanceof ServiceRoleConfigError) {
-      return NextResponse.json({ error: error.message }, { status: 500 })
+      return NextResponse.json({ error: 'Servidor sem configuração de acesso aos dados.' }, { status: 503 })
     }
     return NextResponse.json(
-      { error: errorMessage(error) || 'Não foi possível montar a timeline do processo.' },
+      { error: 'Não foi possível montar a timeline do processo.' },
       { status: 500 }
     )
   }

@@ -24,6 +24,11 @@ const RESERVED_KEYS = new Set([
 ])
 const RESERVED_PREFIXES = ['email_oauth_']
 
+// Chaves de plataforma: gravadas apenas por superadministrador e sempre na
+// camada global (organization_id nulo). Sem isso, um admin de tenant poderia
+// bloquear o login de toda a plataforma via maintenance_mode.
+const SUPERADMIN_ONLY_KEYS = new Set(['maintenance_mode'])
+
 const KEY_PATTERN = /^[a-z][a-z0-9_]{2,63}$/
 
 function isWritableKey(key: string): boolean {
@@ -134,6 +139,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Configuração inválida.' }, { status: 400 })
     }
 
+    const isPlatformKey = SUPERADMIN_ONLY_KEYS.has(key)
+    if (isPlatformKey && admin.user?.is_superadmin !== true) {
+      return NextResponse.json({ error: 'Acesso negado.' }, { status: 403 })
+    }
+
     if (!body || !('value' in body) || body.value === null || body.value === undefined) {
       return NextResponse.json(
         { error: 'O valor da configuração é obrigatório.' },
@@ -156,7 +166,8 @@ export async function POST(request: Request) {
           key,
           value,
           environment: admin.environment,
-          organization_id: admin.organizationId,
+          // Chaves de plataforma vivem só na camada global.
+          organization_id: isPlatformKey ? null : admin.organizationId,
           updated_at: new Date().toISOString(),
           updated_by: admin.userId,
         },

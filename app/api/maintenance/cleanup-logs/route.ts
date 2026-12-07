@@ -1,19 +1,14 @@
 ﻿import { NextResponse } from 'next/server'
 import { createServiceRoleClient } from '@/lib/supabase-service'
+import { authorizeCron } from '@/lib/cron-auth'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
 export async function GET(request: Request) {
   try {
-    const cronSecret = process.env.CRON_SECRET
-    if (!cronSecret) {
-      return NextResponse.json({ error: 'CRON_SECRET não configurado no servidor. Endpoint bloqueado por segurança.' }, { status: 503 })
-    }
-    const auth = request.headers.get('authorization') || ''
-    if (auth !== `Bearer ${cronSecret}`) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
+    const unauthorized = authorizeCron(request)
+    if (unauthorized) return unauthorized
 
     const supabase = createServiceRoleClient()
     const { data, error } = await supabase.rpc('cleanup_old_logs_with_evidence')

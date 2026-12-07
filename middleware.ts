@@ -11,6 +11,9 @@ export function middleware(request: NextRequest) {
     pathname.startsWith('/login') ||
     pathname.startsWith('/api/auth') ||
     pathname.startsWith('/api/invites') ||
+    // Crons da Vercel: sem cookie de sessão; cada rota valida o CRON_SECRET.
+    pathname === '/api/backup/run-scheduled' ||
+    pathname === '/api/maintenance/cleanup-logs' ||
     pathname.startsWith('/_next') ||
     pathname.startsWith('/favicon.ico') ||
     pathname.startsWith('/icon.svg') ||
@@ -27,11 +30,20 @@ export function middleware(request: NextRequest) {
   // bloqueamos requisições que nem chegaram a receber os cookies.
   const sessionId = request.cookies.get('session_id')?.value
   const appEnv = request.cookies.get('app_env')?.value
+  const validEnv = appEnv === 'production' || appEnv === 'test'
 
-  if (!sessionId || !appEnv || (appEnv !== 'production' && appEnv !== 'test')) {
+  if (!sessionId) {
     const response = NextResponse.redirect(new URL('/login', request.url))
     response.cookies.delete('session_id')
     response.cookies.delete('app_env')
+    return response
+  }
+
+  // app_env ausente/inválido NÃO descarta a sessão: a rota de validação
+  // recupera o ambiente real da sessão no banco e regrava o cookie.
+  if (!validEnv) {
+    const response = NextResponse.next()
+    if (appEnv) response.cookies.delete('app_env')
     return response
   }
 

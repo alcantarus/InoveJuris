@@ -153,7 +153,8 @@ export async function GET() {
     if (error instanceof ServiceRoleConfigError) {
       return NextResponse.json({ error: 'Servidor sem configuracao de service role.' }, { status: 503 })
     }
-    return NextResponse.json({ error: error?.message || 'Falha ao ler cofre.' }, { status: 500 })
+    console.error('[backup/vault]', error?.message || error)
+    return NextResponse.json({ error: 'Falha ao ler cofre.' }, { status: 500 })
   }
 }
 
