@@ -25,7 +25,6 @@ export const MENU_PERMISSION: Record<string, string> = {
   '/leads': 'leads.read',
   '/relatorios': 'reports.read',
   '/auditoria': 'audit.read',
-  '/usuarios': 'users.read',
   '/organizacao': 'users.read',
   '/configuracoes': 'settings.read',
 }

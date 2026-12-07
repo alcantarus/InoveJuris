@@ -5,7 +5,7 @@ import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
 import {
   AlertTriangle, ArrowLeft, ArrowRight, Building2, Check, HelpCircle, KeyRound, MailPlus, Pencil,
-  Plus, Search, Shield, ShieldCheck, UserPlus, Users, X, type LucideIcon,
+  Plus, RotateCcw, Search, Shield, ShieldCheck, UserPlus, Users, X, type LucideIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
@@ -13,7 +13,7 @@ import { useAuth } from '@/lib/auth'
 import { getAppEnv } from '@/lib/env'
 import { BtnAcao } from '@/components/BtnAcao'
 import { ConvitesTab } from './ConvitesTab'
-import { BTN_ICON, BTN_OUTLINE, BTN_PRIMARY, BTN_PRIMARY_FOOTER, BTN_SECONDARY, BTN_TILE_INFO } from '@/lib/button-styles'
+import { BTN_ICON, BTN_ICON_DANGER, BTN_ICON_WARN, BTN_OUTLINE, BTN_PRIMARY, BTN_PRIMARY_FOOTER, BTN_SECONDARY, BTN_TILE_INFO } from '@/lib/button-styles'
 
 type Company = { id: string; name: string; is_demo: boolean; members?: number; documento?: string | null; cidade?: string | null; uf?: string | null; slug?: string | null }
 type Profile = { id: number; name: string; description: string; environment: string; keys: string[] }
@@ -34,6 +34,8 @@ type Person = {
   email: string
   role_name?: string
   expiration_date?: string | null
+  mfa_required?: boolean | null
+  mfa_enabled?: boolean | null
   companies?: Array<{ id: string; name: string; is_demo: boolean }>
 }
 type Permission = { slug: string; description: string }
@@ -309,6 +311,7 @@ export default function OrganizacaoPage() {
   const [inviteOpen, setInviteOpen] = useState(false)
   const [inviteHighlight, setInviteHighlight] = useState<string | null>(null)
   const [people, setPeople] = useState<Person[]>([])
+  const [mfaBusy, setMfaBusy] = useState<number | null>(null)
   const [companies, setCompanies] = useState<Company[]>([])
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [permissions, setPermissions] = useState<Permission[]>([])
@@ -398,7 +401,7 @@ export default function OrganizacaoPage() {
     if (!options?.silent) setLoading(true)
     try {
       const [peopleRes, companiesRes, profilesRes, permissionsRes, aliasesRes, linksRes] = await Promise.all([
-        supabase.from('users').select('id, name, email, expiration_date').order('name'),
+        supabase.from('users').select('id, name, email, expiration_date, mfa_required, mfa_enabled').order('name'),
         unified('companies'),
         unified('profiles'),
         supabase.from('permissions').select('slug, description').order('slug'),
@@ -450,6 +453,40 @@ export default function OrganizacaoPage() {
   }, [])
 
   useEffect(() => { void load() }, [user?.id, load])
+
+  // MFA de outros usuários: exigir/liberar e resetar (aparelho perdido).
+  const mfaAction = useCallback(
+    async (person: Person, action: 'admin_set_required' | 'admin_reset') => {
+      if (mfaBusy !== null) return
+      setMfaBusy(person.id)
+      try {
+        const body =
+          action === 'admin_set_required'
+            ? { action, user_id: person.id, required: !person.mfa_required }
+            : { action, user_id: person.id }
+        const response = await fetch('/api/auth/mfa', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        })
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok) throw new Error(data?.error || 'Falha na operação de MFA.')
+        toast.success(
+          action === 'admin_set_required'
+            ? person.mfa_required
+              ? 'Exigência de MFA removida.'
+              : 'MFA exigida para este usuário.'
+            : 'MFA resetada.'
+        )
+        await load()
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : 'Falha na operação de MFA.')
+      } finally {
+        setMfaBusy(null)
+      }
+    },
+    [load, mfaBusy]
+  )
 
   // Lê o ambiente do <html data-env> só no cliente (evita divergência de hidratação).
   useEffect(() => { setActiveEnv(getAppEnv()) }, [])
@@ -1207,9 +1244,6 @@ export default function OrganizacaoPage() {
         <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-3 text-sm text-blue-900 sm:p-4">
           <b>Um módulo só.</b> Crie a pessoa, escolha ou crie o escritório, escolha ou crie o perfil e ajuste
           as permissões <b>módulo × CRUD</b> — com prévia do menu antes de salvar.
-          <span className="mt-1 block text-xs text-blue-700">
-            O cadastro legado <a className="underline" href="/usuarios">/usuarios</a> foi desativado para evitar inconsistências; use este módulo.
-          </span>
         </div>
 
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-3">
@@ -1315,9 +1349,36 @@ export default function OrganizacaoPage() {
                           </div>
                         </td>
                         <td className="p-3">
-                          <button onClick={() => void openWizard(p)} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1 text-xs font-bold text-blue-700 transition-colors hover:bg-blue-50">
-                            <Pencil size={14} /> Gerenciar
-                          </button>
+                          <div className="flex items-center justify-end gap-1.5">
+                            {p.mfa_enabled ? (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700"><ShieldCheck size={11} /> MFA ativa</span>
+                            ) : p.mfa_required ? (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700"><Shield size={11} /> MFA pendente</span>
+                            ) : null}
+                            <button
+                              type="button"
+                              onClick={() => void mfaAction(p, 'admin_set_required')}
+                              disabled={mfaBusy === p.id}
+                              title={p.mfa_required ? 'Deixar de exigir MFA' : 'Exigir MFA deste usuário'}
+                              className={p.mfa_required ? BTN_ICON_WARN : BTN_ICON}
+                            >
+                              <ShieldCheck size={15} />
+                            </button>
+                            {(p.mfa_enabled || p.mfa_required) && (
+                              <button
+                                type="button"
+                                onClick={() => void mfaAction(p, 'admin_reset')}
+                                disabled={mfaBusy === p.id}
+                                title="Resetar MFA (aparelho perdido)"
+                                className={BTN_ICON_DANGER}
+                              >
+                                <RotateCcw size={15} />
+                              </button>
+                            )}
+                            <button onClick={() => void openWizard(p)} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1 text-xs font-bold text-blue-700 transition-colors hover:bg-blue-50">
+                              <Pencil size={14} /> Gerenciar
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     )
@@ -1337,9 +1398,38 @@ export default function OrganizacaoPage() {
                         <p className="break-words font-semibold text-slate-900">{p.name}</p>
                         <p className="break-all text-xs text-slate-500">{p.email}</p>
                       </div>
-                      <button onClick={() => void openWizard(p)} className={BTN_TILE_INFO + ' shrink-0 whitespace-nowrap'}>
-                        <Pencil size={14} /> Gerenciar
-                      </button>
+                      <div className="flex shrink-0 flex-col items-end gap-1.5">
+                        <button onClick={() => void openWizard(p)} className={BTN_TILE_INFO + ' whitespace-nowrap'}>
+                          <Pencil size={14} /> Gerenciar
+                        </button>
+                        <div className="flex items-center gap-1.5">
+                          {p.mfa_enabled ? (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700"><ShieldCheck size={11} /> MFA</span>
+                          ) : p.mfa_required ? (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700"><Shield size={11} /> Pendente</span>
+                          ) : null}
+                          <button
+                            type="button"
+                            onClick={() => void mfaAction(p, 'admin_set_required')}
+                            disabled={mfaBusy === p.id}
+                            title={p.mfa_required ? 'Deixar de exigir MFA' : 'Exigir MFA deste usuário'}
+                            className={p.mfa_required ? BTN_ICON_WARN : BTN_ICON}
+                          >
+                            <ShieldCheck size={15} />
+                          </button>
+                          {(p.mfa_enabled || p.mfa_required) && (
+                            <button
+                              type="button"
+                              onClick={() => void mfaAction(p, 'admin_reset')}
+                              disabled={mfaBusy === p.id}
+                              title="Resetar MFA (aparelho perdido)"
+                              className={BTN_ICON_DANGER}
+                            >
+                              <RotateCcw size={15} />
+                            </button>
+                          )}
+                        </div>
+                      </div>
                     </div>
                     <div className="flex flex-wrap gap-1">
                       {prod && <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">● Produção</span>}

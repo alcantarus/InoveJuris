@@ -52,7 +52,6 @@ export const MODULE_LABELS: Record<string, string> = {
   '/auditoria': 'Auditoria',
   '/organizacao': 'Usuários & Organizações',
   '/configuracoes': 'Configurações',
-  '/usuarios': 'Usuários',
 }
 
 /** Reduz uma rota (ex.: /processos/123) ao modulo raiz correspondente. */
