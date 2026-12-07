@@ -19,7 +19,7 @@ interface DashboardExtraCardsProps {
 import { getAppEnv } from '@/lib/env'
 // ... (outros imports)
 
-export default function DashboardExtraCards({ data, isVisible, toggleVisibility, user }: DashboardExtraCardsProps) {
+export default function DashboardExtraCards({ data, isVisible, toggleVisibility }: DashboardExtraCardsProps) {
   usePrivacyVersion()
   const { can } = useAuth()
   const newClientsRef = useRef<HTMLDivElement>(null);
@@ -55,7 +55,7 @@ export default function DashboardExtraCards({ data, isVisible, toggleVisibility,
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
       {/* Novos Clientes */}
-      {user?.canAccessClients && (
+      {can('clients.read') && (
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm" ref={newClientsRef}>
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-bold text-slate-500 uppercase tracking-wider">Novos Clientes (Mês)</h3>
@@ -113,7 +113,7 @@ export default function DashboardExtraCards({ data, isVisible, toggleVisibility,
       )}
 
       {/* Carga de Trabalho */}
-      {user?.canAccessProcesses && (
+      {can('processes.read') && (
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm" ref={workloadRef}>
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-bold text-slate-500 uppercase tracking-wider">Carga de Trabalho</h3>
@@ -138,7 +138,7 @@ export default function DashboardExtraCards({ data, isVisible, toggleVisibility,
       )}
 
       {/* Tempo Médio de Ciclo */}
-      {user?.canAccessProcesses && (
+      {can('processes.read') && (
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm" ref={cycleTimeRef}>
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-bold text-slate-500 uppercase tracking-wider">Ciclo Médio (Dias)</h3>

@@ -33,8 +33,6 @@ type Person = {
   name: string
   email: string
   role_name?: string
-  canAccessProdEnv?: boolean
-  canAccessTestEnv?: boolean
   expiration_date?: string | null
   companies?: Array<{ id: string; name: string; is_demo: boolean }>
 }
@@ -348,7 +346,6 @@ export default function OrganizacaoPage() {
   const [form, setForm] = useState({
     personId: null as number | null,
     name: '', email: '', password: '',
-    prodEnv: true, demoEnv: true,
     companyId: '', companyMode: 'existing' as 'existing' | 'new',
     newCompanyName: '', newCompanyDemo: false,
     profileId: null as number | null, profileMode: 'existing' as 'existing' | 'new',
@@ -401,7 +398,7 @@ export default function OrganizacaoPage() {
     if (!options?.silent) setLoading(true)
     try {
       const [peopleRes, companiesRes, profilesRes, permissionsRes, aliasesRes, linksRes] = await Promise.all([
-        supabase.from('users').select('id, name, email, "canAccessProdEnv", "canAccessTestEnv", expiration_date').order('name'),
+        supabase.from('users').select('id, name, email, expiration_date').order('name'),
         unified('companies'),
         unified('profiles'),
         supabase.from('permissions').select('slug, description').order('slug'),
@@ -737,8 +734,6 @@ export default function OrganizacaoPage() {
       name: found?.name || (target && 'name' in target ? (target as Person).name : '') || '',
       email: found?.email || (target && 'email' in target ? (target as Person).email : '') || '',
       password: '',
-      prodEnv: personInfo?.canAccessProdEnv ?? true,
-      demoEnv: personInfo?.canAccessTestEnv ?? true,
       companyId: foundCompanyId,
       companyMode: 'existing',
       newCompanyName: '', newCompanyDemo: false,
@@ -1078,12 +1073,6 @@ export default function OrganizacaoPage() {
       const chosenCompany = companies.find(c => c.id === targetCompanyId)
       const restricted = Boolean(chosenCompany?.is_demo) || form.newCompanyDemo
       const environment: 'production' | 'test' = restricted ? 'test' : 'production'
-      flags.canAccessProdEnv = restricted ? false : form.prodEnv
-      flags.canAccessTestEnv = form.demoEnv || restricted
-
-      if (!flags.canAccessProdEnv && !flags.canAccessTestEnv) {
-        throw new Error('Selecione ao menos um ambiente de acesso para a pessoa.')
-      }
 
       const personRes = await authAction('admin_save_user', {
         payload: {
@@ -1199,7 +1188,7 @@ export default function OrganizacaoPage() {
   const filteredPeople = people.filter(p => {
     if (!`${p.name} ${p.email}`.toLowerCase().includes(search.toLowerCase())) return false
     const prod = (p.companies || []).some(c => !c.is_demo)
-    const demo = (p.companies || []).some(c => c.is_demo) || Boolean(p.canAccessTestEnv)
+    const demo = (p.companies || []).some(c => c.is_demo)
     if (envFilter === 'prod') return prod
     if (envFilter === 'demo') return demo && !prod
     if (envFilter === 'none') return !prod && !demo
@@ -1303,7 +1292,7 @@ export default function OrganizacaoPage() {
                 <tbody>
                   {filteredPeople.map(p => {
                     const prod = (p.companies || []).some(c => !c.is_demo)
-                    const demo = (p.companies || []).some(c => c.is_demo) || Boolean(p.canAccessTestEnv)
+                    const demo = (p.companies || []).some(c => c.is_demo)
                     return (
                       <tr key={p.id} className="border-t border-[#eef2f9] transition-colors hover:bg-[#f6faff]">
                         <td className="p-3 font-semibold">{p.name}</td>
@@ -1340,7 +1329,7 @@ export default function OrganizacaoPage() {
             <div className="divide-y divide-[#eef2f9] md:hidden">
               {filteredPeople.map(p => {
                 const prod = (p.companies || []).some(c => !c.is_demo)
-                const demo = (p.companies || []).some(c => c.is_demo) || Boolean(p.canAccessTestEnv)
+                const demo = (p.companies || []).some(c => c.is_demo)
                 return (
                   <div key={p.id} className="space-y-2 p-4">
                     <div className="flex items-start justify-between gap-3">
@@ -2386,23 +2375,11 @@ export default function OrganizacaoPage() {
                       const shouldRestrict = Boolean(chosen?.is_demo) || form.newCompanyDemo
                       return (
                         <div className={`mt-3 rounded-lg border p-3 text-xs ${shouldRestrict ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-[#e3e8f2] bg-slate-50 text-slate-600'}`}>
-                          <label className="flex items-center gap-2">
-                            <input
-                              type="checkbox"
-                              checked={shouldRestrict ? false : form.prodEnv}
-                              disabled={shouldRestrict}
-                              onChange={e => set('prodEnv', e.target.checked)}
-                            />
-                            Pode entrar em <b>Produção</b>
-                          </label>
-                          <label className="mt-2 flex items-center gap-2">
-                            <input
-                              type="checkbox"
-                              checked
-                              disabled
-                            />
-                            Pode entrar em <b>Homologação</b>
-                          </label>
+                          <p>
+                            O acesso a ambiente segue a organização vinculada:{' '}
+                            <b>{shouldRestrict ? 'Homologação' : 'Produção'}</b>
+                            {shouldRestrict ? ' (base de demonstração)' : ''}.
+                          </p>
                           {shouldRestrict && (
                             <p className="mt-2 font-semibold">
                               Organização de homologação: o acesso à base de produção foi bloqueado automaticamente.
