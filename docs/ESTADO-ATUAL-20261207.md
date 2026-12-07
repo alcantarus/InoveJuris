@@ -1,49 +1,55 @@
-# Checkpoint · 07/12/2026 · RBAC/RLS fechados, segurança e padronização
+# Checkpoint · 07-08/12/2026 · estado consolidado
 
-> Substitui `docs/ESTADO-ATUAL-20261203.md` como checkpoint operacional.
-> Histórico detalhado anterior permanece nos documentos citados.
+> Documento de retomada. Substitui `docs/ESTADO-ATUAL-20261203.md` e a primeira versão
+> deste checkpoint. Produção: https://inove-juris.vercel.app
 
-## Entregas concluídas
+## 1. Concluído nesta série
 
-| Área | Entrega | Commit |
-|---|---|---|
-| Recibos | Logomarca no recibo (PDF/PNG), cabeçalho aprovado, PDF sem retângulo preto e botão Compartilhar (Web Share API) | `975d365` |
-| Notificações | Ações Lido + Lixeira sempre visíveis | `7020d20` |
-| Convites | Tabela `member_invites`, 7 RPCs, aceite por link `/convite/<token>`, envio por e-mail/WhatsApp, migração do localStorage | `7aa0733` |
-| Botões | Família única SYNAPSE (~583 botões, 90 arquivos importando `lib/button-styles`) | `efb61f5`, `4b34d8d`, `a8eae86`, `30bc5ba` |
-| RBAC (UI) | 59 ações mutáveis em `BtnAcao` | `dbe14f6`, `cd7bed3` |
-| RLS | Consolidação: 144/144 tabelas com RLS, 464 policies, 0 permissivas, 83 tabelas internas revogadas de anon | `edfd34c` |
-| Legado | `canAccess*` removido do payload, do código e do banco (backup em `backup_users_canaccess_20261207`); flags/modos `flags`/`shadow` eliminados | `293d61c`, `6865919` |
-| Multi-tenant | Inventário, revisão de IDOR, cenário de 2 tenants em homologação: 0 vulnerabilidades; limpeza verificada | `fdb00dd`, `bc91ad7` |
-| Dependências | `npm audit`: 1 crítica + 3 altas de runtime corrigidas (cross-spawn, dompurify, adm-zip, nodemailer, archiver, postcss) | `056780b` |
+### RBAC / RLS / multi-tenant
+- CRUD como única fonte de permissão; modos `flags`/`shadow`, ponte `ADMIN_WRITE_FLAG` e `canFromFlags` removidos.
+- 59 ações mutáveis de UI envolvidas em `BtnAcao`; `serverCan` 100% via `user_can_for` (fail-closed).
+- RLS consolidada: 144/144 tabelas com RLS (63 após a limpeza), 464 policies, **0 permissivas**; tabelas internas de backup revogadas de `anon`.
+- Colunas `users.canAccess*` removidas (backup em `backup_users_canaccess_20261207`); acesso a ambiente derivado de vínculos.
+- Isolamento multi-tenant testado com 2 tenants fictícios: **0 vulnerabilidades** (`docs/PENTEST-MULTITENANT-20261207.md`).
 
-## Verificações de referência
+### Segurança de aplicação
+- MFA (TOTP) configurável por usuário: cadastro em Segurança & Acessos, chave "MFA no login" em Organização → Pessoas, login em 2 etapas, códigos de recuperação.
+- Sessões ativas reais (listar/encerrar) substituindo card decorativo.
+- Modo de Manutenção aplicado no login (superadmin passa).
+- Favicon e ícone da marca.
+- Dependências: `npm audit` de 1 crítica/4 altas para 0 críticas/1 alta (postcss interno do Next).
 
-- `tsc --noEmit`: 0 erros.
-- ESLint: sem regressões (20 erros/10 avisos pré-existentes).
-- 49 scripts `VERIFY-FASE3D-*.sql`: 49/49 OK (transação revertida).
-- `next build`: OK.
-- Produção: https://inove-juris.vercel.app
+### Banco de dados
+- FKs reais fechadas (`legal_contracts`, `process_sync_log`, `user_permission_overrides`, `process_deadline_history`, etc.); restantes sem FK são intencionais (polimórficas/externas).
+- 83 tabelas internas de backup removidas; `backup_logs` e `backup_logs_lixeira_20261205` restauradas após incidente (`docs/INCIDENTE-LIMPEZA-BACKUP-LOGS-20261207.md`).
+- Relatório de integridade por etapas (`app_integrity_report`) + nova UI em Configurações.
+- Validação: 49/49 scripts `VERIFY-FASE3D` OK (`docs/EVIDENCIA-FASE-E-VALIDACAO-20261207.md`).
 
-## Pendências
+### Testes
+- Vitest + CI (GitHub Actions): 29 testes (19 unitários de `lib/`, 10 de integração de APIs críticas).
 
-| # | Item | Estado / decisão |
-|---|---|---|
-| 1 | **MFA configurável** | Desenho aprovado: 100% opcional (inclusive superadmin), chave “Exigir MFA” por usuário em **Usuários**, gestão da própria MFA em **Configurações → Segurança & Acessos**. A implementar. |
-| 2 | **Monitoramento/alerta** | Não iniciado (Sentry/uptime/alertas de 401-403 e falha de backup). |
-| 3 | **Testes automatizados** | Plano apresentado (Vitest + integração + Playwright + CI). Aguarda decisão de ferramenta/cobertura. |
-| 4 | **Backup externo / DR (Passo 11)** | Adiado por decisão do usuário. |
-| 5 | **Pen test externo** | Escopo pronto em `docs/PENTEST-MULTITENANT-20261207.md`; depende de contratação. |
-| 6 | **Fase E (observação)** | Em andamento com uso real. Validados: troca de ambiente (incidente não reproduzido), onboarding, portal do indicador. Faltam: 403 inesperados, troca de organização, notificações, expiração de sessão. |
-| 7 | **Next 16** | Planejado (elimina o `postcss` alto interno e atualiza o framework), com regressão. |
-| 8 | **Limpeza das tabelas de backup do banco** | Proposta: retenção com dump externo antes de remover (83 tabelas internas). |
-| 9 | **Convites (produto)** | Autocadastro opcional para convidados sem conta - decisão de produto. |
-| 10 | **Script legado do setup** | Texto SQL do `setup` ainda exibe colunas `canAccess*` (cosmético, sem runtime). |
-| 11 | **Polimento de botões (médio/baixo)** | Itens catalogados pelos agentes de verificação. |
+### UI / limpeza
+- Família única de botões (`lib/button-styles.ts`), ~583 botões migrados.
+- Removidos: página legada `/usuarios`, `/setup`, abas "Importação de Dados" e "Perfis e Permissões", cards Webhooks/API Keys/Matriz de Notificações e "Solicitação por titular".
+- Login sem a chave "Manter conectado"; limite de inatividade até 60 min.
 
-## Decisões pendentes do usuário
+## 2. Pendências
 
-- Ferramenta e escopo dos testes automatizados (Vitest × Jest, cobertura).
-- Contratação do pen test.
-- Quando retomar o Passo 11.
-- Quem pode ligar a chave “Exigir MFA”: só superadmin ou qualquer administrador.
+### Dependem do usuário / serviço externo
+| Item | Precisa |
+|---|---|
+| Pen test externo | contratação (escopo pronto) |
+| Monitoramento externo (Sentry/uptime/alertas) | contas + e-mail de destino |
+| Passo 11 · DR/restore | projeto Supabase vazio + custódia da chave |
+| Next 16 | janela de migração com regressão |
+| Autocadastro de convidados | decisão de produto |
+| Rotação da senha do pooler | execução no painel Supabase + Vercel |
+
+### Adiados por decisão
+E2E Playwright · Retenção LGPD funcional · Dark mode · Metas · Severidade da auditoria · Prévia regional.
+
+### Em observação (uso real)
+Fase E: 403 inesperados, troca de organização, notificações, expiração de sessão.
+
+## 3. Onde está a evidência
+`docs/EVIDENCIA-CONSOLIDACAO-RLS-20261207.md` · `docs/EVIDENCIA-FASE-E-VALIDACAO-20261207.md` · `docs/PENTEST-MULTITENANT-20261207.md` · `docs/INCIDENTE-LIMPEZA-BACKUP-LOGS-20261207.md` · `docs/IMPLEMENTACAO-CONVITES-REAIS-20261206.md`
