@@ -11,6 +11,7 @@ import {
   BTN_OUTLINE,
   BTN_ICON,
   BTN_DANGER,
+  BTN_DANGER_SOFT,
 } from '@/lib/button-styles'
 import {
   FormSection,
@@ -336,7 +337,7 @@ export function OrganizationsTab() {
                     <button
                       onClick={() => void handleRemove(member)}
                       disabled={busy || !member.is_active}
-                      className={BTN_DANGER}
+                      className={BTN_DANGER_SOFT}
                     >
                       <Ban size={13} /> Revogar
                     </button>

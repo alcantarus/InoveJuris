@@ -652,7 +652,7 @@ export function ReceiptModal({ isOpen, onClose, parcelaData, tituloData, initial
                 onClick={shareReceipt}
                 disabled={!activeData}
                 title="Compartilhar o recibo em PNG (WhatsApp e outros aplicativos)"
-                className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 text-sm font-bold text-emerald-700 transition-colors hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[150px] sm:flex-none"
+                className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-4 text-sm font-bold text-slate-700 transition-colors hover:bg-[#f6faff] hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[150px] sm:flex-none"
               >
                 <Share2 size={16} /> Compartilhar
               </button>

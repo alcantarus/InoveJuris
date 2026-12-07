@@ -19,6 +19,8 @@ import {
   BTN_PRIMARY_FOOTER,
   BTN_SECONDARY,
   BTN_SECONDARY_SM,
+  BTN_TILE_DANGER,
+  BTN_TILE_INFO,
 } from '@/lib/button-styles'
 
 interface Disease {
@@ -93,26 +95,23 @@ const DiseaseActions = ({
   touchOptimized?: boolean
   className?: string
 }) => (
-  <div className={`flex items-center gap-2 ${className}`}>
+  <div className={touchOptimized ? `grid grid-cols-2 gap-2 ${className}` : `flex items-center gap-2 ${className}`}>
     <BtnAcao
       slug="diseases.update"
       type="button"
       onClick={() => onEdit(disease)}
-      className={touchOptimized
-        ? cn(BTN_ICON, 'min-h-[40px] min-w-[40px]')
-        : BTN_ICON}
+      className={touchOptimized ? BTN_TILE_INFO : BTN_ICON}
       title="Editar Doença"
       aria-label="Editar Doença"
     >
       <Edit2 size={18} />
+      {touchOptimized && 'Editar'}
     </BtnAcao>
     <BtnAcao
       slug="diseases.delete"
       type="button"
       onClick={(e) => onDelete(e, disease.id)}
-      className={touchOptimized
-        ? cn(BTN_ICON_DANGER, 'min-h-[40px] min-w-[40px]')
-        : BTN_ICON_DANGER}
+      className={touchOptimized ? BTN_TILE_DANGER : BTN_ICON_DANGER}
       title="Excluir Doença"
       aria-label="Excluir Doença"
     >

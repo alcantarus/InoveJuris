@@ -34,6 +34,7 @@ import {
   BTN_CHIP_COUNT,
   BTN_CHIP_COUNT_ACTIVE,
   BTN_DANGER,
+  BTN_DANGER_SOFT,
   BTN_ICON,
   BTN_ICON_DANGER,
   BTN_OUTLINE,
@@ -704,7 +705,7 @@ export default function LawyersPage() {
                 slug="lawyers.delete"
                 type="button"
                 onClick={() => { const id = selectedLawyer.id; setSelectedLawyer(null); handleDelete(id) }}
-                className={BTN_DANGER}
+                className={BTN_DANGER_SOFT}
               >
                 <Trash2 size={13} /> Excluir
               </BtnAcao>

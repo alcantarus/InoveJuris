@@ -7,7 +7,7 @@ import { Mail, Save, Loader2, Play, Database, HardDrive, CheckCircle, Clock, Ale
 import { useSettings } from '../providers/SettingsProvider';
 import { useAuth } from '@/lib/auth';
 import { BtnAcao } from '@/components/BtnAcao';
-import { BTN_PRIMARY, BTN_DANGER } from '@/lib/button-styles';
+import { BTN_DANGER, BTN_DANGER_SOFT, BTN_PRIMARY } from '@/lib/button-styles';
 import { SettingsPill } from './SettingsPill';
 import { toast } from 'sonner';
 import { motion } from 'motion/react';
@@ -243,7 +243,7 @@ export function DataBackupTab() {
                         const currentSchedules = settings.backup_schedules || [];
                         updateSetting('backup_schedules', currentSchedules.filter((s: any) => s.id !== schedule.id));
                       }}
-                      className={BTN_DANGER}
+                      className={BTN_DANGER_SOFT}
                     >
                       Remover
                     </BtnAcao>

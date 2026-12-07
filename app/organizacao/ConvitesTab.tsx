@@ -25,6 +25,7 @@ import { toast } from 'sonner'
 import { Modal } from '@/components/Modal'
 import { BtnAcao } from '@/components/BtnAcao'
 import { useAuth } from '@/lib/auth'
+import { BTN_DANGER, BTN_ICON, BTN_ICON_DANGER, BTN_ICON_SUCCESS, BTN_ICON_WARN, BTN_SECONDARY, BTN_TILE_DANGER, BTN_TILE_INFO, BTN_TILE_SUCCESS, BTN_TILE_WARN } from '@/lib/button-styles'
 
 export type InviteCompany = { id: string; name: string; is_demo: boolean }
 export type InviteProfile = { id: number; name: string; environment: string }
@@ -92,23 +93,6 @@ const STATUS_META: Record<InviteStatus, { label: string; pill: string; dot: stri
   revoked: { label: 'Revogado', pill: 'border-slate-200 bg-slate-100 text-slate-500', dot: 'bg-slate-400' },
 }
 
-const ICON_BTN =
-  'inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-blue-50 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400'
-const ICON_BTN_WARN =
-  'inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-amber-50 hover:text-amber-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400'
-const ICON_BTN_DANGER =
-  'inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400'
-const ICON_BTN_SUCCESS =
-  'inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-emerald-50 hover:text-emerald-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400'
-
-const MOBILE_BTN =
-  'inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-[#e3e8f2] bg-white px-2 py-1.5 text-[11px] font-semibold text-slate-600 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-[#e3e8f2] disabled:hover:bg-white disabled:hover:text-slate-600'
-const MOBILE_BTN_WARN =
-  'inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-[#e3e8f2] bg-white px-2 py-1.5 text-[11px] font-semibold text-slate-600 transition-colors hover:border-amber-200 hover:bg-amber-50 hover:text-amber-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-[#e3e8f2] disabled:hover:bg-white disabled:hover:text-slate-600'
-const MOBILE_BTN_DANGER =
-  'inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-[#e3e8f2] bg-white px-2 py-1.5 text-[11px] font-semibold text-slate-600 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-[#e3e8f2] disabled:hover:bg-white disabled:hover:text-slate-600'
-const MOBILE_BTN_SUCCESS =
-  'inline-flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-[#e3e8f2] bg-white px-2 py-1.5 text-[11px] font-semibold text-slate-600 transition-colors hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-[#e3e8f2] disabled:hover:bg-white disabled:hover:text-slate-600'
 
 function effectiveStatus(invite: MemberInvite, now: number): InviteStatus {
   if (invite.status !== 'pending') return invite.status
@@ -563,22 +547,22 @@ export function ConvitesTab({
     if (mobile) {
       return (
         <div className="flex flex-wrap gap-1.5">
-          <button type="button" onClick={() => void copyInviteLink(invite)} className={MOBILE_BTN}>
+          <button type="button" onClick={() => void copyInviteLink(invite)} className={BTN_TILE_INFO}>
             <Copy size={13} /> Link
           </button>
-          <BtnAcao slug="members.manage" onClick={() => void sendByEmail(invite)} disabled={sendDisabled} title="Enviar por e-mail" className={MOBILE_BTN_SUCCESS}>
+          <BtnAcao slug="members.manage" onClick={() => void sendByEmail(invite)} disabled={sendDisabled} title="Enviar por e-mail" className={BTN_TILE_SUCCESS}>
             {busy ? <RefreshCw size={13} className="animate-spin" /> : <Mail size={13} />} E-mail
           </BtnAcao>
-          <button type="button" onClick={() => openWhatsApp(invite)} disabled={!pending} className={MOBILE_BTN}>
+          <button type="button" onClick={() => openWhatsApp(invite)} disabled={!pending} className={BTN_TILE_INFO}>
             <MessageCircle size={13} /> WhatsApp
           </button>
-          <BtnAcao slug="members.manage" onClick={() => void resendInvite(invite)} disabled={resendDisabled || busy} title="Reenviar convite" className={MOBILE_BTN}>
+          <BtnAcao slug="members.manage" onClick={() => void resendInvite(invite)} disabled={resendDisabled || busy} title="Reenviar convite" className={BTN_TILE_INFO}>
             <RefreshCw size={13} /> Reenviar
           </BtnAcao>
-          <BtnAcao slug="members.manage" onClick={() => setConfirmAction({ kind: 'revoke', invite })} disabled={revokeDisabled} title="Revogar convite" className={MOBILE_BTN_WARN}>
+          <BtnAcao slug="members.manage" onClick={() => setConfirmAction({ kind: 'revoke', invite })} disabled={revokeDisabled} title="Revogar convite" className={BTN_TILE_WARN}>
             <Ban size={13} /> Revogar
           </BtnAcao>
-          <BtnAcao slug="members.manage" onClick={() => setConfirmAction({ kind: 'delete', invite })} title="Excluir convite" className={MOBILE_BTN_DANGER}>
+          <BtnAcao slug="members.manage" onClick={() => setConfirmAction({ kind: 'delete', invite })} title="Excluir convite" className={BTN_TILE_DANGER}>
             <Trash2 size={13} /> Excluir
           </BtnAcao>
         </div>
@@ -587,22 +571,22 @@ export function ConvitesTab({
 
     return (
       <div className="flex items-center justify-end gap-1">
-        <button type="button" onClick={() => void copyInviteLink(invite)} title="Copiar link do convite" aria-label="Copiar link do convite" className={ICON_BTN}>
+        <button type="button" onClick={() => void copyInviteLink(invite)} title="Copiar link do convite" aria-label="Copiar link do convite" className={BTN_ICON}>
           <Copy size={15} />
         </button>
-        <BtnAcao slug="members.manage" onClick={() => void sendByEmail(invite)} disabled={sendDisabled} title="Enviar convite por e-mail" className={ICON_BTN_SUCCESS}>
+        <BtnAcao slug="members.manage" onClick={() => void sendByEmail(invite)} disabled={sendDisabled} title="Enviar convite por e-mail" className={BTN_ICON_SUCCESS}>
           {busy ? <RefreshCw size={15} className="animate-spin" /> : <Mail size={15} />}
         </BtnAcao>
-        <button type="button" onClick={() => openWhatsApp(invite)} disabled={!pending} title="Enviar convite por WhatsApp" aria-label="Enviar convite por WhatsApp" className={ICON_BTN}>
+        <button type="button" onClick={() => openWhatsApp(invite)} disabled={!pending} title="Enviar convite por WhatsApp" aria-label="Enviar convite por WhatsApp" className={BTN_ICON}>
           <MessageCircle size={15} />
         </button>
-        <BtnAcao slug="members.manage" onClick={() => void resendInvite(invite)} disabled={resendDisabled || busy} title="Renovar convite (7 dias)" className={ICON_BTN}>
+        <BtnAcao slug="members.manage" onClick={() => void resendInvite(invite)} disabled={resendDisabled || busy} title="Renovar convite (7 dias)" className={BTN_ICON}>
           <RefreshCw size={15} />
         </BtnAcao>
-        <BtnAcao slug="members.manage" onClick={() => setConfirmAction({ kind: 'revoke', invite })} disabled={revokeDisabled} title="Revogar convite" className={ICON_BTN_WARN}>
+        <BtnAcao slug="members.manage" onClick={() => setConfirmAction({ kind: 'revoke', invite })} disabled={revokeDisabled} title="Revogar convite" className={BTN_ICON_WARN}>
           <Ban size={15} />
         </BtnAcao>
-        <BtnAcao slug="members.manage" onClick={() => setConfirmAction({ kind: 'delete', invite })} title="Excluir convite" className={ICON_BTN_DANGER}>
+        <BtnAcao slug="members.manage" onClick={() => setConfirmAction({ kind: 'delete', invite })} title="Excluir convite" className={BTN_ICON_DANGER}>
           <Trash2 size={15} />
         </BtnAcao>
       </div>
@@ -1008,7 +992,7 @@ export function ConvitesTab({
               <button
                 type="button"
                 onClick={() => setConfirmAction(null)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-[#f6faff] sm:w-auto"
+                className={BTN_SECONDARY}
               >
                 Cancelar
               </button>
@@ -1016,11 +1000,7 @@ export function ConvitesTab({
                 slug="members.manage"
                 onClick={() => void runConfirmedAction()}
                 disabled={busyId === confirmAction.invite.id}
-                className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white shadow-sm transition sm:w-auto ${
-                  confirmAction.kind === 'delete'
-                    ? 'bg-rose-600 hover:bg-rose-700'
-                    : 'bg-amber-600 hover:bg-amber-700'
-                }`}
+                className={BTN_DANGER}
               >
                 {busyId === confirmAction.invite.id ? (
                   <RefreshCw size={15} className="animate-spin" />

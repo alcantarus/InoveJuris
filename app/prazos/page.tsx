@@ -33,7 +33,7 @@ import { createDeadlineRecord } from '@/lib/deadline-mutations'
 import { DeadlineEditModal } from '@/components/prazos/DeadlineEditModal'
 import { DeleteDeadlineModal, type DeleteDeadlineTarget } from '@/components/prazos/DeleteDeadlineModal'
 import { BtnAcao } from '@/components/BtnAcao'
-import { BTN_OUTLINE, BTN_PRIMARY_FOOTER, BTN_SECONDARY } from '@/lib/button-styles'
+import { BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE, BTN_PRIMARY_FOOTER, BTN_SECONDARY, BTN_TILE_DANGER, BTN_TILE_INFO } from '@/lib/button-styles'
 import {
   BUCKET_LABELS,
   countBuckets,
@@ -129,15 +129,15 @@ function DeadlineActions({ item, onEdit, onDelete, mobile = false }: {
   mobile?: boolean
 }) {
   const actionClass = cn(
-    'inline-flex items-center justify-center gap-1.5 rounded-lg text-slate-500 transition-colors hover:bg-[#edf5ff] hover:text-blue-600',
-    mobile ? 'min-h-[40px] border border-[#e3e8f2] bg-white px-3 text-xs font-bold' : 'p-2'
+    mobile ? BTN_TILE_INFO : BTN_ICON,
+    'disabled:opacity-40 disabled:cursor-not-allowed'
   )
   const deleteClass = cn(
-    'inline-flex items-center justify-center gap-1.5 rounded-lg text-rose-500 transition-colors hover:bg-rose-50 hover:text-rose-700',
-    mobile ? 'min-h-[40px] border border-rose-100 bg-rose-50 px-3 text-xs font-bold' : 'p-2'
+    mobile ? BTN_TILE_DANGER : BTN_ICON_DANGER,
+    'disabled:opacity-40 disabled:cursor-not-allowed'
   )
   return (
-    <div className={cn('flex items-center gap-1', mobile && 'flex-wrap gap-2')}>
+    <div className={mobile ? 'grid grid-cols-2 gap-2' : 'flex items-center gap-1'}>
       <BtnAcao
         slug="prazos.update"
         type="button"

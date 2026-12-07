@@ -30,7 +30,7 @@ import DashboardLayout from '@/app/dashboard-layout'
 import { cn, formatCurrency, formatDate, formatDateTime, getTodayBR } from '@/lib/utils'
 import { usePrivacyVersion } from '@/lib/usePrivacyVersion'
 import { BtnAcao } from '@/components/BtnAcao'
-import { BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE, BTN_PRIMARY } from '@/lib/button-styles'
+import { BTN_DANGER_SOFT, BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE, BTN_PRIMARY } from '@/lib/button-styles'
 import { daysUntilDate, getNextDeadline, getResponsibleName, normalizeParties } from '@/lib/processes'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { getAppEnv } from '@/lib/env'
@@ -479,7 +479,7 @@ export default function ProcessoDetalhePage() {
                   type="button"
                   onClick={() => setDeletingDeadline(toDeleteTarget(nextDeadline))}
                   title="Excluir prazo"
-                  className="inline-flex min-h-[40px] items-center gap-2 px-3 py-2 rounded-xl border border-rose-200 text-sm font-bold text-rose-600 hover:bg-rose-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  className={BTN_DANGER_SOFT}
                 >
                   <Trash2 size={15} /> Excluir
                 </BtnAcao>

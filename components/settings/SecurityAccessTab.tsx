@@ -323,7 +323,7 @@ export function SecurityAccessTab() {
               <p className="text-sm font-medium text-slate-900">Apagar registros antigos</p>
               <p className="text-sm text-slate-600">Exclui permanentemente dados com mais de 5 anos.</p>
             </div>
-            <BtnAcao slug="settings.update" className={BTN_DANGER}>
+            <BtnAcao slug="settings.update" className={BTN_DANGER_SOFT}>
               Apagar Dados
             </BtnAcao>
           </div>
@@ -332,7 +332,7 @@ export function SecurityAccessTab() {
               <p className="text-sm font-medium text-slate-900">Zerar o Sistema</p>
               <p className="text-sm text-slate-600">Apaga todos os dados, mantendo apenas as configurações.</p>
             </div>
-            <BtnAcao slug="settings.update" className={BTN_DANGER}>
+            <BtnAcao slug="settings.update" className={BTN_DANGER_SOFT}>
               Zerar Sistema
             </BtnAcao>
           </div>

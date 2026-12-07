@@ -13,6 +13,7 @@ import { NotificationBell } from '@/components/NotificationBell'
 import { WorkspaceTabs } from '@/components/WorkspaceTabs'
 import { SynapseGlyphs } from '@/components/SynapseGlyphs'
 import { UserMenu } from '@/components/UserMenu'
+import { BTN_PRIMARY } from '@/lib/button-styles'
 
 const SIDEBAR_PREF_KEY = 'ij:sidebar:collapsed'
 
@@ -108,7 +109,7 @@ export default function DashboardLayout({
               </p>
               <button
                 onClick={() => router.push('/')}
-                className="rounded-xl bg-blue-600 px-6 py-2 font-medium text-white shadow-sm transition-colors hover:bg-blue-700"
+                className={BTN_PRIMARY}
               >
                 Voltar ao InÃ­cio
               </button>

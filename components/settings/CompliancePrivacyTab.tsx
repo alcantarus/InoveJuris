@@ -5,7 +5,7 @@ import { Save, Search, Download, Trash2, ShieldAlert, UserCheck, FileText, Loade
 import { toast } from 'sonner';
 import { Card } from '@/components/ui/Card';
 import { useAuth } from '@/lib/auth';
-import { BTN_PRIMARY, BTN_OUTLINE, BTN_DANGER } from '@/lib/button-styles';
+import { BTN_DANGER, BTN_DANGER_SOFT, BTN_OUTLINE, BTN_PRIMARY } from '@/lib/button-styles';
 
 export function CompliancePrivacyTab() {
   const { user } = useAuth();
@@ -105,7 +105,7 @@ export function CompliancePrivacyTab() {
               placeholder='Digite: ANONIMIZAR MINHA CONTA'
               className="w-full px-3 py-2 border border-rose-200 rounded-md text-sm bg-white"
             />
-            <button onClick={() => void callSelf('delete_my_data')} disabled={!!busy || confirmDelete !== 'ANONIMIZAR MINHA CONTA'} className={BTN_DANGER}>
+            <button onClick={() => void callSelf('delete_my_data')} disabled={!!busy || confirmDelete !== 'ANONIMIZAR MINHA CONTA'} className={BTN_DANGER_SOFT}>
               {busy === 'delete_my_data' ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Trash2 className="h-4 w-4 mr-2" />}
               Anonimizar minha conta
             </button>

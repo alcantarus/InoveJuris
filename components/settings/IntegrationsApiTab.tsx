@@ -7,7 +7,7 @@ import { Mail, Webhook, Key, Copy, CheckCircle2, AlertCircle } from 'lucide-reac
 import { toast } from 'sonner';
 import { useSettings } from '@/components/providers/SettingsProvider';
 import { BtnAcao } from '@/components/BtnAcao';
-import { BTN_PRIMARY, BTN_OUTLINE, BTN_SECONDARY_SM, BTN_ICON, BTN_DANGER } from '@/lib/button-styles';
+import { BTN_DANGER, BTN_DANGER_SOFT, BTN_ICON, BTN_OUTLINE, BTN_PRIMARY, BTN_SECONDARY_SM } from '@/lib/button-styles';
 
 // Fonte única das linhas da matriz, usada pela tabela desktop e pelos cards mobile.
 const notificationEvents = [
@@ -232,7 +232,7 @@ export function IntegrationsApiTab() {
                 <p className="text-xs text-slate-600 mt-1">Criada em 01/01/2026 • Expira em 01/01/2027</p>
               </div>
             </div>
-            <button className={BTN_DANGER}>
+            <button className={BTN_DANGER_SOFT}>
               Revogar
             </button>
           </div>

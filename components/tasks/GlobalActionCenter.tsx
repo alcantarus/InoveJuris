@@ -110,7 +110,7 @@ export default function GlobalActionCenter() {
         slug="tasks.create"
         type="button"
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 right-6 p-4 bg-blue-600 text-white rounded-full shadow-lg hover:bg-blue-700 transition-all z-50 group disabled:opacity-40 disabled:cursor-not-allowed"
+        className="fixed bottom-6 right-6 p-4 bg-gradient-to-r from-blue-600 to-cyan-500 text-white rounded-full shadow-lg hover:from-blue-700 hover:to-cyan-600 transition-all z-50 group disabled:opacity-40 disabled:cursor-not-allowed"
         title="Novo Compromisso"
       >
         <Plus size={24} className="group-hover:rotate-90 transition-transform" />

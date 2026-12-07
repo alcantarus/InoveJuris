@@ -1814,7 +1814,7 @@ export default function OrganizacaoPage() {
                         <BtnAcao
                           slug="members.manage"
                           onClick={() => void openWizard(impactMember)}
-                          className="rounded-lg bg-blue-500 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-400"
+                          variant="primary"
                         >
                           Editar acesso do colaborador
                         </BtnAcao>

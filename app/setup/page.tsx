@@ -4,6 +4,7 @@ import React, { useState } from 'react'
 import { Copy, CheckCircle2, AlertTriangle, Database, ArrowLeft } from 'lucide-react'
 import { supabase, getSupabaseConfig } from '@/lib/supabase'
 import { getAppEnv } from '@/lib/env'
+import { BTN_DANGER_SOFT } from '@/lib/button-styles'
 import Link from 'next/link'
 
 const SQL_SCRIPT = `-- 1. Users Table (RBAC)
@@ -1482,7 +1483,7 @@ export default function SetupPage() {
                 {config.isCustom && (
                   <button
                     onClick={handleClearConfig}
-                    className="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-100"
+                    className={BTN_DANGER_SOFT}
                   >
                     Restaurar padrão
                   </button>

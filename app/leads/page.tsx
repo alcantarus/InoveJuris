@@ -8,7 +8,7 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { cn, formatPercent } from '@/lib/utils'
 import { Drawer } from '@/components/leads/Drawer'
 import { BtnAcao } from '@/components/BtnAcao'
-import { BTN_CHIP, BTN_CHIP_ACTIVE, BTN_CHIP_COUNT, BTN_CHIP_COUNT_ACTIVE, BTN_ICON, BTN_OUTLINE, BTN_PRIMARY, BTN_PRIMARY_FOOTER, BTN_SECONDARY } from '@/lib/button-styles'
+import { BTN_CHIP, BTN_CHIP_ACTIVE, BTN_CHIP_COUNT, BTN_CHIP_COUNT_ACTIVE, BTN_ICON, BTN_OUTLINE, BTN_PRIMARY, BTN_PRIMARY_FOOTER, BTN_SECONDARY, BTN_TILE_INFO, BTN_TILE_SUCCESS } from '@/lib/button-styles'
 
 const statusColors: Record<string, string> = {
   'Em Atendimento': 'bg-amber-100 text-amber-800 border-amber-200',
@@ -923,25 +923,25 @@ export default function LeadsPage() {
                       <div className="grid grid-cols-2 gap-2">
                         <button
                           onClick={() => { setActiveAgendaMenu(null); setActiveWhatsappMenu(activeWhatsappMenu === lead.id ? null : lead.id) }}
-                          className={BTN_PRIMARY}
+                          className={BTN_TILE_SUCCESS}
                         >
                           <Zap size={16} className="shrink-0" /> WhatsApp
                         </button>
                         <button
                           onClick={() => { window.open(`tel:${lead.whatsapp}`, '_self'); setCallPromptLead(lead) }}
-                          className={BTN_OUTLINE}
+                          className={BTN_TILE_INFO}
                         >
                           <Phone size={16} className="shrink-0" /> Ligar
                         </button>
                         <button
                           onClick={() => { setActiveWhatsappMenu(null); setActiveAgendaMenu(activeAgendaMenu === lead.id ? null : lead.id) }}
-                          className={BTN_OUTLINE}
+                          className={BTN_TILE_INFO}
                         >
                           <Calendar size={16} className="shrink-0" /> Agendar
                         </button>
                         <button
                           onClick={() => convertToClient(lead)}
-                          className={BTN_OUTLINE}
+                          className={BTN_TILE_INFO}
                         >
                           <UserPlus size={16} className="shrink-0" /> Contrato
                         </button>

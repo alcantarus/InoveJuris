@@ -6,12 +6,13 @@ import { Shield, Plus, Save, Trash2, Check, X, Loader2, Info } from 'lucide-reac
 import { useAuth } from '@/lib/auth';
 import { BtnAcao } from '@/components/BtnAcao';
 import {
+  BTN_DANGER,
+  BTN_DANGER_SOFT,
+  BTN_ICON,
   BTN_PRIMARY,
   BTN_PRIMARY_FOOTER,
   BTN_SECONDARY,
   BTN_SECONDARY_SM,
-  BTN_ICON,
-  BTN_DANGER,
 } from '@/lib/button-styles';
 import {
   FormSection,
@@ -249,7 +250,7 @@ export function ProfilesTab() {
                     <BtnAcao 
                       requireSuperadmin
                       onClick={() => handleDeleteRole(role.id)}
-                      className={BTN_DANGER}
+                      className={BTN_DANGER_SOFT}
                     >
                       Excluir Perfil
                     </BtnAcao>

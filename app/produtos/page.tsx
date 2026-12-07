@@ -31,6 +31,7 @@ import {
   BTN_CHIP,
   BTN_CHIP_ACTIVE,
   BTN_DANGER,
+  BTN_DANGER_SOFT,
   BTN_ICON,
   BTN_ICON_DANGER,
   BTN_OUTLINE,
@@ -38,6 +39,8 @@ import {
   BTN_PRIMARY_FOOTER,
   BTN_SECONDARY,
   BTN_SECONDARY_SM,
+  BTN_TILE_DANGER,
+  BTN_TILE_INFO,
 } from '@/lib/button-styles'
 
 interface LawArea {
@@ -128,26 +131,23 @@ const ProductActions = ({
   touchOptimized?: boolean
   className?: string
 }) => (
-  <div className={`flex items-center gap-2 ${className}`}>
+  <div className={touchOptimized ? `grid grid-cols-2 gap-2 ${className}` : `flex items-center gap-2 ${className}`}>
     <BtnAcao
       slug="products.update"
       type="button"
       onClick={(event) => { event.stopPropagation(); onEdit(product) }}
-      className={touchOptimized
-        ? cn(BTN_ICON, 'min-h-[40px] min-w-[40px]')
-        : BTN_ICON}
+      className={touchOptimized ? BTN_TILE_INFO : BTN_ICON}
       title="Editar Produto"
       aria-label="Editar Produto"
     >
       <Edit2 size={18} />
+      {touchOptimized && 'Editar'}
     </BtnAcao>
     <BtnAcao
       slug="products.delete"
       type="button"
       onClick={(e) => onDelete(e, product.id)}
-      className={touchOptimized
-        ? cn(BTN_ICON_DANGER, 'min-h-[40px] min-w-[40px]')
-        : BTN_ICON_DANGER}
+      className={touchOptimized ? BTN_TILE_DANGER : BTN_ICON_DANGER}
       title="Excluir Produto"
       aria-label="Excluir Produto"
     >
@@ -801,7 +801,7 @@ export default function ProdutosPage() {
                 slug="products.delete"
                 type="button"
                 onClick={(e) => { const id = selectedProduct.id; setSelectedProduct(null); handleDelete(e, id) }}
-                className={BTN_DANGER}
+                className={BTN_DANGER_SOFT}
               >
                 <Trash2 size={13} /> Excluir
               </BtnAcao>
