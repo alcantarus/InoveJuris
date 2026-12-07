@@ -9,7 +9,6 @@ import {
   Settings,
   Palette,
   Database,
-  Shield,
   Webhook,
   Activity,
   FileCheck,
@@ -18,6 +17,7 @@ import {
   Server,
   Target,
   Megaphone,
+  Shield,
   Lock,
   KeyRound,
   Sparkles
@@ -33,7 +33,6 @@ const GeneralTab = lazy(() => import('@/components/settings/GeneralTab').then(m 
 const AppearanceTab = lazy(() => import('@/components/settings/AppearanceTab').then(m => ({ default: m.AppearanceTab })));
 const BackupCenterTab = lazy(() => import('@/components/settings/BackupCenterTab').then(m => ({ default: m.BackupCenterTab })));
 const SecurityAccessTab = lazy(() => import('@/components/settings/SecurityAccessTab').then(m => ({ default: m.SecurityAccessTab })));
-const ProfilesTab = lazy(() => import('@/components/settings/ProfilesTab').then(m => ({ default: m.ProfilesTab })));
 const IntegrationsApiTab = lazy(() => import('@/components/settings/IntegrationsApiTab').then(m => ({ default: m.IntegrationsApiTab })));
 const AuditLogsTab = lazy(() => import('@/components/settings/AuditLogsTab').then(m => ({ default: m.AuditLogsTab })));
 const CompliancePrivacyTab = lazy(() => import('@/components/settings/CompliancePrivacyTab').then(m => ({ default: m.CompliancePrivacyTab })));
@@ -48,7 +47,6 @@ const tabs = [
   { id: 'appearance', name: 'Aparência', icon: Palette, component: AppearanceTab },
   { id: 'goals', name: 'Metas & Objetivos', icon: Target, component: GoalsTab },
   { id: 'marketing', name: 'Marketing & Relacionamento', icon: Megaphone, component: MarketingTab },
-  { id: 'profiles', name: 'Perfis e Permissões', icon: Shield, component: ProfilesTab },
   { id: 'data', name: 'Gestão de Dados & Backup', icon: Database, component: BackupCenterTab },
   { id: 'vault', name: 'Cofre de Segredos', icon: KeyRound, component: VaultTab },
   { id: 'security', name: 'Segurança & Acessos', icon: Lock, component: SecurityAccessTab },
