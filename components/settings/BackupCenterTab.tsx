@@ -40,6 +40,7 @@ import {
   BTN_ICON_DANGER,
   BTN_CHIP,
   BTN_CHIP_ACTIVE,
+  BTN_TILE_INFO,
 } from '@/lib/button-styles'
 import {
   FormSection,
@@ -2648,7 +2649,7 @@ export function BackupCenterTab() {
                         void generateKit(item.file_name || '')
                       }}
                       disabled={kit?.status === 'pending' || kit?.status === 'running'}
-                      className={BTN_SECONDARY_SM}
+                      className={BTN_TILE_INFO}
                     >
                       Kit portátil
                     </BtnAcao>
