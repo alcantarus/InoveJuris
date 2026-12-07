@@ -17,7 +17,7 @@ import {
   User,
 } from 'lucide-react'
 import { BtnAcao } from '@/components/BtnAcao'
-import { BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE } from '@/lib/button-styles'
+import { BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE, BTN_OUTLINE_BLUE } from '@/lib/button-styles'
 
 interface Process {
   id: number
@@ -153,7 +153,7 @@ export function BentoProcessGrid({ processes, onEdit, onDelete, onSync, syncingI
                 <Link
                   href={`/processos/${process.id}`}
                   title="Abrir processo"
-                  className="inline-flex items-center gap-1 rounded-lg border border-blue-100 bg-blue-50 px-2 py-1.5 text-xs font-bold text-blue-600 transition-colors hover:bg-blue-100"
+                  className={BTN_OUTLINE_BLUE}
                 >
                   Abrir <ArrowUpRight size={12} />
                 </Link>

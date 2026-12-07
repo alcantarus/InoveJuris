@@ -38,6 +38,8 @@ import {
   BTN_OUTLINE,
   BTN_ICON,
   BTN_ICON_DANGER,
+  BTN_CHIP,
+  BTN_CHIP_ACTIVE,
 } from '@/lib/button-styles'
 import {
   FormSection,
@@ -2252,11 +2254,7 @@ export function BackupCenterTab() {
                                 return { ...prev, days }
                               })
                             }
-                            className={`w-9 h-9 rounded-lg text-sm font-bold border transition ${
-                              active
-                                ? 'bg-blue-600 text-white border-blue-600'
-                                : 'bg-white text-slate-500 border-[#e3e8f2] hover:bg-slate-50'
-                            }`}
+                            className={`${active ? BTN_CHIP_ACTIVE : BTN_CHIP} h-9 w-9 justify-center px-0`}
                           >
                             {letter}
                           </button>

@@ -7,7 +7,7 @@ import { Mail, Save, Loader2, Play, Database, HardDrive, CheckCircle, Clock, Ale
 import { useSettings } from '../providers/SettingsProvider';
 import { useAuth } from '@/lib/auth';
 import { BtnAcao } from '@/components/BtnAcao';
-import { BTN_DANGER, BTN_DANGER_SOFT, BTN_PRIMARY } from '@/lib/button-styles';
+import { BTN_CHIP, BTN_CHIP_ACTIVE, BTN_DANGER, BTN_DANGER_SOFT, BTN_PRIMARY } from '@/lib/button-styles';
 import { SettingsPill } from './SettingsPill';
 import { toast } from 'sonner';
 import { motion } from 'motion/react';
@@ -270,9 +270,7 @@ export function DataBackupTab() {
                             });
                             updateSetting('backup_schedules', newSchedules);
                           }}
-                          className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors ${
-                            isSelected ? 'bg-gradient-to-br from-[#2563eb] to-[#06b6d4] text-white shadow-[0_6px_14px_-6px_rgba(37,99,235,0.55)]' : 'bg-white border border-[#e3e8f2] text-[#556a80] hover:border-[#cfe2ff] hover:text-[#2563eb]'
-                          }`}
+                          className={`${isSelected ? BTN_CHIP_ACTIVE : BTN_CHIP} px-2.5 py-1 text-xs`}
                         >
                           {dia}
                         </BtnAcao>

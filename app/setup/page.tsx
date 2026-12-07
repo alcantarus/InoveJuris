@@ -1535,7 +1535,7 @@ export default function SetupPage() {
                   onClick={handleCopy}
                   className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
                     copied
-                      ? 'bg-emerald-500 text-white'
+                      ? 'border border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
                       : 'border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10'
                   }`}
                 >

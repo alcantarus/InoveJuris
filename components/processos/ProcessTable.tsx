@@ -7,7 +7,7 @@ import { BtnAcao } from '@/components/BtnAcao'
 import { cn, formatCurrency, formatDate } from '@/lib/utils'
 import { usePrivacyVersion } from '@/lib/usePrivacyVersion'
 import { daysUntilDate, getNextDeadline, getResponsibleName, isActiveProcess } from '@/lib/processes'
-import { BTN_DANGER, BTN_DANGER_SOFT, BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE, BTN_TILE_DANGER, BTN_TILE_INFO } from '@/lib/button-styles'
+import { BTN_DANGER, BTN_DANGER_SOFT, BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE, BTN_OUTLINE_BLUE, BTN_TILE_DANGER, BTN_TILE_INFO } from '@/lib/button-styles'
 
 interface Process {
   id: number
@@ -189,7 +189,7 @@ export function ProcessTable({ processes, lawyers, isVisible, syncingId, onEdit,
                       <Link
                         href={`/processos/${process.id}`}
                         title="Abrir processo"
-                        className="inline-flex items-center gap-1 rounded-lg border border-blue-100 bg-blue-50 px-2.5 py-1.5 text-xs font-bold text-blue-700 transition-colors hover:bg-blue-100"
+                        className={BTN_OUTLINE_BLUE}
                       >
                         Abrir <ArrowUpRight size={13} />
                       </Link>

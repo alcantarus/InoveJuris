@@ -13,7 +13,7 @@ import { useAuth } from '@/lib/auth'
 import { getAppEnv } from '@/lib/env'
 import { BtnAcao } from '@/components/BtnAcao'
 import { ConvitesTab } from './ConvitesTab'
-import { BTN_ICON, BTN_OUTLINE, BTN_PRIMARY, BTN_PRIMARY_FOOTER, BTN_SECONDARY } from '@/lib/button-styles'
+import { BTN_ICON, BTN_OUTLINE, BTN_PRIMARY, BTN_PRIMARY_FOOTER, BTN_SECONDARY, BTN_TILE_INFO } from '@/lib/button-styles'
 
 type Company = { id: string; name: string; is_demo: boolean; members?: number; documento?: string | null; cidade?: string | null; uf?: string | null; slug?: string | null }
 type Profile = { id: number; name: string; description: string; environment: string; keys: string[] }
@@ -1348,7 +1348,7 @@ export default function OrganizacaoPage() {
                         <p className="break-words font-semibold text-slate-900">{p.name}</p>
                         <p className="break-all text-xs text-slate-500">{p.email}</p>
                       </div>
-                      <button onClick={() => void openWizard(p)} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1 text-xs font-bold text-blue-700 transition-colors hover:bg-blue-50">
+                      <button onClick={() => void openWizard(p)} className={BTN_TILE_INFO + ' shrink-0 whitespace-nowrap'}>
                         <Pencil size={14} /> Gerenciar
                       </button>
                     </div>

@@ -6,7 +6,7 @@ import { ArrowUpRight, CalendarClock, Pencil, Trash2 } from 'lucide-react'
 import { cn, formatDate } from '@/lib/utils'
 import { BUCKET_LABELS, type DeadlineItem } from '@/lib/deadlines'
 import { bucketClasses } from './CalendarGrid'
-import { BTN_DANGER, BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE, BTN_TILE_DANGER } from '@/lib/button-styles'
+import { BTN_DANGER, BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE, BTN_TILE_DANGER, BTN_TILE_INFO } from '@/lib/button-styles'
 
 interface DeadlineListViewProps {
   items: DeadlineItem[]
@@ -42,13 +42,13 @@ function DeadlineActions({ item, onEdit, onDelete, mobile = false }: {
   mobile?: boolean
 }) {
   return (
-    <div className={cn('flex items-center gap-1', mobile && 'flex-wrap gap-2')}>
+    <div className={mobile ? 'grid grid-cols-2 gap-2' : 'flex items-center gap-1'}>
       {onEdit && (
         <button
           type="button"
           onClick={() => onEdit(item)}
           title="Editar prazo"
-          className={mobile ? BTN_OUTLINE : BTN_ICON}
+          className={mobile ? BTN_TILE_INFO : BTN_ICON}
         >
           <Pencil size={14} />
           {mobile && 'Editar prazo'}
@@ -69,7 +69,7 @@ function DeadlineActions({ item, onEdit, onDelete, mobile = false }: {
         <Link
           href={`/processos/${item.process_id}`}
           title="Abrir processo"
-          className={mobile ? BTN_OUTLINE : BTN_ICON}
+          className={mobile ? BTN_TILE_INFO : BTN_ICON}
         >
           <ArrowUpRight size={14} />
           {mobile && 'Abrir processo'}

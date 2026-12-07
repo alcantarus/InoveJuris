@@ -26,7 +26,7 @@ import {
   type PublicationLawyerOption,
   type PublicationProcessOption,
 } from '@/lib/publications'
-import { BTN_DANGER, BTN_DANGER_SOFT, BTN_ICON, BTN_OUTLINE, BTN_PRIMARY, BTN_SECONDARY } from '@/lib/button-styles'
+import { BTN_DANGER, BTN_DANGER_SOFT, BTN_ICON, BTN_OUTLINE, BTN_PRIMARY, BTN_SECONDARY_SM } from '@/lib/button-styles'
 
 type Mode = 'view' | 'ignore' | 'deadline'
 
@@ -329,7 +329,7 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
                     <CalendarPlus size={15} /> Criar prazo
                   </button>
                   <button type="button" onClick={() => setMode('ignore')}
-                    className={BTN_SECONDARY}>
+                    className={BTN_SECONDARY_SM}>
                     <XCircle size={15} /> Ignorar
                   </button>
                   <button type="button" onClick={handleClassify} disabled={saving}
@@ -360,7 +360,7 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
                   {saving ? 'Salvando...' : 'Confirmar ignoração'}
                 </button>
                 <button type="button" onClick={() => setMode('view')}
-                  className={BTN_SECONDARY}>
+                  className={BTN_SECONDARY_SM}>
                   Cancelar
                 </button>
               </div>
@@ -436,7 +436,7 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
                   <CheckCircle2 size={15} /> {saving ? 'Criando...' : 'Confirmar e criar prazo'}
                 </button>
                 <button type="button" onClick={() => setMode('view')}
-                  className={BTN_SECONDARY}>
+                  className={BTN_SECONDARY_SM}>
                   Cancelar
                 </button>
               </div>

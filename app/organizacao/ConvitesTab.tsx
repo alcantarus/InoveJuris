@@ -617,7 +617,7 @@ export function ConvitesTab({
                 type="button"
                 onClick={() => setSearch('')}
                 aria-label="Limpar busca"
-                className="shrink-0 rounded-full p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+                className={BTN_ICON}
               >
                 <X size={12} />
               </button>

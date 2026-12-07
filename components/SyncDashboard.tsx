@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { supabase } from '@/lib/supabase';
 import { getAppEnv } from '@/lib/env';
-import { BTN_PRIMARY } from '@/lib/button-styles';
+import { BTN_PRIMARY, BTN_TILE_INFO } from '@/lib/button-styles';
 
 const SyncCardField = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="min-w-0">
@@ -126,7 +126,7 @@ export default function SyncDashboard() {
             <SyncCardField label="Ação">
               <button
                 onClick={() => syncProcess(item.process_id, item.process_number)}
-                className={BTN_PRIMARY}
+                className={BTN_TILE_INFO + ' w-full'}
               >
                 Sincronizar Agora
               </button>

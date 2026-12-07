@@ -34,7 +34,7 @@ import {
 
 import { getAppEnv } from '@/lib/env'
 import { getTodayBR } from '@/lib/utils'
-import { BTN_DANGER, BTN_DANGER_SOFT, BTN_OUTLINE, BTN_PRIMARY } from '@/lib/button-styles'
+import { BTN_DANGER, BTN_DANGER_SOFT, BTN_OUTLINE, BTN_PRIMARY, BTN_TILE_DANGER, BTN_TILE_SUCCESS } from '@/lib/button-styles'
 
 const ptBRDateTimeFormatter = new Intl.DateTimeFormat('pt-BR', {
   day: '2-digit',
@@ -688,10 +688,10 @@ export function AuditAccessLogs() {
                         <span className="break-all min-w-0">{log.user_agent}</span>
                       </div>
                     </AuditCardField>
-                    <div className="flex flex-wrap gap-2 pt-2">
+                    <div className="grid grid-cols-2 gap-2 pt-2">
                       <button
                         onClick={() => handleTrustDevice(log)}
-                        className={BTN_PRIMARY}
+                        className={BTN_TILE_SUCCESS}
                         title="Marcar como Confiável"
                       >
                         <ShieldCheck size={14} />
@@ -700,7 +700,7 @@ export function AuditAccessLogs() {
                       {status.label === 'Ativa' && (
                         <button
                           onClick={() => handleTerminateSession(log.id)}
-                          className={BTN_DANGER_SOFT}
+                          className={BTN_TILE_DANGER}
                         >
                           <XCircle size={14} />
                           Derrubar
