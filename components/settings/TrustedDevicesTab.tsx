@@ -84,16 +84,6 @@ export function TrustedDevicesTab() {
         </p>
       </div>
 
-      <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex gap-3">
-        <AlertCircle className="text-amber-500 shrink-0" size={20} />
-        <div className="text-sm text-amber-800">
-          <p className="font-medium">Atenção</p>
-          <p className="mt-1">
-            Para que esta funcionalidade funcione completamente, você precisa rodar o script SQL para criar a tabela <code>trusted_devices</code> no Supabase.
-          </p>
-        </div>
-      </div>
-
       <div className="bg-white shadow-sm rounded-xl border border-slate-200 overflow-hidden">
         {devices.length === 0 ? (
           <div className="p-8 text-center">

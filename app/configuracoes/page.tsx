@@ -54,7 +54,7 @@ const tabs = [
   { id: 'integrations', name: 'Integrações & API', icon: Webhook, component: IntegrationsApiTab },
   { id: 'audit', name: 'Auditoria (Logs)', icon: Activity, component: AuditLogsTab },
   { id: 'compliance', name: 'Conformidade (LGPD)', icon: FileCheck, component: CompliancePrivacyTab },
-  { id: 'system', name: 'Sistema / Banco de Dados', icon: Server, component: SystemTab },
+  { id: 'system', name: 'Sistema & Banco de Dados', icon: Server, component: SystemTab },
 ];
 
 export default function SettingsPage() {
