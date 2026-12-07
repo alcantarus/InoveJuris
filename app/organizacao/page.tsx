@@ -13,7 +13,7 @@ import { useAuth } from '@/lib/auth'
 import { getAppEnv } from '@/lib/env'
 import { BtnAcao } from '@/components/BtnAcao'
 import { ConvitesTab } from './ConvitesTab'
-import { BTN_ICON, BTN_ICON_DANGER, BTN_ICON_WARN, BTN_OUTLINE, BTN_PRIMARY, BTN_PRIMARY_FOOTER, BTN_SECONDARY, BTN_TILE_INFO } from '@/lib/button-styles'
+import { BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE, BTN_PRIMARY, BTN_PRIMARY_FOOTER, BTN_SECONDARY, BTN_TILE_INFO } from '@/lib/button-styles'
 
 type Company = { id: string; name: string; is_demo: boolean; members?: number; documento?: string | null; cidade?: string | null; uf?: string | null; slug?: string | null }
 type Profile = { id: number; name: string; description: string; environment: string; keys: string[] }
@@ -474,9 +474,9 @@ export default function OrganizacaoPage() {
         toast.success(
           action === 'admin_set_required'
             ? person.mfa_required
-              ? 'Exigência de MFA removida.'
-              : 'MFA exigida para este usuário.'
-            : 'MFA resetada.'
+              ? `MFA não será exigida no login de ${person.name}.`
+              : `MFA exigida no login de ${person.name}.`
+            : `MFA resetada para ${person.name}.`
         )
         await load()
       } catch (err) {
@@ -1349,20 +1349,26 @@ export default function OrganizacaoPage() {
                           </div>
                         </td>
                         <td className="p-3">
-                          <div className="flex items-center justify-end gap-1.5">
+                          <div className="flex items-center justify-end gap-2">
+                            <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">MFA no login</span>
                             {p.mfa_enabled ? (
-                              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700"><ShieldCheck size={11} /> MFA ativa</span>
+                              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700"><ShieldCheck size={11} /> Ativa</span>
                             ) : p.mfa_required ? (
-                              <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700"><Shield size={11} /> MFA pendente</span>
-                            ) : null}
+                              <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700"><Shield size={11} /> Pendente</span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-500">Desligada</span>
+                            )}
                             <button
                               type="button"
+                              role="switch"
+                              aria-checked={Boolean(p.mfa_required)}
+                              aria-label={`MFA no login de ${p.name}`}
                               onClick={() => void mfaAction(p, 'admin_set_required')}
                               disabled={mfaBusy === p.id}
-                              title={p.mfa_required ? 'Deixar de exigir MFA' : 'Exigir MFA deste usuário'}
-                              className={p.mfa_required ? BTN_ICON_WARN : BTN_ICON}
+                              title={p.mfa_required ? 'Ligada: o código será exigido no login. Clique para desligar.' : 'Desligada: o login não pede código. Clique para ligar.'}
+                              className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${p.mfa_required ? 'bg-blue-600' : 'bg-slate-300'}`}
                             >
-                              <ShieldCheck size={15} />
+                              <span className={`absolute h-4 w-4 rounded-full bg-white shadow-sm transition-all ${p.mfa_required ? 'left-[18px]' : 'left-0.5'}`} />
                             </button>
                             {(p.mfa_enabled || p.mfa_required) && (
                               <button
@@ -1402,20 +1408,26 @@ export default function OrganizacaoPage() {
                         <button onClick={() => void openWizard(p)} className={BTN_TILE_INFO + ' whitespace-nowrap'}>
                           <Pencil size={14} /> Gerenciar
                         </button>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">MFA no login</span>
                           {p.mfa_enabled ? (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700"><ShieldCheck size={11} /> MFA</span>
+                            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">Ativa</span>
                           ) : p.mfa_required ? (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700"><Shield size={11} /> Pendente</span>
-                          ) : null}
+                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">Pendente</span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-500">Desligada</span>
+                          )}
                           <button
                             type="button"
+                            role="switch"
+                            aria-checked={Boolean(p.mfa_required)}
+                            aria-label={`MFA no login de ${p.name}`}
                             onClick={() => void mfaAction(p, 'admin_set_required')}
                             disabled={mfaBusy === p.id}
-                            title={p.mfa_required ? 'Deixar de exigir MFA' : 'Exigir MFA deste usuário'}
-                            className={p.mfa_required ? BTN_ICON_WARN : BTN_ICON}
+                            title={p.mfa_required ? 'Ligada: o código será exigido no login. Clique para desligar.' : 'Desligada: o login não pede código. Clique para ligar.'}
+                            className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${p.mfa_required ? 'bg-blue-600' : 'bg-slate-300'}`}
                           >
-                            <ShieldCheck size={15} />
+                            <span className={`absolute h-4 w-4 rounded-full bg-white shadow-sm transition-all ${p.mfa_required ? 'left-[18px]' : 'left-0.5'}`} />
                           </button>
                           {(p.mfa_enabled || p.mfa_required) && (
                             <button

@@ -126,7 +126,7 @@ export function MfaCard() {
             )}
             {status.required && (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-700">
-                <AlertTriangle size={12} /> Exigida pelo administrador
+                <AlertTriangle size={12} /> Exigida no login
               </span>
             )}
           </div>
@@ -204,7 +204,7 @@ export function MfaCard() {
               </button>
               {status.required && (
                 <span className="text-xs text-slate-500">
-                  Desative a exigência em Usuários antes de remover.
+                  Desligue a chave “MFA no login” em Organização → Pessoas antes de remover.
                 </span>
               )}
             </div>
