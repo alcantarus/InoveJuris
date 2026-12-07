@@ -8,6 +8,7 @@ import { useSettings } from '@/components/providers/SettingsProvider';
 import { BtnAcao } from '@/components/BtnAcao';
 import { BTN_DANGER, BTN_DANGER_SOFT, BTN_OUTLINE, BTN_PRIMARY } from '@/lib/button-styles';
 import { MfaCard } from './MfaCard';
+import { ActiveSessionsCard } from './ActiveSessionsCard';
 import {
   SESSION_TIMEOUT_MIN_SECONDS,
   SESSION_TIMEOUT_MAX_SECONDS,
@@ -227,98 +228,9 @@ export function SecurityAccessTab() {
 
       <MfaCard />
 
-      <Card
-        title="Sessões Ativas"
-        description="Gerencie os dispositivos que estão atualmente conectados à sua conta."
-      >
-        <div className="space-y-4">
-          <div className="flex items-center justify-between p-4 border border-blue-200 bg-blue-50 rounded-lg">
-            <div className="flex items-center space-x-3">
-              <Monitor className="h-6 w-6 text-blue-600" />
-              <div>
-                <p className="text-sm font-medium text-slate-900">Mac OS • Chrome <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">Atual</span></p>
-                <p className="text-xs text-blue-600">São Paulo, BR • IP: 192.168.1.1</p>
-              </div>
-            </div>
-          </div>
+      <ActiveSessionsCard />
 
-          <div className="flex items-center justify-between p-4 border border-slate-200 rounded-lg">
-            <div className="flex items-center space-x-3">
-              <Smartphone className="h-6 w-6 text-slate-600" />
-              <div>
-                <p className="text-sm font-medium text-slate-900">iPhone 13 • Safari</p>
-                <p className="text-xs text-slate-600">Rio de Janeiro, BR • Há 2 dias</p>
-              </div>
-            </div>
-            <button className={BTN_DANGER_SOFT}>
-              Encerrar
-            </button>
-          </div>
-
-          <div className="pt-2">
-            <button className={BTN_DANGER_SOFT}>
-              Encerrar todas as outras sessões
-            </button>
-          </div>
-        </div>
-      </Card>
-
-      <Card
-        title="Gestão de Perfis (RBAC)"
-        description="Crie perfis de acesso personalizados para sua equipe."
-      >
-        <div className="space-y-4">
-          <div className="p-4 border border-blue-100 bg-blue-50 rounded-lg">
-            <div className="flex items-center space-x-3 mb-3">
-              <Shield className="h-6 w-6 text-blue-600" />
-              <div>
-                <p className="text-sm font-medium text-slate-900">Controle de Acesso Baseado em Perfis</p>
-                <p className="text-xs text-slate-600">Gerencie permissões detalhadas para Advogados, Estagiários, Financeiro, etc.</p>
-              </div>
-            </div>
-            <p className="text-sm text-slate-600 mb-4">
-              A ferramenta de Perfis e Permissões permite que você defina exatamente quais módulos e ações cada grupo de usuários pode realizar no sistema.
-            </p>
-            <button 
-              onClick={() => {
-                // This is a bit hacky but works since we are in the same parent component
-                const profilesTabBtn = document.querySelector('button[id="profiles"]') as HTMLButtonElement;
-                if (profilesTabBtn) profilesTabBtn.click();
-              }}
-              className={BTN_PRIMARY + ' w-full'}
-            >
-              Ir para Gestão de Perfis
-            </button>
-          </div>
-        </div>
-      </Card>
-
-      <Card
-        title="Zona de Perigo"
-        description="Ações destrutivas e irreversíveis."
-        danger={true}
-      >
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-slate-900">Apagar registros antigos</p>
-              <p className="text-sm text-slate-600">Exclui permanentemente dados com mais de 5 anos.</p>
-            </div>
-            <BtnAcao slug="settings.update" className={BTN_DANGER_SOFT}>
-              Apagar Dados
-            </BtnAcao>
-          </div>
-          <div className="border-t border-slate-100 pt-4 flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-slate-900">Zerar o Sistema</p>
-              <p className="text-sm text-slate-600">Apaga todos os dados, mantendo apenas as configurações.</p>
-            </div>
-            <BtnAcao slug="settings.update" className={BTN_DANGER_SOFT}>
-              Zerar Sistema
-            </BtnAcao>
-          </div>
-        </div>
-      </Card>
+      <ActiveSessionsCard />
     </div>
   );
 }

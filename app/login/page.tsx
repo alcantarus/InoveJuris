@@ -357,8 +357,7 @@ function LoginPageContent() {
                     <div className="mb-1.5 flex items-center justify-between">
                       <label htmlFor="login-password" className="block text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">Senha</label>
                       <span className="text-[11px] font-semibold text-blue-600">Esqueci minha senha</span>
-                    </div>
-                    <div className="relative">
+                    </div>                    <div className="relative">
                       <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
                       <input
                         id="login-password"
@@ -381,10 +380,6 @@ function LoginPageContent() {
                     </div>
                   </div>
 
-                  <label className="flex items-center gap-2 text-xs font-medium text-slate-600">
-                    <input type="checkbox" className="h-3.5 w-3.5 rounded border-slate-300 accent-blue-600" />
-                    Manter conectado neste dispositivo
-                  </label>
                     </>
                   )}
 
