@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { authErrorResponse, requireAdminContext, serverCan } from '@/lib/server-auth'
 import { createServiceRoleClient, ServiceRoleConfigError } from '@/lib/supabase-service'
 
-type Target = 'audit' | 'access'
+type Target = 'audit' | 'access' | 'sessions'
 
 /**
  * Prévia e expurgo dos logs de auditoria e de acesso.
@@ -17,7 +17,11 @@ export async function POST(request: Request) {
 
     const body = await request.json().catch(() => ({}))
     const action = body?.action === 'purge' ? 'purge' : 'preview'
-    const target: Target = body?.target === 'access' ? 'access' : 'audit'
+    const target: Target = body?.target === 'access'
+      ? 'access'
+      : body?.target === 'sessions'
+        ? 'sessions'
+        : 'audit'
 
     if (action === 'purge' && !(await serverCan(admin, 'audit.delete'))) {
       return NextResponse.json({ error: 'Acesso negado.' }, { status: 403 })

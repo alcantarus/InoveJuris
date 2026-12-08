@@ -12,6 +12,7 @@ import {
   History,
   Loader2,
   Lock,
+  Monitor,
   ScrollText,
   ShieldCheck,
   Trash2,
@@ -22,7 +23,7 @@ import { toast } from 'sonner'
 import { useAuth } from '@/lib/auth'
 import { envLabel, formatDateTimeBR } from '@/lib/access-center'
 
-type Target = 'audit' | 'access'
+type Target = 'audit' | 'access' | 'sessions'
 
 interface RetentionPreview {
   target: Target
@@ -444,10 +445,41 @@ function AuditRetentionCard() {
   )
 }
 
-function AccessRetentionCard() {
+function DaysRetentionCard({
+  target,
+  title,
+  subtitle,
+  icon: Icon,
+  accent,
+  options,
+  defaultDays,
+  infoText,
+  noun,
+}: {
+  target: Target
+  title: string
+  subtitle: string
+  icon: React.ComponentType<{ size?: number | string; className?: string }>
+  accent: 'blue' | 'violet'
+  options: { value: number; label: string }[]
+  defaultDays: number
+  infoText: React.ReactNode
+  noun: string
+}) {
   const { can } = useAuth()
   const canPurge = can('audit.delete')
-  const [days, setDays] = useState(365)
+  const accentClasses = accent === 'violet'
+    ? {
+        icon: 'bg-violet-50 text-violet-600',
+        badge: 'border-violet-200 bg-violet-50 text-violet-700',
+        info: 'border-violet-100 bg-violet-50/60 text-violet-800',
+      }
+    : {
+        icon: 'bg-blue-50 text-blue-600',
+        badge: 'border-blue-200 bg-blue-50 text-blue-700',
+        info: 'border-blue-100 bg-blue-50/60 text-blue-800',
+      }
+  const [days, setDays] = useState(defaultDays)
   const [preview, setPreview] = useState<RetentionPreview | null>(null)
   const [result, setResult] = useState<PurgeResult | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -466,7 +498,7 @@ function AccessRetentionCard() {
     setLoading(true)
     reset()
     try {
-      setPreview(await retentionRequest('preview', 'access', { days }))
+      setPreview(await retentionRequest('preview', target, { days }))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Falha ao pré-visualizar.')
     } finally {
@@ -477,12 +509,12 @@ function AccessRetentionCard() {
   const handlePurge = async () => {
     setPurging(true)
     try {
-      const data = await retentionRequest('purge', 'access', { days })
+      const data = await retentionRequest('purge', target, { days })
       setResult(data)
       setPreview(null)
       setConfirmOpen(false)
       setConfirmText('')
-      toast.success(`${data.deleted} evento(s) de acesso excluído(s).`)
+      toast.success(`${data.deleted} ${noun} excluído(s).`)
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Falha ao expurgar.')
     } finally {
@@ -495,15 +527,15 @@ function AccessRetentionCard() {
       <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
         <div className="flex items-start justify-between gap-3 border-b border-[#eef2f9] p-4">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-600">
-              <Fingerprint size={20} />
+            <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${accentClasses.icon}`}>
+              <Icon size={20} />
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm font-black text-slate-900">Logs de Acesso</h3>
-              <p className="text-[11px] text-slate-500">Trilha imutável de acessos (access_events), por retenção.</p>
+              <h3 className="text-sm font-black text-slate-900">{title}</h3>
+              <p className="text-[11px] text-slate-500">{subtitle}</p>
             </div>
           </div>
-          <span className="shrink-0 rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-blue-700">LGPD</span>
+          <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${accentClasses.badge}`}>LGPD</span>
         </div>
 
         <div className="flex flex-1 flex-col gap-3 p-4">
@@ -514,18 +546,15 @@ function AccessRetentionCard() {
               onChange={e => { setDays(Number(e.target.value)); reset() }}
               className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
             >
-              <option value={90}>90 dias (mínimo LGPD)</option>
-              <option value={180}>180 dias</option>
-              <option value={365}>365 dias (padrão)</option>
-              <option value={730}>730 dias (2 anos)</option>
+              {options.map(option => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
             </select>
           </label>
 
-          <div className="flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50/60 px-3 py-2 text-[11px] text-blue-800">
+          <div className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-[11px] ${accentClasses.info}`}>
             <Clock size={13} className="mt-0.5 shrink-0" />
-            <span>
-              Só o <strong>prefixo mais antigo</strong> da trilha é eliminado. A cadeia de hash continua verificável na aba Integridade da Central de Acessos.
-            </span>
+            <span>{infoText}</span>
           </div>
 
           {error && (
@@ -568,10 +597,10 @@ function AccessRetentionCard() {
 
       <ConfirmPurgeDialog
         open={confirmOpen}
-        target="access"
+        target={target}
         summary={
           <>
-            Serão excluídos <strong>{preview?.total.toLocaleString('pt-BR') || 0}</strong> evento(s) de acesso anteriores a{' '}
+            Serão excluídos <strong>{preview?.total.toLocaleString('pt-BR') || 0}</strong> {noun} anteriores a{' '}
             <strong>{formatDateTimeBR(preview?.cutoff)}</strong> (retenção de {preview?.days || days} dias).
           </>
         }
@@ -583,6 +612,48 @@ function AccessRetentionCard() {
         onConfirm={handlePurge}
       />
     </>
+  )
+}
+
+function AccessRetentionCard() {
+  return (
+    <DaysRetentionCard
+      target="access"
+      title="Logs de Acesso"
+      subtitle="Trilha imutável de acessos (access_events), por retenção."
+      icon={Fingerprint}
+      accent="blue"
+      defaultDays={365}
+      options={[
+        { value: 90, label: '90 dias (mínimo LGPD)' },
+        { value: 180, label: '180 dias' },
+        { value: 365, label: '365 dias (padrão)' },
+        { value: 730, label: '730 dias (2 anos)' },
+      ]}
+      infoText={<>Só o <strong>prefixo mais antigo</strong> da trilha é eliminado. A cadeia de hash continua verificável na aba Integridade da Central de Acessos.</>}
+      noun="evento(s) de acesso"
+    />
+  )
+}
+
+function SessionsRetentionCard() {
+  return (
+    <DaysRetentionCard
+      target="sessions"
+      title="Sessões de Usuário"
+      subtitle="Histórico de sessões (user_sessions), por retenção."
+      icon={Monitor}
+      accent="violet"
+      defaultDays={90}
+      options={[
+        { value: 30, label: '30 dias (mínimo)' },
+        { value: 90, label: '90 dias (padrão)' },
+        { value: 180, label: '180 dias' },
+        { value: 365, label: '365 dias' },
+      ]}
+      infoText={<>Somente sessões <strong>já encerradas ou expiradas</strong> são eliminadas. Sessões ativas nunca são tocadas - ninguém é desconectado.</>}
+      noun="sessão(ões) inativa(s)"
+    />
   )
 }
 
@@ -618,9 +689,10 @@ export function RetentionCenter() {
       </div>
 
       {/* As duas seções */}
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
         <AuditRetentionCard />
         <AccessRetentionCard />
+        <SessionsRetentionCard />
       </div>
 
       {/* Política LGPD */}
