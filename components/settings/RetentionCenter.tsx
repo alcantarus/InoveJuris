@@ -29,6 +29,9 @@ interface RetentionPreview {
   total: number
   oldest: string | null
   newest: string | null
+  dataset_total?: number
+  dataset_oldest?: string | null
+  dataset_newest?: string | null
   from: string | null
   to: string | null
   cutoff: string | null
@@ -111,16 +114,35 @@ function PreviewPanel({ preview }: { preview: RetentionPreview }) {
         </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
-        <div className="rounded-lg bg-white/70 px-2.5 py-2 ring-1 ring-slate-100">
-          <div className="font-bold uppercase tracking-wide text-slate-400">Mais antigo</div>
-          <div className="mt-0.5 truncate font-semibold text-slate-700">{formatDateTimeBR(preview.oldest)}</div>
+      {!empty && (
+        <div className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
+          <div className="rounded-lg bg-white/70 px-2.5 py-2 ring-1 ring-slate-100">
+            <div className="font-bold uppercase tracking-wide text-slate-400">Mais antigo afetado</div>
+            <div className="mt-0.5 truncate font-semibold text-slate-700">{formatDateTimeBR(preview.oldest)}</div>
+          </div>
+          <div className="rounded-lg bg-white/70 px-2.5 py-2 ring-1 ring-slate-100">
+            <div className="font-bold uppercase tracking-wide text-slate-400">Mais recente afetado</div>
+            <div className="mt-0.5 truncate font-semibold text-slate-700">{formatDateTimeBR(preview.newest)}</div>
+          </div>
         </div>
-        <div className="rounded-lg bg-white/70 px-2.5 py-2 ring-1 ring-slate-100">
-          <div className="font-bold uppercase tracking-wide text-slate-400">Mais recente</div>
-          <div className="mt-0.5 truncate font-semibold text-slate-700">{formatDateTimeBR(preview.newest)}</div>
-        </div>
+      )}
+
+      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-slate-50 px-2.5 py-2 text-[11px] text-slate-500">
+        <Database size={11} />
+        <span>Trilha atual: <strong className="text-slate-700">{preview.dataset_total ?? '—'}</strong> registro(s)</span>
+        {preview.dataset_oldest && (
+          <>
+            <span className="text-slate-300">·</span>
+            <span>mais antigo {formatDateTimeBR(preview.dataset_oldest)}</span>
+          </>
+        )}
       </div>
+
+      {empty && preview.dataset_oldest && (
+        <p className="mt-1.5 text-[11px] leading-relaxed text-emerald-700">
+          Nada além do prazo de retenção: o registro mais antigo da trilha é de {formatDateTimeBR(preview.dataset_oldest)}.
+        </p>
+      )}
 
       <div className="mt-2">
         <ScopeNote preview={preview} />
@@ -235,7 +257,8 @@ function ResultPanel({ result, onReset }: { result: PurgeResult; onReset: () => 
 function AuditRetentionCard() {
   const { can } = useAuth()
   const canPurge = can('audit.delete')
-  const [preset, setPreset] = useState<'180' | '365' | 'custom'>('180')
+  const [days, setDays] = useState(180)
+  const [customRange, setCustomRange] = useState(false)
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState(daysAgoISO(180))
   const [preview, setPreview] = useState<RetentionPreview | null>(null)
@@ -252,17 +275,19 @@ function AuditRetentionCard() {
     setError(null)
   }
 
-  const applyPreset = (value: '180' | '365' | 'custom') => {
-    setPreset(value)
+  const changeWindow = (value: string) => {
     reset()
-    if (value === '180') { setFromDate(''); setToDate(daysAgoISO(180)) }
-    if (value === '365') { setFromDate(''); setToDate(daysAgoISO(365)) }
+    if (value === 'custom') {
+      setCustomRange(true)
+      return
+    }
+    setCustomRange(false)
+    setDays(Number(value))
   }
 
-  const payload = () => ({
-    from: fromDate ? startOfDayISO(fromDate) : null,
-    to: toDate ? endOfDayISO(toDate) : null,
-  })
+  const payload = () => customRange
+    ? { from: fromDate ? startOfDayISO(fromDate) : null, to: toDate ? endOfDayISO(toDate) : null }
+    : { from: null, to: new Date(Date.now() - days * 86400000).toISOString() }
 
   const handlePreview = async () => {
     setLoading(true)
@@ -309,48 +334,56 @@ function AuditRetentionCard() {
         </div>
 
         <div className="flex flex-1 flex-col gap-3 p-4">
-          <div className="inline-flex self-start rounded-full border border-slate-200 bg-[#f8fafc] p-0.5">
-            {([['180', 'Manter 180 dias'], ['365', 'Manter 365 dias'], ['custom', 'Personalizado']] as const).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => applyPreset(value)}
-                className={`rounded-full px-2.5 py-1.5 text-[11px] font-bold ${preset === value ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <label className="block">
+            <span className="text-[10px] font-extrabold uppercase tracking-wide text-slate-400">Manter os últimos</span>
+            <select
+              value={customRange ? 'custom' : String(days)}
+              onChange={e => changeWindow(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+            >
+              <option value={90}>90 dias</option>
+              <option value={180}>180 dias (padrão da auditoria)</option>
+              <option value={365}>365 dias</option>
+              <option value={730}>730 dias (2 anos)</option>
+              <option value="custom">Personalizado (período)</option>
+            </select>
+          </label>
 
-          <div className="grid grid-cols-2 gap-2">
-            <label className="block">
-              <span className="text-[10px] font-extrabold uppercase tracking-wide text-slate-400">De</span>
-              <div className="relative mt-1">
-                <CalendarDays size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="date"
-                  value={fromDate}
-                  onChange={e => { setFromDate(e.target.value); setPreset('custom'); reset() }}
-                  className="w-full rounded-lg border border-slate-200 py-1.5 pl-8 pr-2 text-xs text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
-                />
-              </div>
-            </label>
-            <label className="block">
-              <span className="text-[10px] font-extrabold uppercase tracking-wide text-slate-400">Até</span>
-              <div className="relative mt-1">
-                <CalendarDays size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="date"
-                  value={toDate}
-                  onChange={e => { setToDate(e.target.value); setPreset('custom'); reset() }}
-                  className="w-full rounded-lg border border-slate-200 py-1.5 pl-8 pr-2 text-xs text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
-                />
-              </div>
-            </label>
+          {customRange && (
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block">
+                <span className="text-[10px] font-extrabold uppercase tracking-wide text-slate-400">De</span>
+                <div className="relative mt-1">
+                  <CalendarDays size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="date"
+                    value={fromDate}
+                    onChange={e => { setFromDate(e.target.value); reset() }}
+                    className="w-full rounded-lg border border-slate-200 py-1.5 pl-8 pr-2 text-xs text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+                  />
+                </div>
+              </label>
+              <label className="block">
+                <span className="text-[10px] font-extrabold uppercase tracking-wide text-slate-400">Até</span>
+                <div className="relative mt-1">
+                  <CalendarDays size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="date"
+                    value={toDate}
+                    onChange={e => { setToDate(e.target.value); reset() }}
+                    className="w-full rounded-lg border border-slate-200 py-1.5 pl-8 pr-2 text-xs text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+                  />
+                </div>
+              </label>
+            </div>
+          )}
+
+          <div className="flex items-start gap-2 rounded-xl border border-amber-100 bg-amber-50/60 px-3 py-2 text-[11px] text-amber-800">
+            <Clock size={13} className="mt-0.5 shrink-0" />
+            <span>
+              Só registros <strong>anteriores ao prazo</strong> são eliminados. O expurgo fica registrado na trilha de acessos.
+            </span>
           </div>
-          <p className="text-[11px] text-slate-400">
-            Deixe “De” vazio para apagar tudo desde o início. O fim é limitado a agora.
-          </p>
 
           {error && (
             <div className="flex items-start gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] text-rose-700">

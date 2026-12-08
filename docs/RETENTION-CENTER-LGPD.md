@@ -8,7 +8,7 @@ Substitui a antiga "Limpeza de Logs de Auditoria" e adiciona a limpeza dos logs 
 
 | Alvo | Tabela | Critério | Padrão |
 | --- | --- | --- | --- |
-| Logs de auditoria | `audit_logs` | intervalo de datas | manter 180 dias |
+| Logs de auditoria | `audit_logs` | dias de retenção (ou período personalizado) | manter 180 dias |
 | Logs de acesso | `access_events` | dias de retenção | 365 dias (mín. 90) |
 
 A trilha de acessos é append-only e encadeada por hash: o expurgo remove apenas o **prefixo mais antigo**, então a cadeia restante continua verificável na aba Integridade da Central de Acessos.
