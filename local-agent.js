@@ -6,7 +6,7 @@ const cron = require('node-cron');
 const { execFile, spawn } = require('child_process');
 const { promisify } = require('util');
 const crypto = require('crypto');
-const archiver = require('archiver');
+const { ZipArchive } = require('archiver');
 const nodemailer = require('nodemailer');
 const { Transform } = require('stream');
 const { pipeline } = require('stream/promises');
@@ -2626,7 +2626,7 @@ async function listarObjetosStorage(bucket, prefixo = '') {
 function criarZipStorage(arquivos, destino, onProgress) {
   return new Promise((resolve, reject) => {
     const output = fs.createWriteStream(destino);
-    const archive = archiver('zip', { zlib: { level: 9 } });
+    const archive = new ZipArchive({ zlib: { level: 9 } });
     let settled = false;
     const warnings = [];
     const missing = [];
@@ -4700,7 +4700,7 @@ async function processarSolicitacaoKit() {
 
     await new Promise((resolve, reject) => {
       const output = fs.createWriteStream(kitPath);
-      const archive = archiver('zip', { zlib: { level: 9 } });
+      const archive = new ZipArchive({ zlib: { level: 9 } });
       let finalizado = false;
       output.on('close', () => {
         if (!finalizado) {
