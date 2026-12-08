@@ -10,6 +10,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 - **Central de Acessos v2** (`/auditoria` → "Acessos do Sistema"): trilha append-only encadeada por hash (`access_events`), multiambiente (produção + homologação na mesma tela), multiempresa com escopo por permissão, eventos de login/logout/falha/troca de ambiente/troca de empresa/dispositivo/impersonação, localização por headers da Vercel, exportação CSV e verificação de integridade. Migração idempotente em `supabase/migrations/20261208130000_access_center_v2.sql` e documentação em `docs/ACCESS-CENTER-V2.md`.
 
+- **Central de Retenção & Expurgo (LGPD)** em Configurações → Sistema & Banco de Dados: limpeza padronizada de `audit_logs` e de `access_events`, com prévia obrigatória, escopo por empresa/ambiente, confirmação por digitação, permissão `audit.delete` e registro do próprio expurgo na trilha (`retention_purged`). Migração `supabase/migrations/20261208160000_retention_center.sql` e documentação em `docs/RETENTION-CENTER-LGPD.md`.
+
 ## [2.0.0] - 2026-12-06
 
 ### Adicionado

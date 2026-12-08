@@ -28,6 +28,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Smartphone,
+  Trash2,
   User,
   Users,
   Wifi,
@@ -93,6 +94,7 @@ const EVENT_ICON: Record<string, React.ComponentType<{ size?: number | string; c
   device_revoked: ShieldAlert,
   impersonation: Fingerprint,
   module_installed: ShieldCheck,
+  retention_purged: Trash2,
 }
 
 function EventIcon({ type, size = 16 }: { type: string; size?: number }) {

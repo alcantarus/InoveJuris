@@ -31,6 +31,7 @@ describe('access-center helpers', () => {
 
   it('conhece os eventos e tem fallback para tipos novos', () => {
     expect(eventMeta('login').label).toBe('Login')
+    expect(eventMeta('retention_purged').label).toBe('Expurgo de logs')
     expect(eventMeta('evento_novo').label).toBe('evento novo')
     expect(eventMeta('evento_novo').tone).toBe('slate')
   })

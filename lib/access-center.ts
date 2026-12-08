@@ -127,6 +127,7 @@ const EVENT_META: Record<string, EventMeta> = {
   device_revoked: { label: 'Dispositivo revogado', tone: 'amber', description: 'Dispositivo confiável removido.' },
   impersonation: { label: 'Impersonação', tone: 'rose', description: 'Administrador assumiu a conta de outro usuário.' },
   module_installed: { label: 'Módulo instalado', tone: 'violet', description: 'Marco de instalação da Central de Acessos.' },
+  retention_purged: { label: 'Expurgo de logs', tone: 'amber', description: 'Logs antigos eliminados pela rotina de retenção.' },
 }
 
 export function eventMeta(type: string): EventMeta {
