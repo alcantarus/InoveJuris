@@ -15,7 +15,8 @@ function Write-Step($msg) { Write-Host "[agente] $msg" -ForegroundColor Cyan }
 if (!(Test-Path $ProjectDir)) { throw "Pasta do projeto não encontrada: $ProjectDir" }
 if (!(Test-Path $BackupDir)) { New-Item -ItemType Directory -Path $BackupDir -Force | Out-Null; Write-Step "Criada pasta $BackupDir" }
 
-$node = (Get-Command node.exe -ErrorAction SilentlyContinue)?.Source
+$nodeCmd = Get-Command node.exe -ErrorAction SilentlyContinue
+$node = if ($nodeCmd) { $nodeCmd.Source } else { $null }
 if (-not $node) { $node = 'C:\Program Files\nodejs\node.exe' }
 if (!(Test-Path $node)) { throw "Node.js não encontrado. Instale o Node 20+ antes." }
 Write-Step "Node: $node"
