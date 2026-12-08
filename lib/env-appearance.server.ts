@@ -8,9 +8,12 @@ import {
 } from './env-appearance'
 
 /**
- * Lê a configuração global da aparência da homologação.
+ * Lê a configuração da aparência da homologação.
  *
- * - Sempre a linha global (`organization_id` nulo) do ambiente `test`.
+ * - Sempre do ambiente `test` (nunca se aplica à produção).
+ * - Sem filtro por organização: nesta base o próprio banco carimba a empresa
+ *   demo em linhas gravadas como globais (organization_id nulo no payload),
+ *   então a linha mais recente da chave é a fonte de verdade.
  * - Qualquer falha (banco fora, service role ausente, valor inválido) cai nos
  *   defaults: a homologação continua sinalizada, nunca quebra o layout.
  * - Cacheado por tag; a rota de gravação chama revalidateTag para o próximo
@@ -24,7 +27,6 @@ async function readEnvAppearance(): Promise<EnvUiConfig> {
       .select('value')
       .eq('key', ENV_APPEARANCE_KEY)
       .eq('environment', 'test')
-      .is('organization_id', null)
       .order('updated_at', { ascending: false })
       .limit(1)
       .maybeSingle()
