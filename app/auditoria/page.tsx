@@ -18,7 +18,7 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/lib/auth'
 import { removeAccents } from '@/lib/utils'
 
-import { AuditAccessLogs } from '@/components/AuditAccessLogs'
+import { AccessCenter } from '@/components/access/AccessCenter'
 
 interface AuditLog {
   id: number
@@ -406,7 +406,7 @@ export default function AuditoriaPage() {
                 Somente leitura
               </span>
             </div>
-            <AuditAccessLogs />
+            <AccessCenter />
           </div>
         )}
       </div>

@@ -492,6 +492,72 @@ if (action === 'logout') {
       return NextResponse.json({ success: true, data })
     }
 
+    // ---- Central de Acessos v2 (multiambiente, trilha encadeada) ----
+    if (action === 'access_center') {
+      if (!context.sessionId) return fail('Sessão inválida.', 401)
+
+      const toIso = (value: unknown) => {
+        if (typeof value !== 'string' || !value) return null
+        const parsed = new Date(value)
+        return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString()
+      }
+      const limit = Number(body.limit)
+      const offset = Number(body.offset)
+
+      const { data, error } = await supabase.rpc('app_get_access_center', {
+        p_session_id: context.sessionId,
+        p_environment: isEnv(body.environment) ? body.environment : null,
+        p_from: toIso(body.from),
+        p_to: toIso(body.to),
+        p_event_type: typeof body.eventType === 'string' && body.eventType ? body.eventType.slice(0, 80) : null,
+        p_search: typeof body.search === 'string' && body.search.trim() ? body.search.trim().slice(0, 120) : null,
+        p_limit: Number.isFinite(limit) ? Math.min(Math.max(Math.trunc(limit), 1), 200) : 100,
+        p_offset: Number.isFinite(offset) ? Math.max(Math.trunc(offset), 0) : 0,
+      })
+
+      if (error) return fail('Não foi possível carregar a Central de Acessos.', 500)
+      return NextResponse.json({ success: true, data })
+    }
+
+    if (action === 'verify_access_chain') {
+      if (!context.sessionId) return fail('Sessão inválida.', 401)
+
+      const limit = Number(body.limit)
+      const { data, error } = await supabase.rpc('app_verify_access_chain', {
+        p_session_id: context.sessionId,
+        p_limit: Number.isFinite(limit) ? Math.min(Math.max(Math.trunc(limit), 1), 20000) : 5000,
+      })
+
+      if (error) return fail('Não foi possível verificar a integridade da trilha.', 500)
+      return NextResponse.json({ success: true, data })
+    }
+
+    if (action === 'prune_access_events') {
+      if (!context.sessionId) return fail('Sessão inválida.', 401)
+
+      const days = Number(body.days)
+      const { data, error } = await supabase.rpc('app_prune_access_events', {
+        p_session_id: context.sessionId,
+        p_days: Number.isFinite(days) ? Math.trunc(days) : 365,
+      })
+
+      if (error) return fail('Acesso negado ou retenção inválida.', 403)
+      return NextResponse.json({ success: true, data })
+    }
+
+    if (action === 'admin_revoke_device') {
+      if (!context.sessionId) return fail('Sessão inválida.', 401)
+      if (typeof body.deviceId !== 'string' || !body.deviceId) return fail('Dispositivo inválido.')
+
+      const { error } = await supabase.rpc('app_admin_revoke_device', {
+        p_session_id: context.sessionId,
+        p_device_id: body.deviceId,
+      })
+
+      if (error) return fail('Acesso negado.', 403)
+      return NextResponse.json({ success: true })
+    }
+
     if (action === 'admin_terminate_session') {
       if (!context.sessionId) return fail('Sessão inválida.', 401)
 
