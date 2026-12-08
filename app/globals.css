@@ -29,12 +29,12 @@
     --radius: 0.75rem;
   }
 
-  [data-env="test"] {
+  [data-env="test"][data-env-ui~="theme"] {
     --primary-color: 234 88 12; /* orange-600 */
   }
 
-  /* Base de demonstracao: faixa semitransparente estatica (sem piscar). */
-  [data-env="test"] body::before {
+  /* Base de demonstracao: listras estaticas (sem piscar), configuraveis. */
+  [data-env="test"][data-env-ui~="stripes"] body::before {
     content: "";
     position: fixed;
     inset: 0;
@@ -47,7 +47,7 @@
     );
   }
 
-  [data-env="test"] body::after {
+  [data-env="test"][data-env-ui~="topbar"] body::after {
     content: "";
     position: fixed;
     left: 0;
@@ -415,4 +415,78 @@ main table tbody tr:hover td { background: #f6faff !important; }
   [data-env="test"] body::before,
   [data-env="test"] body::after { display: none !important; }
   @page { margin: 12mm; }
+}
+
+/* ================= Chrome do ambiente de homologação =================
+   Camadas configuráveis em system_settings (environment_appearance).
+   Aplicadas só quando data-env="test"; a produção nunca recebe o atributo. */
+[data-env-ui~="sidebarTint"] aside.fixed {
+  background-color: #fffbeb;
+  border-right-color: #fde68a;
+}
+
+.env-ribbon {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 5px 12px calc(5px + env(safe-area-inset-bottom));
+  border-top: 1px solid #fdba74;
+  background: linear-gradient(90deg, rgba(255, 247, 237, 0.96), rgba(255, 237, 213, 0.96) 50%, rgba(255, 247, 237, 0.96));
+  color: #9a3412;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: center;
+  pointer-events: none;
+  backdrop-filter: blur(2px);
+}
+
+.env-frame {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  border: 3px solid rgba(245, 158, 11, 0.85);
+}
+
+.env-hazard {
+  position: fixed;
+  width: 84px;
+  height: 84px;
+  z-index: 45;
+  pointer-events: none;
+  opacity: 0.9;
+  background: repeating-linear-gradient(45deg, #f59e0b 0 9px, #111827 9px 18px);
+}
+.env-hazard-tr { top: 0; right: 0; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.env-hazard-bl { bottom: 0; left: 0; clip-path: polygon(0 0, 100% 100%, 0 100%); }
+
+.env-watermark {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.env-watermark-text {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transform: rotate(-24deg) scale(1.5);
+  color: rgba(234, 88, 12, 0.05);
+  font-size: clamp(28px, 4vw, 54px);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1.9;
+  text-transform: uppercase;
+  white-space: nowrap;
 }

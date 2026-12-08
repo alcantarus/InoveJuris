@@ -4,6 +4,7 @@ import React, { useEffect, useState, useMemo } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { Sidebar } from '@/components/Sidebar'
 import { useAuth } from '@/lib/auth'
+import { useEnvUi } from '@/components/env/EnvUiProvider'
 import { MENU_PERMISSION } from '@/lib/permissions'
 import { ShieldAlert, Search } from 'lucide-react'
 
@@ -28,6 +29,7 @@ export default function DashboardLayout({
   children: React.ReactNode
 }) {
   const { user, loading, can, permissionsReady } = useAuth()
+  const envUi = useEnvUi()
   const router = useRouter()
   const pathname = usePathname()
 
@@ -141,6 +143,12 @@ export default function DashboardLayout({
                 Ctrl K
               </kbd>
             </button>
+            {envUi.headerChip && (
+              <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 text-[9px] font-extrabold uppercase tracking-wide text-amber-700">
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                Dados fictícios
+              </span>
+            )}
             <NotificationBell />
             <UserMenu initials={initials} />
           </div>

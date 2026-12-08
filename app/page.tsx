@@ -42,6 +42,7 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/lib/auth'
 import { useSettings } from '@/components/providers/SettingsProvider'
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
+import { useEnvUi } from '@/components/env/EnvUiProvider'
 import { BTN_ICON, BTN_OUTLINE } from '@/lib/button-styles'
 import { LiquidityGapCard } from '@/components/dashboard/dynamic/LiquidityGapCard'
 import { StuckProcessesCard } from '@/components/dashboard/dynamic/StuckProcessesCard'
@@ -108,6 +109,7 @@ const MemoDefaultRiskCard = React.memo(DefaultRiskCard, (a, b) => a.riskAmount =
 
 const StatCard = ({ label, value, change, trend, icon: Icon, color, bg }: any) => {
   const { isVisible, toggleVisibility } = usePrivacy();
+  const envUi = useEnvUi();
   const textContainerRef = useRef<HTMLDivElement>(null);
   return (
     <motion.div
@@ -127,7 +129,14 @@ const StatCard = ({ label, value, change, trend, icon: Icon, color, bg }: any) =
           {isVisible(label) ? <Eye size={18} /> : <EyeOff size={18} />}
         </button>
       </div>
-      <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">{label}</p>
+      <div className="mb-1 flex flex-wrap items-center gap-2">
+        <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">{label}</p>
+        {envUi.kpiStamp && (
+          <span className="rounded-full border border-amber-200 bg-amber-50 px-1.5 py-px text-[7.5px] font-extrabold uppercase tracking-[0.08em] text-amber-700">
+            Simulado
+          </span>
+        )}
+      </div>
       <div className="text-3xl font-bold text-slate-900 tracking-tight overflow-hidden whitespace-nowrap" ref={textContainerRef}>
         <AutoResizeText 
           text={isVisible(label) ? value : '••••••'}

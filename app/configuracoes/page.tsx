@@ -20,12 +20,14 @@ import {
   Shield,
   Lock,
   KeyRound,
-  Sparkles
+  Sparkles,
+  FlaskConical
 } from 'lucide-react';
 
 import { SettingsSkeleton } from '@/components/settings/SettingsSkeleton';
 import { SettingsPill } from '@/components/settings/SettingsPill';
 import { useAuth } from '@/lib/auth';
+import { getAppEnv } from '@/lib/env';
 import { normalizeSearchText } from '@/lib/utils';
 import { BTN_SECONDARY_SM } from '@/lib/button-styles';
 
@@ -41,10 +43,12 @@ const GoalsTab = lazy(() => import('@/components/settings/GoalsTab').then(m => (
 const MarketingTab = lazy(() => import('@/components/settings/MarketingTab').then(m => ({ default: m.MarketingTab })));
 const TrustedDevicesTab = lazy(() => import('@/components/settings/TrustedDevicesTab').then(m => ({ default: m.TrustedDevicesTab })));
 const VaultTab = lazy(() => import('@/components/settings/VaultTab').then(m => ({ default: m.VaultTab })));
+const EnvironmentIdentityTab = lazy(() => import('@/components/settings/EnvironmentIdentityTab').then(m => ({ default: m.EnvironmentIdentityTab })));
 
 const tabs = [
   { id: 'general', name: 'Geral', icon: Settings, component: GeneralTab },
   { id: 'appearance', name: 'Aparência', icon: Palette, component: AppearanceTab },
+  { id: 'environment', name: 'Identidade do Ambiente', icon: FlaskConical, component: EnvironmentIdentityTab },
   { id: 'goals', name: 'Metas & Objetivos', icon: Target, component: GoalsTab },
   { id: 'marketing', name: 'Marketing & Relacionamento', icon: Megaphone, component: MarketingTab },
   { id: 'data', name: 'Gestão de Dados & Backup', icon: Database, component: BackupCenterTab },
@@ -91,12 +95,15 @@ export default function SettingsPage() {
   }
 
   const normalizedSearchQuery = normalizeSearchText(searchQuery)
-  const filteredTabs = tabs.filter(tab => {
+  // A identidade do ambiente só é configurável por superadmin na homologação.
+  const canConfigureEnvironment = user?.is_superadmin === true && getAppEnv() === 'test'
+  const availableTabs = tabs.filter(tab => tab.id !== 'environment' || canConfigureEnvironment)
+  const filteredTabs = availableTabs.filter(tab => {
     if (!normalizedSearchQuery) return true
     return normalizeSearchText(tab.name).includes(normalizedSearchQuery)
   });
 
-  const activeTabMeta = tabs.find(t => t.id === activeTab);
+  const activeTabMeta = availableTabs.find(t => t.id === activeTab);
   const ActiveComponent = activeTabMeta?.component || GeneralTab;
   // Mantem a secao ativa visivel na navegacao mesmo quando o filtro de busca
   // esconde o item ativo, evitando select/lista "vazios".

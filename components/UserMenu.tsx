@@ -6,6 +6,7 @@ import { LogOut, Settings, ShieldCheck, Bell, Building2, Beaker, Loader2 } from 
 import { toast } from 'sonner'
 import { useAuth } from '@/lib/auth'
 import { AppEnv, getIsProduction } from '@/lib/env'
+import { useEnvUi } from '@/components/env/EnvUiProvider'
 import { cn } from '@/lib/utils'
 
 /**
@@ -18,6 +19,7 @@ export function UserMenu({ initials }: { initials: string }) {
   const [switching, setSwitching] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const isProduction = getIsProduction()
+  const envUi = useEnvUi()
   const sortedOrgs = organizations
     ?.slice()
     .sort((a, b) => Number(a.is_demo) - Number(b.is_demo)) || []
@@ -81,7 +83,10 @@ export function UserMenu({ initials }: { initials: string }) {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-[11px] font-extrabold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.7)] transition-transform hover:scale-105"
+        className={cn(
+          "flex h-9 w-9 items-center justify-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-[11px] font-extrabold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.7)] transition-transform hover:scale-105",
+          envUi.avatarRing && "ring-2 ring-amber-400 ring-offset-2 ring-offset-white"
+        )}
         title={user?.name}
         aria-haspopup="menu"
         aria-expanded={open}

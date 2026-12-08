@@ -1,6 +1,10 @@
 import { JetBrains_Mono, Playfair_Display, Plus_Jakarta_Sans } from 'next/font/google'
+import type { Metadata } from 'next'
 import './globals.css'
-import { EnvBanner } from '@/components/EnvBanner'
+import { EnvChrome } from '@/components/env/EnvChrome'
+import { EnvUiProvider } from '@/components/env/EnvUiProvider'
+import { getEnvAppearance } from '@/lib/env-appearance.server'
+import { activeEnvUiLayers } from '@/lib/env-appearance'
 import { SessionMonitor } from '@/components/SessionMonitor'
 import { SettingsProvider } from '@/components/providers/SettingsProvider'
 import { PrivacyProvider } from '@/components/providers/PrivacyProvider'
@@ -27,9 +31,30 @@ const playfairDisplay = Playfair_Display({
   preload: false,
 })
 
-export const metadata = {
-  title: 'InoveJuris - Automação Jurídica',
-  description: 'Sistema completo para gestão de escritórios de advocacia, processos e financeiro.',
+const APP_DESCRIPTION =
+  'Sistema completo para gestão de escritórios de advocacia, processos e financeiro.'
+
+export async function generateMetadata(): Promise<Metadata> {
+  const cookieStore = await cookies()
+  const isTest = cookieStore.get('app_env')?.value === 'test'
+
+  if (isTest) {
+    const ui = await getEnvAppearance()
+    if (ui.tabTitle) {
+      return {
+        title: {
+          default: '[HOMOLOG] InoveJuris - Automação Jurídica',
+          template: '[HOMOLOG] %s',
+        },
+        description: APP_DESCRIPTION,
+      }
+    }
+  }
+
+  return {
+    title: 'InoveJuris - Automação Jurídica',
+    description: APP_DESCRIPTION,
+  }
 }
 
 export const viewport = {
@@ -49,26 +74,31 @@ export default async function RootLayout({
   // Get environment from cookies or env var for consistent SSR
   const cookieStore = await cookies();
   const envCookie = cookieStore.get('app_env')?.value;
-  const appEnv = (envCookie as any) || 'production';
+  const appEnv: 'production' | 'test' = envCookie === 'test' ? 'test' : 'production';
+  // Aparência configurada para a homologação (nunca se aplica à produção).
+  const envUi = appEnv === 'test' ? await getEnvAppearance() : null;
+  const envUiLayers = envUi ? activeEnvUiLayers(envUi) : [];
 
   return (
-    <html lang="pt-BR" className={cn(jetbrainsMono.variable, playfairDisplay.variable, "font-sans", jakarta.variable)} data-env={appEnv}>
+    <html lang="pt-BR" className={cn(jetbrainsMono.variable, playfairDisplay.variable, "font-sans", jakarta.variable)} data-env={appEnv} data-env-ui={envUiLayers.length > 0 ? envUiLayers.join(' ') : undefined}>
       {/* A chave do Gemini nao e mais injetada no cliente. */}
       <body className="font-sans antialiased bg-slate-50 text-slate-900 overflow-x-hidden" suppressHydrationWarning>
         <GeminiLegacyCleanup />
         <ResizeObserverFix />
-        <AuthProvider>
-          <SettingsProvider>
-            <PrivacyProvider>
-              <EnvBanner />
-              <SessionMonitor />
-              <GlobalSearch />
-              <LeadsButton />
-              <Toaster position="top-right" richColors />
-              {children}
-            </PrivacyProvider>
-          </SettingsProvider>
-        </AuthProvider>
+        <EnvUiProvider value={envUi}>
+          <AuthProvider>
+            <SettingsProvider>
+              <PrivacyProvider>
+                <EnvChrome env={appEnv} ui={envUi} />
+                <SessionMonitor />
+                <GlobalSearch />
+                <LeadsButton />
+                <Toaster position="top-right" richColors />
+                {children}
+              </PrivacyProvider>
+            </SettingsProvider>
+          </AuthProvider>
+        </EnvUiProvider>
       </body>
     </html>
   )

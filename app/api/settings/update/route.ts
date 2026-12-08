@@ -12,7 +12,9 @@ export const dynamic = 'force-dynamic'
 
 // Chaves operacionais: so podem ser gravadas por rotas de servidor.
 // backup_status e escrito por /api/backup/generate; email_oauth_* guarda
-// tokens OAuth e nunca deve aceitar valor vindo do navegador.
+// tokens OAuth e nunca deve aceitar valor vindo do navegador;
+// environment_appearance tem rota própria (sempre no ambiente test e só
+// superadmin) em /api/settings/environment-appearance.
 const RESERVED_KEYS = new Set([
   'backup_status',
   'backup_agent',
@@ -21,6 +23,7 @@ const RESERVED_KEYS = new Set([
   'backup_catalog',
   'backup_google_drive',
   'backup_key_vault',
+  'environment_appearance',
 ])
 const RESERVED_PREFIXES = ['email_oauth_']
 

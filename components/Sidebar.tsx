@@ -44,6 +44,7 @@ import Image from 'next/image'
 import { cn } from '@/lib/utils'
 import { BTN_ICON, BTN_OUTLINE } from '@/lib/button-styles'
 import { UserMenu } from '@/components/UserMenu'
+import { useEnvUi } from '@/components/env/EnvUiProvider'
 import { useAuth } from '@/lib/auth'
 import { getIsProduction, getEnvName } from '@/lib/env'
 import { APP_VERSION, BUILD_HASH, BUILD_DATE } from '@/lib/version'
@@ -82,6 +83,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
   const copyTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
   const { user, logout, permissionsReady, can } = useAuth()
   const { settings } = useSettings()
+  const envUi = useEnvUi()
   const [unreadCount, setUnreadCount] = useState(0)
 
   const isProduction = getIsProduction()
@@ -321,6 +323,12 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
                 <span className="text-[9px] font-bold uppercase tracking-[0.14em] mt-1 text-slate-400">
                   SYNAPSE
                 </span>
+                {envUi.logoBadge && (
+                  <span className="mt-1 inline-flex w-fit items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-1.5 py-[1px] text-[7.5px] font-extrabold uppercase tracking-[0.08em] text-amber-700">
+                    <span className="h-1 w-1 animate-pulse rounded-full bg-amber-500" />
+                    Homologação
+                  </span>
+                )}
               </motion.div>
             )}
             {isOpen && (

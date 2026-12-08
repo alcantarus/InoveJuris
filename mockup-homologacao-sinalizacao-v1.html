@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>InoveJuris · Como “pintar” a homologação · mockup v1</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#eef2f8; --card:#fff; --line:#e3e8f2; --ink:#0f172a; --muted:#64748b; --soft:#94a3b8;
+    --blue:#2563eb; --cyan:#06b6d4; --amber:#f59e0b; --orange:#ea580c; --deep:#b45309;
+    --green:#10b981; --rose:#ef4444; --violet:#7c3aed;
+    --shadow:0 12px 34px rgba(20,35,70,.07),0 2px 6px rgba(20,35,70,.04);
+    --radius:16px;
+  }
+  html{scroll-behavior:smooth}
+  body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:13px;line-height:1.45;-webkit-font-smoothing:antialiased}
+  button{font-family:inherit}
+  .wrap{max-width:1460px;margin:0 auto;padding:28px 22px 70px}
+
+  /* ---------- page header ---------- */
+  .eyebrow{display:flex;align-items:center;gap:8px;font-size:10px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--soft)}
+  .eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 4px rgba(234,88,12,.12)}
+  h1{font-size:31px;letter-spacing:-.9px;margin-top:9px;font-weight:800}
+  .lede{max-width:900px;color:var(--muted);font-size:13px;line-height:1.65;margin-top:9px}
+  .lede b{color:#334155}
+  .pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+  .pill{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:10.5px;font-weight:600;color:#475569;box-shadow:0 1px 2px rgba(15,23,42,.03)}
+  .pill i{width:7px;height:7px;border-radius:50%;flex:none}
+  .p-amber{background:var(--amber)} .p-green{background:var(--green)} .p-blue{background:var(--blue)}
+
+  /* ---------- comparison ---------- */
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:24px}
+  .cmp{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px}
+  .cmp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:11px}
+  .cmp-head h2{font-size:13px;font-weight:800;letter-spacing:-.2px}
+  .cmp-head p{font-size:10.5px;color:var(--soft);margin-top:1px}
+  .cmp-tag{display:inline-flex;align-items:center;gap:5px;font-size:8.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border-radius:999px;white-space:nowrap}
+  .cmp-tag i{width:5px;height:5px;border-radius:50%}
+  .cmp-tag.prod{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}
+  .cmp-tag.prod i{background:#10b981}
+  .cmp-tag.homol{background:#fff7ed;color:#b45309;border:1px solid #fed7aa}
+  .cmp-tag.homol i{background:#f59e0b}
+
+  .mini{border:1px solid #e8edf5;border-radius:11px;overflow:hidden;background:#f8fafc;position:relative}
+  .mini-chrome{height:24px;background:#e8edf5;display:flex;align-items:flex-end;gap:8px;padding:0 9px}
+  .mini-chrome .dots{display:flex;gap:3px;padding-bottom:8px}
+  .mini-chrome .dots i{width:5px;height:5px;border-radius:50%;background:#c3cddd}
+  .mini-tab{height:17px;background:#f8fafc;border-radius:6px 6px 0 0;padding:0 9px;display:flex;align-items:center;gap:5px;font-size:8px;font-weight:600;color:#475569;max-width:230px;overflow:hidden;white-space:nowrap}
+  .mini-tab .fav{width:7px;height:7px;border-radius:2px;background:linear-gradient(135deg,#2563eb,#06b6d4);flex:none}
+  .mini-tab .fav.amber{background:linear-gradient(135deg,#ea580c,#f59e0b)}
+  .mini-app{display:grid;grid-template-columns:96px minmax(0,1fr);height:128px;position:relative}
+  .mini-side{background:#fff;border-right:1px solid #eef2f8;padding:8px 7px;display:flex;flex-direction:column;gap:6px}
+  .mini-brand{display:flex;align-items:center;gap:5px;margin-bottom:3px}
+  .mini-brand .mb-logo{width:12px;height:12px;border-radius:4px;background:linear-gradient(135deg,#2563eb,#06b6d4);flex:none}
+  .mini-brand b{font-size:6.5px;letter-spacing:-.2px;color:#1e293b}
+  .ml{height:4px;border-radius:99px;background:#eef2f8;width:100%}
+  .ml.on{background:#dbeafe;width:100%;height:9px;border-radius:4px}
+  .ml.short{width:62%}
+  .mini-main{padding:8px 9px;display:flex;flex-direction:column;gap:7px;position:relative}
+  .mini-top{display:flex;align-items:center;gap:5px}
+  .mini-search{height:8px;flex:1;max-width:120px;border-radius:99px;background:#fff;border:1px solid #e8edf5}
+  .mini-dot{width:7px;height:7px;border-radius:50%;background:#e2e8f0}
+  .mini-av{width:12px;height:12px;border-radius:50%;background:#dbeafe;color:#1d4ed8;font-size:5px;font-weight:800;display:grid;place-items:center}
+  .mini-env{font-size:5.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:2px 5px;border-radius:99px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;white-space:nowrap}
+  .mini-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+  .mini-kpis i{display:block;height:22px;border-radius:5px;background:#fff;border:1px solid #eef2f8}
+  .mini-kpis i:first-child{background:#eff6ff;border-color:#dbeafe}
+  .mini-rows{background:#fff;border:1px solid #eef2f8;border-radius:5px;padding:5px;display:flex;flex-direction:column;gap:4px}
+  .mini-rows span{height:3px;border-radius:99px;background:#f1f5f9;width:100%}
+  .mini-rows span:nth-child(2){width:78%}
+  .mini-rows span:nth-child(3){width:88%}
+
+  .mini.homol .mini-side{background:#fffbeb;border-right-color:#fde68a}
+  .mini.homol .mini-brand .mb-logo{background:linear-gradient(135deg,#ea580c,#f59e0b)}
+  .mini.homol .mini-kpis i:first-child{background:#fff7ed;border-color:#fed7aa}
+  .mini.homol .mini-av{background:#ffedd5;color:#c2410c;box-shadow:0 0 0 1.5px #fff,0 0 0 3px #f59e0b}
+  .mini.homol .mini-env{background:#fff7ed;color:#b45309;border-color:#fed7aa}
+  .mini.homol .mini-tab{color:#9a3412}
+  .mini.homol::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:repeating-linear-gradient(135deg,rgba(234,88,12,.05) 0 2px,transparent 2px 14px);
+  }
+  .mini-strip{height:4px;background:linear-gradient(90deg,#fdba74,#fb923c 45%,#ea580c)}
+  .mini-ribbon{height:14px;background:#b45309;color:#fff;font-size:5.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:5px}
+  .mini-ribbon b{opacity:.75}
+
+  /* ---------- lab ---------- */
+  .lab{display:grid;grid-template-columns:352px minmax(0,1fr);gap:16px;margin-top:26px;align-items:start}
+  .catalog{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);position:sticky;top:14px;max-height:calc(100vh - 28px);overflow:auto;scrollbar-width:thin}
+  .cat-head{padding:14px 15px 12px;border-bottom:1px solid #eef2f8;position:sticky;top:0;background:#fff;z-index:2}
+  .cat-head h2{font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .cat-head h2 .counter{font-size:9px;font-weight:800;color:#c2410c;background:#fff7ed;border:1px solid #fed7aa;border-radius:99px;padding:3px 7px;letter-spacing:.04em}
+  .cat-head p{font-size:10.5px;color:var(--soft);margin-top:3px}
+  .presets{display:flex;gap:5px;margin-top:10px;flex-wrap:wrap}
+  .preset{border:1px solid #e2e8f0;background:#f8fafc;color:#475569;font-size:10px;font-weight:700;border-radius:8px;padding:5px 8px;cursor:pointer;transition:.15s}
+  .preset:hover{border-color:#cbd5e1;background:#fff}
+  .preset.on{background:#0f172a;border-color:#0f172a;color:#fff}
+  .cat-group{padding:11px 15px 4px}
+  .cat-group>.gtitle{font-size:8.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--soft);display:flex;align-items:center;gap:6px;margin-bottom:6px}
+  .cat-group>.gtitle::after{content:"";height:1px;flex:1;background:#eef2f8}
+
+  .tog{display:block;padding:7px 0;cursor:pointer;border-bottom:1px dashed #f1f5f9}
+  .tog:last-child{border-bottom:0}
+  .tog-head{display:flex;align-items:center;gap:8px}
+  .tog input{appearance:none;-webkit-appearance:none;width:29px;height:16px;border-radius:99px;background:#cbd5e1;position:relative;cursor:pointer;transition:background .15s;flex:none;margin:0}
+  .tog input::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(15,23,42,.25)}
+  .tog input:checked{background:var(--orange)}
+  .tog input:checked::after{left:15px}
+  .tog-name{font-size:11.5px;font-weight:700;color:#334155;flex:1;min-width:0}
+  .tog-flag{font-size:7px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:2px 5px;border-radius:99px;white-space:nowrap}
+  .tog-flag.exist{background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe}
+  .tog-flag.new{background:#fff7ed;color:#c2410c;border:1px solid #fed7aa}
+  .tog-desc{display:block;font-size:9.5px;color:var(--soft);line-height:1.45;margin:2px 0 0 37px}
+
+  /* ---------- stage / browser ---------- */
+  .stage{min-width:0}
+  .browser{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  .chrome{background:#dde4ee;padding:9px 12px 0;display:flex;align-items:flex-end;gap:10px}
+  .chrome .dots{display:flex;gap:4px;padding-bottom:9px}
+  .chrome .dots i{width:7px;height:7px;border-radius:50%;background:#b6c2d2}
+  .chrome-tab{height:25px;background:#fff;border-radius:8px 8px 0 0;display:flex;align-items:center;gap:6px;padding:0 10px;font-size:9.5px;font-weight:600;color:#475569;max-width:420px;min-width:200px;white-space:nowrap;overflow:hidden}
+  .chrome-tab .fav{width:11px;height:11px;border-radius:3px;background:linear-gradient(135deg,#2563eb,#06b6d4);flex:none}
+  .chrome-tab .fav.test{background:linear-gradient(135deg,#ea580c,#f59e0b)}
+  .chrome-tab .x{margin-left:auto;color:#94a3b8;font-size:11px}
+  .addrbar{height:32px;background:#fff;border-bottom:1px solid #eef2f8;display:flex;align-items:center;gap:9px;padding:0 12px}
+  .nav-arrows{color:#94a3b8;font-size:12px;letter-spacing:2px}
+  .addr{flex:1;height:20px;background:#f1f5f9;border-radius:99px;display:flex;align-items:center;gap:6px;padding:0 10px;font-size:9px;color:#475569;max-width:520px}
+  .addr .globe{width:7px;height:7px;border-radius:50%;border:1.5px solid #94a3b8;flex:none}
+  .addr b{font-weight:600;color:#334155}
+  .addr .path{color:#94a3b8}
+  .addr-right{margin-left:auto;color:#94a3b8;font-size:12px;letter-spacing:1px}
+
+  /* ---------- live preview app ---------- */
+  .pv{
+    --brand:#2563eb; --brand-2:#06b6d4; --brand-soft:#eff6ff; --brand-line:#bfdbfe; --brand-ink:#1d4ed8;
+    position:relative;background:#f5f7fb;overflow:hidden;font-size:11px;color:#0f172a;
+  }
+  .pv.is-test{
+    --brand:#ea580c; --brand-2:#f59e0b; --brand-soft:#fff7ed; --brand-line:#fed7aa; --brand-ink:#c2410c;
+  }
+  .pv .topstrip{display:none;height:5px;background:linear-gradient(90deg,#fdba74,#fb923c 45%,#ea580c);position:relative;z-index:4}
+  .pv.lay-topbar .topstrip{display:block}
+  .pv .ribbon{display:none;align-items:center;justify-content:center;gap:10px;height:26px;background:linear-gradient(90deg,#b45309,#c2410c 55%,#b45309);color:#fff;font-size:8.5px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;position:relative;z-index:4;white-space:nowrap;overflow:hidden}
+  .pv.lay-ribbon .ribbon{display:flex}
+  .pv .ribbon i{width:3px;height:3px;border-radius:50%;background:rgba(255,255,255,.55);flex:none}
+  .pv .stripes{display:none;position:absolute;inset:0;z-index:3;pointer-events:none;background:repeating-linear-gradient(135deg,rgba(234,88,12,.045) 0 2px,transparent 2px 16px)}
+  .pv.lay-stripes .stripes{display:block}
+  .pv .frame-line{display:none;position:absolute;inset:0;z-index:9;pointer-events:none;border:3px solid rgba(245,158,11,.85)}
+  .pv.lay-frame .frame-line{display:block}
+  .pv .hazard{display:none;position:absolute;width:86px;height:86px;z-index:5;pointer-events:none;opacity:.92;background:repeating-linear-gradient(45deg,#f59e0b 0 9px,#111827 9px 18px)}
+  .pv .hazard.tr{top:0;right:0;clip-path:polygon(0 0,100% 0,100% 100%)}
+  .pv .hazard.bl{bottom:0;left:0;clip-path:polygon(0 0,100% 100%,0 100%)}
+  .pv.lay-hazard .hazard{display:block}
+
+  .pv .app{display:grid;grid-template-columns:206px minmax(0,1fr);min-height:566px;position:relative;z-index:1}
+  .pv .side{background:#fff;border-right:1px solid #eef2f8;padding:11px 9px 10px;display:flex;flex-direction:column;gap:1px;transition:background .2s}
+  .pv.lay-sidebar-tint .side{background:#fffbeb;border-right-color:#fde68a}
+  .pv .brand{display:flex;align-items:center;gap:7px;padding:1px 4px 10px;border-bottom:1px solid #f1f5f9;margin-bottom:7px;flex-wrap:wrap}
+  .pv .brand .logo{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--brand),var(--brand-2));display:grid;place-items:center;color:#fff;flex:none;box-shadow:0 6px 14px -6px rgba(37,99,235,.5)}
+  .pv .brand .bt{display:flex;flex-direction:column;line-height:1}
+  .pv .brand .bt b{font-size:12px;font-weight:800;letter-spacing:-.3px}
+  .pv .brand .bt small{font-size:6.5px;font-weight:800;letter-spacing:.16em;color:#94a3b8;margin-top:3px}
+  .pv .side-env{display:none;align-items:center;gap:4px;width:100%;margin-top:2px;background:#fff7ed;border:1px solid #fed7aa;color:#b45309;border-radius:99px;padding:2px 7px;font-size:6.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}
+  .pv.lay-logo-badge .side-env{display:inline-flex}
+  .pv .side-env i{width:4px;height:4px;border-radius:50%;background:#f59e0b;animation:pulse 1.8s infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,.45)}50%{box-shadow:0 0 0 3px rgba(245,158,11,0)}}
+
+  .pv .ngroup{font-size:6.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#94a3b8;padding:7px 7px 3px}
+  .pv .nitem{display:flex;align-items:center;gap:7px;padding:5px 7px;border-radius:7px;color:#64748b;font-size:9.5px;font-weight:600;border:1px solid transparent}
+  .pv .nitem .ic{width:12px;height:12px;color:#94a3b8}
+  .pv .nitem.on{background:var(--brand-soft);border-color:var(--brand-line);color:var(--brand-ink);font-weight:800}
+  .pv .nitem.on .ic{color:var(--brand)}
+  .pv .nitem .nbadge{margin-left:auto;background:#ef4444;color:#fff;font-size:6px;font-weight:800;border-radius:99px;padding:1px 4px}
+  .pv .side-foot{margin-top:auto;display:flex;align-items:center;gap:7px;padding:8px 4px 0;border-top:1px solid #f1f5f9}
+  .pv .side-foot .sav{width:22px;height:22px;border-radius:50%;background:#e0e7ff;color:#4338ca;display:grid;place-items:center;font-size:7px;font-weight:800;flex:none}
+  .pv .side-foot b{font-size:8.5px;display:block;line-height:1.2}
+  .pv .side-foot small{font-size:6.5px;color:#94a3b8}
+
+  .pv .main{min-width:0;display:flex;flex-direction:column}
+  .pv .topbar{height:48px;background:rgba(255,255,255,.94);border-bottom:1px solid #eef2f8;display:flex;align-items:center;gap:8px;padding:0 13px;position:relative;z-index:2}
+  .pv .ws-tab{display:flex;align-items:center;gap:5px;font-size:8.5px;font-weight:700;color:#334155;background:#f1f5f9;border-radius:6px;padding:4px 8px;white-space:nowrap}
+  .pv .ws-tab .ic{width:10px;height:10px;color:var(--brand)}
+  .pv .search{display:flex;align-items:center;gap:5px;height:25px;width:150px;background:#f8fafc;border:1px solid #e8edf5;border-radius:7px;padding:0 8px;color:#94a3b8;font-size:8.5px;margin-left:auto}
+  .pv .search .ic{width:10px;height:10px}
+  .pv .search kbd{margin-left:auto;font-size:6px;font-weight:800;color:#94a3b8;border:1px solid #e2e8f0;border-radius:3px;padding:0 3px;background:#fff}
+  .pv .top-chip{display:none;align-items:center;gap:5px;background:#fff7ed;border:1px solid #fed7aa;color:#b45309;font-size:7.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;border-radius:99px;padding:3px 8px;white-space:nowrap}
+  .pv .top-chip i{width:5px;height:5px;border-radius:50%;background:#f59e0b}
+  .pv.lay-header-chip .top-chip{display:inline-flex}
+  .pv .bell{position:relative;color:#64748b;display:grid;place-items:center;width:22px;height:22px}
+  .pv .bell .ic{width:13px;height:13px}
+  .pv .bell::after{content:"";position:absolute;top:4px;right:4px;width:5px;height:5px;border-radius:50%;background:#ef4444;border:1px solid #fff}
+  .pv .avatar{width:25px;height:25px;border-radius:50%;background:linear-gradient(135deg,#dbeafe,#e0e7ff);color:#1d4ed8;display:grid;place-items:center;font-size:7.5px;font-weight:800;border:1.5px solid #fff;box-shadow:0 1px 4px rgba(15,23,42,.15);transition:box-shadow .2s}
+  .pv.lay-avatar-ring .avatar{box-shadow:0 0 0 2px #fff,0 0 0 3.5px #f59e0b}
+
+  .pv .content{position:relative;padding:14px;overflow:hidden;flex:1}
+  .pv .content>.wm{display:none}
+  .pv .wm{position:absolute;left:-25%;top:-30%;width:160%;transform:rotate(-24deg);z-index:0;pointer-events:none;color:rgba(234,88,12,.065);font-weight:900;font-size:27px;line-height:2.5;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+  .pv.lay-watermark .content>.wm{display:block}
+  .pv .content>*:not(.wm){position:relative;z-index:1}
+  .pv .hello{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:11px}
+  .pv .hello h3{font-size:15px;font-weight:800;letter-spacing:-.3px}
+  .pv .hello p{font-size:8.5px;color:#94a3b8;margin-top:2px}
+  .pv .btn-primary{display:inline-flex;align-items:center;gap:5px;background:linear-gradient(135deg,var(--brand),var(--brand-2));color:#fff;border:0;border-radius:7px;padding:6px 10px;font-size:8.5px;font-weight:800;box-shadow:0 8px 16px -8px rgba(37,99,235,.6);white-space:nowrap}
+  .pv .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .pv .kpi{position:relative;background:#fff;border:1px solid #eef2f8;border-radius:10px;padding:9px 10px;box-shadow:0 1px 2px rgba(15,23,42,.03)}
+  .pv .kpi:first-child{background:linear-gradient(135deg,var(--brand-soft),#fff);border-color:var(--brand-line)}
+  .pv .kpi .l{font-size:6.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#94a3b8}
+  .pv .kpi .v{font-size:14px;font-weight:800;margin-top:3px;letter-spacing:-.4px}
+  .pv .kpi .s{font-size:6.5px;color:#94a3b8;margin-top:1px}
+  .pv .kpi .stamp{display:none;position:absolute;top:7px;right:7px;font-size:5.5px;font-weight:800;letter-spacing:.08em;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:99px;padding:1px 4px;text-transform:uppercase}
+  .pv.lay-kpi-stamp .kpi .stamp{display:inline-flex}
+
+  .pv .grid2{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:9px;margin-top:9px}
+  .pv .card{background:#fff;border:1px solid #eef2f8;border-radius:10px;overflow:hidden;position:relative}
+  .pv .card-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-bottom:1px solid #f1f5f9}
+  .pv .card-h b{font-size:9px;font-weight:800}
+  .pv .card-h span{font-size:6.5px;font-weight:700;color:var(--brand-ink);background:var(--brand-soft);border:1px solid var(--brand-line);padding:2px 5px;border-radius:99px}
+  .pv table{width:100%;border-collapse:collapse}
+  .pv th{text-align:left;font-size:5.8px;letter-spacing:.09em;text-transform:uppercase;color:#94a3b8;font-weight:800;padding:5px 9px;background:#fbfcfe;border-bottom:1px solid #f1f5f9}
+  .pv td{padding:6px 9px;border-bottom:1px solid #f6f8fb;font-size:7.5px;color:#475569;white-space:nowrap}
+  .pv tr:last-child td{border-bottom:0}
+  .pv td b{color:#1e293b;font-weight:700}
+  .pv .pill{display:inline-flex;font-size:5.8px;font-weight:800;padding:1.5px 5px;border-radius:99px;white-space:nowrap}
+  .pv .pill.blue{background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe}
+  .pv .pill.green{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}
+  .pv .pill.amber{background:#fffbeb;color:#b45309;border:1px solid #fde68a}
+  .pv .pill.rose{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}
+  .pv .tstamp{display:none;position:absolute;right:12px;top:32px;transform:rotate(-13deg);border:2px solid rgba(234,88,12,.22);color:rgba(234,88,12,.3);font-weight:900;font-size:12px;letter-spacing:.1em;padding:3px 8px;border-radius:5px;z-index:2;pointer-events:none;text-transform:uppercase}
+  .pv.lay-table-mark .tstamp{display:block}
+
+  .pv .prazo{display:flex;gap:7px;padding:7px 10px;border-bottom:1px solid #f6f8fb;align-items:flex-start}
+  .pv .prazo:last-child{border-bottom:0}
+  .pv .prazo .date{background:#f1f5f9;border-radius:5px;padding:3px 4px;text-align:center;flex:none;min-width:26px}
+  .pv .prazo .date b{display:block;font-size:8px;line-height:1}
+  .pv .prazo .date small{font-size:5.5px;color:#94a3b8;text-transform:uppercase;font-weight:800}
+  .pv .prazo .pt{font-size:7.5px;font-weight:700;color:#334155;line-height:1.35}
+  .pv .prazo .ps{font-size:6.3px;color:#94a3b8;margin-top:1px}
+
+  .pv .toast{display:none;position:absolute;right:13px;bottom:13px;z-index:8;background:#1f2937;color:#fff;border-radius:10px;padding:9px 11px;box-shadow:0 18px 40px rgba(15,23,42,.38);max-width:300px;gap:8px;align-items:flex-start;border-left:3px solid var(--amber)}
+  .pv.lay-toast .toast{display:flex;animation:toastIn .35s ease}
+  @keyframes toastIn{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+  .pv .toast .tic{width:18px;height:18px;border-radius:50%;background:rgba(245,158,11,.18);color:#fbbf24;display:grid;place-items:center;font-weight:900;font-size:9px;flex:none}
+  .pv .toast b{display:block;font-size:8.5px;letter-spacing:.02em}
+  .pv .toast span{display:block;font-size:7px;color:#cbd5e1;line-height:1.4;margin-top:1px}
+  .pv .toast .tx{margin-left:auto;color:#94a3b8;font-size:10px;line-height:1;background:none;border:0}
+
+  .stage-hint{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--soft);margin-top:8px;padding-left:3px}
+  .stage-hint b{color:#475569;font-weight:700}
+  .stage-hint .live{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(16,185,129,.15)}
+
+  /* ---------- extras ---------- */
+  .extras{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:26px}
+  .xcard{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+  .xcard>header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .xcard h3{font-size:13px;font-weight:800;letter-spacing:-.2px}
+  .xcard header p{font-size:10.5px;color:var(--soft);margin-top:2px}
+  .xbadge{font-size:7.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:99px;padding:3px 7px;white-space:nowrap}
+
+  .doc{position:relative;background:#fff;border:1px solid #e8edf5;border-radius:8px;padding:16px;overflow:hidden;min-height:210px;box-shadow:0 4px 14px rgba(15,23,42,.05)}
+  .doc-head{display:flex;align-items:center;gap:8px;border-bottom:1px solid #eef2f8;padding-bottom:9px}
+  .doc-logo{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,#ea580c,#f59e0b);color:#fff;font-size:7px;font-weight:900;display:grid;place-items:center;flex:none}
+  .doc-head b{font-size:10px;display:block}
+  .doc-head small{font-size:7px;color:#94a3b8}
+  .doc-env{margin-left:auto;font-size:6px;font-weight:800;letter-spacing:.1em;color:#b45309;background:#fff7ed;border:1px solid #fed7aa;border-radius:99px;padding:2px 5px;white-space:nowrap}
+  .doc-meta{display:flex;justify-content:space-between;gap:8px;font-size:7px;color:#64748b;margin:9px 0 12px}
+  .doc-line{height:5px;border-radius:99px;background:#f1f5f9;margin-bottom:7px}
+  .w80{width:80%}.w70{width:70%}.w60{width:60%}.w40{width:40%}
+  .doc-water{position:absolute;left:6%;top:47%;width:120%;transform:rotate(-18deg);font-size:13px;font-weight:900;letter-spacing:.14em;color:rgba(234,88,12,.16);border-top:2px solid rgba(234,88,12,.16);border-bottom:2px solid rgba(234,88,12,.16);padding:4px 0;text-align:center;white-space:nowrap;pointer-events:none}
+  .doc-foot{margin-top:16px;font-size:6.5px;color:#94a3b8;border-top:1px dashed #eef2f8;padding-top:6px}
+
+  .loginmock{background:#f8fafc;border:1px solid #e8edf5;border-radius:10px;padding:12px;max-width:330px;margin:0 auto}
+  .lm-title{font-size:10px;font-weight:800;margin-bottom:8px}
+  .lm-group{margin-bottom:8px}
+  .lm-label{display:block;font-size:6.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin-bottom:4px}
+  .lm-label.prod{color:#047857}.lm-label.homol{color:#b45309}
+  .lm-org{display:flex;align-items:center;gap:7px;background:#fff;border:1px solid #e8edf5;border-radius:8px;padding:6px 8px}
+  .lm-org.sel{border-color:#f59e0b;box-shadow:0 0 0 2px rgba(245,158,11,.15);background:#fffdf7}
+  .lm-av{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font-size:6px;font-weight:800;color:#fff;flex:none}
+  .lm-av.blue{background:linear-gradient(135deg,#2563eb,#06b6d4)}
+  .lm-av.amber{background:linear-gradient(135deg,#ea580c,#f59e0b)}
+  .lm-org b{display:block;font-size:8px}
+  .lm-org small{font-size:6.5px;color:#94a3b8}
+  .lm-dot{margin-left:auto;width:6px;height:6px;border-radius:50%;flex:none}
+  .lm-dot.green{background:#10b981}.lm-dot.amber{background:#f59e0b}
+  .lm-warn{font-size:7px;line-height:1.5;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:7px;padding:6px 8px;margin:9px 0}
+  .lm-btn{width:100%;border:0;border-radius:7px;background:#0f172a;color:#fff;font-size:8px;font-weight:800;padding:7px;cursor:default}
+
+  /* ---------- matrix ---------- */
+  .matrix{margin-top:28px}
+  .sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:11px}
+  .sec-head h2{font-size:17px;font-weight:800;letter-spacing:-.4px}
+  .sec-head p{font-size:11px;color:var(--soft)}
+  .tablewrap{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  table.mx{width:100%;border-collapse:collapse}
+  .mx th{text-align:left;font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;color:#94a3b8;font-weight:800;padding:10px 14px;background:#fbfcfe;border-bottom:1px solid #eef2f8}
+  .mx td{padding:10px 14px;border-bottom:1px solid #f4f7fb;font-size:11px;color:#475569;vertical-align:middle}
+  .mx tr:last-child td{border-bottom:0}
+  .mx td b{color:#1e293b;font-size:11.5px}
+  .mx td .why{display:block;font-size:9.5px;color:#94a3b8;margin-top:1px}
+  .rec{display:inline-flex;align-items:center;gap:5px;font-size:8px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:4px 8px;border-radius:99px;white-space:nowrap}
+  .rec i{width:5px;height:5px;border-radius:50%}
+  .rec.adotar{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}.rec.adotar i{background:#10b981}
+  .rec.avaliar{background:#fffbeb;color:#b45309;border:1px solid #fde68a}.rec.avaliar i{background:#f59e0b}
+  .rec.evitar{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}.rec.evitar i{background:#ef4444}
+  .effort{font-size:9px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:99px;padding:3px 7px;white-space:nowrap}
+
+  /* ---------- footer ---------- */
+  .foot{margin-top:32px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:10px;color:var(--soft);border-top:1px solid #dfe6f0;padding-top:14px}
+  .foot b{color:#475569}
+
+  /* ---------- responsive ---------- */
+  @media (max-width:1180px){
+    .lab{grid-template-columns:1fr}
+    .catalog{position:static;max-height:none}
+    .compare{grid-template-columns:1fr}
+    .extras{grid-template-columns:1fr}
+  }
+  @media (max-width:760px){
+    .wrap{padding:20px 13px 50px}
+    h1{font-size:24px}
+    .pv .app{grid-template-columns:56px minmax(0,1fr)}
+    .pv .side{padding:8px 5px}
+    .pv .brand{justify-content:center;border-bottom:0;margin-bottom:2px;padding-bottom:6px}
+    .pv .brand .bt,.pv .ngroup,.pv .nitem span,.pv .side-foot div,.pv .side-env{display:none}
+    .pv .side-env{display:none !important}
+    .pv .nitem{justify-content:center;padding:6px 0}
+    .pv .side-foot{justify-content:center}
+    .pv .kpis{grid-template-columns:1fr 1fr}
+    .pv .grid2{grid-template-columns:1fr}
+    .pv .hello{flex-direction:column;align-items:flex-start}
+    .pv .search{width:auto;flex:1;min-width:0}
+    .pv .top-chip{display:none !important}
+    .mx td,.mx th{padding:8px 9px}
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-dash" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-clients" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.6-3.4 2.8-5.2 5.5-5.2s4.9 1.8 5.5 5.2"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.6c2.4-.4 4.4 1.2 5 4.4"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M12 6l-6 2M12 6l6 2"/><path d="M6 8l-3 6h6L6 8zM18 8l-3 6h6l-3-6z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></symbol>
+  <symbol id="i-brief" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2.5"/><path d="M3 10h18"/><circle cx="17" cy="15" r="1.3"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+</svg>
+
+<div class="wrap">
+
+  <header class="pagehead">
+    <div class="eyebrow"><span class="dot"></span> InoveJuris · Ambientes · mockup v1</div>
+    <h1>Como “pintar” a homologação</h1>
+    <p class="lede">Catálogo de reforços visuais para o usuário reconhecer, de longe, que está numa base de <b>dados fictícios</b> de teste e aprendizado. O laboratório abaixo aplica cada camada na prévia do sistema em tempo real — ligue e desligue para comparar.</p>
+    <div class="pills">
+      <span class="pill"><i class="p-amber"></i>Hoje: tema âmbar + faixa de 5px + listras + selos administrativos</span>
+      <span class="pill"><i class="p-green"></i>Princípio: redundância (cor + texto), nunca só cor</span>
+      <span class="pill"><i class="p-blue"></i>Sem piscar, sem bloquear o trabalho</span>
+    </div>
+  </header>
+
+  <section class="compare">
+    <article class="cmp">
+      <header class="cmp-head">
+        <div><h2>Produção</h2><p>Base real · cliente e escritório</p></div>
+        <span class="cmp-tag prod"><i></i>Real</span>
+      </header>
+      <div class="mini">
+        <div class="mini-chrome"><span class="dots"><i></i><i></i><i></i></span><span class="mini-tab"><span class="fav"></span>InoveJuris · Dashboard</span></div>
+        <div class="mini-app">
+          <div class="mini-side">
+            <div class="mini-brand"><span class="mb-logo"></span><b>InoveJuris</b></div>
+            <span class="ml on"></span><span class="ml"></span><span class="ml"></span><span class="ml"></span><span class="ml short"></span>
+          </div>
+          <div class="mini-main">
+            <div class="mini-top"><span class="mini-search"></span><span class="mini-dot"></span><span class="mini-av">MA</span></div>
+            <div class="mini-kpis"><i></i><i></i><i></i></div>
+            <div class="mini-rows"><span></span><span></span><span></span></div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="cmp">
+      <header class="cmp-head">
+        <div><h2>Homologação · como está hoje</h2><p>Base de teste · dados fictícios</p></div>
+        <span class="cmp-tag homol"><i></i>Teste</span>
+      </header>
+      <div class="mini homol">
+        <div class="mini-strip"></div>
+        <div class="mini-chrome"><span class="dots"><i></i><i></i><i></i></span><span class="mini-tab"><span class="fav"></span>InoveJuris · Dashboard</span></div>
+        <div class="mini-app">
+          <div class="mini-side">
+            <div class="mini-brand"><span class="mb-logo"></span><b>InoveJuris</b></div>
+            <span class="ml on"></span><span class="ml"></span><span class="ml"></span><span class="ml"></span><span class="ml short"></span>
+          </div>
+          <div class="mini-main">
+            <div class="mini-top"><span class="mini-search"></span><span class="mini-env">Homologação</span><span class="mini-av">MA</span></div>
+            <div class="mini-kpis"><i></i><i></i><i></i></div>
+            <div class="mini-rows"><span></span><span></span><span></span></div>
+          </div>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="lab">
+    <aside class="catalog">
+      <div class="cat-head">
+        <h2>Laboratório de sinalização <span class="counter"><span id="activeCount">3</span> ativas</span></h2>
+        <p>Ligue as camadas e veja o efeito na prévia ao lado.</p>
+        <div class="presets">
+          <button class="preset" data-preset="producao">Produção</button>
+          <button class="preset on" data-preset="hoje">Hoje</button>
+          <button class="preset" data-preset="recomendado">Recomendado</button>
+          <button class="preset" data-preset="maximo">Máximo</button>
+        </div>
+      </div>
+
+      <div class="cat-group">
+        <div class="gtitle">Já existe hoje</div>
+        <label class="tog">
+          <span class="tog-head"><input type="checkbox" data-layer="theme" checked><span class="tog-name">Tema âmbar global</span><span class="tog-flag exist">existe</span></span>
+          <span class="tog-desc">Marca, botões e destaques trocam do azul para o laranja.</span>
+        </label>
+        <label class="tog">
+          <span class="tog-head"><input type="checkbox" data-layer="topbar" checked><span class="tog-name">Faixa superior de 5px</span><span class="tog-flag exist">existe</span></span>
+          <span class="tog-desc">Gradiente laranja fixo no topo da janela.</span>
+        </label>
+        <label class="tog">
+          <span class="tog-head"><input type="checkbox" data-layer="stripes" checked><span class="tog-name">Listras diagonais sutis</span><span class="tog-flag exist">existe</span></span>
+          <span class="tog-desc">Textura de ~4,5% de opacidade no fundo do sistema.</span>
+        </label>
+      </div>
+
+      <div class="cat-group">
+        <div class="gtitle">Moldura do app</div>
+        <label class="tog">
+          <span class="tog-head"><input type="checkbox" data-layer="ribbon"><span class="tog-name">Faixa com texto fixo</span><span class="tog-flag new">novo</span></span>
+          <span class="tog-desc">“AMBIENTE DE HOMOLOGAÇÃO · DADOS FICTÍCIOS” sempre legível, mesmo com o app rolado.</span>
+        </label>
+        <label class="tog">
+          <span class="tog-head"><input type="checkbox" data-layer="frame"><span class="tog-name">Moldura da janela</span><span class="tog-flag new">novo</span></span>
+          <span class="tog-desc">Contorno âmbar de 3px em volta de toda a área do sistema.</span>
+        </label>
+        <label class="tog">
+          <span class="tog-head"><input type="checkbox" data-layer="hazard"><span class="tog-name">Cantoneira de fita de obra</span><span class="tog-flag new">novo</span></span>
+          <span class="tog-desc">Listras diagonais nos cantos, estilo “área em teste”.</span>
+        </label>
+        <label class="tog">
+          <span class="tog-head"><input type="checkbox" data-layer="watermark"><span class="tog-name">Marca d’água no conteúdo</span><span class="tog-flag new">novo</span></span>
+          <span class="tog-desc">Texto grande e repetido por trás das telas, bem discreto.</span>
+        </label>
+      </div>
+
+      <div class="cat-group">
+        <div class="gtitle">Navegação</div>
+        <label class="tog">
+          <span class="tog-head"><input type="checkbox" data-layer="logo-badge"><span class="tog-name">Selo ao lado do logo</span><span class="tog-flag new">novo</span></span>
+          <span class="tog-desc">Pill “HOMOLOGAÇÃO” com ponto pulsante na sidebar.</span>
+        </label>
+        <label class="tog">
+          <span class="tog-head"><input type="checkbox" data-layer="tab-title"><span class="tog-name">Título da aba prefixado</span><span class="tog-flag new">novo</span></span>
+          <span class="tog-desc">“[HOMOLOG]” no título do navegador e favicon âmbar.</span>
+        </label>
+        <label class="tog">
+          <span class="tog-head"><input type="checkbox" data-layer="header-chip"><span class="tog-name">Chip no topo do app</span><span class="tog-flag new">novo</span></span>
+          <span class="tog-desc">“Dados fictícios” ao lado da busca global.</span>
+        </label>
+        <label class="tog">
+          <span class="tog-head"><input type="checkbox" data-layer="avatar-ring"><span class="tog-name">Anel no avatar</span><span class="tog-flag new">novo</span></span>
+          <span class="tog-desc">Contorno âmbar no avatar do usuário.</span>
+        </label>
+        <label class="tog">
+          <span class="tog-head"><input type="checkbox" data-layer="sidebar-tint"><span class="tog-name">Sidebar levemente âmbar</span><span class="tog-flag new">novo</span></span>
+          <span class="tog-desc">Fundo amanteigado para diferenciar sem mudar a estrutura.</span>
+        </label>
+      </div>
+
+      <div class="cat-group">
+        <div class="gtitle">Conteúdo</div>
+        <label class="tog">
+          <span class="tog-head"><input type="checkbox" data-layer="kpi-stamp"><span class="tog-name">Selo nos indicadores</span><span class="tog-flag new">novo</span></span>
+          <span class="tog-desc">Cada KPI ganha a etiqueta “SIMULADO”.</span>
+        </label>
+        <label class="tog">
+          <span class="tog-head"><input type="checkbox" data-layer="table-mark"><span class="tog-name">Carimbo nas listas</span><span class="tog-flag new">novo</span></span>
+          <span class="tog-desc">“DADOS FICTÍCIOS” atravessado nas tabelas.</span>
+        </label>
+      </div>
+
+      <div class="cat-group" style="padding-bottom:12px">
+        <div class="gtitle">Entrada na sessão</div>
+        <label class="tog">
+          <span class="tog-head"><input type="checkbox" data-layer="toast"><span class="tog-name">Aviso ao entrar</span><span class="tog-flag new">novo</span></span>
+          <span class="tog-desc">Toast “Você está na homologação” na primeira tela.</span>
+        </label>
+      </div>
+    </aside>
+
+    <div class="stage">
+      <div class="browser">
+        <div class="chrome">
+          <div class="dots"><i></i><i></i><i></i></div>
+          <div class="chrome-tab"><span class="fav" id="fav"></span><span id="tabTitle">InoveJuris · Dashboard</span><span class="x">×</span></div>
+        </div>
+        <div class="addrbar">
+          <span class="nav-arrows">‹ ›</span>
+          <span class="addr"><span class="globe"></span><b id="addr">app.inovejuris.app</b><span class="path">/dashboard</span></span>
+          <span class="addr-right">⋯</span>
+        </div>
+
+        <div class="pv" id="preview">
+          <div class="topstrip"></div>
+          <div class="ribbon"><span>Ambiente de homologação</span><i></i><span>Dados fictícios para testes</span><i></i><span>Não usar para decisões reais</span></div>
+          <div class="stripes"></div>
+          <div class="hazard tr"></div>
+          <div class="hazard bl"></div>
+          <div class="frame-line"></div>
+
+          <div class="app">
+            <aside class="side">
+              <div class="brand">
+                <span class="logo"><svg class="ic" style="width:14px;height:14px"><use href="#i-scale"/></svg></span>
+                <span class="bt"><b>InoveJuris</b><small>SYNAPSE</small></span>
+                <span class="side-env"><i></i>Homologação</span>
+              </div>
+
+              <div class="ngroup">Gestão jurídica</div>
+              <div class="nitem on"><svg class="ic"><use href="#i-dash"/></svg><span>Dashboard</span></div>
+              <div class="nitem"><svg class="ic"><use href="#i-clients"/></svg><span>Clientes</span></div>
+              <div class="nitem"><svg class="ic"><use href="#i-scale"/></svg><span>Processos</span></div>
+              <div class="nitem"><svg class="ic"><use href="#i-file"/></svg><span>Documentos</span></div>
+
+              <div class="ngroup">Controladoria</div>
+              <div class="nitem"><svg class="ic"><use href="#i-brief"/></svg><span>Contratos</span></div>
+              <div class="nitem"><svg class="ic"><use href="#i-wallet"/></svg><span>Contas a Receber</span></div>
+
+              <div class="ngroup">Operacional</div>
+              <div class="nitem"><svg class="ic"><use href="#i-clock"/></svg><span>Prazos</span></div>
+              <div class="nitem"><svg class="ic"><use href="#i-bell"/></svg><span>Notificações</span><span class="nbadge">3</span></div>
+
+              <div class="ngroup">Administrativo</div>
+              <div class="nitem"><svg class="ic"><use href="#i-gear"/></svg><span>Configurações</span></div>
+
+              <div class="side-foot">
+                <span class="sav">MA</span>
+                <div><b>Marília Andrade</b><small>Administrador</small></div>
+              </div>
+            </aside>
+
+            <div class="main">
+              <header class="topbar">
+                <span class="ws-tab"><svg class="ic"><use href="#i-dash"/></svg>Visão geral</span>
+                <span class="search"><svg class="ic"><use href="#i-search"/></svg>Buscar no sistema...<kbd>Ctrl K</kbd></span>
+                <span class="top-chip"><i></i>Dados fictícios</span>
+                <span class="bell"><svg class="ic"><use href="#i-bell"/></svg></span>
+                <span class="avatar">MA</span>
+              </header>
+
+              <div class="content">
+                <div class="wm">
+                  Homologação · Dados fictícios · Homologação · Dados fictícios · Homologação · Dados fictícios<br>
+                  Dados fictícios · Homologação · Dados fictícios · Homologação · Dados fictícios · Homologação<br>
+                  Homologação · Dados fictícios · Homologação · Dados fictícios · Homologação · Dados fictícios<br>
+                  Dados fictícios · Homologação · Dados fictícios · Homologação · Dados fictícios · Homologação<br>
+                  Homologação · Dados fictícios · Homologação · Dados fictícios · Homologação · Dados fictícios<br>
+                  Dados fictícios · Homologação · Dados fictícios · Homologação · Dados fictícios · Homologação
+                </div>
+
+                <div class="hello">
+                  <div>
+                    <h3>Bom dia, Marília</h3>
+                    <p>Visão geral do escritório · segunda-feira, 8 de dezembro de 2026</p>
+                  </div>
+                  <button class="btn-primary">+ Novo processo</button>
+                </div>
+
+                <div class="kpis">
+                  <div class="kpi"><span class="stamp">Simulado</span><div class="l">Processos ativos</div><div class="v">124</div><div class="s">+6 no mês</div></div>
+                  <div class="kpi"><span class="stamp">Simulado</span><div class="l">Contas a receber</div><div class="v">R$ 86.420</div><div class="s">12 em aberto</div></div>
+                  <div class="kpi"><span class="stamp">Simulado</span><div class="l">Prazos na semana</div><div class="v">9</div><div class="s">2 hoje</div></div>
+                  <div class="kpi"><span class="stamp">Simulado</span><div class="l">Clientes ativos</div><div class="v">312</div><div class="s">+4 novos</div></div>
+                </div>
+
+                <div class="grid2">
+                  <div class="card">
+                    <div class="card-h"><b>Processos recentes</b><span>ver todos</span></div>
+                    <div class="tstamp">Dados fictícios</div>
+                    <table>
+                      <thead><tr><th>Número</th><th>Cliente</th><th>Vara</th><th>Status</th></tr></thead>
+                      <tbody>
+                        <tr><td><b>0001234-56.2026</b></td><td>Banco Aurora S.A.</td><td>Cível · 3ª Vara</td><td><span class="pill blue">Em andamento</span></td></tr>
+                        <tr><td><b>0009876-54.2026</b></td><td>Construtora Vega</td><td>Trabalhista</td><td><span class="pill amber">Audiência</span></td></tr>
+                        <tr><td><b>0004567-89.2026</b></td><td>Maria Souza</td><td>Família</td><td><span class="pill green">Petição</span></td></tr>
+                        <tr><td><b>0003322-11.2026</b></td><td>TechNova Ltda.</td><td>Consumidor</td><td><span class="pill rose">Suspenso</span></td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div class="card">
+                    <div class="card-h"><b>Prazos próximos</b><span>agenda</span></div>
+                    <div class="prazo"><span class="date"><b>08</b><small>dez</small></span><div><div class="pt">Contestação · Banco Aurora</div><div class="ps">Cível · 3ª Vara · 1 documento</div></div></div>
+                    <div class="prazo"><span class="date"><b>09</b><small>dez</small></span><div><div class="pt">Audiência · Construtora Vega</div><div class="ps">Trabalhista · 14h30 · presencial</div></div></div>
+                    <div class="prazo"><span class="date"><b>10</b><small>dez</small></span><div><div class="pt">Recurso · Maria Souza</div><div class="ps">Família · prazo fatal</div></div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="toast" role="status">
+            <span class="tic">!</span>
+            <div><b>Ambiente de homologação</b><span>Dados fictícios para testes e aprendizado. Nada aqui afeta a produção.</span></div>
+            <button class="tx" aria-label="Fechar">×</button>
+          </div>
+        </div>
+      </div>
+      <div class="stage-hint"><span class="live"></span><b>Prévia ao vivo</b> · clique nas camadas do laboratório para testar combinações.</div>
+    </div>
+  </section>
+
+  <section class="extras">
+    <article class="xcard">
+      <header>
+        <div><h3>Documento gerado (PDF)</h3><p>Todo arquivo emitido na homologação carrega a tarja.</p></div>
+        <span class="xbadge">fora da prévia</span>
+      </header>
+      <div class="doc">
+        <div class="doc-head">
+          <span class="doc-logo">IJ</span>
+          <div><b>InoveJuris</b><small>Recibo de honorários · nº 2026-0087</small></div>
+          <span class="doc-env">HOMOLOGAÇÃO</span>
+        </div>
+        <div class="doc-meta"><span>Cliente: Banco Aurora S.A.</span><span>Emissão: 08/12/2026</span></div>
+        <div class="doc-line w80"></div>
+        <div class="doc-line w60"></div>
+        <div class="doc-line w70"></div>
+        <div class="doc-line w40"></div>
+        <div class="doc-line w80"></div>
+        <div class="doc-line w60"></div>
+        <div class="doc-water">HOMOLOGAÇÃO · SEM VALOR LEGAL</div>
+        <div class="doc-foot">Documento fictício gerado em ambiente de teste · não possui validade jurídica ou contábil.</div>
+      </div>
+    </article>
+
+    <article class="xcard">
+      <header>
+        <div><h3>Entrada na sessão</h3><p>Escolha da empresa já separa produção e homologação.</p></div>
+        <span class="xbadge">fora da prévia</span>
+      </header>
+      <div class="loginmock">
+        <p class="lm-title">Escolha a empresa</p>
+        <div class="lm-group">
+          <span class="lm-label prod">Produção</span>
+          <div class="lm-org"><span class="lm-av blue">AA</span><div><b>Alcântara Advocacia</b><small>Administrador</small></div><span class="lm-dot green"></span></div>
+        </div>
+        <div class="lm-group">
+          <span class="lm-label homol">Homologação · dados fictícios</span>
+          <div class="lm-org sel"><span class="lm-av amber">AD</span><div><b>Alcântara Demo</b><small>Administrador</small></div><span class="lm-dot amber"></span></div>
+        </div>
+        <div class="lm-warn">⚠ Base de teste: use para aprender e validar sem medo. Os dados da produção não são afetados.</div>
+        <button class="lm-btn">Entrar na empresa</button>
+      </div>
+    </article>
+  </section>
+
+  <section class="matrix">
+    <div class="sec-head">
+      <h2>Resumo das sugestões</h2>
+      <p>O que adotar, o que avaliar e o que evitar.</p>
+    </div>
+    <div class="tablewrap">
+      <table class="mx">
+        <thead>
+          <tr><th>Camada</th><th>Onde aparece</th><th>Esforço</th><th>Recomendação</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><b>Faixa com texto fixo</b><span class="why">O sinal mais forte: diz o que é, não só “que é diferente”.</span></td><td>Todas as telas internas</td><td><span class="effort">Baixo</span></td><td><span class="rec adotar"><i></i>Adotar</span></td></tr>
+          <tr><td><b>Selo ao lado do logo</b><span class="why">Ponto fixo de leitura, sempre no mesmo lugar.</span></td><td>Sidebar</td><td><span class="effort">Baixo</span></td><td><span class="rec adotar"><i></i>Adotar</span></td></tr>
+          <tr><td><b>Título da aba prefixado</b><span class="why">Ajuda quem abre várias abas do sistema ao mesmo tempo.</span></td><td>Navegador</td><td><span class="effort">Mínimo</span></td><td><span class="rec adotar"><i></i>Adotar</span></td></tr>
+          <tr><td><b>Chip “Dados fictícios”</b><span class="why">Reforço textual no topo, ao lado da busca.</span></td><td>Header do app</td><td><span class="effort">Baixo</span></td><td><span class="rec adotar"><i></i>Adotar</span></td></tr>
+          <tr><td><b>Aviso ao entrar</b><span class="why">Um toast na primeira tela, sem bloquear o trabalho.</span></td><td>Entrada da sessão</td><td><span class="effort">Baixo</span></td><td><span class="rec adotar"><i></i>Adotar</span></td></tr>
+          <tr><td><b>Selo nos indicadores</b><span class="why">Evita decisão baseada em número de teste.</span></td><td>Dashboards e KPIs</td><td><span class="effort">Baixo</span></td><td><span class="rec adotar"><i></i>Adotar</span></td></tr>
+          <tr><td><b>Anel no avatar</b><span class="why">Detalhe barato, reforça sem poluir.</span></td><td>Header</td><td><span class="effort">Mínimo</span></td><td><span class="rec adotar"><i></i>Adotar</span></td></tr>
+          <tr><td><b>Tarja “SEM VALOR LEGAL”</b><span class="why">O ponto mais crítico: documento de teste não pode circular como real.</span></td><td>PDFs e documentos</td><td><span class="effort">Baixo</span></td><td><span class="rec adotar"><i></i>Adotar</span></td></tr>
+          <tr><td><b>Modal de confirmação</b><span class="why">“Entrar na homologação?” com botão “Ir para produção”.</span></td><td>Login</td><td><span class="effort">Médio</span></td><td><span class="rec adotar"><i></i>Adotar</span></td></tr>
+          <tr><td><b>Moldura da janela</b><span class="why">Funciona bem em telas cheias; pode competir com a faixa.</span></td><td>Viewport</td><td><span class="effort">Mínimo</span></td><td><span class="rec avaliar"><i></i>Avaliar</span></td></tr>
+          <tr><td><b>Cantoneira de fita</b><span class="why">Pode passar impressão de erro/alerta em vez de ambiente.</span></td><td>Cantos da tela</td><td><span class="effort">Baixo</span></td><td><span class="rec avaliar"><i></i>Avaliar</span></td></tr>
+          <tr><td><b>Marca d’água no conteúdo</b><span class="why">Boa para capturas de tela; cuidado com legibilidade.</span></td><td>Telas e tabelas</td><td><span class="effort">Baixo</span></td><td><span class="rec avaliar"><i></i>Avaliar</span></td></tr>
+          <tr><td><b>Sidebar âmbar</b><span class="why">Diferencia muito, mas perde a identidade branca do produto.</span></td><td>Sidebar</td><td><span class="effort">Baixo</span></td><td><span class="rec avaliar"><i></i>Avaliar</span></td></tr>
+          <tr><td><b>Só a cor laranja</b><span class="why">Daltonismo e hábito podem esconder a diferença.</span></td><td>Global</td><td><span class="effort">Mínimo</span></td><td><span class="rec evitar"><i></i>Evitar como único sinal</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span><b>InoveJuris</b> · mockup interativo de sinalização da homologação</span>
+    <span>v1 · 08/12/2026 · abra no navegador e alterne as camadas do laboratório</span>
+  </footer>
+
+</div>
+
+<script>
+  (function () {
+    var pv = document.getElementById('preview');
+    var boxes = Array.prototype.slice.call(document.querySelectorAll('.tog input[data-layer]'));
+    var tabTitle = document.getElementById('tabTitle');
+    var addr = document.getElementById('addr');
+    var fav = document.getElementById('fav');
+    var count = document.getElementById('activeCount');
+    var presets = document.querySelectorAll('.preset');
+
+    var presetMap = {
+      producao: [],
+      hoje: ['theme', 'topbar', 'stripes'],
+      recomendado: ['theme', 'topbar', 'ribbon', 'logo-badge', 'tab-title', 'header-chip', 'avatar-ring', 'kpi-stamp', 'toast'],
+      maximo: boxes.map(function (b) { return b.dataset.layer; })
+    };
+
+    function boxOf(layer) {
+      return boxes.filter(function (b) { return b.dataset.layer === layer; })[0];
+    }
+
+    function apply() {
+      boxes.forEach(function (b) {
+        pv.classList.toggle('lay-' + b.dataset.layer, b.checked);
+      });
+      var themeBox = boxOf('theme');
+      var test = themeBox ? themeBox.checked : false;
+      pv.classList.toggle('is-test', test);
+      var prefix = boxOf('tab-title') && boxOf('tab-title').checked;
+      tabTitle.textContent = (prefix ? '[HOMOLOG] ' : '') + 'InoveJuris · Dashboard';
+      fav.classList.toggle('test', test);
+      addr.textContent = (test ? 'homolog.' : 'app.') + 'inovejuris.app';
+      count.textContent = boxes.filter(function (b) { return b.checked; }).length;
+    }
+
+    boxes.forEach(function (b) {
+      b.addEventListener('change', function () {
+        presets.forEach(function (p) { p.classList.remove('on'); });
+        apply();
+      });
+    });
+
+    presets.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var set = presetMap[btn.dataset.preset] || [];
+        boxes.forEach(function (b) { b.checked = set.indexOf(b.dataset.layer) !== -1; });
+        presets.forEach(function (p) { p.classList.toggle('on', p === btn); });
+        apply();
+      });
+    });
+
+    apply();
+  })();
+</script>
+</body>
+</html>

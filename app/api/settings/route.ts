@@ -20,6 +20,7 @@ const CLIENT_SETTING_KEYS = new Set([
   'backup_schedules',
   'backup_status',
   'dashboard_goals',
+  'environment_appearance',
   'general_preferences',
   'last_backup_date',
   'maintenance_mode',
