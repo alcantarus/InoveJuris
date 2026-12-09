@@ -1,25 +1,30 @@
 'use client'
-import { useState, useEffect } from 'react'
+
+import { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'next/navigation'
+import { AlertTriangle, Loader2, Scale } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { setAccessToken } from '@/lib/session-token'
 import { getAppEnv } from '@/lib/env'
-import { Header } from '@/components/portal/Header'
-import { KPICard } from '@/components/portal/KPICard'
-import { CommissionTable } from '@/components/portal/CommissionTable'
-import { CommissionChart } from '@/components/portal/CommissionChart'
-import { DollarSign, TrendingUp, Loader2, AlertTriangle, Scale } from 'lucide-react'
-import { formatCurrency } from '@/lib/utils'
 import { usePrivacyVersion } from '@/lib/usePrivacyVersion'
-import { GlobalPrivacyToggle } from '@/components/GlobalPrivacyToggle'
+import { PortalTopBar } from '@/components/portal/PortalTopBar'
+import { PartnerHero } from '@/components/portal/PartnerHero'
+import { PortalTabs } from '@/components/portal/PortalTabs'
+import { OverviewPanel } from '@/components/portal/OverviewPanel'
+import { ProcessesPanel } from '@/components/portal/ProcessesPanel'
+import { PaymentsPanel } from '@/components/portal/PaymentsPanel'
+import { ReceivablesPanel } from '@/components/portal/ReceivablesPanel'
+import type { PortalPayment, PortalProcess, PortalTab, PortalTotals } from '@/components/portal/types'
 
 export default function PortalIndicadorPage() {
   usePrivacyVersion()
   const { token } = useParams()
-  const [data, setData] = useState<any[]>([])
+  const [processes, setProcesses] = useState<PortalProcess[]>([])
+  const [indicatorName, setIndicatorName] = useState('Indicador')
   const [loading, setLoading] = useState(true)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [warningMsg, setWarningMsg] = useState<string | null>(null)
+  const [tab, setTab] = useState<PortalTab>('overview')
 
   useEffect(() => {
     setAccessToken(token as string)
@@ -27,7 +32,7 @@ export default function PortalIndicadorPage() {
     async function fetchPortalData() {
       if (!token) return
       setWarningMsg(null)
-      
+
       // 1. Get indicator_id from token
       const { data: tokenData, error: tokenError } = await supabase
         .from('indicator_tokens')
@@ -65,6 +70,8 @@ export default function PortalIndicadorPage() {
         }
       }
 
+      setIndicatorName((tokenData.indicators as any)?.name || 'Indicador')
+
       // Registra o último acesso sem dar escrita ao visitante: a RPC roda
       // como SECURITY DEFINER e só toca a coluna last_accessed_at.
       const { error: touchError } = await supabase.rpc('app_touch_indicator_token', { p_token: token })
@@ -78,19 +85,19 @@ export default function PortalIndicadorPage() {
       const { data: statusData, error: statusError } = await supabase
         .from('vw_portal_commission_details')
         .select('*')
-        .eq('indicator_id', tokenData.indicator_id);
+        .eq('indicator_id', tokenData.indicator_id)
 
       // 3. Get detailed payment history
       const { data: paymentsData, error: paymentsError } = await supabase
         .from('commission_payments')
-        .select('*, contracts(id)')
-        .eq('indicator_id', tokenData.indicator_id);
+        .select('*')
+        .eq('indicator_id', tokenData.indicator_id)
 
       // 4. Get contract statuses
       const { data: contractsData, error: contractsError } = await supabase
         .from('contracts')
         .select('id, status')
-        .eq('indicator_id', tokenData.indicator_id);
+        .eq('indicator_id', tokenData.indicator_id)
 
       // Histórico e status complementam os KPIs. Se falharem, avisar em vez de
       // mostrar valores como se nada tivesse acontecido.
@@ -98,41 +105,45 @@ export default function PortalIndicadorPage() {
       if (paymentsError) warnings.push('histórico de pagamentos')
       if (contractsError) warnings.push('status dos contratos')
       if (warnings.length > 0) {
-        console.error('Erro ao carregar dados complementares do portal:', {
-          paymentsError, contractsError
-        })
-        setWarningMsg(`Não foi possível carregar o ${warnings.join(' e o ')}. Alguns detalhes podem estar desatualizados.`)
+        console.error('Erro ao carregar dados complementares do portal:', { paymentsError, contractsError })
+        setWarningMsg(
+          `Não foi possível carregar o ${warnings.join(' e o ')}. Alguns detalhes podem estar desatualizados.`,
+        )
       }
 
       if (statusError) {
-        console.error('Erro detalhado do Supabase:', statusError);
-        setErrorMsg('Erro ao buscar comissões: ' + statusError.message);
-      } else {
-        console.log('Dados recebidos da View:', statusData);
-        
-        const indicatorName = (tokenData.indicators as any)?.name || 'Indicador';
-        
-        const dataWithPayments = (statusData || []).map((item: any) => {
-          const contract = contractsData?.find((c: any) => c.id === item.contract_id);
-          return {
-            ...item,
-            contract_status: contract?.status || 'Aberto',
-            payments: (paymentsData || []).filter((p: any) => p.contract_id === item.contract_id)
-          }
-        });
-
-        if (!statusData || statusData.length === 0) {
-          setData([{
-            indicator_name: indicatorName,
-            total_commission: 0,
-            remaining_balance: 0,
-            isEmpty: true
-          }]);
-        } else {
-          setData(dataWithPayments.map((item: any) => ({ ...item, indicator_name: item.indicator_name || indicatorName })));
-        }
+        console.error('Erro detalhado do Supabase:', statusError)
+        setErrorMsg('Erro ao buscar comissões: ' + statusError.message)
+        setLoading(false)
+        return
       }
-      
+
+      const normalized: PortalProcess[] = (statusData || []).map((item: any) => {
+        const contract = contractsData?.find((row: any) => row.id === item.contract_id)
+        const payments: PortalPayment[] = (paymentsData || [])
+          .filter((payment: any) => payment.contract_id === item.contract_id)
+          .map((payment: any) => ({
+            id: payment.id ?? `${item.contract_id}-${payment.created_at}`,
+            created_at: payment.created_at,
+            amount_paid: Number(payment.amount_paid || 0),
+            description: payment.description || null,
+          }))
+
+        return {
+          contract_id: Number(item.contract_id),
+          client_name: item.client_name || 'Cliente',
+          base_comissao: Number(item.base_comissao || 0),
+          commissionPercent: Number(item.commissionPercent || 0),
+          total_commission: Number(item.total_commission || 0),
+          total_paid: Number(item.total_paid || 0),
+          remaining_balance: Number(item.remaining_balance || 0),
+          contract_status: contract?.status || 'Aberto',
+          payment_status: item.payment_status || 'Pendente',
+          payments,
+        }
+      })
+
+      setProcesses(normalized)
       setLoading(false)
     }
 
@@ -140,9 +151,21 @@ export default function PortalIndicadorPage() {
     return () => setAccessToken(null)
   }, [token])
 
+  const totals = useMemo<PortalTotals>(() => {
+    const active = processes.filter((process) => process.contract_status !== 'Cancelado')
+    return {
+      processes: processes.length,
+      totalCommission: active.reduce((acc, process) => acc + process.total_commission, 0),
+      totalPaid: active.reduce((acc, process) => acc + process.total_paid, 0),
+      totalRemaining: active.reduce((acc, process) => acc + process.remaining_balance, 0),
+      paymentCount: processes.reduce((acc, process) => acc + process.payments.length, 0),
+      receivableProcesses: active.filter((process) => process.remaining_balance > 0).length,
+    }
+  }, [processes])
+
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center px-4 py-10">
+      <main className="flex min-h-screen items-center justify-center bg-[#f4f6fa] px-4 py-10">
         <div className="flex w-full max-w-sm flex-col items-center gap-4 rounded-2xl border border-[#e3e8f2] bg-white px-8 py-10 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
           <div className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)]">
             <Loader2 className="animate-spin" size={24} />
@@ -156,7 +179,7 @@ export default function PortalIndicadorPage() {
 
   if (errorMsg) {
     return (
-      <main className="flex min-h-screen items-center justify-center px-4 py-10">
+      <main className="flex min-h-screen items-center justify-center bg-[#f4f6fa] px-4 py-10">
         <div className="w-full max-w-md rounded-2xl border border-[#e3e8f2] bg-white p-6 text-center shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-8">
           <div className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)]">
             <AlertTriangle size={26} />
@@ -169,88 +192,55 @@ export default function PortalIndicadorPage() {
     )
   }
 
-  const indicatorName = data.length > 0 ? data[0].indicator_name : 'Indicador';
-  const activeData = data.filter(d => !d.isEmpty && d.contract_status !== 'Cancelado');
-  const totalCommissions = activeData.reduce((acc, curr) => acc + Number(curr.total_commission || 0), 0);
-  const totalPaid = activeData.reduce((acc, curr) => acc + Number(curr.total_paid || 0), 0);
-  const totalRemaining = activeData.reduce((acc, curr) => acc + Number(curr.remaining_balance || 0), 0);
-  const displayData = data.filter(d => !d.isEmpty);
-
   return (
-    <main className="min-h-screen px-4 py-6 text-slate-900 sm:px-6 md:py-10 lg:px-8">
-      <div className="mx-auto w-full max-w-7xl space-y-6 md:space-y-8">
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
-              <Scale size={20} />
-            </div>
-            <div className="leading-tight">
-              <span className="block text-base font-extrabold tracking-tight text-slate-900">InoveJuris</span>
-              <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-600">SYNAPSE</span>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="hidden rounded-full border border-[#e3e8f2] bg-white px-3 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500 sm:inline-flex">
-              Portal do indicador
-            </span>
-            <GlobalPrivacyToggle compact />
-          </div>
-        </header>
+    <div className="min-h-screen bg-[#f4f6fa] text-slate-900">
+      <PortalTopBar />
 
-        <Header name={indicatorName} />
+      <PartnerHero name={indicatorName} totals={totals} />
 
+      <PortalTabs
+        tab={tab}
+        onChange={setTab}
+        counts={{
+          processes: totals.processes,
+          payments: totals.paymentCount,
+          receivables: totals.receivableProcesses,
+        }}
+      />
+
+      <main className="mx-auto w-full max-w-[1180px] px-4 pb-8 pt-6 sm:px-6">
         {warningMsg && (
-          <div className="flex gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          <div className="mb-4 flex gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
             <AlertTriangle className="mt-0.5 shrink-0" size={16} />
             {warningMsg}
           </div>
         )}
-        
-        <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-3">
-          <KPICard 
-            title="Total de Comissões" 
-            value={formatCurrency(totalCommissions)} 
-            icon={<DollarSign size={20} />}
-          />
-          <KPICard 
-            title="Total Pago" 
-            value={formatCurrency(totalPaid)} 
-            icon={<DollarSign size={20} />}
-            trend="Saldo atualizado"
-          />
-          <KPICard 
-            title="Total a Receber" 
-            value={formatCurrency(totalRemaining)} 
-            icon={<TrendingUp size={20} />}
-            trend="Saldo atualizado"
-          />
+
+        {tab === 'overview' && <OverviewPanel processes={processes} totals={totals} onNavigate={setTab} />}
+        {tab === 'processes' && <ProcessesPanel processes={processes} />}
+        {tab === 'payments' && <PaymentsPanel processes={processes} />}
+        {tab === 'receivables' && <ReceivablesPanel processes={processes} />}
+      </main>
+
+      <footer className="mt-8 border-t border-[#d4af37]/15 bg-[#0a1120] py-6 text-slate-400">
+        <div className="mx-auto flex w-full max-w-[1180px] flex-wrap items-center justify-between gap-4 px-4 sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <div className="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white">
+              <Scale size={14} />
+            </div>
+            <div className="leading-tight">
+              <span className="block text-xs font-extrabold text-white">InoveJuris</span>
+              <span className="block text-[7px] font-extrabold uppercase tracking-[0.2em] text-cyan-500">
+                SYNAPSE
+              </span>
+            </div>
+          </div>
+          <p className="font-serif text-[13px] italic text-[#cbbd8f]">Sua confiança é a causa que nos move.</p>
+          <span className="rounded-full border border-white/10 px-2.5 py-1 text-[8.5px] font-extrabold uppercase tracking-[0.12em]">
+            Portal do indicador · ambiente seguro
+          </span>
         </div>
-
-        {displayData.length > 0 ? (
-          <>
-            <CommissionChart data={displayData} />
-            <CommissionTable data={displayData} />
-            
-            <section className="rounded-2xl border border-[#e3e8f2] bg-white p-5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-8">
-              <div className="flex items-center gap-2.5">
-                <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
-                  <DollarSign size={16} />
-                </span>
-                <h3 className="text-base font-bold text-slate-900">Próximos recebimentos</h3>
-              </div>
-              <p className="mt-4 text-sm text-slate-500">Nenhum recebimento previsto para os próximos 30 dias.</p>
-            </section>
-          </>
-        ) : (
-          <section className="rounded-2xl border border-[#e3e8f2] bg-white p-8 text-center shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
-            <p className="text-sm text-slate-500">Nenhuma comissão registrada até o momento.</p>
-          </section>
-        )}
-
-        <p className="pb-2 text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-          InoveJuris · SYNAPSE
-        </p>
-      </div>
-    </main>
+      </footer>
+    </div>
   )
 }
