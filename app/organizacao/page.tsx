@@ -34,6 +34,8 @@ type Person = {
   email: string
   role_name?: string
   expiration_date?: string | null
+  max_concurrent_sessions?: number | null
+  is_shared_account?: boolean | null
   mfa_required?: boolean | null
   mfa_enabled?: boolean | null
   companies?: Array<{ id: string; name: string; is_demo: boolean }>
@@ -354,6 +356,7 @@ export default function OrganizacaoPage() {
     profileId: null as number | null, profileMode: 'existing' as 'existing' | 'new',
     newProfileName: '', newProfileDescription: '',
     expiration_date: '', neverExpires: true,
+    maxSessions: 1, sharedAccount: false,
   })
   const [allow, setAllow] = useState<string[]>([])
   const [deny, setDeny] = useState<string[]>([])
@@ -401,7 +404,7 @@ export default function OrganizacaoPage() {
     if (!options?.silent) setLoading(true)
     try {
       const [peopleRes, companiesRes, profilesRes, permissionsRes, aliasesRes, linksRes] = await Promise.all([
-        supabase.from('users').select('id, name, email, expiration_date, mfa_required, mfa_enabled').order('name'),
+        supabase.from('users').select('id, name, email, expiration_date, mfa_required, mfa_enabled, max_concurrent_sessions, is_shared_account').order('name'),
         unified('companies'),
         unified('profiles'),
         supabase.from('permissions').select('slug, description').order('slug'),
@@ -784,6 +787,8 @@ export default function OrganizacaoPage() {
       // Data de expiracao de acesso (restaurada): vazio/null = nunca expira.
       expiration_date: personInfo?.expiration_date ? String(personInfo.expiration_date).slice(0, 10) : '',
       neverExpires: !personInfo?.expiration_date,
+      maxSessions: personInfo?.max_concurrent_sessions ?? 1,
+      sharedAccount: Boolean(personInfo?.is_shared_account),
     })
     if (found) {
       setDeny(found.overrides.filter(o => !o.allow).map(o => o.key))
@@ -1122,6 +1127,14 @@ export default function OrganizacaoPage() {
           is_superadmin: false,
           // Restaurado: nunca expira = null; data = bloqueia login apos a data.
           expiration_date: form.neverExpires ? null : (form.expiration_date || null),
+          // Sessões simultâneas / conta compartilhada: somente superadmin
+          // (o RPC também valida e recusa para os demais).
+          ...(user?.is_superadmin
+            ? {
+                max_concurrent_sessions: form.maxSessions,
+                is_shared_account: form.sharedAccount,
+              }
+            : {}),
         },
       })
       const userId = Number(personRes.user?.id)
@@ -2442,6 +2455,36 @@ export default function OrganizacaoPage() {
                       {!form.neverExpires && (
                         <p className="mt-1 text-xs text-slate-400">Após esta data, o usuário não conseguirá mais fazer login.</p>
                       )}
+                    </div>
+                    <div className="rounded-lg border border-[#e3e8f2] bg-slate-50 p-3">
+                      <div className="grid gap-3 md:grid-cols-2">
+                        <div>
+                          <label className={SYNAPSE_LABEL} htmlFor="wizard-max-sessions">Sessões simultâneas</label>
+                          <input
+                            id="wizard-max-sessions"
+                            type="number"
+                            min={1}
+                            max={100}
+                            disabled={!user?.is_superadmin}
+                            className={SYNAPSE_INPUT}
+                            value={form.maxSessions}
+                            onChange={e => set('maxSessions', Math.max(1, Number(e.target.value) || 1))}
+                          />
+                        </div>
+                        <label className="flex items-center gap-2 self-end pb-2.5 text-sm text-slate-600">
+                          <input
+                            type="checkbox"
+                            className="accent-blue-600"
+                            disabled={!user?.is_superadmin}
+                            checked={form.sharedAccount}
+                            onChange={e => set('sharedAccount', e.target.checked)}
+                          />
+                          Conta compartilhada
+                        </label>
+                      </div>
+                      <p className="mt-1 text-xs text-slate-400">
+                        Usuários vinculados à organização demo já recebem limite 20 e travas de conta compartilhada automaticamente.
+                      </p>
                     </div>
                   </FormSection>
                 )}

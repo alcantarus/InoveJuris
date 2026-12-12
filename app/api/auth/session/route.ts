@@ -431,6 +431,17 @@ if (action === 'logout') {
         return fail('A senha deve ter ao menos 12 caracteres, incluindo letras e números.', 400)
       }
 
+      if (payload.max_concurrent_sessions !== undefined) {
+        const limite = Number(payload.max_concurrent_sessions)
+        if (!Number.isInteger(limite) || limite < 1 || limite > 100) {
+          return fail('Limite de sessões inválido (1 a 100).', 400)
+        }
+        payload.max_concurrent_sessions = limite
+      }
+      if (payload.is_shared_account !== undefined) {
+        payload.is_shared_account = Boolean(payload.is_shared_account)
+      }
+
       const { data, error } = await supabase.rpc('app_admin_save_user', {
         p_session_id: context.sessionId,
         p_payload: payload,
