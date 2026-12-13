@@ -62,7 +62,6 @@ function LoginPageContent() {
 
   useEffect(() => {
     if (searchParams.get('reason') === 'timeout') {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setInfoMessage('Sua sessão expirou por inatividade. Por favor, faça login novamente.')
     }
   }, [searchParams])
@@ -220,12 +219,17 @@ function LoginPageContent() {
   ]
 
   return (
-    <div className="min-h-screen bg-[#f3f7fb] text-slate-900">
+    <div className="min-h-screen bg-[#eaf3fb] text-slate-900">
       <div className="flex min-h-screen flex-col lg:flex-row">
         {/* Painel de marca */}
-        <section className="relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-[#0f1f3f] via-[#152b52] to-[#0b2a4a] px-6 py-6 text-white sm:px-10 lg:w-[46%] lg:px-14 lg:py-12">
-          <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-cyan-400/15 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-24 -left-16 h-72 w-72 rounded-full bg-blue-500/20 blur-3xl" />
+        <section className="relative isolate flex min-h-[210px] flex-col justify-between overflow-hidden bg-[#071d38] px-6 py-7 text-white sm:px-10 lg:min-h-screen lg:w-[48%] lg:px-14 lg:py-12">
+          <div className="pointer-events-none absolute -right-36 -top-36 h-[440px] w-[440px] rounded-full bg-cyan-400/30 blur-[100px]" />
+          <div className="pointer-events-none absolute -bottom-44 -left-32 h-[520px] w-[520px] rounded-full bg-blue-600/35 blur-[100px]" />
+
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-75" style={{ background: 'radial-gradient(ellipse at 10% 55%, rgba(0,210,235,.24), transparent 38%), radial-gradient(ellipse at 95% 90%, rgba(37,99,235,.3), transparent 46%)' }} />
+          <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -left-20 h-[380px] w-[900px] rotate-[-14deg] rounded-[50%] border-t border-cyan-300/40 shadow-[0_-25px_65px_-35px_rgba(34,211,238,.8)]" />
+          <div aria-hidden="true" className="pointer-events-none absolute -bottom-44 -left-16 h-[390px] w-[980px] rotate-[-14deg] rounded-[50%] border-t border-blue-300/25" />
+          <div aria-hidden="true" className="pointer-events-none absolute bottom-12 left-[18%] hidden h-2 w-2 rounded-full bg-cyan-300 shadow-[0_0_25px_8px_rgba(34,211,238,.7)] lg:block" />
 
           <div className="relative">
             <div className="flex items-center gap-3">
@@ -238,10 +242,10 @@ function LoginPageContent() {
               </div>
             </div>
 
-            <p className="mt-6 text-[11px] font-bold uppercase tracking-[0.2em] text-cyan-300/90 lg:mt-10">
+            <p className="mt-8 text-[11px] font-bold uppercase tracking-[0.25em] text-cyan-200 lg:mt-20">
               Plataforma SaaS jurídica
             </p>
-            <h1 className="mt-3 text-2xl font-extrabold leading-[1.12] tracking-tight sm:text-4xl">
+            <h1 className="mt-4 text-3xl font-extrabold leading-[1.12] tracking-tight sm:text-4xl xl:text-5xl">
               Excelência jurídica,
               <br />
               <span className="bg-gradient-to-r from-cyan-300 to-blue-300 bg-clip-text text-transparent">
@@ -253,7 +257,7 @@ function LoginPageContent() {
               confiável e pensada para o dia a dia do escritório.
             </p>
 
-            <ul className="mt-9 hidden space-y-4 sm:block">
+            <ul className="mt-10 hidden space-y-5 lg:block">
               {brandFeatures.map((item) => (
                 <li key={item.title} className="flex items-start gap-3">
                   <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/5 text-cyan-300">
@@ -270,8 +274,8 @@ function LoginPageContent() {
 
           <div className="relative mt-10 hidden lg:block">
             <p className="max-w-sm text-[13px] italic leading-relaxed text-slate-300">
-              "A tecnologia certa devolve tempo ao jurídico para o que importa:
-              estratégia e cliente."
+              &ldquo;A tecnologia certa devolve tempo ao jurídico para o que importa:
+              estratégia e cliente.&rdquo;
             </p>
             <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
               InoveJuris · SYNAPSE
@@ -280,11 +284,11 @@ function LoginPageContent() {
         </section>
 
         {/* Card de acesso */}
-        <section className="flex flex-1 items-center justify-center px-4 py-8 sm:px-6">
+        <section className="relative flex min-w-0 flex-1 items-center justify-center overflow-hidden bg-gradient-to-br from-[#e9f8fc] via-[#f6f9fd] to-[#eaf1fb] px-4 py-8 sm:px-8 lg:py-12">
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            className="w-full max-w-[460px]"
+            className="relative z-10 min-w-0 w-full max-w-[490px] rounded-[28px] border border-white/80 bg-white/80 p-6 shadow-[0_30px_90px_-35px_rgba(9,38,72,.3)] backdrop-blur-xl sm:p-9"
           >
             <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
@@ -345,7 +349,7 @@ function LoginPageContent() {
                         type="email"
                         required
                         autoComplete="email"
-                        className="w-full rounded-[10px] border border-slate-800 bg-[#0f172a] py-3 pl-10 pr-4 text-sm text-white placeholder-slate-500 outline-none transition-all focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
+                        className="w-full rounded-xl border border-slate-200 bg-white py-3.5 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 outline-none transition-all focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/15"
                         placeholder="Digite seu e-mail"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
@@ -364,7 +368,7 @@ function LoginPageContent() {
                         type={showPassword ? 'text' : 'password'}
                         required
                         autoComplete="current-password"
-                        className="w-full rounded-[10px] border border-slate-800 bg-[#0f172a] py-3 pl-10 pr-12 text-sm text-white placeholder-slate-500 outline-none transition-all focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
+                        className="w-full rounded-xl border border-slate-200 bg-white py-3.5 pl-10 pr-12 text-sm text-slate-900 placeholder-slate-400 outline-none transition-all focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/15"
                         placeholder="Digite sua senha"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
@@ -384,8 +388,8 @@ function LoginPageContent() {
                   )}
 
                   {mfaChallenge && (
-                    <div className="rounded-xl border border-blue-300/40 bg-blue-500/10 p-3">
-                      <label htmlFor="login-mfa" className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-blue-200">
+                    <div className="rounded-xl border border-blue-200 bg-blue-50 p-3">
+                      <label htmlFor="login-mfa" className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-blue-700">
                         <ShieldCheck size={13} /> Código do autenticador
                       </label>
                       <input
@@ -395,11 +399,11 @@ function LoginPageContent() {
                         autoComplete="one-time-code"
                         maxLength={9}
                         placeholder="000000 ou XXXX-XXXX"
-                        className="w-full rounded-[10px] border border-slate-800 bg-[#0f172a] py-3 text-center font-mono text-base tracking-[0.2em] text-white placeholder-slate-500 outline-none transition-all focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
+                        className="w-full rounded-xl border border-slate-200 bg-white py-3.5 text-center font-mono text-base tracking-[0.2em] text-slate-900 placeholder-slate-400 outline-none transition-all focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/15"
                         value={mfaCode}
                         onChange={(e) => setMfaCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 9))}
                       />
-                      <p className="mt-1 text-[10px] text-blue-200/80">
+                      <p className="mt-1 text-[10px] text-blue-700/80">
                         Abra o app autenticador e digite os 6 dígitos gerados para sua conta - ou use um código de recuperação.
                       </p>
                     </div>
@@ -408,7 +412,7 @@ function LoginPageContent() {
                   <button
                     type="submit"
                     disabled={isLoading || mfaLoading}
-                    className={`w-full ${BTN_PRIMARY}`}
+                    className={`w-full min-h-12 ${BTN_PRIMARY} focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-400/40`}
                   >
                     <span>
                       {isLoading || mfaLoading
@@ -454,10 +458,10 @@ function LoginPageContent() {
                           key={org.id}
                           onClick={() => setSelectedOrgId(org.id)}
                           className={cn(
-                            'flex w-full items-center gap-3 rounded-xl border p-3 text-left shadow-sm transition-all',
+                            'flex min-h-[76px] w-full items-center gap-3 rounded-2xl border p-4 text-left shadow-sm transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-400/30',
                             ativa
-                              ? 'border-blue-500 bg-[#edf5ff] ring-2 ring-blue-500/15'
-                              : 'border-slate-200 bg-white hover:border-slate-300'
+                              ? 'border-cyan-500 bg-cyan-50/70 ring-2 ring-cyan-400/20'
+                              : 'border-slate-200 bg-white hover:border-cyan-300 hover:shadow-md'
                           )}
                         >
                           <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 text-xs font-extrabold text-white shadow-md shadow-blue-500/25">
@@ -465,7 +469,8 @@ function LoginPageContent() {
                           </div>
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-extrabold text-slate-900">{org.name}</p>
-                            <p className="text-[11px] text-slate-500">{org.role_key}</p>
+                            <p className="mt-0.5 text-[11px] text-slate-500">{org.role_key}</p>
+                            <span className={cn("mt-1.5 inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide", org.is_demo ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800")}>{org.is_demo ? "Homologação" : "Produção"}</span>
                           </div>
                           <span className={cn(
                             'h-2.5 w-2.5 shrink-0 rounded-full',
@@ -510,7 +515,7 @@ function LoginPageContent() {
                       disabled={isLoading || !selectedOrgId}
                       className={`flex-[2] ${BTN_PRIMARY}`}
                     >
-                      {isLoading ? 'Entrando...' : 'Entrar na empresa'}
+                      {isLoading ? 'Entrando...' : selectedOrgId ? `Entrar em ${organizations.find((org) => org.id === selectedOrgId)?.name ?? 'empresa'}` : 'Selecione uma empresa'}
                     </button>
                   </div>
                 </motion.div>
