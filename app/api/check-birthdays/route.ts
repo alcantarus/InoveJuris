@@ -12,7 +12,10 @@ export async function GET() {
     }
 
     const supabase = await getSupabaseServer(ctx);
-    const env = ctx.environment || 'production';
+    const env = ctx.environment;
+    if (env !== 'production' && env !== 'test') {
+      return NextResponse.json({ success: false, error: 'Ambiente da sessão inválido.' }, { status: 400 });
+    }
     const today = new Date();
     const mmdd = `${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
@@ -37,24 +40,31 @@ export async function GET() {
       return `${m[2]}-${m[3]}` === mmdd;
     });
 
+    // Escopo explícito é obrigatório: nunca depender do default 'production'
+    // da coluna notifications.environment.
+    if (!ctx.organizationId) {
+      return NextResponse.json(
+        { success: false, error: 'Organização da sessão não identificada.' },
+        { status: 400 }
+      );
+    }
+
     // Usuários ativos da organização para receber notificação.
     let userIds: Array<string | number> = [];
-    if (ctx.organizationId) {
-      const { data: members, error: membersError } = await supabase
-        .from('user_organizations')
-        .select('user_id')
-        .eq('organization_id', ctx.organizationId)
-        .eq('is_active', true);
-      if (membersError) throw membersError;
-      userIds = Array.from(new Set((members || []).map((m: any) => m.user_id).filter(Boolean)));
-    } else if (ctx.userId) {
-      userIds = [ctx.userId];
-    }
+    const { data: members, error: membersError } = await supabase
+      .from('user_organizations')
+      .select('user_id')
+      .eq('organization_id', ctx.organizationId)
+      .eq('is_active', true);
+    if (membersError) throw membersError;
+    userIds = Array.from(new Set((members || []).map((m: any) => m.user_id).filter(Boolean)));
 
     let created = 0;
     for (const c of birthdayClients) {
-      const title = 'Aniversário de cliente';
-      const message = `Hoje é aniversário de ${c.name}.`;
+      // Mesmo título/mensagem da rotina agendada (check_daily_birthdays):
+      // evita duplicatas entre o gatilho manual e o pg_cron.
+      const title = 'Aniversariante do Dia';
+      const message = `Hoje é aniversário de ${c.name}. [cliente ${c.id}]`;
 
       for (const userId of userIds) {
         let existingQuery = supabase
@@ -66,7 +76,7 @@ export async function GET() {
           .eq('message', message)
           .eq('environment', env)
           .limit(1);
-        if (ctx.organizationId) existingQuery = existingQuery.eq('organization_id', ctx.organizationId);
+        existingQuery = existingQuery.eq('organization_id', ctx.organizationId);
 
         const { data: existing, error: existingError } = await existingQuery;
         if (existingError) throw existingError;
@@ -80,7 +90,7 @@ export async function GET() {
           is_read: false,
           environment: env,
         };
-        if (ctx.organizationId) notification.organization_id = ctx.organizationId;
+        notification.organization_id = ctx.organizationId;
 
         const { error: insertError } = await supabase.from('notifications').insert([notification]);
         if (insertError) throw insertError;
