@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { motion, AnimatePresence } from 'motion/react'
 import {
-  Scale,
+  BriefcaseBusiness,
   Lock,
   Mail,
   AlertCircle,
@@ -14,15 +14,12 @@ import {
   Eye,
   EyeOff,
   ShieldCheck,
-  Zap,
-  BarChart3,
   ArrowRight,
 } from 'lucide-react'
 import { useAuth, Organization } from '@/lib/auth'
 import { AppEnv } from '@/lib/env'
-import { APP_VERSION } from '@/lib/version'
 import { cn } from '@/lib/utils'
-import { BTN_ICON, BTN_PRIMARY, BTN_SECONDARY_SM } from '@/lib/button-styles'
+import { BTN_ICON, BTN_SECONDARY_SM } from '@/lib/button-styles'
 
 import { Suspense } from 'react'
 
@@ -65,15 +62,6 @@ function LoginPageContent() {
       setInfoMessage('Sua sessão expirou por inatividade. Por favor, faça login novamente.')
     }
   }, [searchParams])
-
-  function initials(name: string) {
-    return name
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() || '')
-      .join('')
-  }
 
   const finishLogin = async (result: {
     success: boolean
@@ -213,106 +201,127 @@ function LoginPageContent() {
     }
   }
 
-  const brandFeatures = [    { icon: ShieldCheck, title: 'Segurança & RBAC', desc: 'Permissões por perfil e trilha de auditoria.' },
-    { icon: Zap, title: 'Operação ágil', desc: 'Processos, prazos e publicações em um só lugar.' },
-    { icon: BarChart3, title: 'Visão gerencial', desc: 'Indicadores e financeiro para decidir com confiança.' },
-  ]
+function SynapseMark() {
+  return (
+    <svg width="46" height="46" viewBox="0 0 46 46" fill="none" aria-hidden="true" className="shrink-0 drop-shadow-[0_0_12px_rgba(34,211,238,.55)]">
+      <defs>
+        <linearGradient id="synapse-mark-gradient" x1="6" y1="6" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#22d3ee" />
+          <stop offset="1" stopColor="#3b82f6" />
+        </linearGradient>
+      </defs>
+      <path d="M10 31.5 18.5 18 28.5 24.5 36 10" stroke="url(#synapse-mark-gradient)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="10" cy="31.5" r="4.2" fill="#22d3ee" />
+      <circle cx="18.5" cy="18" r="4.6" fill="#67e8f9" />
+      <circle cx="28.5" cy="24.5" r="3.7" fill="#38bdf8" />
+      <circle cx="36" cy="10" r="4.2" fill="#3b82f6" />
+    </svg>
+  )
+}
+
+/**
+ * Aurora + malha luminosa: puramente decorativa. Fica atrás do conteúdo,
+ * com aria-hidden e pointer-events-none para não entrar na navegação nem
+ * interceptar cliques.
+ */
+function AuroraMesh() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 h-full w-full"
+      viewBox="0 0 620 820"
+      preserveAspectRatio="xMidYMax slice"
+    >
+      <defs>
+        <radialGradient id="aurora-cyan" cx="50%" cy="50%" r="50%">
+          <stop stopColor="#22d3ee" stopOpacity="0.5" />
+          <stop offset="1" stopColor="#22d3ee" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="aurora-blue" cx="50%" cy="50%" r="50%">
+          <stop stopColor="#2563eb" stopOpacity="0.45" />
+          <stop offset="1" stopColor="#2563eb" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="mesh-stroke" x1="0" y1="820" x2="620" y2="480" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#67e8f9" stopOpacity="0.85" />
+          <stop offset="1" stopColor="#60a5fa" stopOpacity="0.35" />
+        </linearGradient>
+        <filter id="mesh-glow" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="5" />
+        </filter>
+      </defs>
+      <ellipse cx="80" cy="430" rx="250" ry="370" fill="url(#aurora-cyan)" />
+      <ellipse cx="360" cy="690" rx="260" ry="240" fill="url(#aurora-blue)" />
+      <g fill="none" stroke="url(#mesh-stroke)" strokeWidth="1.15">
+        <path d="M-40 640 C 80 540, 160 660, 280 545 S 500 455, 660 560" />
+        <path d="M-40 690 C 90 610, 175 720, 300 610 S 520 520, 660 615" />
+        <path d="M-30 745 C 110 660, 210 770, 340 665 S 540 590, 660 675" />
+        <path d="M10 820 C 120 700, 230 600, 360 690 S 540 760, 660 700" />
+        <path d="M60 820 C 150 740, 250 820, 390 735" />
+        <path d="M120 560 C 190 470, 260 520, 330 440" strokeOpacity="0.5" />
+      </g>
+      <g fill="#a5f3fc" filter="url(#mesh-glow)" opacity="0.9">
+        <circle cx="42" cy="626" r="3" /><circle cx="155" cy="625" r="3.4" />
+        <circle cx="280" cy="545" r="3.2" /><circle cx="405" cy="492" r="2.8" />
+        <circle cx="95" cy="694" r="2.6" /><circle cx="300" cy="610" r="3.5" />
+      </g>
+      <g fill="#e0faff">
+        <circle cx="42" cy="626" r="1.7" /><circle cx="155" cy="625" r="2" />
+        <circle cx="280" cy="545" r="1.8" /><circle cx="405" cy="492" r="1.6" />
+        <circle cx="95" cy="694" r="1.5" /><circle cx="300" cy="610" r="2" />
+      </g>
+    </svg>
+  )
+}
 
   return (
-    <div className="min-h-screen bg-[#eaf3fb] text-slate-900">
-      <div className="flex min-h-screen flex-col lg:flex-row">
-        {/* Painel de marca */}
-        <section className="relative isolate flex min-h-[210px] flex-col justify-between overflow-hidden bg-[#071d38] px-6 py-7 text-white sm:px-10 lg:min-h-screen lg:w-[48%] lg:px-14 lg:py-12">
-          <div className="pointer-events-none absolute -right-36 -top-36 h-[440px] w-[440px] rounded-full bg-cyan-400/30 blur-[100px]" />
-          <div className="pointer-events-none absolute -bottom-44 -left-32 h-[520px] w-[520px] rounded-full bg-blue-600/35 blur-[100px]" />
+    <main className="min-h-screen w-full overflow-x-hidden bg-[#04172e] text-slate-900">
+      <div className="relative flex min-h-screen flex-col overflow-x-hidden lg:flex-row">
+        {/* Cenário azul-marinho com aurora: atrás de todo o conteúdo. */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_12%_20%,rgba(8,47,73,.9),transparent_45%),linear-gradient(135deg,#04172e_0%,#062849_55%,#031528_100%)]" />
 
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-75" style={{ background: 'radial-gradient(ellipse at 10% 55%, rgba(0,210,235,.24), transparent 38%), radial-gradient(ellipse at 95% 90%, rgba(37,99,235,.3), transparent 46%)' }} />
-          <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -left-20 h-[380px] w-[900px] rotate-[-14deg] rounded-[50%] border-t border-cyan-300/40 shadow-[0_-25px_65px_-35px_rgba(34,211,238,.8)]" />
-          <div aria-hidden="true" className="pointer-events-none absolute -bottom-44 -left-16 h-[390px] w-[980px] rotate-[-14deg] rounded-[50%] border-t border-blue-300/25" />
-          <div aria-hidden="true" className="pointer-events-none absolute bottom-12 left-[18%] hidden h-2 w-2 rounded-full bg-cyan-300 shadow-[0_0_25px_8px_rgba(34,211,238,.7)] lg:block" />
-
-          <div className="relative">
+        {/* Painel de marca / mensagem institucional */}
+        <section className="relative z-10 flex min-h-[248px] w-full shrink-0 flex-col justify-center px-6 py-9 text-white sm:px-10 lg:min-h-screen lg:w-[50%] lg:px-14 lg:py-16 xl:px-20">
+          <AuroraMesh />
+          <div className="relative z-10 mx-auto w-full max-w-md">
             <div className="flex items-center gap-3">
-              <div className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-blue-500 to-cyan-400 shadow-[0_10px_24px_-8px_rgba(6,182,212,.6)]">
-                <Scale size={21} className="text-white" />
-              </div>
-              <div>
-                <span className="block text-lg font-extrabold tracking-tight">InoveJuris</span>
-                <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-300">SYNAPSE</span>
+              <SynapseMark />
+              <div className="leading-none">
+                <span className="block text-[26px] font-extrabold tracking-tight sm:text-[30px]">InoveJuris<sup className="ml-0.5 align-super text-[9px]">®</sup></span>
+                <span className="mt-1.5 block text-[11px] font-semibold uppercase tracking-[0.42em] text-cyan-200">SYNAPSE</span>
               </div>
             </div>
 
-            <p className="mt-8 text-[11px] font-bold uppercase tracking-[0.25em] text-cyan-200 lg:mt-20">
-              Plataforma SaaS jurídica
-            </p>
-            <h1 className="mt-4 text-3xl font-extrabold leading-[1.12] tracking-tight sm:text-4xl xl:text-5xl">
-              Excelência jurídica,
-              <br />
-              <span className="bg-gradient-to-r from-cyan-300 to-blue-300 bg-clip-text text-transparent">
-                com clareza.
-              </span>
-            </h1>
-            <p className="mt-3 hidden max-w-md text-sm leading-relaxed text-slate-300 sm:block lg:mt-4">
-              Organize processos, clientes e finanças com uma interface elegante,
-              confiável e pensada para o dia a dia do escritório.
-            </p>
-
-            <ul className="mt-10 hidden space-y-5 lg:block">
-              {brandFeatures.map((item) => (
-                <li key={item.title} className="flex items-start gap-3">
-                  <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/5 text-cyan-300">
-                    <item.icon size={15} />
-                  </span>
-                  <span>
-                    <span className="block text-[13px] font-bold text-white">{item.title}</span>
-                    <span className="block text-xs text-slate-400">{item.desc}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="relative mt-10 hidden lg:block">
-            <p className="max-w-sm text-[13px] italic leading-relaxed text-slate-300">
-              &ldquo;A tecnologia certa devolve tempo ao jurídico para o que importa:
-              estratégia e cliente.&rdquo;
-            </p>
-            <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
-              InoveJuris · SYNAPSE
-            </p>
+            <div className="mt-10 max-w-xs sm:mt-14 lg:mt-20">
+              <p className="text-[10px] font-bold uppercase leading-[1.9] tracking-[0.22em] text-cyan-100/90 sm:text-[11px]">
+                A plataforma jurídica inteligente para a sua operação
+              </p>
+              <div className="mt-3 h-[3px] w-16 rounded-full bg-cyan-400 shadow-[0_0_16px_rgba(34,211,238,.9)]" />
+            </div>
           </div>
         </section>
 
-        {/* Card de acesso */}
-        <section className="relative flex min-w-0 flex-1 items-center justify-center overflow-hidden bg-gradient-to-br from-[#e9f8fc] via-[#f6f9fd] to-[#eaf1fb] px-4 py-8 sm:px-8 lg:py-12">
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="relative z-10 min-w-0 w-full max-w-[490px] rounded-[28px] border border-white/80 bg-white/80 p-6 shadow-[0_30px_90px_-35px_rgba(9,38,72,.3)] backdrop-blur-xl sm:p-9"
-          >
-            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-emerald-700">
-                Ambiente seguro
-              </span>
-            </div>
+        {/* Painel claro amplo com borda esquerda curva (sem cartão isolado). */}
+        <section className="relative z-10 flex w-full flex-1 items-center justify-center rounded-t-[54px] bg-gradient-to-br from-[#f8fcff] via-[#eff6ff] to-[#e4f0fb] px-5 py-10 shadow-[0_-18px_60px_-30px_rgba(2,20,40,.65)] sm:px-10 sm:py-12 lg:-ml-[2rem] lg:min-h-screen lg:w-[54%] lg:rounded-l-[136px] lg:rounded-tr-none lg:px-14 lg:py-16 xl:px-20">
+          <div className="w-full max-w-[520px]">
+            <div aria-hidden="true" className="mb-7 h-1 w-14 rounded-full bg-cyan-500 shadow-[0_0_12px_rgba(6,182,212,.45)]" />
 
-            <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">
+            <h2 className="text-[28px] font-extrabold leading-tight tracking-tight text-slate-900 sm:text-[34px]">
               {loginStep === 'credentials' ? 'Acesse sua conta' : 'Selecione a empresa'}
             </h2>
-            <p className="mt-1.5 mb-6 text-sm text-slate-500">
+            <p className="mt-2.5 max-w-md text-sm leading-relaxed text-slate-500">
               {loginStep === 'credentials'
-                ? 'Entre para continuar no InoveJuris.'
-                : `Olá, ${validatedUser?.name}. Em qual empresa deseja trabalhar?`}
+                ? 'Entre no InoveJuris Synapse e gerencie sua operação jurídica com inteligência, segurança e eficiência.'
+                : 'Escolha o ambiente em que deseja acessar o InoveJuris Synapse.'}
             </p>
 
             {infoMessage && (
               <motion.div
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
-                className="mb-5 flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-amber-800"
+                role="status"
+                className="mt-6 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-amber-800"
               >
-                <AlertTriangle className="shrink-0" size={19} />
+                <AlertTriangle className="mt-0.5 shrink-0" size={19} />
                 <p className="text-sm font-medium">{infoMessage}</p>
               </motion.div>
             )}
@@ -321,9 +330,10 @@ function LoginPageContent() {
               <motion.div
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
-                className="mb-5 flex items-center gap-3 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-rose-700"
+                role="alert"
+                className="mt-6 flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-rose-700"
               >
-                <AlertCircle className="shrink-0" size={19} />
+                <AlertCircle className="mt-0.5 shrink-0" size={19} />
                 <p className="text-sm font-medium">{error}</p>
               </motion.div>
             )}
@@ -336,61 +346,63 @@ function LoginPageContent() {
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: 16 }}
                   onSubmit={mfaChallenge ? (e) => { e.preventDefault(); void verifyMfa() } : handleValidate}
-                  className="space-y-5"
+                  className="mt-8 space-y-5"
+                  noValidate={false}
                 >
                   {!mfaChallenge && (
                     <>
-                  <div>
-                    <label htmlFor="login-email" className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">E-mail</label>
-                    <div className="relative">
-                      <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-                      <input
-                        id="login-email"
-                        type="email"
-                        required
-                        autoComplete="email"
-                        className="w-full rounded-xl border border-slate-200 bg-white py-3.5 pl-10 pr-4 text-sm text-slate-900 placeholder-slate-400 outline-none transition-all focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/15"
-                        placeholder="Digite seu e-mail"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                      />
-                    </div>
-                  </div>
+                      <div>
+                        <label htmlFor="login-email" className="mb-2 block text-xs font-bold text-slate-700">E-mail</label>
+                        <div className="relative">
+                          <Mail aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                          <input
+                            id="login-email"
+                            name="email"
+                            type="email"
+                            required
+                            autoComplete="email"
+                            aria-invalid={Boolean(error)}
+                            className="h-[54px] w-full rounded-xl border border-slate-200 bg-white/95 pl-12 pr-4 text-[15px] text-slate-900 placeholder-slate-400 outline-none transition-all focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/20"
+                            placeholder="E-mail"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                          />
+                        </div>
+                      </div>
 
-                  <div>
-                    <div className="mb-1.5 flex items-center justify-between">
-                      <label htmlFor="login-password" className="block text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">Senha</label>
-                      <span className="text-[11px] font-semibold text-blue-600">Esqueci minha senha</span>
-                    </div>                    <div className="relative">
-                      <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-                      <input
-                        id="login-password"
-                        type={showPassword ? 'text' : 'password'}
-                        required
-                        autoComplete="current-password"
-                        className="w-full rounded-xl border border-slate-200 bg-white py-3.5 pl-10 pr-12 text-sm text-slate-900 placeholder-slate-400 outline-none transition-all focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/15"
-                        placeholder="Digite sua senha"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword((v) => !v)}
-                        className={`absolute right-2 top-1/2 -translate-y-1/2 ${BTN_ICON}`}
-                        title={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                      >
-                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                      </button>
-                    </div>
-                  </div>
-
+                      <div>
+                        <label htmlFor="login-password" className="mb-2 block text-xs font-bold text-slate-700">Senha</label>
+                        <div className="relative">
+                          <Lock aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                          <input
+                            id="login-password"
+                            name="password"
+                            type={showPassword ? 'text' : 'password'}
+                            required
+                            autoComplete="current-password"
+                            aria-invalid={Boolean(error)}
+                            className="h-[54px] w-full rounded-xl border border-slate-200 bg-white/95 pl-12 pr-14 text-[15px] text-slate-900 placeholder-slate-400 outline-none transition-all focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/20"
+                            placeholder="Senha"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowPassword((v) => !v)}
+                            aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                            className={`absolute right-2 top-1/2 -translate-y-1/2 ${BTN_ICON} focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-400/40`}
+                          >
+                            {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                          </button>
+                        </div>
+                      </div>
                     </>
                   )}
 
                   {mfaChallenge && (
-                    <div className="rounded-xl border border-blue-200 bg-blue-50 p-3">
-                      <label htmlFor="login-mfa" className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-blue-700">
-                        <ShieldCheck size={13} /> Código do autenticador
+                    <div className="rounded-xl border border-blue-200 bg-blue-50/80 p-4">
+                      <label htmlFor="login-mfa" className="mb-2 flex items-center gap-2 text-xs font-bold text-blue-800">
+                        <ShieldCheck size={15} aria-hidden="true" /> Código do autenticador
                       </label>
                       <input
                         id="login-mfa"
@@ -399,12 +411,12 @@ function LoginPageContent() {
                         autoComplete="one-time-code"
                         maxLength={9}
                         placeholder="000000 ou XXXX-XXXX"
-                        className="w-full rounded-xl border border-slate-200 bg-white py-3.5 text-center font-mono text-base tracking-[0.2em] text-slate-900 placeholder-slate-400 outline-none transition-all focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/15"
+                        className="h-[54px] w-full rounded-xl border border-slate-200 bg-white text-center font-mono text-base tracking-[0.2em] text-slate-900 placeholder-slate-400 outline-none transition-all focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/20"
                         value={mfaCode}
                         onChange={(e) => setMfaCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 9))}
                       />
-                      <p className="mt-1 text-[10px] text-blue-700/80">
-                        Abra o app autenticador e digite os 6 dígitos gerados para sua conta - ou use um código de recuperação.
+                      <p className="mt-2 text-[11px] leading-relaxed text-blue-700/80">
+                        Digite os 6 dígitos do autenticador ou um código de recuperação.
                       </p>
                     </div>
                   )}
@@ -412,7 +424,8 @@ function LoginPageContent() {
                   <button
                     type="submit"
                     disabled={isLoading || mfaLoading}
-                    className={`w-full min-h-12 ${BTN_PRIMARY} focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-400/40`}
+                    aria-busy={isLoading || mfaLoading}
+                    className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl bg-[#0b2a4a] px-5 text-[15px] font-bold text-white shadow-[0_14px_30px_-14px_rgba(4,23,46,.75)] transition-all hover:bg-[#123c66] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-400/50"
                   >
                     <span>
                       {isLoading || mfaLoading
@@ -421,7 +434,7 @@ function LoginPageContent() {
                           ? 'Verificar código'
                           : 'Entrar no sistema'}
                     </span>
-                    {isLoading || mfaLoading ? <ChevronRight size={18} /> : <ArrowRight size={18} />}
+                    {isLoading || mfaLoading ? <ChevronRight size={19} className="animate-pulse" /> : <ArrowRight size={19} />}
                   </button>
 
                   {mfaChallenge && (
@@ -432,12 +445,11 @@ function LoginPageContent() {
                         setMfaCode('')
                         setError('')
                       }}
-                      className="w-full text-center text-xs font-semibold text-slate-500 transition-colors hover:text-slate-700"
+                      className="w-full text-center text-xs font-semibold text-slate-500 transition-colors hover:text-slate-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-400/40"
                     >
                       Cancelar e voltar
                     </button>
                   )}
-
                 </motion.form>
               ) : (
                 <motion.div
@@ -445,7 +457,7 @@ function LoginPageContent() {
                   initial={{ opacity: 0, x: 16 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: -16 }}
-                  className="space-y-3"
+                  className="mt-8 space-y-3"
                 >
                   {(() => {
                     const producao = organizations.filter((org) => !org.is_demo)
@@ -456,27 +468,31 @@ function LoginPageContent() {
                       return (
                         <button
                           key={org.id}
+                          type="button"
                           onClick={() => setSelectedOrgId(org.id)}
+                          aria-pressed={ativa}
+                          aria-label={`${org.name} — ${org.is_demo ? 'Homologação' : 'Produção'}`}
                           className={cn(
-                            'flex min-h-[76px] w-full items-center gap-3 rounded-2xl border p-4 text-left shadow-sm transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-400/30',
+                            'flex min-h-[84px] w-full items-center gap-4 rounded-2xl border p-4 text-left shadow-sm transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-400/40',
                             ativa
-                              ? 'border-cyan-500 bg-cyan-50/70 ring-2 ring-cyan-400/20'
-                              : 'border-slate-200 bg-white hover:border-cyan-300 hover:shadow-md'
+                              ? 'border-cyan-500 bg-white ring-2 ring-cyan-300/50'
+                              : 'border-slate-200 bg-white/90 hover:border-cyan-300 hover:shadow-md'
                           )}
                         >
-                          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 text-xs font-extrabold text-white shadow-md shadow-blue-500/25">
-                            {initials(org.name)}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-extrabold text-slate-900">{org.name}</p>
-                            <p className="mt-0.5 text-[11px] text-slate-500">{org.role_key}</p>
-                            <span className={cn("mt-1.5 inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide", org.is_demo ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800")}>{org.is_demo ? "Homologação" : "Produção"}</span>
-                          </div>
-                          <span className={cn(
-                            'h-2.5 w-2.5 shrink-0 rounded-full',
-                            org.is_demo ? 'bg-amber-500' : 'bg-emerald-600'
-                          )} />
-                          {ativa && <CheckCircle2 className="shrink-0 text-blue-600" size={17} />}
+                          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-slate-100 text-blue-700" aria-hidden="true">
+                            <BriefcaseBusiness size={21} />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[15px] font-extrabold text-slate-900">{org.name}</span>
+                            <span className={cn(
+                              'mt-1.5 inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide',
+                              org.is_demo ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'
+                            )}>
+                              {org.is_demo ? 'Homologação' : 'Produção'}
+                            </span>
+                          </span>
+                          {ativa && <CheckCircle2 aria-hidden="true" className="shrink-0 text-cyan-600" size={20} />}
+                          <ChevronRight aria-hidden="true" className="shrink-0 text-slate-400" size={19} />
                         </button>
                       )
                     }
@@ -484,53 +500,46 @@ function LoginPageContent() {
                     return (
                       <>
                         {producao.length > 0 && (
-                          <>
-                            <p className="pt-1 text-[10px] font-extrabold uppercase tracking-widest text-emerald-600">
-                              Produção
-                            </p>
-                            <div className="space-y-2">{producao.map(renderOrg)}</div>
-                          </>
+                          <div className="space-y-2">
+                            <p className="pt-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-emerald-700">Produção</p>
+                            {producao.map(renderOrg)}
+                          </div>
                         )}
                         {homologacao.length > 0 && (
-                          <>
-                            <p className="pt-2 text-[10px] font-extrabold uppercase tracking-widest text-amber-600">
-                              Homologação
-                            </p>
-                            <div className="space-y-2">{homologacao.map(renderOrg)}</div>
-                          </>
+                          <div className="space-y-2">
+                            <p className="pt-2 text-[10px] font-extrabold uppercase tracking-[0.16em] text-amber-700">Homologação</p>
+                            {homologacao.map(renderOrg)}
+                          </div>
                         )}
                       </>
                     )
                   })()}
 
-                  <div className="flex gap-3 pt-2">
+                  <div className="flex flex-col gap-3 pt-4 sm:flex-row">
                     <button
+                      type="button"
                       onClick={() => setLoginStep('credentials')}
-                      className={`flex-1 ${BTN_SECONDARY_SM}`}
+                      className={cn(BTN_SECONDARY_SM, 'min-h-[48px] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-400/40 sm:flex-1')}
                     >
                       Voltar
                     </button>
                     <button
+                      type="button"
                       onClick={handleOrganizationConfirm}
                       disabled={isLoading || !selectedOrgId}
-                      className={`flex-[2] ${BTN_PRIMARY}`}
+                      aria-busy={isLoading}
+                      className="inline-flex min-h-[48px] flex-[2] items-center justify-center gap-2 rounded-xl bg-[#0b2a4a] px-5 text-sm font-bold text-white shadow-[0_12px_26px_-14px_rgba(4,23,46,.7)] transition-all hover:bg-[#123c66] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-400/50"
                     >
                       {isLoading ? 'Entrando...' : selectedOrgId ? `Entrar em ${organizations.find((org) => org.id === selectedOrgId)?.name ?? 'empresa'}` : 'Selecione uma empresa'}
+                      <ArrowRight size={17} aria-hidden="true" />
                     </button>
                   </div>
                 </motion.div>
               )}
             </AnimatePresence>
-
-            <p className="mt-6 text-center text-[11px] leading-relaxed text-slate-400">
-              Ao entrar, você concorda com os termos de uso e política de privacidade.
-              <br />
-              InoveJuris · SYNAPSE
-              <span className="ml-1 text-[10px] text-slate-400">v{APP_VERSION}</span>
-            </p>
-          </motion.div>
+          </div>
         </section>
       </div>
-    </div>
+    </main>
   )
 }
