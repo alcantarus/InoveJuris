@@ -1,5 +1,6 @@
 'use client'
 
+import { contractLookup, containsIdentifier } from '@/lib/record-links'
 import React, { useState, useEffect, useMemo } from 'react'
 import Link from 'next/link'
 import DashboardLayout from '../dashboard-layout'
@@ -52,6 +53,7 @@ interface Process {
   id: number
   number: string
   client: string
+  client_id?: number | null
   court: string
   type: string
   status: string
@@ -133,6 +135,7 @@ export default function ProcessosPage() {
   const [urgencyFilter, setUrgencyFilter] = useState<'all' | 'expired' | '7d'>('all')
   const [formData, setFormData] = useState({
     number: '',
+    client_id: null as number | null,
     client: '',
     court: '',
     type: 'Cível',
@@ -196,10 +199,10 @@ export default function ProcessosPage() {
       setLawyers(lawyersData || [])
     }
 
-    // Enrich processes with real client name if linked via contract
+    const lookup = contractLookup<any>(contractsData || [])
     const enrichedProcesses = (data || []).map((p: any) => {
-      const contract = (contractsData || []).find((c: any) => c.processNumber === p.number);
-      const client = contract ? (clientsData || []).find((cl: any) => cl.id === contract.client_id) : null;
+      const linkedId = p.client_id ?? lookup(p)?.client_id
+      const client = (clientsData || []).find((cl: any) => cl.id === linkedId)
       return {
         ...p,
         client: client ? client.name : p.client,
@@ -281,6 +284,7 @@ export default function ProcessosPage() {
       setEditingProcess(process)
       setFormData({
         number: process.number || '',
+        client_id: process.client_id ?? null,
         client: process.client || '',
         court: process.court || '',
         type: process.type || (mode === 'previdenciario' ? defaultProduct : 'Cível'),
@@ -311,6 +315,7 @@ export default function ProcessosPage() {
       setEditingProcess(null)
       setFormData({
         number: '',
+        client_id: null,
         client: '',
         court: mode === 'previdenciario' ? 'INSS' : '',
         type: mode === 'previdenciario' ? defaultProduct : 'Cível',
@@ -412,6 +417,7 @@ export default function ProcessosPage() {
 
     const processData = {
       number: formData.number,
+      client_id: formData.client_id,
       client: formData.client,
       court: modalMode === 'previdenciario' ? 'INSS' : formData.court,
       type: formData.type,
@@ -629,6 +635,7 @@ export default function ProcessosPage() {
     const responsible = responsibleByProcess.get(p.id) || ''
     const matchesSearch = !normalizedSearchTerm ||
       normalizeSearchText(p.number).includes(normalizedSearchTerm) ||
+      containsIdentifier(p.number, normalizedSearchTerm) ||
       normalizeSearchText(p.client).includes(normalizedSearchTerm) ||
       normalizeSearchText(p.court).includes(normalizedSearchTerm) ||
       normalizeSearchText(partyNames).includes(normalizedSearchTerm) ||
@@ -951,7 +958,7 @@ export default function ProcessosPage() {
                                 <div
                                   key={c.id}
                                   onClick={() => {
-                                    setFormData({ ...formData, client: c.name })
+                                    setFormData({ ...formData, client: c.name, client_id: c.id })
                                     setIsClientDropdownOpen(false)
                                     setClientSearch('')
                                   }}

@@ -1,5 +1,6 @@
 'use client'
 
+import { contractLookup } from '@/lib/record-links'
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import dynamic from 'next/dynamic'
 import DashboardLayout from './dashboard-layout'
@@ -214,14 +215,7 @@ export default function Page() {
     () => new Map<string, any>(data.contracts.map((c: any) => [c.id, c])),
     [data.contracts]
   )
-  const contractsByProcessNumber = useMemo(
-    () => new Map<string, any>(
-      data.contracts
-        .filter((c: any) => c.processNumber)
-        .map((c: any) => [c.processNumber, c])
-    ),
-    [data.contracts]
-  )
+  const findContract = useMemo(() => contractLookup<any>(data.contracts), [data.contracts])
   const clientsById = useMemo(
     () => new Map<string, any>(data.clients.map((c: any) => [c.id, c])),
     [data.clients]
@@ -304,7 +298,7 @@ export default function Page() {
         // Colunas explicitas evitam baixar campos nao exibidos, como JSONs grandes.
         const [clientsRes, processesRes, installmentsRes, contractsRes, auditRes, transactionsRes, deadlinesRes] = await Promise.all([
           supabase.from('clients').select('id, name'),
-          supabase.from('processes').select('id, number, client, type, status, deadline_date, created_at, last_update'),
+          supabase.from('processes').select('id, number, client, client_id, type, status, deadline_date, created_at, last_update'),
           supabase.from('installments').select('id, contract_id, installmentNumber, dueDate, status, amount, amountPaid'),
           supabase.from('contracts').select('id, client_id, processNumber, lawArea, isProBono, isFinanced, inssProtocol, inssDeferred, status, contractValue, amountReceivable'),
           supabase.from('audit_logs').select('id, action, table_name, record_id, performed_at, performer:performed_by(name)').order('performed_at', { ascending: false }).limit(5),
@@ -318,11 +312,7 @@ export default function Page() {
         const processById = new Map<string, any>(
           processList.map((p: any) => [p.id, p] as const)
         )
-        const contractByNumber = new Map<string, any>(
-          contractList
-            .filter((c: any) => c.processNumber)
-            .map((c: any) => [c.processNumber, c] as const)
-        )
+        const lookup = contractLookup<any>(contractList)
         const clientById = new Map<string, any>(
           clientList.map((c: any) => [c.id, c] as const)
         )
@@ -337,8 +327,8 @@ export default function Page() {
           deadlines: [
             ...Array.from(new Map((deadlinesRes.data || []).map((d: any) => {
               const process = processById.get(d.process_id)
-              const contract = process ? contractByNumber.get(process.number) : null
-              const client = contract ? clientById.get(contract.client_id) : null
+              const linkedId = process?.client_id ?? lookup(process)?.client_id
+              const client = clientById.get(linkedId)
               
               const mappedDeadline = {
                 ...d,
@@ -395,7 +385,7 @@ export default function Page() {
 
   const filteredProcesses = useMemo(() => data.processes.filter((p: any) => {
     // Try to link process to contract to filter by area/type
-    const contract = contractsByProcessNumber.get(p.number)
+    const contract = findContract(p)
     if (!contract) return filters.lawArea === 'all' && filters.contractType === 'all'
     
     const matchesArea = filters.lawArea === 'all' || contract.lawArea === filters.lawArea
@@ -404,7 +394,7 @@ export default function Page() {
       (filters.contractType === 'financed' && contract.isFinanced) ||
       (filters.contractType === 'normal' && !contract.isProBono && !contract.isFinanced)
     return matchesArea && matchesType
-  }), [data.processes, data.contracts, filters.lawArea, filters.contractType])
+  }), [data.processes, findContract, filters.lawArea, filters.contractType])
 
   // --- KPI Calculations ---
   const activeProcesses = filteredProcesses.filter((p: any) => p.status !== 'Arquivado').length
@@ -412,7 +402,7 @@ export default function Page() {
   // --- Pipeline de Receita Futura ---
   const activeProcessesList = filteredProcesses.filter((p: any) => p.status !== 'Arquivado' && p.status !== 'Encerrado')
   const totalGrossValue = activeProcessesList.reduce((acc: number, p: any) => {
-    const contract = contractsByProcessNumber.get(p.number)
+    const contract = findContract(p)
     return acc + (Number(contract?.contractValue) || 0)
   }, 0)
 
@@ -424,7 +414,7 @@ export default function Page() {
   // Top 3 areas
   const areaRevenue: Record<string, number> = {}
   activeProcessesList.forEach((p: any) => {
-    const contract = contractsByProcessNumber.get(p.number)
+    const contract = findContract(p)
     const area = contract?.lawArea || 'Não Informado'
     areaRevenue[area] = (areaRevenue[area] || 0) + (Number(contract?.contractValue) || 0)
   })

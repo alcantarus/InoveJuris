@@ -1,5 +1,6 @@
 'use client'
 
+import { contractLookup, containsIdentifier } from '@/lib/record-links'
 import React, { useState, useEffect, useMemo, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { motion } from 'motion/react'
@@ -498,7 +499,7 @@ function RelatoriosPageContent() {
       if (queryText) {
         const clientName = (item.contracts?.clients?.name || '').toLowerCase();
         const processNum = (item.contracts?.processNumber || '').toLowerCase();
-        if (!clientName.includes(queryText) && !processNum.includes(queryText)) {
+        if (!clientName.includes(queryText) && !processNum.includes(queryText) && !containsIdentifier(processNum, queryText)) {
           return false;
         }
       }
@@ -1172,12 +1173,13 @@ function RelatoriosPageContent() {
       
       const [deadlinesRes, processesRes, contractsRes, clientsRes] = await Promise.all([
         supabase.from('process_deadlines').select('*'),
-        supabase.from('processes').select('id, number, client'),
+        supabase.from('processes').select('id, number, client, client_id'),
         supabase.from('contracts').select('processNumber, client_id'),
         supabase.from('clients').select('id, name')
       ])
 
       if (deadlinesRes.error) throw deadlinesRes.error
+      const lookup = contractLookup<any>(contractsRes.data || [])
 
       if (deadlinesRes.data) {
         const today = new Date()
@@ -1193,8 +1195,8 @@ function RelatoriosPageContent() {
           // Tenta encontrar o processo vinculado para este prazo
           const process = (processesRes.data || []).find((p: any) => p.id === item.process_id);
           // Tenta encontrar o cliente real vinculado via contrato
-          const contract = process ? (contractsRes.data || []).find((c: any) => c.processNumber === process.number) : null;
-          const client = contract ? (clientsRes.data || []).find((cl: any) => cl.id === contract.client_id) : null;
+          const linkedId = process?.client_id ?? lookup(process)?.client_id
+          const client = (clientsRes.data || []).find((cl: any) => cl.id === linkedId)
 
           return {
             id: item.id,

@@ -1,5 +1,6 @@
 'use client'
 
+import { identifierKey, containsIdentifier } from '@/lib/record-links'
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
@@ -210,7 +211,7 @@ function ClientCombobox({ value, onChange, placeholder, excludeId }: { value: st
 
   const filteredClients = localClients.filter(c => 
     removeAccents(c.name).toLowerCase().includes(removeAccents(searchTerm).toLowerCase()) || 
-    (c.document && removeAccents(c.document).toLowerCase().includes(removeAccents(searchTerm).toLowerCase()))
+    containsIdentifier(c.document, searchTerm)
   );
 
   return (
@@ -619,7 +620,7 @@ export default function ClientesPage() {
 
     // Check for duplicate document
     const duplicate = clients.find(c => 
-      c.document === formData.document && 
+      identifierKey(c.document) === identifierKey(formData.document) && 
       (!editingClient || c.id !== editingClient.id)
     )
 

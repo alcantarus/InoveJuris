@@ -1,5 +1,6 @@
 'use client'
 
+import { containsIdentifier } from '@/lib/record-links'
 import React, { useState, useEffect, useMemo, useRef } from 'react'
 import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
@@ -240,12 +241,7 @@ function ClientCombobox({ clients, value, onChange }: { clients: {id: number, na
     const nameMatch = removeAccents(client.name?.toLowerCase() || '').includes(term)
     const docMatch = removeAccents(client.document?.toLowerCase() || '').includes(term)
     
-    // Only match by digits if search term has digits to avoid matching everyone when typing letters
-    const searchDigits = term.replace(/\D/g, '')
-    const docDigitsMatch = searchDigits.length > 0 && 
-      (client.document?.replace(/\D/g, '') || '').includes(searchDigits)
-
-    return nameMatch || docMatch || docDigitsMatch
+    return nameMatch || docMatch || containsIdentifier(client.document, term)
   })
 
   return (
@@ -1128,7 +1124,9 @@ export default function FinanceiroPage() {
       const clientName = c.clients?.name || ''
       const productName = c.product_id != null ? (productMap.get(c.product_id)?.name || '') : ''
 
-      const matchesSearch = removeAccents(clientName.toLowerCase() || '').includes(term) ||
+      const matchesSearch = containsIdentifier(c.processNumber, term) ||
+                            containsIdentifier(c.contractNumber || String(c.id), term) ||
+                            removeAccents(clientName.toLowerCase() || '').includes(term) ||
                             removeAccents(productName.toLowerCase() || '').includes(term)
 
       if (filter === 'Todos') return matchesSearch
