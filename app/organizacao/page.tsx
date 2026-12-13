@@ -12,6 +12,7 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/lib/auth'
 import { getAppEnv } from '@/lib/env'
 import { BtnAcao } from '@/components/BtnAcao'
+import { isOrganizationAdmin } from '@/lib/org-admins'
 import { ConvitesTab } from './ConvitesTab'
 import { BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE, BTN_PRIMARY, BTN_PRIMARY_FOOTER, BTN_SECONDARY, BTN_TILE_INFO } from '@/lib/button-styles'
 
@@ -309,6 +310,10 @@ const authAction = (action: string, payload: Record<string, unknown> = {}) =>
 
 export default function OrganizacaoPage() {
   const { user } = useAuth()
+  // Criar/editar escritórios é restrito às contas de `lib/org-admins.ts`
+  // (as mesmas que a rota e a função PostgreSQL autorizam). A ocultação é
+  // apenas de interface; rota e banco continuam validando de forma efetiva.
+  const canManageOrganizations = isOrganizationAdmin(user)
   const [tab, setTab] = useState<Tab>('pessoas')
   const [inviteOpen, setInviteOpen] = useState(false)
   const [inviteHighlight, setInviteHighlight] = useState<string | null>(null)
@@ -799,6 +804,10 @@ export default function OrganizacaoPage() {
   }
 
   const openOfficeForm = (company?: Company) => {
+    if (!canManageOrganizations) {
+      toast.error('Apenas Administrador e Anderson podem criar ou editar escritórios.')
+      return
+    }
     setOfficeEditingId(company?.id || '')
     setOfficeName(company?.name || '')
     setOfficeDemo(Boolean(company?.is_demo))
@@ -809,6 +818,10 @@ export default function OrganizacaoPage() {
   }
 
   const saveOffice = async () => {
+    if (!canManageOrganizations) {
+      toast.error('Apenas Administrador e Anderson podem criar ou editar escritórios.')
+      return
+    }
     const name = officeName.trim()
     if (!name) {
       toast.error('Informe o nome da organização.')
@@ -841,6 +854,10 @@ export default function OrganizacaoPage() {
   }
 
   const openOnboarding = () => {
+    if (!canManageOrganizations) {
+      toast.error('Apenas Administrador e Anderson podem criar ou editar escritórios.')
+      return
+    }
     setOnboardingStep(1)
     setOnboardingSaving(false)
     setOnboardingResult(null)
@@ -856,6 +873,10 @@ export default function OrganizacaoPage() {
   }
 
   const saveOnboarding = async (opts?: { skipAdmin?: boolean }) => {
+    if (!canManageOrganizations) {
+      toast.error('Apenas Administrador e Anderson podem criar ou editar escritórios.')
+      return
+    }
     const name = onboardingForm.name.trim()
     if (!name) { toast.error('Informe o nome da organização.'); return }
     const skipAdmin = Boolean(opts?.skipAdmin)
@@ -1101,6 +1122,10 @@ export default function OrganizacaoPage() {
   }
 
   const saveAll = async () => {
+    if (!editingMember && form.companyMode === 'new' && !canManageOrganizations) {
+      toast.error('Apenas Administrador e Anderson podem criar organizações.')
+      return
+    }
     setSaving(true)
     try {
       if (!form.name.trim() || !form.email.trim()) throw new Error('Nome e e-mail são obrigatórios.')
@@ -1284,6 +1309,7 @@ export default function OrganizacaoPage() {
             ))}
           </div>
           <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:flex-row lg:ml-auto">
+            {(tab !== 'empresas' || canManageOrganizations) && (
             <BtnAcao
               slug="members.manage"
               onClick={() => {
@@ -1296,6 +1322,7 @@ export default function OrganizacaoPage() {
               {tab === 'convites' ? <MailPlus size={16} /> : <Plus size={16} />}
               {tab === 'empresas' ? 'Nova organização' : tab === 'convites' ? 'Convidar' : 'Novo usuário'}
             </BtnAcao>
+            )}
           </div>
         </div>
 
@@ -1570,6 +1597,7 @@ export default function OrganizacaoPage() {
                     <div className="rounded-xl border border-[#e3e8f2] bg-[#f9fbfe] p-4">
                       <div className="flex items-center justify-between gap-2">
                         <div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Detalhes</div>
+                        {canManageOrganizations && (
                         <BtnAcao
                           slug="members.manage"
                           onClick={() => openOfficeForm(drawerCompany)}
@@ -1577,6 +1605,7 @@ export default function OrganizacaoPage() {
                         >
                           <Pencil size={13} /> Editar organização
                         </BtnAcao>
+                        )}
                       </div>
                       <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
                         <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Documento</dt><dd className="text-slate-800">{(drawerCompany as any).documento || '-'}</dd></div>
@@ -2173,7 +2202,7 @@ export default function OrganizacaoPage() {
           </div>
         )}
 
-        {onboardingOpen && (
+        {onboardingOpen && canManageOrganizations && (
           <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/60 p-3 sm:p-6">
             <div className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)]">
               <SynapseModalHeader
@@ -2298,7 +2327,7 @@ export default function OrganizacaoPage() {
           </div>
         )}
 
-        {officeOpen && (
+        {officeOpen && canManageOrganizations && (
           <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/60 p-3 sm:p-6">
             <div className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)]">
               <SynapseModalHeader
@@ -2506,7 +2535,9 @@ export default function OrganizacaoPage() {
                       <>
                         <div className="flex flex-wrap gap-2">
                           <button onClick={() => set('companyMode', 'existing')} className={`flex-1 rounded-lg border px-3 py-2 text-sm sm:flex-none sm:px-4 ${form.companyMode === 'existing' ? 'border-emerald-500 bg-emerald-50' : 'border-[#e3e8f2]'}`}>Organização existente</button>
+                          {canManageOrganizations && (
                           <button onClick={() => set('companyMode', 'new')} className={`flex-1 rounded-lg border px-3 py-2 text-sm sm:flex-none sm:px-4 ${form.companyMode === 'new' ? 'border-emerald-500 bg-emerald-50' : 'border-[#e3e8f2]'}`}>+ Criar organização</button>
+                          )}
                         </div>
                         {form.companyMode === 'existing' ? (
                           <select className={SYNAPSE_INPUT} value={form.companyId} onChange={e => set('companyId', e.target.value)}>

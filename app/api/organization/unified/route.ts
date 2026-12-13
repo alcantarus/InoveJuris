@@ -6,6 +6,7 @@ import {
   requireSessionContext,
   serverCan,
 } from '@/lib/server-auth'
+import { isOrganizationAdmin } from '@/lib/org-admins'
 
 export const runtime = 'nodejs'
 
@@ -67,9 +68,18 @@ export async function POST(request: Request) {
       return fail('Ação inválida.')
     }
 
-    const requiredSlug = WRITE_ACTIONS.has(action) ? 'members.manage' : 'users.read'
-    if (!(await serverCan(context, requiredSlug))) {
-      return fail('Acesso negado.', 403)
+    // Escritórios: criar/editar é restrito às contas explícitas de
+    // `lib/org-admins.ts` (o banco repete a checagem). `members.manage`
+    // continua valendo para as demais ações de escrita.
+    if (action === 'save_company') {
+      if (!isOrganizationAdmin({ id: context.userId, is_superadmin: context.user?.is_superadmin })) {
+        return fail('Acesso negado.', 403)
+      }
+    } else {
+      const requiredSlug = WRITE_ACTIONS.has(action) ? 'members.manage' : 'users.read'
+      if (!(await serverCan(context, requiredSlug))) {
+        return fail('Acesso negado.', 403)
+      }
     }
 
     if (action === 'companies') {
