@@ -23,6 +23,7 @@ import {
   Trash2,
   Edit2,
   Link as LinkIcon,
+  Layers,
   Check,
   type LucideIcon
 } from 'lucide-react'
@@ -34,6 +35,7 @@ import { formatCurrency, formatDate, cn, getTodayBR } from '@/lib/utils'
 import { usePrivacyVersion } from '@/lib/usePrivacyVersion'
 import { motion } from 'motion/react'
 import { BtnAcao } from '@/components/BtnAcao'
+import { ClientAreaSections } from '@/components/clients/ClientAreaSections'
 import {
   BTN_ICON,
   BTN_ICON_DANGER,
@@ -495,6 +497,7 @@ export default function ClientProfilePage() {
             { id: 'contracts', label: 'Contratos & Financeiro', icon: CreditCard },
             { id: 'documents', label: 'Documentos', icon: FileText },
             { id: 'history', label: 'Histórico (CRM)', icon: History },
+            { id: 'areas', label: 'Áreas', icon: Layers },
           ].map(tab => (
             <button
               key={tab.id}
@@ -514,6 +517,9 @@ export default function ClientProfilePage() {
 
         {/* Tab Content */}
         <div className="mt-6">
+          {activeTab === 'areas' && (
+            <ClientAreaSections clientId={Number(clientId)} />
+          )}
           {activeTab === 'overview' && (
             <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
               <div className="space-y-6 md:col-span-2">

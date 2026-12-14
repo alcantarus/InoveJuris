@@ -3,7 +3,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { AlertTriangle, Layers, Loader2, Save, ShieldCheck } from 'lucide-react'
-import { useAuth } from '@/lib/auth'
 import { BTN_PRIMARY } from '@/lib/button-styles'
 
 type Area = {
@@ -39,8 +38,7 @@ async function api<T = any>(body: Record<string, unknown>): Promise<T> {
  * permissoes de modulo (clients.read/clients.update etc.).
  */
 export function AcessoPorAreaCard({ userId, nome }: { userId: number; nome?: string }) {
-  const { can } = useAuth()
-  const podeEditar = can('members.manage')
+  const [podeEditar, setPodeEditar] = useState(false)
 
   const [modo, setModo] = useState<'all_enabled' | 'selected'>('selected')
   const [selecionadas, setSelecionadas] = useState<Set<number>>(new Set())
@@ -60,6 +58,7 @@ export function AcessoPorAreaCard({ userId, nome }: { userId: number; nome?: str
       setSelecionadas(new Set(data.granted_area_ids || []))
       setAreas(data.areas || [])
       setAmbiente(data.environment || '')
+      setPodeEditar((data as any).can_manage === true)
     } catch (e: any) {
       setErro(e?.message || 'Não foi possível carregar o acesso por área.')
     } finally {

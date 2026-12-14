@@ -5,7 +5,6 @@ import { toast } from 'sonner'
 import {
   AlertTriangle, Briefcase, Building2, CheckCircle2, FlaskConical, Power, PowerOff, RefreshCw,
 } from 'lucide-react'
-import { useAuth } from '@/lib/auth'
 import { BTN_PRIMARY, BTN_SECONDARY } from '@/lib/button-styles'
 
 type Area = { id: number; name: string; is_enabled: boolean; catalog_area_id: string | null }
@@ -24,8 +23,7 @@ async function api<T = any>(body: Record<string, unknown>): Promise<T> {
 }
 
 export function AreasAtuacaoOrgTab() {
-  const { can } = useAuth()
-  const podeEscrever = can('members.manage')
+  const [podeEscrever, setPodeEscrever] = useState(false)
 
   const [areas, setAreas] = useState<Area[]>([])
   const [catalogo, setCatalogo] = useState<Catalogo[]>([])
@@ -44,6 +42,7 @@ export function AreasAtuacaoOrgTab() {
       setCatalogo(data.catalog || [])
       setOrganizacao(data.organization || null)
       setAmbiente(data.environment || '')
+      setPodeEscrever(data.can_manage === true)
     } catch (e: any) {
       setErro(e?.message || 'Não foi possível carregar as áreas da organização.')
     } finally {
