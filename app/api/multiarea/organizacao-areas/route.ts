@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { authErrorResponse, requireSessionContext, serverCan } from '@/lib/server-auth'
 import { createServiceRoleClient } from '@/lib/supabase-service'
-import { UUID_RE, mapearErroRpc } from '@/lib/multiarea'
+import { UUID_RE, isAuthorizedSuperadmin, mapearErroRpc } from '@/lib/multiarea'
 
 export const runtime = 'nodejs'
 
@@ -30,8 +30,15 @@ export async function POST(request: Request) {
 
     if (action === 'list') {
       if (!(await serverCan(ctx, 'users.read'))) return fail('Acesso negado.', 403)
-      const [org, areas, catalogo] = await Promise.all([
+      const [org, vinculo, areas, catalogo] = await Promise.all([
         client.from('organizations').select('id, name').eq('id', ctx.organizationId).maybeSingle(),
+        client
+          .from('user_organizations')
+          .select('role_key')
+          .eq('user_id', ctx.userId)
+          .eq('organization_id', ctx.organizationId)
+          .eq('is_active', true)
+          .maybeSingle(),
         client
           .from('law_areas')
           .select('id, name, is_enabled, catalog_area_id, created_at')
@@ -49,6 +56,7 @@ export async function POST(request: Request) {
         success: true,
         organization: org.data ? { id: org.data.id, name: org.data.name } : null,
         environment: ctx.environment,
+        can_manage: isAuthorizedSuperadmin(ctx.user) || vinculo.data?.role_key === 'admin',
         areas: areas.data || [],
         catalog: catalogo.data || [],
       })

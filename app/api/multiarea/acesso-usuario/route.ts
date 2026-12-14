@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { authErrorResponse, requireSessionContext, serverCan } from '@/lib/server-auth'
 import { createServiceRoleClient } from '@/lib/supabase-service'
-import { MODOS_ACESSO, mapearErroRpc, validarIdsAreas } from '@/lib/multiarea'
+import { MODOS_ACESSO, isAuthorizedSuperadmin, mapearErroRpc, validarIdsAreas } from '@/lib/multiarea'
 
 export const runtime = 'nodejs'
 
@@ -85,6 +85,7 @@ export async function POST(request: Request) {
         user_id: userId,
         membership_id: vinculo.data.id,
         environment: ctx.environment,
+        can_manage: isAuthorizedSuperadmin(ctx.user) || vinculo.data.role_key === 'admin',
         access_mode: acesso.data?.access_mode ?? 'selected',
         granted_area_ids: (grants.data || []).map((g: any) => Number(g.law_area_id)),
         areas: areasDetalhadas,
