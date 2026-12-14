@@ -21,7 +21,8 @@ import {
   Lock,
   KeyRound,
   Sparkles,
-  FlaskConical
+  FlaskConical,
+  Briefcase
 } from 'lucide-react';
 
 import { SettingsSkeleton } from '@/components/settings/SettingsSkeleton';
@@ -44,11 +45,13 @@ const MarketingTab = lazy(() => import('@/components/settings/MarketingTab').the
 const TrustedDevicesTab = lazy(() => import('@/components/settings/TrustedDevicesTab').then(m => ({ default: m.TrustedDevicesTab })));
 const VaultTab = lazy(() => import('@/components/settings/VaultTab').then(m => ({ default: m.VaultTab })));
 const EnvironmentIdentityTab = lazy(() => import('@/components/settings/EnvironmentIdentityTab').then(m => ({ default: m.EnvironmentIdentityTab })));
+const AreasAtuacaoTab = lazy(() => import('@/components/settings/AreasAtuacaoTab').then(m => ({ default: m.AreasAtuacaoTab })));
 
 const tabs = [
   { id: 'general', name: 'Geral', icon: Settings, component: GeneralTab },
   { id: 'appearance', name: 'Aparência', icon: Palette, component: AppearanceTab },
   { id: 'environment', name: 'Identidade do Ambiente', icon: FlaskConical, component: EnvironmentIdentityTab },
+  { id: 'areas', name: 'Áreas de Atuação', icon: Briefcase, component: AreasAtuacaoTab },
   { id: 'goals', name: 'Metas & Objetivos', icon: Target, component: GoalsTab },
   { id: 'marketing', name: 'Marketing & Relacionamento', icon: Megaphone, component: MarketingTab },
   { id: 'data', name: 'Gestão de Dados & Backup', icon: Database, component: BackupCenterTab },

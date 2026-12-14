@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
 import {
-  AlertTriangle, ArrowLeft, ArrowRight, Building2, Check, HelpCircle, KeyRound, MailPlus, Pencil,
+  AlertTriangle, ArrowLeft, ArrowRight, Briefcase, Building2, Check, HelpCircle, KeyRound, MailPlus, Pencil,
   Plus, RotateCcw, Search, Shield, ShieldCheck, UserPlus, Users, X, type LucideIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -13,6 +13,8 @@ import { useAuth } from '@/lib/auth'
 import { getAppEnv } from '@/lib/env'
 import { BtnAcao } from '@/components/BtnAcao'
 import { isOrganizationAdmin } from '@/lib/org-admins'
+import { AreasAtuacaoOrgTab } from '@/components/organizacao/AreasAtuacaoOrgTab'
+import { AcessoPorAreaCard } from '@/components/organizacao/AcessoPorAreaCard'
 import { ConvitesTab } from './ConvitesTab'
 import { BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE, BTN_PRIMARY, BTN_PRIMARY_FOOTER, BTN_SECONDARY, BTN_TILE_INFO } from '@/lib/button-styles'
 
@@ -43,7 +45,7 @@ type Person = {
 }
 type Permission = { slug: string; description: string }
 
-type Tab = 'pessoas' | 'convites' | 'empresas' | 'perfis' | 'central' | 'catalogo' | 'acesso'
+type Tab = 'pessoas' | 'convites' | 'empresas' | 'perfis' | 'central' | 'catalogo' | 'acesso' | 'areas'
 
 const ENV_LABEL: Record<string, string> = { production: 'Produção', test: 'Homologação' }
 const envBadgeClass = (env: string) =>
@@ -1294,6 +1296,7 @@ export default function OrganizacaoPage() {
               ['central', 'Central CRUD', Shield],
               ['catalogo', 'Catálogo', KeyRound],
               ['acesso', 'Acesso (12 chaves)', ShieldCheck],
+              ['areas', 'Áreas de Atuação', Briefcase],
             ] as const).map(([id, label, Icon]) => (
               <button
                 key={id}
@@ -2144,6 +2147,10 @@ export default function OrganizacaoPage() {
           </div>
         )}
 
+        {tab === 'areas' && !loading && (
+          <AreasAtuacaoOrgTab />
+        )}
+
         {picker && (
           <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/60 p-3 sm:p-6">
             <div className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)]">
@@ -2757,6 +2764,9 @@ export default function OrganizacaoPage() {
                           </div>
                         </div>
                       </div>
+                    )}
+                    {editingMember && (
+                      <AcessoPorAreaCard userId={editingMember.user_id} nome={editingMember.name} />
                     )}
                   </div>
                 )}
