@@ -139,15 +139,34 @@ describe('POST /api/clientes/areas', () => {
   })
 
   it('lista definicoes com projecao explicita e filtros de escopo', async () => {
+    mocks.rpc.mockResolvedValue({ data: { sections: [{ law_area_id: 3, can_manage_fields: true }] }, error: null })
     const q = cadeia({ data: [{ id: 'd1', label: 'Campo' }], error: null })
     mocks.from.mockReturnValue(q)
-    const res = await POST(post({ action: 'definitions', law_area_id: 3 }))
+    const res = await POST(post({ action: 'definitions', client_id: 10, law_area_id: 3 }))
     expect(res.status).toBe(200)
+    expect(mocks.rpc).toHaveBeenCalledWith('app_client_area_sections', {
+      p_session_id: 'sessao-1', p_environment: 'test', p_client_id: 10,
+    })
     const projecao = q.select.mock.calls[0][0]
     expect(projecao).not.toContain('*')
     expect(q.eq).toHaveBeenCalledWith('organization_id', 'org-demo')
     expect(q.eq).toHaveBeenCalledWith('environment', 'test')
     expect(q.eq).toHaveBeenCalledWith('law_area_id', 3)
+  })
+
+  it('nega definicoes de area fora do acesso mesmo com permissao geral de gestao', async () => {
+    mocks.requireSessionContext.mockResolvedValue({ ...ctx, user: { id: 23, is_superadmin: false } })
+    mocks.rpc.mockResolvedValue({ data: { sections: [{ law_area_id: 4, can_manage_fields: true }] }, error: null })
+    const res = await POST(post({ action: 'definitions', client_id: 10, law_area_id: 3 }))
+    expect(res.status).toBe(403)
+    expect(mocks.from).not.toHaveBeenCalled()
+  })
+
+  it('nega definicoes sem permissao de gestao da area', async () => {
+    mocks.rpc.mockResolvedValue({ data: { sections: [{ law_area_id: 3, can_manage_fields: false }] }, error: null })
+    const res = await POST(post({ action: 'definitions', client_id: 10, law_area_id: 3 }))
+    expect(res.status).toBe(403)
+    expect(mocks.from).not.toHaveBeenCalled()
   })
 
   it('mapeia 42501 da exclusao para 403', async () => {

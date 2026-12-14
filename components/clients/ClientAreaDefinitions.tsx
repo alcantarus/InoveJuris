@@ -46,7 +46,8 @@ async function api<T = any>(body: Record<string, unknown>): Promise<T> {
   return data as T
 }
 
-export function ClientAreaDefinitions({ lawAreaId, lawAreaName, podeExcluir, onChanged }: {
+export function ClientAreaDefinitions({ clientId, lawAreaId, lawAreaName, podeExcluir, onChanged }: {
+  clientId: number
   lawAreaId: number
   lawAreaName: string
   podeExcluir: boolean
@@ -67,14 +68,14 @@ export function ClientAreaDefinitions({ lawAreaId, lawAreaName, podeExcluir, onC
     setLoading(true)
     setErro('')
     try {
-      const data = await api<{ items: Definicao[] }>({ action: 'definitions', law_area_id: lawAreaId })
+      const data = await api<{ items: Definicao[] }>({ action: 'definitions', client_id: clientId, law_area_id: lawAreaId })
       setItens(data.items || [])
     } catch (e: any) {
       setErro(e?.message || 'Não foi possível carregar as definições.')
     } finally {
       setLoading(false)
     }
-  }, [lawAreaId])
+  }, [clientId, lawAreaId])
 
   useEffect(() => { void carregar() }, [carregar])
 

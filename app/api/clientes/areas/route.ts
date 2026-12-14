@@ -99,7 +99,21 @@ export async function POST(request: Request) {
 
     if (action === 'definitions') {
       const lawAreaId = inteiroPositivo(body.law_area_id)
-      if (!lawAreaId) return fail('Área inválida.')
+      const clientId = inteiroPositivo(body.client_id)
+      if (!lawAreaId || !clientId) return fail('Cliente ou área inválido.')
+      const { data: sections, error: sectionsError } = await client.rpc('app_client_area_sections', {
+        p_session_id: ctx.sessionId,
+        p_environment: ctx.environment,
+        p_client_id: clientId,
+      })
+      if (sectionsError) {
+        const m = mapearErroRpc(sectionsError)
+        return fail(m.message, m.status)
+      }
+      const areaAutorizada = Array.isArray(sections?.sections)
+        && sections.sections.some((section: { law_area_id?: number; can_manage_fields?: boolean }) =>
+          section.law_area_id === lawAreaId && section.can_manage_fields === true)
+      if (!areaAutorizada) return fail('Acesso negado.', 403)
       const { data, error } = await client
         .from('client_area_field_definitions')
         .select('id, field_key, label, value_type, cardinality, is_required, group_key, options, validation, searchable, search_mode, sensitivity, can_read, can_update, state, version, retired_at, retirement_reason, created_at, updated_at')

@@ -223,6 +223,7 @@ export function ClientAreaSections({ clientId }: { clientId: number }) {
 
               {gestaoAberta === secao.law_area_id && secao.can_manage_fields && (
                 <ClientAreaDefinitions
+                  clientId={clientId}
                   lawAreaId={secao.law_area_id}
                   lawAreaName={secao.law_area_name}
                   podeExcluir={podeExcluirDefinicao}
