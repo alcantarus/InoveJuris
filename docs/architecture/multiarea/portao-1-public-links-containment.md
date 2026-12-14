@@ -2,9 +2,11 @@
 
 ## Estado desta entrega
 
-Preparação de código e SQL em worktree isolado. Em 14/12/2026, a fase A foi simulada com `ROLLBACK` e aplicada no banco como `postgres`: a RPC `app_submit_client_onboarding(text,jsonb)` existe, é `SECURITY DEFINER`, tem `search_path=pg_catalog` e EXECUTE somente para `service_role`. Os grants antigos de `anon` permaneceram. Nenhum dado de cliente foi consultado ou alterado; código ainda não publicado, commitado ou enviado ao remoto.
+Preparação de código e SQL em worktree isolado. Em 14/12/2026, a fase A foi simulada com `ROLLBACK` e aplicada no banco como `postgres`: a RPC `app_submit_client_onboarding(text,jsonb)` existe, é `SECURITY DEFINER`, tem `search_path=pg_catalog` e EXECUTE para `service_role`, sem EXECUTE para `anon` ou `authenticated`. Na aplicação inicial, os grants antigos de `anon` permaneceram. O código foi publicado posteriormente no commit `9345a69`.
 
-A ACL real também contém `MAINTAIN` para `anon` nos sete objetos públicos. Os prechecks das fases A e B foram atualizados para reconhecer esse grant existente; a fase B usa `REVOKE ALL` para removê-lo e sua reversão o restaura. A fase B não foi aplicada.
+A ACL anterior também continha `MAINTAIN` para `anon` nos sete objetos públicos. Os prechecks das fases A e B foram atualizados para reconhecer esse grant; a fase B usou `REVOKE ALL` para removê-lo e sua reversão está preparada para restaurá-lo.
+
+Atualização de 14/12/2026: o commit `9345a69` foi publicado. O primeiro smoke encontrou `jsonb_object_length` incompatível com PostgreSQL 17.6. A função instalada foi corrigida para `(SELECT count(*) FROM jsonb_object_keys(p_payload))`; o smoke passou em 24/24 cenários. A fase B foi aplicada e passou em nova rodada de 24/24. O draft A agora reproduz a função corrigida. Evidências: `InoveJuris-Estudo/Plano-Evolucao/Execucao-20261213/PORTAO-1/Resultado-publicacao-portao-1.md`.
 
 ## Alterações preparadas
 
