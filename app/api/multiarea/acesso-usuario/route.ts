@@ -26,6 +26,9 @@ export async function POST(request: Request) {
     const action = typeof body.action === 'string' ? body.action : ''
     if (!ACOES.has(action)) return fail('Ação inválida.')
     if (!ctx.organizationId) return fail('Sessão sem organização ativa.', 403)
+    if (body.organization_id !== undefined && body.organization_id !== ctx.organizationId) {
+      return fail('A organização selecionada difere da organização da sessão. Entre na organização correta.', 409)
+    }
 
     const userId = Number(body.user_id)
     if (!Number.isInteger(userId) || userId <= 0) return fail('Membro inválido.')
@@ -34,15 +37,27 @@ export async function POST(request: Request) {
 
     if (action === 'get') {
       if (!(await serverCan(ctx, 'users.read'))) return fail('Acesso negado.', 403)
-      const vinculo = await client
-        .from('user_organizations')
-        .select('id, user_id, role_key, is_active')
-        .eq('user_id', userId)
-        .eq('organization_id', ctx.organizationId)
-        .eq('is_active', true)
-        .maybeSingle()
+      // Ator (quem chama) e alvo (membro da ficha) sao consultados separadamente:
+      // can_manage depende do papel do ATOR, nao do membro editado.
+      const [ator, vinculo] = await Promise.all([
+        client
+          .from('user_organizations')
+          .select('role_key')
+          .eq('user_id', ctx.userId)
+          .eq('organization_id', ctx.organizationId)
+          .eq('is_active', true)
+          .maybeSingle(),
+        client
+          .from('user_organizations')
+          .select('id, user_id, role_key, is_active')
+          .eq('user_id', userId)
+          .eq('organization_id', ctx.organizationId)
+          .eq('is_active', true)
+          .maybeSingle(),
+      ])
       if (vinculo.error) return fail('Não foi possível carregar o membro.', 500)
       if (!vinculo.data) return fail('Membro não encontrado na organização ativa.', 404)
+      const canManage = isAuthorizedSuperadmin(ctx.user) || ator.data?.role_key === 'admin'
 
       const [acesso, grants, areas, catalogo] = await Promise.all([
         client
@@ -85,7 +100,7 @@ export async function POST(request: Request) {
         user_id: userId,
         membership_id: vinculo.data.id,
         environment: ctx.environment,
-        can_manage: isAuthorizedSuperadmin(ctx.user) || vinculo.data.role_key === 'admin',
+        can_manage: canManage,
         access_mode: acesso.data?.access_mode ?? 'selected',
         granted_area_ids: (grants.data || []).map((g: any) => Number(g.law_area_id)),
         areas: areasDetalhadas,

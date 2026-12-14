@@ -77,6 +77,13 @@ describe('POST /api/multiarea/acesso-usuario', () => {
     expect(res.status).toBe(404)
   })
 
+  it('recusa organizacao selecionada diferente da sessao antes de consultar o banco', async () => {
+    const res = await POST(post({ action: 'get', user_id: 10, organization_id: 'outra-org' }))
+    expect(res.status).toBe(409)
+    expect(mocks.from).not.toHaveBeenCalled()
+    expect(mocks.rpc).not.toHaveBeenCalled()
+  })
+
   it('devolve modo default selected e grants quando nao ha linha de acesso', async () => {
     mocks.from.mockImplementation((tabela: string) => {
       if (tabela === 'user_organizations') return cadeia({ data: { id: 'm1', user_id: 10, role_key: 'lawyer' }, error: null })
@@ -96,7 +103,7 @@ describe('POST /api/multiarea/acesso-usuario', () => {
   })
 
   it('nao expoe can_manage para usuario comum', async () => {
-    mocks.requireSessionContext.mockResolvedValue({ ...ctx, user: { id: 10, is_superadmin: false } })
+    mocks.requireSessionContext.mockResolvedValue({ ...ctx, userId: 10, user: { id: 10, is_superadmin: false } })
     mocks.from.mockImplementation((tabela: string) => {
       if (tabela === 'user_organizations') return cadeia({ data: { id: 'm1', user_id: 10, role_key: 'lawyer' }, error: null })
       if (tabela === 'organization_member_area_access') return cadeia({ data: null, error: null })
@@ -107,6 +114,28 @@ describe('POST /api/multiarea/acesso-usuario', () => {
     const res = await POST(post({ action: 'get', user_id: 10 }))
     expect(res.status).toBe(200)
     expect((await res.json()).can_manage).toBe(false)
+  })
+
+  it('can_manage depende do ator autenticado, nao do membro editado', async () => {
+    mocks.requireSessionContext.mockResolvedValue({ ...ctx, userId: 10, user: { id: 10, is_superadmin: false } })
+    mocks.from.mockImplementation((tabela: string) => {
+      if (tabela === 'user_organizations') {
+        const q: any = { filtros: {} }
+        q.select = vi.fn(() => q)
+        q.eq = vi.fn((col: string, val: any) => { q.filtros[col] = val; return q })
+        q.maybeSingle = vi.fn(async () => ({
+          data: q.filtros.user_id === 10 ? { role_key: 'lawyer' } : { id: 'm2', user_id: 20, role_key: 'admin' },
+          error: null,
+        }))
+        return q
+      }
+      if (tabela === 'organization_member_area_access') return cadeia({ data: null, error: null })
+      return cadeia({ data: [], error: null })
+    })
+    const res = await POST(post({ action: 'get', user_id: 20 }))
+    expect(res.status).toBe(200)
+    const json = await res.json()
+    expect(json.can_manage).toBe(false)
   })
 
   it('exige members.manage para salvar', async () => {

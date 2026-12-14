@@ -311,7 +311,7 @@ const authAction = (action: string, payload: Record<string, unknown> = {}) =>
   postJson('/api/auth/session', { action, ...payload })
 
 export default function OrganizacaoPage() {
-  const { user } = useAuth()
+  const { user, activeOrganizationId } = useAuth()
   // Criar/editar escritórios é restrito às contas de `lib/org-admins.ts`
   // (as mesmas que a rota e a função PostgreSQL autorizam). A ocultação é
   // apenas de interface; rota e banco continuam validando de forma efetiva.
@@ -2766,7 +2766,7 @@ export default function OrganizacaoPage() {
                       </div>
                     )}
                     {editingMember && (
-                      <AcessoPorAreaCard userId={editingMember.user_id} nome={editingMember.name} />
+                      <AcessoPorAreaCard key={`${editingCompanyId}:${editingMember.user_id}`} userId={editingMember.user_id} nome={editingMember.name} organizationId={editingCompanyId} organizationNome={companies.find(c => c.id === editingCompanyId)?.name} activeOrganizationId={activeOrganizationId} />
                     )}
                   </div>
                 )}

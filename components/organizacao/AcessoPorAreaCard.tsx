@@ -37,7 +37,13 @@ async function api<T = any>(body: Record<string, unknown>): Promise<T> {
  * Acesso por area de um membro. A permissao por area NAO substitui as
  * permissoes de modulo (clients.read/clients.update etc.).
  */
-export function AcessoPorAreaCard({ userId, nome }: { userId: number; nome?: string }) {
+export function AcessoPorAreaCard({ userId, nome, organizationId, organizationNome, activeOrganizationId }: {
+  userId: number
+  nome?: string
+  organizationId: string
+  organizationNome?: string
+  activeOrganizationId: string | null
+}) {
   const [podeEditar, setPodeEditar] = useState(false)
 
   const [modo, setModo] = useState<'all_enabled' | 'selected'>('selected')
@@ -49,11 +55,11 @@ export function AcessoPorAreaCard({ userId, nome }: { userId: number; nome?: str
   const [salvando, setSalvando] = useState(false)
 
   const carregar = useCallback(async () => {
-    if (!userId) return
+    if (!userId || !organizationId || organizationId !== activeOrganizationId) return
     setLoading(true)
     setErro('')
     try {
-      const data = await api<Resposta>({ action: 'get', user_id: userId })
+      const data = await api<Resposta>({ action: 'get', user_id: userId, organization_id: organizationId })
       setModo(data.access_mode === 'all_enabled' ? 'all_enabled' : 'selected')
       setSelecionadas(new Set(data.granted_area_ids || []))
       setAreas(data.areas || [])
@@ -64,7 +70,7 @@ export function AcessoPorAreaCard({ userId, nome }: { userId: number; nome?: str
     } finally {
       setLoading(false)
     }
-  }, [userId])
+  }, [userId, organizationId, activeOrganizationId])
 
   useEffect(() => { void carregar() }, [carregar])
 
@@ -81,11 +87,13 @@ export function AcessoPorAreaCard({ userId, nome }: { userId: number; nome?: str
   }
 
   async function salvar() {
+    if (organizationId !== activeOrganizationId) return
     setSalvando(true)
     try {
       await api({
         action: 'save',
         user_id: userId,
+        organization_id: organizationId,
         access_mode: modo,
         law_area_ids: modo === 'selected' ? Array.from(selecionadas) : [],
       })
@@ -109,7 +117,7 @@ export function AcessoPorAreaCard({ userId, nome }: { userId: number; nome?: str
             {nome ? `${nome} · ` : ''}{ambiente === 'test' ? 'Homologação (test)' : ambiente === 'production' ? 'Produção (production)' : 'ambiente da sessão'}
           </p>
         </div>
-        {podeEditar && (
+        {podeEditar && organizationId === activeOrganizationId && (
           <button type="button" className={BTN_PRIMARY} disabled={salvando || loading} onClick={() => void salvar()}>
             {salvando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Save className="mr-1 h-4 w-4" />}
             {salvando ? 'Salvando...' : 'Salvar acesso'}
@@ -123,7 +131,12 @@ export function AcessoPorAreaCard({ userId, nome }: { userId: number; nome?: str
           Acesso à área não substitui permissões de módulo (ex.: <code>clients.read</code>, <code>clients.update</code>).
         </div>
 
-        {loading ? (
+        {organizationId !== activeOrganizationId ? (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="status">
+            Esta ficha pertence à organização <b>{organizationNome || organizationId}</b>, mas a sua sessão está em outra organização.
+            Entre na organização correspondente e abra a ficha novamente para configurar o acesso por área.
+          </div>
+        ) : loading ? (
           <div className="flex items-center gap-2 py-4 text-xs text-slate-500" role="status"><Loader2 className="h-4 w-4 animate-spin" /> Carregando acesso por área...</div>
         ) : erro ? (
           <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700" role="alert">
