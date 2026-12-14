@@ -40,6 +40,9 @@ O seed do catálogo e o vínculo das 17 áreas foram executados **juntos e
 atomicamente**; por isso permanecem em um único arquivo versionado, em vez de
 dois arquivos que não corresponderiam ao SQL real.
 
+> Hashes de corpo: calculados sobre o conteúdo em LF. Com `core.autocrlf=true`
+> o Git pode converter para CRLF no checkout, sem alterar o SQL.
+
 ## Estado vivo no momento da aplicação (evidência)
 
 - `legal_area_catalog`: 12 itens `active`, `created_by/updated_by = 2`.
