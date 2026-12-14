@@ -836,7 +836,7 @@ export default function LawyersPage() {
                   <input
                     type="text"
                     className={FIELD_CLASS}
-                    placeholder="Ex: Cível, Penal..."
+                    placeholder="Ex: Cível, Criminal..."
                     value={formData.specialty}
                     onChange={(e) => setFormData({ ...formData, specialty: e.target.value })}
                   />
