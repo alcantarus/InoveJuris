@@ -3,9 +3,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { AlertTriangle, Loader2, Scale } from 'lucide-react'
-import { supabase } from '@/lib/supabase'
-import { setAccessToken } from '@/lib/session-token'
-import { getAppEnv } from '@/lib/env'
 import { usePrivacyVersion } from '@/lib/usePrivacyVersion'
 import { PortalTopBar } from '@/components/portal/PortalTopBar'
 import { PartnerHero } from '@/components/portal/PartnerHero'
@@ -14,7 +11,7 @@ import { OverviewPanel } from '@/components/portal/OverviewPanel'
 import { ProcessesPanel } from '@/components/portal/ProcessesPanel'
 import { PaymentsPanel } from '@/components/portal/PaymentsPanel'
 import { ReceivablesPanel } from '@/components/portal/ReceivablesPanel'
-import type { PortalPayment, PortalProcess, PortalTab, PortalTotals } from '@/components/portal/types'
+import type { PortalProcess, PortalTab, PortalTotals } from '@/components/portal/types'
 
 export default function PortalIndicadorPage() {
   usePrivacyVersion()
@@ -23,132 +20,34 @@ export default function PortalIndicadorPage() {
   const [indicatorName, setIndicatorName] = useState('Indicador')
   const [loading, setLoading] = useState(true)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
-  const [warningMsg, setWarningMsg] = useState<string | null>(null)
   const [tab, setTab] = useState<PortalTab>('overview')
 
   useEffect(() => {
-    setAccessToken(token as string)
-
     async function fetchPortalData() {
       if (!token) return
-      setWarningMsg(null)
-
-      // 1. Get indicator_id from token
-      const { data: tokenData, error: tokenError } = await supabase
-        .from('indicator_tokens')
-        .select('indicator_id, type, expires_at, is_active, environment, indicators(name)')
-        .eq('token', token)
-        .single()
-
-      if (tokenError || !tokenData) {
-        setErrorMsg('Token inválido ou não encontrado.')
-        setLoading(false)
-        return
-      }
-
-      // Ajusta o ambiente apenas nesta página (sem cookie e sem reload): o
-      // cookie app_env é compartilhado com o painel autenticado e
-      // sobrescrevê-lo dessincronizava a sessão do usuário.
-      const currentEnv = getAppEnv()
-      if (tokenData.environment && tokenData.environment !== currentEnv) {
-        document.documentElement.dataset.env = tokenData.environment
-      }
-
-      if (!tokenData.is_active) {
-        setErrorMsg('Este link de acesso foi revogado pelo administrador.')
-        setLoading(false)
-        return
-      }
-
-      if (tokenData.type === 'temporary' && tokenData.expires_at) {
-        const now = new Date()
-        const expiresAt = new Date(tokenData.expires_at)
-        if (now > expiresAt) {
-          setErrorMsg('Este link de acesso expirou. Por favor, solicite um novo link ao administrador.')
-          setLoading(false)
+      try {
+        const response = await fetch('/api/public/indicator-portal', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          cache: 'no-store',
+          body: JSON.stringify({ token }),
+        })
+        const result = await response.json().catch(() => null)
+        if (!response.ok || result?.success !== true || !Array.isArray(result.processes)) {
+          setErrorMsg(result?.error || 'Token inválido ou não foi possível carregar o portal.')
           return
         }
-      }
-
-      setIndicatorName((tokenData.indicators as any)?.name || 'Indicador')
-
-      // Registra o último acesso sem dar escrita ao visitante: a RPC roda
-      // como SECURITY DEFINER e só toca a coluna last_accessed_at.
-      const { error: touchError } = await supabase.rpc('app_touch_indicator_token', { p_token: token })
-      if (touchError) {
-        // Não bloqueia o portal, mas deixa o erro visível no console para
-        // diferenciar "não registrou" de "registrou e a tela não atualizou".
-        console.error('Erro ao registrar último acesso do link:', touchError)
-      }
-
-      // 2. Get commission status
-      const { data: statusData, error: statusError } = await supabase
-        .from('vw_portal_commission_details')
-        .select('*')
-        .eq('indicator_id', tokenData.indicator_id)
-
-      // 3. Get detailed payment history
-      const { data: paymentsData, error: paymentsError } = await supabase
-        .from('commission_payments')
-        .select('*')
-        .eq('indicator_id', tokenData.indicator_id)
-
-      // 4. Get contract statuses
-      const { data: contractsData, error: contractsError } = await supabase
-        .from('contracts')
-        .select('id, status')
-        .eq('indicator_id', tokenData.indicator_id)
-
-      // Histórico e status complementam os KPIs. Se falharem, avisar em vez de
-      // mostrar valores como se nada tivesse acontecido.
-      const warnings: string[] = []
-      if (paymentsError) warnings.push('histórico de pagamentos')
-      if (contractsError) warnings.push('status dos contratos')
-      if (warnings.length > 0) {
-        console.error('Erro ao carregar dados complementares do portal:', { paymentsError, contractsError })
-        setWarningMsg(
-          `Não foi possível carregar o ${warnings.join(' e o ')}. Alguns detalhes podem estar desatualizados.`,
-        )
-      }
-
-      if (statusError) {
-        console.error('Erro detalhado do Supabase:', statusError)
-        setErrorMsg('Erro ao buscar comissões: ' + statusError.message)
+        if (result.environment) document.documentElement.dataset.env = result.environment
+        setIndicatorName(result.indicator_name || 'Indicador')
+        setProcesses(result.processes as PortalProcess[])
+      } catch {
+        setErrorMsg('Não foi possível carregar o portal. Tente novamente.')
+      } finally {
         setLoading(false)
-        return
       }
-
-      const normalized: PortalProcess[] = (statusData || []).map((item: any) => {
-        const contract = contractsData?.find((row: any) => row.id === item.contract_id)
-        const payments: PortalPayment[] = (paymentsData || [])
-          .filter((payment: any) => payment.contract_id === item.contract_id)
-          .map((payment: any) => ({
-            id: payment.id ?? `${item.contract_id}-${payment.created_at}`,
-            created_at: payment.created_at,
-            amount_paid: Number(payment.amount_paid || 0),
-            description: payment.description || null,
-          }))
-
-        return {
-          contract_id: Number(item.contract_id),
-          client_name: item.client_name || 'Cliente',
-          base_comissao: Number(item.base_comissao || 0),
-          commissionPercent: Number(item.commissionPercent || 0),
-          total_commission: Number(item.total_commission || 0),
-          total_paid: Number(item.total_paid || 0),
-          remaining_balance: Number(item.remaining_balance || 0),
-          contract_status: contract?.status || 'Aberto',
-          payment_status: item.payment_status || 'Pendente',
-          payments,
-        }
-      })
-
-      setProcesses(normalized)
-      setLoading(false)
     }
 
     fetchPortalData()
-    return () => setAccessToken(null)
   }, [token])
 
   const totals = useMemo<PortalTotals>(() => {
@@ -209,13 +108,6 @@ export default function PortalIndicadorPage() {
       />
 
       <main className="mx-auto w-full max-w-[1180px] px-4 pb-8 pt-6 sm:px-6">
-        {warningMsg && (
-          <div className="mb-4 flex gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            <AlertTriangle className="mt-0.5 shrink-0" size={16} />
-            {warningMsg}
-          </div>
-        )}
-
         {tab === 'overview' && <OverviewPanel processes={processes} totals={totals} onNavigate={setTab} />}
         {tab === 'processes' && <ProcessesPanel processes={processes} />}
         {tab === 'payments' && <PaymentsPanel processes={processes} />}

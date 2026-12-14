@@ -1,0 +1,19 @@
+-- REVERSAO DA FASE A: somente depois de reverter a fase B, se aplicada.
+BEGIN;
+DO $precheck$
+BEGIN
+  IF current_user <> 'postgres' THEN
+    RAISE EXCEPTION 'Reversao exige postgres.';
+  END IF;
+  IF to_regprocedure('public.app_submit_client_onboarding(text,jsonb)') IS NULL THEN
+    RAISE EXCEPTION 'RPC da fase A ausente.';
+  END IF;
+  IF NOT has_table_privilege('anon','public.clients','SELECT')
+     OR NOT has_table_privilege('anon','public.clients','UPDATE') THEN
+    RAISE EXCEPTION 'Reverter a fase B antes de remover a RPC.';
+  END IF;
+END;
+$precheck$;
+DROP FUNCTION public.app_submit_client_onboarding(text,jsonb);
+COMMIT;
+NOTIFY pgrst, 'reload schema';

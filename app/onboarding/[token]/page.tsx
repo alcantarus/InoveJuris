@@ -1,9 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { useParams, useRouter } from 'next/navigation'
-import { supabase } from '@/lib/supabase'
-import { setAccessToken } from '@/lib/session-token'
+import { useParams } from 'next/navigation'
 import { getAppEnv } from '@/lib/env'
 import { Loader2, CheckCircle2, AlertTriangle, User, Mail, Phone, MapPin, FileText, Scale } from 'lucide-react'
 import { validateCPF, validateCNPJ, formatCPF, formatCNPJ, formatCEP, formatPhone, cn } from '@/lib/utils'
@@ -30,14 +28,12 @@ function BrandLockup() {
 
 export default function OnboardingPage() {
   const params = useParams()
-  const router = useRouter()
   const token = params.token as string
 
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
-  const [clientData, setClientData] = useState<any>(null)
 
   const [formData, setFormData] = useState({
     name: '',
@@ -61,61 +57,43 @@ export default function OnboardingPage() {
   const [formErrors, setFormErrors] = useState<{ document?: string; cep?: string; lgpd?: string }>({})
 
   useEffect(() => {
-    setAccessToken(token)
-
     const fetchTokenAndClient = async () => {
       if (!token) return
 
       try {
-        // Find token
-        const { data: tokenData, error: tokenError } = await supabase
-          .from('client_onboarding_tokens')
-          .select('id, client_id, used, expires_at, environment')
-          .eq('token', token)
-          .single()
+        const response = await fetch('/api/public/onboarding', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          cache: 'no-store',
+          body: JSON.stringify({ action: 'read', token }),
+        })
+        const result = await response.json().catch(() => null)
+        if (!response.ok || result?.success !== true || !result.client) {
+          if (result?.reason === 'used') {
+            setError('Este link já foi utilizado.')
+          } else if (result?.reason === 'expired') {
+            setError('Este link expirou. Solicite um novo link ao seu advogado.')
+          } else {
+            setError('Link inválido ou não encontrado.')
+          }
+          setIsLoading(false)
+          return
+        }
+        const client = result.client
 
-        if (tokenError || !tokenData) {
+        // O servidor devolve somente a lista explícita de campos básicos do
+        // formulário; dados de área e credenciais nunca chegam ao navegador.
+        const onboardingEnvironment = result.environment
+        const currentEnv = getAppEnv()
+        if (onboardingEnvironment && onboardingEnvironment !== currentEnv) {
+          document.documentElement.dataset.env = onboardingEnvironment
+        }
+
+        if (!client) {
           setError('Link inválido ou não encontrado.')
           setIsLoading(false)
           return
         }
-
-        // Ajusta o ambiente apenas nesta página (sem cookie e sem reload): o
-        // cookie app_env é compartilhado com o painel autenticado e
-        // sobrescrevê-lo dessincronizava a sessão do usuário.
-        const currentEnv = getAppEnv();
-        if (tokenData.environment && tokenData.environment !== currentEnv) {
-          console.log(`[Onboarding] Switching environment from ${currentEnv} to ${tokenData.environment}`);
-          document.documentElement.dataset.env = tokenData.environment;
-        }
-
-        if (tokenData.used) {
-          setError('Este link já foi utilizado.')
-          setIsLoading(false)
-          return
-        }
-
-        const now = new Date().toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' }).replace(' ', 'T') + '.000Z';
-        if (tokenData.expires_at < now) {
-          setError('Este link expirou. Solicite um novo link ao seu advogado.')
-          setIsLoading(false)
-          return
-        }
-
-        // Fetch client data
-        const { data: client, error: clientError } = await supabase
-          .from('clients')
-          .select('*')
-          .eq('id', tokenData.client_id)
-          .single()
-
-        if (clientError || !client) {
-          setError('Cliente não encontrado.')
-          setIsLoading(false)
-          return
-        }
-
-        setClientData(client)
         setFormData({
           name: client.name || '',
           email: client.email || '',
@@ -144,7 +122,6 @@ export default function OnboardingPage() {
     }
 
     fetchTokenAndClient()
-    return () => setAccessToken(null)
   }, [token])
 
   const handleDocumentChange = (value: string) => {
@@ -200,35 +177,22 @@ export default function OnboardingPage() {
     setIsSubmitting(true)
 
     try {
-      // Update client
-      const { lgpd_consent, ...clientUpdateData } = formData;
-      const updateData = {
-        ...clientUpdateData,
-        birthDate: formData.birthDate || null,
-        lgpd_consent_date: new Date().toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' }).replace(' ', 'T') + '.000Z',
-        lgpd_source: 'Digital Onboarding'
+      const response = await fetch('/api/public/onboarding', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        body: JSON.stringify({ action: 'submit', token, data: formData }),
+      })
+      const result = await response.json().catch(() => null)
+      if (!response.ok || result?.success !== true) {
+        if (result?.reason === 'used_or_expired') throw new Error('Este link já foi utilizado ou expirou.')
+        throw new Error(result?.error || 'Não foi possível enviar o formulário.')
       }
-      
-      const { error: updateError } = await supabase
-        .from('clients')
-        .update(updateData)
-        .eq('id', clientData.id)
-
-      if (updateError) throw updateError
-
-      // Marca o token como usado via RPC: o link público tem apenas leitura
-      // na tabela de tokens, então não pode alterar client_id/expires_at.
-      const { data: marked, error: tokenError } = await supabase
-        .rpc('app_mark_onboarding_used', { p_token: token })
-
-      if (tokenError) throw tokenError
-      if (!marked) throw new Error('Este link não está mais disponível.')
 
       setSuccess(true)
     } catch (err: any) {
-      console.error('Error submitting onboarding:', err);
-      console.error('Error details:', JSON.stringify(err, null, 2));
-      alert('Ocorreu um erro ao salvar seus dados: ' + (err.message || 'Erro desconhecido.'));
+      console.error('Falha no envio do onboarding.')
+      alert('Ocorreu um erro ao salvar seus dados: ' + (err.message || 'Erro desconhecido.'))
     } finally {
       setIsSubmitting(false)
     }

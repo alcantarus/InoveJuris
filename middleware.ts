@@ -56,6 +56,7 @@ export function middleware(request: NextRequest) {
     pathname.startsWith('/login') ||
     pathname.startsWith('/api/auth') ||
     pathname.startsWith('/api/invites') ||
+    /^\/api\/public\/(?:onboarding|indicator-portal)\/?$/.test(pathname) ||
     // Crons da Vercel: sem cookie de sessão; cada rota valida o CRON_SECRET.
     pathname === '/api/backup/run-scheduled' ||
     pathname === '/api/maintenance/cleanup-logs' ||

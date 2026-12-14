@@ -1,0 +1,249 @@
+-- FASE A / RPC DO ONBOARDING — DRAFT; revisar antes de aplicar
+-- Aplica-se antes da publicacao das novas paginas. Nao muda ACL de anon.
+BEGIN;
+
+-- PRECHECKS: falha fechada se objeto/coluna/condicao basica nao corresponder.
+DO $precheck$
+BEGIN
+  IF current_user <> 'postgres' THEN
+    RAISE EXCEPTION 'Aplicacao exige a role postgres; nenhum objeto foi alterado.';
+  END IF;
+
+  IF to_regclass('public.clients') IS NULL
+     OR to_regclass('public.contracts') IS NULL
+     OR to_regclass('public.commission_payments') IS NULL
+     OR to_regclass('public.indicator_tokens') IS NULL
+     OR to_regclass('public.client_onboarding_tokens') IS NULL
+     OR to_regclass('public.indicators') IS NULL
+     OR to_regclass('public.vw_portal_commission_details') IS NULL THEN
+    RAISE EXCEPTION 'Objeto publico esperado ausente; interrompendo.';
+  END IF;
+
+  IF to_regprocedure('public.app_submit_client_onboarding(text,jsonb)') IS NOT NULL THEN
+    RAISE EXCEPTION 'RPC app_submit_client_onboarding ja existe; revisar definicao e ACL antes de substituir.';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_attribute
+    WHERE attrelid='public.clients'::regclass AND attname='inssPassword'
+      AND NOT attisdropped
+  ) THEN
+    RAISE EXCEPTION 'A coluna legada inssPassword nao corresponde ao inventario.';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_class c
+    WHERE c.oid='public.vw_portal_commission_details'::regclass
+      AND c.reloptions @> ARRAY['security_invoker=on']
+  ) THEN
+    RAISE EXCEPTION 'A view do portal nao esta como security_invoker=on.';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_class c
+    JOIN pg_namespace n ON n.oid=c.relnamespace
+    CROSS JOIN LATERAL aclexplode(COALESCE(c.relacl, acldefault('r', c.relowner))) a
+    WHERE n.nspname='public'
+      AND c.relname IN ('clients','contracts','commission_payments',
+        'indicator_tokens','client_onboarding_tokens','indicators',
+        'vw_portal_commission_details')
+      AND a.grantee=0
+  ) THEN
+    RAISE EXCEPTION 'Existe grant para PUBLIC nos objetos-alvo; revisar antes de prosseguir.';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_class c
+    JOIN pg_namespace n ON n.oid=c.relnamespace
+    CROSS JOIN LATERAL aclexplode(COALESCE(c.relacl, acldefault('r', c.relowner))) a
+    WHERE n.nspname='public'
+      AND c.relname IN ('clients','contracts','commission_payments',
+        'indicator_tokens','client_onboarding_tokens','indicators',
+        'vw_portal_commission_details')
+      AND a.grantee=(SELECT oid FROM pg_roles WHERE rolname='anon')
+      AND NOT (
+        (c.relname='clients' AND a.privilege_type IN ('SELECT','UPDATE','MAINTAIN'))
+        OR (c.relname<>'clients' AND a.privilege_type IN ('SELECT','MAINTAIN'))
+      )
+  ) THEN
+    RAISE EXCEPTION 'ACL anon possui privilegio fora da linha de base conhecida; revisar antes de prosseguir.';
+  END IF;
+
+  -- ACLs por coluna nao sao removidas por REVOKE ON TABLE. Abortamos se
+  -- houver qualquer uma delas para evitar uma falsa garantia de fechamento.
+  IF EXISTS (
+    SELECT 1
+    FROM pg_attribute a
+    JOIN pg_class c ON c.oid=a.attrelid
+    JOIN pg_namespace n ON n.oid=c.relnamespace
+    CROSS JOIN LATERAL aclexplode(a.attacl) x
+    WHERE n.nspname='public'
+      AND c.relname IN ('clients','contracts','commission_payments',
+        'indicator_tokens','client_onboarding_tokens','indicators',
+        'vw_portal_commission_details')
+      AND a.attnum > 0 AND NOT a.attisdropped
+      AND x.grantee IN (0, (SELECT oid FROM pg_roles WHERE rolname='anon'))
+  ) THEN
+    RAISE EXCEPTION 'Existe grant por coluna para PUBLIC/anon; revisar antes de prosseguir.';
+  END IF;
+
+  IF NOT has_table_privilege('anon','public.clients','SELECT')
+     OR NOT has_table_privilege('anon','public.clients','UPDATE')
+     OR NOT has_table_privilege('anon','public.contracts','SELECT')
+     OR NOT has_table_privilege('anon','public.commission_payments','SELECT')
+     OR NOT has_table_privilege('anon','public.indicator_tokens','SELECT')
+     OR NOT has_table_privilege('anon','public.client_onboarding_tokens','SELECT')
+     OR NOT has_table_privilege('anon','public.indicators','SELECT')
+     OR NOT has_table_privilege('anon','public.vw_portal_commission_details','SELECT') THEN
+    RAISE EXCEPTION 'Grants anon nao correspondem a linha de base conhecida; revisar antes de prosseguir.';
+  END IF;
+
+  IF NOT has_function_privilege('anon','public.get_clients_with_process_summary(integer,integer,text,text)','EXECUTE')
+     OR NOT has_function_privilege('anon','public.app_mark_onboarding_used(text)','EXECUTE')
+     OR NOT has_function_privilege('anon','public.app_touch_indicator_token(text)','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.app_mark_onboarding_used(text)','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.app_touch_indicator_token(text)','EXECUTE') THEN
+    RAISE EXCEPTION 'ACL das RPCs relacionadas nao corresponde a linha de base conhecida.';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid=p.pronamespace
+    CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) x
+    WHERE n.nspname='public'
+      AND p.oid IN (
+        'public.get_clients_with_process_summary(integer,integer,text,text)'::regprocedure,
+        'public.app_mark_onboarding_used(text)'::regprocedure,
+        'public.app_touch_indicator_token(text)'::regprocedure
+      )
+      AND x.grantee=0 AND x.privilege_type='EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'Uma RPC possui EXECUTE para PUBLIC; a linha de base nao corresponde.';
+  END IF;
+END;
+$precheck$;
+
+-- Onboarding: atualiza somente os campos do formulario e consome o token sob
+-- FOR UPDATE, na mesma transacao. A funcao nao retorna o cadastro nem segredo.
+CREATE OR REPLACE FUNCTION public.app_submit_client_onboarding(
+  p_token text,
+  p_payload jsonb
+)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog
+AS $function$
+DECLARE
+  v_link public.client_onboarding_tokens%ROWTYPE;
+  v_updated integer;
+  v_required_keys text[] := ARRAY[
+    'name','email','phone','type','document','address','addressNumber',
+    'addressComplement','neighborhood','city','uf','cep','civilStatus',
+    'profession','birthDate','lgpd_consent'
+  ];
+BEGIN
+  IF p_token IS NULL OR p_token !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+     OR p_payload IS NULL OR jsonb_typeof(p_payload) IS DISTINCT FROM 'object'
+     OR jsonb_object_length(p_payload) <> cardinality(v_required_keys)
+     OR EXISTS (
+       SELECT 1 FROM jsonb_object_keys(p_payload) AS k(key)
+       WHERE NOT (k.key = ANY(v_required_keys))
+     ) THEN
+    RETURN false;
+  END IF;
+
+  IF jsonb_typeof(p_payload->'name') IS DISTINCT FROM 'string'
+     OR length(btrim(p_payload->>'name')) NOT BETWEEN 1 AND 200
+     OR jsonb_typeof(p_payload->'email') IS DISTINCT FROM 'string'
+     OR length(p_payload->>'email') > 320
+     OR jsonb_typeof(p_payload->'phone') IS DISTINCT FROM 'string'
+     OR length(p_payload->>'phone') > 40
+     OR jsonb_typeof(p_payload->'type') IS DISTINCT FROM 'string'
+     OR p_payload->>'type' NOT IN ('Pessoa Física','Pessoa Jurídica')
+     OR jsonb_typeof(p_payload->'document') IS DISTINCT FROM 'string'
+     OR length(p_payload->>'document') > 32
+     OR jsonb_typeof(p_payload->'lgpd_consent') IS DISTINCT FROM 'boolean'
+     OR p_payload->>'lgpd_consent' <> 'true' THEN
+    RETURN false;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM unnest(ARRAY[
+      'address','addressNumber','addressComplement','neighborhood','city',
+      'uf','cep','civilStatus','profession'
+    ]) AS f(field_name)
+    WHERE jsonb_typeof(p_payload->f.field_name) IS DISTINCT FROM 'string'
+       OR length(p_payload->>f.field_name) > CASE f.field_name
+         WHEN 'address' THEN 250 WHEN 'addressNumber' THEN 40
+         WHEN 'addressComplement' THEN 120 WHEN 'neighborhood' THEN 120
+         WHEN 'city' THEN 120 WHEN 'uf' THEN 2 WHEN 'cep' THEN 16
+         WHEN 'civilStatus' THEN 50 ELSE 120 END
+  ) THEN
+    RETURN false;
+  END IF;
+
+  IF jsonb_typeof(p_payload->'birthDate') NOT IN ('string','null')
+     OR (jsonb_typeof(p_payload->'birthDate')='string'
+       AND p_payload->>'birthDate' <> ''
+       AND p_payload->>'birthDate' !~ '^\d{4}-\d{2}-\d{2}$') THEN
+    RETURN false;
+  END IF;
+
+  SELECT * INTO STRICT v_link
+  FROM public.client_onboarding_tokens
+  WHERE token=p_token
+  FOR UPDATE;
+  IF coalesce(v_link.used,false)
+     OR v_link.expires_at IS NULL OR v_link.expires_at <= now()
+     OR v_link.environment IS NULL OR v_link.organization_id IS NULL THEN
+    RETURN false;
+  END IF;
+
+  UPDATE public.clients c
+  SET name=p_payload->>'name', email=nullif(p_payload->>'email',''),
+      phone=nullif(p_payload->>'phone',''), type=p_payload->>'type',
+      document=p_payload->>'document', address=nullif(p_payload->>'address',''),
+      "addressNumber"=nullif(p_payload->>'addressNumber',''),
+      "addressComplement"=nullif(p_payload->>'addressComplement',''),
+      neighborhood=nullif(p_payload->>'neighborhood',''), city=nullif(p_payload->>'city',''),
+      uf=nullif(p_payload->>'uf',''), cep=nullif(p_payload->>'cep',''),
+      "civilStatus"=nullif(p_payload->>'civilStatus',''), profession=nullif(p_payload->>'profession',''),
+      "birthDate"=CASE WHEN coalesce(p_payload->>'birthDate','')='' THEN NULL
+        ELSE (p_payload->>'birthDate')::date END,
+      lgpd_consent=true, lgpd_consent_date=now(), lgpd_source='Digital Onboarding'
+  WHERE c.id=v_link.client_id
+    AND c.environment=v_link.environment
+    AND c.organization_id=v_link.organization_id;
+  GET DIAGNOSTICS v_updated = ROW_COUNT;
+  IF v_updated <> 1 THEN RETURN false; END IF;
+
+  UPDATE public.client_onboarding_tokens
+  SET used=true
+  WHERE id=v_link.id AND coalesce(used,false)=false;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Token ja consumido.'; END IF;
+  RETURN true;
+EXCEPTION WHEN OTHERS THEN
+  -- Excecao desfaz tambem a atualizacao do cliente; nao devolve valores.
+  RETURN false;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.app_submit_client_onboarding(text,jsonb)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.app_submit_client_onboarding(text,jsonb)
+  TO service_role;
+
+DO $postcheck$
+BEGIN
+  IF has_function_privilege('anon','public.app_submit_client_onboarding(text,jsonb)','EXECUTE')
+     OR has_function_privilege('authenticated','public.app_submit_client_onboarding(text,jsonb)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.app_submit_client_onboarding(text,jsonb)','EXECUTE') THEN
+    RAISE EXCEPTION 'ACL da RPC de onboarding fora da matriz esperada.';
+  END IF;
+END;
+$postcheck$;
+
+COMMIT;
+NOTIFY pgrst, 'reload schema';

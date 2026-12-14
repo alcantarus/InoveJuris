@@ -1,0 +1,46 @@
+-- REVERSAO DA FASE B: restaura grants anon, preserva a RPC da fase A
+-- Nao executar isoladamente: recuperar primeiro as paginas antigas ou manter
+-- as rotas server-side ativas. Aplicar apenas se o draft tiver sido aplicado.
+-- Recoloca somente os grants anon observados na linha de base de 2026-12-14.
+-- Nao restaura grants PUBLIC nem altera grants de authenticated/service_role.
+
+BEGIN;
+
+DO $precheck$
+BEGIN
+  IF to_regprocedure('public.app_submit_client_onboarding(text,jsonb)') IS NULL THEN
+    RAISE EXCEPTION 'RPC nova nao existe; reversao nao corresponde ao estado do banco.';
+  END IF;
+END;
+$precheck$;
+
+GRANT SELECT, UPDATE, MAINTAIN ON TABLE public.clients TO anon;
+GRANT SELECT, MAINTAIN ON TABLE public.contracts TO anon;
+GRANT SELECT, MAINTAIN ON TABLE public.commission_payments TO anon;
+GRANT SELECT, MAINTAIN ON TABLE public.indicator_tokens TO anon;
+GRANT SELECT, MAINTAIN ON TABLE public.client_onboarding_tokens TO anon;
+GRANT SELECT, MAINTAIN ON TABLE public.indicators TO anon;
+GRANT SELECT, MAINTAIN ON TABLE public.vw_portal_commission_details TO anon;
+
+GRANT EXECUTE ON FUNCTION public.get_clients_with_process_summary(integer,integer,text,text) TO anon;
+GRANT EXECUTE ON FUNCTION public.app_mark_onboarding_used(text) TO anon;
+GRANT EXECUTE ON FUNCTION public.app_touch_indicator_token(text) TO anon;
+
+DO $postcheck$
+BEGIN
+  IF NOT has_table_privilege('anon','public.clients','SELECT')
+     OR NOT has_table_privilege('anon','public.clients','UPDATE')
+     OR NOT has_table_privilege('anon','public.contracts','SELECT')
+     OR NOT has_table_privilege('anon','public.commission_payments','SELECT')
+     OR NOT has_table_privilege('anon','public.indicator_tokens','SELECT')
+     OR NOT has_table_privilege('anon','public.client_onboarding_tokens','SELECT')
+     OR NOT has_table_privilege('anon','public.indicators','SELECT')
+     OR NOT has_table_privilege('anon','public.vw_portal_commission_details','SELECT') THEN
+    RAISE EXCEPTION 'Reversao incompleta: grants anon esperados nao foram restaurados.';
+  END IF;
+END;
+$postcheck$;
+
+COMMIT;
+
+NOTIFY pgrst, 'reload schema';

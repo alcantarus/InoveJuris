@@ -1,0 +1,187 @@
+-- FASE B / REVOGACAO DE ANON — DRAFT; revisar antes de aplicar
+-- Aplicar somente depois de publicar as rotas e validar links de test.
+BEGIN;
+
+-- PRECHECKS: falha fechada se objeto/coluna/condicao basica nao corresponder.
+DO $precheck$
+BEGIN
+  IF current_user <> 'postgres' THEN
+    RAISE EXCEPTION 'Aplicacao exige a role postgres; nenhum objeto foi alterado.';
+  END IF;
+
+  IF to_regclass('public.clients') IS NULL
+     OR to_regclass('public.contracts') IS NULL
+     OR to_regclass('public.commission_payments') IS NULL
+     OR to_regclass('public.indicator_tokens') IS NULL
+     OR to_regclass('public.client_onboarding_tokens') IS NULL
+     OR to_regclass('public.indicators') IS NULL
+     OR to_regclass('public.vw_portal_commission_details') IS NULL THEN
+    RAISE EXCEPTION 'Objeto publico esperado ausente; interrompendo.';
+  END IF;
+
+  IF to_regprocedure('public.app_submit_client_onboarding(text,jsonb)') IS NULL THEN
+    RAISE EXCEPTION 'RPC da fase A ausente; aplicar a fase A antes desta revogacao.';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_attribute
+    WHERE attrelid='public.clients'::regclass AND attname='inssPassword'
+      AND NOT attisdropped
+  ) THEN
+    RAISE EXCEPTION 'A coluna legada inssPassword nao corresponde ao inventario.';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_class c
+    WHERE c.oid='public.vw_portal_commission_details'::regclass
+      AND c.reloptions @> ARRAY['security_invoker=on']
+  ) THEN
+    RAISE EXCEPTION 'A view do portal nao esta como security_invoker=on.';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_class c
+    JOIN pg_namespace n ON n.oid=c.relnamespace
+    CROSS JOIN LATERAL aclexplode(COALESCE(c.relacl, acldefault('r', c.relowner))) a
+    WHERE n.nspname='public'
+      AND c.relname IN ('clients','contracts','commission_payments',
+        'indicator_tokens','client_onboarding_tokens','indicators',
+        'vw_portal_commission_details')
+      AND a.grantee=0
+  ) THEN
+    RAISE EXCEPTION 'Existe grant para PUBLIC nos objetos-alvo; revisar antes de prosseguir.';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_class c
+    JOIN pg_namespace n ON n.oid=c.relnamespace
+    CROSS JOIN LATERAL aclexplode(COALESCE(c.relacl, acldefault('r', c.relowner))) a
+    WHERE n.nspname='public'
+      AND c.relname IN ('clients','contracts','commission_payments',
+        'indicator_tokens','client_onboarding_tokens','indicators',
+        'vw_portal_commission_details')
+      AND a.grantee=(SELECT oid FROM pg_roles WHERE rolname='anon')
+      AND NOT (
+        (c.relname='clients' AND a.privilege_type IN ('SELECT','UPDATE','MAINTAIN'))
+        OR (c.relname<>'clients' AND a.privilege_type IN ('SELECT','MAINTAIN'))
+      )
+  ) THEN
+    RAISE EXCEPTION 'ACL anon possui privilegio fora da linha de base conhecida; revisar antes de prosseguir.';
+  END IF;
+
+  -- ACLs por coluna nao sao removidas por REVOKE ON TABLE. Abortamos se
+  -- houver qualquer uma delas para evitar uma falsa garantia de fechamento.
+  IF EXISTS (
+    SELECT 1
+    FROM pg_attribute a
+    JOIN pg_class c ON c.oid=a.attrelid
+    JOIN pg_namespace n ON n.oid=c.relnamespace
+    CROSS JOIN LATERAL aclexplode(a.attacl) x
+    WHERE n.nspname='public'
+      AND c.relname IN ('clients','contracts','commission_payments',
+        'indicator_tokens','client_onboarding_tokens','indicators',
+        'vw_portal_commission_details')
+      AND a.attnum > 0 AND NOT a.attisdropped
+      AND x.grantee IN (0, (SELECT oid FROM pg_roles WHERE rolname='anon'))
+  ) THEN
+    RAISE EXCEPTION 'Existe grant por coluna para PUBLIC/anon; revisar antes de prosseguir.';
+  END IF;
+
+  IF NOT has_table_privilege('anon','public.clients','SELECT')
+     OR NOT has_table_privilege('anon','public.clients','UPDATE')
+     OR NOT has_table_privilege('anon','public.contracts','SELECT')
+     OR NOT has_table_privilege('anon','public.commission_payments','SELECT')
+     OR NOT has_table_privilege('anon','public.indicator_tokens','SELECT')
+     OR NOT has_table_privilege('anon','public.client_onboarding_tokens','SELECT')
+     OR NOT has_table_privilege('anon','public.indicators','SELECT')
+     OR NOT has_table_privilege('anon','public.vw_portal_commission_details','SELECT') THEN
+    RAISE EXCEPTION 'Grants anon nao correspondem a linha de base conhecida; revisar antes de prosseguir.';
+  END IF;
+
+  IF NOT has_function_privilege('anon','public.get_clients_with_process_summary(integer,integer,text,text)','EXECUTE')
+     OR NOT has_function_privilege('anon','public.app_mark_onboarding_used(text)','EXECUTE')
+     OR NOT has_function_privilege('anon','public.app_touch_indicator_token(text)','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.app_mark_onboarding_used(text)','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.app_touch_indicator_token(text)','EXECUTE') THEN
+    RAISE EXCEPTION 'ACL das RPCs relacionadas nao corresponde a linha de base conhecida.';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid=p.pronamespace
+    CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) x
+    WHERE n.nspname='public'
+      AND p.oid IN (
+        'public.get_clients_with_process_summary(integer,integer,text,text)'::regprocedure,
+        'public.app_mark_onboarding_used(text)'::regprocedure,
+        'public.app_touch_indicator_token(text)'::regprocedure
+      )
+      AND x.grantee=0 AND x.privilege_type='EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'Uma RPC possui EXECUTE para PUBLIC; a linha de base nao corresponde.';
+  END IF;
+END;
+$precheck$;
+
+-- Revoga o acesso a linhas completas. As rotas server-side usam service_role,
+-- validam o token e devolvem somente DTOs com a projecao necessaria.
+REVOKE ALL ON TABLE public.clients FROM PUBLIC, anon;
+REVOKE ALL ON TABLE public.contracts FROM PUBLIC, anon;
+REVOKE ALL ON TABLE public.commission_payments FROM PUBLIC, anon;
+REVOKE ALL ON TABLE public.indicator_tokens FROM PUBLIC, anon;
+REVOKE ALL ON TABLE public.client_onboarding_tokens FROM PUBLIC, anon;
+REVOKE ALL ON TABLE public.indicators FROM PUBLIC, anon;
+REVOKE ALL ON TABLE public.vw_portal_commission_details FROM PUBLIC, anon;
+
+-- O portal do cliente/indicador nao chama diretamente estas rotinas/tabelas.
+REVOKE ALL ON FUNCTION public.get_clients_with_process_summary(integer,integer,text,text)
+  FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.app_mark_onboarding_used(text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.app_touch_indicator_token(text) FROM PUBLIC, anon;
+
+-- RLS, grants e integridade pos-condicao: authenticated e service_role mantem
+-- seus grants originais; anon nao le/escreve as tabelas protegidas diretamente.
+DO $postcheck$
+BEGIN
+  IF has_table_privilege('anon','public.clients','SELECT')
+     OR has_table_privilege('anon','public.clients','UPDATE')
+     OR has_table_privilege('anon','public.contracts','SELECT')
+     OR has_table_privilege('anon','public.commission_payments','SELECT')
+     OR has_table_privilege('anon','public.indicator_tokens','SELECT')
+     OR has_table_privilege('anon','public.client_onboarding_tokens','SELECT')
+     OR has_table_privilege('anon','public.indicators','SELECT')
+     OR has_table_privilege('anon','public.vw_portal_commission_details','SELECT') THEN
+    RAISE EXCEPTION 'Acesso anonimo direto permaneceu apos a revogacao.';
+  END IF;
+  IF NOT has_table_privilege('authenticated','public.clients','SELECT')
+     OR NOT has_table_privilege('authenticated','public.clients','UPDATE')
+     OR NOT has_table_privilege('service_role','public.clients','SELECT') THEN
+    RAISE EXCEPTION 'Grant de authenticated/service_role mudou inesperadamente.';
+  END IF;
+  IF NOT has_table_privilege('service_role','public.contracts','SELECT')
+     OR NOT has_table_privilege('service_role','public.commission_payments','SELECT')
+     OR NOT has_table_privilege('service_role','public.indicator_tokens','SELECT')
+     OR NOT has_table_privilege('service_role','public.indicator_tokens','UPDATE')
+     OR NOT has_table_privilege('service_role','public.client_onboarding_tokens','SELECT')
+     OR NOT has_table_privilege('service_role','public.indicators','SELECT')
+     OR NOT has_table_privilege('service_role','public.vw_portal_commission_details','SELECT') THEN
+    RAISE EXCEPTION 'service_role nao possui os grants exigidos pelas novas rotas.';
+  END IF;
+  IF has_function_privilege('anon','public.app_submit_client_onboarding(text,jsonb)','EXECUTE')
+     OR has_function_privilege('authenticated','public.app_submit_client_onboarding(text,jsonb)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.app_submit_client_onboarding(text,jsonb)','EXECUTE') THEN
+    RAISE EXCEPTION 'ACL da RPC de onboarding ficou fora da matriz esperada.';
+  END IF;
+  IF has_function_privilege('anon','public.get_clients_with_process_summary(integer,integer,text,text)','EXECUTE')
+     OR has_function_privilege('anon','public.app_mark_onboarding_used(text)','EXECUTE')
+     OR has_function_privilege('anon','public.app_touch_indicator_token(text)','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.app_mark_onboarding_used(text)','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.app_touch_indicator_token(text)','EXECUTE') THEN
+    RAISE EXCEPTION 'ACL das RPCs antigas ficou fora da matriz esperada.';
+  END IF;
+END;
+$postcheck$;
+
+COMMIT;
+NOTIFY pgrst, 'reload schema';
