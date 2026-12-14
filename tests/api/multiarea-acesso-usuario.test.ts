@@ -91,7 +91,22 @@ describe('POST /api/multiarea/acesso-usuario', () => {
     expect(json.access_mode).toBe('selected')
     expect(json.granted_area_ids).toEqual([3])
     expect(json.areas[0]).toMatchObject({ id: 3, catalog_code: 'trabalho' })
+    expect(json.can_manage).toBe(true)
     expect(JSON.stringify(json)).not.toContain('inssPassword')
+  })
+
+  it('nao expoe can_manage para usuario comum', async () => {
+    mocks.requireSessionContext.mockResolvedValue({ ...ctx, user: { id: 10, is_superadmin: false } })
+    mocks.from.mockImplementation((tabela: string) => {
+      if (tabela === 'user_organizations') return cadeia({ data: { id: 'm1', user_id: 10, role_key: 'lawyer' }, error: null })
+      if (tabela === 'organization_member_area_access') return cadeia({ data: null, error: null })
+      if (tabela === 'organization_member_area_grants') return cadeia({ data: [], error: null })
+      if (tabela === 'law_areas') return cadeia({ data: [], error: null })
+      return cadeia({ data: [], error: null })
+    })
+    const res = await POST(post({ action: 'get', user_id: 10 }))
+    expect(res.status).toBe(200)
+    expect((await res.json()).can_manage).toBe(false)
   })
 
   it('exige members.manage para salvar', async () => {

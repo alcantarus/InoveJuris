@@ -68,6 +68,7 @@ describe('POST /api/multiarea/organizacao-areas', () => {
   it('lista areas da organizacao e ambiente da sessao', async () => {
     mocks.from.mockImplementation((tabela: string) => {
       if (tabela === 'organizations') return cadeia({ data: { id: 'org-demo', name: 'Demo' }, error: null })
+      if (tabela === 'user_organizations') return cadeia({ data: { role_key: 'admin' }, error: null })
       if (tabela === 'law_areas') return cadeia({ data: [{ id: 3, name: 'Trabalho', is_enabled: true }], error: null })
       return cadeia({ data: [{ id: 'c1', code: 'trabalho', name: 'Trabalho', state: 'active', display_order: 60 }], error: null })
     })
@@ -77,6 +78,7 @@ describe('POST /api/multiarea/organizacao-areas', () => {
     expect(json.environment).toBe('test')
     expect(json.organization).toEqual({ id: 'org-demo', name: 'Demo' })
     expect(json.areas).toHaveLength(1)
+    expect(json.can_manage).toBe(true)
   })
 
   it('responde 403 na leitura sem users.read', async () => {
