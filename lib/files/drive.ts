@@ -188,6 +188,20 @@ export async function downloadFromDrive(
   return res
 }
 
+/** Metadados do arquivo (usados para conferir o que o cliente diz ter enviado). */
+export async function getFileMetadata(
+  fileId: string,
+  token: string,
+  d?: Partial<DriveDeps>
+): Promise<{ id: string; name?: string; size?: string; mimeType?: string; md5Checksum?: string; parents?: string[]; trashed?: boolean }> {
+  const { fetch: f, apiUrl } = deps(d)
+  return driveJson(
+    `${apiUrl}/files/${encodeURIComponent(fileId)}?fields=id,name,size,mimeType,md5Checksum,parents,trashed`,
+    token,
+    f
+  )
+}
+
 /** Envia para a lixeira (exclusão reversível por 30 dias). */
 export async function trashOnDrive(fileId: string, token: string, d?: Partial<DriveDeps>): Promise<void> {
   const { fetch: f, apiUrl } = deps(d)

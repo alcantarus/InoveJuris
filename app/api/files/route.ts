@@ -1,0 +1,169 @@
+import { NextResponse } from 'next/server'
+import { randomUUID } from 'node:crypto'
+import { authErrorResponse, requireSessionContext, serverCan } from '@/lib/server-auth'
+import { createServiceRoleClient } from '@/lib/supabase-service'
+import { UUID_RE } from '@/lib/multiarea'
+import {
+  createResumableSession,
+  driveConfigFromEnv,
+  ensureFolderPath,
+  getAccessToken,
+  getFileMetadata,
+} from '@/lib/files/drive'
+import { folderPath, safeFileName, sanitizeFileNameInput } from '@/lib/files/path'
+
+export const runtime = 'nodejs'
+
+const MODULE_PERMISSION: Record<string, string> = {
+  clientes: 'clients',
+  documentos: 'documents',
+  // Marketing ainda não tem slugs próprios no catálogo; usa o de documentos.
+  marketing: 'documents',
+}
+
+const MIME_PERMITIDOS = new Set([
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'text/plain',
+  'audio/mpeg',
+  'audio/ogg',
+  'video/mp4',
+])
+
+const LIMITE_BYTES = 2 * 1024 * 1024 * 1024
+
+function fail(error: string, status = 400) {
+  return NextResponse.json({ success: false, error }, { status })
+}
+
+function lerTamanho(v: unknown): number | null {
+  const n = Number(v)
+  return Number.isInteger(n) && n > 0 && n <= LIMITE_BYTES ? n : null
+}
+
+export async function POST(request: Request) {
+  try {
+    const ctx = await requireSessionContext()
+    const body = await request.json().catch(() => ({}))
+    const action = typeof body.action === 'string' ? body.action : ''
+    if (action !== 'upload_session' && action !== 'complete') return fail('Ação inválida.')
+
+    const modulo = typeof body.module === 'string' ? body.module : ''
+    const prefixo = MODULE_PERMISSION[modulo]
+    if (!prefixo) return fail('Módulo inválido.')
+    const permissao = action === 'upload_session' ? `${prefixo}.create` : `${prefixo}.create`
+    if (!(await serverCan(ctx, permissao))) return fail('Acesso negado.', 403)
+
+    const config = driveConfigFromEnv()
+    if (!config) return fail('Armazenamento no Drive não configurado.', 503)
+
+    const admin = createServiceRoleClient()
+    const { data: org, error: orgErr } = await admin
+      .from('organizations')
+      .select('id, name, is_demo')
+      .eq('id', ctx.organizationId)
+      .maybeSingle()
+    if (orgErr || !org) return fail('Organização não encontrada.', 404)
+
+    // Cliente só quando informado: precisa existir E ser da mesma organização.
+    let cliente: { id: number; name: string } | null = null
+    if (body.client_id !== undefined && body.client_id !== null && body.client_id !== '') {
+      const clientId = Number(body.client_id)
+      if (!Number.isInteger(clientId) || clientId <= 0) return fail('Cliente inválido.')
+      const { data } = await admin
+        .from('clients')
+        .select('id, name, organization_id')
+        .eq('id', clientId)
+        .maybeSingle()
+      if (!data || data.organization_id !== ctx.organizationId) return fail('Cliente não encontrado.', 404)
+      cliente = { id: Number(data.id), name: String(data.name) }
+    }
+
+    const token = await getAccessToken(config)
+    const segmentos = folderPath({
+      orgName: String(org.name),
+      module: modulo,
+      clientName: cliente?.name,
+      clientId: cliente?.id,
+    })
+
+    if (action === 'upload_session') {
+      const nome = sanitizeFileNameInput(typeof body.name === 'string' ? body.name : '')
+      if (!nome) return fail('Nome do arquivo inválido.')
+      const mime = typeof body.mime === 'string' ? body.mime.trim().toLowerCase() : ''
+      if (!MIME_PERMITIDOS.has(mime)) return fail('Tipo de arquivo não permitido.')
+      const size = lerTamanho(body.size)
+      if (!size) return fail('Tamanho inválido (máximo 2 GB).')
+
+      // Id gerado no servidor: o cliente não escolhe o registro nem o caminho.
+      const fileId = randomUUID()
+      const finalName = safeFileName(nome, fileId)
+      const { folderId } = await ensureFolderPath(config, segmentos, token)
+      const uploadUrl = await createResumableSession(
+        { folderId, name: finalName, mime, size },
+        token
+      )
+      return NextResponse.json({
+        success: true,
+        file_id: fileId,
+        folder_id: folderId,
+        final_name: finalName,
+        upload_url: uploadUrl,
+      })
+    }
+
+    // complete: confere no Drive antes de indexar.
+    const fileId = typeof body.file_id === 'string' && UUID_RE.test(body.file_id) ? body.file_id : ''
+    if (!fileId) return fail('Registro inválido.')
+    const driveFileId = typeof body.drive_file_id === 'string' ? body.drive_file_id.trim() : ''
+    if (!driveFileId) return fail('Arquivo do Drive inválido.')
+    const folderId = typeof body.folder_id === 'string' ? body.folder_id.trim() : ''
+    if (!folderId) return fail('Pasta inválida.')
+    const sha256 = typeof body.sha256 === 'string' ? body.sha256.trim().toLowerCase() : ''
+    if (!/^[0-9a-f]{64}$/.test(sha256)) return fail('Identificador de integridade inválido.')
+
+    const meta = await getFileMetadata(driveFileId, token)
+    if (!meta || meta.trashed) return fail('O arquivo não está disponível no Drive.', 404)
+    if (!Array.isArray(meta.parents) || !meta.parents.includes(folderId)) {
+      return fail('O arquivo não está na pasta esperada.', 409)
+    }
+    const sizeReal = Number(meta.size)
+    const sizeDeclarado = lerTamanho(body.size)
+    if (!sizeDeclarado || sizeReal !== sizeDeclarado) return fail('Tamanho divergente do enviado.', 409)
+
+    const { data: repetido } = await admin
+      .from('files')
+      .select('id')
+      .eq('drive_file_id', driveFileId)
+      .maybeSingle()
+    if (repetido) return fail('Este arquivo já foi indexado.', 409)
+
+    const { error: insErr } = await admin.from('files').insert({
+      id: fileId,
+      organization_id: ctx.organizationId,
+      environment: org.is_demo ? 'test' : 'production',
+      module: modulo,
+      document_type: typeof body.document_type === 'string' ? body.document_type.slice(0, 60) : null,
+      client_id: cliente?.id ?? null,
+      name: sanitizeFileNameInput(typeof body.name === 'string' ? body.name : '') || String(meta.name || 'arquivo'),
+      mime: String(meta.mimeType || body.mime || 'application/octet-stream'),
+      size: sizeReal,
+      sha256,
+      drive_file_id: driveFileId,
+      drive_folder_id: folderId,
+      uploaded_by: ctx.userId,
+    })
+    if (insErr) return fail('Não foi possível indexar o arquivo.', 500)
+
+    return NextResponse.json({ success: true, id: fileId, md5: meta.md5Checksum ?? null })
+  } catch (error) {
+    const authResponse = authErrorResponse(error)
+    if (authResponse) return authResponse
+    console.error('[files/post]', error instanceof Error ? error.message : 'erro')
+    return fail('Falha ao processar o arquivo.', 500)
+  }
+}

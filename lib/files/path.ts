@@ -49,6 +49,12 @@ export function folderPath(parts: {
   return out
 }
 
+/** Nome vindo do usuário: limpo, ou vazio quando não sobra nada útil. */
+export function sanitizeFileNameInput(raw: string): string {
+  const nome = sanitizeSegment(raw, 120)
+  return nome === 'sem-nome' ? '' : nome
+}
+
 /** Nome final do arquivo: prefixado pelo id do registro, com extensão segura. */
 export function safeFileName(original: string, fileId: string, date = new Date()): string {
   const raw = String(original ?? '')
