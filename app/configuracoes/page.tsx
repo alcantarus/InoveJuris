@@ -70,7 +70,7 @@ const tabs = [
 
 export default function SettingsPage() {
   const router = useRouter();
-  const { user, loading, can, permissionsReady } = useAuth();
+  const { user, loading, can, permissionsReady, demoMode } = useAuth();
   const [activeTab, setActiveTab] = useState(tabs[0].id);
   const [searchQuery, setSearchQuery] = useState('');
   const [navOpen, setNavOpen] = useState(false);
@@ -142,7 +142,9 @@ export default function SettingsPage() {
 
   const normalizedSearchQuery = normalizeSearchText(searchQuery)
   // A identidade do ambiente só é configurável por superadmin na homologação.
-  const canConfigureEnvironment = user?.is_superadmin === true && getAppEnv() === 'test'
+  // A identidade do ambiente é editável quando há contexto de homologação:
+  // deploy de testes OU organização ativa de demonstração (não depende do deploy).
+  const canConfigureEnvironment = user?.is_superadmin === true && (getAppEnv() === 'test' || demoMode)
   const availableTabs = tabs.filter(tab => tab.id !== 'environment' || canConfigureEnvironment)
   const filteredTabs = availableTabs.filter(tab => {
     if (!normalizedSearchQuery) return true
