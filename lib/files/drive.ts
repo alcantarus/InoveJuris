@@ -20,7 +20,9 @@ export interface DriveDeps {
 const TOKEN_URL = 'https://oauth2.googleapis.com/token'
 const API_URL = 'https://www.googleapis.com/drive/v3'
 const UPLOAD_URL = 'https://www.googleapis.com/upload/drive/v3'
-const SCOPE = 'https://www.googleapis.com/auth/drive.file'
+// Escopo completo do Drive: necessário para enxergar a pasta compartilhada
+// já existente. A conta de serviço tem acesso somente a essa pasta.
+const SCOPE = 'https://www.googleapis.com/auth/drive'
 
 const deps = (d?: Partial<DriveDeps>): DriveDeps => ({
   fetch: d?.fetch ?? fetch,

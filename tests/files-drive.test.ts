@@ -41,7 +41,7 @@ describe('conector do Drive', () => {
     const claims = JSON.parse(Buffer.from(c, 'base64url').toString())
     expect(claims.iss).toBe(cfg.clientEmail)
     expect(claims.aud).toBe('https://oauth2.googleapis.com/token')
-    expect(claims.scope).toBe('https://www.googleapis.com/auth/drive.file')
+    expect(claims.scope).toBe('https://www.googleapis.com/auth/drive')
     expect(claims.exp - claims.iat).toBe(3600)
     const verify = createVerify('RSA-SHA256')
     verify.update(`${h}.${c}`)
