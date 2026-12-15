@@ -3215,27 +3215,32 @@ export default function OrganizacaoPage() {
                 </div>
                 {(() => {
                   const disponiveis = companies.filter(c => !(ficha360.companies || []).some(x => x.id === c.id))
-                  if (!disponiveis.length) return null
                   return (
                     <div className="mt-5 rounded-2xl border border-[#e3e8f2] bg-[#f9fbfe] p-4">
                       <div className="text-sm font-bold text-slate-800">Adicionar a outra organização</div>
                       <p className="text-xs text-slate-500">A mesma pessoa pode ter 1, 2, 3 ou mais acessos. Cada um é configurado separadamente.</p>
-                      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                        <select value={orgNova} onChange={e => setOrgNova(e.target.value)} className={SYNAPSE_INPUT}>
-                          <option value="">Escolha a organização…</option>
-                          {disponiveis.map(c => (
-                            <option key={c.id} value={c.id}>{c.name} · {c.is_demo ? 'Demonstração' : 'Produção'}</option>
-                          ))}
-                        </select>
-                        <button
-                          type="button"
-                          disabled={!orgNova}
-                          onClick={() => { const alvo = ficha360; const org = orgNova; setFicha360(null); convidarParaOrganizacao(alvo, org) }}
-                          className={`${BTN_PRIMARY_FOOTER} disabled:cursor-not-allowed disabled:opacity-40`}
-                        >
-                          <Plus size={15} /> Abrir convite
-                        </button>
-                      </div>
+                      {disponiveis.length ? (
+                        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                          <select value={orgNova} onChange={e => setOrgNova(e.target.value)} className={SYNAPSE_INPUT}>
+                            <option value="">Escolha a organização…</option>
+                            {disponiveis.map(c => (
+                              <option key={c.id} value={c.id}>{c.name} · {c.is_demo ? 'Demonstração' : 'Produção'}</option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            disabled={!orgNova}
+                            onClick={() => { const alvo = ficha360; const org = orgNova; setFicha360(null); convidarParaOrganizacao(alvo, org) }}
+                            className={`${BTN_PRIMARY_FOOTER} disabled:cursor-not-allowed disabled:opacity-40`}
+                          >
+                            <Plus size={15} /> Abrir convite
+                          </button>
+                        </div>
+                      ) : (
+                        <p className="mt-2 rounded-xl border border-dashed border-[#e3e8f2] bg-white p-3 text-xs text-slate-500">
+                          Esta pessoa já participa de todas as organizações que o seu acesso alcança. Para um novo acesso, um administrador precisa criar outra organização.
+                        </p>
+                      )}
                     </div>
                   )
                 })()}
