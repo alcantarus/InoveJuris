@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
 import {
-  AlertTriangle, ArrowLeft, ArrowRight, Briefcase, Building2, Check, ChevronDown, HelpCircle, KeyRound, MailPlus, Pencil,
+  Activity, AlertTriangle, ArrowLeft, ArrowRight, Briefcase, Building2, Check, ChevronDown, HelpCircle, KeyRound, MailPlus, Pencil,
   Plus, RotateCcw, Search, Settings2, Shield, ShieldCheck, UserPlus, Users, X, type LucideIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -42,7 +42,30 @@ type Person = {
   is_shared_account?: boolean | null
   mfa_required?: boolean | null
   mfa_enabled?: boolean | null
-  companies?: Array<{ id: string; name: string; is_demo: boolean }>
+  companies?: Array<{
+    id: string
+    name: string
+    is_demo: boolean
+    profile?: string | null
+    areas_granted?: number
+    areas_enabled?: number
+    access_mode?: string
+    is_admin?: boolean
+  }>
+}
+type OverviewOrganization = {
+  id: string
+  name: string
+  is_demo: boolean
+  members: number
+  admins: number
+  areas_enabled: number
+}
+type OverviewPerson = { id: number; companies: NonNullable<Person['companies']> }
+type Overview = {
+  organizations: OverviewOrganization[]
+  people: OverviewPerson[]
+  profiles: string[]
 }
 type Permission = { slug: string; description: string }
 
@@ -63,6 +86,74 @@ const envBadgeClass = (env: string) =>
   env === 'test'
     ? 'border-amber-200 bg-amber-50 text-amber-700'
     : 'border-emerald-200 bg-emerald-50 text-emerald-700'
+
+const ESTADO_TONE: Record<string, string> = {
+  ok: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+  warn: 'border-amber-200 bg-amber-50 text-amber-700',
+  bad: 'border-red-200 bg-red-50 text-red-700',
+  muted: 'border-slate-200 bg-slate-50 text-slate-500',
+}
+
+function estadoAcesso(expiration?: string | null): { label: string; tone: 'ok' | 'warn' | 'bad' | 'muted' } {
+  if (!expiration) return { label: 'Nunca expira', tone: 'muted' }
+  const hoje = new Date()
+  hoje.setHours(0, 0, 0, 0)
+  const data = new Date(expiration)
+  if (Number.isNaN(data.getTime())) return { label: 'Sem data', tone: 'muted' }
+  data.setHours(0, 0, 0, 0)
+  const dias = Math.round((data.getTime() - hoje.getTime()) / 86400000)
+  if (dias < 0) return { label: 'Expirada', tone: 'bad' }
+  if (dias === 0) return { label: 'Expira hoje', tone: 'warn' }
+  if (dias <= 30) return { label: `Expira em ${dias} dia${dias === 1 ? '' : 's'}`, tone: 'warn' }
+  return { label: 'Ativa', tone: 'ok' }
+}
+
+function iniciais(nome: string): string {
+  const partes = nome.trim().split(/\s+/).filter(Boolean)
+  if (partes.length === 0) return '?'
+  if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase()
+  return `${partes[0][0]}${partes[partes.length - 1][0]}`.toUpperCase()
+}
+
+function forcaSenha(senha: string): { label: string; tone: 'ok' | 'warn' | 'bad' | 'muted'; pct: number } {
+  if (!senha) return { label: '', tone: 'muted', pct: 0 }
+  const pontos = [
+    senha.length >= 12,
+    /[a-z]/.test(senha),
+    /[A-Z]/.test(senha),
+    /\d/.test(senha),
+    /[^A-Za-z0-9]/.test(senha),
+  ].filter(Boolean).length
+  if (pontos <= 2) return { label: 'Fraca', tone: 'bad', pct: 33 }
+  if (pontos <= 3) return { label: 'Média', tone: 'warn', pct: 66 }
+  return { label: 'Forte', tone: 'ok', pct: 100 }
+}
+
+function gerarSenhaForte(): string {
+  const letras = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
+  const numeros = '23456789'
+  const simbolos = '!@#$%&*?'
+  const todos = `${letras}${numeros}${simbolos}`
+  const sorteia = (max: number) => {
+    const buffer = new Uint32Array(1)
+    crypto.getRandomValues(buffer)
+    return buffer[0] % max
+  }
+  const base = [
+    letras[sorteia(letras.length)],
+    letras[sorteia(letras.length)].toUpperCase(),
+    numeros[sorteia(numeros.length)],
+    simbolos[sorteia(simbolos.length)],
+  ]
+  for (let i = 0; i < 12; i += 1) base.push(todos[sorteia(todos.length)])
+  for (let i = base.length - 1; i > 0; i -= 1) {
+    const j = sorteia(i + 1)
+    const tmp = base[i]
+    base[i] = base[j]
+    base[j] = tmp
+  }
+  return base.join('')
+}
 
 // Padrão visual SYNAPSE das telas cadastrais: labels pequenas em caixa alta,
 // inputs com foco azul suave, seções agrupadas em card e rodapé fixo de ações.
@@ -325,7 +416,7 @@ const authAction = (action: string, payload: Record<string, unknown> = {}) =>
   postJson('/api/auth/session', { action, ...payload })
 
 export default function OrganizacaoPage() {
-  const { user, activeOrganizationId } = useAuth()
+  const { user, activeOrganizationId, switchOrganization } = useAuth()
   // Criar/editar escritórios é restrito às contas de `lib/org-admins.ts`
   // (as mesmas que a rota e a função PostgreSQL autorizam). A ocultação é
   // apenas de interface; rota e banco continuam validando de forma efetiva.
@@ -337,6 +428,7 @@ export default function OrganizacaoPage() {
   const [inviteOpen, setInviteOpen] = useState(false)
   const [inviteHighlight, setInviteHighlight] = useState<string | null>(null)
   const [people, setPeople] = useState<Person[]>([])
+  const [overview, setOverview] = useState<Overview | null>(null)
   const [mfaBusy, setMfaBusy] = useState<number | null>(null)
   const [companies, setCompanies] = useState<Company[]>([])
   const [profiles, setProfiles] = useState<Profile[]>([])
@@ -396,6 +488,12 @@ export default function OrganizacaoPage() {
   denyRef.current = deny
   const [permMode, setPermMode] = useState<'simple' | 'advanced'>('simple')
   const [saving, setSaving] = useState(false)
+  // Acesso por area no assistente (apenas para a organizacao da sessao, que e
+  // a unica em que a API de acesso por area pode gravar).
+  const [areasSessao, setAreasSessao] = useState<Array<{ id: number; name: string; is_enabled: boolean }>>([])
+  const [areasSessaoLoading, setAreasSessaoLoading] = useState(false)
+  const [areasModo, setAreasModo] = useState<'all_enabled' | 'selected'>('selected')
+  const [areasSelecionadas, setAreasSelecionadas] = useState<Set<number>>(new Set())
   const [centralResource, setCentralResource] = useState<string>('documents')
   const [impactPrefix, setImpactPrefix] = useState<string>('documents')
   const [impactAction, setImpactAction] = useState<'read'|'create'|'update'|'delete'>('delete')
@@ -433,7 +531,7 @@ export default function OrganizacaoPage() {
     if (!isSupabaseConfigured) { setLoading(false); return }
     if (!options?.silent) setLoading(true)
     try {
-      const [peopleRes, companiesRes, profilesRes, permissionsRes, aliasesRes, linksRes] = await Promise.all([
+      const [peopleRes, companiesRes, profilesRes, permissionsRes, aliasesRes, linksRes, overviewRes] = await Promise.all([
         supabase.from('users').select('id, name, email, expiration_date, mfa_required, mfa_enabled, max_concurrent_sessions, is_shared_account').order('name'),
         unified('companies'),
         unified('profiles'),
@@ -442,11 +540,17 @@ export default function OrganizacaoPage() {
         // Uma chamada devolve pessoa -> empresas. Se a RPC ainda nao existe
         // (SQL nao aplicado), cai no fallback abaixo sem quebrar a tela.
         unified('people_companies').catch(() => null),
+        // Resumo agregado (perfil, areas e administradores) sem alterar RPCs.
+        fetch('/api/organization/overview', { credentials: 'same-origin' })
+          .then(r => (r.ok ? r.json() : null))
+          .catch(() => null),
       ])
       if (peopleRes.error) throw peopleRes.error
       setAliases((aliasesRes.data || []) as typeof aliases)
       const basePeople = (peopleRes.data || []) as Person[]
       const list = (companiesRes.organizations || []) as Company[]
+      const overviewData = overviewRes?.success ? (overviewRes as Overview) : null
+      setOverview(overviewData)
 
       // Agrupa os vinculos por pessoa. Fallback: UMA chamada por empresa
       // (antes era uma por pessoa x empresa, em serie).
@@ -469,7 +573,10 @@ export default function OrganizacaoPage() {
         })
       }
 
-      const withCompanies = basePeople.map(p => ({ ...p, companies: byUser.get(p.id) || [] }))
+      const withCompanies = basePeople.map(p => {
+        const enriched = overviewData?.people.find(row => Number(row.id) === Number(p.id))?.companies
+        return { ...p, companies: enriched?.length ? enriched : (byUser.get(p.id) || []) }
+      })
       setPeople(withCompanies)
       setCompanies(list)
       setProfiles(profilesRes.profiles || [])
@@ -1293,7 +1400,7 @@ export default function OrganizacaoPage() {
     if (envFilter === 'demo' && !(demo && !prod)) return false
     if (envFilter === 'none' && (prod || demo)) return false
     if (orgFilter !== 'all' && !(p.companies || []).some(c => c.id === orgFilter)) return false
-    if (perfilFilter !== 'all' && (p.role_name || '') !== perfilFilter) return false
+    if (perfilFilter !== 'all' && !(p.companies || []).some(c => c.profile === perfilFilter)) return false
     const expirado = Boolean(p.expiration_date && new Date(p.expiration_date) < new Date())
     if (statusFilter === 'ativos' && expirado) return false
     if (statusFilter === 'expirados' && !expirado) return false
@@ -1301,18 +1408,96 @@ export default function OrganizacaoPage() {
   })
 
   const resumoPessoas = useMemo(() => {
-    const expirados = people.filter(p => p.expiration_date && new Date(p.expiration_date) < new Date()).length
+    const hoje = new Date()
+    hoje.setHours(0, 0, 0, 0)
+    let expirados = 0
+    let expirando = 0
+    let administradores = 0
     const orgs = new Set<string>()
-    for (const p of people) for (const c of (p.companies || [])) orgs.add(c.id)
-    const perfis = Array.from(new Set(people.map(p => p.role_name).filter((x): x is string => Boolean(x)))).sort()
+    const perfis = new Set<string>()
+    for (const p of people) {
+      if (p.expiration_date) {
+        const data = new Date(p.expiration_date)
+        if (!Number.isNaN(data.getTime())) {
+          data.setHours(0, 0, 0, 0)
+          const dias = Math.round((data.getTime() - hoje.getTime()) / 86400000)
+          if (dias < 0) expirados += 1
+          else if (dias <= 30) expirando += 1
+        }
+      }
+      let admin = false
+      for (const c of (p.companies || [])) {
+        orgs.add(c.id)
+        if (c.profile) perfis.add(c.profile)
+        if (c.is_admin) admin = true
+      }
+      if (admin) administradores += 1
+    }
     return {
       total: people.length,
       ativos: people.length - expirados,
       expirados,
+      expirando,
+      administradores,
       organizacoes: orgs.size,
-      perfis,
+      perfis: Array.from(perfis).sort((a, b) => a.localeCompare(b)),
     }
   }, [people])
+
+  const membroSelecionado = members.find(m => m.user_id === membroAcesso) || null
+  const pessoaSelecionada = people.find(p => p.id === membroAcesso) || null
+  const empresaSelecionada = companies.find(c => c.id === selectedCompany) || null
+
+  const perfilDaPessoa = (p: Person): { label: string; detalhe: string } => {
+    const empresas = p.companies || []
+    const perfis = Array.from(new Set(empresas.map(c => c.profile).filter((x): x is string => Boolean(x))))
+    if (perfis.length === 0) return { label: '—', detalhe: 'Sem perfil definido' }
+    if (perfis.length === 1) {
+      return {
+        label: perfis[0],
+        detalhe: empresas.map(c => `${c.name}: ${c.profile || '—'}`).join(' · '),
+      }
+    }
+    return {
+      label: `${perfis[0]} +${perfis.length - 1}`,
+      detalhe: empresas.map(c => `${c.name}: ${c.profile || '—'}`).join(' · '),
+    }
+  }
+
+  const areasDaPessoa = (p: Person): { label: string; detalhe: string } => {
+    const empresas = p.companies || []
+    if (empresas.length === 0) return { label: '—', detalhe: 'Sem vínculo com organização' }
+    const preferida = empresas.find(c => c.id === selectedCompany) || empresas[0]
+    if (preferida.access_mode === 'all_enabled') {
+      return { label: 'Todas', detalhe: `${preferida.name}: todas as ${preferida.areas_enabled ?? 0} áreas habilitadas` }
+    }
+    if (preferida.areas_enabled == null) return { label: '—', detalhe: `${preferida.name}: acesso por área não carregado` }
+    return {
+      label: `${preferida.areas_granted ?? 0} de ${preferida.areas_enabled}`,
+      detalhe: empresas.map(c => `${c.name}: ${c.access_mode === 'all_enabled' ? 'todas' : `${c.areas_granted ?? 0} de ${c.areas_enabled ?? 0}`}`).join(' · '),
+    }
+  }
+
+  const entrarNaOrganizacao = async (empresa: Company) => {
+    if (empresa.id === activeOrganizationId) {
+      toast.info('Você já está nesta organização.')
+      return
+    }
+    const resultado = await switchOrganization(empresa.id)
+    if (!resultado.success) toast.error(resultado.error || 'Não foi possível entrar na organização.')
+  }
+
+  const abrirAreasDaOrganizacao = async (empresa: Company) => {
+    if (empresa.id !== activeOrganizationId) {
+      const resultado = await switchOrganization(empresa.id, { reload: false })
+      if (!resultado.success) {
+        toast.error(resultado.error || 'Não foi possível trocar para a organização.')
+        return
+      }
+    }
+    setSelectedCompany(empresa.id)
+    setTab('areas')
+  }
 
   return (
     <DashboardLayout>
@@ -1389,6 +1574,12 @@ export default function OrganizacaoPage() {
                     </button>
                   )
                 })}
+                <a
+                  href="/auditoria"
+                  className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#e3e8f2] bg-white px-2.5 py-1 text-[12px] font-semibold text-slate-500 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
+                >
+                  <Activity size={13} /> Auditoria
+                </a>
               </div>
             )}
           </div>
@@ -1427,8 +1618,10 @@ export default function OrganizacaoPage() {
               <div className="flex flex-wrap gap-1.5 pb-2 text-[10px] font-bold">
                 <span className="rounded-full border border-[#e3e8f2] bg-[#f9fbfe] px-2 py-0.5 text-slate-500">{resumoPessoas.total} pessoas</span>
                 <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-emerald-700">{resumoPessoas.ativos} ativas</span>
+                <span className={`rounded-full border px-2 py-0.5 ${resumoPessoas.expirando > 0 ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-[#e3e8f2] bg-white text-slate-500'}`}>{resumoPessoas.expirando} expirando</span>
+                <span className="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-blue-700">{resumoPessoas.administradores} administradores</span>
                 {resumoPessoas.expirados > 0 && (
-                  <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-amber-700">{resumoPessoas.expirados} expiradas</span>
+                  <span className="rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-red-700">{resumoPessoas.expirados} expiradas</span>
                 )}
                 <span className="rounded-full border border-[#e3e8f2] bg-white px-2 py-0.5 text-slate-500">{resumoPessoas.organizacoes} organizações</span>
               </div>
@@ -1486,40 +1679,57 @@ export default function OrganizacaoPage() {
             </div>
 
             <div className="hidden overflow-x-auto md:block">
-              <table className="w-full min-w-[680px] text-sm">
+              <table className="w-full min-w-[820px] text-sm">
                 <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
                   <tr>
                     <th className="p-3 text-left">Pessoa</th>
-                    <th className="p-3 text-left">E-mail</th>
-                    <th className="p-3 text-left">Ambiente</th>
-                    <th className="p-3 text-left">Organizações</th>
-                    <th className="p-3 text-left">Ações</th>
+                    <th className="p-3 text-left">Organização</th>
+                    <th className="p-3 text-left">Perfil</th>
+                    <th className="p-3 text-left">Áreas</th>
+                    <th className="p-3 text-left">Estado</th>
+                    <th className="p-3 text-right">Ações</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredPeople.map(p => {
-                    const prod = (p.companies || []).some(c => !c.is_demo)
-                    const demo = (p.companies || []).some(c => c.is_demo)
+                    const perfil = perfilDaPessoa(p)
+                    const areas = areasDaPessoa(p)
+                    const estado = estadoAcesso(p.expiration_date)
                     return (
                       <tr key={p.id} className="border-t border-[#eef2f9] transition-colors hover:bg-[#f6faff]">
-                        <td className="p-3 font-semibold">{p.name}</td>
-                        <td className="p-3 text-slate-600">{p.email}</td>
                         <td className="p-3">
-                          <div className="flex flex-wrap gap-1">
-                            {prod && <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">● Produção</span>}
-                            {demo && <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">● Homologação</span>}
-                            {!prod && !demo && <span className="inline-flex items-center gap-1 rounded-full border border-[#e3e8f2] bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-500">Sem acesso</span>}
-                          </div>
+                          <div className="font-semibold text-slate-900">{p.name}</div>
+                          <div className="break-all text-xs text-slate-500">{p.email}</div>
                         </td>
                         <td className="p-3 text-xs text-slate-600">
                           {(p.companies || []).length === 0 && <span className="text-slate-400">Sem vínculo</span>}
                           <div className="flex flex-wrap gap-1">
                             {(p.companies || []).map(c => (
-                              <span key={c.id} className={`inline-block max-w-[14rem] rounded-full border px-2 py-0.5 align-top text-[10px] font-semibold ${c.is_demo ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`}>
+                              <span key={c.id} title={`${c.name} · ${c.is_demo ? 'Homologação' : 'Produção'}`} className={`inline-block max-w-[14rem] rounded-full border px-2 py-0.5 align-top text-[10px] font-semibold ${c.is_demo ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`}>
                                 {c.name}
                               </span>
                             ))}
                           </div>
+                        </td>
+                        <td className="p-3 text-xs text-slate-700">
+                          <span className="font-semibold" title={perfil.detalhe}>{perfil.label}</span>
+                        </td>
+                        <td className="p-3 text-xs">
+                          <span
+                            title={areas.detalhe}
+                            className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                              areas.label === 'Todas'
+                                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                                : areas.label === '—'
+                                  ? 'border-slate-200 bg-slate-50 text-slate-500'
+                                  : 'border-[#e3e8f2] bg-[#f9fbfe] text-slate-600'
+                            }`}
+                          >
+                            {areas.label}
+                          </span>
+                        </td>
+                        <td className="p-3">
+                          <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold ${ESTADO_TONE[estado.tone]}`}>{estado.label}</span>
                         </td>
                         <td className="p-3">
                           <div className="flex items-center justify-end gap-2">
@@ -1570,6 +1780,9 @@ export default function OrganizacaoPage() {
               {filteredPeople.map(p => {
                 const prod = (p.companies || []).some(c => !c.is_demo)
                 const demo = (p.companies || []).some(c => c.is_demo)
+                const perfil = perfilDaPessoa(p)
+                const areas = areasDaPessoa(p)
+                const estado = estadoAcesso(p.expiration_date)
                 return (
                   <div key={p.id} className="space-y-2 p-4">
                     <div className="flex items-start justify-between gap-3">
@@ -1629,12 +1842,23 @@ export default function OrganizacaoPage() {
                         </span>
                       ))}
                     </div>
+                    <div className="flex flex-wrap gap-1">
+                      <span className="rounded-full border border-[#e3e8f2] bg-[#f9fbfe] px-2 py-0.5 text-[10px] font-bold text-slate-600" title={perfil.detalhe}>{perfil.label}</span>
+                      <span className="rounded-full border border-[#e3e8f2] bg-white px-2 py-0.5 text-[10px] font-bold text-slate-600" title={areas.detalhe}>
+                        {areas.label === '—' ? 'sem áreas' : `Áreas: ${areas.label}`}
+                      </span>
+                      <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${ESTADO_TONE[estado.tone]}`}>{estado.label}</span>
+                    </div>
                   </div>
                 )
               })}
               {filteredPeople.length === 0 && (
                 <p className="p-6 text-center text-sm text-slate-500">Nenhuma pessoa encontrada.</p>
               )}
+            </div>
+            <div className="border-t border-[#eef2f9] bg-blue-50/50 p-3 text-[11px] leading-relaxed text-blue-900">
+              <b>Como ler:</b> a coluna <b>Áreas</b> mostra quantas áreas a pessoa acessa em relação às habilitadas na organização dela.
+              <b> Todas</b> acompanha automaticamente áreas habilitadas no futuro. A coluna <b>Perfil</b> é o ponto de partida; exceções individuais aparecem no assistente.
             </div>
           </div>
         )}
@@ -1675,31 +1899,66 @@ export default function OrganizacaoPage() {
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {filteredCompanies.map(c => {
                 const active = selectedCompany === c.id
+                const stats = overview?.organizations.find(o => o.id === c.id)
+                const totalMembros = stats?.members ?? c.members ?? 0
+                const totalAdmins = stats?.admins ?? 0
+                const totalAreas = stats?.areas_enabled ?? 0
+                const sessaoAtual = c.id === activeOrganizationId
                 return (
-                  <button
+                  <article
                     key={c.id}
-                    onClick={() => { setSelectedCompany(c.id); setOrgDrawerOpen(true) }}
-                    className={`group rounded-2xl border p-4 text-left transition ${active && orgDrawerOpen ? 'border-blue-300 bg-blue-50/40 ring-1 ring-blue-500/20' : 'border-[#e3e8f2] bg-white shadow-[0_4px_14px_rgba(20,35,70,.04)] hover:border-blue-200 hover:bg-[#f6faff]'}`}
+                    className={`group rounded-2xl border p-4 transition ${active && orgDrawerOpen ? 'border-blue-300 bg-blue-50/40 ring-1 ring-blue-500/20' : 'border-[#e3e8f2] bg-white shadow-[0_4px_14px_rgba(20,35,70,.04)] hover:border-blue-200 hover:bg-[#f6faff]'}`}
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="break-words text-sm font-bold text-slate-900">{c.name}</span>
-                          <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${c.is_demo ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`}>
-                            {c.is_demo ? 'Homologação' : 'Produção'}
-                          </span>
+                    <button
+                      type="button"
+                      onClick={() => { setSelectedCompany(c.id); setOrgDrawerOpen(true) }}
+                      className="w-full text-left"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="break-words text-sm font-bold text-slate-900">{c.name}</span>
+                            <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${c.is_demo ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`}>
+                              {c.is_demo ? 'Homologação' : 'Produção'}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs text-slate-500">
+                            {[(c as any).documento, [(c as any).cidade, (c as any).uf].filter(Boolean).join('/')].filter(Boolean).join(' · ') || 'Sem dados cadastrais'}
+                          </p>
                         </div>
-                        <p className="mt-1 text-xs text-slate-500">
-                          {[(c as any).documento, [(c as any).cidade, (c as any).uf].filter(Boolean).join('/')].filter(Boolean).join(' · ') || 'Sem dados cadastrais'}
-                        </p>
+                        <span className="shrink-0 rounded-lg bg-blue-50 px-2 py-1 text-xs font-bold text-blue-700">{totalMembros}</span>
                       </div>
-                      <span className="shrink-0 rounded-lg bg-blue-50 px-2 py-1 text-xs font-bold text-blue-700">{c.members ?? 0}</span>
+                    </button>
+                    <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                      <div className="rounded-xl bg-[#f9fbfe] p-2"><div className="text-lg font-black text-slate-900">{totalMembros}</div><div className="text-[10px] text-slate-500">membros</div></div>
+                      <div className="rounded-xl bg-[#f9fbfe] p-2"><div className="text-lg font-black text-slate-900">{totalAdmins}</div><div className="text-[10px] text-slate-500">admins</div></div>
+                      <div className="rounded-xl bg-[#f9fbfe] p-2"><div className="text-lg font-black text-slate-900">{totalAreas}</div><div className="text-[10px] text-slate-500">áreas habilitadas</div></div>
                     </div>
-                    <div className="mt-3 flex items-center justify-between text-[11px] text-slate-500">
-                      <span>{c.members ?? 0} membro(s)</span>
-                      <span className="font-semibold text-blue-700 group-hover:underline">Abrir painel →</span>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void entrarNaOrganizacao(c)}
+                        disabled={sessaoAtual}
+                        className={`rounded-xl px-3 py-2 text-xs font-bold text-white transition ${sessaoAtual ? 'cursor-default bg-slate-300' : 'bg-gradient-to-r from-blue-600 to-cyan-500 hover:opacity-95'}`}
+                      >
+                        {sessaoAtual ? 'Sessão atual' : 'Entrar'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setSelectedCompany(c.id); setOrgDrawerOpen(true) }}
+                        className="rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-[#f6faff] hover:text-blue-700"
+                      >
+                        Gerenciar membros
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void abrirAreasDaOrganizacao(c)}
+                        className="rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-[#f6faff] hover:text-blue-700"
+                      >
+                        Áreas habilitadas
+                      </button>
                     </div>
-                  </button>
+                  </article>
                 )
               })}
               {filteredCompanies.length === 0 && (
@@ -1707,6 +1966,20 @@ export default function OrganizacaoPage() {
                   Nenhuma organização encontrada.
                 </div>
               )}
+            </div>
+
+            <div className="grid gap-3 md:grid-cols-2">
+              <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
+                <h2 className="text-sm font-black text-slate-900">Como o ambiente é decidido</h2>
+                <ul className="mt-3 space-y-2 text-xs text-slate-600">
+                  <li className="rounded-xl bg-[#f9fbfe] p-2"><b>Demonstração</b> → ambiente <b>test</b> (dados fictícios).</li>
+                  <li className="rounded-xl bg-[#f9fbfe] p-2"><b>Demais organizações</b> → ambiente <b>production</b>.</li>
+                  <li className="rounded-xl bg-[#f9fbfe] p-2">O ambiente vem do vínculo da pessoa com a organização, nunca de um campo digitado.</li>
+                </ul>
+              </div>
+              <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+                <b>Trocar de organização troca o ambiente da sessão.</b> Ao abrir a ficha de outra organização, o cartão de acesso por área avisa e não consulta dados antes de você entrar na organização correta.
+              </div>
             </div>
 
             {orgDrawerOpen && drawerCompany && (
@@ -1744,8 +2017,28 @@ export default function OrganizacaoPage() {
                         <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Documento</dt><dd className="text-slate-800">{(drawerCompany as any).documento || '-'}</dd></div>
                         <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Cidade/UF</dt><dd className="text-slate-800">{[(drawerCompany as any).cidade, (drawerCompany as any).uf].filter(Boolean).join('/') || '-'}</dd></div>
                         <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Ambiente</dt><dd className="text-slate-800">{drawerCompany.is_demo ? 'Homologação/Demo' : 'Produção'}</dd></div>
-                        <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Membros</dt><dd className="text-slate-800">{drawerCompany.members ?? members.length}</dd></div>
+                        <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Membros</dt><dd className="text-slate-800">{overview?.organizations.find(o => o.id === drawerCompany.id)?.members ?? drawerCompany.members ?? members.length}</dd></div>
+                        <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Administradores</dt><dd className="text-slate-800">{overview?.organizations.find(o => o.id === drawerCompany.id)?.admins ?? '—'}</dd></div>
+                        <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Áreas habilitadas</dt><dd className="text-slate-800">{overview?.organizations.find(o => o.id === drawerCompany.id)?.areas_enabled ?? '—'}</dd></div>
                       </dl>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => void abrirAreasDaOrganizacao(drawerCompany)}
+                          className={BTN_OUTLINE}
+                        >
+                          <Briefcase size={13} /> Áreas habilitadas
+                        </button>
+                        {drawerCompany.id !== activeOrganizationId && (
+                          <button
+                            type="button"
+                            onClick={() => void entrarNaOrganizacao(drawerCompany)}
+                            className={BTN_SECONDARY}
+                          >
+                            <Building2 size={13} /> Entrar nesta organização
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     <div className="rounded-xl border border-[#e3e8f2] bg-white p-4">
@@ -1809,13 +2102,17 @@ export default function OrganizacaoPage() {
 
         {tab === 'perfis' && !loading && (
           <div className="space-y-3">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs text-slate-500">
-                {showAllEnvs
-                  ? 'Mostrando perfis de todos os ambientes'
-                  : `Mostrando perfis de ${ENV_LABEL[activeEnv]}`}
-                {' · '}{visibleProfiles.length} perfil(is)
-              </p>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <h2 className="text-xl font-black tracking-tight text-slate-900">Perfis &amp; RBAC</h2>
+                <p className="text-sm text-slate-500">Um perfil é o ponto de partida. Exceções são por pessoa.</p>
+                <p className="mt-1 text-xs text-slate-500">
+                  {showAllEnvs
+                    ? 'Mostrando perfis de todos os ambientes'
+                    : `Mostrando perfis de ${ENV_LABEL[activeEnv]}`}
+                  {' · '}{visibleProfiles.length} perfil(is)
+                </p>
+              </div>
               <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-600">
                 <input
                   type="checkbox"
@@ -1847,7 +2144,6 @@ export default function OrganizacaoPage() {
                     return (
                       <>
                         <p className="mt-2 text-[11px] leading-snug text-slate-500" title={r.frase}>{r.frase}</p>
-                        <p className="mt-1 text-[10px] font-bold text-slate-400">{usos} pessoa(s) com este perfil na empresa selecionada</p>
                         <details className="mt-1 text-[11px] text-slate-500">
                           <summary className="cursor-pointer font-bold text-slate-400">Ver módulos ({comNivel.length})</summary>
                           <div className="mt-1 flex flex-wrap gap-1">
@@ -1858,16 +2154,32 @@ export default function OrganizacaoPage() {
                           </div>
                         </details>
                         <p className="mt-1 text-[10px] text-slate-400">Perfil é o ponto de partida; exceções são por pessoa.</p>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await openWizard()
+                              set('profileId', p.id)
+                              set('profileMode', 'new')
+                              set('newProfileName', `${p.name} — cópia`)
+                              set('newProfileDescription', p.description || '')
+                              setStep(2)
+                            }}
+                            className="rounded-lg border border-[#e3e8f2] px-2 py-1 text-xs font-bold text-blue-700 transition-colors hover:bg-blue-50"
+                          >
+                            Duplicar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => { setPerfilFilter(p.name); setTab('pessoas') }}
+                            className="rounded-lg bg-[#f9fbfe] px-2 py-1 text-xs font-bold text-blue-700 transition-colors hover:bg-blue-50"
+                          >
+                            Ver {usos} membro(s)
+                          </button>
+                        </div>
                       </>
                     )
                   })()}
-                  <BtnAcao
-                    slug="members.manage"
-                    onClick={() => { setTab('pessoas'); set('profileMode', 'new'); set('newProfileName', `${p.name} — cópia`); openWizard() }}
-                    className="mt-3 inline-flex items-center gap-1 self-start rounded-lg px-2 py-1 text-xs font-bold text-blue-700 transition-colors hover:bg-blue-50"
-                  >
-                    Usar como molde →
-                  </BtnAcao>
                 </div>
               ))}
               {visibleProfiles.length === 0 && (
@@ -2303,7 +2615,17 @@ export default function OrganizacaoPage() {
         )}
 
         {tab === 'acessos' && !loading && (
-          <div className="grid gap-4 lg:grid-cols-[320px,minmax(0,1fr)]">
+          <div className="space-y-3">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <h2 className="text-xl font-black tracking-tight text-slate-900">Acessos</h2>
+                <p className="text-sm text-slate-500">Uma pessoa por vez: áreas, módulos e o resumo do efeito.</p>
+              </div>
+              <span className="inline-flex w-fit items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-[11px] font-bold text-blue-700">
+                Sessão: {empresaSelecionada?.name || '—'} · {empresaSelecionada?.is_demo ? 'Homologação' : 'Produção'}
+              </span>
+            </div>
+            <div className="grid gap-4 lg:grid-cols-[320px,minmax(0,1fr)]">
             <aside className="rounded-2xl border border-[#e3e8f2] bg-white p-3">
               <div className="flex items-center justify-between gap-2">
                 <b className="text-sm text-slate-800">Pessoas da organização</b>
@@ -2333,7 +2655,7 @@ export default function OrganizacaoPage() {
                         }`}
                       >
                         <span className="block truncate">{m.name}</span>
-                        <span className="block text-[10px] font-normal text-slate-400">{m.role_key || m.profile || 'membro'}</span>
+                        <span className="block text-[10px] font-normal text-slate-400">{m.profile || m.role_key || 'membro'}</span>
                       </button>
                     </li>
                   ))}
@@ -2345,6 +2667,26 @@ export default function OrganizacaoPage() {
             <div className="min-w-0">
               {membroAcesso ? (
                 <>
+                  {membroSelecionado && (
+                    <div className="mb-3 rounded-2xl border border-[#e3e8f2] bg-white p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-blue-100 text-[11px] font-black text-blue-700">
+                            {iniciais(membroSelecionado.name)}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="break-words text-sm font-black text-slate-900">{membroSelecionado.name}</div>
+                            <div className="text-[11px] text-slate-500">
+                              {membroSelecionado.profile || membroSelecionado.role_key || 'membro'} · {empresaSelecionada?.name || 'organização'} · {empresaSelecionada?.is_demo ? 'Homologação' : 'Produção'}
+                            </div>
+                          </div>
+                        </div>
+                        <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${ESTADO_TONE[estadoAcesso(pessoaSelecionada?.expiration_date).tone]}`}>
+                          {estadoAcesso(pessoaSelecionada?.expiration_date).label}
+                        </span>
+                      </div>
+                    </div>
+                  )}
                   <AcessoPorAreaCard
                     key={`${selectedCompany}:${membroAcesso}`}
                     userId={membroAcesso}
@@ -2370,12 +2712,16 @@ export default function OrganizacaoPage() {
                           </button>
                         </div>
                         <p className="mt-2 rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-xs font-semibold text-emerald-900">{resumo.frase}</p>
-                        <div className="mt-2 flex flex-wrap gap-1.5">
-                          {comNivel.slice(0, 8).map(n => (
-                            <span key={n.prefixo} className="rounded-full border border-[#e3e8f2] bg-[#f9fbfe] px-2.5 py-1 text-[11px] font-bold text-slate-600">{n.rotulo} · {ROTULO_NIVEL[n.nivel]}</span>
+                        <div className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                          {comNivel.slice(0, 9).map(n => (
+                            <div key={n.prefixo} className="rounded-xl border border-[#e3e8f2] p-2 text-xs">
+                              <div className="font-bold text-slate-800">{n.rotulo}</div>
+                              <div className="text-[11px] font-semibold text-emerald-700">{ROTULO_NIVEL[n.nivel]}</div>
+                            </div>
                           ))}
-                          {comNivel.length > 8 && <span className="px-1 text-[11px] text-slate-400">+{comNivel.length - 8}</span>}
+                          {comNivel.length === 0 && <p className="text-xs text-slate-500">Nenhum módulo concedido.</p>}
                         </div>
+                        {comNivel.length > 9 && <p className="mt-1 text-[11px] text-slate-400">+{comNivel.length - 9} módulo(s)</p>}
                         <p className="mt-2 text-[11px] text-slate-400">As permissões de módulo vêm do perfil + exceções e não substituem o acesso por área.</p>
                       </div>
                     )
@@ -2389,6 +2735,7 @@ export default function OrganizacaoPage() {
               <p className="mt-2 text-[11px] text-slate-400">
                 Acesso à área não substitui permissões de módulo (ex.: clients.read / clients.update).
               </p>
+            </div>
             </div>
           </div>
         )}
@@ -2728,8 +3075,36 @@ export default function OrganizacaoPage() {
                       <div>
                         <label className={SYNAPSE_LABEL} htmlFor="wizard-password">Senha {form.personId ? '(em branco = manter)' : ''}</label>
                         <form className="contents" onSubmit={e => e.preventDefault()}>
-                          <input id="wizard-password" type="password" autoComplete="new-password" className={SYNAPSE_INPUT} value={form.password} onChange={e => set('password', e.target.value)} />
+                          <div className="flex gap-2">
+                            <input id="wizard-password" type="password" autoComplete="new-password" className={SYNAPSE_INPUT} value={form.password} onChange={e => set('password', e.target.value)} />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                set('password', gerarSenhaForte())
+                                toast.info('Senha forte gerada. Copie e entregue à pessoa por um canal seguro.')
+                              }}
+                              className="shrink-0 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
+                            >
+                              Gerar
+                            </button>
+                          </div>
                         </form>
+                        {form.password && (
+                          <div className="mt-1.5" aria-live="polite">
+                            <div className="flex items-center gap-2">
+                              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                                <div
+                                  className={`h-full rounded-full transition-all ${
+                                    forcaSenha(form.password).tone === 'bad' ? 'bg-red-500' : forcaSenha(form.password).tone === 'warn' ? 'bg-amber-500' : 'bg-emerald-500'
+                                  }`}
+                                  style={{ width: `${forcaSenha(form.password).pct}%` }}
+                                />
+                              </div>
+                              <span className="shrink-0 text-[11px] font-bold text-slate-600">Força: {forcaSenha(form.password).label}</span>
+                            </div>
+                            <p className="mt-1 text-[11px] text-slate-400">Mínimo de 12 caracteres, com maiúscula, minúscula, número e símbolo.</p>
+                          </div>
+                        )}
                       </div>
                     </div>
                     <div className="rounded-lg border border-[#e3e8f2] bg-slate-50 p-3">
