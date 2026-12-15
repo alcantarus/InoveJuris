@@ -467,6 +467,10 @@ export default function OrganizacaoPage() {
   const [wizard, setWizard] = useState(false)
   const [ficha360, setFicha360] = useState<Person | null>(null)
   const [orgNova, setOrgNova] = useState('')
+  // Convite em lote: organizações extras marcadas no passo "Onde" e o perfil
+  // de cada uma (a permissão fina é herdada da organização principal).
+  const [loteOrgs, setLoteOrgs] = useState<string[]>([])
+  const [lotePerfis, setLotePerfis] = useState<Record<string, number | null>>({})
   const [picker, setPicker] = useState(false)
   const [pickerSearch, setPickerSearch] = useState('')
   const [step, setStep] = useState(1)
@@ -881,6 +885,8 @@ export default function OrganizacaoPage() {
     setAllow([])
     setDeny([])
     setPermMode('simple')
+    setLoteOrgs([])
+    setLotePerfis({})
     let found: Member | undefined
     // Empresa do vínculo: para um Member é a empresa aberta; para uma Person,
     // é a empresa onde ela foi encontrada (setSelectedCompany é assíncrono,
@@ -1004,6 +1010,13 @@ export default function OrganizacaoPage() {
     for (const k of new Set([...inicialDeny, ...deny])) if (inicialDeny.has(k) !== deny.includes(k)) n += 1
     return n
   })()
+
+  // Convite em lote: a mesma pessoa entra em várias organizações numa única
+  // operação. Cada organização é configurada separadamente (perfil próprio).
+  const alternarLote = (id: string, perfilAtual: number | null) => {
+    setLoteOrgs(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
+    setLotePerfis(prev => ({ ...prev, [id]: prev[id] ?? perfilAtual }))
+  }
 
   const openOfficeForm = (company?: Company) => {
     if (!canManageOrganizations) {
@@ -1449,7 +1462,44 @@ export default function OrganizacaoPage() {
         deny: denyPayload,
       })
 
-      toast.success('Pessoa, organização, perfil e permissões salvos em uma única operação.')
+      // Convite em lote: a mesma pessoa nas organizações extras marcadas no
+      // passo "Onde". Cada uma é um vínculo independente com o próprio perfil;
+      // as permissões finas repetem as da principal e podem ser ajustadas
+      // depois na ficha 360. Ignora organizações em que ela já é membro.
+      const extras = editingMember ? [] : loteOrgs.filter(id => id !== organizationId)
+      for (const orgId of extras) {
+        const perfilExtraId = lotePerfis[orgId] ?? profileId
+        const perfilExtraNome = profiles.find(p => p.id === perfilExtraId)?.name || profileName
+        try {
+          await membersApi('invite', {
+            email: form.email.trim(),
+            role: roleKeyFor(perfilExtraNome),
+            organization_id: orgId,
+          })
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : ''
+          if (!msg.includes('já é membro')) throw err
+        }
+        if (perfilExtraId) {
+          await unified('set_member_profile', {
+            user_id: userId,
+            organization_id: orgId,
+            role_id: perfilExtraId,
+          })
+        }
+        await unified('set_access', {
+          user_id: userId,
+          organization_id: orgId,
+          allow,
+          deny: denyPayload,
+        })
+      }
+      setLoteOrgs([])
+      setLotePerfis({})
+
+      toast.success(extras.length
+        ? `Pessoa, organização, perfil e permissões salvos · +${extras.length} organização(ões) no mesmo convite.`
+        : 'Pessoa, organização, perfil e permissões salvos em uma única operação.')
       setWizard(false)
       membersCache.current.delete(organizationId)
       await load({ silent: true })
@@ -3446,6 +3496,33 @@ export default function OrganizacaoPage() {
                             {companies.map(c => <option key={c.id} value={c.id}>{c.name}{c.is_demo ? ' (homologação)' : ''}</option>)}
                           </select>
                         ) : null}
+                        {!editingMember && (() => {
+                          const jaMembro = new Set(
+                            (form.personId
+                              ? people.find(p => Number(p.id) === Number(form.personId))?.companies?.map(c => c.id)
+                              : []) || []
+                          )
+                          const opcoes = companies.filter(c => c.id !== form.companyId && !jaMembro.has(c.id))
+                          if (!opcoes.length) return null
+                          return (
+                            <div className="mt-3 rounded-xl border border-[#e3e8f2] bg-white p-3">
+                              <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Também adicionar a</p>
+                              <p className="text-[11px] text-slate-500">Marque outras organizações para convidar a mesma pessoa de uma vez. Cada uma recebe um perfil próprio.</p>
+                              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                                {opcoes.map(c => {
+                                  const on = loteOrgs.includes(c.id)
+                                  return (
+                                    <label key={c.id} className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${on ? 'border-teal-500 bg-teal-50 text-teal-800' : 'border-[#e3e8f2] text-slate-600 hover:bg-[#f6faff]'}`}>
+                                      <input type="checkbox" checked={on} onChange={() => alternarLote(c.id, form.profileId)} />
+                                      <span className="min-w-0 truncate">{c.name}</span>
+                                      <span className={`ml-auto rounded-full px-1.5 py-0.5 text-[9px] font-bold ${c.is_demo ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}`}>{c.is_demo ? 'Demo' : 'Prod'}</span>
+                                    </label>
+                                  )
+                                })}
+                              </div>
+                            </div>
+                          )
+                        })()}
                       </>
                     )}
                     {form.companyMode === 'existing' && (() => {
@@ -3662,6 +3739,37 @@ export default function OrganizacaoPage() {
                     )}
                     {editingMember && (
                       <AcessoPorAreaCard key={`${editingCompanyId}:${editingMember.user_id}`} userId={editingMember.user_id} nome={editingMember.name} organizationId={editingCompanyId} organizationNome={companies.find(c => c.id === editingCompanyId)?.name} activeOrganizationId={activeOrganizationId} />
+                    )}
+                    {!editingMember && loteOrgs.length > 0 && (
+                      <div className="rounded-2xl border border-teal-200 bg-white p-4">
+                        <h3 className="text-sm font-semibold text-slate-900">Também entrará em {loteOrgs.length} organização(ões)</h3>
+                        <p className="mt-1 text-xs text-slate-500">As permissões finas são as definidas acima. Escolha o perfil de cada organização; ajustes finos depois pela ficha 360.</p>
+                        <div className="mt-3 space-y-2">
+                          {loteOrgs.map(id => {
+                            const org = companies.find(c => c.id === id)
+                            const ambiente = org?.is_demo ? 'test' : 'production'
+                            return (
+                              <div key={id} className="flex flex-col gap-2 rounded-xl border border-[#eef2f9] p-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="min-w-0">
+                                  <b className="text-sm text-slate-800">{org?.name || id}</b>
+                                  <div className="text-[11px] text-slate-500">{org?.is_demo ? 'Demonstração' : 'Produção'}</div>
+                                </div>
+                                <select
+                                  aria-label={`Perfil em ${org?.name || id}`}
+                                  className={`${SYNAPSE_INPUT} sm:max-w-[16rem]`}
+                                  value={lotePerfis[id] ?? ''}
+                                  onChange={e => setLotePerfis(prev => ({ ...prev, [id]: e.target.value ? Number(e.target.value) : null }))}
+                                >
+                                  <option value="">Mesmo perfil da principal</option>
+                                  {profiles.filter(p => p.environment === ambiente).map(p => (
+                                    <option key={p.id} value={p.id}>{p.name}</option>
+                                  ))}
+                                </select>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      </div>
                     )}
                   </div>
                 )}
