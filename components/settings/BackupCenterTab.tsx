@@ -978,12 +978,12 @@ export function BackupCenterTab() {
             style={{ width: `${progressPercent}%` }}
           />
         </div>
-        <div className="flex items-center justify-between mt-2 text-xs text-slate-500">
-          <span>
+        <div className="mt-2 flex flex-col gap-1 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+          <span className="min-w-0 break-words">
             {STAGE_LABELS[activeStage] || activeStage}
             {request.message ? ` · ${request.message}` : ''}
           </span>
-          <span className="font-mono">{request.progress?.detail || ''}</span>
+          <span className="min-w-0 break-all font-mono">{request.progress?.detail || ''}</span>
         </div>
 
         <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
@@ -1013,7 +1013,7 @@ export function BackupCenterTab() {
         </div>
 
         {progressLog.length > 0 && (
-          <div className="mt-3 p-2 rounded-lg bg-slate-900 text-slate-200 text-[11px] font-mono h-20 overflow-y-auto">
+          <div className="mt-3 p-2 rounded-lg bg-slate-900 text-slate-200 text-[11px] font-mono h-20 overflow-y-auto break-all">
             {progressLog.map((line, index) => (
               <div key={`${line}-${index}`}>{line}</div>
             ))}
@@ -1118,7 +1118,7 @@ export function BackupCenterTab() {
               </span>
             </div>
             <div className="mt-3 text-2xl font-bold">Último backup completo</div>
-            <div className="text-slate-300 mt-1">
+            <div className="mt-1 break-words text-slate-300">
               {heroDate ? `${fmtDate(heroDate)}${heroFile ? ` · ${heroFile}` : ''}` : 'Nenhum backup realizado ainda'}
             </div>
             <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
@@ -1216,23 +1216,24 @@ export function BackupCenterTab() {
         </div>
       </div>
 
-      <div className="syn-scroll flex gap-2 overflow-x-auto pb-1">
+      <div role="tablist" aria-label="Seções de backup" className="grid grid-cols-2 gap-2 pb-1 sm:flex sm:flex-wrap">
         {tabs.map((item) => {
           const Icon = item.icon
+          const ativo = tab === item.id
           return (
             <button
               key={item.id}
+              role="tab"
+              aria-selected={ativo}
               onClick={() => setTab(item.id)}
-              className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold border transition ${
-                tab === item.id
+              className={`flex min-h-[44px] min-w-0 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition sm:shrink-0 sm:justify-start sm:px-4 ${
+                ativo
                   ? 'border-transparent text-white shadow-[0_8px_20px_-8px_rgba(37,99,235,0.55)] bg-gradient-to-br from-[#2563eb] to-[#06b6d4]'
                   : 'bg-white text-[#556a80] border-[#e3e8f2] hover:border-[#cfe2ff] hover:text-[#2563eb] hover:bg-[#f6faff]'
               }`}
             >
-              <span className="inline-flex items-center gap-2">
-                <Icon size={15} />
-                {item.label}
-              </span>
+              <Icon size={15} className="shrink-0" />
+              <span className="truncate">{item.label}</span>
             </button>
           )
         })}
