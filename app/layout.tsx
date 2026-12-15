@@ -85,8 +85,8 @@ export default async function RootLayout({
       <body className="font-sans antialiased bg-slate-50 text-slate-900 overflow-x-hidden" suppressHydrationWarning>
         <GeminiLegacyCleanup />
         <ResizeObserverFix />
-        <EnvUiProvider value={envUi}>
-          <AuthProvider>
+        <AuthProvider>
+          <EnvUiProvider value={envUi}>
             <SettingsProvider>
               <PrivacyProvider>
                 <EnvChrome env={appEnv} ui={envUi} />
@@ -97,8 +97,8 @@ export default async function RootLayout({
                 {children}
               </PrivacyProvider>
             </SettingsProvider>
-          </AuthProvider>
-        </EnvUiProvider>
+          </EnvUiProvider>
+        </AuthProvider>
       </body>
     </html>
   )
