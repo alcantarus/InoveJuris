@@ -872,7 +872,7 @@ export default function OrganizacaoPage() {
     return text
   }
 
-  const openWizard = async (target?: Person | Member) => {
+  const openWizard = async (target?: Person | Member, companyContext?: string) => {
     setEditingMember(null)
     setStep(1)
     setAllow([])
@@ -886,6 +886,10 @@ export default function OrganizacaoPage() {
 
     if (target && 'user_id' in target) {
       found = target
+      // A ficha de acesso é sempre aberta "dentro" de uma organização: quem
+      // chamou pode informar qual, mesmo que selectedCompany ainda não tenha
+      // atualizado (setState é assíncrono).
+      if (companyContext) foundCompanyId = companyContext
     } else if (target) {
       const person = target as Person
       for (const company of companies) {
@@ -934,6 +938,44 @@ export default function OrganizacaoPage() {
     }
     setWizard(true)
   }
+
+  // Troca de organização sem sair do assistente: recarrega o vínculo da mesma
+  // pessoa na outra organização e reabre a ficha nela. É o que elimina a dúvida
+  // "estou mexendo na Alcantara ou na Demonstração?".
+  const trocarOrganizacaoDaPessoa = async (organizationId: string) => {
+    if (!editingMember || organizationId === editingCompanyId) return
+    try {
+      const res = await unified('access', { organization_id: organizationId })
+      const hit = ((res.members || []) as Member[]).find(
+        m => Number(m.user_id) === Number(editingMember.user_id)
+      )
+      if (!hit) {
+        toast.error('Essa pessoa não é membro da organização escolhida.')
+        return
+      }
+      await openWizard(hit, organizationId)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Não foi possível abrir a outra organização.')
+    }
+  }
+
+  const orgDoAssistente = companies.find(c => c.id === (editingMember ? editingCompanyId : form.companyId))
+  const organizacoesDaPessoa = form.personId
+    ? (people.find(p => Number(p.id) === Number(form.personId))?.companies || [])
+    : []
+
+  // Quantas coisas mudaram em relação ao que está gravado. Mostrado no rodapé
+  // para a pessoa saber que o "Salvar" tem efeito real (ou não).
+  const alteracoesPendentes = (() => {
+    if (!editingMember) return 0
+    const inicialAllow = new Set(editingMember.overrides.filter(o => o.allow).map(o => o.key))
+    const inicialDeny = new Set(editingMember.overrides.filter(o => !o.allow).map(o => o.key))
+    let n = 0
+    if (form.profileId && editingMember.role_id !== form.profileId) n += 1
+    for (const k of new Set([...inicialAllow, ...allow])) if (inicialAllow.has(k) !== allow.includes(k)) n += 1
+    for (const k of new Set([...inicialDeny, ...deny])) if (inicialDeny.has(k) !== deny.includes(k)) n += 1
+    return n
+  })()
 
   const openOfficeForm = (company?: Company) => {
     if (!canManageOrganizations) {
@@ -3035,6 +3077,42 @@ export default function OrganizacaoPage() {
                 title={editingMember ? `Gerenciar ${editingMember.name}` : 'Novo usuário — assistente'}
                 onClose={() => setWizard(false)}
               />
+              {editingMember && orgDoAssistente && (
+                <div className="shrink-0 border-b border-white/10 bg-gradient-to-r from-[#0b2b3c] via-[#173f5f] to-[#0f4f52] px-4 py-3 text-white sm:px-6">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+                    <span className="text-sm font-semibold">{editingMember.name}</span>
+                    <span className="text-white/40">›</span>
+                    <span className="text-base font-black tracking-tight">{orgDoAssistente.name}</span>
+                    <span className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${orgDoAssistente.is_demo ? 'border-amber-300/40 bg-amber-300/15 text-amber-200' : 'border-emerald-300/40 bg-emerald-300/15 text-emerald-200'}`}>
+                      {orgDoAssistente.is_demo ? 'Demonstração' : 'Produção'}
+                    </span>
+                    {organizacoesDaPessoa.length > 1 && (
+                      <div className="flex flex-wrap items-center gap-1.5 sm:ml-auto">
+                        <span className="text-[10px] font-bold uppercase tracking-wide text-white/50">Acesso em</span>
+                        {organizacoesDaPessoa.map(org => (
+                          <button
+                            key={org.id}
+                            type="button"
+                            onClick={() => void trocarOrganizacaoDaPessoa(org.id)}
+                            aria-current={org.id === editingCompanyId ? 'true' : undefined}
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                              org.id === editingCompanyId
+                                ? 'border-white bg-white text-[#0b2b3c]'
+                                : 'border-white/25 bg-white/10 text-white hover:bg-white/20'
+                            }`}
+                          >
+                            <span className={`h-1.5 w-1.5 rounded-full ${org.is_demo ? 'bg-amber-400' : 'bg-emerald-400'}`} />
+                            {org.name}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <p className="mt-1 text-[11px] text-white/70">
+                    O que você ajustar aqui vale <b className="text-white">só para esta organização</b>. Perfil, áreas e permissões não se somam às outras.
+                  </p>
+                </div>
+              )}
               <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-[#e3e8f2] bg-[#f9fbfe] p-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {[
                   { label: 'Quem', passos: [1] },
@@ -3473,7 +3551,13 @@ export default function OrganizacaoPage() {
               </div>
 
               <div className="flex shrink-0 flex-col gap-2 border-t border-slate-100 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
-                <span className="text-xs text-slate-500">{editingMember ? 'Editando vínculo' : 'Novo usuário'} · Etapa {grupoAtual} de 3</span>
+                <span className="text-xs text-slate-500">
+                  {editingMember
+                    ? (alteracoesPendentes > 0
+                        ? <span className="font-semibold text-amber-700">{alteracoesPendentes} mudança(s) pendente(s)</span>
+                        : 'Nenhuma mudança pendente')
+                    : 'Novo usuário'} · Etapa {grupoAtual} de 3
+                </span>
                 <div className="flex w-full flex-nowrap items-center justify-end gap-2 sm:w-auto">
                   <button type="button" onClick={() => irParaGrupo(grupoAtual - 1)} disabled={grupoAtual === 1} className={`${BTN_SECONDARY} disabled:cursor-not-allowed disabled:opacity-40`}>
                     <ArrowLeft size={15} /> Voltar
