@@ -45,6 +45,45 @@ function lerTamanho(v: unknown): number | null {
   return Number.isInteger(n) && n > 0 && n <= LIMITE_BYTES ? n : null
 }
 
+/** Lista os anexos ativos da organização ativa (opcionalmente por módulo/cliente). */
+export async function GET(request: Request) {
+  try {
+    const ctx = await requireSessionContext()
+    const { searchParams } = new URL(request.url)
+    const modulo = searchParams.get('module') || ''
+    const prefixo = MODULE_PERMISSION[modulo]
+    if (!prefixo) return fail('Módulo inválido.')
+    if (!(await serverCan(ctx, `${prefixo}.read`))) return fail('Acesso negado.', 403)
+
+    const clientId = searchParams.get('client_id')
+    const limite = Math.min(Math.max(Number(searchParams.get('limit')) || 50, 1), 100)
+
+    const admin = createServiceRoleClient()
+    let query = admin
+      .from('files')
+      .select('id, name, mime, size, module, document_type, client_id, created_at')
+      .eq('organization_id', ctx.organizationId)
+      .eq('status', 'active')
+      .eq('module', modulo)
+      .order('created_at', { ascending: false })
+      .limit(limite)
+    if (clientId) {
+      const id = Number(clientId)
+      if (!Number.isInteger(id) || id <= 0) return fail('Cliente inválido.')
+      query = query.eq('client_id', id)
+    }
+
+    const { data, error } = await query
+    if (error) return fail('Não foi possível listar os arquivos.', 500)
+    return NextResponse.json({ success: true, files: data || [] })
+  } catch (error) {
+    const authResponse = authErrorResponse(error)
+    if (authResponse) return authResponse
+    console.error('[files/list]', error instanceof Error ? error.message : 'erro')
+    return fail('Falha ao listar os arquivos.', 500)
+  }
+}
+
 export async function POST(request: Request) {
   try {
     const ctx = await requireSessionContext()
