@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Modal } from '@/components/Modal';
 import { BtnAcao } from '@/components/BtnAcao';
 import { LegalGuardianLinkModal } from '@/components/clients/LegalGuardianLinkModal';
+import { ClientAreaSections } from '@/components/clients/ClientAreaSections';
 import type { GuardianLink } from '@/lib/client-guardians';
 import { X, Mail, Phone, MapPin, User, FileText, AlertTriangle, Pencil, Printer, Trash2, Link2 } from 'lucide-react';
 import { BTN_DANGER, BTN_DANGER_SOFT, BTN_OUTLINE, BTN_PRIMARY } from '@/lib/button-styles';
@@ -51,6 +52,7 @@ const Info = ({ label, value }: { label: string; value?: React.ReactNode }) => (
 
 export const ClientSlideOver: React.FC<ClientSlideOverProps> = ({ isOpen, onClose, client, onEdit, onDelete, onGuardianLinked }) => {
   const [showLinkGuardian, setShowLinkGuardian] = useState(false)
+  const [showAreas, setShowAreas] = useState(false)
 
   if (!client) return null;
 
@@ -146,6 +148,23 @@ export const ClientSlideOver: React.FC<ClientSlideOverProps> = ({ isOpen, onClos
               </div>
             </div>
           </div>
+        </div>
+
+        <div className="border-t border-slate-100 pt-4">
+          <button
+            type="button"
+            onClick={() => setShowAreas(v => !v)}
+            aria-expanded={showAreas}
+            className="flex w-full items-center justify-between gap-2 text-left"
+          >
+            <span className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">Dados por Área</span>
+            <span className="text-xs font-bold text-blue-700">{showAreas ? 'Recolher' : 'Abrir'}</span>
+          </button>
+          {showAreas && (
+            <div className="mt-3">
+              <ClientAreaSections clientId={client.id} />
+            </div>
+          )}
         </div>
 
         <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-4">
