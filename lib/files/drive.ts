@@ -60,22 +60,45 @@ export function buildAssertion(config: DriveConfig, nowMs: number = Date.now()):
   return `${header}.${claims}.${base64url(signer.sign(config.privateKey))}`
 }
 
+export interface OAuthConfig {
+  clientId: string
+  clientSecret: string
+  refreshToken: string
+}
+
+/** OAuth de usuário real: necessário para gravar, pois conta de serviço não tem cota. */
+export function oauthConfigFromEnv(env: NodeJS.ProcessEnv = process.env): OAuthConfig | null {
+  const clientId = env.GOOGLE_OAUTH_CLIENT_ID
+  const clientSecret = env.GOOGLE_OAUTH_CLIENT_SECRET
+  const refreshToken = env.GOOGLE_REFRESH_TOKEN
+  if (!clientId || !clientSecret || !refreshToken) return null
+  return { clientId, clientSecret, refreshToken }
+}
+
 let tokenCache: { key: string; token: string; expiresAt: number } | null = null
 
 export async function getAccessToken(
   config: DriveConfig,
   d?: Partial<DriveDeps>,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
+  oauth: OAuthConfig | null = oauthConfigFromEnv()
 ): Promise<string> {
-  const cacheKey = `${config.clientEmail}:${config.rootFolderId}`
+  const cacheKey = oauth ? `oauth:${oauth.clientId}` : `${config.clientEmail}:${config.rootFolderId}`
   if (tokenCache && tokenCache.key === cacheKey && tokenCache.expiresAt > nowMs + 60_000) {
     return tokenCache.token
   }
   const { fetch: f, tokenUrl } = deps(d)
-  const body = new URLSearchParams({
-    grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-    assertion: buildAssertion(config, nowMs),
-  })
+  const body = oauth
+    ? new URLSearchParams({
+        grant_type: 'refresh_token',
+        client_id: oauth.clientId,
+        client_secret: oauth.clientSecret,
+        refresh_token: oauth.refreshToken,
+      })
+    : new URLSearchParams({
+        grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+        assertion: buildAssertion(config, nowMs),
+      })
   const res = await f(tokenUrl!, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
