@@ -157,6 +157,7 @@ export function ClientAreaSections({ clientId }: { clientId: number }) {
         <Layers className="h-4 w-4 text-blue-600" />
         <span>{secoes.length} área(s) visível(is) para você neste cliente.</span>
         <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5">visibilidade: {dados?.client.area_visibility_mode}</span>
+        <span className="w-full text-slate-400 sm:w-auto">Quem acessa cada área é definido em Organização → Acessos.</span>
       </div>
 
       {secoes.map((secao) => {

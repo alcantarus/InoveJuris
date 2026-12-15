@@ -343,6 +343,9 @@ export default function OrganizacaoPage() {
   const [permissions, setPermissions] = useState<Permission[]>([])
   const [search, setSearch] = useState('')
   const [envFilter, setEnvFilter] = useState<'all' | 'prod' | 'demo' | 'none'>('all')
+  const [orgFilter, setOrgFilter] = useState<string>('all')
+  const [perfilFilter, setPerfilFilter] = useState<string>('all')
+  const [statusFilter, setStatusFilter] = useState<'all' | 'ativos' | 'expirados'>('all')
   const [loading, setLoading] = useState(true)
   // Perfis: mostra o ambiente ativo por padrão; o toggle revela o outro.
   const [activeEnv, setActiveEnv] = useState<'production' | 'test'>('production')
@@ -1286,11 +1289,30 @@ export default function OrganizacaoPage() {
     if (!`${p.name} ${p.email}`.toLowerCase().includes(search.toLowerCase())) return false
     const prod = (p.companies || []).some(c => !c.is_demo)
     const demo = (p.companies || []).some(c => c.is_demo)
-    if (envFilter === 'prod') return prod
-    if (envFilter === 'demo') return demo && !prod
-    if (envFilter === 'none') return !prod && !demo
+    if (envFilter === 'prod' && !prod) return false
+    if (envFilter === 'demo' && !(demo && !prod)) return false
+    if (envFilter === 'none' && (prod || demo)) return false
+    if (orgFilter !== 'all' && !(p.companies || []).some(c => c.id === orgFilter)) return false
+    if (perfilFilter !== 'all' && (p.role_name || '') !== perfilFilter) return false
+    const expirado = Boolean(p.expiration_date && new Date(p.expiration_date) < new Date())
+    if (statusFilter === 'ativos' && expirado) return false
+    if (statusFilter === 'expirados' && !expirado) return false
     return true
   })
+
+  const resumoPessoas = useMemo(() => {
+    const expirados = people.filter(p => p.expiration_date && new Date(p.expiration_date) < new Date()).length
+    const orgs = new Set<string>()
+    for (const p of people) for (const c of (p.companies || [])) orgs.add(c.id)
+    const perfis = Array.from(new Set(people.map(p => p.role_name).filter((x): x is string => Boolean(x)))).sort()
+    return {
+      total: people.length,
+      ativos: people.length - expirados,
+      expirados,
+      organizacoes: orgs.size,
+      perfis,
+    }
+  }, [people])
 
   return (
     <DashboardLayout>
@@ -1371,6 +1393,15 @@ export default function OrganizacaoPage() {
             )}
           </div>
           <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:flex-row lg:ml-auto">
+            {tab === 'pessoas' && (
+              <button
+                type="button"
+                onClick={() => { setTab('convites'); setInviteOpen(true) }}
+                className={BTN_SECONDARY + ' w-full sm:w-auto'}
+              >
+                <MailPlus size={16} /> Convidar
+              </button>
+            )}
             {(tab !== 'empresas' || canManageOrganizations) && (
             <BtnAcao
               slug="members.manage"
@@ -1392,26 +1423,66 @@ export default function OrganizacaoPage() {
 
         {tab === 'pessoas' && !loading && (
           <div className="overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white">
-            <div className="flex flex-col gap-2 border-b border-[#eef2f9] p-3 sm:flex-row sm:items-center">
-              <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-[#e3e8f2] bg-white px-3 py-1.5 transition-colors focus-within:border-blue-300">
+            <div className="border-b border-[#eef2f9] p-3">
+              <div className="flex flex-wrap gap-1.5 pb-2 text-[10px] font-bold">
+                <span className="rounded-full border border-[#e3e8f2] bg-[#f9fbfe] px-2 py-0.5 text-slate-500">{resumoPessoas.total} pessoas</span>
+                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-emerald-700">{resumoPessoas.ativos} ativas</span>
+                {resumoPessoas.expirados > 0 && (
+                  <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-amber-700">{resumoPessoas.expirados} expiradas</span>
+                )}
+                <span className="rounded-full border border-[#e3e8f2] bg-white px-2 py-0.5 text-slate-500">{resumoPessoas.organizacoes} organizações</span>
+              </div>
+              <div className="flex min-w-0 items-center gap-2 rounded-full border border-[#e3e8f2] bg-white px-3 py-1.5 transition-colors focus-within:border-blue-300">
                 <Search size={16} className="shrink-0 text-slate-400" />
                 <input
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                   placeholder="Buscar pessoa…"
+                  aria-label="Buscar pessoa"
                   className="w-full min-w-0 text-sm outline-none"
                 />
               </div>
-              <select
-                value={envFilter}
-                onChange={e => setEnvFilter(e.target.value as typeof envFilter)}
-                className="w-full rounded-xl border border-[#e3e8f2] px-2 py-1.5 text-xs sm:w-auto sm:ml-2"
-              >
-                <option value="all">Todos os ambientes</option>
-                <option value="prod">Pode entrar em Produção</option>
-                <option value="demo">Somente Homologação</option>
-                <option value="none">Sem acesso a ambiente</option>
-              </select>
+              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <select
+                  value={envFilter}
+                  onChange={e => setEnvFilter(e.target.value as typeof envFilter)}
+                  aria-label="Filtrar por ambiente"
+                  className="w-full rounded-xl border border-[#e3e8f2] px-2 py-1.5 text-xs"
+                >
+                  <option value="all">Todos os ambientes</option>
+                  <option value="prod">Pode entrar em Produção</option>
+                  <option value="demo">Somente Homologação</option>
+                  <option value="none">Sem acesso a ambiente</option>
+                </select>
+                <select
+                  value={orgFilter}
+                  onChange={e => setOrgFilter(e.target.value)}
+                  aria-label="Filtrar por organização"
+                  className="w-full rounded-xl border border-[#e3e8f2] px-2 py-1.5 text-xs"
+                >
+                  <option value="all">Todas as organizações</option>
+                  {companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+                <select
+                  value={perfilFilter}
+                  onChange={e => setPerfilFilter(e.target.value)}
+                  aria-label="Filtrar por perfil"
+                  className="w-full rounded-xl border border-[#e3e8f2] px-2 py-1.5 text-xs"
+                >
+                  <option value="all">Todos os perfis</option>
+                  {resumoPessoas.perfis.map(x => <option key={x} value={x}>{x}</option>)}
+                </select>
+                <select
+                  value={statusFilter}
+                  onChange={e => setStatusFilter(e.target.value as typeof statusFilter)}
+                  aria-label="Filtrar por estado"
+                  className="w-full rounded-xl border border-[#e3e8f2] px-2 py-1.5 text-xs"
+                >
+                  <option value="all">Qualquer estado</option>
+                  <option value="ativos">Ativos</option>
+                  <option value="expirados">Expirados</option>
+                </select>
+              </div>
             </div>
 
             <div className="hidden overflow-x-auto md:block">

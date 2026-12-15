@@ -497,7 +497,7 @@ export default function ClientProfilePage() {
             { id: 'contracts', label: 'Contratos & Financeiro', icon: CreditCard },
             { id: 'documents', label: 'Documentos', icon: FileText },
             { id: 'history', label: 'Histórico (CRM)', icon: History },
-            { id: 'areas', label: 'Áreas', icon: Layers },
+            { id: 'areas', label: 'Dados por Área', icon: Layers },
           ].map(tab => (
             <button
               key={tab.id}
