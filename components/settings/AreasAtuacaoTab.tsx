@@ -205,69 +205,133 @@ export function AreasAtuacaoTab() {
           </div>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-[#e3e8f2] bg-white">
-          <table className="w-full min-w-[720px] text-sm">
-            <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
-              <tr>
-                <th className="px-4 py-3 text-left">Área</th>
-                <th className="px-4 py-3 text-left">Código</th>
-                <th className="px-4 py-3 text-left">Descrição</th>
-                <th className="px-4 py-3 text-center">Ordem</th>
-                <th className="px-4 py-3 text-center">Estado</th>
-                <th className="px-4 py-3 text-right">Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtrados.map((item) => (
-                <tr key={item.id} className="border-t border-slate-100 hover:bg-[#f6faff]">
-                  <td className="px-4 py-3 font-semibold text-slate-800">{item.name}</td>
-                  <td className="px-4 py-3"><code className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{item.code}</code></td>
-                  <td className="max-w-[280px] truncate px-4 py-3 text-xs text-slate-500" title={item.description || ''}>{item.description || '—'}</td>
-                  <td className="px-4 py-3 text-center text-xs text-slate-600">{item.display_order}</td>
-                  <td className="px-4 py-3 text-center">
+        <>
+          {/* Mobile/tablet: um cartao completo por area */}
+          <ul className="space-y-3 xl:hidden" aria-label="Lista de áreas de atuação">
+            {filtrados.map((item) => (
+              <li key={item.id}>
+                <article data-area-card className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h3 className="break-words text-sm font-bold text-slate-900">{item.name}</h3>
+                      <code className="mt-1 inline-block max-w-full break-all rounded bg-slate-100 px-2 py-0.5 text-[11px] text-slate-700">{item.code}</code>
+                    </div>
                     {item.state === 'active' ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
                         <CheckCircle2 className="h-3 w-3" /> Ativa
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-500" title={item.deactivation_reason || ''}>
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-500">
                         <Ban className="h-3 w-3" /> Inativa
                       </span>
                     )}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center justify-end gap-1">
-                      {podeEditar && (
-                        <>
-                          <button type="button" onClick={() => abrirEditar(item)} className={BTN_ICON} title="Editar nome, descrição e ordem" aria-label={`Editar ${item.name}`}>
-                            <Pencil className="h-4 w-4" />
-                          </button>
-                          {item.state === 'active' && (
-                            <button type="button" onClick={() => { setDesativando(item); setMotivo('') }} className={BTN_ICON} title="Desativar área" aria-label={`Desativar ${item.name}`}>
-                              <Ban className="h-4 w-4" />
-                            </button>
-                          )}
-                        </>
+                  </div>
+                  <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+                    <div>
+                      <dt className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Ordem</dt>
+                      <dd className="text-slate-700">{item.display_order}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Estado</dt>
+                      <dd className="text-slate-700">{item.state === 'active' ? 'Ativa' : 'Inativa'}</dd>
+                    </div>
+                    <div className="col-span-2">
+                      <dt className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Descrição</dt>
+                      <dd className="break-words text-slate-600">{item.description || '—'}</dd>
+                    </div>
+                    {item.state !== 'active' && item.deactivation_reason && (
+                      <div className="col-span-2">
+                        <dt className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Motivo da desativação</dt>
+                        <dd className="break-words text-slate-600">{item.deactivation_reason}</dd>
+                      </div>
+                    )}
+                  </dl>
+                  {podeEditar && (
+                    <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+                      <button type="button" onClick={() => abrirEditar(item)}
+                        className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#e3e8f2] bg-white px-3 text-xs font-bold text-slate-700 transition hover:bg-[#f6faff] focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20"
+                        aria-label={`Editar ${item.name}`}>
+                        <Pencil className="h-4 w-4" /> Editar
+                      </button>
+                      {item.state === 'active' && (
+                        <button type="button" onClick={() => { setDesativando(item); setMotivo('') }}
+                          className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-white px-3 text-xs font-bold text-red-700 transition hover:bg-red-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-red-500/20"
+                          aria-label={`Desativar ${item.name}`}>
+                          <Ban className="h-4 w-4" /> Desativar
+                        </button>
                       )}
                     </div>
-                  </td>
+                  )}
+                </article>
+              </li>
+            ))}
+          </ul>
+
+          {/* Desktop largo: tabela */}
+          <div className="hidden overflow-x-auto rounded-2xl border border-[#e3e8f2] bg-white xl:block">
+            <table className="w-full min-w-[720px] text-sm">
+              <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th className="px-4 py-3 text-left">Área</th>
+                  <th className="px-4 py-3 text-left">Código</th>
+                  <th className="px-4 py-3 text-left">Descrição</th>
+                  <th className="px-4 py-3 text-center">Ordem</th>
+                  <th className="px-4 py-3 text-center">Estado</th>
+                  <th className="px-4 py-3 text-right">Ações</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {filtrados.map((item) => (
+                  <tr key={item.id} className="border-t border-slate-100 hover:bg-[#f6faff]">
+                    <td className="px-4 py-3 font-semibold text-slate-800">{item.name}</td>
+                    <td className="px-4 py-3"><code className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{item.code}</code></td>
+                    <td className="max-w-[280px] truncate px-4 py-3 text-xs text-slate-500" title={item.description || ''}>{item.description || '—'}</td>
+                    <td className="px-4 py-3 text-center text-xs text-slate-600">{item.display_order}</td>
+                    <td className="px-4 py-3 text-center">
+                      {item.state === 'active' ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
+                          <CheckCircle2 className="h-3 w-3" /> Ativa
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-500" title={item.deactivation_reason || ''}>
+                          <Ban className="h-3 w-3" /> Inativa
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center justify-end gap-1">
+                        {podeEditar && (
+                          <>
+                            <button type="button" onClick={() => abrirEditar(item)} className={BTN_ICON} title="Editar nome, descrição e ordem" aria-label={`Editar ${item.name}`}>
+                              <Pencil className="h-4 w-4" />
+                            </button>
+                            {item.state === 'active' && (
+                              <button type="button" onClick={() => { setDesativando(item); setMotivo('') }} className={BTN_ICON} title="Desativar área" aria-label={`Desativar ${item.name}`}>
+                                <Ban className="h-4 w-4" />
+                              </button>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       {modal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" role="dialog" aria-modal="true" aria-labelledby="modal-area-titulo">
-          <div className="w-full max-w-lg rounded-2xl bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="modal-area-titulo">
+          <div className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl sm:rounded-2xl">
+            <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3 sm:px-5 sm:py-4">
               <h3 id="modal-area-titulo" className="text-sm font-bold text-slate-900">
                 {modal.modo === 'criar' ? 'Nova área de atuação' : 'Editar área de atuação'}
               </h3>
               <button type="button" onClick={() => setModal(null)} className={BTN_ICON} aria-label="Fechar"><X className="h-4 w-4" /></button>
             </div>
-            <div className="space-y-4 px-5 py-4">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-5">
               <div>
                 <label className={SETTINGS_LABEL} htmlFor="area-nome">Nome exibido</label>
                 <input id="area-nome" className={SETTINGS_INPUT} value={form.name} maxLength={80}
@@ -296,7 +360,7 @@ export function AreasAtuacaoTab() {
                   value={form.display_order} onChange={(e) => setForm({ ...form, display_order: e.target.value })} />
               </div>
             </div>
-            <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-3">
+            <div className="flex shrink-0 justify-end gap-2 border-t border-slate-100 px-4 py-3 sm:px-5">
               <button type="button" className={BTN_SECONDARY} onClick={() => setModal(null)}>Cancelar</button>
               <button type="button" className={BTN_PRIMARY} disabled={salvando} onClick={() => void salvar()}>
                 {salvando ? 'Salvando...' : 'Salvar'}
@@ -307,12 +371,12 @@ export function AreasAtuacaoTab() {
       )}
 
       {desativando && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" role="dialog" aria-modal="true" aria-labelledby="modal-desativar-titulo">
-          <div className="w-full max-w-md rounded-2xl bg-white shadow-xl">
-            <div className="border-b border-slate-100 px-5 py-4">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="modal-desativar-titulo">
+          <div className="flex max-h-[92dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl sm:rounded-2xl">
+            <div className="shrink-0 border-b border-slate-100 px-4 py-3 sm:px-5 sm:py-4">
               <h3 id="modal-desativar-titulo" className="text-sm font-bold text-slate-900">Desativar {desativando.name}?</h3>
             </div>
-            <div className="space-y-3 px-5 py-4">
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4 sm:px-5">
               <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
                 A área deixará de poder ser habilitada em novas organizações. O histórico, os vínculos e os dados existentes são preservados.
               </div>
@@ -322,7 +386,7 @@ export function AreasAtuacaoTab() {
                   value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Explique o motivo da desativação" />
               </div>
             </div>
-            <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-3">
+            <div className="flex shrink-0 justify-end gap-2 border-t border-slate-100 px-4 py-3 sm:px-5">
               <button type="button" className={BTN_SECONDARY} onClick={() => setDesativando(null)}>Cancelar</button>
               <button type="button" className={BTN_PRIMARY} disabled={salvando || motivo.trim().length < 5} onClick={() => void confirmarDesativacao()}>
                 {salvando ? 'Desativando...' : 'Desativar'}

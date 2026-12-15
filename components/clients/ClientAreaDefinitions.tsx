@@ -259,7 +259,7 @@ export function ClientAreaDefinitions({ clientId, lawAreaId, lawAreaName, podeEx
 
       {formAberto && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/40 p-4" role="dialog" aria-modal="true" aria-labelledby="form-campo-titulo">
-          <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-xl">
+          <div className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-xl">
             <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
               <h4 id="form-campo-titulo" className="text-sm font-bold text-slate-900">{editando ? 'Editar campo' : 'Novo campo personalizado'} · {lawAreaName}</h4>
               <button type="button" className={BTN_ICON} onClick={() => setFormAberto(false)} aria-label="Fechar"><X className="h-4 w-4" /></button>
