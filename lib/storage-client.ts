@@ -135,6 +135,9 @@ export function storagePathFromUrl(
 ): string | null {
   const raw = input.trim()
   if (!raw) return null
+  // Caminho do Acervo: devolvido como está para o chamador (removeStorageFile
+  // e storageUrl já tratam drive://). Sem isso, exclusões doDrive eram perdidas.
+  if (driveFileId(raw)) return raw
 
   try {
     const parsed = new URL(raw)

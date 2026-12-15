@@ -15,6 +15,7 @@ interface FileRow {
   mime: string
   size: number
   drive_file_id: string
+  drive_folder_id: string
   status: string
 }
 
@@ -33,6 +34,36 @@ function permissionFor(module: string, action: 'read' | 'delete'): string | null
   return prefix ? `${prefix}.${action}` : null
 }
 
+// Pastas de módulo nunca são removidas, mesmo vazias.
+const PASTAS_DE_MODULO = new Set(['clientes', 'documentos', 'marketing', 'contratos', 'processos'])
+
+/** Remove pastas vazias acima do arquivo, parando na pasta do módulo. */
+async function limparPastaVazia(folderId: string, token: string): Promise<number> {
+  if (!folderId) return 0
+  const API = 'https://www.googleapis.com/drive/v3'
+  let atual: string | null = folderId
+  let removidas = 0
+  for (let nivel = 0; nivel < 4 && atual; nivel += 1) {
+    const metaRes = await fetch(`${API}/files/${atual}?fields=id,name,parents`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    if (!metaRes.ok) break
+    const meta: any = await metaRes.json()
+    if (PASTAS_DE_MODULO.has(String(meta?.name || '').toLowerCase())) break
+    const filhosRes = await fetch(
+      `${API}/files?q=${encodeURIComponent(`'${atual}' in parents and trashed = false`)}&fields=files(id)&spaces=drive`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    )
+    if (!filhosRes.ok) break
+    const filhos: any = await filhosRes.json()
+    if ((filhos?.files || []).length) break
+    await trashOnDrive(atual, token)
+    removidas += 1
+    atual = meta?.parents?.[0] ?? null
+  }
+  return removidas
+}
+
 /**
  * Carrega o arquivo e valida três coisas: existe, é da organização ativa da
  * sessão e o usuário pode ver/excluir no módulo de origem. Nunca confia no id
@@ -48,7 +79,7 @@ async function carregarAutorizado(
   const admin = createServiceRoleClient()
   const { data, error } = await admin
     .from('files')
-    .select('id, organization_id, environment, module, name, mime, size, drive_file_id, status')
+    .select('id, organization_id, environment, module, name, mime, size, drive_file_id, drive_folder_id, status')
     .eq('id', id)
     .maybeSingle()
   if (error) return fail('Não foi possível consultar o arquivo.', 500)
@@ -113,6 +144,8 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
 
     // Primeiro a lixeira do Drive (reversível por 30 dias), depois o índice.
     await trashOnDrive(row.drive_file_id, token)
+    // Se a pasta do cliente ficou vazia, ela também vai para a lixeira.
+    await limparPastaVazia(row.drive_folder_id, token).catch(() => 0)
 
     const admin = createServiceRoleClient()
     const { error } = await admin
