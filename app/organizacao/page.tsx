@@ -1611,8 +1611,15 @@ export default function OrganizacaoPage() {
       `Usar ${empresa.name} como organização ativa? As operações do sistema (clientes, processos, prazos) passam a ser desta organização até você trocar de novo.`
     )
     if (!ok) return
-    const resultado = await switchOrganization(empresa.id)
-    if (!resultado.success) toast.error(resultado.error || 'Não foi possível entrar na organização.')
+    const resultado = await switchOrganization(empresa.id, { reload: false })
+    if (!resultado.success) {
+      toast.error(resultado.error || 'Não foi possível entrar na organização.')
+      return
+    }
+    // Reaplica a configuração de aparência da organização escolhida e só
+    // então recarrega, para o sistema já abrir pintado corretamente.
+    document.documentElement.dataset.env = empresa.is_demo ? 'test' : 'production'
+    window.location.reload()
   }
 
   const abrirAreasDaOrganizacao = async (empresa: Company) => {
@@ -2107,7 +2114,7 @@ export default function OrganizacaoPage() {
             {orgDrawerOpen && drawerCompany && (
               <div className="fixed inset-0 z-40">
                 <div className="absolute inset-0 bg-slate-900/40" onClick={() => setOrgDrawerOpen(false)} />
-                <aside className="absolute inset-y-0 right-0 flex w-full max-w-2xl flex-col border-l border-[#e3e8f2] bg-white shadow-2xl">
+                <aside className={`absolute inset-y-0 right-0 flex w-full max-w-2xl flex-col border-l-4 bg-white shadow-2xl ${drawerCompany.is_demo ? 'border-amber-400' : 'border-[#e3e8f2]'}`}>
                   <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#e3e8f2] bg-[#f9fbfe] px-4 py-4 sm:px-6">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">

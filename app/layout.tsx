@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import './globals.css'
 import { EnvChrome } from '@/components/env/EnvChrome'
 import { EnvUiProvider } from '@/components/env/EnvUiProvider'
+import { OrganizacaoContextoBanner } from '@/components/env/OrganizacaoContextoBanner'
 import { getEnvAppearance } from '@/lib/env-appearance.server'
 import { activeEnvUiLayers } from '@/lib/env-appearance'
 import { SessionMonitor } from '@/components/SessionMonitor'
@@ -90,6 +91,7 @@ export default async function RootLayout({
             <SettingsProvider>
               <PrivacyProvider>
                 <EnvChrome env={appEnv} ui={envUi} />
+                <OrganizacaoContextoBanner />
                 <SessionMonitor />
                 <GlobalSearch />
                 <LeadsButton />
