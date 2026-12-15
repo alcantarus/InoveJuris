@@ -7,6 +7,8 @@ const isDev = process.env.NODE_ENV !== 'production'
 // genérico em connect-src permitiria exfiltração para qualquer host.
 const SUPABASE_HOST = 'https://jhlxzqsgmudkbjkynqdl.supabase.co'
 const SUPABASE_WS = 'wss://jhlxzqsgmudkbjkynqdl.supabase.co'
+// Upload resumível do Acervo: o navegador envia os bytes direto ao Google Drive.
+const GOOGLE_UPLOAD = 'https://www.googleapis.com'
 
 /**
  * CSP por nonce: o Next marca os próprios scripts inline com o nonce desta
@@ -21,7 +23,7 @@ function buildCsp(nonce: string): string {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
-    `connect-src 'self' ${SUPABASE_HOST} ${SUPABASE_WS} https://viacep.com.br`,
+    `connect-src 'self' ${SUPABASE_HOST} ${SUPABASE_WS} https://viacep.com.br ${GOOGLE_UPLOAD}`,
     "media-src 'self' data: blob:",
     "worker-src 'self' blob:",
     "frame-src 'self' blob: data:",
