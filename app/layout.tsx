@@ -1,7 +1,7 @@
 import { JetBrains_Mono, Playfair_Display, Plus_Jakarta_Sans } from 'next/font/google'
 import type { Metadata } from 'next'
 import './globals.css'
-import { EnvChrome } from '@/components/env/EnvChrome'
+import { EnvChromeAuto } from '@/components/env/EnvChromeAuto'
 import { EnvUiProvider } from '@/components/env/EnvUiProvider'
 import { getEnvAppearance } from '@/lib/env-appearance.server'
 import { activeEnvUiLayers } from '@/lib/env-appearance'
@@ -89,7 +89,7 @@ export default async function RootLayout({
           <EnvUiProvider value={envUi}>
             <SettingsProvider>
               <PrivacyProvider>
-                <EnvChrome env={appEnv} ui={envUi} />
+                <EnvChromeAuto env={appEnv} ui={envUi} />
                 <SessionMonitor />
                 <GlobalSearch />
                 <LeadsButton />

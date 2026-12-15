@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react'
 import { ENV_UI_DEFAULTS, ENV_UI_LAYER_IDS, disabledEnvUi, type EnvUiConfig } from '@/lib/env-appearance'
 import { useAuth } from '@/lib/auth'
 
@@ -28,6 +28,25 @@ export function EnvUiProvider({
   // A organização ativa manda na aparência: demo => homologação completa,
   // mesmo que o deploy esteja em produção.
   const { demoMode } = useAuth()
+  // As camadas puramente CSS leem data-env/data-env-ui no <html>. Guarda os
+  // valores do servidor para restaurar quando a organização ativa sai da demo.
+  const serverEnv = useRef<string | undefined>(undefined)
+  const serverLayers = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    const root = document.documentElement
+    if (serverEnv.current === undefined) {
+      serverEnv.current = root.dataset.env
+      serverLayers.current = root.dataset.envUi
+    }
+    if (demoMode) {
+      root.dataset.env = 'test'
+      root.dataset.envUi = ENV_UI_LAYER_IDS.join(' ')
+      return
+    }
+    if (serverEnv.current) root.dataset.env = serverEnv.current
+    if (serverLayers.current) root.dataset.envUi = serverLayers.current
+    else delete root.dataset.envUi
+  }, [demoMode])
   return (
     <EnvUiContext.Provider value={demoMode ? HOMOLOGACAO_UI : (value ?? disabledEnvUi())}>
       {children}
