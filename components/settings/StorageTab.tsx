@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { AlertTriangle, CheckCircle2, Loader2, RefreshCw } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ChevronRight, Folder, Loader2, RefreshCw } from 'lucide-react'
 
 interface DriveStatus {
   configured?: boolean
@@ -9,6 +9,69 @@ interface DriveStatus {
   folder?: { id: string; name: string | null } | null
   message?: string
   error?: string
+}
+
+interface NoPasta {
+  nome: string
+  tom?: 'org' | 'mod'
+  contagem?: number
+  filhos?: NoPasta[]
+}
+
+const ARVORE: NoPasta[] = [
+  {
+    nome: 'Acervo', contagem: 2,
+    filhos: [
+      {
+        nome: 'Alcantara Advocacia', tom: 'org', contagem: 3,
+        filhos: [
+          {
+            nome: 'Clientes', tom: 'mod', contagem: 1,
+            filhos: [{ nome: 'Cliente (ID)', contagem: 1, filhos: [{ nome: 'Procurações' }, { nome: 'Contratos' }, { nome: 'Outros' }] }],
+          },
+          { nome: 'Marketing', tom: 'mod', contagem: 3, filhos: [{ nome: 'Artes' }, { nome: 'Campanhas' }, { nome: 'Materiais' }] },
+          { nome: 'Documentos', tom: 'mod', contagem: 3, filhos: [{ nome: 'Modelos' }, { nome: 'Gerados' }, { nome: 'Assinados' }] },
+        ],
+      },
+      {
+        nome: 'InoveJuris Demonstração', tom: 'org', contagem: 3,
+        filhos: [
+          { nome: 'Clientes', tom: 'mod' },
+          { nome: 'Marketing', tom: 'mod' },
+          { nome: 'Documentos', tom: 'mod' },
+        ],
+      },
+    ],
+  },
+]
+
+function Pasta({ no, nivel }: { no: NoPasta; nivel: number }) {
+  const [aberto, setAberto] = useState(nivel === 0)
+  const temFilhos = Boolean(no.filhos?.length)
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => temFilhos && setAberto((v) => !v)}
+        aria-expanded={temFilhos ? aberto : undefined}
+        className="flex w-full items-center gap-1.5 rounded-md py-1 pr-1.5 text-left text-[12px] transition-colors hover:bg-[#f2f7fd]"
+        style={{ paddingLeft: 6 + nivel * 17 }}
+      >
+        <ChevronRight
+          size={11}
+          className={`shrink-0 text-slate-400 transition-transform ${aberto ? 'rotate-90' : ''} ${temFilhos ? '' : 'opacity-0'}`}
+        />
+        <Folder size={14} className="shrink-0 fill-amber-100 text-amber-500" />
+        <span className={no.tom === 'org' ? 'font-extrabold text-slate-900' : no.tom === 'mod' ? 'font-bold text-[#2b4a73]' : 'text-slate-600'}>
+          {no.nome}
+        </span>
+        {no.contagem ? (
+          <span className="ml-auto shrink-0 rounded-full bg-slate-100 px-1.5 text-[9px] font-bold text-slate-400">{no.contagem}</span>
+        ) : null}
+      </button>
+      {aberto && temFilhos && <div>{no.filhos!.map((f) => <Pasta key={f.nome} no={f} nivel={nivel + 1} />)}</div>}
+    </div>
+  )
 }
 
 /**
@@ -75,15 +138,13 @@ export function StorageTab() {
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5">
           <h3 className="text-sm font-bold text-slate-900">Onde cada arquivo fica</h3>
-          <div className="mt-3 rounded-xl border border-[#eef3fa] bg-[#f9fbfe] p-3 font-mono text-[11px] leading-relaxed text-slate-600">
-            InoveJuris<br />
-            └── Acervo<br />
-            &nbsp;&nbsp;&nbsp;&nbsp;├── Alcantara Advocacia<br />
-            &nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── Clientes → Cliente (ID)<br />
-            &nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── Marketing<br />
-            &nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;└── Documentos<br />
-            &nbsp;&nbsp;&nbsp;&nbsp;└── InoveJuris Demonstração<br />
-            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── (mesma estrutura)
+          <div className="mt-3 overflow-hidden rounded-xl border border-[#eef3fa] bg-white">
+            <div className="flex items-center gap-2 border-b border-[#eef3fa] bg-[#f9fbfe] px-3 py-2 text-[11px] font-semibold text-slate-500">
+              <span className="font-bold text-slate-700">Acervo</span><span>/ InoveJuris</span>
+            </div>
+            <div className="max-h-[300px] overflow-auto p-1.5">
+              {ARVORE.map((no) => <Pasta key={no.nome} no={no} nivel={0} />)}
+            </div>
           </div>
           <p className="mt-2 text-[11px] text-slate-500">A Demonstração é uma organização única, irmã das demais. Não há nível de ambiente: a organização já define o ambiente.</p>
         </div>
