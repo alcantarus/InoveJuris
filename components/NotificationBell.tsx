@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Bell, CheckCheck, CheckCircle2, Loader2, Trash2 } from 'lucide-react'
+import { Bell, CheckCheck, CheckCircle2, Loader2, Trash2, X } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { getAppEnv } from '@/lib/env'
 import { useAuth } from '@/lib/auth'
@@ -39,6 +39,8 @@ interface FeedItem {
   href: string
   unread?: boolean
   notificationId?: number | string
+  kind?: 'notification' | 'deadline' | 'birthday'
+  dismissKey?: string
 }
 
 const TONE_DOT: Record<FeedTone, string> = {
@@ -51,6 +53,15 @@ const TONE_DOT: Record<FeedTone, string> = {
 const MAX_NOTIFICATIONS = 12
 const MAX_DEADLINES = 3
 const MAX_BIRTHDAYS = 3
+
+// Aniversariantes sao recalculados todo dia: "dispensar" vale so para hoje e
+// fica no navegador. Nao ha linha no banco para apagar.
+const BIRTHDAY_DISMISS_KEY = 'ij-bell-birthday-dismissed'
+
+function todayKey(): string {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
 
 function formatShortDate(value?: string | null): string {
   if (!value) return ''
@@ -91,6 +102,15 @@ export function NotificationBell() {
   const { user } = useAuth()
   const [open, setOpen] = useState(false)
   const [notifications, setNotifications] = useState<AppNotification[]>([])
+  const [dispensados, setDispensados] = useState<string[]>(() => {
+    if (typeof window === 'undefined') return []
+    try {
+      const saved = JSON.parse(localStorage.getItem(BIRTHDAY_DISMISS_KEY) || '[]')
+      return Array.isArray(saved) ? saved.map(String) : []
+    } catch {
+      return []
+    }
+  })
   const [deadlines, setDeadlines] = useState<DeadlineItem[]>([])
   const [birthdays, setBirthdays] = useState<BirthdayPerson[]>([])
   const [loadingExtras, setLoadingExtras] = useState(false)
@@ -101,6 +121,15 @@ export function NotificationBell() {
     () => notifications.filter((item) => !item.is_read).length,
     [notifications]
   )
+
+  const dismissBirthday = useCallback((key: string) => {
+    const full = `${todayKey()}:${key}`
+    setDispensados((current) => {
+      const next = Array.from(new Set([...current, full]))
+      try { localStorage.setItem(BIRTHDAY_DISMISS_KEY, JSON.stringify(next)) } catch { /* opcional */ }
+      return next
+    })
+  }, [])
 
   const fetchNotifications = useCallback(async () => {
     if (!user?.id) return
@@ -271,6 +300,7 @@ export function NotificationBell() {
         href: '/notificacoes',
         unread: !item.is_read,
         notificationId: item.id,
+        kind: 'notification' as const,
       }))
 
     const deadlineItems: FeedItem[] = deadlines
@@ -283,9 +313,14 @@ export function NotificationBell() {
         description: `${deadlineHint(item)} · ${item.clientName}`,
         date: formatShortDate(String(item.deadlineDate)),
         href: '/prazos',
+        kind: 'deadline' as const,
       }))
 
-    const birthdayItems: FeedItem[] = birthdays.slice(0, MAX_BIRTHDAYS).map((person) => ({
+    const hoje = todayKey()
+    const birthdayItems: FeedItem[] = birthdays
+      .filter((person) => !dispensados.includes(`${hoje}:${person.id}`))
+      .slice(0, MAX_BIRTHDAYS)
+      .map((person) => ({
       key: `birthday-${person.id}`,
       tone: 'violet',
       title: person.name,
@@ -297,10 +332,12 @@ export function NotificationBell() {
             : 'Aniversariante do dia',
       date: 'Hoje',
       href: '/clientes',
+      kind: 'birthday' as const,
+      dismissKey: String(person.id),
     }))
 
     return [...notificationItems, ...deadlineItems, ...birthdayItems]
-  }, [notifications, deadlines, birthdays])
+  }, [notifications, deadlines, birthdays, dispensados])
 
   return (
     <div ref={containerRef} className="relative">
@@ -374,13 +411,21 @@ export function NotificationBell() {
                           className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', TONE_DOT[item.tone])}
                         />
                         <span className="min-w-0 flex-1">
-                          <span
-                            className={cn(
-                              'block truncate text-xs text-slate-800',
-                              item.unread ? 'font-extrabold' : 'font-bold'
+                          <span className="flex items-center gap-1.5">
+                            <span
+                              className={cn(
+                                'truncate text-xs text-slate-800',
+                                item.unread ? 'font-extrabold' : 'font-bold'
+                              )}
+                            >
+                              {item.title}
+                            </span>
+                            {item.kind === 'deadline' && (
+                              <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-700">Prazo</span>
                             )}
-                          >
-                            {item.title}
+                            {item.kind === 'birthday' && (
+                              <span className="shrink-0 rounded-full bg-violet-100 px-1.5 py-0.5 text-[9px] font-bold text-violet-700">Aniversário</span>
+                            )}
                           </span>
                           <span className="mt-0.5 block truncate text-[11px] text-slate-500">
                             {item.description}
@@ -416,6 +461,17 @@ export function NotificationBell() {
                             <Trash2 size={14} />
                           </button>
                         </span>
+                      )}
+                      {item.kind === 'birthday' && item.dismissKey && (
+                        <button
+                          type="button"
+                          onClick={() => dismissBirthday(item.dismissKey!)}
+                          title="Dispensar por hoje"
+                          aria-label="Dispensar aniversário por hoje"
+                          className={`${BTN_ICON} mt-0.5 shrink-0`}
+                        >
+                          <X size={14} />
+                        </button>
                       )}
                     </li>
                   ))}
