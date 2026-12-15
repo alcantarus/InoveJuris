@@ -2814,7 +2814,19 @@ export default function OrganizacaoPage() {
         )}
 
         {tab === 'areas' && !loading && (
-          <AreasAtuacaoOrgTab organizationId={areasOrgFoco || undefined} />
+          <>
+            {(() => {
+              const org = areasOrgFoco ? companies.find(c => c.id === areasOrgFoco) : null
+              return org?.is_demo ? (
+                <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-bold text-amber-900">
+                  <span className="rounded-full border border-amber-400 bg-amber-200/60 px-2 py-0.5 uppercase tracking-wide">Demonstração</span>
+                  Áreas de {org.name}
+                  {org.id !== activeOrganizationId && <span className="font-normal text-amber-800/80">· outro contexto: alterações exigem “Usar esta organização no sistema”.</span>}
+                </div>
+              ) : null
+            })()}
+            <AreasAtuacaoOrgTab organizationId={areasOrgFoco || undefined} />
+          </>
         )}
 
         {tab === 'acessos' && !loading && (
