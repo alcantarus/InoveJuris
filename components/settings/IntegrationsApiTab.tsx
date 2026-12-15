@@ -106,6 +106,10 @@ export function IntegrationsApiTab() {
         description="Configure o servidor para envio de e-mails do sistema."
       >
         <div className="space-y-4">
+          <form
+            className="space-y-4"
+            onSubmit={(e) => { e.preventDefault(); void handleSaveSmtp() }}
+          >
           <div className="grid grid-cols-1 gap-y-6 sm:grid-cols-2 sm:gap-x-8">
             <div>
               <label htmlFor="smtp-host" className="block text-sm font-medium text-slate-700">Servidor SMTP</label>
@@ -178,6 +182,7 @@ export function IntegrationsApiTab() {
               )}
               <BtnAcao
                 slug="settings.update"
+                type="button"
                 onClick={handleSaveSmtp}
                 disabled={isSaving}
                 className={BTN_PRIMARY}
@@ -186,6 +191,7 @@ export function IntegrationsApiTab() {
               </BtnAcao>
             </div>
           </div>
+          </form>
         </div>
       </Card>
 

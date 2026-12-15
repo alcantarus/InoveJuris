@@ -463,16 +463,16 @@ export function VaultTab() {
               </FormSection>
 
               <FormSection title="Frase secreta" icon={Lock}>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <form className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => e.preventDefault()}>
                   <div>
-                    <label className={SETTINGS_LABEL}>Frase secreta do cofre</label>
-                    <input type="password" value={passphrase} onChange={(e) => setPassphrase(e.target.value)} className={SETTINGS_INPUT} placeholder="Mínimo 12 caracteres" />
+                    <label className={SETTINGS_LABEL} htmlFor="vault-passphrase">Frase secreta do cofre</label>
+                    <input id="vault-passphrase" type="password" autoComplete="new-password" value={passphrase} onChange={(e) => setPassphrase(e.target.value)} className={SETTINGS_INPUT} placeholder="Mínimo 12 caracteres" />
                   </div>
                   <div>
-                    <label className={SETTINGS_LABEL}>Confirmar frase secreta</label>
-                    <input type="password" value={passphrase2} onChange={(e) => setPassphrase2(e.target.value)} className={SETTINGS_INPUT} placeholder="Repita a frase secreta" />
+                    <label className={SETTINGS_LABEL} htmlFor="vault-passphrase2">Confirmar frase secreta</label>
+                    <input id="vault-passphrase2" type="password" autoComplete="new-password" value={passphrase2} onChange={(e) => setPassphrase2(e.target.value)} className={SETTINGS_INPUT} placeholder="Repita a frase secreta" />
                   </div>
-                </div>
+                </form>
               </FormSection>
 
               <div className="rounded-2xl border border-blue-200 bg-blue-50/50 p-4 space-y-3">
@@ -527,21 +527,21 @@ export function VaultTab() {
       {/* Reveal modal */}
       {revealOpen && selected && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm p-4 md:p-8 overflow-y-auto" onClick={() => setRevealOpen(false)}>
-          <div className="max-w-2xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200" onClick={(e) => e.stopPropagation()}>
+          <form className="max-w-2xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); void doReveal() }}>
             <div className="p-5 md:p-6 border-b border-slate-100 flex items-start justify-between gap-4">
               <div><div className="text-xs font-bold uppercase tracking-wide text-slate-400">Ação sensível · auditada</div><h2 className="text-2xl font-black mt-1 text-slate-900">Revelar chave para restore</h2><p className="text-sm text-slate-500 mt-1">A chave será descriptografada no navegador. Nada é salvo em log.</p></div>
-              <button onClick={() => setRevealOpen(false)} className={BTN_ICON}><X size={16} className="mx-auto" /></button>
+              <button type="button" onClick={() => setRevealOpen(false)} className={BTN_ICON}><X size={16} className="mx-auto" /></button>
             </div>
             <div className="p-5 md:p-6 space-y-4">
               <div className="grid sm:grid-cols-2 gap-3">
                 <div className="rounded-xl bg-slate-50 border border-slate-200 p-3"><div className="text-xs font-bold uppercase tracking-wide text-slate-400">Key ID</div><div className="font-mono font-bold text-slate-900 mt-1">{selected.key_id}</div></div>
-                <label className="block"><div className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">Motivo</div><select value={revealReason} onChange={(e) => setRevealReason(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"><option>Restore de desastre</option><option>Configurar novo agente</option><option>Teste de DR</option><option>Auditoria de custódia</option></select></label>
+                <div className="block"><label className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1 block" htmlFor="reveal-motivo">Motivo</label><select id="reveal-motivo" value={revealReason} onChange={(e) => setRevealReason(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"><option>Restore de desastre</option><option>Configurar novo agente</option><option>Teste de DR</option><option>Auditoria de custódia</option></select></div>
               </div>
               <label className="flex items-center gap-2 text-sm font-medium text-slate-700"><input type="checkbox" checked={useRecovery} onChange={(e)=>setUseRecovery(e.target.checked)} className="accent-emerald-600" /> Usar recovery key (em vez da frase secreta)</label>
-              <label className="block"><div className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1">{useRecovery ? 'Recovery key' : 'Frase secreta do cofre'}</div><input type="password" value={revealPass} onChange={(e) => setRevealPass(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" placeholder={useRecovery ? 'Cole a recovery key' : 'Digite a frase secreta'} /></label>
+              <div className="block"><label className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1 block" htmlFor="reveal-pass">{useRecovery ? 'Recovery key' : 'Frase secreta do cofre'}</label><input id="reveal-pass" type="password" autoComplete="off" value={revealPass} onChange={(e) => setRevealPass(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" placeholder={useRecovery ? 'Cole a recovery key' : 'Digite a frase secreta'} /></div>
               {revealed && (
                 <div className="rounded-2xl bg-slate-950 text-slate-100 p-5">
-                  <div className="flex items-center justify-between mb-3 gap-3"><div><div className="text-emerald-400 text-xs font-bold uppercase tracking-wide">Chave revelada</div><div className="text-slate-400 text-xs mt-1">Visível por 60 segundos · não registrada em log</div></div><div className="flex gap-2"><button onClick={() => setShowRevealed(v=>!v)} className={BTN_SECONDARY_SM}>{showRevealed ? <EyeOff size={12}/> : <Eye size={12}/>} {showRevealed ? 'Ocultar' : 'Mostrar'}</button><button onClick={() => void copyRevealed()} className={BTN_SECONDARY_SM}><Copy size={12}/> Copiar</button></div></div>
+                  <div className="flex items-center justify-between mb-3 gap-3"><div><div className="text-emerald-400 text-xs font-bold uppercase tracking-wide">Chave revelada</div><div className="text-slate-400 text-xs mt-1">Visível por 60 segundos · não registrada em log</div></div><div className="flex gap-2"><button type="button" onClick={() => setShowRevealed(v=>!v)} className={BTN_SECONDARY_SM}>{showRevealed ? <EyeOff size={12}/> : <Eye size={12}/>} {showRevealed ? 'Ocultar' : 'Mostrar'}</button><button type="button" onClick={() => void copyRevealed()} className={BTN_SECONDARY_SM}><Copy size={12}/> Copiar</button></div></div>
                   <div className="font-mono text-sm break-all bg-black/20 rounded-xl p-3">{showRevealed ? revealed : '⬢'.repeat(Math.min(56, Math.max(28, revealed.length)))}</div>
                   <div className="mt-3 text-xs text-slate-400">Use no <code className="text-slate-300">RESTAURAR.ps1</code> ou no <code className="text-slate-300">.env.local</code> do agente.</div>
                 </div>
@@ -549,10 +549,10 @@ export function VaultTab() {
               <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900"><ShieldCheck size={14} className="inline mr-1" /> Validação criptográfica (GCM): frase/chave errada não revela nada. O evento será auditado.</div>
             </div>
             <div className="p-4 border-t border-slate-100 flex justify-end gap-2">
-              <button onClick={() => setRevealOpen(false)} className={BTN_SECONDARY}>Fechar</button>
-              <button onClick={() => void doReveal()} disabled={busy || !canReveal} className={BTN_PRIMARY_FOOTER}>{busy ? <Loader2 size={14} className="animate-spin" /> : <KeyRound size={14} />} Desbloquear</button>
+              <button type="button" onClick={() => setRevealOpen(false)} className={BTN_SECONDARY}>Fechar</button>
+              <button type="submit" disabled={busy || !canReveal} className={BTN_PRIMARY_FOOTER}>{busy ? <Loader2 size={14} className="animate-spin" /> : <KeyRound size={14} />} Desbloquear</button>
             </div>
-          </div>
+          </form>
         </div>
       )}
 

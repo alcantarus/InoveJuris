@@ -2469,7 +2469,9 @@ export default function OrganizacaoPage() {
                       </div>
                       <div>
                         <label className={SYNAPSE_LABEL} htmlFor="wizard-password">Senha {form.personId ? '(em branco = manter)' : ''}</label>
-                        <input id="wizard-password" type="password" className={SYNAPSE_INPUT} value={form.password} onChange={e => set('password', e.target.value)} />
+                        <form className="contents" onSubmit={e => e.preventDefault()}>
+                          <input id="wizard-password" type="password" autoComplete="new-password" className={SYNAPSE_INPUT} value={form.password} onChange={e => set('password', e.target.value)} />
+                        </form>
                       </div>
                     </div>
                     <div className="rounded-lg border border-[#e3e8f2] bg-slate-50 p-3">
