@@ -12,9 +12,18 @@ export const getAppEnv = (): AppEnv => {
     return defaultEnv;
   }
   
-  // Client-side: try to get from html dataset (set in RootLayout)
+  // Client-side: a organização ativa manda no ambiente (persistido para não
+  // haver corrida entre a carga da sessão e a primeira consulta).
+  try {
+    const orgEnv = window.localStorage.getItem('inovejuris.active_org_env')
+    if (orgEnv === 'test' || orgEnv === 'production') return orgEnv
+  } catch {
+    // armazenamento indisponível: segue para o atributo do documento
+  }
+
+  // Depois, o atributo do <html> (setado pelo RootLayout)
   const env = document.documentElement.dataset.env as AppEnv;
-  
+
   return env || defaultEnv;
 };
 

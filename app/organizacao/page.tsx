@@ -1619,6 +1619,8 @@ export default function OrganizacaoPage() {
     // Reaplica a configuração de aparência da organização escolhida e só
     // então recarrega, para o sistema já abrir pintado corretamente.
     document.documentElement.dataset.env = empresa.is_demo ? 'test' : 'production'
+    try { localStorage.setItem('inovejuris.active_org_env', empresa.is_demo ? 'test' : 'production') } catch { /* opcional */ }
+    document.cookie = `app_env=${empresa.is_demo ? 'test' : 'production'}; path=/; max-age=31536000; SameSite=Lax`
     window.location.reload()
   }
 

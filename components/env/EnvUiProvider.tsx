@@ -13,6 +13,10 @@ const EnvUiContext = createContext<EnvUiConfig>(disabledEnvUi())
 
 // Na demonstração vale a configuração salva em Identidade de Ambiente.
 // ENV_UI_DEFAULTS é só o padrão quando ela não existir.
+function persistirAmbiente(env: 'test' | 'production') {
+  try { window.localStorage.setItem('inovejuris.active_org_env', env) } catch { /* opcional */ }
+  document.cookie = `app_env=${env}; path=/; max-age=31536000; SameSite=Lax`
+}
 
 export function EnvUiProvider({
   value,
@@ -42,11 +46,13 @@ export function EnvUiProvider({
       root.dataset.envUi = ENV_UI_LAYER_IDS
         .filter((id) => camadas[id] || id === 'ribbon' || id === 'logoBadge')
         .join(' ')
+      persistirAmbiente('test')
       return
     }
     if (serverEnv.current) root.dataset.env = serverEnv.current
     if (serverLayers.current) root.dataset.envUi = serverLayers.current
     else delete root.dataset.envUi
+    persistirAmbiente(serverEnv.current === 'test' ? 'test' : 'production')
   }, [demoMode, value])
   return (
     <EnvUiContext.Provider value={demoMode ? (value ?? ENV_UI_DEFAULTS) : (value ?? disabledEnvUi())}>
