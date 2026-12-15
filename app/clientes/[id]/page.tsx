@@ -1,6 +1,7 @@
 ﻿'use client'
 
 import React, { useState, useEffect } from 'react'
+import { AnexosArquivos } from '@/components/files/AnexosArquivos'
 import { useParams, useRouter } from 'next/navigation'
 import DashboardLayout from '../../dashboard-layout'
 import { 
@@ -656,6 +657,12 @@ export default function ClientProfilePage() {
 
           {activeTab === 'documents' && (
             <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-6">
+              <AnexosArquivos
+                module="clientes"
+                clientId={Number(clientId)}
+                titulo="Anexos no Acervo (Google Drive)"
+                descricao="Arquivos grandes e procurações guardados no Drive do escritório, com acesso controlado por organização."
+              />
               <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <h3 className="text-sm font-extrabold tracking-tight text-slate-900">Documentos do Cliente</h3>
                 <div>
