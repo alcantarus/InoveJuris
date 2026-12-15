@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, lazy, Suspense } from 'react';
+import { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
@@ -22,7 +22,10 @@ import {
   KeyRound,
   Sparkles,
   FlaskConical,
-  Briefcase
+  Briefcase,
+  Check,
+  ChevronDown,
+  X
 } from 'lucide-react';
 
 import { SettingsSkeleton } from '@/components/settings/SettingsSkeleton';
@@ -30,6 +33,7 @@ import { SettingsPill } from '@/components/settings/SettingsPill';
 import { useAuth } from '@/lib/auth';
 import { getAppEnv } from '@/lib/env';
 import { normalizeSearchText } from '@/lib/utils';
+import { montarNavTabs } from '@/lib/settings-nav';
 import { BTN_SECONDARY_SM } from '@/lib/button-styles';
 
 const GeneralTab = lazy(() => import('@/components/settings/GeneralTab').then(m => ({ default: m.GeneralTab })));
@@ -69,6 +73,45 @@ export default function SettingsPage() {
   const { user, loading, can, permissionsReady } = useAuth();
   const [activeTab, setActiveTab] = useState(tabs[0].id);
   const [searchQuery, setSearchQuery] = useState('');
+  const [navOpen, setNavOpen] = useState(false);
+  const navTriggerRef = useRef<HTMLButtonElement>(null);
+  const navPanelRef = useRef<HTMLDivElement>(null);
+
+  const fecharNav = useCallback(() => {
+    setNavOpen(false);
+    requestAnimationFrame(() => navTriggerRef.current?.focus());
+  }, []);
+
+  // Painel modal da navegacao mobile: Escape, foco preso no painel, rolagem do
+  // documento travada e foco devolvido ao acionador ao fechar.
+  useEffect(() => {
+    if (!navOpen) return;
+    const overflowAnterior = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const foco = window.setTimeout(() => {
+      const ativo = navPanelRef.current?.querySelector<HTMLElement>('[data-nav-item][aria-current="true"]');
+      const primeiro = navPanelRef.current?.querySelector<HTMLElement>('[data-nav-item]');
+      (ativo || primeiro)?.focus();
+    }, 30);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.preventDefault(); fecharNav(); return; }
+      if (e.key !== 'Tab' || !navPanelRef.current) return;
+      const focaveis = Array.from(
+        navPanelRef.current.querySelectorAll<HTMLElement>('button:not([disabled])')
+      );
+      if (!focaveis.length) return;
+      const primeiro = focaveis[0];
+      const ultimo = focaveis[focaveis.length - 1];
+      if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
+      else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      window.clearTimeout(foco);
+      document.body.style.overflow = overflowAnterior;
+    };
+  }, [navOpen, fecharNav]);
 
   if (loading) {
     return (
@@ -110,22 +153,19 @@ export default function SettingsPage() {
   const ActiveComponent = activeTabMeta?.component || GeneralTab;
   // Mantem a secao ativa visivel na navegacao mesmo quando o filtro de busca
   // esconde o item ativo, evitando select/lista "vazios".
-  const navTabs =
-    activeTabMeta && !filteredTabs.some(tab => tab.id === activeTab)
-      ? [activeTabMeta, ...filteredTabs]
-      : filteredTabs;
+  const navTabs = montarNavTabs(availableTabs, filteredTabs, activeTab);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mb-6 flex items-center justify-between gap-3">
-        <nav className="flex items-center text-sm text-[#6f83a0]" aria-label="Breadcrumb">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <nav className="flex min-w-0 flex-wrap items-center gap-y-1 text-sm text-[#6f83a0]" aria-label="Breadcrumb">
           <Link href="/" className="transition-colors hover:text-[#2563eb]">Dashboard</Link>
-          <ChevronRight className="mx-2 h-4 w-4 text-[#9aabc2]" />
+          <ChevronRight className="mx-2 h-4 w-4 shrink-0 text-[#9aabc2]" />
           <span className="font-semibold text-[#16263f]">Configurações</span>
           {activeTab !== 'general' && (
             <>
-              <ChevronRight className="mx-2 h-4 w-4 text-[#9aabc2]" />
-              <span className="font-semibold text-[#2563eb]">
+              <ChevronRight className="mx-2 h-4 w-4 shrink-0 text-[#9aabc2]" />
+              <span className="min-w-0 break-words font-semibold text-[#2563eb]">
                 {activeTabMeta?.name}
               </span>
             </>
@@ -163,28 +203,93 @@ export default function SettingsPage() {
 
       <div className="grid gap-6 lg:grid-cols-[264px_minmax(0,1fr)] lg:items-start">
         <aside className="min-w-0 lg:sticky lg:top-6 lg:self-start">
-          {/* Mobile: select com todas as secoes */}
+          {/* Mobile: navegacao Synapse (acionador + painel inferior) */}
           <div className="lg:hidden">
-            <label
-              htmlFor="settings-section"
-              className="mb-1.5 block text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#6f83a0]"
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#6f83a0]">Seções</span>
+              <span className="text-[10px] font-semibold text-[#9aabc2]">{navTabs.length} de {availableTabs.length}</span>
+            </div>
+            <button
+              id="settings-nav-trigger"
+              ref={navTriggerRef}
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={navOpen}
+              aria-controls="settings-nav-panel"
+              onClick={() => setNavOpen(true)}
+              className="mt-1.5 flex w-full items-center gap-3 rounded-xl border border-[#e3e8f2] bg-white px-3 py-3 text-left shadow-[0_2px_8px_rgba(20,35,70,0.04)] transition hover:border-blue-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20"
             >
-              Seções
-            </label>
-            <select
-              id="settings-section"
-              value={activeTab}
-              onChange={(event) => setActiveTab(event.target.value)}
-              className="block w-full rounded-xl border border-[#e3e8f2] bg-white px-3 py-2.5 text-sm font-semibold text-[#16263f] shadow-[0_2px_8px_rgba(20,35,70,0.04)] transition focus:border-blue-400 focus:outline-none focus:ring-4 focus:ring-blue-500/10"
-            >
-              {navTabs.map((tab) => (
-                <option key={tab.id} value={tab.id}>
-                  {tab.name}
-                </option>
-              ))}
-            </select>
+              {activeTabMeta ? (
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#edf5ff] text-[#2563eb]">
+                  <activeTabMeta.icon className="h-4 w-4" aria-hidden="true" />
+                </span>
+              ) : null}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-bold text-[#16263f]">{activeTabMeta?.name ?? 'Seções'}</span>
+                <span className="block text-[10px] font-semibold uppercase tracking-wide text-[#9aabc2]">Seção ativa · toque para trocar</span>
+              </span>
+              <ChevronDown className="h-4 w-4 shrink-0 text-[#6f83a0]" aria-hidden="true" />
+            </button>
             {filteredTabs.length === 0 && (
               <p className="mt-2 text-sm text-[#6f83a0]">Nenhuma configuração encontrada.</p>
+            )}
+
+            {navOpen && (
+              <div className="fixed inset-0 z-[70]">
+                <div className="absolute inset-0 bg-slate-900/50" aria-hidden="true" onClick={fecharNav} />
+                <div
+                  id="settings-nav-panel"
+                  ref={navPanelRef}
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="settings-nav-titulo"
+                  className="absolute inset-x-0 bottom-0 flex max-h-[80dvh] flex-col rounded-t-3xl border-t border-[#e3e8f2] bg-white shadow-[0_-20px_50px_rgba(20,35,70,0.18)]"
+                  style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+                >
+                  <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-slate-300" aria-hidden="true" />
+                  <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                    <div>
+                      <h2 id="settings-nav-titulo" className="text-sm font-bold text-[#16263f]">Seções</h2>
+                      <p className="text-[11px] text-[#6f83a0]">Deslize a lista se precisar de mais opções.</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={fecharNav}
+                      aria-label="Fechar seções"
+                      className="grid h-10 w-10 place-items-center rounded-xl text-slate-500 transition hover:bg-slate-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20"
+                    >
+                      <X className="h-5 w-5" aria-hidden="true" />
+                    </button>
+                  </div>
+                  <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-2">
+                    {navTabs.map((tab) => {
+                      const ativo = activeTab === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          id={'settings-nav-item-' + tab.id}
+                          data-nav-item
+                          type="button"
+                          aria-current={ativo ? 'true' : undefined}
+                          onClick={() => { setActiveTab(tab.id); fecharNav(); }}
+                          className={`flex min-h-[52px] w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20 ${
+                            ativo ? 'bg-[#edf5ff] text-[#2563eb]' : 'text-[#556a80] hover:bg-[#f6faff]'
+                          }`}
+                        >
+                          <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${ativo ? 'bg-[#2563eb] text-white' : 'bg-slate-100 text-[#6f83a0]'}`}>
+                            <tab.icon className="h-4 w-4" aria-hidden="true" />
+                          </span>
+                          <span className="min-w-0 flex-1 truncate">{tab.name}</span>
+                          {ativo && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                        </button>
+                      );
+                    })}
+                    {navTabs.length === 0 && (
+                      <p className="px-3 py-6 text-center text-sm text-[#6f83a0]">Nenhuma configuração encontrada.</p>
+                    )}
+                  </div>
+                </div>
+              </div>
             )}
           </div>
 
