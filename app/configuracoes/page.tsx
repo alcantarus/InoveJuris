@@ -50,6 +50,7 @@ const TrustedDevicesTab = lazy(() => import('@/components/settings/TrustedDevice
 const VaultTab = lazy(() => import('@/components/settings/VaultTab').then(m => ({ default: m.VaultTab })));
 const EnvironmentIdentityTab = lazy(() => import('@/components/settings/EnvironmentIdentityTab').then(m => ({ default: m.EnvironmentIdentityTab })));
 const AreasAtuacaoTab = lazy(() => import('@/components/settings/AreasAtuacaoTab').then(m => ({ default: m.AreasAtuacaoTab })));
+const StorageTab = lazy(() => import('@/components/settings/StorageTab').then(m => ({ default: m.StorageTab })));
 
 const tabs = [
   { id: 'general', name: 'Geral', icon: Settings, component: GeneralTab },
@@ -59,6 +60,7 @@ const tabs = [
   { id: 'goals', name: 'Metas & Objetivos', icon: Target, component: GoalsTab },
   { id: 'marketing', name: 'Marketing & Relacionamento', icon: Megaphone, component: MarketingTab },
   { id: 'data', name: 'Gestão de Dados & Backup', icon: Database, component: BackupCenterTab },
+  { id: 'storage', name: 'Armazenamento de Arquivos', icon: Database, component: StorageTab },
   { id: 'vault', name: 'Cofre de Segredos', icon: KeyRound, component: VaultTab },
   { id: 'security', name: 'Segurança & Acessos', icon: Lock, component: SecurityAccessTab },
   { id: 'trusted_devices', name: 'Dispositivos Confiáveis', icon: Shield, component: TrustedDevicesTab },
