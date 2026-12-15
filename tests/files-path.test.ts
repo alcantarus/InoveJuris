@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  ROOT_FOLDER,
   STORAGE_FOLDER,
   clientFolder,
   folderPath,
@@ -30,9 +29,9 @@ describe('acervo do Drive · caminhos', () => {
 
   it('monta a árvore organização → módulo → cliente', () => {
     expect(folderPath({ orgName: 'Alcantara Advocacia', module: 'clientes', clientName: 'Adriano', clientId: 123 }))
-      .toEqual([ROOT_FOLDER, STORAGE_FOLDER, 'Alcantara Advocacia', 'Clientes', 'Adriano (123)'])
+      .toEqual([STORAGE_FOLDER, 'Alcantara Advocacia', 'Clientes', 'Adriano (123)'])
     expect(folderPath({ orgName: 'InoveJuris Demonstração' }))
-      .toEqual([ROOT_FOLDER, STORAGE_FOLDER, 'InoveJuris Demonstração'])
+      .toEqual([STORAGE_FOLDER, 'InoveJuris Demonstração'])
   })
 
   it('rotula módulos conhecidos e sanitiza desconhecidos', () => {

@@ -41,7 +41,9 @@ export function folderPath(parts: {
   clientName?: string
   clientId?: number | string
 }): string[] {
-  const out = [ROOT_FOLDER, STORAGE_FOLDER, sanitizeSegment(parts.orgName, 70)]
+  // A pasta raiz compartilhada já se chama "InoveJuris"; repetir o nome
+  // geraria InoveJuris/InoveJuris/Acervo. O caminho canônico é <raiz>/Acervo.
+  const out = [STORAGE_FOLDER, sanitizeSegment(parts.orgName, 70)]
   if (parts.module) out.push(moduleFolder(parts.module))
   if (parts.clientName && parts.clientId !== undefined) {
     out.push(clientFolder(parts.clientName, parts.clientId))
