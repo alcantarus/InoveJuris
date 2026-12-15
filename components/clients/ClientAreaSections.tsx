@@ -99,6 +99,22 @@ export function ClientAreaSections({ clientId }: { clientId: number }) {
       toast.error(`Preencha os campos obrigatórios: ${faltando.map((f) => f.label).join(', ')}`)
       return
     }
+    // Valida número antes de enviar: o servidor recusa o lote inteiro e a
+    // mensagem genérica não diz qual valor está errado.
+    const invalidos: string[] = []
+    for (const f of editaveis) {
+      if ((f as any).value_type !== 'number') continue
+      for (const v of (valores[f.definition_id] || [])) {
+        const texto = String(v).trim()
+        if (texto !== '' && !Number.isFinite(Number(texto.replace(',', '.')))) {
+          invalidos.push(`${f.label}: "${texto}" não é um número`)
+        }
+      }
+    }
+    if (invalidos.length) {
+      toast.error(`Corrija antes de salvar → ${invalidos.join(' · ')}. Se o valor tiver pontos ou hífen, mude o campo para Texto livre.`)
+      return
+    }
     setSalvandoArea(secao.law_area_id)
     try {
       await api({
