@@ -4,8 +4,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
 import {
-  AlertTriangle, ArrowLeft, ArrowRight, Briefcase, Building2, Check, HelpCircle, KeyRound, MailPlus, Pencil,
-  Plus, RotateCcw, Search, Shield, ShieldCheck, UserPlus, Users, X, type LucideIcon,
+  AlertTriangle, ArrowLeft, ArrowRight, Briefcase, Building2, Check, ChevronDown, HelpCircle, KeyRound, MailPlus, Pencil,
+  Plus, RotateCcw, Search, Settings2, Shield, ShieldCheck, UserPlus, Users, X, type LucideIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
@@ -45,7 +45,17 @@ type Person = {
 }
 type Permission = { slug: string; description: string }
 
-type Tab = 'pessoas' | 'convites' | 'empresas' | 'perfis' | 'central' | 'catalogo' | 'acesso' | 'areas'
+type Tab = 'pessoas' | 'convites' | 'empresas' | 'perfis' | 'central' | 'catalogo' | 'acesso' | 'areas' | 'acessos'
+
+// Abas secundarias: continuam existindo, mas saem do caminho principal.
+const AVANCADAS = [
+  ['convites', 'Convites', MailPlus],
+  ['perfis', 'Perfis & RBAC', ShieldCheck],
+  ['central', 'Central CRUD', Shield],
+  ['catalogo', 'Catálogo', KeyRound],
+  ['acesso', 'Acesso (12 chaves)', ShieldCheck],
+  ['areas', 'Áreas de Atuação', Briefcase],
+] as const
 
 const ENV_LABEL: Record<string, string> = { production: 'Produção', test: 'Homologação' }
 const envBadgeClass = (env: string) =>
@@ -317,6 +327,9 @@ export default function OrganizacaoPage() {
   // apenas de interface; rota e banco continuam validando de forma efetiva.
   const canManageOrganizations = isOrganizationAdmin(user)
   const [tab, setTab] = useState<Tab>('pessoas')
+  const [mostrarAvancado, setMostrarAvancado] = useState(false)
+  const [membroAcesso, setMembroAcesso] = useState<number | null>(null)
+  const [buscaAcesso, setBuscaAcesso] = useState('')
   const [inviteOpen, setInviteOpen] = useState(false)
   const [inviteHighlight, setInviteHighlight] = useState<string | null>(null)
   const [people, setPeople] = useState<Person[]>([])
@@ -527,7 +540,7 @@ export default function OrganizacaoPage() {
     }
   }, [])
 
-  useEffect(() => { if (tab === 'empresas' || tab === 'central') void loadMembers(selectedCompany) }, [tab, selectedCompany, loadMembers])
+  useEffect(() => { if (tab === 'empresas' || tab === 'central' || tab === 'acessos') void loadMembers(selectedCompany) }, [tab, selectedCompany, loadMembers])
 
   const effectiveKeys = useMemo(() => {
     const base = new Set<string>()
@@ -1287,29 +1300,68 @@ export default function OrganizacaoPage() {
         </div>
 
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-3">
-          <div className="-mx-1 flex flex-wrap items-center gap-1.5 px-1 lg:min-w-0 lg:flex-1 lg:flex-nowrap lg:overflow-x-auto lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden">
-            {([
-              ['pessoas', 'Usuários', Users],
-              ['convites', 'Convites', MailPlus],
-              ['empresas', 'Organizações', Building2],
-              ['perfis', 'Perfis & RBAC', ShieldCheck],
-              ['central', 'Central CRUD', Shield],
-              ['catalogo', 'Catálogo', KeyRound],
-              ['acesso', 'Acesso (12 chaves)', ShieldCheck],
-              ['areas', 'Áreas de Atuação', Briefcase],
-            ] as const).map(([id, label, Icon]) => (
+          <div className="-mx-1 min-w-0 flex-1 px-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {([
+                ['pessoas', 'Pessoas', Users],
+                ['empresas', 'Organizações', Building2],
+                ['acessos', 'Acessos', ShieldCheck],
+              ] as const).map(([id, label, Icon]) => {
+                const ativo = tab === id
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-current={ativo ? 'page' : undefined}
+                    onClick={() => setTab(id)}
+                    className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-colors sm:px-3.5 ${
+                      ativo
+                        ? 'border-blue-200 bg-blue-50 text-blue-700 shadow-sm'
+                        : 'border-[#e3e8f2] bg-white text-slate-500 hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700'
+                    }`}
+                  >
+                    <Icon size={15} /> {label}
+                  </button>
+                )
+              })}
               <button
-                key={id}
-                onClick={() => setTab(id)}
+                type="button"
+                aria-expanded={mostrarAvancado}
+                aria-controls="organizacao-avancado"
+                onClick={() => setMostrarAvancado(v => !v)}
                 className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-colors sm:px-3.5 ${
-                  tab === id
-                    ? 'border-blue-200 bg-blue-50 text-blue-700 shadow-sm'
-                    : 'border-[#e3e8f2] bg-white text-slate-500 hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700'
+                  AVANCADAS.some(x => x[0] === tab)
+                    ? 'border-amber-200 bg-amber-50 text-amber-700'
+                    : 'border-dashed border-[#e3e8f2] bg-white text-slate-500 hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700'
                 }`}
               >
-                <Icon size={15} /> {label}
+                <Settings2 size={15} /> Avançado
+                <ChevronDown size={14} className={`transition-transform ${mostrarAvancado ? 'rotate-180' : ''}`} />
               </button>
-            ))}
+            </div>
+            {(mostrarAvancado || AVANCADAS.some(x => x[0] === tab)) && (
+              <div id="organizacao-avancado" className="mt-1.5 flex flex-wrap items-center gap-1.5 rounded-xl border border-dashed border-[#e3e8f2] bg-[#f9fbfe] px-2 py-2">
+                <span className="px-1 text-[10px] font-extrabold uppercase tracking-wide text-slate-400">Avançado</span>
+                {AVANCADAS.map(([id, label, Icon]) => {
+                  const ativo = tab === id
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-current={ativo ? 'page' : undefined}
+                      onClick={() => setTab(id)}
+                      className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[12px] font-semibold transition-colors ${
+                        ativo
+                          ? 'border-amber-200 bg-amber-50 text-amber-800'
+                          : 'border-[#e3e8f2] bg-white text-slate-500 hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700'
+                      }`}
+                    >
+                      <Icon size={13} /> {label}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
           </div>
           <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:flex-row lg:ml-auto">
             {(tab !== 'empresas' || canManageOrganizations) && (
@@ -2151,6 +2203,68 @@ export default function OrganizacaoPage() {
           <AreasAtuacaoOrgTab />
         )}
 
+        {tab === 'acessos' && !loading && (
+          <div className="grid gap-4 lg:grid-cols-[320px,minmax(0,1fr)]">
+            <aside className="rounded-2xl border border-[#e3e8f2] bg-white p-3">
+              <div className="flex items-center justify-between gap-2">
+                <b className="text-sm text-slate-800">Pessoas da organização</b>
+                <span className="text-[10px] font-bold text-slate-400">{members.length}</span>
+              </div>
+              <div className="relative mt-2">
+                <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  value={buscaAcesso}
+                  onChange={e => setBuscaAcesso(e.target.value)}
+                  placeholder="Buscar pessoa…"
+                  aria-label="Buscar pessoa para acesso por área"
+                  className="w-full rounded-xl border border-[#e3e8f2] py-2 pl-8 pr-2 text-xs outline-none focus:border-blue-400"
+                />
+              </div>
+              <ul className="mt-2 max-h-[420px] space-y-1 overflow-y-auto">
+                {members
+                  .filter(m => !buscaAcesso.trim() || m.name.toLowerCase().includes(buscaAcesso.trim().toLowerCase()))
+                  .map(m => (
+                    <li key={m.user_id}>
+                      <button
+                        type="button"
+                        onClick={() => setMembroAcesso(m.user_id)}
+                        aria-current={membroAcesso === m.user_id ? 'true' : undefined}
+                        className={`w-full rounded-xl px-3 py-2 text-left text-xs transition-colors ${
+                          membroAcesso === m.user_id ? 'bg-[#edf5ff] font-bold text-[#2563eb]' : 'text-slate-600 hover:bg-[#f6faff]'
+                        }`}
+                      >
+                        <span className="block truncate">{m.name}</span>
+                        <span className="block text-[10px] font-normal text-slate-400">{m.role_key || m.profile || 'membro'}</span>
+                      </button>
+                    </li>
+                  ))}
+                {members.filter(m => !buscaAcesso.trim() || m.name.toLowerCase().includes(buscaAcesso.trim().toLowerCase())).length === 0 && (
+                  <li className="px-3 py-6 text-center text-xs text-slate-500">Nenhuma pessoa encontrada.</li>
+                )}
+              </ul>
+            </aside>
+            <div className="min-w-0">
+              {membroAcesso ? (
+                <AcessoPorAreaCard
+                  key={`${selectedCompany}:${membroAcesso}`}
+                  userId={membroAcesso}
+                  nome={members.find(m => m.user_id === membroAcesso)?.name}
+                  organizationId={selectedCompany}
+                  organizationNome={companies.find(c => c.id === selectedCompany)?.name}
+                  activeOrganizationId={activeOrganizationId}
+                />
+              ) : (
+                <div className="rounded-2xl border border-dashed border-[#e3e8f2] bg-white px-6 py-14 text-center text-sm text-slate-500">
+                  Escolha uma pessoa para ver ou alterar o acesso por área.
+                </div>
+              )}
+              <p className="mt-2 text-[11px] text-slate-400">
+                Acesso à área não substitui permissões de módulo (ex.: clients.read / clients.update).
+              </p>
+            </div>
+          </div>
+        )}
+
         {picker && (
           <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/60 p-3 sm:p-6">
             <div className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)]">
@@ -2447,11 +2561,27 @@ export default function OrganizacaoPage() {
                 onClose={() => setWizard(false)}
               />
               <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-[#e3e8f2] bg-[#f9fbfe] p-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {['Pessoa', 'Escritório', 'Perfil', 'Permissões', 'Revisão'].map((label, i) => (
-                  <div key={label} className={`shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-center text-[11px] font-bold sm:flex-1 sm:px-3 ${
-                    step === i + 1 ? 'border-blue-200 bg-blue-50 text-blue-700' : step > i + 1 ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-[#e3e8f2] bg-white text-slate-400'
-                  }`}>{i + 1} · {label}</div>
-                ))}
+                {[
+                  { label: 'Quem', passos: [1] },
+                  { label: 'Onde', passos: [2, 3] },
+                  { label: 'O que pode', passos: [4, 5] },
+                ].map((grupo, i) => {
+                  const ativo = grupo.passos.includes(step)
+                  const concluido = step > Math.max(...grupo.passos)
+                  return (
+                    <button
+                      key={grupo.label}
+                      type="button"
+                      onClick={() => setStep(grupo.passos[0])}
+                      aria-current={ativo ? 'step' : undefined}
+                      className={`shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-center text-[11px] font-bold transition-colors sm:flex-1 sm:px-3 ${
+                        ativo ? 'border-blue-200 bg-blue-50 text-blue-700' : concluido ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-[#e3e8f2] bg-white text-slate-400'
+                      }`}
+                    >
+                      {i + 1} · {grupo.label}
+                    </button>
+                  )
+                })}
               </div>
 
               <div className="min-h-0 flex-1 overflow-auto px-4 py-4 sm:px-6 sm:py-5">
