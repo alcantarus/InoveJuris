@@ -34,6 +34,18 @@ const FORM_VAZIO = {
   can_read: true, can_update: true,
 }
 
+/** Código interno sugerido a partir do nome: sem acento, minúsculo, [a-z0-9_]. */
+function slugifyCampo(raw: string): string {
+  return String(raw ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/_{2,}/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 63)
+}
+
 async function api<T = any>(body: Record<string, unknown>): Promise<T> {
   const res = await fetch('/api/clientes/areas', {
     method: 'POST',
@@ -295,12 +307,22 @@ export function ClientAreaDefinitions({ clientId, lawAreaId, lawAreaName, podeEx
             <div className="grid gap-4 px-5 py-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500" htmlFor="def-label">Nome do campo (como aparece na tela)</label>
-                <input id="def-label" className="w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm" maxLength={120} placeholder="Ex.: Número do benefício" value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} />
+                <input id="def-label" className="w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm" maxLength={120} placeholder="Ex.: Número do benefício" value={form.label} onChange={(e) => {
+                  const label = e.target.value
+                  setForm((f) => ({
+                    ...f,
+                    label,
+                    // Sugere o código enquanto ele não foi ajustado à mão.
+                    field_key: !editando && (f.field_key === '' || f.field_key === slugifyCampo(f.label))
+                      ? slugifyCampo(label)
+                      : f.field_key,
+                  }))
+                }} />
               </div>
               <div>
                 <label className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500" htmlFor="def-key">Código interno</label>
                 <input id="def-key" className="w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm disabled:bg-slate-50" maxLength={63} disabled={!!editando} placeholder="Ex.: numero_beneficio" value={form.field_key} onChange={(e) => setForm({ ...form, field_key: e.target.value })} />
-                <p className="mt-1 text-[10px] text-slate-500">{editando ? 'Não pode ser alterado depois de criado.' : 'Só letras minúsculas, números e _. Usado pelo sistema; não muda depois.'}</p>
+                <p className="mt-1 text-[10px] text-slate-500">{editando ? 'Não pode ser alterado depois de criado.' : 'Sugerido a partir do nome; você pode ajustar. Só letras minúsculas, números e _. Usado pelo sistema; não muda depois.'}</p>
               </div>
               <div>
                 <label className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500" htmlFor="def-tipo">Que tipo de informação será guardada?</label>
