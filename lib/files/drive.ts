@@ -1,0 +1,199 @@
+// Conector mínimo do Google Drive (API REST v3) para o Acervo.
+// Sem SDK: token via JWT da conta de serviço (RS256, crypto nativo) e chamadas
+// com fetch. Tudo roda no servidor; nenhuma credencial vai ao navegador.
+
+import { createSign } from 'node:crypto'
+
+export interface DriveConfig {
+  clientEmail: string
+  privateKey: string
+  rootFolderId: string
+}
+
+export interface DriveDeps {
+  fetch: typeof fetch
+  tokenUrl?: string
+  apiUrl?: string
+  uploadUrl?: string
+}
+
+const TOKEN_URL = 'https://oauth2.googleapis.com/token'
+const API_URL = 'https://www.googleapis.com/drive/v3'
+const UPLOAD_URL = 'https://www.googleapis.com/upload/drive/v3'
+const SCOPE = 'https://www.googleapis.com/auth/drive.file'
+
+const deps = (d?: Partial<DriveDeps>): DriveDeps => ({
+  fetch: d?.fetch ?? fetch,
+  tokenUrl: d?.tokenUrl ?? TOKEN_URL,
+  apiUrl: d?.apiUrl ?? API_URL,
+  uploadUrl: d?.uploadUrl ?? UPLOAD_URL,
+})
+
+/** Lê as credenciais das variáveis do servidor. Sem elas, o recurso fica desligado. */
+export function driveConfigFromEnv(env: NodeJS.ProcessEnv = process.env): DriveConfig | null {
+  const clientEmail = env.GOOGLE_SERVICE_ACCOUNT_EMAIL
+  const rootFolderId = env.GOOGLE_DRIVE_ROOT_FOLDER_ID
+  const privateKey = (env.GOOGLE_PRIVATE_KEY || '').replace(/\\n/g, '\n')
+  if (!clientEmail || !privateKey || !rootFolderId) return null
+  return { clientEmail, privateKey: privateKey.trim(), rootFolderId }
+}
+
+export function base64url(input: Buffer | string): string {
+  return Buffer.from(input).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+/** JWT da conta de serviço (sem cache: o token OAuth é que é cacheado). */
+export function buildAssertion(config: DriveConfig, nowMs: number = Date.now()): string {
+  const header = base64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))
+  const iat = Math.floor(nowMs / 1000)
+  const claims = base64url(JSON.stringify({
+    iss: config.clientEmail,
+    scope: SCOPE,
+    aud: TOKEN_URL,
+    iat,
+    exp: iat + 3600,
+  }))
+  const signer = createSign('RSA-SHA256')
+  signer.update(`${header}.${claims}`)
+  return `${header}.${claims}.${base64url(signer.sign(config.privateKey))}`
+}
+
+let tokenCache: { key: string; token: string; expiresAt: number } | null = null
+
+export async function getAccessToken(
+  config: DriveConfig,
+  d?: Partial<DriveDeps>,
+  nowMs: number = Date.now()
+): Promise<string> {
+  const cacheKey = `${config.clientEmail}:${config.rootFolderId}`
+  if (tokenCache && tokenCache.key === cacheKey && tokenCache.expiresAt > nowMs + 60_000) {
+    return tokenCache.token
+  }
+  const { fetch: f, tokenUrl } = deps(d)
+  const body = new URLSearchParams({
+    grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+    assertion: buildAssertion(config, nowMs),
+  })
+  const res = await f(tokenUrl!, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body,
+  })
+  const json: any = await res.json().catch(() => null)
+  if (!res.ok || !json?.access_token) {
+    throw new Error('Falha ao autenticar no Google Drive.')
+  }
+  const expiresIn = Number(json.expires_in) || 3600
+  tokenCache = { key: cacheKey, token: json.access_token, expiresAt: nowMs + expiresIn * 1000 }
+  return json.access_token
+}
+
+/** Escapa um nome para a sintaxe de consulta do Drive (`q`). */
+export function escapeQueryValue(value: string): string {
+  return String(value).replace(/\\/g, '\\\\').replace(/'/g, "\\'")
+}
+
+async function driveJson(url: string, token: string, f: typeof fetch, init: RequestInit = {}): Promise<any> {
+  const res = await f(url, {
+    ...init,
+    headers: { Authorization: `Bearer ${token}`, ...(init.headers || {}) },
+  })
+  const json: any = await res.json().catch(() => null)
+  if (!res.ok) {
+    throw new Error(json?.error?.message ? `Drive: ${json.error.message}` : 'Falha ao falar com o Google Drive.')
+  }
+  return json
+}
+
+/** Reaproveita a pasta se já existir com o mesmo nome sob o pai; senão cria. */
+export async function ensureFolder(
+  parentId: string,
+  name: string,
+  token: string,
+  d?: Partial<DriveDeps>
+): Promise<string> {
+  const { fetch: f, apiUrl } = deps(d)
+  const q = [
+    "mimeType = 'application/vnd.google-apps.folder'",
+    `name = '${escapeQueryValue(name)}'`,
+    `'${escapeQueryValue(parentId)}' in parents`,
+    'trashed = false',
+  ].join(' and ')
+  const found = await driveJson(
+    `${apiUrl}/files?q=${encodeURIComponent(q)}&fields=files(id,name)&spaces=drive&pageSize=1`,
+    token, f
+  )
+  if (found?.files?.length) return String(found.files[0].id)
+
+  const created = await driveJson(`${apiUrl}/files?fields=id`, token, f, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, mimeType: 'application/vnd.google-apps.folder', parents: [parentId] }),
+  })
+  return String(created.id)
+}
+
+/** Garante a árvore inteira e devolve a pasta final. */
+export async function ensureFolderPath(
+  config: DriveConfig,
+  segments: string[],
+  token: string,
+  d?: Partial<DriveDeps>
+): Promise<{ folderId: string; path: string }> {
+  let parent = config.rootFolderId
+  for (const segment of segments) {
+    parent = await ensureFolder(parent, segment, token, d)
+  }
+  return { folderId: parent, path: segments.join('/') }
+}
+
+/**
+ * Cria a sessão de upload resumível. O navegador envia o arquivo direto ao
+ * Google usando a URL devolvida; o servidor nunca transporta os bytes.
+ */
+export async function createResumableSession(
+  input: { folderId: string; name: string; mime: string; size: number },
+  token: string,
+  d?: Partial<DriveDeps>
+): Promise<string> {
+  const { fetch: f, uploadUrl } = deps(d)
+  const res = await f(`${uploadUrl}/files?uploadType=resumable&fields=id,name,size,md5Checksum`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json; charset=UTF-8',
+      'X-Upload-Content-Type': input.mime,
+      'X-Upload-Content-Length': String(input.size),
+    },
+    body: JSON.stringify({ name: input.name, mimeType: input.mime, parents: [input.folderId] }),
+  })
+  if (!res.ok) throw new Error('Falha ao iniciar o envio para o Drive.')
+  const location = res.headers.get('location')
+  if (!location) throw new Error('O Drive não devolveu a sessão de envio.')
+  return location
+}
+
+/** Lê o arquivo do Drive (com suporte a Range para PDF e vídeo). */
+export async function downloadFromDrive(
+  fileId: string,
+  token: string,
+  range?: string,
+  d?: Partial<DriveDeps>
+): Promise<Response> {
+  const { fetch: f, apiUrl } = deps(d)
+  const headers: Record<string, string> = { Authorization: `Bearer ${token}` }
+  if (range) headers.Range = range
+  const res = await f(`${apiUrl}/files/${encodeURIComponent(fileId)}?alt=media`, { headers })
+  if (!res.ok && res.status !== 206) throw new Error('Falha ao baixar o arquivo do Drive.')
+  return res
+}
+
+/** Envia para a lixeira (exclusão reversível por 30 dias). */
+export async function trashOnDrive(fileId: string, token: string, d?: Partial<DriveDeps>): Promise<void> {
+  const { fetch: f, apiUrl } = deps(d)
+  await driveJson(`${apiUrl}/files/${encodeURIComponent(fileId)}`, token, f, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ trashed: true }),
+  })
+}
