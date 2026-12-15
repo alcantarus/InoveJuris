@@ -46,6 +46,34 @@ async function api<T = any>(body: Record<string, unknown>): Promise<T> {
   return data as T
 }
 
+const TIPOS_CAMPO = [
+  { valor: 'text', rotulo: 'Texto livre', ajuda: 'Nomes, observações e qualquer texto corrido.' },
+  { valor: 'number', rotulo: 'Número', ajuda: 'Valores numéricos, como quantias ou contagens.' },
+  { valor: 'date', rotulo: 'Data', ajuda: 'Uma data (dia/mês/ano).' },
+  { valor: 'boolean', rotulo: 'Sim ou Não', ajuda: 'Uma marcação de verdadeiro/falso.' },
+  { valor: 'option', rotulo: 'Uma opção da lista', ajuda: 'Escolha de apenas uma opção entre as cadastradas.' },
+  { valor: 'multi_option', rotulo: 'Várias opções da lista', ajuda: 'Permite marcar mais de uma opção.' },
+]
+const CARDINALIDADES = [
+  { valor: 'single', rotulo: 'Um valor só', ajuda: 'O campo guarda apenas um valor.' },
+  { valor: 'multiple', rotulo: 'Vários valores', ajuda: 'Permite uma lista de valores no mesmo campo.' },
+]
+const SENSIBILIDADES = [
+  { valor: 'ordinary', rotulo: 'Comum', ajuda: 'Informação geral, sem dado pessoal.' },
+  { valor: 'personal', rotulo: 'Dado pessoal', ajuda: 'Nome, e-mail, telefone ou documento (LGPD).' },
+  { valor: 'sensitive', rotulo: 'Dado sensível', ajuda: 'Saúde, biometria, religião ou origem (LGPD, art. 11).' },
+  { valor: 'financial', rotulo: 'Financeiro', ajuda: 'Valores, contas e pagamentos.' },
+]
+const MODOS_BUSCA = [
+  { valor: '', rotulo: 'Contém (padrão)', ajuda: 'Encontra o termo em qualquer parte do texto.' },
+  { valor: 'exact', rotulo: 'Igual ao termo', ajuda: 'Só encontra quando o valor é exatamente o termo.' },
+  { valor: 'prefix', rotulo: 'Começa com o termo', ajuda: 'Encontra valores que começam com o termo.' },
+  { valor: 'contains', rotulo: 'Contém o termo', ajuda: 'Encontra o termo em qualquer parte do texto.' },
+]
+function ajudaDe(lista: Array<{ valor: string; ajuda: string }>, valor: string): string {
+  return lista.find((x) => x.valor === valor)?.ajuda || ''
+}
+
 export function ClientAreaDefinitions({ clientId, lawAreaId, lawAreaName, podeExcluir, onChanged }: {
   clientId: number
   lawAreaId: number
@@ -258,61 +286,64 @@ export function ClientAreaDefinitions({ clientId, lawAreaId, lawAreaName, podeEx
       )}
 
       {formAberto && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/40 p-4" role="dialog" aria-modal="true" aria-labelledby="form-campo-titulo">
-          <div className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-xl">
+        <div className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-900/40 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="form-campo-titulo">
+          <div className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-2xl bg-white shadow-xl sm:rounded-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
               <h4 id="form-campo-titulo" className="text-sm font-bold text-slate-900">{editando ? 'Editar campo' : 'Novo campo personalizado'} · {lawAreaName}</h4>
               <button type="button" className={BTN_ICON} onClick={() => setFormAberto(false)} aria-label="Fechar"><X className="h-4 w-4" /></button>
             </div>
             <div className="grid gap-4 px-5 py-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500" htmlFor="def-label">Rótulo</label>
-                <input id="def-label" className="w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm" maxLength={120} value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} />
+                <label className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500" htmlFor="def-label">Nome do campo (como aparece na tela)</label>
+                <input id="def-label" className="w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm" maxLength={120} placeholder="Ex.: Número do benefício" value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} />
               </div>
               <div>
-                <label className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500" htmlFor="def-key">Chave interna</label>
-                <input id="def-key" className="w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm disabled:bg-slate-50" maxLength={63} disabled={!!editando} value={form.field_key} onChange={(e) => setForm({ ...form, field_key: e.target.value })} />
-                <p className="mt-1 text-[10px] text-slate-500">{editando ? 'Imutável após a criação.' : 'Minúsculas, números e _. Não muda depois.'}</p>
+                <label className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500" htmlFor="def-key">Código interno</label>
+                <input id="def-key" className="w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm disabled:bg-slate-50" maxLength={63} disabled={!!editando} placeholder="Ex.: numero_beneficio" value={form.field_key} onChange={(e) => setForm({ ...form, field_key: e.target.value })} />
+                <p className="mt-1 text-[10px] text-slate-500">{editando ? 'Não pode ser alterado depois de criado.' : 'Só letras minúsculas, números e _. Usado pelo sistema; não muda depois.'}</p>
               </div>
               <div>
-                <label className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500" htmlFor="def-tipo">Tipo</label>
+                <label className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500" htmlFor="def-tipo">Que tipo de informação será guardada?</label>
                 <select id="def-tipo" className="w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm" value={form.value_type} onChange={(e) => setForm({ ...form, value_type: e.target.value })}>
-                  {['text', 'number', 'date', 'boolean', 'option', 'multi_option'].map((t) => <option key={t} value={t}>{t}</option>)}
+                  {TIPOS_CAMPO.map((t) => <option key={t.valor} value={t.valor}>{t.rotulo}</option>)}
                 </select>
+                <p className="mt-1 text-[10px] text-slate-500">{ajudaDe(TIPOS_CAMPO, form.value_type)}</p>
               </div>
               <div>
-                <label className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500" htmlFor="def-card">Cardinalidade</label>
+                <label className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500" htmlFor="def-card">Quantos valores o campo aceita?</label>
                 <select id="def-card" className="w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm" value={form.cardinality} onChange={(e) => setForm({ ...form, cardinality: e.target.value })}>
-                  <option value="single">single</option>
-                  <option value="multiple">multiple</option>
+                  {CARDINALIDADES.map((t) => <option key={t.valor} value={t.valor}>{t.rotulo}</option>)}
                 </select>
+                <p className="mt-1 text-[10px] text-slate-500">{ajudaDe(CARDINALIDADES, form.cardinality)}</p>
               </div>
               {['option', 'multi_option'].includes(form.value_type) && (
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500" htmlFor="def-opcoes">Opções (separadas por vírgula)</label>
-                  <input id="def-opcoes" className="w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm" value={form.optionsText} onChange={(e) => setForm({ ...form, optionsText: e.target.value })} />
+                  <label className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500" htmlFor="def-opcoes">Opções disponíveis (separadas por vírgula)</label>
+                  <input id="def-opcoes" className="w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm" placeholder="Ex.: Aprovado, Em análise, Indeferido" value={form.optionsText} onChange={(e) => setForm({ ...form, optionsText: e.target.value })} />
+                  <p className="mt-1 text-[10px] text-slate-500">Cada opção vira uma escolha para quem preencher o campo.</p>
                 </div>
               )}
               <div>
-                <label className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500" htmlFor="def-sens">Sensibilidade</label>
+                <label className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500" htmlFor="def-sens">Que tipo de informação é?</label>
                 <select id="def-sens" className="w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm" value={form.sensitivity} onChange={(e) => setForm({ ...form, sensitivity: e.target.value })}>
-                  {['ordinary', 'personal', 'sensitive', 'financial'].map((t) => <option key={t} value={t}>{t}</option>)}
+                  {SENSIBILIDADES.map((t) => <option key={t.valor} value={t.valor}>{t.rotulo}</option>)}
                 </select>
+                <p className="mt-1 text-[10px] text-slate-500">{ajudaDe(SENSIBILIDADES, form.sensitivity)}</p>
               </div>
               <div className="flex flex-col gap-2 text-sm text-slate-700">
-                <label className="flex items-center gap-2"><input type="checkbox" checked={form.is_required} onChange={(e) => setForm({ ...form, is_required: e.target.checked })} /> Obrigatório</label>
-                <label className="flex items-center gap-2"><input type="checkbox" checked={form.can_read} onChange={(e) => setForm({ ...form, can_read: e.target.checked })} /> Pode ser lido</label>
-                <label className="flex items-center gap-2"><input type="checkbox" checked={form.can_update} onChange={(e) => setForm({ ...form, can_update: e.target.checked })} /> Pode ser editado</label>
+                <label className="flex items-center gap-2"><input type="checkbox" checked={form.is_required} onChange={(e) => setForm({ ...form, is_required: e.target.checked })} /> Preenchimento obrigatório</label>
+                <label className="flex items-center gap-2"><input type="checkbox" checked={form.can_read} onChange={(e) => setForm({ ...form, can_read: e.target.checked })} /> Pode ser visualizado</label>
+                <label className="flex items-center gap-2"><input type="checkbox" checked={form.can_update} onChange={(e) => setForm({ ...form, can_update: e.target.checked })} /> Pode ser alterado</label>
               </div>
               <div className="flex flex-col gap-2 text-sm text-slate-700">
-                <label className="flex items-center gap-2"><input type="checkbox" checked={form.searchable} onChange={(e) => setForm({ ...form, searchable: e.target.checked })} /> Pesquisável</label>
+                <label className="flex items-center gap-2"><input type="checkbox" checked={form.searchable} onChange={(e) => setForm({ ...form, searchable: e.target.checked })} /> Pode ser usado na busca</label>
                 {form.searchable && (
-                  <select className="rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm" value={form.search_mode} onChange={(e) => setForm({ ...form, search_mode: e.target.value })} aria-label="Modo de busca">
-                    <option value="">contains (padrão)</option>
-                    <option value="exact">exact</option>
-                    <option value="prefix">prefix</option>
-                    <option value="contains">contains</option>
-                  </select>
+                  <>
+                    <select className="rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm" value={form.search_mode} onChange={(e) => setForm({ ...form, search_mode: e.target.value })} aria-label="Como a busca deve encontrar o valor">
+                      {MODOS_BUSCA.map((t) => <option key={t.valor} value={t.valor}>{t.rotulo}</option>)}
+                    </select>
+                    <p className="text-[10px] text-slate-500">{ajudaDe(MODOS_BUSCA, form.search_mode || '')}</p>
+                  </>
                 )}
               </div>
             </div>
