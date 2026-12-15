@@ -108,7 +108,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       const payload: any = isJson ? await response.json().catch(() => null) : null;
 
       if (!response.ok || !payload?.settings) {
-        console.error('Error fetching settings:', payload ?? response.status);
+        const contentType = response.headers.get('content-type') || 'sem content-type'
+        if (!payload && response.ok) {
+          // 200 sem JSON: normalmente é a página de login em HTML por sessão
+          // expirada. Não é erro de configurações; o SessionMonitor cuida disso.
+          console.warn('[settings] resposta sem JSON (possível redirecionamento para login):', response.status, contentType)
+        } else {
+          console.error('Error fetching settings:', response.status, contentType, payload)
+        }
         return;
       }
 
