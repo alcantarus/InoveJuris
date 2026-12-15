@@ -445,6 +445,7 @@ export default function OrganizacaoPage() {
 
   const [selectedCompany, setSelectedCompany] = useState('')
   const [orgDrawerOpen, setOrgDrawerOpen] = useState(false)
+  const [orgTab, setOrgTab] = useState<'pessoas' | 'areas' | 'como'>('pessoas')
   const [orgSearch, setOrgSearch] = useState('')
   const [members, setMembers] = useState<Member[]>([])
   const [editingMember, setEditingMember] = useState<Member | null>(null)
@@ -464,6 +465,8 @@ export default function OrganizacaoPage() {
   const [aliases, setAliases] = useState<Array<{ legacy_slug: string; new_slug: string }>>([])
 
   const [wizard, setWizard] = useState(false)
+  const [ficha360, setFicha360] = useState<Person | null>(null)
+  const [orgNova, setOrgNova] = useState('')
   const [picker, setPicker] = useState(false)
   const [pickerSearch, setPickerSearch] = useState('')
   const [step, setStep] = useState(1)
@@ -892,7 +895,7 @@ export default function OrganizacaoPage() {
       if (companyContext) foundCompanyId = companyContext
     } else if (target) {
       const person = target as Person
-      for (const company of companies) {
+      for (const company of (companyContext ? companies.filter(c => c.id === companyContext) : companies)) {
         try {
           const res = await unified('access', { organization_id: company.id })
           const hit = (res.members || []).find((m: Member) => m.user_id === person.id)
@@ -963,6 +966,31 @@ export default function OrganizacaoPage() {
   const organizacoesDaPessoa = form.personId
     ? (people.find(p => Number(p.id) === Number(form.personId))?.companies || [])
     : []
+
+  // Convite da mesma pessoa para outra organização, reaproveitando o
+  // assistente: identidade já preenchida, vínculo novo na organização alvo.
+  const convidarParaOrganizacao = (person: Person, organizationId: string) => {
+    const org = companies.find(c => c.id === organizationId)
+    const ambiente = org?.is_demo ? 'test' : 'production'
+    setEditingMember(null)
+    setEditingCompanyId('')
+    setStep(1)
+    setAllow([])
+    setDeny([])
+    setPermMode('simple')
+    setForm({
+      personId: Number(person.id),
+      name: person.name, email: person.email, password: '',
+      companyId: organizationId, companyMode: 'existing',
+      newCompanyName: '', newCompanyDemo: false,
+      profileId: profiles.find(p => p.environment === ambiente)?.id ?? null,
+      profileMode: 'existing',
+      newProfileName: '', newProfileDescription: '',
+      expiration_date: '', neverExpires: true,
+      maxSessions: 1, sharedAccount: false,
+    })
+    setWizard(true)
+  }
 
   // Quantas coisas mudaram em relação ao que está gravado. Mostrado no rodapé
   // para a pessoa saber que o "Salvar" tem efeito real (ou não).
@@ -1740,7 +1768,7 @@ export default function OrganizacaoPage() {
                     return (
                       <tr key={p.id} className="border-t border-[#eef2f9] transition-colors hover:bg-[#f6faff]">
                         <td className="p-3">
-                          <div className="font-semibold text-slate-900">{p.name}</div>
+                          <button type="button" onClick={() => { setOrgNova(''); setFicha360(p) }} className="text-left font-semibold text-slate-900 transition-colors hover:text-blue-700 hover:underline">{p.name}</button>
                           <div className="break-all text-xs text-slate-500">{p.email}</div>
                         </td>
                         <td className="p-3 text-xs text-slate-600">
@@ -1829,7 +1857,7 @@ export default function OrganizacaoPage() {
                   <div key={p.id} className="space-y-2 p-4">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="break-words font-semibold text-slate-900">{p.name}</p>
+                        <button type="button" onClick={() => { setOrgNova(''); setFicha360(p) }} className="break-words text-left font-semibold text-slate-900 transition-colors hover:text-blue-700 hover:underline">{p.name}</button>
                         <p className="break-all text-xs text-slate-500">{p.email}</p>
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-1.5">
@@ -2041,7 +2069,22 @@ export default function OrganizacaoPage() {
                     <button onClick={() => setOrgDrawerOpen(false)} className={BTN_ICON}><X size={20} /></button>
                   </div>
 
+                  <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-[#e3e8f2] bg-white px-4 [scrollbar-width:none] sm:px-6 [&::-webkit-scrollbar]:hidden">
+                    {([['pessoas', 'Pessoas'], ['areas', 'Áreas de atuação'], ['como', 'Como funciona']] as const).map(([id, label]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setOrgTab(id)}
+                        aria-current={orgTab === id ? 'page' : undefined}
+                        className={`shrink-0 border-b-2 px-3 py-2.5 text-xs font-bold transition-colors ${orgTab === id ? 'border-teal-600 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
                   <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 space-y-4">
+                    {orgTab === 'pessoas' && (<>
                     <div className="rounded-xl border border-[#e3e8f2] bg-[#f9fbfe] p-4">
                       <div className="flex items-center justify-between gap-2">
                         <div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Detalhes</div>
@@ -2134,6 +2177,61 @@ export default function OrganizacaoPage() {
                         {members.length === 0 && <p className="p-6 text-center text-sm text-slate-500">Nenhum membro nesta organização.</p>}
                       </div>
                     </div>
+                    </>)}
+
+                    {orgTab === 'areas' && (
+                      <div className="space-y-3">
+                        <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
+                          <div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Áreas de atuação</div>
+                          <p className="mt-2 text-sm text-slate-600">
+                            Habilitar uma área aqui define o <b>teto desta organização</b>: se está desligada, ninguém recebe a área — nem por perfil, nem por exceção.
+                          </p>
+                          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                            <div className="rounded-xl border border-[#eef2f9] bg-[#f9fbfe] p-3">
+                              <div className="text-2xl font-black text-slate-900">{overview?.organizations.find(o => o.id === drawerCompany.id)?.areas_enabled ?? '—'}</div>
+                              <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400">áreas habilitadas</div>
+                            </div>
+                            <div className="rounded-xl border border-[#eef2f9] bg-[#f9fbfe] p-3">
+                              <div className="text-2xl font-black text-slate-900">{members.length}</div>
+                              <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400">pessoas nesta organização</div>
+                            </div>
+                          </div>
+                          <button type="button" onClick={() => void abrirAreasDaOrganizacao(drawerCompany)} className={`${BTN_OUTLINE} mt-3`}>
+                            <Briefcase size={13} /> Gerenciar áreas desta organização
+                          </button>
+                          <p className="mt-2 text-[11px] text-slate-500">
+                            Depois, na ficha de cada pessoa, você decide quem usa cada área: Herdar, Liberar ou Bloquear.
+                          </p>
+                        </div>
+                        <div className="rounded-2xl border border-[#e3e8f2] bg-[#f9fbfe] p-4 text-xs text-slate-600">
+                          <b className="text-slate-800">Duas camadas:</b> a organização define o que existe; a pessoa define o que ela pode. Uma área liberada para a pessoa continua invisível se estiver desligada aqui.
+                        </div>
+                      </div>
+                    )}
+
+                    {orgTab === 'como' && (
+                      <div className="space-y-3">
+                        <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
+                          <b className="text-sm text-slate-900">Organização é a pasta</b>
+                          <p className="mt-1 text-xs text-slate-600">Produção e Demonstração nunca se misturam. A mesma pessoa pode ser administradora numa e assistente na outra.</p>
+                        </div>
+                        <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
+                          <b className="text-sm text-slate-900">Pessoa é quem entra</b>
+                          <p className="mt-1 text-xs text-slate-600">Um login só. A pessoa pode ter 1, 2, 3 ou mais acessos — um por organização, cada um com o próprio perfil.</p>
+                        </div>
+                        <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
+                          <b className="text-sm text-slate-900">Acesso é a ficha dentro da pasta</b>
+                          <p className="mt-1 text-xs text-slate-600">Perfil, áreas e módulos valem só ali. Nada se soma entre organizações: o que é permitido na Alcantara não é permitido na Demonstração por causa disso.</p>
+                        </div>
+                        <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
+                          <b className="text-sm text-slate-900">O ambiente vem da organização</b>
+                          <p className="mt-1 text-xs text-slate-600">Organização de demonstração grava em homologação; organização real grava em produção. Você não escolhe o ambiente na mão.</p>
+                        </div>
+                        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+                          <b>Regra de ouro:</b> antes de editar, confira o endereço no topo do assistente: <b>Pessoa › Organização</b>. Se não é a organização certa, troque ali mesmo.
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </aside>
               </div>
@@ -3065,6 +3163,85 @@ export default function OrganizacaoPage() {
                 <BtnAcao slug="members.manage" onClick={() => void saveOffice()} disabled={officeSaving} className={BTN_PRIMARY_FOOTER}>
                   {officeSaving ? 'Salvando…' : 'Salvar'}
                 </BtnAcao>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {ficha360 && (
+          <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/60 p-3 sm:p-6">
+            <div className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)]">
+              <SynapseModalHeader title={`Acessos de ${ficha360.name}`} onClose={() => setFicha360(null)} />
+              <div className="min-h-0 flex-1 overflow-auto p-4 sm:p-6">
+                <p className="text-sm text-slate-600">
+                  Uma pessoa, várias organizações. Cada cartão abaixo é um acesso <b>independente</b> — editar um não muda os outros.
+                </p>
+                <div className="mt-4 grid gap-3">
+                  {(ficha360.companies || []).map(org => (
+                    <div key={org.id} className="rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_4px_14px_rgba(20,35,70,.04)]">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[11px] font-black ${org.is_demo ? 'bg-amber-100 text-amber-800' : 'bg-[#0b2b3c] text-emerald-100'}`}>
+                            {org.name.slice(0, 2).toUpperCase()}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="truncate font-bold text-slate-900">{org.name}</div>
+                            <div className="text-[11px] text-slate-500">
+                              {org.is_demo ? 'Demonstração' : 'Produção'}{org.is_admin ? ' · administrador' : ''}
+                            </div>
+                          </div>
+                        </div>
+                        <span className="rounded-full border border-[#e3e8f2] bg-[#f9fbfe] px-2 py-0.5 text-[11px] font-bold text-slate-600">
+                          {org.profile || 'Sem perfil'}
+                        </span>
+                      </div>
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#eef2f9] pt-3">
+                        <span className="text-[11px] text-slate-500">Perfil, áreas e módulos válidos só nesta organização.</span>
+                        <button
+                          type="button"
+                          onClick={() => { const alvo = ficha360; setFicha360(null); void openWizard(alvo, org.id) }}
+                          className="rounded-lg border border-[#e3e8f2] bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
+                        >
+                          Ajustar acesso
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                  {(ficha360.companies || []).length === 0 && (
+                    <p className="rounded-xl border border-dashed border-[#e3e8f2] p-4 text-sm text-slate-500">
+                      Sem vínculo com nenhuma organização. Use o campo abaixo para convidar.
+                    </p>
+                  )}
+                </div>
+                {(() => {
+                  const disponiveis = companies.filter(c => !(ficha360.companies || []).some(x => x.id === c.id))
+                  if (!disponiveis.length) return null
+                  return (
+                    <div className="mt-5 rounded-2xl border border-[#e3e8f2] bg-[#f9fbfe] p-4">
+                      <div className="text-sm font-bold text-slate-800">Adicionar a outra organização</div>
+                      <p className="text-xs text-slate-500">A mesma pessoa pode ter 1, 2, 3 ou mais acessos. Cada um é configurado separadamente.</p>
+                      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                        <select value={orgNova} onChange={e => setOrgNova(e.target.value)} className={SYNAPSE_INPUT}>
+                          <option value="">Escolha a organização…</option>
+                          {disponiveis.map(c => (
+                            <option key={c.id} value={c.id}>{c.name} · {c.is_demo ? 'Demonstração' : 'Produção'}</option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          disabled={!orgNova}
+                          onClick={() => { const alvo = ficha360; const org = orgNova; setFicha360(null); convidarParaOrganizacao(alvo, org) }}
+                          className={`${BTN_PRIMARY_FOOTER} disabled:cursor-not-allowed disabled:opacity-40`}
+                        >
+                          <Plus size={15} /> Abrir convite
+                        </button>
+                      </div>
+                    </div>
+                  )
+                })()}
+              </div>
+              <div className="border-t border-[#e3e8f2] bg-[#f9fbfe] px-4 py-3 text-[11px] text-slate-500 sm:px-6">
+                Dica: ajuste primeiro a organização em que a pessoa realmente trabalha e compare com as outras neste mesmo painel.
               </div>
             </div>
           </div>
