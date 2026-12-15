@@ -85,21 +85,24 @@ export function AnexosArquivos({ module, clientId, titulo, descricao }: Props) {
       const sessao = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(sessao?.error || 'Não foi possível iniciar o envio.')
 
-      // Upload direto ao Google: os bytes não passam pelo nosso servidor.
-      const driveFileId = await new Promise<string>((resolve, reject) => {
-        const xhr = new XMLHttpRequest()
-        xhr.open('PUT', String(sessao.upload_url))
-        xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream')
-        xhr.upload.onprogress = (e) => {
-          if (e.lengthComputable) setEnviando({ nome: file.name, pct: Math.round((e.loaded / e.total) * 100) })
-        }
-        xhr.onload = () => {
-          if (xhr.status < 200 || xhr.status >= 300) { reject(new Error('O Google recusou o envio.')); return }
-          try { resolve(String(JSON.parse(xhr.responseText || '{}').id || '')) } catch { resolve('') }
-        }
-        xhr.onerror = () => reject(new Error('Falha de rede durante o envio.'))
-        xhr.send(file)
-      })
+      // Upload em blocos pelo servidor: evita o CORS do Google e respeita o
+      // limite de corpo da Vercel. O Drive recebe os blocos na mesma sessão.
+      const TAMANHO_BLOCO = 3 * 1024 * 1024
+      let driveFileId = ''
+      for (let inicio = 0; inicio < file.size; inicio += TAMANHO_BLOCO) {
+        const fim = Math.min(inicio + TAMANHO_BLOCO, file.size)
+        const dados = new FormData()
+        dados.append('upload_url', String(sessao.upload_url))
+        dados.append('module', module)
+        dados.append('start', String(inicio))
+        dados.append('total', String(file.size))
+        dados.append('chunk', file.slice(inicio, fim), file.name)
+        const resposta = await fetch('/api/files/chunk', { method: 'POST', credentials: 'same-origin', body: dados })
+        const json = await resposta.json().catch(() => ({}))
+        if (!resposta.ok) throw new Error(json?.error || 'Falha ao enviar um bloco do arquivo.')
+        if (json?.drive_file_id) driveFileId = String(json.drive_file_id)
+        setEnviando({ nome: file.name, pct: Math.round((fim / file.size) * 100) })
+      }
       if (!driveFileId) throw new Error('O Drive não confirmou o arquivo enviado.')
 
       const sha256 = await sha256DoArquivo(file)
