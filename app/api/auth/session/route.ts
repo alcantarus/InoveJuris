@@ -375,29 +375,13 @@ if (action === 'logout') {
       if (error) return fail('Não foi possível trocar de empresa.', 500)
       if (!data?.success) return fail(data?.error || 'Vínculo ativo não encontrado.', 403)
 
-      // O ambiente acompanha a organização: demonstração => test. Sem isso o
-      // JWT continua com o ambiente do login e o RLS recusa (42501) os dados
-      // da organização para a qual o usuário acabou de trocar.
-      const { data: orgAlvo } = await supabase
-        .from('organizations')
-        .select('is_demo')
-        .eq('id', organizationId)
-        .maybeSingle()
-      const ambienteDaOrganizacao: 'production' | 'test' = orgAlvo?.is_demo ? 'test' : 'production'
-      if (ambienteDaOrganizacao !== context.environment) {
-        await supabase
-          .from('user_sessions')
-          .update({ environment: ambienteDaOrganizacao })
-          .eq('id', context.sessionId)
-      }
-
       // Reassina o JWT com a nova empresa ativa antes de qualquer consulta.
       const switchUser = await getUserForSession(supabase, context.sessionId)
       const response = NextResponse.json(
         await withSessionToken(
           { success: true, organization_id: data.organization_id },
           context.sessionId,
-          ambienteDaOrganizacao,
+          context.environment,
           switchUser,
           supabase
         )
