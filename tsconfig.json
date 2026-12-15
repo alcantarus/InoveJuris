@@ -39,6 +39,7 @@
   "exclude": [
     "node_modules",
     "supabase/functions",
-    "docs/InoveJuris-Backups"
+    "docs/InoveJuris-Backups",
+    "_arquivo_local"
   ]
 }
