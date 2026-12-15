@@ -153,7 +153,7 @@ export default function DashboardLayout({
             <UserMenu initials={initials} />
           </div>
         </header>
-        <main className="mt-16 flex-1 p-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-4 md:p-6 lg:mt-0 lg:p-8">
+        <main className="mt-16 flex-1 p-3 pb-[max(6rem,env(safe-area-inset-bottom))] sm:p-4 sm:pb-24 md:p-6 md:pb-24 lg:mt-0 lg:p-8">
           <div className="mx-auto w-full min-w-0 max-w-7xl">
             <div className="mb-3 flex justify-end lg:hidden">
               <GlobalPrivacyToggle compact />
