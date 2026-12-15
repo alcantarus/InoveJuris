@@ -5,6 +5,110 @@ function isBucket(value: string): value is StorageBucket {
   return (STORAGE_BUCKETS as readonly string[]).includes(value)
 }
 
+// ---------------------------------------------------------------------------
+// Acervo no Google Drive
+//
+// O binário vive no Drive; no banco gravamos `drive://<uuid>` no campo que
+// antes guardava o caminho do Supabase. Isso mantém leitura híbrida: arquivos
+// antigos continuam abrindo pelo caminho original.
+// ---------------------------------------------------------------------------
+
+const DRIVE_PREFIX = 'drive://'
+const DRIVE_ID_RE = /^drive:\/\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i
+const BLOCO_BYTES = 3 * 1024 * 1024
+
+const MODULO_POR_BUCKET: Record<StorageBucket, 'clientes' | 'documentos' | 'marketing'> = {
+  client_documents: 'clientes',
+  templates: 'documentos',
+  marketing: 'marketing',
+}
+
+/** Id do registro no Acervo quando o valor é um caminho `drive://`. */
+export function driveFileId(value: string): string | null {
+  const match = String(value || '').trim().match(DRIVE_ID_RE)
+  return match ? match[1] : null
+}
+
+async function sha256DoArquivo(file: File): Promise<string> {
+  const buffer = await file.arrayBuffer()
+  const digest = await crypto.subtle.digest('SHA-256', buffer)
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+/**
+ * Envia ao Acervo e devolve `drive://<id>`, ou `null` quando o Acervo não está
+ * configurado neste ambiente (aí o chamador mantém o Supabase).
+ */
+async function uploadAoAcervo(
+  bucket: StorageBucket,
+  file: File,
+  options: { clientId?: string } = {}
+): Promise<string | null> {
+  const modulo = MODULO_POR_BUCKET[bucket]
+  const clientId = options.clientId ? Number(options.clientId) : undefined
+  const clienteValido = Number.isInteger(clientId) && Number(clientId) > 0 ? clientId : undefined
+
+  const sessaoRes = await fetch('/api/files', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action: 'upload_session',
+      module: modulo,
+      client_id: clienteValido,
+      name: file.name,
+      mime: file.type || 'application/octet-stream',
+      size: file.size,
+    }),
+  })
+  if (sessaoRes.status === 503) return null
+  const sessao = await sessaoRes.json().catch(() => ({}))
+  if (!sessaoRes.ok) throw new Error(sessao?.error || 'Falha ao iniciar o envio.')
+
+  let arquivoDriveId = ''
+  for (let inicio = 0; inicio < file.size; inicio += BLOCO_BYTES) {
+    const fim = Math.min(inicio + BLOCO_BYTES, file.size)
+    const dados = new FormData()
+    dados.append('upload_url', String(sessao.upload_url))
+    dados.append('module', modulo)
+    dados.append('start', String(inicio))
+    dados.append('total', String(file.size))
+    dados.append('chunk', file.slice(inicio, fim), file.name)
+    const res = await fetch('/api/files/chunk', { method: 'POST', credentials: 'same-origin', body: dados })
+    const json = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(json?.error || 'Falha ao enviar um bloco do arquivo.')
+    if (json?.drive_file_id) arquivoDriveId = String(json.drive_file_id)
+  }
+  if (!arquivoDriveId) throw new Error('O Drive não confirmou o arquivo enviado.')
+
+  const hash = await sha256DoArquivo(file)
+  const fimRes = await fetch('/api/files', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action: 'complete',
+      module: modulo,
+      client_id: clienteValido,
+      file_id: sessao.file_id,
+      folder_id: sessao.folder_id,
+      drive_file_id: arquivoDriveId,
+      name: file.name,
+      mime: file.type,
+      size: file.size,
+      sha256: hash,
+    }),
+  })
+  const fimJson = await fimRes.json().catch(() => ({}))
+  if (!fimRes.ok) throw new Error(fimJson?.error || 'Falha ao indexar o arquivo.')
+
+  return DRIVE_PREFIX + String(sessao.file_id)
+}
+
+// ---------------------------------------------------------------------------
+// Supabase Storage (legado)
+// ---------------------------------------------------------------------------
+
 function decodePath(raw: string): string {
   try {
     return decodeURIComponent(raw)
@@ -58,9 +162,12 @@ export function storagePathFromUrl(
 /**
  * Converte uma URL publica antiga em uma URL do nosso servidor, que valida a
  * sessao e redireciona para uma URL assinada. URLs externas (ex.: fallback de
- * imagem) passam sem alteracao.
+ * imagem) passam sem alteracao. Caminhos do Acervo viram a rota autenticada.
  */
 export function storageUrl(input: string, bucket: StorageBucket): string {
+  const id = driveFileId(input)
+  if (id) return `/api/files/${id}`
+
   const path = storagePathFromUrl(input, bucket)
   if (!path) return input
 
@@ -77,6 +184,10 @@ export async function uploadStorageFile(
   file: File,
   options: { path?: string; clientId?: string } = {}
 ): Promise<UploadResult> {
+  // Acervo primeiro; Supabase quando o Drive não está configurado.
+  const drivePath = await uploadAoAcervo(bucket, file, options)
+  if (drivePath) return { bucket, path: drivePath }
+
   const form = new FormData()
   form.append('bucket', bucket)
   form.append('file', file)
@@ -102,6 +213,14 @@ export async function removeStorageFile(
   bucket: StorageBucket,
   pathOrUrl: string
 ): Promise<void> {
+  const id = driveFileId(pathOrUrl)
+  if (id) {
+    const response = await fetch(`/api/files/${id}`, { method: 'DELETE' })
+    const data = await response.json().catch(() => ({}))
+    if (!response.ok) throw new Error(data?.error || 'Falha ao remover o arquivo.')
+    return
+  }
+
   const path = storagePathFromUrl(pathOrUrl, bucket) || pathOrUrl
 
   const response = await fetch('/api/storage/remove', {
