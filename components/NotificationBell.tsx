@@ -110,6 +110,7 @@ export function NotificationBell() {
       .select('*')
       .eq('user_id', user.id)
       .eq('environment', getAppEnv())
+      .eq('is_read', false)
       .order('created_at', { ascending: false })
       .limit(MAX_NOTIFICATIONS)
 
@@ -216,7 +217,9 @@ export function NotificationBell() {
   }, [open])
 
   const markOneAsRead = useCallback(async (id: number | string) => {
-    setNotifications((current) => current.map((item) => (item.id === id ? { ...item, is_read: true } : item)))
+    // A lista mostra só não lidas: ao marcar, o item sai na hora. Se o update
+    // falhar, a recarga traz o item de volta com o estado real do banco.
+    setNotifications((current) => current.filter((item) => item.id !== id))
     const { error } = await supabase.from('notifications').update({ is_read: true }).eq('id', id)
     if (error) {
       console.error('[NotificationBell] Erro ao marcar notificação como lida:', error)
@@ -250,8 +253,11 @@ export function NotificationBell() {
     if (error) {
       console.error('[NotificationBell] Erro ao marcar notificações como lidas:', error)
       setNotifications(previous)
+    } else {
+      setNotifications([])
+      void fetchNotifications()
     }
-  }, [notifications, user])
+  }, [notifications, user, fetchNotifications])
 
   const feed = useMemo<FeedItem[]>(() => {
     const notificationItems: FeedItem[] = [...notifications]
