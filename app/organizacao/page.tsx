@@ -444,6 +444,8 @@ export default function OrganizacaoPage() {
   const [showAllEnvs, setShowAllEnvs] = useState(false)
 
   const [selectedCompany, setSelectedCompany] = useState('')
+  // Organização em foco do painel de áreas (sem trocar a sessão).
+  const [areasOrgFoco, setAreasOrgFoco] = useState<string | null>(null)
   const [orgDrawerOpen, setOrgDrawerOpen] = useState(false)
   const [orgTab, setOrgTab] = useState<'pessoas' | 'areas' | 'como'>('pessoas')
   const [orgSearch, setOrgSearch] = useState('')
@@ -1614,14 +1616,10 @@ export default function OrganizacaoPage() {
   }
 
   const abrirAreasDaOrganizacao = async (empresa: Company) => {
-    if (empresa.id !== activeOrganizationId) {
-      const resultado = await switchOrganization(empresa.id, { reload: false })
-      if (!resultado.success) {
-        toast.error(resultado.error || 'Não foi possível trocar para a organização.')
-        return
-      }
-    }
+    // Administrar áreas não troca a sessão: a organização do painel é passada
+    // explicitamente e a rota autoriza pelo vínculo do usuário.
     setSelectedCompany(empresa.id)
+    setAreasOrgFoco(empresa.id)
     setTab('areas')
   }
 
@@ -2809,7 +2807,7 @@ export default function OrganizacaoPage() {
         )}
 
         {tab === 'areas' && !loading && (
-          <AreasAtuacaoOrgTab />
+          <AreasAtuacaoOrgTab organizationId={areasOrgFoco || undefined} />
         )}
 
         {tab === 'acessos' && !loading && (

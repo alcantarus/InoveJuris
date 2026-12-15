@@ -26,24 +26,42 @@ export async function POST(request: Request) {
     if (!ACOES.has(action)) return fail('Ação inválida.')
     if (!ctx.organizationId) return fail('Sessão sem organização ativa.', 403)
 
+    // A organização pode ser informada pelo painel aberto (sem trocar a
+    // sessão). Sem isso, vale a organização da sessão.
+    const requestedOrgId = typeof body.organization_id === 'string' && UUID_RE.test(body.organization_id)
+      ? body.organization_id
+      : ''
+    const targetOrgId = requestedOrgId || ctx.organizationId
+
     const client = createServiceRoleClient()
 
     if (action === 'list') {
       if (!(await serverCan(ctx, 'users.read'))) return fail('Acesso negado.', 403)
-      const [org, vinculo, areas, catalogo] = await Promise.all([
-        client.from('organizations').select('id, name').eq('id', ctx.organizationId).maybeSingle(),
+      const org = await client
+        .from('organizations')
+        .select('id, name, is_demo')
+        .eq('id', targetOrgId)
+        .maybeSingle()
+      if (org.error) return fail('Não foi possível carregar a organização.', 500)
+      if (!org.data) return fail('Organização não encontrada.', 404)
+
+      // Ambiente derivado da organização (nunca do deploy): demonstração => test.
+      const targetEnv: 'production' | 'test' = typeof org.data.is_demo === 'boolean'
+        ? (org.data.is_demo ? 'test' : 'production')
+        : ctx.environment
+      const [vinculo, areas, catalogo] = await Promise.all([
         client
           .from('user_organizations')
           .select('role_key')
           .eq('user_id', ctx.userId)
-          .eq('organization_id', ctx.organizationId)
+          .eq('organization_id', targetOrgId)
           .eq('is_active', true)
           .maybeSingle(),
         client
           .from('law_areas')
           .select('id, name, is_enabled, catalog_area_id, created_at')
-          .eq('organization_id', ctx.organizationId)
-          .eq('environment', ctx.environment)
+          .eq('organization_id', targetOrgId)
+          .eq('environment', targetEnv)
           .order('name', { ascending: true }),
         client
           .from('legal_area_catalog')
@@ -51,15 +69,26 @@ export async function POST(request: Request) {
           .order('display_order', { ascending: true })
           .order('name', { ascending: true }),
       ])
+      const superadmin = isAuthorizedSuperadmin(ctx.user)
+      if (targetOrgId !== ctx.organizationId && !vinculo.data && !superadmin) {
+        return fail('Acesso negado a esta organização.', 403)
+      }
       if (areas.error || catalogo.error) return fail('Não foi possível carregar as áreas.', 500)
       return NextResponse.json({
         success: true,
-        organization: org.data ? { id: org.data.id, name: org.data.name } : null,
-        environment: ctx.environment,
-        can_manage: isAuthorizedSuperadmin(ctx.user) || vinculo.data?.role_key === 'admin',
+        organization: { id: org.data.id, name: org.data.name },
+        environment: targetEnv,
+        is_session_org: targetOrgId === ctx.organizationId,
+        can_manage: superadmin || vinculo.data?.role_key === 'admin',
         areas: areas.data || [],
         catalog: catalogo.data || [],
       })
+    }
+
+    // Escritas: as RPCs são vinculadas à sessão. Para não alterar a
+    // organização errada, só permite escrita na organização da sessão.
+    if (targetOrgId !== ctx.organizationId) {
+      return fail('Você está vendo outra organização. Use "Usar esta organização no sistema" para alterar as áreas dela.', 409)
     }
 
     if (!(await serverCan(ctx, 'members.manage'))) return fail('Acesso negado.', 403)

@@ -10,19 +10,24 @@ import { BTN_PRIMARY, BTN_SECONDARY } from '@/lib/button-styles'
 type Area = { id: number; name: string; is_enabled: boolean; catalog_area_id: string | null }
 type Catalogo = { id: string; code: string; name: string; state: 'active' | 'inactive'; display_order: number }
 
+// O painel de áreas é renderizado uma vez por vez. A organização em foco é
+// aplicada a todas as chamadas sem alterar cada ponto de uso.
+let organizationContextId: string | undefined
+
 async function api<T = any>(body: Record<string, unknown>): Promise<T> {
   const res = await fetch('/api/multiarea/organizacao-areas', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'same-origin',
-    body: JSON.stringify(body),
+    body: JSON.stringify({ ...body, organization_id: organizationContextId }),
   })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(data?.error || 'Falha na operação.')
   return data as T
 }
 
-export function AreasAtuacaoOrgTab() {
+export function AreasAtuacaoOrgTab({ organizationId }: { organizationId?: string }) {
+  organizationContextId = organizationId
   const [podeEscrever, setPodeEscrever] = useState(false)
 
   const [areas, setAreas] = useState<Area[]>([])
