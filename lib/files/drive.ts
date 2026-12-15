@@ -36,6 +36,10 @@ export function driveConfigFromEnv(env: NodeJS.ProcessEnv = process.env): DriveC
   const clientEmail = env.GOOGLE_SERVICE_ACCOUNT_EMAIL
   const rootFolderId = env.GOOGLE_DRIVE_ROOT_FOLDER_ID
   const privateKey = (env.GOOGLE_PRIVATE_KEY || '').replace(/\\n/g, '\n')
+  // Com OAuth de usuário, basta a pasta raiz: a conta de serviço não é necessária.
+  if (oauthConfigFromEnv(env)) {
+    return rootFolderId ? { clientEmail: '', privateKey: '', rootFolderId } : null
+  }
   if (!clientEmail || !privateKey || !rootFolderId) return null
   return { clientEmail, privateKey: privateKey.trim(), rootFolderId }
 }
