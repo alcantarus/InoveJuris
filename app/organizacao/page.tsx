@@ -13,6 +13,7 @@ import { useAuth } from '@/lib/auth'
 import { getAppEnv } from '@/lib/env'
 import { BtnAcao } from '@/components/BtnAcao'
 import { isOrganizationAdmin } from '@/lib/org-admins'
+import { resumirAcesso, ROTULO_NIVEL } from '@/lib/acesso-resumo'
 import { AreasAtuacaoOrgTab } from '@/components/organizacao/AreasAtuacaoOrgTab'
 import { AcessoPorAreaCard } from '@/components/organizacao/AcessoPorAreaCard'
 import { ConvitesTab } from './ConvitesTab'
@@ -144,6 +145,9 @@ const MODULES = [
   { label: 'Configurações', prefix: 'settings', actions: [['Visualizar', 'settings.read'], ['Alterar', 'settings.update']] },
   { label: 'Auditoria', prefix: 'audit', actions: [['Visualizar', 'audit.read'], ['Excluir', 'audit.delete']] },
 ] as const
+
+// Versao enxuta de MODULES para o resumo em linguagem simples.
+const MODULOS_RESUMO = MODULES.map(m => ({ prefixo: m.prefix, rotulo: m.label }))
 
 const MENU_KEYS: Array<{ label: string; key: string }> = [
   { label: 'Dashboard', key: 'dashboard.read' },
@@ -540,7 +544,7 @@ export default function OrganizacaoPage() {
     }
   }, [])
 
-  useEffect(() => { if (tab === 'empresas' || tab === 'central' || tab === 'acessos') void loadMembers(selectedCompany) }, [tab, selectedCompany, loadMembers])
+  useEffect(() => { if (tab === 'empresas' || tab === 'central' || tab === 'acessos' || tab === 'perfis') void loadMembers(selectedCompany) }, [tab, selectedCompany, loadMembers])
 
   const effectiveKeys = useMemo(() => {
     const base = new Set<string>()
@@ -1762,6 +1766,27 @@ export default function OrganizacaoPage() {
                       {ENV_LABEL[p.environment] ?? p.environment}
                     </span>
                   </p>
+                  {(() => {
+                    const r = resumirAcesso(p.keys, MODULOS_RESUMO)
+                    const comNivel = r.niveis.filter(n => n.nivel !== 'none')
+                    const usos = members.filter(m => m.profile === p.name).length
+                    return (
+                      <>
+                        <p className="mt-2 text-[11px] leading-snug text-slate-500" title={r.frase}>{r.frase}</p>
+                        <p className="mt-1 text-[10px] font-bold text-slate-400">{usos} pessoa(s) com este perfil na empresa selecionada</p>
+                        <details className="mt-1 text-[11px] text-slate-500">
+                          <summary className="cursor-pointer font-bold text-slate-400">Ver módulos ({comNivel.length})</summary>
+                          <div className="mt-1 flex flex-wrap gap-1">
+                            {comNivel.map(n => (
+                              <span key={n.prefixo} className="rounded-full border border-[#e3e8f2] bg-white px-2 py-0.5 text-[10px] font-bold text-slate-600">{n.rotulo} · {ROTULO_NIVEL[n.nivel]}</span>
+                            ))}
+                            {comNivel.length === 0 && <span className="text-[10px] text-slate-400">Nenhum módulo concedido.</span>}
+                          </div>
+                        </details>
+                        <p className="mt-1 text-[10px] text-slate-400">Perfil é o ponto de partida; exceções são por pessoa.</p>
+                      </>
+                    )
+                  })()}
                   <BtnAcao
                     slug="members.manage"
                     onClick={() => { setTab('pessoas'); set('profileMode', 'new'); set('newProfileName', `${p.name} — cópia`); openWizard() }}
@@ -2245,14 +2270,43 @@ export default function OrganizacaoPage() {
             </aside>
             <div className="min-w-0">
               {membroAcesso ? (
-                <AcessoPorAreaCard
-                  key={`${selectedCompany}:${membroAcesso}`}
-                  userId={membroAcesso}
-                  nome={members.find(m => m.user_id === membroAcesso)?.name}
-                  organizationId={selectedCompany}
-                  organizationNome={companies.find(c => c.id === selectedCompany)?.name}
-                  activeOrganizationId={activeOrganizationId}
-                />
+                <>
+                  <AcessoPorAreaCard
+                    key={`${selectedCompany}:${membroAcesso}`}
+                    userId={membroAcesso}
+                    nome={members.find(m => m.user_id === membroAcesso)?.name}
+                    organizationId={selectedCompany}
+                    organizationNome={companies.find(c => c.id === selectedCompany)?.name}
+                    activeOrganizationId={activeOrganizationId}
+                  />
+                  {(() => {
+                    const alvo = members.find(m => m.user_id === membroAcesso)
+                    if (!alvo) return null
+                    const resumo = resumirAcesso(alvo.keys || [], MODULOS_RESUMO)
+                    const comNivel = resumo.niveis.filter(n => n.nivel !== 'none')
+                    return (
+                      <div className="mt-3 rounded-2xl border border-[#e3e8f2] bg-white p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h3 className="text-sm font-bold text-slate-900">Permissões de módulo</h3>
+                            <p className="text-[11px] text-slate-500">Perfil: <b>{alvo.profile || alvo.role_key || '—'}</b> · {comNivel.length} módulo(s) com acesso</p>
+                          </div>
+                          <button type="button" onClick={() => void openWizard(alvo)} className={BTN_SECONDARY}>
+                            <Pencil size={14} /> Ajustar no assistente
+                          </button>
+                        </div>
+                        <p className="mt-2 rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-xs font-semibold text-emerald-900">{resumo.frase}</p>
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {comNivel.slice(0, 8).map(n => (
+                            <span key={n.prefixo} className="rounded-full border border-[#e3e8f2] bg-[#f9fbfe] px-2.5 py-1 text-[11px] font-bold text-slate-600">{n.rotulo} · {ROTULO_NIVEL[n.nivel]}</span>
+                          ))}
+                          {comNivel.length > 8 && <span className="px-1 text-[11px] text-slate-400">+{comNivel.length - 8}</span>}
+                        </div>
+                        <p className="mt-2 text-[11px] text-slate-400">As permissões de módulo vêm do perfil + exceções e não substituem o acesso por área.</p>
+                      </div>
+                    )
+                  })()}
+                </>
               ) : (
                 <div className="rounded-2xl border border-dashed border-[#e3e8f2] bg-white px-6 py-14 text-center text-sm text-slate-500">
                   Escolha uma pessoa para ver ou alterar o acesso por área.
@@ -2915,6 +2969,10 @@ export default function OrganizacaoPage() {
                               <p><b>Pessoa:</b> {form.name} · {form.email}</p>
                               <p><b>Escritório:</b> {form.companyMode === 'new' ? form.newCompanyName : companies.find(c => c.id === form.companyId)?.name}</p>
                               <p><b>Perfil base:</b> {form.profileMode === 'new' ? form.newProfileName : selectedProfile ? `${selectedProfile.name} · ${ENV_LABEL[selectedProfile.environment] ?? selectedProfile.environment}` : '—'}</p>
+                            </div>
+                            <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
+                              <div className="font-semibold">Em uma frase</div>
+                              <div className="mt-1">{resumirAcesso(effectiveKeys, MODULOS_RESUMO).frase}</div>
                             </div>
                             {humanSummary.map((g, i) => (
                               <div key={i} className={`rounded-lg border p-3 text-xs ${g.tone === 'ok' ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : g.tone === 'warn' ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-red-200 bg-red-50 text-red-900'}`}>
