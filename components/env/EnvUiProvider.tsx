@@ -11,12 +11,8 @@ import { useAuth } from '@/lib/auth'
  */
 const EnvUiContext = createContext<EnvUiConfig>(disabledEnvUi())
 
-// Aparência completa de homologação: vale sempre que a organização ativa é de
-// demonstração, independentemente do ambiente em que o deploy roda.
-const HOMOLOGACAO_UI: EnvUiConfig = {
-  ...(Object.fromEntries(ENV_UI_LAYER_IDS.map((id) => [id, true])) as unknown as EnvUiConfig),
-  v: ENV_UI_DEFAULTS.v,
-}
+// Na demonstração vale a configuração salva em Identidade de Ambiente.
+// ENV_UI_DEFAULTS é só o padrão quando ela não existir.
 
 export function EnvUiProvider({
   value,
@@ -39,16 +35,21 @@ export function EnvUiProvider({
       serverLayers.current = root.dataset.envUi
     }
     if (demoMode) {
+      // Respeita as camadas desligadas na Identidade de Ambiente; o núcleo
+      // (faixa e selo do logo) é inegociável.
+      const camadas = value ?? ENV_UI_DEFAULTS
       root.dataset.env = 'test'
-      root.dataset.envUi = ENV_UI_LAYER_IDS.join(' ')
+      root.dataset.envUi = ENV_UI_LAYER_IDS
+        .filter((id) => camadas[id] || id === 'ribbon' || id === 'logoBadge')
+        .join(' ')
       return
     }
     if (serverEnv.current) root.dataset.env = serverEnv.current
     if (serverLayers.current) root.dataset.envUi = serverLayers.current
     else delete root.dataset.envUi
-  }, [demoMode])
+  }, [demoMode, value])
   return (
-    <EnvUiContext.Provider value={demoMode ? HOMOLOGACAO_UI : (value ?? disabledEnvUi())}>
+    <EnvUiContext.Provider value={demoMode ? (value ?? ENV_UI_DEFAULTS) : (value ?? disabledEnvUi())}>
       {children}
     </EnvUiContext.Provider>
   )
