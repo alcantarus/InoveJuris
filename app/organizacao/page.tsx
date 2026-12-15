@@ -372,6 +372,9 @@ export default function OrganizacaoPage() {
   const [picker, setPicker] = useState(false)
   const [pickerSearch, setPickerSearch] = useState('')
   const [step, setStep] = useState(1)
+  // Tres etapas visiveis: Quem (1) · Onde (2-3) · O que pode (4-5).
+  const grupoAtual = step <= 1 ? 1 : step <= 3 ? 2 : 3
+  const irParaGrupo = (g: number) => setStep(g === 1 ? 1 : g === 2 ? 2 : 4)
   const [form, setForm] = useState({
     personId: null as number | null,
     name: '', email: '', password: '',
@@ -2291,7 +2294,7 @@ export default function OrganizacaoPage() {
                             <h3 className="text-sm font-bold text-slate-900">Permissões de módulo</h3>
                             <p className="text-[11px] text-slate-500">Perfil: <b>{alvo.profile || alvo.role_key || '—'}</b> · {comNivel.length} módulo(s) com acesso</p>
                           </div>
-                          <button type="button" onClick={() => void openWizard(alvo)} className={BTN_SECONDARY}>
+                          <button type="button" onClick={async () => { await openWizard(alvo); setStep(4) }} className={BTN_SECONDARY}>
                             <Pencil size={14} /> Ajustar no assistente
                           </button>
                         </div>
@@ -2620,13 +2623,13 @@ export default function OrganizacaoPage() {
                   { label: 'Onde', passos: [2, 3] },
                   { label: 'O que pode', passos: [4, 5] },
                 ].map((grupo, i) => {
-                  const ativo = grupo.passos.includes(step)
-                  const concluido = step > Math.max(...grupo.passos)
+                  const ativo = grupoAtual === i + 1
+                  const concluido = grupoAtual > i + 1
                   return (
                     <button
                       key={grupo.label}
                       type="button"
-                      onClick={() => setStep(grupo.passos[0])}
+                      onClick={() => irParaGrupo(i + 1)}
                       aria-current={ativo ? 'step' : undefined}
                       className={`shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-center text-[11px] font-bold transition-colors sm:flex-1 sm:px-3 ${
                         ativo ? 'border-blue-200 bg-blue-50 text-blue-700' : concluido ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-[#e3e8f2] bg-white text-slate-400'
@@ -2639,7 +2642,7 @@ export default function OrganizacaoPage() {
               </div>
 
               <div className="min-h-0 flex-1 overflow-auto px-4 py-4 sm:px-6 sm:py-5">
-                {step === 1 && (
+                {grupoAtual === 1 && (
                   <FormSection title="Identidade da pessoa" icon={UserPlus}>
                     <p className="text-sm text-slate-600">Identidade da pessoa. Isso cria o login — ainda não dá acesso a nenhum escritório.</p>
                     <div className="grid gap-3 md:grid-cols-2">
@@ -2711,7 +2714,7 @@ export default function OrganizacaoPage() {
                   </FormSection>
                 )}
 
-                {step === 2 && (
+                {grupoAtual === 2 && (
                   <div className="space-y-3">
                     <p className="text-sm text-slate-600">Escolha uma organização existente ou crie uma nova aqui mesmo.</p>
                     {editingMember ? (
@@ -2771,7 +2774,7 @@ export default function OrganizacaoPage() {
                   </div>
                 )}
 
-                {step === 3 && (
+                {grupoAtual === 2 && (
                   <div className="space-y-4">
                     <div>
                       <p className="text-sm text-slate-600">Comece por um perfil recomendado e ajuste só o necessário. O perfil base define o padrão; na próxima etapa você aplica exceções.</p>
@@ -2830,7 +2833,7 @@ export default function OrganizacaoPage() {
                   </div>
                 )}
 
-                {step === 4 && (
+                {grupoAtual === 3 && (
                   <div className="space-y-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div>
@@ -2957,7 +2960,7 @@ export default function OrganizacaoPage() {
                   </div>
                 )}
 
-                {step === 5 && (
+                {grupoAtual === 3 && (
                   <div className="space-y-4">
                     <div className="grid gap-4 xl:grid-cols-[1.1fr,0.9fr]">
                       <div className="space-y-4">
@@ -3024,13 +3027,13 @@ export default function OrganizacaoPage() {
               </div>
 
               <div className="flex shrink-0 flex-col gap-2 border-t border-slate-100 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
-                <span className="text-xs text-slate-500">{editingMember ? 'Editando vínculo' : 'Novo usuário'} · Etapa {step} de 5</span>
+                <span className="text-xs text-slate-500">{editingMember ? 'Editando vínculo' : 'Novo usuário'} · Etapa {grupoAtual} de 3</span>
                 <div className="flex w-full flex-nowrap items-center justify-end gap-2 sm:w-auto">
-                  <button onClick={() => setStep(s => Math.max(1, s - 1))} className={BTN_SECONDARY}>
+                  <button type="button" onClick={() => irParaGrupo(grupoAtual - 1)} disabled={grupoAtual === 1} className={`${BTN_SECONDARY} disabled:cursor-not-allowed disabled:opacity-40`}>
                     <ArrowLeft size={15} /> Voltar
                   </button>
-                  {step < 5 ? (
-                    <button onClick={() => setStep(s => Math.min(5, s + 1))} className={BTN_PRIMARY_FOOTER}>
+                  {grupoAtual < 3 ? (
+                    <button type="button" onClick={() => irParaGrupo(grupoAtual + 1)} className={BTN_PRIMARY_FOOTER}>
                       Continuar <ArrowRight size={15} />
                     </button>
                   ) : (
