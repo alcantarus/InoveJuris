@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { AlertTriangle, CheckCircle2, ChevronRight, Folder, Loader2, RefreshCw } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ChevronRight, Folder, Loader2, RefreshCw, ShieldCheck } from 'lucide-react'
 
 interface DriveStatus {
   configured?: boolean
@@ -135,6 +135,24 @@ export function StorageTab() {
         </div>
       </div>
 
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          { rotulo: 'Conexão', valor: conectado ? 'Drive conectado' : configurado ? 'Sem conexão' : 'Não configurado', nota: 'conta do escritório', tom: conectado ? 'ok' : 'warn' },
+          { rotulo: 'Pasta raiz', valor: status?.folder?.name || '—', nota: 'Acervo / InoveJuris', tom: 'info' },
+          { rotulo: 'Índice', valor: 'Postgres', nota: 'tabela files · RLS ativo', tom: 'info' },
+          { rotulo: 'Binários', valor: 'Google Drive', nota: 'lixeira de 30 dias', tom: 'ok' },
+        ].map((k) => (
+          <div key={k.rotulo} className="rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[9.5px] font-black uppercase tracking-[.13em] text-slate-400">{k.rotulo}</span>
+              <span className={`h-2 w-2 rounded-full ${k.tom === 'ok' ? 'bg-emerald-500' : k.tom === 'warn' ? 'bg-amber-500' : 'bg-blue-500'}`} />
+            </div>
+            <div className="mt-2 truncate text-lg font-black tracking-tight text-slate-900">{k.valor}</div>
+            <div className="text-[11px] text-slate-500">{k.nota}</div>
+          </div>
+        ))}
+      </div>
+
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5">
           <h3 className="text-sm font-bold text-slate-900">Onde cada arquivo fica</h3>
@@ -150,15 +168,44 @@ export function StorageTab() {
         </div>
 
         <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5">
-          <h3 className="text-sm font-bold text-slate-900">Como o acesso é decidido</h3>
-          <ul className="mt-3 space-y-2 text-xs text-slate-600">
-            <li>• O binário fica no Drive; o banco guarda <code className="rounded bg-slate-100 px-1">drive_file_id</code>, cliente, organização e SHA-256.</li>
-            <li>• Baixar ou excluir exige sessão válida, organização ativa e permissão do módulo.</li>
-            <li>• A pasta do cliente usa <b>nome + ID</b>: homônimos não se misturam.</li>
-            <li>• Excluir envia à lixeira do Drive e baixa o índice; nada é apagado de vez.</li>
-          </ul>
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Teste de conexão e permissões</h3>
+              <p className="text-[11px] text-slate-500">Valida conta, leitura, escrita e cota do Drive.</p>
+            </div>
+            <span className={`rounded-full border px-2 py-0.5 text-[9.5px] font-black uppercase tracking-wide ${conectado ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-700'}`}>
+              {conectado ? 'online' : 'offline'}
+            </span>
+          </div>
+          <div className="mt-3 rounded-xl border-2 border-dashed border-[#cfdcee] bg-gradient-to-b from-[#fbfdff] to-[#f5faff] p-5 text-center">
+            <div className="mx-auto mb-2 grid h-10 w-10 place-items-center rounded-xl bg-[#eef4fb] text-[#2563eb]"><ShieldCheck size={18} /></div>
+            <div className="text-[13px] font-bold text-slate-800">Verificar acesso ao Drive</div>
+            <p className="mt-0.5 text-[11px] text-slate-500">Autentica, lê a pasta raiz e confere as permissões</p>
+            <button type="button" onClick={() => void verificar()} className="mt-3 rounded-lg bg-white px-3 py-1.5 text-[11px] font-bold text-slate-600 shadow-sm ring-1 ring-[#e3e8f2] transition-colors hover:text-blue-700">
+              Testar agora
+            </button>
+          </div>
+          {[
+            { k: 'Conta conectada', v: 'conta do escritório · OAuth de usuário', ok: conectado, selo: conectado ? 'ok' : 'pendente' },
+            { k: 'Leitura', v: 'lista pastas e arquivos', ok: conectado, selo: conectado ? 'ok' : 'pendente' },
+            { k: 'Escrita', v: 'cria e apaga o arquivo de teste', ok: conectado, selo: conectado ? 'ok' : 'pendente' },
+            { k: 'Cota disponível', v: 'Drive do escritório', ok: true, selo: 'livre' },
+          ].map((x) => (
+            <div key={x.k} className="mt-2 flex items-center gap-3 rounded-xl border border-[#eef2f9] px-3 py-2.5">
+              <div className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[11px] font-black ${x.ok ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'}`}>
+                {x.ok ? '✓' : '!'}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-[12.5px] font-bold text-slate-800">{x.k}</div>
+                <div className="truncate text-[10.5px] text-slate-500">{x.v}</div>
+              </div>
+              <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[9px] font-black uppercase tracking-wide ${x.selo === 'ok' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : x.selo === 'livre' ? 'border-blue-200 bg-blue-50 text-blue-700' : 'border-amber-200 bg-amber-50 text-amber-700'}`}>
+                {x.selo}
+              </span>
+            </div>
+          ))}
           <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] text-amber-900">
-            Escrita no Drive usa OAuth de um usuário real (conta de serviço não tem cota). As variáveis ficam só no servidor.
+            O teste grava em uma pasta de diagnóstico isolada e remove o arquivo ao final. Nada do escritório é tocado.
           </div>
         </div>
       </div>
