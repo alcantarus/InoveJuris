@@ -1603,6 +1603,12 @@ export default function OrganizacaoPage() {
       toast.info('Você já está nesta organização.')
       return
     }
+    // A troca de sessão é uma ação operacional explícita, não a forma de
+    // administrar outra organização. Administrar é feito pelo painel.
+    const ok = window.confirm(
+      `Usar ${empresa.name} como organização ativa? As operações do sistema (clientes, processos, prazos) passam a ser desta organização até você trocar de novo.`
+    )
+    if (!ok) return
     const resultado = await switchOrganization(empresa.id)
     if (!resultado.success) toast.error(resultado.error || 'Não foi possível entrar na organização.')
   }
@@ -2023,7 +2029,6 @@ export default function OrganizacaoPage() {
                 const totalMembros = stats?.members ?? c.members ?? 0
                 const totalAdmins = stats?.admins ?? 0
                 const totalAreas = stats?.areas_enabled ?? 0
-                const sessaoAtual = c.id === activeOrganizationId
                 return (
                   <article
                     key={c.id}
@@ -2057,11 +2062,10 @@ export default function OrganizacaoPage() {
                     <div className="mt-3 flex flex-wrap gap-2">
                       <button
                         type="button"
-                        onClick={() => void entrarNaOrganizacao(c)}
-                        disabled={sessaoAtual}
-                        className={`rounded-xl px-3 py-2 text-xs font-bold text-white transition ${sessaoAtual ? 'cursor-default bg-slate-300' : 'bg-gradient-to-r from-blue-600 to-cyan-500 hover:opacity-95'}`}
+                        onClick={() => { setSelectedCompany(c.id); setOrgTab('pessoas'); setOrgDrawerOpen(true) }}
+                        className="rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-2 text-xs font-bold text-white transition hover:opacity-95"
                       >
-                        {sessaoAtual ? 'Sessão atual' : 'Entrar'}
+                        Abrir painel
                       </button>
                       <button
                         type="button"
@@ -2164,14 +2168,18 @@ export default function OrganizacaoPage() {
                         >
                           <Briefcase size={13} /> Áreas habilitadas
                         </button>
-                        {drawerCompany.id !== activeOrganizationId && (
+                        {drawerCompany.id !== activeOrganizationId ? (
                           <button
                             type="button"
                             onClick={() => void entrarNaOrganizacao(drawerCompany)}
-                            className={BTN_SECONDARY}
+                            className={BTN_OUTLINE}
                           >
-                            <Building2 size={13} /> Entrar nesta organização
+                            <Building2 size={13} /> Usar esta organização no sistema
                           </button>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">
+                            <Check size={12} /> Contexto operacional atual
+                          </span>
                         )}
                       </div>
                     </div>
