@@ -7,8 +7,19 @@ interface DriveStatus {
   configured?: boolean
   connected?: boolean
   folder?: { id: string; name: string | null } | null
+  organization?: { id: string; name: string; is_demo: boolean } | null
+  files_count?: number
+  recent_files?: Array<{ id: string; name: string; mime: string; size: number; module: string; created_at: string }>
+  quota?: { limit: number | null; usage: number | null } | null
   message?: string
   error?: string
+}
+
+function formatarBytes(n?: number | null): string {
+  if (!n || !Number.isFinite(n)) return '—'
+  const u = ['B', 'KB', 'MB', 'GB', 'TB']
+  const i = Math.min(Math.floor(Math.log(n) / Math.log(1024)), u.length - 1)
+  return `${(n / 1024 ** i).toFixed(i === 0 ? 0 : 1)} ${u[i]}`
 }
 
 interface NoPasta {
@@ -100,6 +111,23 @@ export function StorageTab() {
   const conectado = status?.connected === true
   const configurado = status?.configured === true
 
+  // Só a organização ativa: o Acervo é uma pasta por organização e cada uma
+  // cuida da própria casa.
+  const arvoreVisivel: NoPasta[] = status?.organization
+    ? [{
+        nome: 'Acervo',
+        filhos: [{
+          nome: status.organization.name,
+          tom: 'org',
+          filhos: ARVORE[0]?.filhos?.find((f) => f.nome === status.organization?.name)?.filhos || [
+            { nome: 'Clientes', tom: 'mod' },
+            { nome: 'Marketing', tom: 'mod' },
+            { nome: 'Documentos', tom: 'mod' },
+          ],
+        }],
+      }]
+    : []
+
   return (
     <div className="space-y-4">
       <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-6">
@@ -139,8 +167,8 @@ export function StorageTab() {
         {[
           { rotulo: 'Conexão', valor: conectado ? 'Drive conectado' : configurado ? 'Sem conexão' : 'Não configurado', nota: 'conta do escritório', tom: conectado ? 'ok' : 'warn' },
           { rotulo: 'Pasta raiz', valor: status?.folder?.name || '—', nota: 'Acervo / InoveJuris', tom: 'info' },
-          { rotulo: 'Índice', valor: 'Postgres', nota: 'tabela files · RLS ativo', tom: 'info' },
-          { rotulo: 'Binários', valor: 'Google Drive', nota: 'lixeira de 30 dias', tom: 'ok' },
+          { rotulo: 'Cota do Drive', valor: formatarBytes(status?.quota?.usage), nota: status?.quota?.limit ? `de ${formatarBytes(status.quota.limit)}` : 'uso do Drive', tom: 'info' },
+          { rotulo: 'Arquivos', valor: String(status?.files_count ?? '—'), nota: 'indexados no Acervo', tom: 'ok' },
         ].map((k) => (
           <div key={k.rotulo} className="rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
             <div className="flex items-center justify-between gap-2">
@@ -161,7 +189,7 @@ export function StorageTab() {
               <span className="font-bold text-slate-700">Acervo</span><span>/ InoveJuris</span>
             </div>
             <div className="max-h-[300px] overflow-auto p-1.5">
-              {ARVORE.map((no) => <Pasta key={no.nome} no={no} nivel={0} />)}
+              {arvoreVisivel.map((no) => <Pasta key={no.nome} no={no} nivel={0} />)}
             </div>
           </div>
           <p className="mt-2 text-[11px] text-slate-500">A Demonstração é uma organização única, irmã das demais. Não há nível de ambiente: a organização já define o ambiente.</p>
@@ -207,6 +235,41 @@ export function StorageTab() {
           <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] text-amber-900">
             O teste grava em uma pasta de diagnóstico isolada e remove o arquivo ao final. Nada do escritório é tocado.
           </div>
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900">Arquivos recentes</h3>
+            <p className="text-[11px] text-slate-500">Tudo no Acervo desta organização, com integridade conferida.</p>
+          </div>
+          <span className="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[9.5px] font-black uppercase tracking-wide text-blue-700">últimos 5</span>
+        </div>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full text-[11.5px]">
+            <thead className="text-[9px] uppercase tracking-[.12em] text-slate-400">
+              <tr>
+                <th className="border-b border-[#e3e8f2] p-2 text-left">Arquivo</th>
+                <th className="border-b border-[#e3e8f2] p-2 text-left">Módulo</th>
+                <th className="border-b border-[#e3e8f2] p-2 text-left">Tamanho</th>
+                <th className="border-b border-[#e3e8f2] p-2 text-left">Data</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(status?.recent_files || []).map((f) => (
+                <tr key={f.id}>
+                  <td className="border-b border-[#f1f5fa] p-2 font-semibold text-slate-800">{f.name}</td>
+                  <td className="border-b border-[#f1f5fa] p-2 capitalize text-slate-600">{f.module}</td>
+                  <td className="border-b border-[#f1f5fa] p-2 font-mono text-[10.5px] text-slate-500">{formatarBytes(f.size)}</td>
+                  <td className="border-b border-[#f1f5fa] p-2 text-slate-500">{new Date(f.created_at).toLocaleDateString('pt-BR')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!(status?.recent_files || []).length && (
+            <p className="py-6 text-center text-xs text-slate-500">Nenhum arquivo indexado ainda.</p>
+          )}
         </div>
       </div>
     </div>
