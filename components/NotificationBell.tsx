@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Bell, CheckCheck, CheckCircle2, Trash2 } from 'lucide-react'
+import { Bell, CheckCheck, CheckCircle2, Loader2, Trash2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { getAppEnv } from '@/lib/env'
 import { useAuth } from '@/lib/auth'
+import { fetchDeadlines, type DeadlineItem } from '@/lib/deadlines'
+import { getBirthdays, type BirthdayPerson } from '@/lib/birthdays'
 import { cn } from '@/lib/utils'
 import { BTN_ICON, BTN_ICON_DANGER, BTN_SECONDARY_SM } from '@/lib/button-styles'
 
@@ -47,6 +49,8 @@ const TONE_DOT: Record<FeedTone, string> = {
 }
 
 const MAX_NOTIFICATIONS = 12
+const MAX_DEADLINES = 3
+const MAX_BIRTHDAYS = 3
 
 function formatShortDate(value?: string | null): string {
   if (!value) return ''
@@ -77,11 +81,21 @@ function notificationTone(type?: string | null): FeedTone {
   return 'blue'
 }
 
+function deadlineHint(item: DeadlineItem): string {
+  if (item.daysRemaining === 0) return 'Vence hoje'
+  if (item.daysRemaining === 1) return 'Vence amanhã'
+  return `Em ${item.daysRemaining} dias`
+}
+
 export function NotificationBell() {
   const { user } = useAuth()
   const [open, setOpen] = useState(false)
   const [notifications, setNotifications] = useState<AppNotification[]>([])
+  const [deadlines, setDeadlines] = useState<DeadlineItem[]>([])
+  const [birthdays, setBirthdays] = useState<BirthdayPerson[]>([])
+  const [loadingExtras, setLoadingExtras] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
+  const extrasLoadedRef = useRef({ deadlines: false, birthdays: false })
 
   const unreadCount = useMemo(
     () => notifications.filter((item) => !item.is_read).length,
@@ -158,6 +172,50 @@ export function NotificationBell() {
     }
   }, [open])
 
+  // Prazos e aniversariantes só são buscados quando o painel abre (uma vez
+  // por montagem), para não pesar a navegação em todas as páginas.
+  useEffect(() => {
+    if (!open) return
+
+    const missingDeadlines = !extrasLoadedRef.current.deadlines
+    const missingBirthdays = !extrasLoadedRef.current.birthdays
+    if (!missingDeadlines && !missingBirthdays) return
+
+    extrasLoadedRef.current.deadlines = true
+    extrasLoadedRef.current.birthdays = true
+
+    const loadExtras = async () => {
+      setLoadingExtras(true)
+
+      const tasks: Array<Promise<unknown>> = []
+
+      if (missingDeadlines) {
+        tasks.push(
+          fetchDeadlines()
+            .then((payload) => setDeadlines(payload.items))
+            .catch((error) => {
+              console.error('[NotificationBell] Erro ao carregar prazos:', error)
+            })
+        )
+      }
+
+      if (missingBirthdays) {
+        tasks.push(
+          getBirthdays()
+            .then((list) => setBirthdays(list))
+            .catch((error) => {
+              console.error('[NotificationBell] Erro ao carregar aniversariantes:', error)
+            })
+        )
+      }
+
+      await Promise.allSettled(tasks)
+      setLoadingExtras(false)
+    }
+
+    loadExtras()
+  }, [open])
+
   const markOneAsRead = useCallback(async (id: number | string) => {
     // A lista mostra só não lidas: ao marcar, o item sai na hora. Se o update
     // falhar, a recarga traz o item de volta com o estado real do banco.
@@ -215,8 +273,34 @@ export function NotificationBell() {
         notificationId: item.id,
       }))
 
-    return notificationItems
-  }, [notifications])
+    const deadlineItems: FeedItem[] = deadlines
+      .filter((item) => item.bucket !== 'concluido' && item.daysRemaining >= 0)
+      .slice(0, MAX_DEADLINES)
+      .map((item) => ({
+        key: `deadline-${item.id}`,
+        tone: 'amber',
+        title: item.description,
+        description: `${deadlineHint(item)} · ${item.clientName}`,
+        date: formatShortDate(String(item.deadlineDate)),
+        href: '/prazos',
+      }))
+
+    const birthdayItems: FeedItem[] = birthdays.slice(0, MAX_BIRTHDAYS).map((person) => ({
+      key: `birthday-${person.id}`,
+      tone: 'violet',
+      title: person.name,
+      description:
+        person.type === 'maternity'
+          ? 'Aniversário do recém-nascido'
+          : person.age > 0
+            ? `Aniversariante do dia · ${person.age} anos`
+            : 'Aniversariante do dia',
+      date: 'Hoje',
+      href: '/clientes',
+    }))
+
+    return [...notificationItems, ...deadlineItems, ...birthdayItems]
+  }, [notifications, deadlines, birthdays])
 
   return (
     <div ref={containerRef} className="relative">
@@ -261,7 +345,12 @@ export function NotificationBell() {
             </div>
 
             <div className="max-h-[420px] overflow-y-auto">
-              {feed.length === 0 ? (
+              {loadingExtras && feed.length === 0 ? (
+                <div className="flex items-center justify-center gap-2 px-4 py-8 text-xs text-slate-500">
+                  <Loader2 size={14} className="animate-spin" />
+                  Carregando...
+                </div>
+              ) : feed.length === 0 ? (
                 <div className="px-4 py-10 text-center text-slate-500">
                   <Bell size={28} className="mx-auto mb-2 opacity-20" />
                   <p className="text-xs">Nenhuma notificação por aqui.</p>
