@@ -7,6 +7,7 @@ import {
   ensureFolder,
   ensureFolderPath,
   escapeQueryValue,
+  getAccessToken,
 } from '@/lib/files/drive'
 
 function parDeChaves() {
@@ -86,5 +87,36 @@ describe('conector do Drive', () => {
     const out = await ensureFolderPath(cfg, ['InoveJuris', 'Acervo', 'Alcantara'], 'tok', { fetch: f as any })
     expect(out.path).toBe('InoveJuris/Acervo/Alcantara')
     expect(out.folderId).toBe('pasta-3-Alcantara')
+  })
+
+  it('usa o refresh_token quando o OAuth está configurado', async () => {
+    const f = vi.fn(async (_url: string, init?: RequestInit) => {
+      expect(String(init?.body)).toContain('grant_type=refresh_token')
+      expect(String(init?.body)).not.toContain('assertion=')
+      return respostaJson({ access_token: 'tok-oauth', expires_in: 3600 })
+    })
+    const cfg = { clientEmail: 'a@b.c', privateKey: 'x', rootFolderId: 'raiz' }
+    const out = await getAccessToken(
+      cfg,
+      { fetch: f as any },
+      1_000_000,
+      { clientId: 'cid-teste', clientSecret: 'sec', refreshToken: 'ref' }
+    )
+    expect(out).toBe('tok-oauth')
+  })
+
+  it('usa o JWT da conta de serviço quando não há OAuth', async () => {
+    const { privateKey } = parDeChaves()
+    const f = vi.fn(async (_url: string, init?: RequestInit) => {
+      expect(String(init?.body)).toContain('jwt-bearer')
+      return respostaJson({ access_token: 'tok-sa', expires_in: 3600 })
+    })
+    const out = await getAccessToken(
+      { clientEmail: 'svc@teste.iam.gserviceaccount.com', privateKey, rootFolderId: 'raiz-2' },
+      { fetch: f as any },
+      2_000_000,
+      null
+    )
+    expect(out).toBe('tok-sa')
   })
 })
