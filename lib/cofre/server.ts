@@ -267,7 +267,32 @@ export async function revelarValor(ctx: SessionContext, clientId: number, input:
         aadDoSegredo({ ...scopeOf(ctx), clientId, fieldKey: input.systemKey || `def:${input.defId}` })
       )
     : String(row.value_text)
-  return { valor, label, remascararEmSegundos: 20 }
+  return { valor, label, remascararEmSegundos: 10 }
+}
+
+/** Copiar valor revelado: mesmo cadeado do revelar, auditado. */
+export async function registrarCopia(ctx: SessionContext, clientId: number, input: {
+  areaCode: string; defId?: number; systemKey?: string
+}, db: Db = createServiceRoleClient()) {
+  await requireCofreSchema(db)
+  await assertClientInScope(db, ctx, clientId)
+  const area = await areaVisivelOuErro(db, ctx, input.areaCode)
+  const row = await acharValor(db, ctx, clientId, area.codigo, input)
+  if (!row || (!row.ciphertext && !row.value_text)) throw new PartnerError('Não há valor guardado neste campo.', 404)
+  let label = INSS_ROTULO
+  let nivel: NivelCuidado = 'cofre'
+  if (!input.systemKey) {
+    const defs = await defsAtivas(db, ctx)
+    const def = defs.find((d: any) => Number(d.id) === Number(input.defId))
+    if (!def || def.area_code !== area.codigo) throw new PartnerError('Campo não encontrado nesta área.', 404)
+    label = def.label
+    nivel = row.ciphertext ? 'cofre' : (def.nivel as NivelCuidado)
+  }
+  if (nivel === 'cofre' && !(await serverCan(ctx, slugCofreVer(area.codigo)))) {
+    throw new PartnerError(`Sem o cadeado do cofre de ${area.nome}.`, 403)
+  }
+  await auditar(db, ctx, { clientId, area, fieldKey: input.systemKey || String(row.field_key || input.defId), fieldLabel: label, action: 'copy' })
+  return { registrado: true }
 }
 
 /** Gravar/trocar valor. Cofre exige vault.<area>.update e cifra sempre. */

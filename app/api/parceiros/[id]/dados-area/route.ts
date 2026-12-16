@@ -1,6 +1,6 @@
 import {
   getDadosPorArea, gravarValor, limparInssLegado, migrarInssLegado,
-  registrarConsentimento, removerValor, revelarValor,
+  registrarConsentimento, registrarCopia, removerValor, revelarValor,
 } from '@/lib/cofre/server'
 import { PartnerError } from '@/lib/parceiros/server'
 import { handleError, json, parseId, readBody, requirePermission } from '../../_shared'
@@ -38,6 +38,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     switch (body.action) {
       case 'reveal':
         return json({ success: true, ...(await revelarValor(ctx, clientId, { ...alvo, confirm: body.confirm === true })) })
+      case 'copy':
+        return json({ success: true, ...(await registrarCopia(ctx, clientId, alvo)) })
       case 'set':
         return json({
           success: true,

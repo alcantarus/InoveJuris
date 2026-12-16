@@ -89,6 +89,8 @@ export const registrarConsentimentoArea = (clientId: number, areaCode: string, c
     def_id: campo.defId, system_key: campo.sistema ? campo.key : undefined,
   })
 
+export const registrarCopiaArea = (clientId: number, areaCode: string, campo: CampoArea) =>
+  post(clientId, { action: 'copy', area_code: areaCode, def_id: campo.defId, system_key: campo.sistema ? campo.key : undefined })
 export const migrarInss = (clientId: number) => post(clientId, { action: 'migrate_inss' })
 export const limparInssLegado = (clientId: number) =>
   post(clientId, { action: 'clear_legacy_inss', confirm: true })
