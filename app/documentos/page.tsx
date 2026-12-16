@@ -9,6 +9,9 @@ import PizZip from 'pizzip'
 import Docxtemplater from 'docxtemplater'
 import { supabase } from '@/lib/supabase'
 import { VariablesDictionary } from '@/components/documents/VariablesDictionary'
+import { GenerateDocumentForm } from '@/components/documents/GenerateDocumentForm'
+import { TemplateStudio } from '@/components/documents/TemplateStudio'
+import { GeneratedDocumentsPanel } from '@/components/documents/GeneratedDocumentsPanel'
 import { removeAccents, normalizeSearchText, cn } from '@/lib/utils'
 import {
   removeStorageFile,
@@ -704,6 +707,7 @@ export default function DocumentosPage() {
           </div>
         ) : shownTab === 'gestao' ? (
           <div className="space-y-6">
+            <TemplateStudio />
             {/* Repair Tool Collapsible */}
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <button
@@ -1065,6 +1069,8 @@ export default function DocumentosPage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Left Column: Selection Steps */}
             <div className="lg:col-span-2 space-y-8">
+              <GenerateDocumentForm />
+              <GeneratedDocumentsPanel />
               
               {/* Step 1: Template */}
               <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">

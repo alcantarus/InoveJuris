@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>InoveJuris · Motor de Documentos</title>
+<style>
+  :root{
+    --ink:#0f172a; --muted:#64748b; --soft:#94a3b8;
+    --line:#e3e8f2; --line-strong:#d5ddec;
+    --bg:#f5f8fd; --card:#ffffff;
+    --blue:#2563eb; --blue-deep:#1d4ed8; --blue-soft:#e3eeff; --blue-line:#cfe2ff;
+    --cyan:#0891b2;
+    --green:#059669; --green-soft:#ecfdf5; --green-line:#a7f3d0;
+    --amber:#d97706; --amber-soft:#fffbeb; --amber-line:#fde68a;
+    --rose:#e11d48; --rose-soft:#fff1f2;
+    --shadow-sm:0 1px 2px rgba(15,23,42,.05);
+    --shadow:0 1px 2px rgba(15,23,42,.04), 0 10px 30px -14px rgba(15,23,42,.18);
+    --shadow-lg:0 24px 60px -24px rgba(15,23,42,.35);
+    --ring:0 0 0 4px rgba(37,99,235,.10);
+  }
+  *{box-sizing:border-box}
+  html,body{min-height:100%}
+  body{
+    margin:0; color:var(--ink);
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Inter,Arial,sans-serif;
+    background:
+      radial-gradient(1100px 480px at 10% -12%, #e8f1ff 0%, transparent 60%),
+      radial-gradient(900px 420px at 100% -5%, #e6fbff 0%, transparent 55%),
+      var(--bg);
+    -webkit-font-smoothing:antialiased;
+  }
+  .icon{width:18px;height:18px;flex:none}
+  .icon-sm{width:14px;height:14px}
+  .icon-lg{width:22px;height:22px}
+  svg.icon{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:30;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:10px 24px;background:rgba(255,255,255,.86);backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand-mark{
+    width:36px;height:36px;border-radius:11px;display:grid;place-items:center;
+    background:linear-gradient(135deg,#2563eb,#0891b2);color:#fff;font-weight:800;font-size:13px;letter-spacing:.02em;
+    box-shadow:0 8px 16px -8px rgba(37,99,235,.6);
+  }
+  .brand strong{display:block;font-size:14px;line-height:1.1}
+  .brand span{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--soft);font-weight:700;margin-top:2px}
+  .top-actions{display:flex;align-items:center;gap:10px}
+  .env-chip{
+    font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#065f46;
+    background:var(--green-soft);border:1px solid var(--green-line);padding:5px 10px;border-radius:999px;
+    display:inline-flex;align-items:center;gap:6px;
+  }
+  .dot{width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px rgba(5,150,105,.14)}
+  .user-chip{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:#334155;background:#fff;border:1px solid var(--line);padding:5px 10px 5px 5px;border-radius:999px}
+  .avatar{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#0f172a;color:#fff;font-size:10px;font-weight:800}
+
+  /* ---------- layout ---------- */
+  .wrap{max-width:1240px;margin:0 auto;padding:26px 24px 60px}
+  .page-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px}
+  .eyebrow{font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--blue)}
+  h1{margin:6px 0 6px;font-size:26px;letter-spacing:-.02em}
+  .sub{margin:0;color:var(--muted);font-size:13.5px;max-width:640px;line-height:1.55}
+
+  /* ---------- buttons ---------- */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    border-radius:12px;padding:9px 14px;font-size:13px;font-weight:700;cursor:pointer;
+    border:1px solid transparent;transition:transform .12s ease, box-shadow .12s ease, background .12s ease;
+    white-space:nowrap;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:linear-gradient(135deg,#2563eb,#0891b2);color:#fff;box-shadow:0 10px 20px -10px rgba(37,99,235,.65)}
+  .btn-primary:hover{box-shadow:0 14px 26px -12px rgba(37,99,235,.7)}
+  .btn-ghost{background:#fff;border-color:var(--line);color:#334155}
+  .btn-ghost:hover{border-color:var(--line-strong);background:#fbfdff}
+  .btn-soft{background:var(--blue-soft);color:var(--blue-deep)}
+  .btn-soft:hover{background:#d7e7ff}
+  .btn-sm{padding:7px 11px;font-size:12px;border-radius:10px}
+
+  /* ---------- KPI ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+  .kpi{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow-sm)}
+  .kpi-ico{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none}
+  .kpi-ico.blue{background:var(--blue-soft);color:var(--blue)}
+  .kpi-ico.cyan{background:#e6fbff;color:var(--cyan)}
+  .kpi-ico.amber{background:var(--amber-soft);color:var(--amber)}
+  .kpi-ico.green{background:var(--green-soft);color:var(--green)}
+  .kpi small{display:block;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
+  .kpi strong{display:block;font-size:19px;letter-spacing:-.02em;margin-top:2px}
+
+  /* ---------- tabs ---------- */
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+  .tab{
+    display:inline-flex;align-items:center;gap:8px;cursor:pointer;
+    border:1px solid var(--line);background:#fff;color:#475569;border-radius:999px;
+    padding:9px 15px;font-size:13px;font-weight:700;transition:.15s;
+  }
+  .tab:hover{border-color:#bfdbfe;color:var(--blue)}
+  .tab.active{background:var(--blue-soft);border-color:var(--blue-line);color:var(--blue-deep);box-shadow:var(--shadow-sm)}
+  .view{display:none}
+  .view.active{display:block;animation:fade .2s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  /* ---------- cards ---------- */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-sm)}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid #eef2f8}
+  .card-title{display:flex;align-items:center;gap:12px;min-width:0}
+  .sq{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none;background:linear-gradient(135deg,#2563eb,#0891b2);color:#fff;box-shadow:0 8px 16px -10px rgba(37,99,235,.7)}
+  .sq.soft{background:var(--blue-soft);color:var(--blue);box-shadow:none}
+  .card-title p{margin:0;font-size:9.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
+  .card-title h3{margin:2px 0 0;font-size:15px;letter-spacing:-.01em}
+  .card-body{padding:18px}
+  .muted{color:var(--muted)}
+  .tiny{font-size:11px}
+
+  /* ---------- chips & badges ---------- */
+  .pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 9px;font-size:10px;font-weight:800;letter-spacing:.04em;border:1px solid transparent;white-space:nowrap}
+  .pill.green{background:var(--green-soft);color:#047857;border-color:var(--green-line)}
+  .pill.amber{background:var(--amber-soft);color:#b45309;border-color:var(--amber-line)}
+  .pill.blue{background:var(--blue-soft);color:var(--blue-deep);border-color:var(--blue-line)}
+  .pill.slate{background:#f1f5f9;color:#475569;border-color:#e2e8f0}
+  .pill.rose{background:var(--rose-soft);color:#be123c;border-color:#fecdd3}
+  .count{display:inline-grid;place-items:center;min-width:22px;height:20px;padding:0 6px;border-radius:999px;background:var(--blue-soft);color:var(--blue-deep);font-size:10.5px;font-weight:800}
+
+  /* ---------- studio ---------- */
+  .studio{display:grid;grid-template-columns:1.55fr 1fr;gap:18px;align-items:start}
+  .stack{display:flex;flex-direction:column;gap:18px;min-width:0}
+
+  .drop{border:1.5px dashed var(--line-strong);border-radius:16px;padding:18px;background:#fbfdff;transition:.15s}
+  .drop:hover{border-color:#93c5fd;background:#f6faff}
+  .file-row{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow-sm)}
+  .file-ico{width:40px;height:40px;border-radius:11px;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;flex:none}
+  .file-row strong{display:block;font-size:13px;word-break:break-all}
+  .file-row small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+  .icon-btn{width:30px;height:30px;border-radius:9px;border:1px solid transparent;background:transparent;color:#94a3b8;display:grid;place-items:center;cursor:pointer;margin-left:auto}
+  .icon-btn:hover{background:var(--rose-soft);color:var(--rose);border-color:#fecdd3}
+
+  .meta-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px;margin-top:14px}
+  .field label{display:block;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);margin-bottom:6px}
+  .input,.select,textarea.input{
+    width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;
+    font-size:13px;color:var(--ink);background:#fff;outline:none;transition:.15s;font-family:inherit;
+  }
+  .input:focus,.select:focus,textarea.input:focus{border-color:#93c5fd;box-shadow:var(--ring)}
+  .select{
+    appearance:none;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
+    background-repeat:no-repeat;background-position:right 10px center;padding-right:32px;
+  }
+
+  .var-list{display:flex;flex-direction:column;gap:10px}
+  .var-row{
+    display:grid;grid-template-columns:minmax(0,1.15fr) 18px minmax(0,1.3fr) auto;
+    align-items:center;gap:10px;border:1px solid #eef2f8;background:#fbfdff;border-radius:14px;padding:10px 12px;transition:.15s;
+  }
+  .var-row:hover{border-color:var(--blue-line);background:#f6faff}
+  .tag{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;font-weight:600;color:var(--blue-deep);background:#fff;border:1px solid var(--blue-line);border-radius:8px;padding:5px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .arrow{color:#c3cddd;display:grid;place-items:center}
+  .var-row .select{padding:8px 30px 8px 10px;font-size:12px;border-radius:10px}
+  .var-meta{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+  .type{font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .req{display:inline-flex;align-items:center;gap:4px;font-size:9px;font-weight:800;color:#b45309;text-transform:uppercase;letter-spacing:.06em}
+  .req i{width:5px;height:5px;border-radius:50%;background:#f59e0b;display:inline-block}
+
+  .hint{display:flex;gap:9px;align-items:flex-start;font-size:11.5px;line-height:1.5;color:#1e40af;background:#eff6ff;border:1px solid #dbeafe;border-radius:12px;padding:10px 12px;margin-top:12px}
+  .hint .icon{color:var(--blue);margin-top:1px}
+
+  /* paper */
+  .paper{
+    position:relative;background:#fff;border:1px solid #e8edf5;border-radius:12px;
+    padding:26px 24px 22px;font-family:Georgia,"Times New Roman",serif;color:#1e293b;
+    font-size:12px;line-height:1.75;box-shadow:0 14px 34px -22px rgba(15,23,42,.35);overflow:hidden;
+  }
+  .paper::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:linear-gradient(90deg,var(--blue),var(--cyan))}
+  .paper h4{font-family:ui-sans-serif,system-ui,sans-serif;font-size:10.5px;letter-spacing:.14em;text-align:center;margin:0 0 3px;color:#0f172a}
+  .paper .doc-sub{text-align:center;font-size:8px;letter-spacing:.18em;text-transform:uppercase;color:#94a3b8;font-family:ui-sans-serif,system-ui,sans-serif;margin-bottom:14px}
+  .paper p{margin:0 0 9px;text-align:justify}
+  .paper .center{text-align:center;margin-top:16px}
+  .var{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:9.5px;background:var(--blue-soft);color:var(--blue-deep);border:1px solid var(--blue-line);border-radius:5px;padding:1px 5px;white-space:nowrap}
+  .fade-out{position:absolute;left:0;right:0;bottom:0;height:54px;background:linear-gradient(to bottom,rgba(255,255,255,0),#fff 80%)}
+
+  .versions{display:flex;flex-direction:column}
+  .version{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid #f1f5f9}
+  .version:last-child{border-bottom:none}
+  .v-num{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:11px;font-weight:800;flex:none;background:#f1f5f9;color:#475569}
+  .v-num.pub{background:var(--green-soft);color:#047857}
+  .v-num.draft{background:var(--amber-soft);color:#b45309}
+  .version strong{display:block;font-size:12.5px}
+  .version small{display:block;color:var(--muted);font-size:10.5px;margin-top:2px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .version .pill{margin-left:auto}
+
+  .actionbar{
+    position:sticky;bottom:16px;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:12px;
+    margin-top:18px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);
+    background:rgba(255,255,255,.92);backdrop-filter:blur(10px);box-shadow:var(--shadow);
+  }
+  .actionbar .status{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted);margin-right:auto}
+  .actionbar .status b{color:#047857}
+
+  /* ---------- generation ---------- */
+  .gen{display:grid;grid-template-columns:1.65fr 1fr;gap:18px;align-items:start}
+  .step-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .step-num{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;background:var(--blue-soft);color:var(--blue-deep);flex:none}
+  .step-num.done{background:var(--green-soft);color:#047857}
+  .step-head h3{margin:0;font-size:14px}
+  .step-head small{display:block;color:var(--soft);font-size:9px;letter-spacing:.14em;text-transform:uppercase;font-weight:800}
+
+  .tcards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .tcard{
+    text-align:left;cursor:pointer;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;
+    display:flex;flex-direction:column;gap:8px;transition:.15s;font-family:inherit;
+  }
+  .tcard:hover{border-color:#bfdbfe;background:#f8fbff}
+  .tcard.selected{border-color:#93c5fd;background:#f3f8ff;box-shadow:0 0 0 1px #bfdbfe inset}
+  .tcard .t-ico{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--blue-soft);color:var(--blue)}
+  .tcard strong{font-size:12px;line-height:1.3}
+  .tcard small{font-size:10px;color:var(--muted)}
+  .tcard .t-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:auto}
+  .tcard .pill{padding:3px 7px;font-size:8.5px}
+
+  .ctx-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .ctx-grid .full{grid-column:1/-1}
+  .auto-field{position:relative}
+  .auto-field .input{background:#f8fafc;color:#334155;padding-right:34px}
+  .auto-field .lock{position:absolute;right:11px;top:36px;color:var(--green)}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .form-grid .full{grid-column:1/-1}
+  .inline-note{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--muted);margin-top:6px}
+
+  .summary .sum-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dashed #eef2f8;font-size:12px}
+  .summary .sum-row:last-of-type{border-bottom:none}
+  .summary .sum-row span{color:var(--muted)}
+  .summary .sum-row b{text-align:right;font-weight:700}
+  .checklist{display:flex;flex-direction:column;gap:7px;margin:14px 0 16px;padding:12px;background:#f8fafc;border:1px solid #eef2f8;border-radius:12px}
+  .check{display:flex;align-items:center;gap:8px;font-size:11.5px;color:#334155}
+  .check .icon{color:var(--green)}
+  .guardian{display:flex;align-items:center;gap:12px;border:1px solid #eef2f8;background:#fbfdff;border-radius:14px;padding:10px 12px;margin-bottom:8px}
+  .g-avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--blue-soft);color:var(--blue-deep);font-size:11px;font-weight:800;flex:none}
+  .g-info{min-width:0;margin-right:auto}
+  .g-info strong{display:block;font-size:12.5px}
+  .g-info small{display:block;font-size:10.5px;color:var(--muted);margin-top:2px}
+  .integrity{display:flex;gap:8px;align-items:flex-start;font-size:10.5px;line-height:1.5;color:#475569;background:#f8fafc;border:1px dashed var(--line-strong);border-radius:10px;padding:9px 10px;margin-top:12px}
+  .integrity .icon{color:var(--blue);margin-top:1px}
+
+  /* ---------- modal ---------- */
+  .modal{position:fixed;inset:0;z-index:60;display:none}
+  .modal.open{display:block}
+  .backdrop{position:absolute;inset:0;background:rgba(15,23,42,.45);backdrop-filter:blur(5px);animation:fade .18s ease}
+  .modal-card{
+    position:relative;margin:4vh auto;width:min(880px,calc(100vw - 32px));max-height:92vh;overflow:auto;
+    background:#f6f8fc;border-radius:20px;border:1px solid rgba(255,255,255,.5);box-shadow:var(--shadow-lg);
+    animation:pop .2s ease;
+  }
+  @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}
+  .modal-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;padding:14px 18px;background:#fff;border-bottom:1px solid var(--line);border-radius:20px 20px 0 0}
+  .modal-head h3{margin:0;font-size:15px}
+  .modal-head p{margin:2px 0 0;font-size:11px;color:var(--muted)}
+  .modal-head .icon-btn{margin-left:auto}
+  .modal-body{padding:26px 20px;display:grid;place-items:center}
+  .modal-body .paper{width:min(620px,100%);padding:38px 42px 34px;font-size:13px;line-height:1.85;border-radius:6px}
+  .modal-body .paper h4{font-size:13px}
+  .modal-body .paper .doc-sub{font-size:9px}
+  .modal-foot{position:sticky;bottom:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:13px 18px;background:#fff;border-top:1px solid var(--line);border-radius:0 0 20px 20px}
+  .modal-foot .file-meta{display:flex;align-items:center;gap:8px;font-size:10.5px;color:var(--muted);margin-right:auto;flex-wrap:wrap}
+  .hash{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:2px 6px;font-size:10px;color:#475569}
+  .val{background:#eff6ff;border-bottom:1px solid #93c5fd;color:var(--blue-deep);padding:0 3px;border-radius:3px;font-weight:600}
+
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;pointer-events:none;
+    background:#0f172a;color:#fff;border-radius:12px;padding:11px 16px;font-size:12.5px;font-weight:600;
+    display:flex;align-items:center;gap:9px;box-shadow:var(--shadow-lg);transition:.25s;z-index:80;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast .icon{color:#34d399}
+
+  @media (max-width:1020px){
+    .studio,.gen{grid-template-columns:1fr}
+    .kpis{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:720px){
+    .wrap{padding:20px 14px 50px}
+    .kpis{grid-template-columns:1fr 1fr}
+    .meta-grid,.ctx-grid,.form-grid{grid-template-columns:1fr}
+    .tcards{grid-template-columns:1fr}
+    .var-row{grid-template-columns:1fr;gap:8px}
+    .arrow{display:none}
+    .var-meta{flex-direction:row;align-items:center}
+    .topbar{padding:10px 14px}
+    .brand span{display:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M22 11.1V12a10 10 0 1 1-5.9-9.1"/><path d="m9 11 3 3L22 4"/></symbol>
+  <symbol id="i-check-simple" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.2"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-coins" viewBox="0 0 24 24"><circle cx="8" cy="8" r="6"/><path d="M18.1 10.4a6 6 0 0 1-7.7 7.7"/><path d="M10 6.5h2.5a1.8 1.8 0 0 1 0 3.5H10m0-3.5V6m0 4v4"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
+  <symbol id="i-hash" viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></symbol>
+  <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="m21 11.5-8.6 8.6a5 5 0 0 1-7-7l9.2-9.2a3.5 3.5 0 0 1 5 5l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></symbol>
+  <symbol id="i-wand" viewBox="0 0 24 24"><path d="m3 21 12-12"/><path d="M15 6 18 3"/><path d="M9 3v4M7 5h4"/><path d="M19 11v4M17 13h4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></symbol>
+</defs></svg>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">IJ</div>
+    <div><strong>InoveJuris</strong><span>Legal tech</span></div>
+  </div>
+  <div class="top-actions">
+    <span class="env-chip"><i class="dot"></i>Produção</span>
+    <div class="user-chip"><span class="avatar">AC</span>Ana Costa</div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Documentos</div>
+      <h1>Motor de Documentos</h1>
+      <p class="sub">Modelos versionados, variáveis tipadas e geração no servidor. O documento gerado é um ativo rastreável — com hash, auditoria e vínculo ao cliente.</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-ghost" onclick="toast('Dicionário de variáveis aberto')"><svg class="icon"><use href="#i-tag"/></svg>Dicionário</button>
+      <button class="btn btn-primary" onclick="toast('Fluxo de upload iniciado')"><svg class="icon"><use href="#i-upload"/></svg>Novo modelo</button>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="kpi-ico blue"><svg class="icon icon-lg"><use href="#i-file"/></svg></div><div><small>Modelos publicados</small><strong>24</strong></div></div>
+    <div class="kpi"><div class="kpi-ico cyan"><svg class="icon icon-lg"><use href="#i-layers"/></svg></div><div><small>Versões ativas</small><strong>31</strong></div></div>
+    <div class="kpi"><div class="kpi-ico amber"><svg class="icon icon-lg"><use href="#i-tag"/></svg></div><div><small>Variáveis no catálogo</small><strong>56</strong></div></div>
+    <div class="kpi"><div class="kpi-ico green"><svg class="icon icon-lg"><use href="#i-check"/></svg></div><div><small>Gerados em 30 dias</small><strong>187</strong></div></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="estudio"><svg class="icon icon-sm"><use href="#i-file"/></svg>Estúdio de Modelos</button>
+    <button class="tab" data-tab="gerar"><svg class="icon icon-sm"><use href="#i-wand"/></svg>Gerar Documento</button>
+  </div>
+
+  <!-- ================= ESTÚDIO ================= -->
+  <section class="view active" id="view-estudio">
+    <div class="studio">
+
+      <div class="stack">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">
+              <div class="sq"><svg class="icon"><use href="#i-upload"/></svg></div>
+              <div><p>Modelos</p><h3>Upload de Modelo</h3></div>
+            </div>
+            <span class="pill green"><svg class="icon icon-sm"><use href="#i-shield"/></svg>Analisado no servidor</span>
+          </div>
+          <div class="card-body">
+            <div class="drop">
+              <div class="file-row">
+                <div class="file-ico"><svg class="icon icon-lg"><use href="#i-file"/></svg></div>
+                <div style="min-width:0">
+                  <strong>Contrato de Honorários.docx</strong>
+                  <small>84,2 KB · normalizado · 7 variáveis · 0 erros</small>
+                </div>
+                <span class="pill blue">Pronto</span>
+                <button class="icon-btn" title="Remover" onclick="toast('Arquivo removido')"><svg class="icon"><use href="#i-x"/></svg></button>
+              </div>
+            </div>
+
+            <div class="meta-grid">
+              <div class="field">
+                <label>Nome do modelo</label>
+                <input class="input" value="Contrato de Honorários" />
+              </div>
+              <div class="field">
+                <label>Categoria</label>
+                <select class="select"><option>Contratos</option><option>Procurações</option><option>Petições</option><option>Outros</option></select>
+              </div>
+              <div class="field">
+                <label>Área</label>
+                <select class="select"><option>Cível</option><option>Trabalhista</option><option>Previdenciário</option><option>Todas</option></select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">
+              <div class="sq soft"><svg class="icon"><use href="#i-tag"/></svg></div>
+              <div><p>Mapeamento</p><h3>Variáveis detectadas</h3></div>
+            </div>
+            <span class="count">7</span>
+          </div>
+          <div class="card-body">
+            <div class="var-list">
+
+              <div class="var-row">
+                <span class="tag" title="[[clients.name]]">[[clients.name]]</span>
+                <span class="arrow"><svg class="icon icon-sm"><use href="#i-arrow"/></svg></span>
+                <select class="select"><option>Cliente › Nome completo</option><option>Cliente › E-mail</option><option>2º cliente › Nome</option></select>
+                <span class="var-meta"><span class="type">Texto</span><span class="req"><i></i>Obrig.</span></span>
+              </div>
+
+              <div class="var-row">
+                <span class="tag" title="[[clients.document]]">[[clients.document]]</span>
+                <span class="arrow"><svg class="icon icon-sm"><use href="#i-arrow"/></svg></span>
+                <select class="select"><option>Cliente › CPF/CNPJ</option><option>Cliente › PIS/NIS/NIT</option></select>
+                <span class="var-meta"><span class="type">Texto</span><span class="req"><i></i>Obrig.</span></span>
+              </div>
+
+              <div class="var-row">
+                <span class="tag" title="[[contract.contractValue]]">[[contract.contractValue]]</span>
+                <span class="arrow"><svg class="icon icon-sm"><use href="#i-arrow"/></svg></span>
+                <select class="select"><option>Contrato › Valor do contrato</option><option>Contrato › Valor dos honorários</option></select>
+                <span class="var-meta"><span class="type">Moeda</span><span class="req"><i></i>Obrig.</span></span>
+              </div>
+
+              <div class="var-row">
+                <span class="tag" title="[[contract.installmentsCount]]">[[contract.installmentsCount]]</span>
+                <span class="arrow"><svg class="icon icon-sm"><use href="#i-arrow"/></svg></span>
+                <select class="select"><option>Contrato › Qtd. de parcelas</option><option>Contrato › Forma de pagamento</option></select>
+                <span class="var-meta"><span class="type">Número</span><span class="req"><i></i>Obrig.</span></span>
+              </div>
+
+              <div class="var-row">
+                <span class="tag" title="[[process.number]]">[[process.number]]</span>
+                <span class="arrow"><svg class="icon icon-sm"><use href="#i-arrow"/></svg></span>
+                <select class="select"><option>Processo › Número do processo</option><option>Processo › Vara/Juízo</option><option>Processo › Fase</option></select>
+                <span class="var-meta"><span class="type">Texto</span><span class="req" style="color:#94a3b8"><i style="background:#cbd5e1"></i>Opcional</span></span>
+              </div>
+
+              <div class="var-row">
+                <span class="tag" title="[[currentDateExt]]">[[currentDateExt]]</span>
+                <span class="arrow"><svg class="icon icon-sm"><use href="#i-arrow"/></svg></span>
+                <select class="select"><option>Datas › Data atual (extenso)</option><option>Datas › Data atual (curta)</option></select>
+                <span class="var-meta"><span class="type">Automático</span><span class="req" style="color:#047857"><i style="background:#10b981"></i>Auto</span></span>
+              </div>
+
+              <div class="var-row">
+                <span class="tag" title="[[representacao.frase]]">[[representacao.frase]]</span>
+                <span class="arrow"><svg class="icon icon-sm"><use href="#i-arrow"/></svg></span>
+                <select class="select"><option>Representação › Frase do responsável legal</option><option>Representação › Nome do responsável</option></select>
+                <span class="var-meta"><span class="type">Automático</span><span class="req" style="color:#047857"><i style="background:#10b981"></i>Auto</span></span>
+              </div>
+
+            </div>
+
+            <div class="hint">
+              <svg class="icon icon-sm"><use href="#i-shield"/></svg>
+              <span>As tags foram validadas e o arquivo canônico foi salvo. Publicar exige que todas as variáveis obrigatórias estejam mapeadas.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">
+              <div class="sq soft"><svg class="icon"><use href="#i-eye"/></svg></div>
+              <div><p>Conferência</p><h3>Prévia do modelo</h3></div>
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="openModal()"><svg class="icon icon-sm"><use href="#i-eye"/></svg>Ampliar</button>
+          </div>
+          <div class="card-body" style="padding:16px">
+            <div class="paper" aria-label="Prévia do contrato">
+              <h4>CONTRATO DE PRESTAÇÃO DE SERVIÇOS ADVOCATÍCIOS</h4>
+              <div class="doc-sub">Documento modelo · versão 3</div>
+              <p><strong>CONTRATANTE:</strong> <span class="var">[[clients.name]]</span>, portador(a) do CPF nº <span class="var">[[clients.document]]</span>, residente e domiciliado(a) em São Paulo/SP<span class="var">[[representacao.frase]]</span>.</p>
+              <p><strong>CONTRATADA:</strong> Inove Tecnologia Jurídica Ltda., inscrita no CNPJ sob o nº 00.000.000/0001-00.</p>
+              <p><strong>OBJETO:</strong> prestação de serviços advocatícios referentes ao processo nº <span class="var">[[process.number]]</span>.</p>
+              <p><strong>DO VALOR:</strong> pelo serviço, a CONTRATANTE pagará o valor de <span class="var">[[contract.contractValue]]</span>, dividido em <span class="var">[[contract.installmentsCount]]</span> parcelas.</p>
+              <p class="center">São Paulo, <span class="var">[[currentDateExt]]</span>.</p>
+              <div class="fade-out"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">
+              <div class="sq soft"><svg class="icon"><use href="#i-history"/></svg></div>
+              <div><p>Governança</p><h3>Versões</h3></div>
+            </div>
+            <span class="pill slate">Imutáveis</span>
+          </div>
+          <div class="versions">
+            <div class="version">
+              <div class="v-num pub">v3</div>
+              <div><strong>Publicada</strong><small>09/12/2026 · sha256 9f2c…a41b</small></div>
+              <span class="pill green">Ativa</span>
+            </div>
+            <div class="version">
+              <div class="v-num">v2</div>
+              <div><strong>Retirada</strong><small>21/11/2026 · sha256 7bd1…c09e</small></div>
+              <span class="pill slate">Histórico</span>
+            </div>
+            <div class="version">
+              <div class="v-num draft">v1</div>
+              <div><strong>Rascunho</strong><small>14/11/2026 · sem hash</small></div>
+              <span class="pill amber">Em edição</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="actionbar">
+      <div class="status"><svg class="icon icon-sm" style="color:#059669"><use href="#i-check"/></svg><span>Análise concluída há 2 min · <b>7 variáveis · 0 erros</b> · arquivo canônico salvo</span></div>
+      <button class="btn btn-ghost" onclick="toast('Edição cancelada')">Cancelar</button>
+      <button class="btn btn-soft" onclick="toast('Rascunho v4 salvo')"><svg class="icon icon-sm"><use href="#i-file"/></svg>Salvar rascunho</button>
+      <button class="btn btn-primary" onclick="toast('Versão 4 publicada com hash e auditoria')"><svg class="icon icon-sm"><use href="#i-check"/></svg>Publicar versão</button>
+    </div>
+  </section>
+
+  <!-- ================= GERAR ================= -->
+  <section class="view" id="view-gerar">
+    <div class="gen">
+
+      <div class="stack">
+        <div class="card">
+          <div class="card-body">
+            <div class="step-head">
+              <div class="step-num done"><svg class="icon icon-sm"><use href="#i-check-simple"/></svg></div>
+              <div><small>Etapa 1</small><h3>Selecione o modelo</h3></div>
+              <span class="pill slate" style="margin-left:auto">Somente versões publicadas</span>
+            </div>
+            <div class="tcards">
+              <button class="tcard selected" data-tcard>
+                <div class="t-ico"><svg class="icon"><use href="#i-file"/></svg></div>
+                <strong>Contrato de Honorários</strong>
+                <small>Contratos · Cível</small>
+                <div class="t-foot"><span class="pill green">v3</span><span class="tiny muted">7 campos</span></div>
+              </button>
+              <button class="tcard" data-tcard>
+                <div class="t-ico"><svg class="icon"><use href="#i-file"/></svg></div>
+                <strong>Procuração Ad Judicia</strong>
+                <small>Procurações · Todas</small>
+                <div class="t-foot"><span class="pill green">v5</span><span class="tiny muted">9 campos</span></div>
+              </button>
+              <button class="tcard" data-tcard>
+                <div class="t-ico"><svg class="icon"><use href="#i-file"/></svg></div>
+                <strong>Petição Inicial</strong>
+                <small>Petições · Previdenciário</small>
+                <div class="t-foot"><span class="pill green">v2</span><span class="tiny muted">14 campos</span></div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-body">
+            <div class="step-head">
+              <div class="step-num done"><svg class="icon icon-sm"><use href="#i-check-simple"/></svg></div>
+              <div><small>Etapa 2</small><h3>Escolha o contexto</h3></div>
+            </div>
+            <div class="ctx-grid">
+              <div class="field">
+                <label>Cliente principal</label>
+                <select class="select"><option>Maria Silva · CPF 123.456.789-09</option><option>João Pereira · CPF 987.654.321-00</option></select>
+              </div>
+              <div class="field">
+                <label>2º cliente (opcional)</label>
+                <select class="select"><option value="">Nenhum</option><option>Carlos Souza</option></select>
+              </div>
+              <div class="field">
+                <label>Processo (opcional)</label>
+                <select class="select"><option>0001234-56.2026.8.26.0100 · 3ª Vara Cível</option><option>Sem processo</option></select>
+              </div>
+              <div class="field">
+                <label>Contrato (opcional)</label>
+                <select class="select"><option>CT-2026-014 · R$ 12.500,00</option><option>Sem contrato</option></select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-body">
+            <div class="step-head">
+              <div class="step-num done"><svg class="icon icon-sm"><use href="#i-check-simple"/></svg></div>
+              <div><small>Etapa 2b</small><h3>Responsável legal</h3></div>
+              <span class="pill amber" style="margin-left:auto"><svg class="icon icon-sm"><use href="#i-user"/></svg>Menor de idade · 14 anos</span>
+            </div>
+
+            <div class="guardian">
+              <div class="g-avatar">HS</div>
+              <div class="g-info">
+                <strong>Helena Silva</strong>
+                <small>Mãe · CPF 987.654.321-00 · guarda compartilhada</small>
+              </div>
+              <span class="pill green">Vínculo primário</span>
+              <button class="btn btn-ghost btn-sm" onclick="toast('Seleção de responsável aberta')">Trocar</button>
+            </div>
+
+            <div class="guardian">
+              <div class="g-avatar" style="background:#e0f2fe;color:#0369a1">RS</div>
+              <div class="g-info">
+                <strong>Roberto Silva</strong>
+                <small>Pai · CPF 456.789.123-00</small>
+              </div>
+              <span class="pill slate">Não incluído</span>
+              <button class="btn btn-ghost btn-sm" onclick="toast('Segundo responsável incluído no documento')">Incluir</button>
+            </div>
+
+            <div class="ctx-grid" style="margin-top:12px">
+              <div class="field">
+                <label>Tipo de representação</label>
+                <select class="select">
+                  <option>Representação (menor de 16 anos)</option>
+                  <option>Assistência (16 a 18 anos)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Quem assina o documento</label>
+                <select class="select">
+                  <option>Responsável legal</option>
+                  <option>Responsável + menor assistido</option>
+                  <option>Ambos os responsáveis (guarda compartilhada)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="hint">
+              <svg class="icon icon-sm"><use href="#i-shield"/></svg>
+              <span>A frase de representação e a qualificação do responsável são montadas pelo sistema a partir do vínculo cadastrado. Vínculo vencido ou CPF ausente bloqueia a geração.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-body">
+            <div class="step-head">
+              <div class="step-num">3</div>
+              <div><small>Etapa 3</small><h3>Confirme os campos</h3></div>
+              <span class="pill blue" style="margin-left:auto">5 automáticos · 2 manuais</span>
+            </div>
+            <div class="form-grid">
+              <div class="field auto-field">
+                <label>Nome do cliente</label>
+                <input class="input" value="Maria Silva" readonly />
+                <svg class="icon icon-sm lock"><use href="#i-lock"/></svg>
+              </div>
+              <div class="field auto-field">
+                <label>CPF/CNPJ</label>
+                <input class="input" value="123.456.789-09" readonly />
+                <svg class="icon icon-sm lock"><use href="#i-lock"/></svg>
+              </div>
+              <div class="field">
+                <label>Valor do contrato</label>
+                <input class="input" value="R$ 12.500,00" />
+              </div>
+              <div class="field">
+                <label>Qtd. de parcelas</label>
+                <input class="input" value="5" inputmode="numeric" />
+              </div>
+              <div class="field">
+                <label>Data do contrato</label>
+                <input class="input" value="2026-12-15" type="date" />
+              </div>
+              <div class="field">
+                <label>Número do processo</label>
+                <input class="input" value="0001234-56.2026.8.26.0100" />
+              </div>
+              <div class="field full">
+                <label>Cláusula especial (opcional)</label>
+                <textarea class="input" rows="2" placeholder="Texto livre inserido no documento..."></textarea>
+                <div class="inline-note"><svg class="icon icon-sm"><use href="#i-spark"/></svg>Este campo entra no bloco condicional do modelo.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="card summary">
+          <div class="card-head">
+            <div class="card-title">
+              <div class="sq soft"><svg class="icon"><use href="#i-check"/></svg></div>
+              <div><p>Resumo</p><h3>Pronto para gerar</h3></div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="sum-row"><span>Modelo</span><b>Contrato de Honorários · v3</b></div>
+            <div class="sum-row"><span>Cliente</span><b>Maria Silva</b></div>
+            <div class="sum-row"><span>Responsável legal</span><b>Helena Silva · mãe</b></div>
+            <div class="sum-row"><span>Representação</span><b>Menor de 16 · representação</b></div>
+            <div class="sum-row"><span>Processo</span><b>0001234-56…0100</b></div>
+            <div class="sum-row"><span>Contrato</span><b>CT-2026-014</b></div>
+            <div class="sum-row"><span>Campos</span><b>7 de 7 preenchidos</b></div>
+
+            <div class="checklist">
+              <div class="check"><svg class="icon icon-sm"><use href="#i-check"/></svg>Modelo publicado e íntegro</div>
+              <div class="check"><svg class="icon icon-sm"><use href="#i-check"/></svg>Dados obrigatórios preenchidos</div>
+              <div class="check"><svg class="icon icon-sm"><use href="#i-check"/></svg>Responsável legal vinculado e válido</div>
+              <div class="check"><svg class="icon icon-sm"><use href="#i-check"/></svg>Permissão <code class="hash">doc_generation.create</code></div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:9px">
+              <button class="btn btn-primary" style="width:100%" onclick="openModal()"><svg class="icon"><use href="#i-eye"/></svg>Pré-visualizar documento</button>
+              <button class="btn btn-ghost" style="width:100%" onclick="toast('Documento gerado e anexado ao cliente')"><svg class="icon"><use href="#i-paperclip"/></svg>Gerar e anexar ao cliente</button>
+            </div>
+
+            <div class="integrity">
+              <svg class="icon icon-sm"><use href="#i-hash"/></svg>
+              <span>Ao gerar, o documento recebe SHA-256, snapshot dos dados e registro de auditoria. A versão do modelo não pode mais mudar.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">
+              <div class="sq soft"><svg class="icon"><use href="#i-history"/></svg></div>
+              <div><p>Últimos</p><h3>Gerados recentemente</h3></div>
+            </div>
+          </div>
+          <div class="versions">
+            <div class="version">
+              <div class="v-num pub"><svg class="icon icon-sm"><use href="#i-file"/></svg></div>
+              <div><strong>Contrato · João Pereira</strong><small>há 12 min · DOCX · 9f2c…a41b</small></div>
+              <span class="pill green">Anexado</span>
+            </div>
+            <div class="version">
+              <div class="v-num pub"><svg class="icon icon-sm"><use href="#i-file"/></svg></div>
+              <div><strong>Procuração · Ana Lima</strong><small>há 1 h · PDF · 4de8…77c2</small></div>
+              <span class="pill blue">Baixado</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ================= MODAL ================= -->
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Prévia do documento">
+  <div class="backdrop" onclick="closeModal()"></div>
+  <div class="modal-card">
+    <div class="modal-head">
+      <div class="sq soft"><svg class="icon"><use href="#i-eye"/></svg></div>
+      <div><h3>Prévia do documento</h3><p>Contrato de Honorários · v3 · dados reais preenchidos</p></div>
+      <button class="icon-btn" onclick="closeModal()" title="Fechar"><svg class="icon"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="paper">
+        <h4>CONTRATO DE PRESTAÇÃO DE SERVIÇOS ADVOCATÍCIOS</h4>
+        <div class="doc-sub">InoveJuris · gerado em 15/12/2026</div>
+        <p><strong>CONTRATANTE:</strong> <span class="val">Maria Silva</span>, <span class="val">menor de idade (14 anos)</span>, portadora do CPF nº <span class="val">123.456.789-09</span>, residente e domiciliada em São Paulo/SP, neste ato <span class="val">representada por sua mãe, Helena Silva</span>, portadora do CPF nº <span class="val">987.654.321-00</span>, residente e domiciliada em São Paulo/SP.</p>
+        <p><strong>CONTRATADA:</strong> Inove Tecnologia Jurídica Ltda., inscrita no CNPJ sob o nº 00.000.000/0001-00.</p>
+        <p><strong>OBJETO:</strong> prestação de serviços advocatícios referentes ao processo nº <span class="val">0001234-56.2026.8.26.0100</span>, em trâmite na 3ª Vara Cível.</p>
+        <p><strong>DO VALOR:</strong> pelo serviço, a CONTRATANTE pagará o valor de <span class="val">R$ 12.500,00</span>, dividido em <span class="val">5</span> parcelas iguais e sucessivas.</p>
+        <p><strong>DA CLÁUSULA ESPECIAL:</strong> as partes ajustam que eventuais custas processuais correrão por conta da CONTRATANTE.</p>
+        <p class="center">São Paulo, <span class="val">15 de dezembro de 2026</span>.</p>
+        <p style="margin-top:26px">_______________________________________________<br/>Helena Silva<br/><span style="font-family:ui-sans-serif,system-ui,sans-serif;font-size:9px;color:#64748b">Responsável legal · mãe · CPF 987.654.321-00</span></p>
+        <p>_______________________________________________<br/>Maria Silva<br/><span style="font-family:ui-sans-serif,system-ui,sans-serif;font-size:9px;color:#64748b">Menor · CPF 123.456.789-09</span></p>
+        <p>_______________________________________________<br/>Inove Tecnologia Jurídica Ltda.</p>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <div class="file-meta">
+        <span class="pill slate">DOCX</span>
+        <span>84 KB</span>
+        <span class="hash">sha256 9f2c…a41b</span>
+        <span class="pill green"><svg class="icon icon-sm"><use href="#i-shield"/></svg>Integridade</span>
+      </div>
+      <button class="btn btn-ghost" onclick="toast('Download do DOCX iniciado')"><svg class="icon icon-sm"><use href="#i-download"/></svg>Baixar DOCX</button>
+      <button class="btn btn-primary" onclick="toast('Documento anexado ao cliente e registrado')"><svg class="icon icon-sm"><use href="#i-paperclip"/></svg>Anexar ao cliente</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><svg class="icon"><use href="#i-check"/></svg><span id="toast-text">Feito</span></div>
+
+<script>
+  // tabs
+  const tabs = document.querySelectorAll('.tab');
+  const views = { estudio: document.getElementById('view-estudio'), gerar: document.getElementById('view-gerar') };
+  tabs.forEach(t => t.addEventListener('click', () => {
+    tabs.forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    Object.entries(views).forEach(([key, el]) => el.classList.toggle('active', key === t.dataset.tab));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }));
+
+  // template cards
+  document.querySelectorAll('[data-tcard]').forEach(card => card.addEventListener('click', () => {
+    document.querySelectorAll('[data-tcard]').forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
+  }));
+
+  // modal
+  const modal = document.getElementById('modal');
+  function openModal(){ modal.classList.add('open'); document.body.style.overflow = 'hidden'; }
+  function closeModal(){ modal.classList.remove('open'); document.body.style.overflow = ''; }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+  // toast
+  let toastTimer;
+  function toast(message){
+    const el = document.getElementById('toast');
+    document.getElementById('toast-text').textContent = message;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+</script>
+</body>
+</html>

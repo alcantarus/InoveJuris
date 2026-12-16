@@ -31,7 +31,7 @@
     "@types/archiver": "^7.0.0",
     "@types/nodemailer": "^7.0.11",
     "adm-zip": "^0.6.1",
-    "archiver": "^8.0.0",
+    "archiver": "^7.0.1",
     "autoprefixer": "^10.4.21",
     "bcryptjs": "^3.0.3",
     "canvas-confetti": "^1.9.4",
@@ -64,6 +64,10 @@
     "tailwind-merge": "^3.5.0",
     "ua-parser-js": "^2.0.9",
     "zod": "^4.3.6"
+  },
+  "overrides": {
+    "postcss": "^8.5.34",
+    "minimatch": "^11.0.8"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.1.11",
