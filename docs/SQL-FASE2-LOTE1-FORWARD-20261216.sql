@@ -108,16 +108,21 @@ begin
          and i."dueDate" <= p_hoje + 30), 0),
     'serie_30d', coalesce((
       select jsonb_agg(jsonb_build_object(
-               'date', d.dia,
-               'entradas', coalesce(sum(t.amount) filter (where t.type = 'income'), 0),
-               'saidas', coalesce(sum(t.amount) filter (where t.type = 'expense'), 0))
-             order by d.dia)
-        from generate_series(p_hoje - 29, p_hoje, interval '1 day') as d(dia)
-        left join public.financial_transactions t
-          on t.date = d.dia::date
-         and t.environment = p_environment
-         and t.organization_id = p_organization_id
-       group by d.dia), '[]'::jsonb)
+               'date', x.dia,
+               'entradas', x.entradas,
+               'saidas', x.saidas)
+             order by x.dia)
+        from (
+          select d.dia as dia,
+                 coalesce(sum(t.amount) filter (where t.type = 'income'), 0) as entradas,
+                 coalesce(sum(t.amount) filter (where t.type = 'expense'), 0) as saidas
+            from generate_series(p_hoje - 29, p_hoje, interval '1 day') as d(dia)
+            left join public.financial_transactions t
+              on t.date = d.dia::date
+             and t.environment = p_environment
+             and t.organization_id = p_organization_id
+           group by d.dia
+        ) x), '[]'::jsonb)
   ) into v_result;
 
   return v_result;

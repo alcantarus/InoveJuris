@@ -71,8 +71,8 @@ export default function DashboardReceivablesCards({
           <TrendingUp className="text-emerald-500" />
           Previsão de Entrada (Próximos 15 dias)
         </h3>
-        <div className="h-52 sm:h-64">
-          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+        <div className="h-52 min-h-52 w-full min-w-0 sm:h-64 sm:min-h-64">
+          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0} initialDimension={{ width: 320, height: 208 }}>
             <BarChart data={forecastData}>
               <XAxis dataKey="date" tick={{ fontSize: 10 }} minTickGap={24} interval="preserveStartEnd" />
               <YAxis width={52} tick={{ fontSize: 11 }} tickFormatter={(value: any) => `R$ ${Number(value) >= 1000 ? `${(Number(value) / 1000).toFixed(0)}k` : Number(value)}`} />

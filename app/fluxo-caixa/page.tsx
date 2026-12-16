@@ -350,8 +350,8 @@ export default function FluxoCaixaPage() {
               </div>
             </div>
             
-            <div className="h-[260px] w-full sm:h-[340px] lg:h-[380px]">
-              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+            <div className="h-[260px] min-h-[260px] w-full min-w-0 sm:h-[340px] sm:min-h-[340px] lg:h-[380px] lg:min-h-[380px]">
+              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0} initialDimension={{ width: 320, height: 260 }}>
                 <BarChart data={dailyChartData} margin={{ top: 10, right: 4, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f8fafc" />
                   <XAxis 

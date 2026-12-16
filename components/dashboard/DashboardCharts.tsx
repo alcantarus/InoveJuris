@@ -123,8 +123,8 @@ export default function DashboardCharts({
                   </div>
                 </div>
               </div>
-              <div className={cn("h-[240px] w-full transition-all duration-300 sm:h-[300px]", !isVisible('dashboard_revenue_evolution') && "blur-sm pointer-events-none")}>
-                <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+              <div className={cn("h-[240px] min-h-[240px] w-full min-w-0 transition-all duration-300 sm:h-[300px] sm:min-h-[300px]", !isVisible('dashboard_revenue_evolution') && "blur-sm pointer-events-none")}>
+                <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0} initialDimension={{ width: 320, height: 240 }}>
                   <AreaChart data={revenueChartData}>
                     <defs>
                       <linearGradient id="colorReceita" x1="0" y1="0" x2="0" y2="1">
@@ -156,8 +156,8 @@ export default function DashboardCharts({
               className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm sm:p-6"
             >
               <h3 className="mb-4 text-lg font-bold text-slate-900 sm:mb-6">Composição de Carteira</h3>
-              <div className="relative h-[260px] w-full sm:h-[300px]">
-                <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+              <div className="relative h-[260px] min-h-[260px] w-full min-w-0 sm:h-[300px] sm:min-h-[300px]">
+                <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0} initialDimension={{ width: 320, height: 240 }}>
                   <PieChart>
                     <Pie
                       data={mixData}
@@ -224,8 +224,8 @@ export default function DashboardCharts({
                   </div>
                 </div>
               </div>
-              <div className="h-[240px] w-full sm:h-[300px]">
-                <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+              <div className="h-[240px] min-h-[240px] w-full min-w-0 sm:h-[300px] sm:min-h-[300px]">
+                <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0} initialDimension={{ width: 320, height: 240 }}>
                   <BarChart data={cashFlowProjectionData}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                     <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 11 }} minTickGap={16} interval="preserveStartEnd" />
@@ -268,8 +268,8 @@ export default function DashboardCharts({
                 </div>
                 <p className="text-xs text-slate-500">Volume financeiro total por área de atuação</p>
               </div>
-              <div className="h-[240px] w-full sm:h-[300px]">
-                <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+              <div className="h-[240px] min-h-[240px] w-full min-w-0 sm:h-[300px] sm:min-h-[300px]">
+                <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0} initialDimension={{ width: 320, height: 240 }}>
                   <BarChart data={profitabilityByArea} layout="vertical" margin={{ left: 0, right: 8 }}>
                     <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
                     <XAxis type="number" hide />
@@ -312,8 +312,8 @@ export default function DashboardCharts({
             className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm sm:p-6"
           >
             <h3 className="mb-4 text-lg font-bold text-slate-900 sm:mb-6">Contratos por Área</h3>
-            <div className="h-[240px] w-full sm:h-[300px]">
-              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+            <div className="h-[240px] min-h-[240px] w-full min-w-0 sm:h-[300px] sm:min-h-[300px]">
+              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0} initialDimension={{ width: 320, height: 240 }}>
                 <BarChart data={areaChartData} layout="vertical" margin={{ left: 0, right: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
                   <XAxis type="number" hide />
@@ -343,8 +343,8 @@ export default function DashboardCharts({
             className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm sm:p-6"
           >
             <h3 className="mb-4 text-lg font-bold text-slate-900 sm:mb-6">Status dos Processos</h3>
-            <div className="h-[240px] w-full sm:h-[300px]">
-              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+            <div className="h-[240px] min-h-[240px] w-full min-w-0 sm:h-[300px] sm:min-h-[300px]">
+              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0} initialDimension={{ width: 320, height: 240 }}>
                 <BarChart data={statusChartData} layout="vertical" margin={{ left: 0, right: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
                   <XAxis type="number" hide />
@@ -374,8 +374,8 @@ export default function DashboardCharts({
             className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm sm:p-6"
           >
             <h3 className="mb-4 text-lg font-bold text-slate-900 sm:mb-6">Status das Parcelas</h3>
-            <div className="h-[240px] w-full sm:h-[300px]">
-              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+            <div className="h-[240px] min-h-[240px] w-full min-w-0 sm:h-[300px] sm:min-h-[300px]">
+              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0} initialDimension={{ width: 320, height: 240 }}>
                 <PieChart>
                   <Pie
                     data={instStatusChartData}
@@ -479,8 +479,8 @@ export default function DashboardCharts({
                 {formatPercent(inssSuccessRate)}
               </div>
             </div>
-            <div className="h-[180px] w-full relative">
-              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+            <div className="relative h-[180px] min-h-[180px] w-full min-w-0">
+              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0} initialDimension={{ width: 320, height: 240 }}>
                 <PieChart>
                   <Pie
                     data={inssSuccessData}
