@@ -24,7 +24,26 @@ interface ModalProps {
  * A centralização é por flex no contêiner, NUNCA por translate: a animação
  * (motion) escreve transform inline e apagava a translação de
  * centralização do Tailwind, jogando o modal para a largura inteira no desktop.
+ *
+ * A largura do chamador entra por mapa LITERAL abaixo, nunca por montagem
+ * dinâmica de nome de classe: o Tailwind só gera classe escrita no
+ * código-fonte. Com a montagem dinâmica, `sm:max-w-lg` não existia no CSS
+ * final e o `w-full` esticava o modal no desktop (regressão de 16/12/2026,
+ * modal Ajustar previsão/prorrogar).
  */
+const MAX_WIDTH_FROM_SM: Record<string, string> = {
+  'max-w-xs': 'sm:max-w-xs',
+  'max-w-sm': 'sm:max-w-sm',
+  'max-w-md': 'sm:max-w-md',
+  'max-w-lg': 'sm:max-w-lg',
+  'max-w-xl': 'sm:max-w-xl',
+  'max-w-2xl': 'sm:max-w-2xl',
+  'max-w-3xl': 'sm:max-w-3xl',
+  'max-w-4xl': 'sm:max-w-4xl',
+  'max-w-5xl': 'sm:max-w-5xl',
+  'max-w-6xl': 'sm:max-w-6xl',
+  'max-w-7xl': 'sm:max-w-7xl',
+}
 export function Modal({ isOpen, onClose, title, children, className }: ModalProps) {
   const tokens = (className ?? '').split(/\s+/).filter(Boolean)
 
@@ -34,10 +53,11 @@ export function Modal({ isOpen, onClose, title, children, className }: ModalProp
   // para cima; no celular o bottom sheet é sempre largura total.
   const extraClasses = tokens
     .filter(c => !/^z-(?:\[\d+\]|\d+)$/.test(c))
-    .map(c => (c.startsWith('max-w-') ? `sm:${c}` : c))
+    .map(c => (c.startsWith('max-w-') ? (MAX_WIDTH_FROM_SM[c] ?? '') : c))
     .join(' ')
 
-  const hasExplicitMaxWidth = tokens.some(c => c.startsWith('max-w-'))
+  // Sem largura conhecida do chamador, padrão confortável — nunca w-full solto.
+  const hasExplicitMaxWidth = tokens.some(c => c in MAX_WIDTH_FROM_SM)
   const defaultMaxWidth = hasExplicitMaxWidth ? '' : 'sm:max-w-3xl'
 
   return (
