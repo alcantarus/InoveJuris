@@ -66,7 +66,7 @@ export function AreaEfficiencyCard() {
         onClick={handleOpenModal}
       >
         <div className="flex items-center gap-3 mb-4">
-          <div className="p-2 bg-purple-50 text-purple-600 rounded-xl">
+          <div className="p-2 bg-[#edf5ff] text-blue-700 rounded-xl">
             <BarChart3 size={24} />
           </div>
           <h3 className="text-lg font-bold text-slate-900">Eficiência por Área</h3>
@@ -93,7 +93,7 @@ export function AreaEfficiencyCard() {
         title="Eficiência por Área - Detalhes"
       >
         {loading ? (
-          <div className="flex justify-center py-10"><Loader2 className="animate-spin text-purple-600" size={32} /></div>
+          <div className="flex justify-center py-10"><Loader2 className="animate-spin text-blue-700" size={32} /></div>
         ) : (
           <div className="space-y-4">
             <p className="text-sm text-slate-600">Ticket médio por área de atuação:</p>
@@ -101,7 +101,7 @@ export function AreaEfficiencyCard() {
               {efficiency.map((area, index) => (
                 <div key={index} className="flex justify-between items-center gap-3 p-3 bg-slate-50 rounded-lg text-sm">
                   <span className="min-w-0 truncate font-medium text-slate-900">{area.law_area}</span>
-                  <span className="shrink-0 whitespace-nowrap font-bold text-purple-600">{formatCurrency(Number(area.average_ticket) || 0)}</span>
+                  <span className="shrink-0 whitespace-nowrap font-bold text-blue-700">{formatCurrency(Number(area.average_ticket) || 0)}</span>
                 </div>
               ))}
               {efficiency.length === 0 && (

@@ -24,7 +24,7 @@ import { useAuth } from '@/lib/auth'
 import type { User } from '@/lib/auth'
 import { BTN_ICON } from '@/lib/button-styles'
 
-const COLORS = ['#4f46e5', '#06b6d4', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981']
+const COLORS = ['#2563eb', '#06b6d4', '#38bdf8', '#93c5fd', '#f59e0b', '#10b981']
 
 // Gráficos abaixo da dobra só são montados quando chegam perto da viewport.
 // O placeholder mantém a altura para evitar salto de layout.
@@ -53,7 +53,7 @@ const DeferredBlock = ({ children, minHeight = 420 }: { children: React.ReactNod
   return (
     <div ref={ref}>
       {visible ? children : (
-        <div className="animate-pulse rounded-2xl bg-slate-100/70" style={{ minHeight }} />
+        <div className="animate-pulse rounded-[18px] bg-slate-100/70" style={{ minHeight }} />
       )}
     </div>
   )
@@ -103,7 +103,7 @@ export default function DashboardCharts({
             <motion.div 
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm sm:p-6 xl:col-span-2"
+              className="relative overflow-hidden rounded-[18px] border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06)] sm:p-6 xl:col-span-2"
             >
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:mb-6">
                 <div className="flex items-center gap-2">
@@ -118,7 +118,7 @@ export default function DashboardCharts({
                 </div>
                 <div className="flex items-center gap-4 text-xs font-medium text-slate-500">
                   <div className="flex items-center gap-1.5">
-                    <div className="w-2 h-2 rounded-full bg-emerald-500" />
+                    <div className="w-2 h-2 rounded-full bg-blue-600" />
                     <span>Realizado</span>
                   </div>
                 </div>
@@ -128,8 +128,8 @@ export default function DashboardCharts({
                   <AreaChart data={revenueChartData}>
                     <defs>
                       <linearGradient id="colorReceita" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#10b981" stopOpacity={0.1}/>
-                        <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                        <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.1}/>
+                        <stop offset="95%" stopColor="#06b6d4" stopOpacity={0}/>
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f8fafc" />
@@ -140,7 +140,7 @@ export default function DashboardCharts({
                       contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 25px -5px rgb(0 0 0 / 0.1)' }}
                       formatter={(value: any) => formatCurrency(Number(value), isVisible('dashboard_revenue_evolution'))}
                     />
-                    <Area type="monotone" dataKey="receita" name="Receita" stroke="#10b981" strokeWidth={3} fillOpacity={1} fill="url(#colorReceita)" />
+                    <Area type="monotone" dataKey="receita" name="Receita" stroke="#2563eb" strokeWidth={3} fillOpacity={1} fill="url(#colorReceita)" />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -153,7 +153,7 @@ export default function DashboardCharts({
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: 0.1 }}
-              className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm sm:p-6"
+              className="relative overflow-hidden rounded-[18px] border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06)] sm:p-6"
             >
               <h3 className="mb-4 text-lg font-bold text-slate-900 sm:mb-6">Composição de Carteira</h3>
               <div className="relative h-[260px] min-h-[260px] w-full min-w-0 sm:h-[300px] sm:min-h-[300px]">
@@ -200,11 +200,11 @@ export default function DashboardCharts({
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.15 }}
-              className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm sm:p-6"
+              className="relative overflow-hidden rounded-[18px] border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06)] sm:p-6"
             >
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:mb-6">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-lg font-bold text-slate-900">Projeção de Fluxo de Caixa (12 Meses)</h3>
+                  <h3 className="text-lg font-bold text-slate-900">Previsão de recebimentos (12 meses)</h3>
                   <button 
                     onClick={(e) => { e.preventDefault(); toggleVisibility('dashboard_cashflow_projection'); }} 
                     className={BTN_ICON}
@@ -216,11 +216,7 @@ export default function DashboardCharts({
                 <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   <div className="flex items-center gap-1">
                     <div className="w-2 h-2 rounded-full bg-blue-500" />
-                    <span>Recorrente</span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <div className="w-2 h-2 rounded-full bg-emerald-500" />
-                    <span>Êxito Est.</span>
+                    <span>Parcelas previstas</span>
                   </div>
                 </div>
               </div>
@@ -235,8 +231,8 @@ export default function DashboardCharts({
                       contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
                       formatter={(value: any) => formatCurrency(value, isVisible('dashboard_cashflow_projection'))}
                     />
-                    <Bar dataKey="recorrente" name="Recorrente" stackId="a" fill="#4f46e5" radius={[0, 0, 0, 0]} barSize={30} />
-                    <Bar dataKey="exito" name="Êxito Est." stackId="a" fill="#10b981" radius={[4, 4, 0, 0]} barSize={30} />
+                    <Bar dataKey="recorrente" name="Parcelas previstas" stackId="a" fill="#2563eb" radius={[0, 0, 0, 0]} barSize={30} />
+                    
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -248,11 +244,11 @@ export default function DashboardCharts({
             <motion.div 
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm sm:p-6 xl:col-span-2"
+              className="relative overflow-hidden rounded-[18px] border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06)] sm:p-6 xl:col-span-2"
             >
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:mb-6">
                 <div className="flex items-center gap-3">
-                  <div className="p-2 bg-violet-50 text-violet-600 rounded-lg">
+                  <div className="p-2 bg-[#edf5ff] text-blue-700 rounded-lg">
                     <BarChart3 size={20} />
                   </div>
                   <div className="flex items-center gap-2">
@@ -286,7 +282,7 @@ export default function DashboardCharts({
                       contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
                       formatter={(value: any) => formatCurrency(value, isVisible('dashboard_profitability'))}
                     />
-                    <Bar dataKey="value" name="Rentabilidade" fill="#8b5cf6" radius={[0, 4, 4, 0]} barSize={24}>
+                    <Bar dataKey="value" name="Rentabilidade" fill="#2563eb" radius={[0, 4, 4, 0]} barSize={24}>
                       {profitabilityByArea.map((entry, index) => (
                         <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                       ))}
@@ -309,7 +305,7 @@ export default function DashboardCharts({
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.15 }}
-            className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm sm:p-6"
+            className="relative overflow-hidden rounded-[18px] border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06)] sm:p-6"
           >
             <h3 className="mb-4 text-lg font-bold text-slate-900 sm:mb-6">Contratos por Área</h3>
             <div className="h-[240px] min-h-[240px] w-full min-w-0 sm:h-[300px] sm:min-h-[300px]">
@@ -329,7 +325,7 @@ export default function DashboardCharts({
                     cursor={{ fill: '#f8fafc' }}
                     contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
                   />
-                  <Bar dataKey="value" name="Contratos" fill="#4f46e5" radius={[0, 4, 4, 0]} barSize={20} />
+                  <Bar dataKey="value" name="Contratos" fill="#2563eb" radius={[0, 4, 4, 0]} barSize={20} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -340,7 +336,7 @@ export default function DashboardCharts({
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
-            className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm sm:p-6"
+            className="relative overflow-hidden rounded-[18px] border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06)] sm:p-6"
           >
             <h3 className="mb-4 text-lg font-bold text-slate-900 sm:mb-6">Status dos Processos</h3>
             <div className="h-[240px] min-h-[240px] w-full min-w-0 sm:h-[300px] sm:min-h-[300px]">
@@ -371,7 +367,7 @@ export default function DashboardCharts({
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.25 }}
-            className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm sm:p-6"
+            className="relative overflow-hidden rounded-[18px] border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06)] sm:p-6"
           >
             <h3 className="mb-4 text-lg font-bold text-slate-900 sm:mb-6">Status das Parcelas</h3>
             <div className="h-[240px] min-h-[240px] w-full min-w-0 sm:h-[300px] sm:min-h-[300px]">
@@ -413,10 +409,10 @@ export default function DashboardCharts({
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2 }}
-                className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between sm:p-6"
+                className="relative overflow-hidden rounded-[18px] border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06)] flex flex-col justify-between sm:p-6"
               >
                 <div>
-                  <h3 className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">Lead Time Médio</h3>
+                  <h3 className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">Tempo médio de encerramento</h3>
                   <p className="text-xs text-slate-400 mb-4">Tempo médio para encerramento</p>
                   <div className="flex items-end gap-2">
                     <span className="text-4xl font-bold text-slate-900">{leadTime.toFixed(0)}</span>
@@ -425,7 +421,7 @@ export default function DashboardCharts({
                 </div>
                 <div className="mt-6 pt-6 border-t border-slate-100">
                   <div className="flex items-center justify-between text-xs font-medium">
-                    <span className="text-slate-500">Meta do Escritório</span>
+                    <span className="text-slate-500">Referência interna</span>
                     <span className="text-emerald-600">365 dias</span>
                   </div>
                   <div className="w-full h-1.5 bg-slate-100 rounded-full mt-2 overflow-hidden">
@@ -441,7 +437,7 @@ export default function DashboardCharts({
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.25 }}
-                className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between sm:p-6"
+                className="relative overflow-hidden rounded-[18px] border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06)] flex flex-col justify-between sm:p-6"
               >
                 <div>
                   <h3 className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">Taxa de Sucesso</h3>
@@ -453,7 +449,7 @@ export default function DashboardCharts({
                 </div>
                 <div className="mt-6 pt-6 border-t border-slate-100">
                   <div className="flex items-center justify-between text-xs font-medium">
-                    <span className="text-slate-500">Média do Mercado</span>
+                    <span className="text-slate-500">Referência</span>
                     <span className="text-slate-400">65%</span>
                   </div>
                   <div className="w-full h-1.5 bg-slate-100 rounded-full mt-2 overflow-hidden">
@@ -471,7 +467,7 @@ export default function DashboardCharts({
           <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm sm:p-6"
+            className="relative overflow-hidden rounded-[18px] border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06)] sm:p-6"
           >
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:mb-6">
               <h3 className="text-lg font-bold text-slate-900">Taxa de Êxito INSS</h3>
