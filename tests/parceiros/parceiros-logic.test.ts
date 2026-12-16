@@ -191,3 +191,40 @@ describe('indicador turbinado: filtro, histórico, link fixo e integridade', () 
     expect(ok).toEqual({ token: 'novo', error: null })
   })
 })
+
+describe('barra única da ficha do parceiro', () => {
+  it('mescla papéis e ficha sem duplicar Dados/Histórico, com contadores', async () => {
+    const { buildUnifiedFichaTabs, panelTabForUnified } = await import('@/components/parceiros/parceiros-logic')
+    const tabs = buildUnifiedFichaTabs(
+      [
+        { id: 'dados', label: 'Dados' },
+        { id: 'cliente', label: 'Cliente', count: 6 },
+        { id: 'indicador', label: 'Indicador', count: 2 },
+        { id: 'historico', label: 'Histórico de papéis', count: 1 },
+      ],
+      { processes: 3, contracts: 3, documents: 4, interactions: 5 },
+      { processes: true, contracts: true, documents: true },
+    )
+    expect(tabs.map((t) => t.id)).toEqual([
+      'overview', 'cliente', 'indicador', 'processes', 'contracts', 'documents', 'areas', 'history',
+    ])
+    expect(tabs[0].label).toBe('Visão Geral')
+    expect(tabs.find((t) => t.id === 'cliente')?.count).toBe(6)
+    expect(tabs.find((t) => t.id === 'history')?.count).toBe(6)
+    expect(panelTabForUnified('overview')).toBe('dados')
+    expect(panelTabForUnified('history')).toBe('historico')
+    expect(panelTabForUnified('indicador')).toBe('indicador')
+    expect(panelTabForUnified('processes')).toBe('none')
+    expect(panelTabForUnified('areas')).toBe('none')
+  })
+
+  it('respeita permissão por aba e papel ausente não aparece', async () => {
+    const { buildUnifiedFichaTabs } = await import('@/components/parceiros/parceiros-logic')
+    const tabs = buildUnifiedFichaTabs(
+      [{ id: 'dados', label: 'Dados' }, { id: 'fornecedor', label: 'Fornecedor', count: 1 }, { id: 'historico', label: 'Histórico de papéis' }],
+      { processes: 0, contracts: 0, documents: 0, interactions: 0 },
+      { processes: false, contracts: true, documents: false },
+    )
+    expect(tabs.map((t) => t.id)).toEqual(['overview', 'fornecedor', 'contracts', 'areas', 'history'])
+  })
+})

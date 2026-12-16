@@ -38,7 +38,8 @@ const BTN_PRIMARY = 'inline-flex items-center justify-center gap-2 rounded-xl bg
 const CARD = 'relative overflow-hidden rounded-[18px] border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]'
 const LABEL = 'text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
 const TABLE_HEAD = 'border-b border-[#dfe8f3] bg-gradient-to-b from-[#f9fbfe] to-[#f3f7fb] text-left text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6f83a0]'
-type FichaTab = 'dados' | ParceiroRole | 'historico'
+export type FichaTab = 'dados' | ParceiroRole | 'historico'
+export interface FichaPanelTabDef { id: FichaTab; label: string; count?: number }
 
 /** Data (com ou sem hora) sempre em pt-BR, sem deslocar o dia pelo fuso. */
 const formatDateOnlyBR = (value?: string | null) => {
@@ -156,12 +157,22 @@ function Field({ label, children, className = '' }: { label: string; children: R
 }
 
 /** Ficha única: abas conforme os papéis da pessoa. Renderizada na ficha /clientes/[id]. */
-export function ParceiroFichaPanel({ clientId }: { clientId: number }) {
+export function ParceiroFichaPanel({ clientId, tab: controlledTab, onTabsChange, tabBar, headerExtra }: {
+  clientId: number
+  /** Aba ativa controlada pela barra única da ficha ('none' = conteúdo da página). */
+  tab?: FichaTab | 'none'
+  onTabsChange?: (tabs: FichaPanelTabDef[]) => void
+  /** Barra única de abas da ficha; sem ela, o painel mostra a sua própria. */
+  tabBar?: React.ReactNode
+  /** Ações extras da ficha (onboarding, tags) sob o cabeçalho único. */
+  headerExtra?: React.ReactNode
+}) {
   const { user, can, permissionsReady } = useAuth()
   const canSeeMinor = permissionsReady && can('clients.minor.read')
   const [p, setP] = useState<Parceiro | null>(null)
   const [extras, setExtras] = useState<Awaited<ReturnType<typeof fetchFichaExtras>> | null>(null)
-  const [tab, setTab] = useState<FichaTab>('dados')
+  const [internalTab, setTab] = useState<FichaTab>('dados')
+  const tab = controlledTab ?? internalTab
   const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false)
   const [waiver, setWaiver] = useState('')
   const [swap, setSwap] = useState({ name: '', document: '', birthDate: '', relationship: 'mae', reason: '' })
@@ -194,6 +205,10 @@ export function ParceiroFichaPanel({ clientId }: { clientId: number }) {
     t.push({ id: 'historico', label: 'Histórico de papéis', icon: History, count: p.roleHistory.length || undefined })
     return t
   }, [p, extras])
+
+  useEffect(() => {
+    onTabsChange?.(tabs.map(({ id, label, count }) => ({ id, label, count })))
+  }, [tabs, onTabsChange])
 
   if (!p) return (
     <div className={`${CARD} flex items-center gap-2 p-5 text-sm text-slate-500`} role="status">
@@ -306,6 +321,8 @@ export function ParceiroFichaPanel({ clientId }: { clientId: number }) {
         </div>
       </div>
 
+      {headerExtra}
+
       {alert && (
         <p role="status" className="mt-4 flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-sm font-semibold text-amber-800">
           <AlertTriangle size={17} className="mt-0.5 shrink-0 text-amber-500" /> {alert.label}
@@ -315,7 +332,9 @@ export function ParceiroFichaPanel({ clientId }: { clientId: number }) {
         <p role="status" className="mt-4 rounded-2xl border border-blue-200 bg-blue-50 p-3.5 text-sm font-medium text-blue-800">{msg}</p>
       )}
 
-      {/* Abas por papel */}
+      {/* Barra única de abas da ficha (injetada pela página) ou, sem ela,
+          as abas por papel do próprio painel. */}
+      {tabBar ?? (
       <div role="tablist" aria-label="Abas da ficha" className="syn-scroll mt-5 flex overflow-x-auto rounded-2xl border border-[#e3e8f2] bg-white p-1.5 shadow-[0_2px_6px_rgba(20,35,70,.04)]">
         {tabs.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
@@ -327,7 +346,9 @@ export function ParceiroFichaPanel({ clientId }: { clientId: number }) {
           </button>
         ))}
       </div>
+      )}
 
+      {tab !== 'none' && (
       <div className="mt-5 text-sm text-slate-700">
         {tab === 'dados' && <DadosTab p={p} age={age} userId={user?.id ?? null} onSaved={(text) => { setMsg(text); void load() }} />}
         {tab === 'cliente' && <ClienteTab p={p} extras={extras} />}
@@ -343,6 +364,7 @@ export function ParceiroFichaPanel({ clientId }: { clientId: number }) {
         )}
         {tab === 'historico' && <HistoricoTab p={p} />}
       </div>
+      )}
     </section>
   )
 }

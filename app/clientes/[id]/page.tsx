@@ -1,6 +1,6 @@
-﻿'use client'
+'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import { AnexosArquivos } from '@/components/files/AnexosArquivos'
 import { useParams, useRouter } from 'next/navigation'
 import DashboardLayout from '../../dashboard-layout'
@@ -26,6 +26,10 @@ import {
   Link as LinkIcon,
   Layers,
   Check,
+  Coins,
+  Truck,
+  HeartHandshake,
+  UserCheck,
   type LucideIcon
 } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
@@ -38,7 +42,8 @@ import { motion } from 'motion/react'
 import { BtnAcao } from '@/components/BtnAcao'
 import { ClientAreaSections } from '@/components/clients/ClientAreaSections'
 import { DadosPorArea } from '@/components/parceiros/DadosPorArea'
-import { ParceiroFichaPanel } from '@/components/parceiros/ParceiroFichaPanel'
+import { ParceiroFichaPanel, type FichaPanelTabDef, type FichaTab } from '@/components/parceiros/ParceiroFichaPanel'
+import { buildUnifiedFichaTabs, panelTabForUnified } from '@/components/parceiros/parceiros-logic'
 import { maskMinorName } from '@/components/parceiros/parceiros-logic'
 import {
   BTN_ICON,
@@ -97,6 +102,7 @@ export default function ClientProfilePage() {
   
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState('overview')
+  const [panelTabs, setPanelTabs] = useState<FichaPanelTabDef[]>([])
 
   const [showInteractionModal, setShowInteractionModal] = useState(false)
   const [showLinkProcessModal, setShowLinkProcessModal] = useState(false)
@@ -412,6 +418,26 @@ export default function ClientProfilePage() {
     .filter((curr) => String(curr.status || '').toLowerCase() !== 'cancelado')
     .reduce((acc, curr) => acc + Number(curr.contractValue || 0), 0)
 
+  // Barra ÚNICA de abas: papéis (painel) + ficha, sem duplicar conteúdo.
+  const onPanelTabsChange = useCallback((tabs: FichaPanelTabDef[]) => {
+    setPanelTabs((prev) => (JSON.stringify(prev) === JSON.stringify(tabs) ? prev : tabs))
+  }, [])
+  const unifiedTabs = useMemo(() => buildUnifiedFichaTabs(
+    panelTabs,
+    { processes: processes.length, contracts: contracts.length, documents: documents.length, interactions: interactions.length },
+    {
+      processes: !permissionsReady || can('processes.read'),
+      contracts: !permissionsReady || can('contracts.read'),
+      documents: !permissionsReady || can('documents.read'),
+    },
+  ), [panelTabs, processes.length, contracts.length, documents.length, interactions.length, permissionsReady, can])
+  const TAB_ICONS: Record<string, LucideIcon> = {
+    overview: User, cliente: UserCheck, indicador: Coins, fornecedor: Truck,
+    responsavel: HeartHandshake, processes: Briefcase, contracts: CreditCard,
+    documents: FileText, areas: Layers, history: History,
+  }
+  const effectiveTab = unifiedTabs.some((t) => t.id === activeTab) ? activeTab : 'overview'
+
   return (
     <DashboardLayout>
       <div className="space-y-6 pb-10">
@@ -436,33 +462,15 @@ export default function ClientProfilePage() {
           </div>
         </div>
 
-        {/* Client Card */}
-        <div className="relative overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white p-5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-6">
-          <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
-          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
-            <div className="flex min-w-0 items-center gap-4">
-              <div className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-2xl font-extrabold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)]">
-                {displayName.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()}
-              </div>
-              <div className="min-w-0">
-                <h2 className="flex flex-wrap items-center gap-2 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
-                  <span className="break-words">{displayName}</span>
-                  <span className={cn(
-                    "syn-pill border",
-                    client.status === 'Ativo' ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-slate-100 text-slate-500"
-                  )}>
-                    <span aria-hidden="true" className={cn("h-1.5 w-1.5 rounded-full", client.status === 'Ativo' ? "bg-emerald-500" : "bg-slate-400")} />
-                    {client.status}
-                  </span>
-                </h2>
-                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-slate-500">
-                  <div className="flex items-center gap-1.5"><Mail size={14} className="text-slate-400" /> {minorMasked ? 'Restrito (menor)' : client.email || 'Sem e-mail'}</div>
-                  <div className="flex items-center gap-1.5"><Phone size={14} className="text-slate-400" /> {minorMasked ? 'Restrito (menor)' : client.phone || 'Sem telefone'}</div>
-                  <div className="flex items-center gap-1.5"><User size={14} className="text-slate-400" /> {minorMasked ? 'Restrito (menor)' : client.document || 'Sem documento'}</div>
-                </div>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
+        {/* Cabeçalho único + barra única de abas: o painel de papéis traz
+            identidade, selos, ações de papel e o conteúdo das abas dele;
+            a página injeta a barra mesclada e as ações da ficha. */}
+        <ParceiroFichaPanel
+          clientId={Number(clientId)}
+          tab={panelTabForUnified(effectiveTab) as FichaTab | 'none'}
+          onTabsChange={onPanelTabsChange}
+          headerExtra={(
+            <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
               <BtnAcao
                 slug="clients.update"
                 onClick={handleGenerateOnboardingLink}
@@ -474,60 +482,59 @@ export default function ClientProfilePage() {
               <button className={BTN_OUTLINE}>
                 <MessageCircle size={16} /> WhatsApp
               </button>
-              <button className={BTN_PRIMARY}>
-                <Edit2 size={16} /> Editar
+              <button className={BTN_PRIMARY} onClick={() => setActiveTab('overview')}>
+                <Edit2 size={16} /> Editar dados
               </button>
+              <span className="mx-1 hidden h-6 w-px bg-slate-200 sm:block" aria-hidden="true" />
+              {tags.map(tag => (
+                <span key={tag.id} className="inline-flex items-center gap-1 rounded-full border border-[#e3e8f2] bg-[#f6faff] px-3 py-1 text-xs font-semibold text-slate-600">
+                  <Tag size={12} className="text-blue-600" /> {tag.tag}
+                </span>
+              ))}
+              <BtnAcao
+                slug="clients.update"
+                onClick={() => setShowTagModal(true)}
+                className={BTN_SECONDARY_SM}
+              >
+                <Plus size={12} /> Adicionar Tag
+              </BtnAcao>
             </div>
-          </div>
-
-          {/* Tags */}
-          <div className="mt-6 flex flex-wrap gap-2">
-            {tags.map(tag => (
-              <span key={tag.id} className="inline-flex items-center gap-1 rounded-full border border-[#e3e8f2] bg-[#f6faff] px-3 py-1 text-xs font-semibold text-slate-600">
-                <Tag size={12} className="text-blue-600" /> {tag.tag}
-              </span>
-            ))}
-            <BtnAcao
-              slug="clients.update"
-              onClick={() => setShowTagModal(true)}
-              className={BTN_SECONDARY_SM}
-            >
-              <Plus size={12} /> Adicionar Tag
-            </BtnAcao>
-          </div>
-        </div>
-
-        <ParceiroFichaPanel clientId={Number(clientId)} />
-
-        {/* Tabs */}
-        <div className="syn-scroll flex overflow-x-auto rounded-2xl border border-[#e3e8f2] bg-white p-1.5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
-          {[
-            { id: 'overview', label: 'Visão Geral', icon: User },
-            { id: 'processes', label: 'Processos', icon: Briefcase },
-            { id: 'contracts', label: 'Contratos & Financeiro', icon: CreditCard },
-            { id: 'documents', label: 'Documentos', icon: FileText },
-            { id: 'history', label: 'Histórico (CRM)', icon: History },
-            { id: 'areas', label: 'Dados por Área', icon: Layers },
-          ].map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={cn(
-                "inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-xs font-bold transition-all",
-                activeTab === tab.id
-                  ? "bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]"
-                  : "text-slate-500 hover:bg-[#f6faff] hover:text-blue-700"
-              )}
-            >
-              <tab.icon size={16} />
-              {tab.label}
-            </button>
-          ))}
-        </div>
+          )}
+          tabBar={(
+            <div role="tablist" aria-label="Abas da ficha do parceiro" className="syn-scroll mt-5 flex overflow-x-auto rounded-2xl border border-[#e3e8f2] bg-white p-1.5 shadow-[0_2px_6px_rgba(20,35,70,.04)]">
+              {unifiedTabs.map(tab => {
+                const Icon = TAB_ICONS[tab.id] || User
+                return (
+                  <button
+                    key={tab.id}
+                    role="tab"
+                    aria-selected={effectiveTab === tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={cn(
+                      "inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-xs font-bold transition-all",
+                      effectiveTab === tab.id
+                        ? "bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]"
+                        : "text-slate-500 hover:bg-[#f6faff] hover:text-blue-700"
+                    )}
+                  >
+                    <Icon size={15} />
+                    {tab.label}
+                    {typeof tab.count === 'number' && (
+                      <span className={cn(
+                        "rounded-full px-1.5 py-0.5 text-[10px] font-extrabold leading-none",
+                        effectiveTab === tab.id ? "bg-white/25 text-white" : "bg-[#edf5ff] text-blue-700"
+                      )}>{tab.count}</span>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+        />
 
         {/* Tab Content */}
         <div className="mt-6">
-          {activeTab === 'areas' && (
+          {effectiveTab === 'areas' && (
             <div className="space-y-6">
               {/* Cofre por área (mockup aprovado): seções por área, Senha do
                   Meu INSS, campos personalizados por nível e histórico. */}
@@ -540,60 +547,27 @@ export default function ClientProfilePage() {
               </div>
             </div>
           )}
-          {activeTab === 'overview' && (
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-              <div className="space-y-6 md:col-span-2">
-                <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-6">
-                  <h3 className="mb-4 text-base font-extrabold tracking-tight text-slate-900">Informações Pessoais</h3>
-                  <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
-                    <div>
-                      <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">Tipo</p>
-                      <p className="mt-1 font-semibold text-slate-800">{client.type}</p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">Estado Civil</p>
-                      <p className="mt-1 font-semibold text-slate-800">{client.civilStatus || '-'}</p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">Profissão</p>
-                      <p className="mt-1 font-semibold text-slate-800">{client.profession || '-'}</p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">Data de Nascimento</p>
-                      <p className="mt-1 font-semibold text-slate-800">{client.birthDate ? formatDate(client.birthDate) : '-'}</p>
-                    </div>
-                    <div className="sm:col-span-2">
-                      <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">Endereço</p>
-                      <p className="mt-1 font-semibold text-slate-800">
-                        {client.address ? `${client.address}, ${client.addressNumber} ${client.addressComplement ? '- ' + client.addressComplement : ''} - ${client.neighborhood}, ${client.city}/${client.uf} - CEP: ${client.cep}` : 'Não informado'}
-                      </p>
-                    </div>
-                  </div>
+          {effectiveTab === 'overview' && (
+            <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-6">
+              <h3 className="mb-4 text-base font-extrabold tracking-tight text-slate-900">Resumo</h3>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div className="flex items-center justify-between rounded-2xl border border-[#e8eef5] bg-[#f9fbfe] px-4 py-3">
+                  <span className="text-sm text-slate-500">Processos Ativos</span>
+                  <span className="font-extrabold text-slate-900">{processes.length}</span>
                 </div>
-              </div>
-              <div className="space-y-6">
-                <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-6">
-                  <h3 className="mb-4 text-base font-extrabold tracking-tight text-slate-900">Resumo</h3>
-                  <div className="space-y-4">
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-slate-500">Processos Ativos</span>
-                      <span className="font-extrabold text-slate-900">{processes.length}</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-slate-500">Contratos</span>
-                      <span className="font-extrabold text-slate-900">{contracts.length}</span>
-                    </div>
-                    <div className="flex justify-between items-center border-t border-slate-100 pt-4">
-                      <span className="text-sm text-slate-500">Valor Total em Contratos</span>
-                      <span className="font-extrabold text-blue-700">{formatCurrency(totalContractValue)}</span>
-                    </div>
-                  </div>
+                <div className="flex items-center justify-between rounded-2xl border border-[#e8eef5] bg-[#f9fbfe] px-4 py-3">
+                  <span className="text-sm text-slate-500">Contratos</span>
+                  <span className="font-extrabold text-slate-900">{contracts.length}</span>
+                </div>
+                <div className="flex items-center justify-between rounded-2xl border border-[#e8eef5] bg-[#f9fbfe] px-4 py-3">
+                  <span className="text-sm text-slate-500">Valor Total em Contratos</span>
+                  <span className="font-extrabold text-blue-700">{formatCurrency(totalContractValue)}</span>
                 </div>
               </div>
             </div>
           )}
 
-          {activeTab === 'processes' && (
+          {effectiveTab === 'processes' && (
             <div className="overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e8eef5] p-4">
                 <h3 className="text-sm font-extrabold tracking-tight text-slate-900">Processos Vinculados</h3>
@@ -634,7 +608,7 @@ export default function ClientProfilePage() {
             </div>
           )}
 
-          {activeTab === 'contracts' && (
+          {effectiveTab === 'contracts' && (
             <div className="overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e8eef5] p-4">
                 <h3 className="text-sm font-extrabold tracking-tight text-slate-900">Contratos</h3>
@@ -674,7 +648,7 @@ export default function ClientProfilePage() {
             </div>
           )}
 
-          {activeTab === 'documents' && (
+          {effectiveTab === 'documents' && (
             <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-6">
               <AnexosArquivos
                 module="clientes"
@@ -756,7 +730,7 @@ export default function ClientProfilePage() {
             </div>
           )}
 
-          {activeTab === 'history' && (
+          {effectiveTab === 'history' && (
             <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-6">
               <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <h3 className="text-sm font-extrabold tracking-tight text-slate-900">Histórico de Interações</h3>

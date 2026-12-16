@@ -445,3 +445,45 @@ export async function swapFixedPortalLink(ops: FixedLinkSwapOps): Promise<{ toke
   }
   return { token: null, error: 'Erro ao gerar link fixo.' }
 }
+
+/** Aba do painel de papéis (Dados, papéis existentes, Histórico de papéis). */
+export interface FichaPanelTab { id: string; label: string; count?: number }
+export interface UnifiedFichaTab { id: string; label: string; count?: number }
+
+/**
+ * Barra ÚNICA da ficha do parceiro: mescla as abas do painel de papéis com
+ * as abas da ficha (Processos, Contratos & Financeiro, Documentos, Dados
+ * por Área), sem duplicar conteúdo:
+ * - "Dados" do painel vira "Visão Geral" (dados cadastrais uma vez só);
+ * - papéis existentes entram logo depois, com seus contadores;
+ * - "Histórico de papéis" vira "Histórico", somando interações do CRM.
+ */
+export function buildUnifiedFichaTabs(
+  panelTabs: FichaPanelTab[],
+  counts: { processes: number; contracts: number; documents: number; interactions: number },
+  permissions: { processes: boolean; contracts: boolean; documents: boolean },
+): UnifiedFichaTab[] {
+  const roleTabs = panelTabs.filter((t) => !['dados', 'historico'].includes(t.id))
+  const history = panelTabs.find((t) => t.id === 'historico')
+  const tabs: UnifiedFichaTab[] = [
+    { id: 'overview', label: 'Visão Geral' },
+    ...roleTabs.map((t) => ({ id: t.id, label: t.label, count: t.count })),
+  ]
+  if (permissions.processes) tabs.push({ id: 'processes', label: 'Processos', count: counts.processes })
+  if (permissions.contracts) tabs.push({ id: 'contracts', label: 'Contratos & Financeiro', count: counts.contracts })
+  if (permissions.documents) tabs.push({ id: 'documents', label: 'Documentos', count: counts.documents })
+  tabs.push({ id: 'areas', label: 'Dados por Área' })
+  tabs.push({
+    id: 'history', label: 'Histórico',
+    count: (history?.count || 0) + counts.interactions || undefined,
+  })
+  return tabs
+}
+
+/** Qual aba do painel de papéis corresponde à aba ativa da barra única. */
+export function panelTabForUnified(activeTab: string): string {
+  if (activeTab === 'overview') return 'dados'
+  if (activeTab === 'history') return 'historico'
+  if (['cliente', 'indicador', 'fornecedor', 'responsavel'].includes(activeTab)) return activeTab
+  return 'none'
+}
