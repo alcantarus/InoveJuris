@@ -57,7 +57,7 @@ describe('modal responsivo', () => {
     for (const dir of ['app', 'components']) {
       for (const file of tsxFiles(path.join(root, dir))) {
         const src = readFileSync(file, 'utf8')
-        for (const m of src.matchAll(/<Modal\b[^>]*?className="([^"]*)"/gs)) {
+        for (const m of src.matchAll(/<Modal\b[^>]*?className="([^"]*)"/g)) {
           for (const token of m[1].split(/\s+/)) {
             if (token.startsWith('max-w-')) used.add(token)
           }
