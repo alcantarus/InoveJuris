@@ -1,6 +1,6 @@
 // Despesas financiadas do Contratos Synapse (mockup aprovado por Al em
 // 16/12/2026). Generaliza o modelo da GPS Plus: cada despesa adiantada
-// (GPS, autenticação, xerox, deslocamento, combustível ou outra) vira uma
+// (GPS, autenticação, xerox, deslocamento, combustível, extrajudicial ou outra) vira uma
 // parcela própria de reembolso ao lado das de honorários, sem comissão.
 // A parcela usa kind = 'gps_reembolso' + expense_id (decisão registrada no
 // SQL): assim salvar contrato, receber, prorrogar, estornar e cancelar
@@ -12,7 +12,7 @@
 import { day, money, norm, type ExpenseRow } from './contratos-synapse'
 
 export type ExpenseType =
-  | 'gps' | 'autenticacao' | 'xerox' | 'deslocamento' | 'combustivel' | 'outra'
+  | 'gps' | 'autenticacao' | 'xerox' | 'deslocamento' | 'combustivel' | 'extrajudicial' | 'outra'
 
 export const EXPENSE_TYPES: { key: ExpenseType; label: string }[] = [
   { key: 'gps', label: 'GPS' },
@@ -20,6 +20,7 @@ export const EXPENSE_TYPES: { key: ExpenseType; label: string }[] = [
   { key: 'xerox', label: 'Xerox / cópias' },
   { key: 'deslocamento', label: 'Deslocamento' },
   { key: 'combustivel', label: 'Combustível' },
+  { key: 'extrajudicial', label: 'Extrajudicial' },
   { key: 'outra', label: 'Outra despesa' },
 ]
 

@@ -112,7 +112,7 @@ create table if not exists public.contract_expenses (
   environment text not null check (environment in ('production','test')),
   organization_id uuid not null,
   type text not null
-    check (type in ('gps','autenticacao','xerox','deslocamento','combustivel','outra')),
+    check (type in ('gps','autenticacao','xerox','deslocamento','combustivel','extrajudicial','outra')),
   description text not null check (btrim(description) <> ''),
   amount numeric not null check (amount > 0),
   advanced_date date not null,
@@ -322,7 +322,7 @@ begin
   if coalesce(p_idempotency_key,'') = '' then
     return jsonb_build_object('success', false,
       'error', 'Chave de proteção ausente. Nada foi gravado.'); end if;
-  if p_type not in ('gps','autenticacao','xerox','deslocamento','combustivel','outra') then
+  if p_type not in ('gps','autenticacao','xerox','deslocamento','combustivel','extrajudicial','outra') then
     return jsonb_build_object('success', false,
       'error', 'Escolha o tipo da despesa. Nada foi gravado.'); end if;
   if coalesce(btrim(p_description),'') = '' then

@@ -166,7 +166,7 @@ describe('despesas financiadas — SQL trio', () => {
     expect(forward).toContain('create table if not exists public.contract_expenses')
     expect(forward).toContain('add column if not exists expense_id bigint')
     expect(forward).toContain("'gps_reembolso', null,")
-    expect(forward).toContain("check (type in ('gps','autenticacao','xerox','deslocamento','combustivel','outra'))")
+    expect(forward).toContain("check (type in ('gps','autenticacao','xerox','deslocamento','combustivel','extrajudicial','outra'))")
     expect(forward).toContain('environment text not null')
     expect(forward).toContain('organization_id uuid not null')
   })
@@ -201,5 +201,36 @@ describe('despesas financiadas — SQL trio', () => {
     expect(rollback).toContain('Rollback abortado')
     expect(rollback).toContain('drop table if exists public.contract_expenses')
     expect(rollback).toContain('drop column if exists expense_id')
+  })
+})
+
+describe('seção Despesas financiadas no passo 2 (edição e novo)', () => {
+  const wizard = readFileSync(
+    join(process.cwd(), 'components/contratos/ContratoWizard.tsx'), 'utf8')
+
+  it('seção não é escondida na edição e botão lança em operação separada', () => {
+    expect(wizard).not.toContain('{!editing && (\n              <>\n                <Subhead hint="cada despesa')
+    expect(wizard).toContain('Despesas financiadas')
+    expect(wizard).toContain('Lançar despesa financiada')
+    expect(wizard).toContain('operação separada')
+    expect(wizard).toContain('mesmo com parcela já')
+    expect(wizard).toContain('<LancarDespesaModal isOpen={despesaOpen}')
+    expect(wizard).toContain('fixedContract={editing}')
+    // Existentes listadas na edição e na conferência do passo 3.
+    expect(wizard).toContain('editing.expenses!.map')
+    expect(wizard).toContain('já lançada(s), sem mudança nesta edição')
+  })
+
+  it('tipo extrajudicial aceito na validação e no SQL complementar', () => {
+    const ok: ExpenseInput = {
+      contractId: 1, type: 'extrajudicial', description: 'Notificação extrajudicial',
+      amount: 150, advancedDate: '2026-12-10', dueDate: '2027-01-10',
+      advancedBy: 'escritorio',
+    }
+    expect(validateExpense(ok)).toBeNull()
+    const fwd = readFileSync(join(process.cwd(),
+      'docs/SQL-DESPESA-EXTRAJUDICIAL-FORWARD-20261216.sql'), 'utf8')
+    expect(fwd).toContain("'extrajudicial'")
+    expect(fwd).toContain('app_lancar_despesa_financiada')
   })
 })

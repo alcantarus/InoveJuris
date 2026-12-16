@@ -23,11 +23,11 @@ import {
   visibleInstallments, type ContractRow,
 } from '@/lib/contratos-synapse'
 import {
-  expenseTypeLabel, validateExpense,
+  EXPENSE_STATUS_LABEL, expenseTypeLabel, validateExpense,
 } from '@/lib/despesas-financiadas'
 import {
-  DespesaFields, draftToInput, emptyExpenseDraft, lancarDespesaFinanciada,
-  type ExpenseDraft,
+  DespesaFields, draftToInput, emptyExpenseDraft, LancarDespesaModal,
+  lancarDespesaFinanciada, type ExpenseDraft,
 } from './DespesaModal'
 import {
   buildLancarGpsArgs, GPS_SQL_MISSING_MESSAGE, isMissingRelation, parseGpsRpc,
@@ -97,6 +97,7 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
   const [observations, setObservations] = useState('')
   const [saving, setSaving] = useState(false)
   const [cardOpen, setCardOpen] = useState(false)
+  const [despesaOpen, setDespesaOpen] = useState(false)
   const keyRef = useRef('')
   const gpsKeyRef = useRef('')
   const expenseKeysRef = useRef<string[]>([])
@@ -799,64 +800,87 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
                 )}
               </>
             )}
-            {!editing && (
-              <>
-                <Subhead hint="cada despesa vira uma parcela própria de reembolso, sem comissão">
-                  Despesas financiadas
-                </Subhead>
-                {expenses.length === 0 ? (
-                  <div className="rounded-[18px] border border-amber-200 bg-amber-50/50 p-4">
-                    <p className="text-[13px] text-[#40597a]">
-                      Adiantou GPS, autenticação, xerox, deslocamento ou combustível pelo cliente?
-                      Adicione a despesa aqui: ela nasce como <strong>parcela de reembolso</strong> ao
-                      lado das de honorários e o contrato fica <strong>Financiado</strong>{' '}
-                      automaticamente. Dá para lançar depois também, pelo detalhe do contrato —
-                      mesmo com parcela recebida ou contrato quitado.
-                    </p>
-                    <button type="button" className={`${BTN_SOFT} mt-3`}
-                      onClick={() => setExpenses([emptyExpenseDraft()])}>
-                      <ReceiptText size={15} /> Adicionar despesa financiada
-                    </button>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    {expenses.map((d, idx) => (
-                      <div key={idx} className="rounded-[18px] border border-amber-200 bg-amber-50/50 p-4">
-                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-sm font-extrabold text-[#16263f]">
-                            Despesa {idx + 1} · {expenseTypeLabel(d.type)}
-                            {d.amount > 0 ? ` · ${fmt(d.amount)}` : ''}
-                          </span>
-                          <button type="button" className={BTN_SOFT}
-                            onClick={() => setExpenses(expenses.filter((_, i) => i !== idx))}>
-                            <X size={15} /> Remover
-                          </button>
-                        </div>
-                        <DespesaFields draft={d} idPrefix={`wiz-despesa-${idx}`}
-                          onChange={(next) => setExpenses(
-                            expenses.map((x, i) => (i === idx ? next : x)))} />
-                        <p className="mt-3 text-[12.5px] text-[#40597a]">
-                          Prévia: nasce uma parcela de reembolso de despesa de{' '}
-                          <strong>{fmt(d.amount)}</strong>, vencimento {fmtDate(d.dueDate)}, sem
-                          comissão. Comprovante no Acervo, na pasta do cliente.
-                        </p>
+            <>
+              <Subhead hint="cada despesa vira uma parcela própria de reembolso, sem comissão">
+                Despesas financiadas
+              </Subhead>
+              {editing && (editing.expenses?.length || 0) > 0 && (
+                <div className="space-y-2">
+                  {editing.expenses!.map((e) => (
+                    <div key={e.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[18px] border border-[#e3e8f2] bg-[#f9fbfe] px-4 py-3">
+                      <span className="min-w-0">
+                        <span className="block text-sm font-extrabold text-[#16263f]">
+                          {expenseTypeLabel(e.type)} · {fmt(Number(e.amount || 0))}
+                        </span>
+                        <span className="block text-[12px] text-[#6f83a0]">
+                          {e.description} · vence {fmtDate(String(e.due_date || '').slice(0, 10))}
+                          {' · '}{EXPENSE_STATUS_LABEL[String(e.status || '')] || e.status || 'Aguardando reembolso'}
+                        </span>
+                      </span>
+                      <Pill tone="gps">Parcela de reembolso</Pill>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {editing ? (
+                <div className="rounded-[18px] border border-amber-200 bg-amber-50/50 p-4">
+                  <p className="text-[13px] text-[#40597a]">
+                    Adiantou GPS, autenticação, xerox, deslocamento, combustível ou despesa
+                    extrajudicial pelo cliente? Lance aqui, em <strong>operação separada</strong> da
+                    edição geral: nasce só a parcela de reembolso, <strong>mesmo com parcela já
+                    recebida ou contrato quitado</strong>, sem tocar em parcela paga e sem precisar
+                    salvar as alterações do caso.
+                  </p>
+                  <button type="button" className={`${BTN_SOFT} mt-3`}
+                    onClick={() => setDespesaOpen(true)}>
+                    <ReceiptText size={15} /> Lançar despesa financiada
+                  </button>
+                </div>
+              ) : expenses.length === 0 ? (
+                <div className="rounded-[18px] border border-amber-200 bg-amber-50/50 p-4">
+                  <p className="text-[13px] text-[#40597a]">
+                    Adiantou GPS, autenticação, xerox, deslocamento, combustível ou despesa
+                    extrajudicial pelo cliente? Adicione a despesa aqui: ela nasce como{' '}
+                    <strong>parcela de reembolso</strong> ao lado das de honorários e o contrato
+                    fica <strong>Financiado</strong> automaticamente. Dá para lançar depois também,
+                    pelo detalhe do contrato — mesmo com parcela recebida ou contrato quitado.
+                  </p>
+                  <button type="button" className={`${BTN_SOFT} mt-3`}
+                    onClick={() => setExpenses([emptyExpenseDraft()])}>
+                    <ReceiptText size={15} /> Lançar despesa financiada
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {expenses.map((d, idx) => (
+                    <div key={idx} className="rounded-[18px] border border-amber-200 bg-amber-50/50 p-4">
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-sm font-extrabold text-[#16263f]">
+                          Despesa {idx + 1} · {expenseTypeLabel(d.type)}
+                          {d.amount > 0 ? ` · ${fmt(d.amount)}` : ''}
+                        </span>
+                        <button type="button" className={BTN_SOFT}
+                          onClick={() => setExpenses(expenses.filter((_, i) => i !== idx))}>
+                          <X size={15} /> Remover
+                        </button>
                       </div>
-                    ))}
-                    <button type="button" className={BTN_SOFT}
-                      onClick={() => setExpenses([...expenses, emptyExpenseDraft()])}>
-                      <Plus size={15} /> Adicionar outra despesa
-                    </button>
-                  </div>
-                )}
-              </>
-            )}
-            {editing && (editing.expenses?.length || 0) > 0 && (
-              <Note>
-                Este contrato tem {editing.expenses!.length} despesa(s) financiada(s). Elas não mudam
-                pela edição geral: receber, prorrogar, estornar e lançar despesa nova é pelo detalhe
-                do contrato, na aba Despesas.
-              </Note>
-            )}
+                      <DespesaFields draft={d} idPrefix={`wiz-despesa-${idx}`}
+                        onChange={(next) => setExpenses(
+                          expenses.map((x, i) => (i === idx ? next : x)))} />
+                      <p className="mt-3 text-[12.5px] text-[#40597a]">
+                        Prévia: nasce uma parcela de reembolso de despesa de{' '}
+                        <strong>{fmt(d.amount)}</strong>, vencimento {fmtDate(d.dueDate)}, sem
+                        comissão. Comprovante no Acervo, na pasta do cliente.
+                      </p>
+                    </div>
+                  ))}
+                  <button type="button" className={BTN_SOFT}
+                    onClick={() => setExpenses([...expenses, emptyExpenseDraft()])}>
+                    <Plus size={15} /> Lançar outra despesa financiada
+                  </button>
+                </div>
+              )}
+            </>
             <div>
               <label className={LABEL} htmlFor="wiz-obs">Observações</label>
               <textarea id="wiz-obs" className={INPUT} rows={3} value={observations}
@@ -888,7 +912,7 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
               <Kv label="Despesas financiadas" value={!editing && expenses.length > 0
                 ? expenses.map((d) => `${expenseTypeLabel(d.type)} ${fmt(d.amount)} · vence ${fmtDate(d.dueDate)}`).join(' · ')
                 : editing && (editing.expenses?.length || 0) > 0
-                  ? `${editing.expenses!.length} já lançada(s) — sem mudança nesta edição`
+                  ? editing.expenses!.map((e) => `${expenseTypeLabel(e.type)} ${fmt(Number(e.amount || 0))} · vence ${fmtDate(String(e.due_date || '').slice(0, 10))}`).join(' · ') + ' — já lançada(s), sem mudança nesta edição'
                   : 'Nenhuma'} />
             </div>
             {maternity && (
@@ -931,6 +955,11 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
         </div>
       </div>
 
+      {editing && (
+        <LancarDespesaModal isOpen={despesaOpen} onClose={() => setDespesaOpen(false)}
+          contracts={[editing]} fixedContract={editing} userId={userId}
+          onDone={() => { setDespesaOpen(false); onDone(editing.id); onClose() }} />
+      )}
       {cardOpen && (
         <BirthdayCardGenerator
           clientName={rnName || 'Recém-nascido'}

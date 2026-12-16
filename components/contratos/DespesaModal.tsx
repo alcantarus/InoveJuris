@@ -301,7 +301,7 @@ export function LancarDespesaModal({
         <p className="flex items-start gap-2 text-sm text-[#6f83a0]">
           <ReceiptText size={18} className="mt-0.5 shrink-0 text-blue-600" />
           <span>
-            Adiantou GPS, autenticação, xerox, deslocamento ou combustível pelo cliente? Lance
+            Adiantou GPS, autenticação, xerox, deslocamento, combustível ou despesa extrajudicial pelo cliente? Lance
             aqui: cada despesa vira uma <strong>parcela própria de reembolso</strong> no contrato,
             sem comissão, numa gravação só e sem duplicar — mesmo se já houver parcela recebida
             ou o contrato estiver quitado.
