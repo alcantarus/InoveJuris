@@ -476,7 +476,7 @@ export default function FinanceiroPage() {
         supabase.from('indicators').select('id, name').order('name'),
         supabase.from('products').select('*, law_areas(name)').order('name'),
         supabase.from('bank_accounts').select('id, name').order('name'),
-        supabase.from('lawyers').select('id, user_id, users:user_id(name)')
+        supabase.from('lawyers').select('id, user_id, name, users:user_id(name)')
       ])
       
       console.log('[Contratos] Dados recebidos do Supabase:', {
@@ -1621,7 +1621,7 @@ export default function FinanceiroPage() {
                             className="w-2 h-2 rounded-full" 
                             style={{ backgroundColor: lawyers.find(l => l.id === contract.lawyer_id)?.color_code || '#cbd5e1' }}
                           />
-                          {lawyers.find(l => l.id === contract.lawyer_id)?.users?.name || 'Advogado'}
+                          {(() => { const l = lawyers.find(x => x.id === contract.lawyer_id); return l?.name || l?.users?.name || 'Advogado' })()}
                         </div>
                       )}
                       {contract.inssNB && (
@@ -1903,7 +1903,7 @@ export default function FinanceiroPage() {
           const productName = contract.product_id != null
             ? (productMap.get(contract.product_id)?.name || 'Produto não vinculado')
             : (contract.product || 'Produto não vinculado')
-          const lawyerName = lawyers.find(l => l.id === contract.lawyer_id)?.users?.name || '-'
+          const lawyerName = (() => { const l = lawyers.find(x => x.id === contract.lawyer_id); return l?.name || l?.users?.name || '-' })()
           const contractInstallments = contract.installments || []
           const paidInstallments = contractInstallments.filter(i => Number(i.amountPaid || 0) > 0 || i.status === 'Quitado').length
           const totalInstallments = contractInstallments.length || Number(contract.installmentsCount || 0)
@@ -2215,7 +2215,7 @@ export default function FinanceiroPage() {
                   >
                     <option value="">Selecione um advogado...</option>
                     {lawyers.map(l => (
-                      <option key={l.id} value={l.id}>{l.users?.name}</option>
+                      <option key={l.id} value={l.id}>{l.name || l.users?.name}</option>
                     ))}
                   </select>
                 </div>

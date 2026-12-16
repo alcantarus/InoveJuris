@@ -6,10 +6,11 @@ import { buildLawyerPayload, lawyerInScope, parseLawyerSaveInput, type LawyerSav
 
 // Cadastro de advogados no servidor (16/12/2026).
 //
-// Antes a tela gravava users.name direto do navegador. Com o isolamento da
-// Fase 1, authenticated não tem (nem deve ter) UPDATE em public.users — a
-// tabela de identidade não pode ficar gravável por qualquer sessão. Aqui a
-// gravação é com service_role, depois de conferir:
+// O nome do advogado mora no registro escopado (lawyers.name, com
+// organization+environment). NUNCA gravar users.name aqui: o usuário de
+// login é global, sem environment, e editar em homologação mudava o nome
+// em produção (vazamento relatado em 16/12/2026). A gravação é com
+// service_role, depois de conferir:
 //   1. sessão válida (requireSessionContext);
 //   2. permissão lawyers.read/create/update conforme a operação;
 //   3. escopo organization+environment da sessão — nunca do corpo;
@@ -98,19 +99,6 @@ async function assertOabAvailable(
   }
 }
 
-/** Atualiza SÓ users.name do usuário vinculado, conferindo o retorno. */
-async function updateLinkedUserName(db: any, userId: number, name: string) {
-  const { data, error } = await db
-    .from('users')
-    .update({ name })
-    .eq('id', userId)
-    .select('id, name')
-  if (error) throw error
-  if (!data?.length || data[0].name !== name) {
-    throw new LawyerError('O nome não foi atualizado: nenhum usuário foi alterado. Recarregue a lista e tente de novo.', 409)
-  }
-}
-
 export async function GET() {
   try {
     const ctx = await requireLawyerPermission('lawyers.read')
@@ -163,6 +151,11 @@ export async function GET() {
     const byId = new Map(users.map((u) => [Number(u.id), u]))
     const lawyersOut = (lawyers || []).map((lawyer: any) => ({
       ...lawyer,
+      // Nome exibido: o do registro escopado. users.name só como reserva
+      // para registro antigo sem nome próprio (antes do backfill).
+      name: lawyer.name || (lawyer.user_id && byId.has(Number(lawyer.user_id))
+        ? byId.get(Number(lawyer.user_id)).name
+        : lawyer.name),
       users: lawyer.user_id && byId.has(Number(lawyer.user_id))
         ? { name: byId.get(Number(lawyer.user_id)).name, email: byId.get(Number(lawyer.user_id)).email }
         : null,
@@ -200,10 +193,6 @@ export async function POST(request: Request) {
       if (existing?.length) throw new LawyerError('Este usuário já está cadastrado como advogado.', 409)
     }
     await assertOabAvailable(db, ctx, input)
-
-    if (!input.isManual && input.userId) {
-      await updateLinkedUserName(db, input.userId, input.name)
-    }
 
     const payload = {
       ...buildLawyerPayload(
@@ -266,10 +255,6 @@ export async function PUT(request: Request) {
       }
     }
     await assertOabAvailable(db, ctx, input)
-
-    if (!input.isManual && input.userId) {
-      await updateLinkedUserName(db, input.userId, input.name)
-    }
 
     const payload = buildLawyerPayload(
       {

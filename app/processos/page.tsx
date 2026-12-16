@@ -1055,7 +1055,7 @@ export default function ProcessosPage() {
                 >
                   <option value="">Selecione um advogado...</option>
                   {lawyers.map(l => (
-                    <option key={l.id} value={l.id}>{l.users?.name}</option>
+                    <option key={l.id} value={l.id}>{l.name || l.users?.name}</option>
                   ))}
                 </select>
               </div>

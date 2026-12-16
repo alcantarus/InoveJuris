@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildLawyerPayload, lawyerInScope, parseLawyerSaveInput } from '@/lib/lawyers'
+import { buildLawyerPayload, lawyerDisplayName, lawyerInScope, parseLawyerSaveInput } from '@/lib/lawyers'
 
 const base = {
   name: '  Moderno Costa  ',
@@ -19,9 +19,11 @@ describe('buildLawyerPayload', () => {
     expect(payload.uf_oab).toBe('BA')
   })
 
-  it('vinculado não grava nome em lawyers (nome mora em users.name)', () => {
+  it('vinculado grava o nome no registro escopado, nunca em users.name', () => {
+    // Vazamento 16/12/2026: editar em homologação mudava produção porque o
+    // nome ia para users.name (global). O payload só conhece lawyers.name.
     const payload = buildLawyerPayload({ ...base, is_manual: false, user_id: 'u1' })
-    expect(payload.name).toBeNull()
+    expect(payload.name).toBe('Moderno Costa')
     expect(payload.user_id).toBe('u1')
   })
 
@@ -97,5 +99,18 @@ describe('lawyerInScope', () => {
   it('outra organização ou outro ambiente: fora', () => {
     expect(lawyerInScope({ environment: 'test', organization_id: 'org-prod' }, scope)).toBe(false)
     expect(lawyerInScope({ environment: 'production', organization_id: 'org-test' }, scope)).toBe(false)
+  })
+})
+
+describe('lawyerDisplayName (nome por ambiente, sem vazar)', () => {
+  it('prefere o nome do registro escopado ao nome global de login', () => {
+    expect(lawyerDisplayName({ name: 'Nome em homologação', users: { name: 'Nome global' } }))
+      .toBe('Nome em homologação')
+    expect(lawyerDisplayName({ name: 'Nome em produção', users: { name: 'Nome global' } }))
+      .toBe('Nome em produção')
+  })
+  it('registro antigo sem nome próprio usa users.name só como reserva', () => {
+    expect(lawyerDisplayName({ name: null, users: { name: 'Nome global' } })).toBe('Nome global')
+    expect(lawyerDisplayName({ name: null, users: null })).toBe('Advogado sem nome')
   })
 })

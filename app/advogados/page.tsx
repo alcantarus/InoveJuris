@@ -112,7 +112,7 @@ function FormSection({
   )
 }
 
-const lawyerDisplayName = (lawyer: Lawyer) => lawyer.users?.name || lawyer.name || 'Advogado sem nome'
+const lawyerDisplayName = (lawyer: Lawyer) => lawyer.name || lawyer.users?.name || 'Advogado sem nome'
 
 const oabLabel = (lawyer: Lawyer) =>
   lawyer.oab_number ? `OAB ${lawyer.oab_number}/${lawyer.uf_oab || '--'}` : 'OAB não informada'
@@ -235,8 +235,8 @@ export default function LawyersPage() {
       const legacyUf = (lawyer.oab_number || '').match(/([A-Za-z]{2})$/)?.[1]?.toUpperCase() || ''
       setFormData({
         user_id: lawyer.user_id,
-        // Nome exibido: do usuário vinculado ou do cadastro manual.
-        name: lawyer.users?.name || lawyer.name || '',
+        // Nome do registro escopado; users.name só como reserva pré-backfill.
+        name: lawyer.name || lawyer.users?.name || '',
         is_manual: !lawyer.user_id,
         oab_number: (lawyer.oab_number || '').replace(/[A-Za-z]{2}$/, ''),
         uf_oab: lawyer.uf_oab || legacyUf,
@@ -304,9 +304,9 @@ export default function LawyersPage() {
         return
       }
 
-      // Salvamento pelo servidor: o nome do vinculado mora em users.name e o
-      // navegador não grava mais em public.users (sem grant amplo na tabela
-      // de identidade). A rota confere sessão, permissão e escopo.
+      // Salvamento pelo servidor: o nome fica no registro do advogado,
+      // neste ambiente/organização. users.name (login global) nunca é
+      // gravado aqui, para não vazar entre homologação e produção.
       const response = await fetch('/api/lawyers', {
         method: editingLawyer ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },

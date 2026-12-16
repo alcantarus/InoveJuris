@@ -1,5 +1,8 @@
 // Regras puras do cadastro de advogados (testáveis sem banco).
-// O nome exibido vem do usuário vinculado; no cadastro manual, de lawyers.name.
+// O nome exibido é SEMPRE o do registro do advogado (lawyers.name), que vive
+// no escopo organization+environment. users.name é a identidade global de
+// login, compartilhada entre homologação e produção: editar advogado NUNCA
+// grava nela (vazamento entre ambientes relatado em 16/12/2026).
 // A captura de publicações no DJEN usa OAB (número + UF), nunca o nome.
 
 export interface LawyerFormValues {
@@ -19,9 +22,10 @@ export function buildLawyerPayload(
 ): Record<string, unknown> {
   const payload: Record<string, unknown> = {
     user_id: form.is_manual ? null : form.user_id,
-    // Vinculado: o nome mora em users.name; lawyers.name fica nulo para não
-    // criar uma segunda fonte que diverge da exibida.
-    name: form.is_manual ? form.name.trim() : null,
+    // Nome sempre no registro escopado, vinculado ou manual. Nunca em
+    // users.name: o usuário de login é global e o nome vazaria entre
+    // homologação e produção.
+    name: form.name.trim(),
     oab_number: form.oab_number.replace(/\D/g, ''),
     uf_oab: form.uf_oab.trim().toUpperCase(),
     specialty: form.specialty.trim() || null,
@@ -38,11 +42,11 @@ export function buildLawyerPayload(
 // ---------------------------------------------------------------------------
 // Salvamento via API no servidor (16/12/2026).
 //
-// O navegador NÃO grava mais em public.users: authenticated não tem UPDATE
-// nessa tabela (nem deve ter — seria liberar a tabela de identidade inteira
-// para qualquer sessão). Quem grava users.name é a rota app/api/lawyers,
-// com service_role, depois de conferir sessão, permissão lawyers.* e o
-// escopo organization+environment. Aqui ficam só as regras puras.
+// Ninguém grava em public.users a partir do cadastro de advogados: nem o
+// navegador (sem UPDATE na tabela de identidade), nem a rota do servidor.
+// O nome editado fica em lawyers.name, no escopo organization+environment;
+// users.name só muda em fluxo próprio de identidade, com decisão explícita.
+// Aqui ficam só as regras puras.
 // ---------------------------------------------------------------------------
 
 export interface LawyerSaveInput {
@@ -136,4 +140,16 @@ export function lawyerInScope(
   if ((existing.environment || 'production') !== scope.environment) return false
   if (existing.organization_id && existing.organization_id !== scope.organizationId) return false
   return true
+}
+
+/**
+ * Nome exibido do advogado: o do registro escopado (lawyers.name).
+ * users.name só entra como reserva para registro antigo ainda sem nome
+ * próprio (antes do backfill) — nunca como fonte que a edição sobrescreve.
+ */
+export function lawyerDisplayName(lawyer: {
+  name?: string | null
+  users?: { name?: string | null } | null
+}): string {
+  return lawyer.name?.trim() || lawyer.users?.name?.trim() || 'Advogado sem nome'
 }
