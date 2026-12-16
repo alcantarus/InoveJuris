@@ -484,6 +484,38 @@ export function diffAcesso(atual: Iterable<string>, alvo: Iterable<string>): Dif
   }
 }
 
+export type DivergenciaAcesso = { faltando: string[]; sobrando: string[] }
+
+/**
+ * Conferência pós-gravação: compara o alvo com o efetivo relido, slug a
+ * slug, sem duplicidade (a leitura do banco pode repetir slug vindo de
+ * perfil + exceção; repetir não é divergir). Divergência real nomeia os
+ * slugs — faltando = pedido e não gravado; sobrando = gravado sem pedir —
+ * para a mensagem e a auditoria dizerem exatamente o que não bateu.
+ */
+export function divergenciaAcesso(
+  esperado: Iterable<string>,
+  efetivo: Iterable<string>
+): DivergenciaAcesso {
+  const esp = new Set(esperado)
+  const efe = new Set(efetivo)
+  return {
+    faltando: Array.from(esp).filter((s) => !efe.has(s)).sort(),
+    sobrando: Array.from(efe).filter((s) => !esp.has(s)).sort(),
+  }
+}
+
+export const acessoConfere = (d: DivergenciaAcesso) =>
+  d.faltando.length === 0 && d.sobrando.length === 0
+
+/** Frase legível da divergência, nomeando os slugs (nunca segredo). */
+export function fraseDivergenciaAcesso(d: DivergenciaAcesso): string {
+  const partes: string[] = []
+  if (d.faltando.length) partes.push(`não gravou: ${d.faltando.join(', ')}`)
+  if (d.sobrando.length) partes.push(`gravou a mais: ${d.sobrando.join(', ')}`)
+  return partes.join('; ')
+}
+
 /**
  * Exceções explícitas para gravar via `set_access`: todo slug gerenciado vai
  * como permitir ou negar, então o resultado não depende de semântica aditiva
@@ -812,7 +844,7 @@ export type ResultadoPessoa = {
 
 /**
  * Aplica o mesmo alvo a várias pessoas, tudo-ou-nada POR PESSOA: se uma
- * pessoa falhar no meio, o executor restaura o estado anterior dela e o
+ * pessoa falhar no meio, o executor restaura o estado anterior e o
  * relatório diz o que aconteceu com cada uma. Uma falha não para as demais.
  */
 export async function aplicarAVarios<T extends { userId: number; atual: string[] }>(
@@ -1055,7 +1087,7 @@ export function frasesMudancas(
   if (cadAntes.excluirAlguma && !cadDepois.excluirAlguma) perde.push('excluir registros')
   const cofreAntes = antes.filter(ehSlugCofre)
   const cofreDepois = depois.filter(ehSlugCofre)
-  if (cofreDepois.some((s) => !cofreAntes.includes(s))) ganha.push('usar o cofre de segredos liberado para ela')
+  if (cofreDepois.some((s) => !cofreAntes.includes(s))) ganha.push('usar o cofre de segredos liberado')
   if (cofreAntes.some((s) => !cofreDepois.includes(s))) perde.push('usar parte do cofre de segredos')
   if (antes.includes(MINOR_SLUG) && !depois.includes(MINOR_SLUG)) {
     perde.push('ver o cadastro de menor (cadeado desligado para todo mundo)')

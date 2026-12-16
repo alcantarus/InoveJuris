@@ -12,7 +12,10 @@ import { createServiceRoleClient } from '@/lib/supabase-service'
 import {
   CATALOGO_SLUGS,
   MINOR_SLUG,
+  acessoConfere,
   diffAcesso,
+  divergenciaAcesso,
+  fraseDivergenciaAcesso,
   excecoesExplicitas,
   slugsCofreDoCatalogo,
   slugsCofreFaltantes,
@@ -395,12 +398,22 @@ export async function POST(request: Request) {
           )
           if (r.failure) throw new Error('Não foi possível gravar os acessos da pessoa.')
 
-          // Conferência: relê e compara o efetivo gerenciado com o alvo.
+          // Conferência: relê e compara o efetivo gerenciado com o alvo,
+          // slug a slug. Divergência nomeia os slugs (faltando/sobrando)
+          // para diagnóstico — ex.: cadeado do cofre pedido em homologação
+          // que a gravação não refletiu na leitura efetiva.
           const depois = await lerMembros()
           const gravado = depois?.find((m) => Number(m.user_id) === userId)
-          const efetivo = (gravado?.keys || []).filter((k) => catalogo.has(k)).sort()
-          if (JSON.stringify(efetivo) !== JSON.stringify([...allow].sort())) {
-            throw new Error('O acesso gravado não bateu com o conferido na tela.')
+          const efetivo = (gravado?.keys || []).filter((k) => catalogo.has(k))
+          const divergencia = divergenciaAcesso(allow, efetivo)
+          if (!acessoConfere(divergencia)) {
+            const erro = new Error(
+              'O acesso gravado não bateu com o conferido na tela (' +
+                fraseDivergenciaAcesso(divergencia) +
+                ').'
+            ) as Error & { divergencia?: typeof divergencia }
+            erro.divergencia = divergencia
+            throw erro
           }
           await audit('access.apply', organizationId, environment, {
             user_id: userId,
@@ -447,9 +460,8 @@ export async function POST(request: Request) {
             if (!r.failure) {
               const conferido = await lerMembros()
               const membro = conferido?.find((m) => Number(m.user_id) === userId)
-              const efetivo = (membro?.keys || []).filter((k) => catalogo.has(k)).sort()
-              restaurado =
-                JSON.stringify(efetivo) === JSON.stringify([...atualGerenciado].sort())
+              const efetivo = (membro?.keys || []).filter((k) => catalogo.has(k))
+              restaurado = acessoConfere(divergenciaAcesso(atualGerenciado, efetivo))
             }
           } catch {
             restaurado = false
@@ -458,7 +470,12 @@ export async function POST(request: Request) {
             'access.apply_failed',
             organizationId,
             environment,
-            { user_id: userId, restaurado },
+            {
+              user_id: userId,
+              restaurado,
+              divergencia:
+                (err as { divergencia?: unknown })?.divergencia ?? null,
+            },
             false
           )
           resultados.push({

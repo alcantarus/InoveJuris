@@ -13,7 +13,10 @@ import {
   alvoDoPreset,
   cadeadosDe,
   compararPresets,
+  acessoConfere,
   diffAcesso,
+  divergenciaAcesso,
+  fraseDivergenciaAcesso,
   distribuicaoPreset,
   efetivoDe,
   emailDuplicado,
@@ -303,6 +306,45 @@ describe('catálogo global de permissões (slug único)', () => {
     const sem = excecoesExplicitas(['clients.read'], existentes)
     expect(sem.allow).not.toContain('vault.previdenciario.read')
     expect(sem.deny).toContain('vault.previdenciario.read')
+  })
+})
+
+describe('conferência pós-gravação nomeia a divergência', () => {
+  it('cadeado do cofre em homologação: alvo com vault confere com efetivo igual', () => {
+    const existentes = slugsCofreDoCatalogo([
+      { slug: 'vault.previdenciario.read' },
+      { slug: 'vault.previdenciario.update' },
+    ])
+    const { allow } = excecoesExplicitas(
+      ['clients.read', 'vault.previdenciario.read', 'vault.previdenciario.update'],
+      existentes
+    )
+    // Efetivo relido igual ao alvo (ordem e duplicidade não divergem):
+    const efetivo = [...allow].reverse().concat('clients.read')
+    const d = divergenciaAcesso(allow, efetivo)
+    expect(acessoConfere(d)).toBe(true)
+    expect(d).toEqual({ faltando: [], sobrando: [] })
+  })
+
+  it('divergência real nomeia faltando e sobrando, sem esconder o slug', () => {
+    const d = divergenciaAcesso(
+      ['clients.read', 'vault.previdenciario.read'],
+      ['clients.read', 'vault.criminal.read']
+    )
+    expect(acessoConfere(d)).toBe(false)
+    expect(d.faltando).toEqual(['vault.previdenciario.read'])
+    expect(d.sobrando).toEqual(['vault.criminal.read'])
+    expect(fraseDivergenciaAcesso(d)).toContain('não gravou: vault.previdenciario.read')
+    expect(fraseDivergenciaAcesso(d)).toContain('gravou a mais: vault.criminal.read')
+  })
+
+  it('menor continua fora do alvo e da conferência', () => {
+    const { allow, deny } = excecoesExplicitas(
+      ['clients.read', MINOR_SLUG, 'vault.previdenciario.read'],
+      ['vault.previdenciario.read']
+    )
+    expect(allow).not.toContain(MINOR_SLUG)
+    expect(deny).not.toContain(MINOR_SLUG)
   })
 })
 

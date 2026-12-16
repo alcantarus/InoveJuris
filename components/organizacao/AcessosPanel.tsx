@@ -790,7 +790,7 @@ export function AcessosPanel({
               <PassoHeader
                 numero={1}
                 titulo="Quem você quer ajustar"
-                descricao={`Pessoas de ${empresa?.name || 'esta organização'} (${environment === 'test' ? 'homologação' : 'produção'}). Toque numa pessoa para ver o acesso dela hoje.`}
+                descricao={`Pessoas de ${empresa?.name || 'esta organização'} (${environment === 'test' ? 'homologação' : 'produção'}). Toque numa pessoa para ver o acesso atual.`}
                 estado={membro ? 'feito' : 'atual'}
                 icon={UserRound}
               />
@@ -840,7 +840,7 @@ export function AcessosPanel({
 
             {!membro ? (
               <div className="rounded-2xl border border-dashed border-[#e3e8f2] bg-white px-6 py-14 text-center text-sm text-slate-500">
-                Escolha uma pessoa no passo 1 para ver o acesso dela hoje e ajustar por área.
+                Escolha uma pessoa no passo 1 para ver o acesso atual e ajustar por área.
               </div>
             ) : (
               <>
@@ -1210,7 +1210,7 @@ export function AcessosPanel({
             </b>
             {!membro ? (
               <p className="mt-2 text-[13px] leading-relaxed text-emerald-900/80">
-                Escolha uma pessoa no passo 1 e este resumo mostra, ao vivo, o que ela passa a
+                Escolha uma pessoa no passo 1 e este resumo mostra, ao vivo, o que passa a
                 conseguir fazer — áreas, cadeados e menu.
               </p>
             ) : (
@@ -1416,7 +1416,7 @@ export function AcessosPanel({
                 O acesso montado para {membro.name}
                 {preset ? ` (${rotuloPerfil(preset, ajustado)})` : ''} será aplicado às pessoas
                 marcadas, em {empresa?.name} ({environment === 'test' ? 'homologação' : 'produção'}).
-                Cada pessoa é tudo-ou-nada: se uma falhar, o acesso anterior dela é restaurado e o
+                Cada pessoa é tudo-ou-nada: se uma falhar, o acesso anterior é restaurado e o
                 relatório mostra.
               </p>
               <p className="mt-2 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] font-semibold leading-relaxed text-amber-900">
@@ -1587,7 +1587,7 @@ export function AcessosPanel({
           descricao={
             conferindo === 'um'
               ? `${membro.name} · ${empresa?.name} · ${environment === 'test' ? 'homologação' : 'produção'}`
-              : `${varios.length} ${varios.length === 1 ? 'pessoa' : 'pessoas'} · ${empresa?.name} · ${environment === 'test' ? 'homologação' : 'produção'}. Cada pessoa é tudo-ou-nada: se uma falhar, o acesso anterior dela é restaurado e o relatório mostra.`
+              : `${varios.length} ${varios.length === 1 ? 'pessoa' : 'pessoas'} · ${empresa?.name} · ${environment === 'test' ? 'homologação' : 'produção'}. Cada pessoa é tudo-ou-nada: se uma falhar, o acesso anterior é restaurado e o relatório mostra.`
           }
           onClose={() => setConferindo(null)}
         >
