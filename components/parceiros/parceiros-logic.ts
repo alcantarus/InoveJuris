@@ -346,3 +346,96 @@ export function tempLinkExpiry(hours: number, now = new Date()): string {
   expires.setHours(expires.getHours() + Math.max(1, Math.floor(hours) || 24))
   return expires.toISOString()
 }
+
+/** Valor para preencher o campo de pagamento (pagar saldo inteiro). */
+export const brlInputValue = (v: number) =>
+  Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+/** Filtro "só com saldo a pagar" da tabela de comissões. */
+export function filterCommissionContracts<T extends CommissionContractRow>(
+  contracts: T[],
+  statusRows: CommissionStatusRow[],
+  onlyWithBalance: boolean,
+): T[] {
+  if (!onlyWithBalance) return contracts
+  return contracts.filter((contract) =>
+    commissionRowState(contract, statusRows.find((row) => row.contract_id === contract.id)).hasBalance)
+}
+
+export interface CommissionPaymentRow {
+  id?: number | string; contract_id?: number; amount_paid?: any
+  description?: string | null; created_at?: string | null
+  [k: string]: any
+}
+/** Histórico de pagamentos agrupado por contrato, mais recente primeiro. */
+export function groupPaymentsByContract(payments: CommissionPaymentRow[]): Map<number, CommissionPaymentRow[]> {
+  const grouped = new Map<number, CommissionPaymentRow[]>()
+  for (const payment of payments || []) {
+    const key = Number(payment.contract_id)
+    if (!key) continue
+    grouped.set(key, [...(grouped.get(key) || []), payment])
+  }
+  for (const list of grouped.values()) {
+    list.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))
+  }
+  return grouped
+}
+
+/** Link fixo ativo atual do portal (o que vale agora), se existir. */
+export function activeFixedToken(tokens: PortalTokenRow[]): PortalTokenRow | null {
+  return (tokens || []).find((token) => token.type === 'fixed' && token.is_active) || null
+}
+
+/** Validação do pagamento antes da RPC: > 0 e nunca acima do saldo exibido.
+ *  A validação definitiva de saldo/vínculo continua no banco (RPC). */
+export function validateCommissionPaymentInput(value: string, balance: number): { amount: number; error: string | null } {
+  const amount = parseBRLInput(value)
+  if (!amount) return { amount: 0, error: 'Informe um valor válido para o pagamento.' }
+  if (amount > Number(balance || 0) + 0.004) {
+    return { amount, error: `Valor maior que o saldo a pagar (${formatBRL(balance)}). Confira e tente de novo.` }
+  }
+  return { amount, error: null }
+}
+
+/** Trava de envio único: enquanto uma ação está em voo, repetir o clique
+ *  (ou disparar a mesma ação) não executa de novo. */
+export class SingleFlight {
+  private running = new Set<string>()
+  isRunning(key: string) { return this.running.has(key) }
+  async run<T>(key: string, fn: () => Promise<T>): Promise<T | null> {
+    if (this.running.has(key)) return null
+    this.running.add(key)
+    try { return await fn() } finally { this.running.delete(key) }
+  }
+}
+
+export interface FixedLinkSwapOps {
+  listActiveFixedIds: () => Promise<{ ids: string[]; error: string | null }>
+  revokeIds: (ids: string[]) => Promise<{ error: string | null }>
+  insertFixed: () => Promise<{ token: string | null; error: string | null }>
+  reactivateIds: (ids: string[]) => Promise<{ error: string | null }>
+}
+/**
+ * Troca do link fixo com compensação: revoga os fixos ativos e insere o
+ * novo; se a inserção falhar, reativa os anteriores para o indicador nunca
+ * ficar sem link. Sem SQL novo — a janela entre revogar e inserir é curta
+ * e qualquer falha volta ao estado anterior ou avisa explicitamente.
+ */
+export async function swapFixedPortalLink(ops: FixedLinkSwapOps): Promise<{ token: string | null; error: string | null }> {
+  const current = await ops.listActiveFixedIds()
+  if (current.error) return { token: null, error: 'Erro ao gerar link fixo. Nada foi alterado.' }
+  if (current.ids.length) {
+    const revoked = await ops.revokeIds(current.ids)
+    if (revoked.error) return { token: null, error: 'Erro ao gerar link fixo. O link atual continua valendo.' }
+  }
+  const inserted = await ops.insertFixed()
+  if (!inserted.error && inserted.token) return { token: inserted.token, error: null }
+  if (current.ids.length) {
+    const restored = await ops.reactivateIds(current.ids)
+    if (!restored.error) {
+      return { token: null, error: 'Não foi possível gerar o novo link fixo. O link anterior foi mantido e continua valendo.' }
+    }
+    return { token: null, error: 'Não foi possível gerar o novo link fixo e o anterior não pôde ser reativado automaticamente. Gere um novo link fixo para restabelecer o acesso.' }
+  }
+  return { token: null, error: 'Erro ao gerar link fixo.' }
+}

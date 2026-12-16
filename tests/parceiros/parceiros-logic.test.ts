@@ -116,3 +116,78 @@ describe('indicador: comissão e portal', () => {
     expect(new Date(tempLinkExpiry(168, now)).getTime() - now.getTime()).toBe(168 * 3600 * 1000)
   })
 })
+
+describe('indicador turbinado: filtro, histórico, link fixo e integridade', () => {
+  it('filtro só com saldo, histórico agrupado e link fixo ativo', async () => {
+    const { filterCommissionContracts, groupPaymentsByContract, activeFixedToken, brlInputValue } =
+      await import('@/components/parceiros/parceiros-logic')
+    const contracts = [
+      { id: 1, status: 'Ativo' }, { id: 2, status: 'Ativo' }, { id: 3, status: 'Cancelado' },
+    ]
+    const status = [
+      { contract_id: 1, remaining_balance: 600 }, { contract_id: 2, remaining_balance: 0 },
+      { contract_id: 3, remaining_balance: 500 },
+    ]
+    expect(filterCommissionContracts(contracts, status, true).map((c) => c.id)).toEqual([1])
+    expect(filterCommissionContracts(contracts, status, false)).toHaveLength(3)
+    const grouped = groupPaymentsByContract([
+      { id: 1, contract_id: 1, amount_paid: 100, created_at: '2026-12-01T10:00:00' },
+      { id: 2, contract_id: 1, amount_paid: 300, created_at: '2026-12-10T10:00:00' },
+      { id: 3, contract_id: 2, amount_paid: 50, created_at: '2026-12-05T10:00:00' },
+    ])
+    expect(grouped.get(1)?.map((p) => p.id)).toEqual([2, 1])
+    expect(activeFixedToken([
+      { id: 'a', token: 'x', type: 'fixed', is_active: false },
+      { id: 'b', token: 'y', type: 'temporary', is_active: true },
+      { id: 'c', token: 'z', type: 'fixed', is_active: true },
+    ])?.id).toBe('c')
+    expect(brlInputValue(1234.5)).toBe('1.234,50')
+  })
+
+  it('pagamento validado: zero e acima do saldo são recusados antes da RPC', async () => {
+    const { validateCommissionPaymentInput } = await import('@/components/parceiros/parceiros-logic')
+    expect(validateCommissionPaymentInput('', 600).error).toBeTruthy()
+    expect(validateCommissionPaymentInput('0', 600).error).toBeTruthy()
+    expect(validateCommissionPaymentInput('700', 600).error).toContain('maior que o saldo')
+    expect(validateCommissionPaymentInput('600', 600)).toEqual({ amount: 600, error: null })
+    expect(validateCommissionPaymentInput('1.234,56', 2000).amount).toBeCloseTo(1234.56)
+  })
+
+  it('duplo envio bloqueado enquanto a ação está em voo', async () => {
+    const { SingleFlight } = await import('@/components/parceiros/parceiros-logic')
+    const flight = new SingleFlight()
+    let calls = 0
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => { release = resolve })
+    const first = flight.run('pay-1', async () => { calls++; await gate; return 'ok' })
+    const second = await flight.run('pay-1', async () => { calls++; return 'duplicado' })
+    expect(second).toBeNull()
+    release()
+    expect(await first).toBe('ok')
+    expect(calls).toBe(1)
+    // depois de concluir, a mesma ação pode rodar de novo
+    expect(await flight.run('pay-1', async () => 'de novo')).toBe('de novo')
+  })
+
+  it('falha ao inserir novo link fixo reativa o anterior', async () => {
+    const { swapFixedPortalLink } = await import('@/components/parceiros/parceiros-logic')
+    const events: string[] = []
+    const failed = await swapFixedPortalLink({
+      listActiveFixedIds: async () => ({ ids: ['old-1'], error: null }),
+      revokeIds: async (ids) => { events.push(`revoke:${ids.join(',')}`); return { error: null } },
+      insertFixed: async () => { events.push('insert'); return { token: null, error: 'boom' } },
+      reactivateIds: async (ids) => { events.push(`reactivate:${ids.join(',')}`); return { error: null } },
+    })
+    expect(events).toEqual(['revoke:old-1', 'insert', 'reactivate:old-1'])
+    expect(failed.token).toBeNull()
+    expect(failed.error).toContain('link anterior foi mantido')
+
+    const ok = await swapFixedPortalLink({
+      listActiveFixedIds: async () => ({ ids: ['old-1'], error: null }),
+      revokeIds: async () => ({ error: null }),
+      insertFixed: async () => ({ token: 'novo', error: null }),
+      reactivateIds: async () => { throw new Error('não deveria reativar') },
+    })
+    expect(ok).toEqual({ token: 'novo', error: null })
+  })
+})

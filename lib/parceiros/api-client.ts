@@ -16,7 +16,7 @@ import { getAppEnv } from '@/lib/env'
 import { getSessionOrganizationId } from '@/lib/session-token'
 import { saveClientGuardians, type GuardianLink } from '@/lib/client-guardians'
 import {
-  mergeParceiros, commissionTotals, onlyDigits, parceiroDadosPayload,
+  mergeParceiros, commissionTotals, onlyDigits, parceiroDadosPayload, swapFixedPortalLink,
   type Parceiro, type ParceiroDadosField, type ParceiroRole,
 } from '@/components/parceiros/parceiros-logic'
 
@@ -196,7 +196,7 @@ export async function makeIndicator(p: Parceiro, userId?: number | null): Promis
 }
 
 export async function fetchFichaExtras(p: Parceiro) {
-  const empty = { processes: [] as any[], contracts: [] as any[], indicatedContracts: [] as any[], commission: [] as any[], tokens: [] as any[], payables: [] as any[], referredBy: null as string | null, payablesAvailable: false }
+  const empty = { processes: [] as any[], contracts: [] as any[], indicatedContracts: [] as any[], commission: [] as any[], commissionPayments: [] as any[], tokens: [] as any[], payables: [] as any[], referredBy: null as string | null, payablesAvailable: false }
   if (!isSupabaseConfigured) return empty
   const jobs: Promise<any>[] = [
     p.clientId ? supabase.from('processes').select('id,number,type,status').eq('client_id', p.clientId).limit(100) : Promise.resolve({ data: [] }),
@@ -204,9 +204,10 @@ export async function fetchFichaExtras(p: Parceiro) {
     p.indicatorId ? supabase.from('contracts').select('id,client_id,clients(name),contractDate,contractValue,base_comissao,commissionValue,commissionPercent,commissionPaid,status').eq('indicator_id', p.indicatorId).eq('environment', getAppEnv()).order('contractDate', { ascending: false }).limit(100) : Promise.resolve({ data: [] }),
     p.indicatorId ? supabase.from('vw_indicator_commission_status').select('*').eq('indicator_id', p.indicatorId) : Promise.resolve({ data: [] }),
     p.indicatorId ? fetchIndicatorTokens(p.indicatorId).then((r) => ({ data: r.tokens })) : Promise.resolve({ data: [] }),
+    p.indicatorId ? fetchCommissionPayments(p.indicatorId).then((r) => ({ data: r.payments })) : Promise.resolve({ data: [] }),
     p.clientId ? trySelect('partner_payables', '*', 100).then(async (r) => r.available ? supabase.from('partner_payables').select('*').eq('client_id', p.clientId).limit(100) : { data: [], unavailable: true }) : Promise.resolve({ data: [] }),
   ]
-  const [proc, contr, indicated, commission, tokens, payables] = await Promise.all(jobs)
+  const [proc, contr, indicated, commission, commissionPayments, tokens, payables] = await Promise.all(jobs)
   let referredBy: string | null = null
   const indicatorIds = [...new Set((contr.data || []).map((c: any) => c.indicator_id).filter(Boolean))]
   if (indicatorIds.length) {
@@ -215,7 +216,7 @@ export async function fetchFichaExtras(p: Parceiro) {
   }
   return {
     processes: proc.data || [], contracts: contr.data || [], indicatedContracts: indicated.data || [],
-    commission: commission.data || [], tokens: tokens.data || [],
+    commission: commission.data || [], commissionPayments: commissionPayments.data || [], tokens: tokens.data || [],
     payables: payables.data || [], referredBy, payablesAvailable: !payables.unavailable,
   }
 }
@@ -358,30 +359,37 @@ export async function fetchIndicatorTokens(indicatorId: number): Promise<{ token
   return { tokens: data || [], error: error ? 'Erro ao buscar acessos.' : null }
 }
 
-/** Novo link fixo: revoga o fixo atual do mesmo escopo e gera outro. */
+/** Novo link fixo com compensação: se inserir o novo falhar, o anterior
+ *  é reativado — o indicador nunca fica sem link por falha no meio. */
 export async function generateFixedPortalLink(indicatorId: number): Promise<{ token: string | null; error: string | null }> {
   const organizationId = getSessionOrganizationId()
-  let revoke = supabase.from('indicator_tokens')
-    .update({ is_active: false })
-    .eq('indicator_id', indicatorId)
-    .eq('type', 'fixed')
-    .eq('environment', getAppEnv())
-  if (organizationId) revoke = revoke.eq('organization_id', organizationId)
-  const revoked = await revoke
-  if (revoked.error) return { token: null, error: 'Erro ao gerar link fixo.' }
-  const { data, error } = await supabase.from('indicator_tokens')
-    .insert({
-      indicator_id: indicatorId,
-      environment: getAppEnv(),
-      organization_id: organizationId,
-      type: 'fixed',
-      is_active: true,
-    })
-    .select('token')
-    .single()
-  return error
-    ? { token: null, error: 'Erro ao gerar link fixo.' }
-    : { token: data.token, error: null }
+  const environment = getAppEnv()
+  const scoped = (query: any) => {
+    let q = query.eq('indicator_id', indicatorId).eq('environment', environment)
+    if (organizationId) q = q.eq('organization_id', organizationId)
+    return q
+  }
+  return swapFixedPortalLink({
+    listActiveFixedIds: async () => {
+      const { data, error } = await scoped(supabase.from('indicator_tokens').select('id'))
+        .eq('type', 'fixed').eq('is_active', true)
+      return { ids: (data || []).map((row: any) => String(row.id)), error: error ? error.message : null }
+    },
+    revokeIds: async (ids) => {
+      const { error } = await scoped(supabase.from('indicator_tokens').update({ is_active: false })).in('id', ids)
+      return { error: error ? error.message : null }
+    },
+    insertFixed: async () => {
+      const { data, error } = await supabase.from('indicator_tokens')
+        .insert({ indicator_id: indicatorId, environment, organization_id: organizationId, type: 'fixed', is_active: true })
+        .select('token').single()
+      return error ? { token: null, error: error.message } : { token: data.token, error: null }
+    },
+    reactivateIds: async (ids) => {
+      const { error } = await scoped(supabase.from('indicator_tokens').update({ is_active: true })).in('id', ids)
+      return { error: error ? error.message : null }
+    },
+  })
 }
 
 /** Link temporário com validade em horas, no escopo atual. */
@@ -412,4 +420,16 @@ export async function togglePortalToken(tokenId: string, currentStatus: boolean)
   if (organizationId) query = query.eq('organization_id', organizationId)
   const { error } = await query
   return { error: error ? 'Erro ao alterar status do acesso.' : null }
+}
+
+/** Histórico de pagamentos de comissão do indicador, no escopo atual. */
+export async function fetchCommissionPayments(indicatorId: number): Promise<{ payments: any[]; error: string | null }> {
+  const organizationId = getSessionOrganizationId()
+  let query = supabase.from('commission_payments')
+    .select('id,contract_id,amount_paid,description,created_at')
+    .eq('indicator_id', indicatorId)
+    .eq('environment', getAppEnv())
+  if (organizationId) query = query.eq('organization_id', organizationId)
+  const { data, error } = await query.order('created_at', { ascending: false }).limit(500)
+  return { payments: data || [], error: error ? 'Erro ao buscar pagamentos.' : null }
 }

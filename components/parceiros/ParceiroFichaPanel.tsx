@@ -1,8 +1,9 @@
 'use client'
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { AlertTriangle, Clock, Copy, Link as LinkIcon, Loader2, Plus, Power, PowerOff, RefreshCw } from 'lucide-react'
+import { AlertTriangle, ChevronDown, Clock, Copy, Link as LinkIcon, Loader2, Plus, Power, PowerOff, RefreshCw } from 'lucide-react'
 import { BtnAcao } from '@/components/BtnAcao'
+import { usePrivacy } from '@/components/providers/PrivacyProvider'
 import { useAuth } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
 import {
@@ -13,8 +14,10 @@ import {
 } from '@/lib/parceiros/api-client'
 import {
   ROLE_LABELS, ageAlert, canEndClientRole, sharedCustodyCheck, validateGuardianQuick,
-  commissionTotals, commissionRowState, parseBRLInput, portalLink, portalTokenStatus,
-  tempLinkExpiry, formatBRL, type Parceiro, type ParceiroRole,
+  commissionTotals, commissionRowState, portalLink, portalTokenStatus, tempLinkExpiry,
+  formatBRL, brlInputValue, filterCommissionContracts, groupPaymentsByContract,
+  activeFixedToken, validateCommissionPaymentInput, SingleFlight,
+  type Parceiro, type ParceiroRole,
 } from './parceiros-logic'
 import { RoleBadges } from './ParceirosPage'
 
@@ -309,10 +312,18 @@ const formatDateBR = (value?: string | null) =>
 const formatDateTimeBR = (value?: string | null) =>
   value ? new Date(value).toLocaleString('pt-BR') : 'Nunca acessado'
 
+const MobileField = ({ label, children, className = '' }: { label: string; children: React.ReactNode; className?: string }) => (
+  <div className={`min-w-0 ${className}`}>
+    <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{label}</div>
+    <div className="mt-0.5 min-w-0 break-words text-sm text-slate-700">{children}</div>
+  </div>
+)
+
 /**
- * Aba Indicador: comissões por contrato (registrar pagamento, marcar paga)
- * e acessos ao portal (link fixo/temporário, revogar/reativar, copiar).
- * Mesmas ações e textos da tela antiga de Indicadores.
+ * Aba Indicador — desenho da tela antiga de Indicadores, turbinado:
+ * cartões de totais, tabela de comissões e portal com link fixo/temporário.
+ * Integridade: pagamento só pela RPC (saldo validado no banco), trava de
+ * duplo envio, nada otimista — após cada ação os dados vêm da fonte.
  */
 function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
   p: Parceiro
@@ -322,15 +333,27 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
   onMsg: (m: string) => void
   onReload: () => void
 }) {
+  const { isVisible } = usePrivacy()
+  const money = (v: number) => (isVisible('indicators_commissions') ? formatBRL(v) : 'R$ ••••')
   const [tokens, setTokens] = useState<any[]>(extras?.tokens || [])
   const [tempHours, setTempHours] = useState('24')
-  const [working, setWorking] = useState(false)
+  const [onlyBalance, setOnlyBalance] = useState(false)
+  const [expanded, setExpanded] = useState<number | null>(null)
+  const [workingKey, setWorkingKey] = useState<string | null>(null)
+  const flight = React.useRef(new SingleFlight())
   useEffect(() => { setTokens(extras?.tokens || []) }, [extras?.tokens])
+
+  const contracts = extras?.indicatedContracts || []
+  const statusRows = extras?.commission || []
+  const visibleContracts = filterCommissionContracts(contracts, statusRows, onlyBalance)
+  const paymentsByContract = groupPaymentsByContract(extras?.commissionPayments || [])
+  const currentFixed = activeFixedToken(tokens)
 
   if (!p.indicatorId) {
     return <p className="text-slate-500">Esta pessoa tem o papel de indicador, mas ainda não tem cadastro de indicador ligado — comissão e portal aparecem quando o vínculo existir.</p>
   }
   const indicatorId = p.indicatorId
+  const working = workingKey !== null
 
   const copyLink = async (token: string) => {
     try {
@@ -345,92 +368,237 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
     if (r.error) return onMsg(r.error)
     setTokens(r.tokens)
   }
-  const run = async (fn: () => Promise<{ error: string | null }>, ok: string, after?: () => Promise<void>) => {
-    setWorking(true)
-    const r = await fn()
-    setWorking(false)
-    onMsg(r.error || ok)
-    if (!r.error) { if (after) await after(); onReload() }
+  /** Uma ação por vez: duplo clique não duplica; sucesso recarrega da fonte. */
+  const run = async (key: string, fn: () => Promise<{ error: string | null }>, ok: string, after?: () => Promise<void>) => {
+    const result = await flight.current.run(key, async () => {
+      setWorkingKey(key)
+      try { return await fn() } finally { setWorkingKey(null) }
+    })
+    if (!result) return // já em voo: ignora o clique repetido
+    onMsg(result.error || ok)
+    if (!result.error) { if (after) await after(); onReload() }
+  }
+  const pay = (contract: any, balance: number) => (value: string, description: string) => {
+    const check = validateCommissionPaymentInput(value, balance)
+    if (check.error) return onMsg(check.error)
+    void run(`pay-${contract.id}`,
+      () => registerCommissionPayment({ contractId: contract.id, indicatorId, amount: check.amount, description }),
+      'Pagamento registrado!')
   }
   const newFixedLink = () => {
     if (!window.confirm(
       'Gerar um novo link fixo vai revogar imediatamente o link fixo atual. ' +
       'O indicador só terá acesso pelo novo link. Deseja continuar?'
     )) return
-    void run(async () => {
+    void run('fixed-link', async () => {
       const r = await generateFixedPortalLink(indicatorId)
       if (!r.error && r.token) await copyLink(r.token)
       return r
     }, 'Novo link fixo gerado com sucesso.', refreshTokens)
   }
-  const newTempLink = () => void run(async () => {
+  const newTempLink = () => void run('temp-link', async () => {
     const r = await generateTempPortalLink(indicatorId, tempLinkExpiry(parseInt(tempHours, 10)))
     if (!r.error && r.token) await copyLink(r.token)
     return r
   }, 'Link temporário gerado com sucesso.', refreshTokens)
+  const toggleToken = (token: any) => {
+    if (token.is_active && !window.confirm('Revogar este acesso? O indicador perde o acesso por este link imediatamente.')) return
+    void run(`token-${token.id}`, () => togglePortalToken(token.id, token.is_active),
+      token.is_active ? 'Acesso revogado.' : 'Acesso reativado.', refreshTokens)
+  }
+
+  const rowState = (contract: any) =>
+    commissionRowState(contract, statusRows.find((row: any) => row.contract_id === contract.id))
+  const rowClass = (row: ReturnType<typeof commissionRowState>) =>
+    row.isCancelado ? 'bg-red-50/50 opacity-75' : !row.hasBalance ? 'bg-emerald-50 hover:bg-emerald-100/50' : 'hover:bg-[#f6faff]'
+  const valueClass = (row: ReturnType<typeof commissionRowState>) =>
+    row.isCancelado ? 'line-through text-slate-500' : 'text-slate-900'
+
+  const actionCell = (contract: any, row: ReturnType<typeof commissionRowState>, mobile = false) => {
+    if (row.isCancelado) {
+      return <span className="inline-flex items-center rounded border border-red-200 bg-red-100 px-2 py-1 text-xs font-medium text-red-800">Cancelado</span>
+    }
+    const payments = paymentsByContract.get(contract.id) || []
+    return (
+      <div className={`flex flex-col gap-2 ${mobile ? '' : 'items-end'}`}>
+        {row.hasBalance
+          ? <CommissionPaymentFields contractId={contract.id} balance={row.balance} money={money}
+              disabled={busy || working} submitting={workingKey === `pay-${contract.id}`}
+              onPay={pay(contract, row.balance)} />
+          : <span className="text-sm font-semibold text-emerald-700">Quitado</span>}
+        <span className="flex flex-wrap items-center gap-2">
+          {payments.length > 0 && (
+            <button type="button" onClick={() => setExpanded(expanded === contract.id ? null : contract.id)}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:underline">
+              <ChevronDown size={14} className={expanded === contract.id ? 'rotate-180 transition-transform' : 'transition-transform'} />
+              Histórico ({payments.length})
+            </button>
+          )}
+          <BtnAcao slug="indicators.update" type="button" disabled={busy || working}
+            title="Marcação manual de controle. Não altera saldo nem pagamentos — quem manda no saldo é o registro de pagamento."
+            onClick={() => void run(`paid-${contract.id}`, () => toggleCommissionPaid(contract.id, row.commissionPaid),
+              row.commissionPaid ? 'Marcação manual removida.' : 'Comissão marcada como paga (marcação manual).')}
+            className="text-xs font-semibold text-slate-500 underline-offset-2 hover:text-blue-700 hover:underline disabled:opacity-40">
+            {row.commissionPaid ? 'Desmarcar paga (manual)' : 'Marcar como paga (manual)'}
+          </BtnAcao>
+        </span>
+      </div>
+    )
+  }
+
+  const historyList = (contractId: number) => (
+    <ul className="divide-y divide-slate-100">
+      {(paymentsByContract.get(contractId) || []).map((payment: any) => (
+        <li key={payment.id} className="flex flex-wrap items-baseline gap-x-3 py-2 text-sm">
+          <span className="font-semibold text-slate-800">{money(Number(payment.amount_paid || 0))}</span>
+          <span className="text-slate-500">{formatDateTimeBR(payment.created_at)}</span>
+          {payment.description && <span className="text-slate-600">— {payment.description}</span>}
+        </li>
+      ))}
+    </ul>
+  )
 
   return (
-    <div className="space-y-5">
-      <section aria-label="Comissões do indicador">
-        <p>Comissão total <strong>{formatBRL(totals.total)}</strong> · pago <strong>{formatBRL(totals.paid)}</strong> · saldo a pagar <strong>{formatBRL(totals.balance)}</strong></p>
-        <ul className="mt-2 divide-y divide-slate-100">
-          {(extras?.indicatedContracts || []).map((contract: any) => {
-            const status = (extras?.commission || []).find((row: any) => row.contract_id === contract.id)
-            const row = commissionRowState(contract, status)
-            return (
-              <li key={contract.id} className={`py-3 ${row.isCancelado ? 'opacity-75' : ''}`}>
-                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <span>Indicou <strong>{contract.clients?.name || `cliente ${contract.client_id}`}</strong></span>
-                  <span className="text-xs text-slate-400">Contrato {contract.id} · {contract.status}</span>
-                  {row.isCancelado
-                    ? <span className="rounded border border-red-200 bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">Cancelado</span>
-                    : !row.hasBalance && <span className="text-sm font-semibold text-emerald-700">Quitado</span>}
-                </div>
-                <p className="mt-1 text-slate-600">
-                  Base {formatBRL(Number(contract.base_comissao || 0))} · comissão {formatBRL(row.totalCommission)} ({contract.commissionPercent || 0}%)
-                  {' '}· pago {formatBRL(row.totalPaid)} · <strong>saldo {formatBRL(row.balance)}</strong>
-                  {row.commissionPaid ? ' · marcada como paga' : ''}
-                </p>
-                {!row.isCancelado && (
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    {row.hasBalance && (
-                      <CommissionPaymentFields contractId={contract.id} disabled={busy || working}
-                        onPay={(value, description) => run(
-                          () => registerCommissionPayment({ contractId: contract.id, indicatorId, amount: parseBRLInput(value), description }),
-                          'Pagamento registrado!',
-                        )} />
-                    )}
-                    <BtnAcao slug="indicators.update" type="button" disabled={busy || working}
-                      onClick={() => void run(() => toggleCommissionPaid(contract.id, row.commissionPaid),
-                        row.commissionPaid ? 'Comissão desmarcada como paga.' : 'Comissão marcada como paga.')}
-                      className={`${BTN} disabled:opacity-40`}>
-                      {row.commissionPaid ? 'Desmarcar paga' : 'Marcar como paga'}
-                    </BtnAcao>
+    <div className="space-y-6">
+      <section aria-label="Comissões do indicador" className="space-y-4">
+        <div className="relative flex flex-col gap-3 overflow-hidden rounded-xl border border-[#e3e8f2] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+          <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">Total de Comissões Geradas</p>
+            <p className="text-2xl font-bold text-slate-900">{money(totals.total)}</p>
+            <p className="mt-1 text-xs text-slate-500">Total pago: <strong className="text-slate-700">{money(totals.paid)}</strong></p>
+          </div>
+          <div className="sm:text-right">
+            <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">A Pagar</p>
+            {totals.balance > 0
+              ? <p className="text-2xl font-bold text-blue-600">{money(totals.balance)}</p>
+              : <p className="text-sm font-medium italic text-slate-500">O Indicador não tem comissões a receber.</p>}
+          </div>
+        </div>
+
+        <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-slate-600">
+          <input type="checkbox" checked={onlyBalance} onChange={(e) => setOnlyBalance(e.target.checked)}
+            className="h-4 w-4 rounded border-slate-300 accent-blue-600" />
+          Só com saldo a pagar
+          <span className="font-normal text-slate-400">({visibleContracts.length} de {contracts.length} contrato(s))</span>
+        </label>
+
+        <div className="overflow-hidden rounded-xl border border-[#e3e8f2] bg-white">
+          <div className="hidden overflow-x-auto md:block">
+            <table className="hidden w-full min-w-[800px] border-collapse text-left md:table">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <th className="p-4">Contrato</th>
+                  <th className="p-4 text-right">Base Comissão</th>
+                  <th className="p-4 text-right">Total Comissão</th>
+                  <th className="p-4 text-right">Total Pago</th>
+                  <th className="p-4 text-right">Saldo Devedor</th>
+                  <th className="p-4 text-center">Ação</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {visibleContracts.length === 0 ? (
+                  <tr><td colSpan={6} className="p-8 text-center text-slate-500">
+                    {contracts.length === 0 ? 'Nenhum contrato encontrado para este indicador.' : 'Nenhum contrato com saldo a pagar.'}
+                  </td></tr>
+                ) : visibleContracts.map((contract: any) => {
+                  const row = rowState(contract)
+                  return (
+                    <React.Fragment key={contract.id}>
+                      <tr className={`transition-colors ${rowClass(row)}`}>
+                        <td className={`p-4 ${row.isCancelado ? 'text-slate-500 line-through' : ''}`}>
+                          <div className="font-medium text-slate-900">{contract.clients?.name || 'Cliente Removido'}</div>
+                          <div className="text-xs text-slate-400">ID: {contract.id} · {contract.status}{contract.commissionPercent ? ` · ${contract.commissionPercent}%` : ''}</div>
+                        </td>
+                        <td className={`p-4 text-right font-medium ${valueClass(row)}`}>{money(Number(contract.base_comissao || 0))}</td>
+                        <td className={`p-4 text-right font-medium ${valueClass(row)}`}>{money(row.totalCommission)}</td>
+                        <td className={`p-4 text-right font-medium ${valueClass(row)}`}>{money(row.totalPaid)}</td>
+                        <td className={`p-4 text-right font-bold ${row.isCancelado ? 'text-slate-500 line-through' : 'text-emerald-600'}`}>{money(row.balance)}</td>
+                        <td className="p-4">{actionCell(contract, row)}</td>
+                      </tr>
+                      {expanded === contract.id && (
+                        <tr className="bg-[#f6faff]/60"><td colSpan={6} className="px-4 py-2">{historyList(contract.id)}</td></tr>
+                      )}
+                    </React.Fragment>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="divide-y divide-slate-100 md:hidden">
+            {visibleContracts.length === 0 ? (
+              <div className="p-6 text-center text-sm text-slate-500">
+                {contracts.length === 0 ? 'Nenhum contrato encontrado para este indicador.' : 'Nenhum contrato com saldo a pagar.'}
+              </div>
+            ) : visibleContracts.map((contract: any) => {
+              const row = rowState(contract)
+              return (
+                <div key={contract.id} className={`space-y-3 p-4 ${rowClass(row)}`}>
+                  <MobileField label="Contrato">
+                    <div className={`break-words font-semibold text-slate-900 ${row.isCancelado ? 'text-slate-500 line-through' : ''}`}>
+                      {contract.clients?.name || 'Cliente Removido'}
+                    </div>
+                    <div className="text-xs text-slate-400">ID: {contract.id} · {contract.status}</div>
+                  </MobileField>
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-3">
+                    <MobileField label="Base Comissão"><span className={`font-medium ${valueClass(row)}`}>{money(Number(contract.base_comissao || 0))}</span></MobileField>
+                    <MobileField label="Total Comissão"><span className={`font-medium ${valueClass(row)}`}>{money(row.totalCommission)}</span></MobileField>
+                    <MobileField label="Total Pago"><span className={`font-medium ${valueClass(row)}`}>{money(row.totalPaid)}</span></MobileField>
+                    <MobileField label="Saldo Devedor"><span className={`font-bold ${row.isCancelado ? 'text-slate-500 line-through' : 'text-emerald-600'}`}>{money(row.balance)}</span></MobileField>
                   </div>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-        {!extras?.indicatedContracts.length && <p className="text-slate-500">Nenhum cliente indicado com contrato ainda.</p>}
+                  <MobileField label="Ação">{actionCell(contract, row, true)}</MobileField>
+                  {expanded === contract.id && historyList(contract.id)}
+                </div>
+              )
+            })}
+          </div>
+        </div>
+        <p className="text-xs text-slate-400">
+          O saldo vem dos pagamentos registrados — registrar pagamento é o que baixa o saldo, com validação no banco.
+          “Marcar como paga (manual)” é só uma marcação de controle e não altera saldo nem pagamentos.
+        </p>
       </section>
 
-      <section aria-label="Acessos ao portal do indicador" className="space-y-3">
+      <section aria-label="Acessos ao portal do indicador" className="space-y-4">
         <h3 className="font-bold text-slate-800">Portal do indicador</h3>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="relative overflow-hidden rounded-xl border border-[#e3e8f2] bg-white p-4">
             <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
-            <h4 className="mb-2 flex items-center gap-2 font-bold text-slate-800"><LinkIcon size={18} className="text-blue-600" /> Link Fixo</h4>
-            <p className="mb-4 text-sm text-slate-600">Um link permanente que o indicador pode usar para consultar suas comissões a qualquer momento.</p>
+            <h4 className="mb-2 flex items-center gap-2 font-bold text-slate-800">
+              <LinkIcon size={18} className="text-blue-600" /> Link Fixo
+            </h4>
+            <p className="mb-4 text-sm text-slate-600">
+              Um link permanente que o indicador pode usar para consultar suas comissões a qualquer momento.
+            </p>
+            {currentFixed ? (
+              <div className="mb-3 flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
+                <span className="text-sm font-semibold text-emerald-800">Link fixo ativo desde {formatDateBR(currentFixed.created_at)}</span>
+                <button type="button" onClick={() => void copyLink(currentFixed.token)} title="Copiar Link"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-100">
+                  <Copy size={14} /> Copiar
+                </button>
+              </div>
+            ) : (
+              <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800">
+                Nenhum link fixo ativo no momento.
+              </p>
+            )}
             <BtnAcao slug="indicators.update" type="button" disabled={busy || working} onClick={newFixedLink}
               className="flex w-full items-center justify-center gap-2 rounded-lg border border-blue-200 bg-white px-4 py-2 font-medium text-blue-700 transition-colors hover:bg-[#f6faff] disabled:cursor-not-allowed disabled:opacity-40">
-              <RefreshCw size={16} /> Gerar Novo Link Fixo
+              {workingKey === 'fixed-link' ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />}
+              Gerar Novo Link Fixo
             </BtnAcao>
           </div>
+
           <div className="relative overflow-hidden rounded-xl border border-[#e3e8f2] bg-white p-4">
             <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-amber-400 to-orange-400" />
-            <h4 className="mb-2 flex items-center gap-2 font-bold text-slate-800"><Clock size={18} className="text-amber-600" /> Link Temporário</h4>
-            <p className="mb-4 text-sm text-slate-600">Um link com validade definida. Ideal para acessos pontuais e maior segurança.</p>
+            <h4 className="mb-2 flex items-center gap-2 font-bold text-slate-800">
+              <Clock size={18} className="text-amber-600" /> Link Temporário
+            </h4>
+            <p className="mb-4 text-sm text-slate-600">
+              Um link com validade definida. Ideal para acessos pontuais e maior segurança.
+            </p>
             <div className="flex gap-2">
               <select aria-label="Validade do link temporário" value={tempHours} onChange={(e) => setTempHours(e.target.value)}
                 className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500">
@@ -440,7 +608,8 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
               </select>
               <BtnAcao slug="indicators.update" type="button" disabled={busy || working} onClick={newTempLink}
                 className="flex items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-blue-600 px-4 py-2 font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40">
-                <Plus size={16} /> Gerar
+                {workingKey === 'temp-link' ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
+                Gerar
               </BtnAcao>
             </div>
           </div>
@@ -454,65 +623,141 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
               <RefreshCw size={14} /> Atualizar
             </button>
           </div>
-          {tokens.length === 0 ? (
-            <p className="rounded-xl border border-[#e3e8f2] p-6 text-center text-slate-500">Nenhum link gerado para este indicador.</p>
-          ) : (
-            <ul className="divide-y divide-slate-100 rounded-xl border border-[#e3e8f2] bg-white">
-              {tokens.map((token: any) => {
+          <div className="overflow-hidden rounded-xl border border-[#e3e8f2] bg-white">
+            <div className="hidden md:block">
+              <table className="hidden w-full table-fixed border-collapse text-left md:table">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
+                    <th className="w-[13%] px-2.5 py-3 font-medium">Tipo</th>
+                    <th className="w-[16%] px-2.5 py-3 font-medium">Gerado em</th>
+                    <th className="w-[16%] px-2.5 py-3 font-medium">Expira em</th>
+                    <th className="w-[23%] px-2.5 py-3 font-medium">Último acesso</th>
+                    <th className="w-[16%] px-2.5 py-3 font-medium">Status</th>
+                    <th className="w-[16%] px-2.5 py-3 text-right font-medium">Ações</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {tokens.length === 0 ? (
+                    <tr><td colSpan={6} className="p-6 text-center text-slate-500">Nenhum link gerado para este indicador.</td></tr>
+                  ) : tokens.map((token: any) => {
+                    const status = portalTokenStatus(token)
+                    return (
+                      <tr key={token.id} className="transition-colors hover:bg-slate-50">
+                        <td className="px-2.5 py-3 align-top">
+                          <span className={`syn-pill border ${token.type === 'fixed' ? 'border-blue-200 bg-blue-50 text-blue-700' : 'border-slate-200 bg-slate-100 text-slate-600'}`}>
+                            {token.type === 'fixed' ? 'Fixo' : 'Temporário'}
+                          </span>
+                        </td>
+                        <td className="px-2.5 py-3 align-top text-sm text-slate-600">{formatDateBR(token.created_at)}</td>
+                        <td className="px-2.5 py-3 align-top text-sm text-slate-600">{formatDateBR(token.expires_at)}</td>
+                        <td className="break-words px-2.5 py-3 align-top text-sm text-slate-600">{formatDateTimeBR(token.last_accessed_at)}</td>
+                        <td className="px-2.5 py-3 align-top">
+                          <span className={`syn-pill border ${status.colorClass}`}>{status.label}</span>
+                        </td>
+                        <td className="px-2.5 py-3 text-right align-top">
+                          <div className="flex items-center justify-end gap-1">
+                            <button type="button" onClick={() => void copyLink(token.token)} title="Copiar Link"
+                              className="rounded p-1.5 text-slate-500 transition-colors hover:bg-[#f6faff] hover:text-blue-700">
+                              <Copy size={16} />
+                            </button>
+                            <BtnAcao slug="indicators.update" type="button" disabled={busy || working}
+                              onClick={() => toggleToken(token)}
+                              title={token.is_active ? 'Revogar Acesso' : 'Reativar Acesso'}
+                              className={`rounded p-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${token.is_active ? 'text-slate-500 hover:bg-red-50 hover:text-red-600' : 'text-slate-500 hover:bg-emerald-50 hover:text-emerald-600'}`}>
+                              {workingKey === `token-${token.id}`
+                                ? <Loader2 size={16} className="animate-spin" />
+                                : token.is_active ? <PowerOff size={16} /> : <Power size={16} />}
+                            </BtnAcao>
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="divide-y divide-slate-100 md:hidden">
+              {tokens.length === 0 ? (
+                <div className="p-6 text-center text-sm text-slate-500">Nenhum link gerado para este indicador.</div>
+              ) : tokens.map((token: any) => {
                 const status = portalTokenStatus(token)
                 return (
-                  <li key={token.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 p-3">
-                    <span className={`rounded-full border px-2 py-0.5 text-xs font-medium ${token.type === 'fixed' ? 'border-blue-200 bg-blue-50 text-blue-700' : 'border-slate-200 bg-slate-100 text-slate-600'}`}>
-                      {token.type === 'fixed' ? 'Fixo' : 'Temporário'}
-                    </span>
-                    <span className={`rounded-full border px-2 py-0.5 text-xs font-medium ${status.colorClass}`}>{status.label}</span>
-                    <span className="text-slate-600">Gerado em {formatDateBR(token.created_at)}</span>
-                    <span className="text-slate-600">Expira em {formatDateBR(token.expires_at)}</span>
-                    <span className="text-slate-600">Último acesso: {formatDateTimeBR(token.last_accessed_at)}</span>
-                    <span className="ml-auto flex items-center gap-1">
-                      <button type="button" onClick={() => void copyLink(token.token)} title="Copiar Link"
-                        className="rounded p-1.5 text-slate-500 transition-colors hover:bg-[#f6faff] hover:text-blue-700">
-                        <Copy size={16} />
-                      </button>
-                      <BtnAcao slug="indicators.update" type="button" disabled={busy || working}
-                        onClick={() => void run(() => togglePortalToken(token.id, token.is_active),
-                          token.is_active ? 'Acesso revogado.' : 'Acesso reativado.', refreshTokens)}
-                        title={token.is_active ? 'Revogar Acesso' : 'Reativar Acesso'}
-                        className={`rounded p-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${token.is_active ? 'text-slate-500 hover:bg-red-50 hover:text-red-600' : 'text-slate-500 hover:bg-emerald-50 hover:text-emerald-600'}`}>
-                        {token.is_active ? <PowerOff size={16} /> : <Power size={16} />}
-                      </BtnAcao>
-                    </span>
-                  </li>
+                  <div key={token.id} className="space-y-3 p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <MobileField label="Tipo" className="flex-1">
+                        <span className={`syn-pill border ${token.type === 'fixed' ? 'border-blue-200 bg-blue-50 text-blue-700' : 'border-slate-200 bg-slate-100 text-slate-600'}`}>
+                          {token.type === 'fixed' ? 'Fixo' : 'Temporário'}
+                        </span>
+                      </MobileField>
+                      <MobileField label="Status">
+                        <span className={`syn-pill border ${status.colorClass}`}>{status.label}</span>
+                      </MobileField>
+                    </div>
+                    <div className="grid grid-cols-2 gap-x-3 gap-y-3">
+                      <MobileField label="Gerado em">{formatDateBR(token.created_at)}</MobileField>
+                      <MobileField label="Expira em">{formatDateBR(token.expires_at)}</MobileField>
+                      <MobileField label="Último acesso" className="col-span-2">{formatDateTimeBR(token.last_accessed_at)}</MobileField>
+                    </div>
+                    <MobileField label="Ações">
+                      <div className="grid grid-cols-2 gap-2">
+                        <button type="button" onClick={() => void copyLink(token.token)} title="Copiar Link"
+                          className="flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-slate-50 px-2 py-2 text-xs font-medium text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700">
+                          <Copy size={16} className="shrink-0" /> Copiar Link
+                        </button>
+                        <BtnAcao slug="indicators.update" type="button" disabled={busy || working}
+                          onClick={() => toggleToken(token)}
+                          title={token.is_active ? 'Revogar Acesso' : 'Reativar Acesso'}
+                          className={`flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-slate-50 px-2 py-2 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${token.is_active ? 'text-slate-600 hover:bg-red-50 hover:text-red-600' : 'text-slate-600 hover:bg-emerald-50 hover:text-emerald-600'}`}>
+                          {workingKey === `token-${token.id}`
+                            ? <Loader2 size={16} className="shrink-0 animate-spin" />
+                            : token.is_active ? <PowerOff size={16} className="shrink-0" /> : <Power size={16} className="shrink-0" />}
+                          {token.is_active ? 'Revogar' : 'Reativar'}
+                        </BtnAcao>
+                      </div>
+                    </MobileField>
+                  </div>
                 )
               })}
-            </ul>
-          )}
+            </div>
+          </div>
         </div>
       </section>
     </div>
   )
 }
 
-/** Valor + descrição + registrar, por contrato (como na tela antiga). */
-function CommissionPaymentFields({ contractId, disabled, onPay }: {
+/** Valor + descrição + registrar, por contrato (como na tela antiga),
+ *  com "pagar saldo inteiro" e trava enquanto o pagamento está em voo. */
+function CommissionPaymentFields({ contractId, balance, money, disabled, submitting, onPay }: {
   contractId: number
+  balance: number
+  money: (v: number) => string
   disabled: boolean
+  submitting: boolean
   onPay: (value: string, description: string) => void
 }) {
   const [value, setValue] = useState('')
   const [description, setDescription] = useState('')
+  const check = validateCommissionPaymentInput(value, balance)
   return (
     <span className="flex flex-wrap items-center gap-2">
       <input aria-label={`Valor do pagamento do contrato ${contractId}`} inputMode="decimal"
-        className={`${INPUT} w-32`} placeholder="Valor (R$)" value={value}
+        className={`${INPUT} w-32`} placeholder="Valor (R$)" value={value} disabled={disabled}
         onChange={(e) => setValue(e.target.value)} />
+      <button type="button" disabled={disabled} onClick={() => setValue(brlInputValue(balance))}
+        title={`Preencher com o saldo inteiro (${money(balance)})`}
+        className="rounded-xl border border-blue-200 px-2.5 py-2 text-xs font-bold text-blue-700 transition-colors hover:bg-[#f6faff] disabled:opacity-40">
+        Saldo inteiro
+      </button>
       <input aria-label={`Descrição do pagamento do contrato ${contractId}`}
-        className={`${INPUT} w-44`} placeholder="Descrição (opcional)" value={description}
+        className={`${INPUT} w-44`} placeholder="Descrição (opcional)" value={description} disabled={disabled}
         onChange={(e) => setDescription(e.target.value)} />
-      <BtnAcao slug="indicators.update" type="button" disabled={disabled || !parseBRLInput(value)}
+      <BtnAcao slug="indicators.update" type="button" disabled={disabled || !!check.error}
         onClick={() => { onPay(value, description); setValue(''); setDescription('') }}
-        className="rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-2 text-xs font-bold text-white disabled:opacity-40">
-        Registrar pagamento
+        className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-2 text-xs font-bold text-white disabled:opacity-40">
+        {submitting && <Loader2 size={14} className="animate-spin" />}
+        {submitting ? 'Registrando…' : 'Registrar pagamento'}
       </BtnAcao>
     </span>
   )
