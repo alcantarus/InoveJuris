@@ -86,13 +86,19 @@ describe('segurança contratos/GPS (A4) — FORWARD complementar', () => {
     expect(salvar).toContain('updated_by = v_actor')
     // Cancelar salvando / editar cancelado é barrado.
     expect(salvar).toContain("if v_status = 'Cancelado' then")
-    expect(salvar).toContain("if v_existing_contract.status = 'Cancelado' then")
+    expect(salvar).toContain("if v_existing_contract_status = 'Cancelado' then")
   })
 
   it('parcela paga/GPS/excedente é imutável e honorário aberto não muda estado', () => {
     const salvar = fnBody(fwd, 'app_salvar_contrato_v2')
-    expect(salvar).toContain("coalesce(v_existing_inst.kind,'honorarios') in ('gps_reembolso','excedente')")
-    expect(salvar).toContain('v_guide_id is distinct from v_existing_inst.gps_guide_id')
+    // Regressão 55000: escalares inicializados, nunca record sem linha.
+    expect(salvar).not.toContain('v_existing_inst')
+    expect(salvar).not.toContain('v_existing_contract record')
+    expect(salvar).toContain("coalesce(v_existing_kind,'honorarios') in ('gps_reembolso','excedente')")
+    expect(salvar).toContain('v_guide_id is distinct from v_existing_guide_id')
+    expect(salvar).toContain('v_existing_kind := null; v_existing_amount_paid := null;')
+    expect(salvar).toContain('select status into v_existing_contract_status from public.contracts')
+    expect(forward).toContain('correcao-parcela-duplicada-record-20261216')
     expect(salvar).toContain('Parcela paga, de reembolso GPS ou excedente é imutável')
     // Update de honorário aberto não toca amountPaid/status/kind/guia/excedente.
     const update = salvar.slice(salvar.indexOf('update public.installments i set'))

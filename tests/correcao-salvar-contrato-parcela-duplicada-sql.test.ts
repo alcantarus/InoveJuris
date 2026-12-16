@@ -31,6 +31,10 @@ describe('correção salvar contrato parcela duplicada (23505)', () => {
     expect(verify).toContain('correcao_duplicada_aplicada')
     expect(verify).toContain('ancora_1_declaracao_v_payload_ids')
     expect(verify).toContain('ancora_7_fim_loop_doencas')
+    expect(verify).toContain('correcao_record_55000_aplicada')
+    expect(verify).toContain('usa_v_existing_inst')
+    expect(verify).toContain('ancora_8_declaracao_v_existing_inst_record')
+    expect(verify).toContain('ancora_11_v_existing_contract_record')
     expect(verify).toContain('definicao_tem_crlf')
     expect(verify).toContain('definicao_completa')
     expect(verify).toContain('com_pagamento')
@@ -50,11 +54,13 @@ describe('correção salvar contrato parcela duplicada (23505)', () => {
     // cada âncora conferida e nomeada no aborto (a v1 abortou no
     // replace() exato de várias linhas contra a definição viva).
     expect(forward).toContain("replace(replace(v_def, E'\\r\\n', E'\\n'), E'\\r', E'\\n')")
-    expect(fwd.match(/regexp_replace\(v_patched,/g)?.length).toBe(7)
+    expect(fwd.match(/regexp_replace\(v_patched,/g)?.length).toBe(21)
     for (const ancora of ['1-declaracao-v_payload_ids',
       '2-parcela-repetida-pacote', '3-hash-idempotencia',
       '4-delete-so-aberto', '5-loop-principal-parcelas',
-      '6-kind-honorarios', '7-fim-loop-doencas']) {
+      '6-kind-honorarios', '7-fim-loop-doencas',
+      '8-declaracao-v_existing_inst-record', '9-select-v_existing_inst',
+      '10-campos-v_existing_inst', '11-v_existing_contract-record']) {
       expect(fwd).toContain(ancora)
     }
     expect(fwd).toContain('correção do id nulo ainda não aplicada')
@@ -73,7 +79,16 @@ describe('correção salvar contrato parcela duplicada (23505)', () => {
     expect(fwd).toContain('set "installmentNumber" = -id')
     expect(fwd).toContain('v_final_number')
     // Paga/GPS/excedente preserva número; hash sem created_at.
-    expect(fwd).toContain('v_existing_inst."installmentNumber"')
+    // Regressão 55000: nada de record indeterminado; escalares
+    // inicializados a cada parcela e select de colunas into escalares.
+    expect(fwd).toContain('correcao-parcela-duplicada-record-20261216')
+    expect(fwd).toContain('v_existing_kind text; v_existing_amount_paid numeric;')
+    expect(fwd).toContain('v_existing_kind := null; v_existing_amount_paid := null;')
+    expect(fwd).toContain('into v_existing_kind, v_existing_amount_paid, v_existing_is_excess,')
+    expect(fwd).toContain('v_row."installmentNumber" := v_existing_number;')
+    expect(fwd).not.toContain('v_existing_inst record; v_has_existing')
+    expect(fwd).not.toContain("select * into v_existing_inst from public.installments' ||")
+    expect(fwd).toContain('#record-55000')
     expect(fwd).toContain("p_contract - ''created_at''")
     expect(fwd).toContain("x - ''created_at''")
     // Erro legível e guardas de versão.
@@ -102,6 +117,13 @@ describe('correção salvar contrato parcela duplicada (23505)', () => {
     expect(seguranca).toContain('set "installmentNumber" = -id')
     expect(seguranca).toContain('"installmentNumber" = v_final_number')
     expect(seguranca).toContain('v_contract_id, v_final_number,')
+    expect(seguranca).toContain('correcao-parcela-duplicada-record-20261216')
+    // Só resta a string do verify embutido que reprova o record.
+    expect(seguranca).not.toContain('v_existing_inst record')
+    expect(seguranca).not.toContain('into v_existing_inst')
+    expect(seguranca).not.toContain('v_existing_inst.')
+    expect(seguranca).not.toContain('v_existing_contract record;')
+    expect(seguranca).toContain('v_existing_contract_status text;')
     expect(seguranca).toContain("(p_contract - 'created_at')::text")
     expect(seguranca).toContain("x - 'created_at'")
   })

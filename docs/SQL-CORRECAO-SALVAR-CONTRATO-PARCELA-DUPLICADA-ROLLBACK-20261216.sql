@@ -1,7 +1,8 @@
 -- ============================================================================
 -- CORREÇÃO SALVAR CONTRATO — PARCELA DUPLICADA (23505) — ROLLBACK
 -- Restaura app_salvar_contrato_v2 como estava antes do FORWARD mínimo.
--- Aviso: o rollback traz de volta o 23505 em edição com parcela mantida.
+-- Aviso: o rollback traz de volta o 23505 em edição com parcela mantida
+-- e o 55000 do record v_existing_inst em parcela nova.
 -- Nunca rebaixa o SQL de segurança já aplicado.
 -- ============================================================================
 begin;

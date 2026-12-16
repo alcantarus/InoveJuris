@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '@/lib/auth'
-import { Gift, ImageIcon, Printer, PartyPopper, MessageCircle } from 'lucide-react'
+import { Gift, PartyPopper, MessageCircle, AlertTriangle, RefreshCw } from 'lucide-react'
 import { BirthdayCardGenerator } from '../BirthdayCardGenerator'
 import { getBirthdays, type BirthdayPerson } from '@/lib/birthdays'
 import { motion, AnimatePresence } from 'motion/react'
@@ -16,6 +16,8 @@ export default function BirthdayWidget() {
   const [sentCards, setSentCards] = useState<string[]>([])
   const [generatedCards, setGeneratedCards] = useState<string[]>([])
   const [selectedClient, setSelectedClient] = useState<BirthdayPerson | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const confettiCanvasRef = useRef<HTMLCanvasElement | null>(null)
   const cardRef = useRef<HTMLDivElement | null>(null)
 
@@ -23,6 +25,8 @@ export default function BirthdayWidget() {
     if (!user) return
 
     try {
+      setLoading(true)
+      setLoadError(null)
       const allBirthdays = await getBirthdays()
       setBirthdays(allBirthdays)
       
@@ -38,6 +42,9 @@ export default function BirthdayWidget() {
       }
     } catch (error) {
       console.error('Erro ao verificar aniversariantes:', error)
+      setLoadError(error instanceof Error ? error.message : 'Não foi possível carregar os aniversariantes.')
+    } finally {
+      setLoading(false)
     }
   }, [user])
 
@@ -64,7 +71,7 @@ export default function BirthdayWidget() {
 
     // Sem worker: mais compatível entre navegadores e suficiente para o card.
     const celebrate = confetti.create(canvas, { resize: true })
-    const colors = ['#6366f1', '#8b5cf6', '#f59e0b', '#ec4899', '#10b981']
+    const colors = ['#2563eb', '#06b6d4', '#f59e0b', '#ec4899', '#10b981']
     let interval: number | undefined
 
     const burst = (strong: boolean) => {
@@ -166,7 +173,6 @@ export default function BirthdayWidget() {
     confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } })
   }
 
-  if (birthdays.length === 0) return null
 
   return (
     <div ref={cardRef} className="relative overflow-hidden bg-gradient-to-br from-white via-white to-blue-50/70 p-4 rounded-3xl border border-blue-100 sm:p-6 shadow-sm ring-1 ring-blue-100/60">
@@ -182,18 +188,36 @@ export default function BirthdayWidget() {
           <PartyPopper className="text-blue-600" />
           Aniversariantes de Hoje
         </h2>
-        <div className="flex items-center gap-2">
-          <span className="inline-flex animate-pulse items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-700 ring-1 ring-amber-200">
-            <PartyPopper className="h-3.5 w-3.5" />
-            Hoje!
-          </span>
-          <span className="bg-blue-100 text-blue-700 text-xs font-bold px-2 py-1 rounded-full">
-            {birthdays.length}
-          </span>
-        </div>
+        {birthdays.length > 0 && (
+          <div className="flex items-center gap-2">
+            <span className="inline-flex animate-pulse items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-700 ring-1 ring-amber-200">
+              <PartyPopper className="h-3.5 w-3.5" />
+              Hoje!
+            </span>
+            <span className="bg-blue-100 text-blue-700 text-xs font-bold px-2 py-1 rounded-full">
+              {birthdays.length}
+            </span>
+          </div>
+        )}
       </div>
       
       <div className="relative z-10 space-y-4">
+        {loading ? (
+          <p className="rounded-[18px] border border-[#e3e8f2] bg-white p-4 text-sm text-[#6f83a0]">Carregando aniversariantes de hoje…</p>
+        ) : loadError ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] border border-amber-200 bg-amber-50 p-4 text-amber-800" role="alert">
+            <p className="flex items-center gap-2 text-sm"><AlertTriangle size={16} /> {loadError}</p>
+            <button type="button" onClick={checkBirthdays} className="inline-flex min-h-[40px] items-center gap-2 rounded-[12px] bg-white px-3 py-2 text-sm font-bold text-blue-700 ring-1 ring-[#e3e8f2]">
+              <RefreshCw size={15} /> Tentar de novo
+            </button>
+          </div>
+        ) : birthdays.length === 0 ? (
+          <div className="rounded-[18px] border border-dashed border-[#cbd8ea] bg-white/80 p-5 text-center">
+            <span className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-[#edf5ff] text-blue-700"><Gift size={20} /></span>
+            <p className="text-sm font-extrabold text-[#16263f]">Nenhum aniversariante hoje</p>
+            <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-[#6f83a0]">Quando houver cliente, indicador ou bebê de salário-maternidade fazendo aniversário, o nome aparece aqui com o botão Gerar Card.</p>
+          </div>
+        ) : null}
         {birthdays.map((client) => (
           <div
             key={client.id}
@@ -205,16 +229,26 @@ export default function BirthdayWidget() {
               </div>
               <div className="min-w-0 flex-grow">
                 <h4 className="font-semibold text-slate-900 text-sm leading-tight truncate">{client.name}</h4>
-                <p className="text-xs text-slate-500 truncate">🎉 {client.age} anos</p>
+                <p className="text-xs text-slate-500 truncate">
+                    {client.type === 'maternity'
+                      ? `${client.age} ${client.age === 1 ? 'ano' : 'anos'}${client.childSex ? ` · ${client.childSex}` : ''}`
+                      : `${client.age} anos`}
+                  </p>
               </div>
             </div>
             <div className="flex items-center gap-1 flex-shrink-0">
               <button
+                type="button"
                 onClick={() => setSelectedClient(client)}
-                title={generatedCards.includes(client.id) ? 'Reemitir Cartão' : 'Gerar Cartão'}
-                className={BTN_ICON}
+                className={cn(
+                  'inline-flex min-h-[40px] items-center gap-2 rounded-[12px] px-3 py-2 text-xs font-extrabold text-white shadow-sm transition',
+                  client.type === 'maternity' && client.childSex === 'Feminino'
+                    ? 'bg-pink-500 hover:bg-pink-600'
+                    : 'bg-blue-600 hover:bg-blue-700',
+                )}
               >
-                {generatedCards.includes(client.id) ? <Printer className="w-4 h-4" /> : <ImageIcon className="w-4 h-4" />}
+                <Gift className="h-4 w-4" />
+                Gerar Card
               </button>
               <a
                 href={client.phone ? `https://wa.me/55${client.phone.replace(/\D/g, '')}?text=Parabéns, ${client.name}! A InoveJuris deseja um feliz aniversário!` : '#'}
@@ -238,6 +272,7 @@ export default function BirthdayWidget() {
           <BirthdayCardGenerator
             clientName={selectedClient.name}
             clientId={selectedClient.id}
+            childSex={selectedClient.type === 'maternity' ? selectedClient.childSex : undefined}
             onClose={() => setSelectedClient(null)}
             onSuccess={handleCardGenerated}
           />

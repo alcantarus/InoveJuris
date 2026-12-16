@@ -815,7 +815,7 @@ returns jsonb language plpgsql security definer
 set search_path to 'public', 'extensions' as $fn$
 declare
   v_err text; v_actor bigint; v_payload_user bigint;
-  v_hash text; v_existing record; v_existing_contract record;
+  v_hash text; v_existing record; v_existing_contract_status text;
   v_contract_id bigint; v_result jsonb;
   -- Allowlist do contrato (valores já tipados/validados)
   v_client_id bigint; v_product_id bigint; v_indicator_id bigint;
@@ -827,13 +827,21 @@ declare
   v_installments_count int;
   v_received numeric := 0; v_receivable numeric := 0;
   -- Parcelas
-  v_inst jsonb; v_inst_id bigint; v_existing_inst record;
+  v_inst jsonb; v_inst_id bigint;
+  -- Escalares inicializados (55000): record sem linha atribuída tem
+  -- estrutura indeterminada e acessar campo derruba a função.
+  v_existing_kind text; v_existing_amount_paid numeric;
+  v_existing_is_excess boolean; v_existing_status text;
+  v_existing_number int; v_existing_amount numeric;
+  v_existing_due_date timestamp with time zone;
+  v_existing_guide_id bigint; v_existing_awaiting_benefit boolean;
   v_amount numeric; v_due_date date; v_kind text; v_guide_id bigint;
   v_payload_ids bigint[] := '{}';
   v_used_numbers int[] := '{}'; v_next_number int := 1; v_final_number int;
   v_disease_id bigint;
 begin
   -- correcao-parcela-duplicada-20261216
+  -- correcao-parcela-duplicada-record-20261216
   v_err := public._app_scope_error(p_environment, p_organization_id,
     case when p_contract_id is null then 'contracts.create' else 'contracts.update' end);
   if v_err is not null then return jsonb_build_object('success', false, 'error', v_err); end if;
@@ -1012,18 +1020,18 @@ begin
   end if;
 
   if p_contract_id is not null then
-    select * into v_existing_contract from public.contracts
+    select status into v_existing_contract_status from public.contracts
      where id = p_contract_id and environment = p_environment
        and organization_id = p_organization_id for update;
     if not found then
       return jsonb_build_object('success', false, 'error', 'Contrato não encontrado neste ambiente/organização.');
     end if;
-    if v_existing_contract.status = 'Cancelado' then
+    if v_existing_contract_status = 'Cancelado' then
       return jsonb_build_object('success', false,
         'error', 'Contrato cancelado não é editável. Nada foi gravado.'); end if;
   end if;
   if v_status not in ('Aberto','Ativo','Quitado','Pendente','Inadimplente')
-     and (p_contract_id is null or v_status is distinct from v_existing_contract.status) then
+     and (p_contract_id is null or v_status is distinct from v_existing_contract_status) then
     return jsonb_build_object('success', false,
       'error', 'Situação do contrato inválida. Nada foi gravado.'); end if;
 
@@ -1078,29 +1086,40 @@ begin
         return jsonb_build_object('success', false,
           'error', 'Parcela repetida no salvamento. Nada foi gravado.'); end if;
       v_payload_ids := v_payload_ids || v_inst_id;
-      select * into v_existing_inst from public.installments
+      v_existing_kind := null; v_existing_amount_paid := null;
+      v_existing_is_excess := null; v_existing_status := null;
+      v_existing_number := null; v_existing_amount := null;
+      v_existing_due_date := null; v_existing_guide_id := null;
+      v_existing_awaiting_benefit := null;
+      select kind, "amountPaid", is_excess, status, "installmentNumber",
+             amount, "dueDate", gps_guide_id, awaiting_benefit
+        into v_existing_kind, v_existing_amount_paid, v_existing_is_excess,
+             v_existing_status, v_existing_number, v_existing_amount,
+             v_existing_due_date, v_existing_guide_id,
+             v_existing_awaiting_benefit
+        from public.installments
        where id = v_inst_id and contract_id = p_contract_id
          and environment = p_environment and organization_id = p_organization_id
        for update;
       if not found then
         return jsonb_build_object('success', false,
           'error', 'Parcela fora deste contrato/ambiente/organização. Nada foi gravado.'); end if;
-      if coalesce(v_existing_inst.kind,'honorarios') in ('gps_reembolso','excedente')
-         or coalesce(v_existing_inst."amountPaid",0) > 0.005
-         or coalesce(v_existing_inst.is_excess, false) then
+      if coalesce(v_existing_kind,'honorarios') in ('gps_reembolso','excedente')
+         or coalesce(v_existing_amount_paid,0) > 0.005
+         or coalesce(v_existing_is_excess, false) then
         -- Imutável: o payload tem de devolver a parcela como ela é.
-        if abs(v_amount - coalesce(v_existing_inst.amount,0)) > 0.005
-           or v_due_date <> v_existing_inst."dueDate"::date
-           or v_kind <> coalesce(v_existing_inst.kind,'honorarios')
-           or v_guide_id is distinct from v_existing_inst.gps_guide_id
+        if abs(v_amount - coalesce(v_existing_amount,0)) > 0.005
+           or v_due_date <> v_existing_due_date::date
+           or v_kind <> coalesce(v_existing_kind,'honorarios')
+           or v_guide_id is distinct from v_existing_guide_id
            or (nullif(v_inst->>'status','') is not null
-               and v_inst->>'status' <> v_existing_inst.status)
+               and v_inst->>'status' <> v_existing_status)
            or (nullif(v_inst->>'amountPaid','') is not null
                and abs(coalesce((v_inst->>'amountPaid')::numeric,0)
-                       - coalesce(v_existing_inst."amountPaid",0)) > 0.005)
+                       - coalesce(v_existing_amount_paid,0)) > 0.005)
            or (v_inst ? 'awaiting_benefit'
                and coalesce((v_inst->>'awaiting_benefit')::boolean, false)
-                   is distinct from coalesce(v_existing_inst.awaiting_benefit, false)) then
+                   is distinct from coalesce(v_existing_awaiting_benefit, false)) then
           return jsonb_build_object('success', false,
             'error', 'Parcela paga, de reembolso GPS ou excedente é imutável na edição. Nada foi gravado.');
         end if;
@@ -1306,16 +1325,27 @@ begin
     v_used_numbers := v_used_numbers || v_final_number;
     v_next_number := greatest(v_next_number, v_final_number + 1);
     if v_inst_id is not null then
-      select * into v_existing_inst from public.installments
+      v_existing_kind := null; v_existing_amount_paid := null;
+      v_existing_is_excess := null; v_existing_status := null;
+      v_existing_number := null; v_existing_amount := null;
+      v_existing_due_date := null; v_existing_guide_id := null;
+      v_existing_awaiting_benefit := null;
+      select kind, "amountPaid", is_excess, status, "installmentNumber",
+             amount, "dueDate", gps_guide_id, awaiting_benefit
+        into v_existing_kind, v_existing_amount_paid, v_existing_is_excess,
+             v_existing_status, v_existing_number, v_existing_amount,
+             v_existing_due_date, v_existing_guide_id,
+             v_existing_awaiting_benefit
+        from public.installments
        where id = v_inst_id and contract_id = v_contract_id
          and environment = p_environment and organization_id = p_organization_id;
       if not found then
         raise exception 'Parcela % fora deste contrato/escopo.', v_inst_id;
       end if;
-      if coalesce(v_existing_inst.kind,'honorarios') = 'honorarios'
-         and coalesce(v_existing_inst."amountPaid",0) <= 0.005
-         and not coalesce(v_existing_inst.is_excess, false)
-         and coalesce(v_existing_inst.status,'') in ('Aberto','Atrasada','Prorrogada','Prorrogado','Estornado','Estornada','Parcial','Antecipado','Antecipada') then
+      if coalesce(v_existing_kind,'honorarios') = 'honorarios'
+         and coalesce(v_existing_amount_paid,0) <= 0.005
+         and not coalesce(v_existing_is_excess, false)
+         and coalesce(v_existing_status,'') in ('Aberto','Atrasada','Prorrogada','Prorrogado','Estornado','Estornada','Parcial','Antecipado','Antecipada') then
         -- Honorário aberto: só cronograma. amountPaid, status, kind,
         -- gps_guide_id e is_excess ficam como o banco os tem.
         update public.installments i set
@@ -1681,6 +1711,15 @@ begin
             or v_def !~ 'insert into public\.contracts \(\s*client_id'
             or v_def !~ 'insert into public\.installments \(\s*contract_id') then
       raise exception 'Verify falhou: % ainda pode inserir id nulo (23502).', v_sig;
+    end if;
+    -- Regressão 55000: parcela/contrato existente nunca em record sem
+    -- linha atribuída; só escalares inicializados.
+    if v_sig like 'app_salvar_contrato_v2%'
+       and (v_def like '%v_existing_inst%'
+            or v_def like '%v_existing_contract record%'
+            or v_def not like '%correcao-parcela-duplicada-record-20261216%'
+            or v_def not like '%v_existing_contract_status%') then
+      raise exception 'Verify falhou: % ainda usa record indeterminado (55000).', v_sig;
     end if;
     select p.proconfig into v_config from pg_proc p
      where p.oid = to_regprocedure('public.' || v_sig);

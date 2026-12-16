@@ -1,5 +1,7 @@
 import { supabase } from '@/lib/supabase'
 import { fetchRolesForPeople, filterByRoles } from '@/lib/clients'
+import { getAppEnv } from '@/lib/env'
+import { awaitSessionReady, getSessionOrganizationId } from '@/lib/session-token'
 
 /**
  * Busca compartilhada de aniversariantes do dia.
@@ -11,6 +13,16 @@ import { fetchRolesForPeople, filterByRoles } from '@/lib/clients'
  * Esta função é somente leitura: não grava nada no banco.
  */
 
+export type ChildSex = 'Feminino' | 'Masculino'
+
+/** Sexo da criança: somente Feminino ou Masculino. */
+export function normalizeChildSex(value: unknown): ChildSex | undefined {
+  const normalized = String(value ?? '').trim().toLowerCase()
+  if (normalized === 'feminino' || normalized === 'f') return 'Feminino'
+  if (normalized === 'masculino' || normalized === 'm') return 'Masculino'
+  return undefined
+}
+
 export interface BirthdayPerson {
   id: string
   name: string
@@ -18,10 +30,12 @@ export interface BirthdayPerson {
   age: number
   type: 'client' | 'indicator' | 'maternity'
   phone?: string
+  childSex?: ChildSex
 }
 
 interface CacheEntry {
   at: number
+  key: string
   promise: Promise<BirthdayPerson[]>
 }
 
@@ -50,10 +64,26 @@ function isToday(date: Date, month: number, day: number): boolean {
 }
 
 async function loadBirthdays(): Promise<BirthdayPerson[]> {
+  // Dashboard Synapse: nunca consultar antes da sessão nem sem escopo.
+  // Sem organization_id explícito, a RLS da Fase 1 pode devolver vazio e o
+  // widget some como se não houvesse aniversariante.
+  await awaitSessionReady()
+  const environment = getAppEnv()
+  const organizationId = getSessionOrganizationId()
+  if (!organizationId) {
+    throw new Error('Organização ativa não identificada na sessão. Saia e entre novamente para ver os aniversariantes.')
+  }
+
   const [clientsRes, indicatorsRes, maternityRes] = await Promise.all([
-    supabase.from('clients').select('id, name, "birthDate", phone').not('"birthDate"', 'is', null),
-    supabase.from('indicators').select('id, name, data_nascimento, phone').not('data_nascimento', 'is', null),
-    supabase.from('contracts').select('id, rn_name, rn_birth_date').ilike('product', '%maternidade%').not('rn_birth_date', 'is', null),
+    supabase.from('clients').select('id, name, "birthDate", phone')
+      .eq('environment', environment).eq('organization_id', organizationId)
+      .not('"birthDate"', 'is', null),
+    supabase.from('indicators').select('id, name, data_nascimento, phone')
+      .eq('environment', environment).eq('organization_id', organizationId)
+      .not('data_nascimento', 'is', null),
+    supabase.from('contracts').select('id, rn_name, rn_birth_date, rn_sex')
+      .eq('environment', environment).eq('organization_id', organizationId)
+      .ilike('product', '%maternidade%').not('rn_birth_date', 'is', null),
   ])
 
   if (clientsRes.error) throw clientsRes.error
@@ -97,12 +127,13 @@ async function loadBirthdays(): Promise<BirthdayPerson[]> {
       id: `maternity_${contract.id}`,
       name: contract.rn_name || 'Recém-nascido',
       birthDate,
-      age: 0,
+      age: Math.max(currentYear - date.getFullYear(), 0),
       type: 'maternity',
+      childSex: normalizeChildSex(contract.rn_sex),
     }
   }
 
-  const rolesMap = await fetchRolesForPeople((clientsRes.data || []).map((c: any) => c.id))
+  const rolesMap = await fetchRolesForPeople((clientsRes.data || []).map((c: any) => c.id), environment)
   const clientPeople = filterByRoles(
     (clientsRes.data || []).map((c: any) => ({
       ...c,
@@ -123,7 +154,15 @@ async function loadBirthdays(): Promise<BirthdayPerson[]> {
 
 /** Retorna a Promise em cache enquanto ela estiver válida. */
 export function getBirthdays(): Promise<BirthdayPerson[]> {
-  if (cache && Date.now() - cache.at < TTL_MS) return cache.promise
+  const today = new Date()
+  const key = [
+    getAppEnv(),
+    getSessionOrganizationId() || 'sem-organizacao',
+    today.getFullYear(),
+    today.getMonth() + 1,
+    today.getDate(),
+  ].join('|')
+  if (cache && cache.key === key && Date.now() - cache.at < TTL_MS) return cache.promise
 
   const promise = loadBirthdays().catch((error) => {
     // Não guarda falha em cache: a próxima chamada tenta novamente.
@@ -131,7 +170,7 @@ export function getBirthdays(): Promise<BirthdayPerson[]> {
     throw error
   })
 
-  cache = { at: Date.now(), promise }
+  cache = { at: Date.now(), key, promise }
   return promise
 }
 

@@ -8,6 +8,9 @@ import { motion, AnimatePresence } from 'motion/react'
 import confetti from 'canvas-confetti'
 import { toast } from 'sonner'
 import { BTN_ICON, BTN_OUTLINE, BTN_PRIMARY_FOOTER } from '@/lib/button-styles'
+import { getAppEnv } from '@/lib/env'
+import { awaitSessionReady, getSessionOrganizationId } from '@/lib/session-token'
+import type { ChildSex } from '@/lib/birthdays'
 
 interface BirthdayTemplate {
   id: string
@@ -105,6 +108,8 @@ const FALLBACK_TEMPLATES: BirthdayTemplate[] = [
 interface BirthdayCardGeneratorProps {
   clientName: string
   clientId: string
+  /** Bebê de salário-maternidade: somente Feminino (rosa) ou Masculino (azul). */
+  childSex?: ChildSex
   onClose: () => void
   onSuccess?: (clientId: string) => void
   onGenerated?: (clientId: string) => void
@@ -150,9 +155,18 @@ function blobFromDataUrl(dataUrl: string): Blob {
   return new Blob([bytes], { type: mime })
 }
 
-export function BirthdayCardGenerator({ 
-  clientName, 
-  clientId, 
+function templateMatchesChildSex(template: BirthdayTemplate, childSex?: ChildSex): boolean {
+  if (!childSex) return false
+  const name = template.name.toLowerCase()
+  return childSex === 'Feminino'
+    ? /feminino|menina|rosa/.test(name)
+    : /masculino|menino|azul/.test(name)
+}
+
+export function BirthdayCardGenerator({
+  clientName,
+  clientId,
+  childSex,
   onClose, 
   onSuccess,
   onGenerated,
@@ -187,10 +201,17 @@ export function BirthdayCardGenerator({
       try {
         setIsLoadingData(true)
 
-        // Apenas temas ativos. O environment é injetado pelo cliente Supabase.
+        // Modelos já cadastrados em Configurações › Marketing, no escopo da sessão.
+        await awaitSessionReady()
+        const environment = getAppEnv()
+        const organizationId = getSessionOrganizationId()
+        if (!organizationId) throw new Error('Organização ativa não identificada na sessão.')
+
         const { data: dbTemplates, error: tError } = await supabase
           .from('birthday_templates')
           .select('*')
+          .eq('environment', environment)
+          .eq('organization_id', organizationId)
           .eq('is_active', true)
 
         if (tError) {
@@ -199,12 +220,17 @@ export function BirthdayCardGenerator({
 
         if (!tError && dbTemplates && dbTemplates.length > 0) {
           setTemplates(dbTemplates)
-          setSelectedTemplate(dbTemplates[0])
+          setSelectedTemplate(
+            dbTemplates.find((template: BirthdayTemplate) => templateMatchesChildSex(template, childSex))
+            || dbTemplates[0],
+          )
         }
 
         const { data: dbMessages, error: mError } = await supabase
           .from('birthday_messages')
           .select('content')
+          .eq('environment', environment)
+          .eq('organization_id', organizationId)
           .eq('is_active', true)
 
         if (mError) {
@@ -228,7 +254,7 @@ export function BirthdayCardGenerator({
     }
 
     loadConfig()
-  }, [])
+  }, [childSex])
 
   // Detecta compartilhamento de arquivo (Web Share API nível 2).
   useEffect(() => {
@@ -285,6 +311,14 @@ export function BirthdayCardGenerator({
 
     ctx.drawImage(backgroundImageRef.current, 0, 0, canvas.width, canvas.height)
 
+    // Bebê: Feminino rosa, Masculino azul. Se o Marketing já tiver modelo
+    // nomeado para o sexo, ele é selecionado acima; sem modelo nomeado, a
+    // cor entra como véu sobre a arte configurada, sem trocar a arte.
+    if (childSex && !templateMatchesChildSex(selectedTemplate, childSex)) {
+      ctx.fillStyle = childSex === 'Feminino' ? 'rgba(236,72,153,0.28)' : 'rgba(37,99,235,0.28)'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+    }
+
     // Configurações de texto
     ctx.fillStyle = selectedTemplate.text_color || '#ffffff'
     ctx.textAlign = selectedTemplate.text_align || 'center'
@@ -331,7 +365,7 @@ export function BirthdayCardGenerator({
     }
 
     return { dataUrl, blob: blobFromDataUrl(dataUrl) }
-  }, [displayName, selectedTemplate, selectedMessage, isGhostMode])
+  }, [displayName, selectedTemplate, selectedMessage, isGhostMode, childSex])
 
   const fileName = `aniversario-${(displayName || 'cliente').toLowerCase().replace(/[^a-z0-9]/g, '')}.png`
 
@@ -345,10 +379,18 @@ export function BirthdayCardGenerator({
     }
 
     const isValidUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(selectedTemplate.id)
+    await awaitSessionReady()
+    const organizationId = getSessionOrganizationId()
+    if (!organizationId) {
+      console.error('Erro ao salvar log de marketing: organização ativa não identificada na sessão.')
+      return
+    }
     const { error } = await supabase.from('marketing_logs').insert([{
       client_id: id,
       template_id: isValidUUID ? selectedTemplate.id : null,
       type,
+      environment: getAppEnv(),
+      organization_id: organizationId,
     }])
 
     if (error) console.error('Erro ao salvar log de marketing:', error)
@@ -655,7 +697,7 @@ export function BirthdayCardGenerator({
               {/* O Cartão (O que será renderizado no PNG) */}
               <div
                 ref={cardRef}
-                className="relative w-full max-w-[500px] min-w-[400px] min-h-[400px] aspect-square shadow-2xl flex flex-col items-center justify-center text-center overflow-hidden bg-white"
+                className="relative aspect-square w-[min(500px,calc(100vw-3rem))] shadow-2xl flex flex-col items-center justify-center text-center overflow-hidden bg-white"
                 style={{
                   boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
                   backgroundColor: '#ffffff'
@@ -670,8 +712,12 @@ export function BirthdayCardGenerator({
                   crossOrigin="anonymous"
                 />
 
-                {/* Overlay escuro/claro opcional para garantir leitura do texto */}
-                {/* <div className="absolute inset-0 bg-black/10 z-10 pointer-events-none"></div> */}
+                {childSex && !templateMatchesChildSex(selectedTemplate, childSex) && (
+                  <div
+                    aria-hidden="true"
+                    className={childSex === 'Feminino' ? 'absolute inset-0 z-10 bg-pink-500/25 pointer-events-none' : 'absolute inset-0 z-10 bg-blue-600/25 pointer-events-none'}
+                  />
+                )}
 
                 {/* Nome Dinâmico */}
                 <div 

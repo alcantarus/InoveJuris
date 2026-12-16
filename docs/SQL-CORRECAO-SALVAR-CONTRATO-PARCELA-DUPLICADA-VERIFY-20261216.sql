@@ -89,6 +89,10 @@ with def as (
 )
 select
   d like '%correcao-parcela-duplicada-20261216%' as correcao_duplicada_aplicada,
+  d like '%correcao-parcela-duplicada-record-20261216%'
+    as correcao_record_55000_aplicada,
+  d like '%v_existing_inst%' as usa_v_existing_inst,
+  d ~ 'v_existing_contract\s+record\s*;' as usa_v_existing_contract_record,
   d like '%correcao-salvar-contrato-id-20261216%' as correcao_id_aplicada,
   position(E'\r' in d) > 0 as definicao_tem_crlf,
   d ~ 'v_payload_ids\s+bigint\[\]\s*:=\s*''\{\}''(?:::bigint\[\])?\s*;'
@@ -111,6 +115,15 @@ select
     as ancora_6_kind_honorarios,
   d ~ ('end\s+loop;\s+if\s+to_regclass\(\s*''public\.contract_diseases''\s*\)\s+is\s+not\s+null\s+then')
     as ancora_7_fim_loop_doencas,
+  d ~ 'v_existing_inst\s+record\s*;'
+    as ancora_8_declaracao_v_existing_inst_record,
+  d ~ 'select\s+\*\s+into\s+v_existing_inst\s+from\s+public\.installments'
+    as ancora_9_select_v_existing_inst,
+  d ~ 'v_existing_inst\.' as ancora_10_campos_v_existing_inst,
+  (d ~ 'v_existing_contract\s+record\s*;'
+   and d ~ 'select\s+\*\s+into\s+v_existing_contract\s+from\s+public\.contracts'
+   and d ~ 'v_existing_contract\.status')
+    as ancora_11_v_existing_contract_record,
   length(d) as definicao_bytes,
   d as definicao_completa
 from def;

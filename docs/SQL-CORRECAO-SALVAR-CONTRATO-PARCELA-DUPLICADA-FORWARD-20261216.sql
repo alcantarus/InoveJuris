@@ -42,8 +42,16 @@
 -- Escopo environment + organization_id, permissão e grants intactos
 -- (CREATE OR REPLACE sobre a mesma assinatura preserva a ACL).
 -- Idempotente; no-op se a correção já estiver aplicada; aborta sem
--- alterar nada em versão desconhecida, sem a correção do id ou com
--- segurança sem esta correção.
+-- alterar nada em versão desconhecida ou sem a correção do id.
+--
+-- Regressão 55000 (record "v_existing_inst" is not assigned yet): a
+-- versão já aplicada lia a parcela existente num record; em parcela
+-- nova o record nunca era atribuído e acessar campo na condição
+-- derrubava a função, mesmo com v_has_existing tratado. Esta versão
+-- também corrige a função JÁ aplicada (âncoras 8-11), trocando o
+-- record por escalares inicializados a cada parcela; o mesmo vale
+-- para v_existing_contract da versão de segurança. Sem record
+-- indeterminado, parcela nova segue o caminho de número livre.
 -- ============================================================================
 begin;
 
@@ -63,11 +71,148 @@ begin
   end if;
   v_def := pg_get_functiondef(v_oid);
 
-  if v_def like '%correcao-parcela-duplicada-20261216%' then
-    raise notice 'Correção da parcela duplicada já aplicada em %. Nada a fazer.', v_sig;
+  if v_def like '%correcao-parcela-duplicada-record-20261216%' then
+    raise notice 'Correção da parcela duplicada (55000) já aplicada em %. Nada a fazer.', v_sig;
     return;
   end if;
-  if v_def not ilike '%jsonb_populate_record%' then
+  -- Normaliza a definição viva antes de casar âncoras: CRLF/CR do
+  -- arquivo colado no Supabase vira LF. Só o texto da função muda de
+  -- quebra de linha; nenhuma regra é alterada por esta normalização.
+  v_patched := replace(replace(v_def, E'\r\n', E'\n'), E'\r', E'\n');
+
+  if v_patched like '%correcao-parcela-duplicada-20261216%' then
+    -- Função já corrigida do 23505, mas com o 55000 do record.
+    -- Âncoras 8-11 nomeadas; 11 só existe na versão de segurança.
+    if v_patched !~ 'v_existing_inst\s+record\s*;' then
+      v_missing := v_missing || ' [8-declaracao-v_existing_inst-record]';
+    end if;
+    if v_patched !~ 'select\s+\*\s+into\s+v_existing_inst\s+from\s+public\.installments' then
+      v_missing := v_missing || ' [9-select-v_existing_inst]';
+    end if;
+    if v_patched !~ 'v_existing_inst\.' then
+      v_missing := v_missing || ' [10-campos-v_existing_inst]';
+    end if;
+    if v_patched not ilike '%jsonb_populate_record%'
+       and (v_patched !~ 'v_existing_contract\s+record\s*;'
+            or v_patched !~ 'select\s+\*\s+into\s+v_existing_contract\s+from\s+public\.contracts'
+            or v_patched !~ 'v_existing_contract\.status') then
+      v_missing := v_missing || ' [11-v_existing_contract-record]';
+    end if;
+    if v_missing <> '' then
+      raise exception 'Abortado: % está numa versão desconhecida; âncoras ausentes:%. Nada foi alterado; rode o VERIFY e envie a última linha (âncoras + definição).', v_sig, v_missing;
+    end if;
+
+    execute $backup$
+      create table if not exists public._correcao_parcela_duplicada_backup_20261216 (
+        objeto text primary key,
+        definicao text not null,
+        criado_em timestamptz not null default now()
+      );
+      revoke all on table public._correcao_parcela_duplicada_backup_20261216
+        from public, anon, authenticated;
+    $backup$;
+    -- Backup da versão com 55000 em chave própria: o backup original
+    -- (antes do 23505) continua intacto para o rollback mínimo.
+    execute $backup$
+      insert into public._correcao_parcela_duplicada_backup_20261216
+        (objeto, definicao)
+      values ($1, $2)
+      on conflict (objeto) do update
+        set definicao = excluded.definicao, criado_em = now()
+    $backup$ using v_sig || '#record-55000', v_def;
+
+    -- 8) Declaração: record vira escalares inicializados (null).
+    v_before := v_patched;
+    v_patched := regexp_replace(v_patched,
+      'v_existing_inst\s+record\s*;',
+      'v_existing_kind text; v_existing_amount_paid numeric;'
+      || E'\n  v_existing_is_excess boolean; v_existing_status text;'
+      || E'\n  v_existing_number int; v_existing_amount numeric;'
+      || E'\n  v_existing_due_date timestamp with time zone;'
+      || E'\n  v_existing_guide_id bigint; v_existing_awaiting_benefit boolean;'
+      || E'\n  -- correcao-parcela-duplicada-record-20261216' || E'\n  ');
+    if v_patched = v_before then
+      raise exception 'Abortado: âncora 8-declaracao-v_existing_inst-record não casou. Nada foi alterado; rode o VERIFY e envie a última linha.';
+    end if;
+
+    -- 9) Leitura: select * into record vira select de colunas into
+    --    escalares (sem linha, escalares ficam null, nunca 55000).
+    v_before := v_patched;
+    v_patched := regexp_replace(v_patched,
+      'select\s+\*\s+into\s+v_existing_inst\s+from\s+public\.installments',
+      'select kind, "amountPaid", is_excess, status, "installmentNumber",'
+      || E'\n             amount, "dueDate", gps_guide_id, awaiting_benefit'
+      || E'\n        into v_existing_kind, v_existing_amount_paid, v_existing_is_excess,'
+      || E'\n             v_existing_status, v_existing_number, v_existing_amount,'
+      || E'\n             v_existing_due_date, v_existing_guide_id,'
+      || E'\n             v_existing_awaiting_benefit'
+      || E'\n        from public.installments', 'g');
+    if v_patched = v_before then
+      raise exception 'Abortado: âncora 9-select-v_existing_inst não casou. Nada foi alterado; rode o VERIFY e envie a última linha.';
+    end if;
+
+    -- 10) Campos do record viram os escalares.
+    v_before := v_patched;
+    v_patched := regexp_replace(v_patched,
+      'v_existing_inst\."amountPaid"', 'v_existing_amount_paid', 'g');
+    v_patched := regexp_replace(v_patched,
+      'v_existing_inst\."installmentNumber"', 'v_existing_number', 'g');
+    v_patched := regexp_replace(v_patched,
+      'v_existing_inst\."dueDate"', 'v_existing_due_date', 'g');
+    v_patched := regexp_replace(v_patched,
+      'v_existing_inst\.kind', 'v_existing_kind', 'g');
+    v_patched := regexp_replace(v_patched,
+      'v_existing_inst\.is_excess', 'v_existing_is_excess', 'g');
+    v_patched := regexp_replace(v_patched,
+      'v_existing_inst\.status', 'v_existing_status', 'g');
+    v_patched := regexp_replace(v_patched,
+      'v_existing_inst\.amount', 'v_existing_amount', 'g');
+    v_patched := regexp_replace(v_patched,
+      'v_existing_inst\.gps_guide_id', 'v_existing_guide_id', 'g');
+    v_patched := regexp_replace(v_patched,
+      'v_existing_inst\.awaiting_benefit', 'v_existing_awaiting_benefit', 'g');
+    if v_patched = v_before or v_patched like '%v_existing_inst%' then
+      raise exception 'Abortado: âncora 10-campos-v_existing_inst não casou. Nada foi alterado; rode o VERIFY e envie a última linha.';
+    end if;
+
+    -- 11) Versão de segurança: v_existing_contract idem (contrato
+    --     novo nunca atribuía o record e a condição acessava status).
+    if v_patched not ilike '%jsonb_populate_record%' then
+      v_before := v_patched;
+      v_patched := regexp_replace(v_patched,
+        'v_existing_contract\s+record\s*;',
+        'v_existing_contract_status text;');
+      v_patched := regexp_replace(v_patched,
+        'select\s+\*\s+into\s+v_existing_contract\s+from\s+public\.contracts',
+        'select status into v_existing_contract_status from public.contracts');
+      v_patched := regexp_replace(v_patched,
+        'v_existing_contract\.status', 'v_existing_contract_status', 'g');
+      if v_patched = v_before
+         or v_patched like '%v_existing_contract record%'
+         or v_patched like '%into v_existing_contract %' then
+        raise exception 'Abortado: âncora 11-v_existing_contract-record não casou. Nada foi alterado; rode o VERIFY e envie a última linha.';
+      end if;
+    end if;
+
+    if v_patched not like '%correcao-parcela-duplicada-record-20261216%'
+       or v_patched like '%v_existing_inst%' then
+      raise exception 'Abortado: reescrita da função não conferiu. Nada foi alterado; rode o VERIFY e envie a última linha (âncoras + definição).';
+    end if;
+    execute v_patched;
+    v_def := pg_get_functiondef(to_regprocedure('public.' || v_sig));
+    if v_def not like '%correcao-parcela-duplicada-record-20261216%'
+       or v_def like '%v_existing_inst%' then
+      raise exception 'Verify falhou: % sem a correção do record (55000).', v_sig;
+    end if;
+    if has_table_privilege('anon',
+         'public._correcao_parcela_duplicada_backup_20261216', 'select')
+       or has_table_privilege('authenticated',
+         'public._correcao_parcela_duplicada_backup_20261216', 'select') then
+      raise exception 'Verify falhou: backup da correção acessível por anon/authenticated.';
+    end if;
+    return;
+  end if;
+  if v_patched not ilike '%jsonb_populate_record%' then
     raise exception 'Abortado: SQL de segurança em versão sem a correção da parcela duplicada. Aplique o SQL de segurança atualizado. Nada foi alterado.';
   end if;
   -- A função vigente já passou pela correção do id nulo (23502); sem ela
@@ -77,11 +222,6 @@ begin
           or v_def like '%values (v_row.*)%') then
     raise exception 'Abortado: correção do id nulo ainda não aplicada em %. Rode antes SQL-CORRECAO-SALVAR-CONTRATO-ID-FORWARD-20261216.sql. Nada foi alterado.', v_sig;
   end if;
-
-  -- Normaliza a definição viva antes de casar âncoras: CRLF/CR do
-  -- arquivo colado no Supabase vira LF. Só o texto da função muda de
-  -- quebra de linha; nenhuma regra é alterada por esta normalização.
-  v_patched := replace(replace(v_def, E'\r\n', E'\n'), E'\r', E'\n');
 
   -- Guardas da versão conhecida, por regex tolerante a espaço/cast.
   -- Cada âncora que faltar é nomeada no aborto.
@@ -124,8 +264,14 @@ begin
     'v_payload_ids\s+bigint\[\]\s*:=\s*''\{\}''(?:::bigint\[\])?\s*;',
     'v_payload_ids bigint[] := ''{}'';'
     || E'\n  v_used_numbers int[] := ''{}''; v_next_number int := 1;'
-    || E'\n  v_final_number int; v_existing_inst record; v_has_existing boolean;'
-    || E'\n  -- correcao-parcela-duplicada-20261216');
+    || E'\n  v_final_number int; v_has_existing boolean;'
+    || E'\n  v_existing_kind text; v_existing_amount_paid numeric;'
+    || E'\n  v_existing_is_excess boolean; v_existing_status text;'
+    || E'\n  v_existing_number int; v_existing_amount numeric;'
+    || E'\n  v_existing_due_date timestamp with time zone;'
+    || E'\n  v_existing_guide_id bigint; v_existing_awaiting_benefit boolean;'
+    || E'\n  -- correcao-parcela-duplicada-20261216'
+    || E'\n  -- correcao-parcela-duplicada-record-20261216');
   if v_patched = v_before then
     raise exception 'Abortado: âncora 1-declaracao-v_payload_ids não casou. Nada foi alterado; rode o VERIFY e envie a última linha.';
   end if;
@@ -228,8 +374,19 @@ begin
     || 'if\s+v_row\.id\s+is\s+not\s+null\s+and\s+p_contract_id\s+is\s+not\s+null\s+then',
     'v_row.kind := coalesce(nullif(v_row.kind,''''), ''honorarios'');' || E'\n'
     || '    v_has_existing := false;' || E'\n'
+    || '    v_existing_kind := null; v_existing_amount_paid := null;' || E'\n'
+    || '    v_existing_is_excess := null; v_existing_status := null;' || E'\n'
+    || '    v_existing_number := null; v_existing_amount := null;' || E'\n'
+    || '    v_existing_due_date := null; v_existing_guide_id := null;' || E'\n'
+    || '    v_existing_awaiting_benefit := null;' || E'\n'
     || '    if v_row.id is not null and p_contract_id is not null then' || E'\n'
-    || '      select * into v_existing_inst from public.installments' || E'\n'
+    || '      select kind, "amountPaid", is_excess, status, "installmentNumber",' || E'\n'
+    || '             amount, "dueDate", gps_guide_id, awaiting_benefit' || E'\n'
+    || '        into v_existing_kind, v_existing_amount_paid, v_existing_is_excess,' || E'\n'
+    || '             v_existing_status, v_existing_number, v_existing_amount,' || E'\n'
+    || '             v_existing_due_date, v_existing_guide_id,' || E'\n'
+    || '             v_existing_awaiting_benefit' || E'\n'
+    || '        from public.installments' || E'\n'
     || '       where id = v_row.id and contract_id = v_contract_id' || E'\n'
     || '         and environment = p_environment' || E'\n'
     || '         and organization_id = p_organization_id;' || E'\n'
@@ -239,13 +396,13 @@ begin
     || '      v_has_existing := true;' || E'\n'
     || '    end if;' || E'\n'
     || '    if v_has_existing' || E'\n'
-    || '       and (coalesce(v_existing_inst.kind,''honorarios'') <> ''honorarios''' || E'\n'
-    || '            or coalesce(v_existing_inst."amountPaid",0) > 0.005' || E'\n'
-    || '            or coalesce(v_existing_inst.is_excess,false)' || E'\n'
-    || '            or coalesce(v_existing_inst.status,'''') in' || E'\n'
+    || '       and (coalesce(v_existing_kind,''honorarios'') <> ''honorarios''' || E'\n'
+    || '            or coalesce(v_existing_amount_paid,0) > 0.005' || E'\n'
+    || '            or coalesce(v_existing_is_excess,false)' || E'\n'
+    || '            or coalesce(v_existing_status,'''') in' || E'\n'
     || '               (''Quitado'',''Quitada'',''Cancelada'',''Cancelado'','
     || '''Reabsorvida'',''Paga'',''Pago'')) then' || E'\n'
-    || '      v_row."installmentNumber" := v_existing_inst."installmentNumber";' || E'\n'
+    || '      v_row."installmentNumber" := v_existing_number;' || E'\n'
     || '      v_used_numbers := v_used_numbers || v_row."installmentNumber";' || E'\n'
     || '    else' || E'\n'
     || '      v_final_number := coalesce(v_row."installmentNumber", v_next_number);' || E'\n'
@@ -278,6 +435,8 @@ begin
   end if;
 
   if v_patched not like '%correcao-parcela-duplicada-20261216%'
+     or v_patched not like '%correcao-parcela-duplicada-record-20261216%'
+     or v_patched like '%v_existing_inst%'
      or v_patched not like '%v_used_numbers%'
      or v_patched not like '%v_final_number%'
      or v_patched not like '%''Prorrogada''%'
@@ -291,6 +450,8 @@ begin
 
   v_def := pg_get_functiondef(to_regprocedure('public.' || v_sig));
   if v_def not like '%correcao-parcela-duplicada-20261216%'
+     or v_def not like '%correcao-parcela-duplicada-record-20261216%'
+     or v_def like '%v_existing_inst%'
      or v_def not like '%v_final_number%'
      or v_def not like '%''Prorrogada''%' then
     raise exception 'Verify falhou: % sem a correção da parcela duplicada.', v_sig;
@@ -304,7 +465,8 @@ begin
 end $$;
 
 commit;
--- Depois: VERIFY de novo (correcao_duplicada_aplicada = true), reabrir o
--- contrato 118 e salvar a edição; retry com a mesma chave devolve o mesmo
--- contrato. Não apague o contrato 118 sem conferir: a tentativa que
--- falhou fez rollback, o contrato existente é o salvamento anterior.
+-- Depois: VERIFY de novo (correcao_duplicada_aplicada = true e
+-- correcao_record_55000_aplicada = true), reabrir o contrato 118 e
+-- salvar a edição; retry com a mesma chave devolve o mesmo contrato.
+-- Não apague o contrato 118 sem conferir: a tentativa que falhou fez
+-- rollback, o contrato existente é o salvamento anterior.
