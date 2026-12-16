@@ -142,6 +142,37 @@ export async function listDocumentTemplates(): Promise<TemplateListResponse> {
   )
 }
 
+export interface TemplateRemovalResult {
+  success: boolean
+  action: 'archived' | 'deleted'
+  templateId: string
+  name: string
+  versionsAffected: number
+  generatedDocuments: number
+  message: string
+}
+
+/** Arquiva (publicado/com histórico) ou apaga (rascunho nunca publicado). */
+export async function removeDocumentTemplate(templateId: string): Promise<TemplateRemovalResult> {
+  return ensureJson<TemplateRemovalResult>(
+    await fetch(`/api/documents/templates/${encodeURIComponent(templateId)}`, {
+      method: 'DELETE',
+      credentials: 'same-origin',
+    })
+  )
+}
+
+export async function deleteGeneratedDocument(
+  documentId: string
+): Promise<{ success: boolean; message: string }> {
+  return ensureJson(
+    await fetch(`/api/documents/generated/${encodeURIComponent(documentId)}`, {
+      method: 'DELETE',
+      credentials: 'same-origin',
+    })
+  )
+}
+
 export async function analyzeTemplateFile(file: File): Promise<AnalyzeResult> {
   const form = new FormData()
   form.append('file', file)

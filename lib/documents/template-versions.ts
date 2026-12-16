@@ -557,3 +557,180 @@ export async function replaceVersionBindings(
   })
   return { bindingKindsSaved, warnings }
 }
+
+export interface TemplateRemovalResult {
+  action: 'archived' | 'deleted'
+  templateId: string
+  name: string
+  versionsAffected: number
+  generatedDocuments: number
+  message: string
+}
+
+/**
+ * Arquivar × apagar, regra de sistema jurídico:
+ * - modelo já publicado (ou com documento gerado) NUNCA apaga: arquiva
+ *   retirando todas as versões de uso. Histórico, versões, documentos
+ *   gerados e Acervo ficam intactos; sem versão publicada ele some da
+ *   geração (lote e avulsa só geram de versão publicada).
+ * - apagar de verdade só rascunho nunca publicado e sem documento gerado.
+ */
+export function decideTemplateRemoval(
+  versions: Array<{ status: string }>,
+  generatedDocuments: number
+): 'archived' | 'deleted' {
+  const everPublished = versions.some(
+    (version) => version.status === 'published' || version.status === 'retired'
+  )
+  return everPublished || generatedDocuments > 0 ? 'archived' : 'deleted'
+}
+
+/** Modelo arquivado = tem versões e nenhuma em uso (todas retiradas). */
+export function isArchivedTemplate(versions: Array<{ status: string }>): boolean {
+  return versions.length > 0 && versions.every((version) => version.status === 'retired')
+}
+
+export async function archiveOrDeleteTemplate(
+  ctx: SessionContext,
+  templateId: string,
+  deps: TemplateVersionDeps = {}
+): Promise<TemplateRemovalResult> {
+  if (!ctx.organizationId) fail('ORG_REQUIRED', 'Sessão sem organização ativa.')
+  if (!UUID_RE.test(templateId)) fail('TEMPLATE_NOT_FOUND', 'Modelo não encontrado.')
+  const admin = deps.admin ?? createServiceRoleClient()
+  const scope = { organizationId: ctx.organizationId, environment: ctx.environment }
+
+  const { data: template, error: templateError } = await admin
+    .from('document_templates')
+    .select('id, name')
+    .eq('id', templateId)
+    .eq('organization_id', scope.organizationId)
+    .eq('environment', scope.environment)
+    .maybeSingle()
+  if (templateError) dbFail('TEMPLATE_LOAD_FAILED', 'Não foi possível carregar o modelo.', templateError)
+  if (!template) fail('TEMPLATE_NOT_FOUND', 'Modelo não encontrado nesta organização/ambiente.')
+
+  const { data: versions, error: versionsError } = await admin
+    .from('document_template_versions')
+    .select('id, status')
+    .eq('template_id', templateId)
+    .eq('organization_id', scope.organizationId)
+    .eq('environment', scope.environment)
+  if (versionsError) dbFail('TEMPLATE_LOAD_FAILED', 'Não foi possível carregar as versões do modelo.', versionsError)
+  const versionRows = (versions ?? []) as Array<{ id: string; status: string }>
+  const versionIds = versionRows.map((version) => version.id)
+
+  let generatedDocuments = 0
+  if (versionIds.length > 0) {
+    const { data: generated, error: generatedError } = await admin
+      .from('generated_documents')
+      .select('id')
+      .in('template_version_id', versionIds)
+      .eq('organization_id', scope.organizationId)
+      .eq('environment', scope.environment)
+    if (generatedError) {
+      dbFail('TEMPLATE_LOAD_FAILED', 'Não foi possível conferir os documentos gerados deste modelo.', generatedError)
+    }
+    generatedDocuments = (generated ?? []).length
+  }
+
+  const action = decideTemplateRemoval(versionRows, generatedDocuments)
+  const name = String(template!.name ?? '')
+
+  if (action === 'archived') {
+    const active = versionRows.filter((version) => version.status !== 'retired')
+    if (active.length === 0) {
+      fail('TEMPLATE_ALREADY_ARCHIVED', `O modelo "${name}" já está arquivado.`)
+    }
+    const { data: updated, error: updateError } = await admin
+      .from('document_template_versions')
+      .update({ status: 'retired' })
+      .eq('template_id', templateId)
+      .eq('organization_id', scope.organizationId)
+      .eq('environment', scope.environment)
+      .in('id', active.map((version) => version.id))
+      .select('id')
+    if (updateError) dbFail('TEMPLATE_ARCHIVE_FAILED', `Não foi possível arquivar o modelo "${name}".`, updateError)
+    if (!updated || updated.length !== active.length) {
+      fail(
+        'TEMPLATE_ARCHIVE_FAILED',
+        `Não foi possível arquivar o modelo "${name}": ${updated?.length ?? 0} de ${active.length} versões foram retiradas. Nada foi dado como arquivado.`
+      )
+    }
+    await logAccessAudit({
+      action: 'DOCUMENT_TEMPLATE_ARCHIVE',
+      resource: 'document_templates',
+      resourceId: templateId,
+      actorId: ctx.userId,
+      environment: ctx.environment,
+      organizationId: scope.organizationId,
+      ok: true,
+      meta: { name, versionsRetired: active.length, generatedDocuments },
+    })
+    return {
+      action,
+      templateId,
+      name,
+      versionsAffected: active.length,
+      generatedDocuments,
+      message:
+        `Modelo "${name}" arquivado: ele não gera mais documentos, e o histórico ` +
+        `(${generatedDocuments} documento(s) gerado(s), versões e Acervo) foi preservado.`,
+    }
+  }
+
+  // Apagar de verdade: só rascunho nunca publicado e sem documento gerado.
+  if (versionIds.length > 0) {
+    const { error: bindingsError } = await admin
+      .from('template_variable_bindings')
+      .delete()
+      .in('version_id', versionIds)
+      .eq('organization_id', scope.organizationId)
+      .eq('environment', scope.environment)
+    if (bindingsError) dbFail('TEMPLATE_DELETE_FAILED', `Não foi possível apagar o modelo "${name}".`, bindingsError)
+    const { data: deletedVersions, error: versionsDeleteError } = await admin
+      .from('document_template_versions')
+      .delete()
+      .eq('template_id', templateId)
+      .eq('organization_id', scope.organizationId)
+      .eq('environment', scope.environment)
+      .select('id')
+    if (versionsDeleteError) {
+      dbFail('TEMPLATE_DELETE_FAILED', `Não foi possível apagar o modelo "${name}".`, versionsDeleteError)
+    }
+    if (!deletedVersions || deletedVersions.length !== versionIds.length) {
+      fail('TEMPLATE_DELETE_FAILED', `Não foi possível apagar todas as versões do modelo "${name}". Nada foi dado como apagado.`)
+    }
+  }
+  // Variáveis do fluxo legado, se existirem para este modelo.
+  await admin.from('template_variables').delete().eq('template_id', templateId)
+  const { data: deleted, error: deleteError } = await admin
+    .from('document_templates')
+    .delete()
+    .eq('id', templateId)
+    .eq('organization_id', scope.organizationId)
+    .eq('environment', scope.environment)
+    .select('id')
+  if (deleteError) dbFail('TEMPLATE_DELETE_FAILED', `Não foi possível apagar o modelo "${name}".`, deleteError)
+  if (!deleted || deleted.length !== 1) {
+    fail('TEMPLATE_DELETE_FAILED', `O modelo "${name}" não foi apagado (nenhuma linha removida). Confira organização e ambiente.`)
+  }
+  await logAccessAudit({
+    action: 'DOCUMENT_TEMPLATE_DELETE',
+    resource: 'document_templates',
+    resourceId: templateId,
+    actorId: ctx.userId,
+    environment: ctx.environment,
+    organizationId: scope.organizationId,
+    ok: true,
+    meta: { name, versionsDeleted: versionIds.length },
+  })
+  return {
+    action,
+    templateId,
+    name,
+    versionsAffected: versionIds.length,
+    generatedDocuments: 0,
+    message: `Modelo "${name}" apagado. Era rascunho nunca publicado, sem documento gerado.`,
+  }
+}

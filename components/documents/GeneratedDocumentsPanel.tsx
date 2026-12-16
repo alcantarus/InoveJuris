@@ -9,12 +9,15 @@ import {
   History,
   Loader2,
   RefreshCw,
+  Trash2,
 } from 'lucide-react'
 import {
+  deleteGeneratedDocument,
   listGeneratedDocuments,
   retryAcervoSave,
   type GeneratedDocumentSummary,
 } from '@/lib/documents/api-client'
+import { useCan } from '@/lib/use-permission'
 
 const STATUS_LABEL: Record<string, string> = {
   generated: 'Gerado',
@@ -38,6 +41,9 @@ export function GeneratedDocumentsPanel({
   const [error, setError] = useState('')
   const [retrying, setRetrying] = useState<Set<string>>(new Set())
   const [notice, setNotice] = useState('')
+  const canRead = useCan('documents.read')
+  const canGenerate = useCan('doc_generation.create')
+  const canDelete = useCan('documents.delete')
 
   useEffect(() => {
     let alive = true
@@ -73,6 +79,18 @@ export function GeneratedDocumentsPanel({
         next.delete(document.id)
         return next
       })
+    }
+  }
+
+  async function handleDelete(document: GeneratedDocumentSummary) {
+    const nome = document.file_name ?? document.template_label ?? 'este documento'
+    if (!confirm(`Excluir "${nome}"? Só prévia ou documento com erro pode ser excluído; documento emitido é registro e não apaga.`)) return
+    try {
+      const result = await deleteGeneratedDocument(document.id)
+      setDocuments((current) => current.filter((item) => item.id !== document.id))
+      setNotice(result.message)
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Não foi possível excluir o documento.')
     }
   }
 
@@ -144,13 +162,25 @@ export function GeneratedDocumentsPanel({
                   </span>
                 )}
                 <div className="flex gap-2">
+                  {canRead && (
                   <a
                     href={document.download_path ?? `/api/documents/${encodeURIComponent(document.id)}`}
                     className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:border-blue-200"
                   >
                     <Download size={11} /> Baixar
                   </a>
-                  {acervoPending && (
+                  )}
+                  {canDelete && (document.status === 'preview' || document.status === 'error') && (
+                    <button
+                      type="button"
+                      onClick={() => void handleDelete(document)}
+                      className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700"
+                      title="Excluir prévia/documento com erro"
+                    >
+                      <Trash2 size={11} /> Excluir
+                    </button>
+                  )}
+                  {canGenerate && acervoPending && (
                     <button
                       type="button"
                       disabled={retrying.has(document.id)}

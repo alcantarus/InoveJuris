@@ -17,7 +17,7 @@
 // avisa no retorno e a tela mostra o aviso — nunca finge que gravou.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { Check, Copy, FileText, History, Loader2, PenLine, Plus, Sprout, Upload } from 'lucide-react'
+import { Archive, Check, Copy, FileText, History, Loader2, PenLine, Plus, Sprout, Trash2, Upload, X } from 'lucide-react'
 import {
   analyzeTemplateFile,
   createDocumentTemplate,
@@ -26,6 +26,7 @@ import {
   getTemplateVersion,
   listDocumentTemplates,
   publishTemplateVersion,
+  removeDocumentTemplate,
   saveTemplateVersionFromEditor,
   submitTemplateVersionForReview,
   uploadTemplateVersion,
@@ -34,7 +35,8 @@ import {
   type DocumentVersionSummary,
   type SaveVersionResult,
 } from '@/lib/documents/api-client'
-import { BTN_PRIMARY, BTN_OUTLINE } from '@/lib/button-styles'
+import { BTN_PRIMARY, BTN_OUTLINE, BTN_DANGER, BTN_DANGER_SOFT } from '@/lib/button-styles'
+import { useCan } from '@/lib/use-permission'
 import { VisualTemplateEditor, type VisualEditorState } from './VisualTemplateEditor'
 import { blankTemplateDoc, extractTemplateFromDocx } from './visual-editor/docx-content'
 import {
@@ -78,7 +80,7 @@ export function TemplateStudio() {
   const [editorState, setEditorState] = useState<VisualEditorState | null>(null)
   const [savedSignature, setSavedSignature] = useState<string | null>(null)
   const [busy, setBusy] = useState<
-    '' | 'analyzing' | 'saving' | 'publishing' | 'reviewing' | 'seed' | 'opening' | 'creating' | 'duplicating'
+    '' | 'analyzing' | 'saving' | 'publishing' | 'reviewing' | 'seed' | 'opening' | 'creating' | 'duplicating' | 'removing'
   >('')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -87,6 +89,10 @@ export function TemplateStudio() {
   const [seedPreset, setSeedPreset] = useState('contrato-honorarios')
   const [newName, setNewName] = useState('')
   const [newCategory, setNewCategory] = useState('')
+  const [confirmRemove, setConfirmRemove] = useState(false)
+  const canDeleteTemplate = useCan('doc_templates.delete')
+  const canCreateTemplate = useCan('doc_templates.create')
+  const canUpdateTemplate = useCan('doc_templates.update')
 
   const refresh = useCallback(async () => {
     try {
@@ -213,6 +219,37 @@ export function TemplateStudio() {
           `Versão ${detail.version.version} (${STATUS_LABEL[detail.version.status]}) aberta relendo o arquivo Word salvo no Acervo, com os vínculos já gravados. Editar e salvar cria uma nova versão rascunho.`
         )
       }
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setBusy('')
+    }
+  }
+
+  const selectedTemplate = templates.find((template) => template.id === templateId) ?? null
+  const selectedTemplateVersions = versions.filter((version) => version.template_id === templateId)
+  const selectedArchived =
+    selectedTemplateVersions.length > 0 &&
+    selectedTemplateVersions.every((version) => version.status === 'retired')
+  const selectedEverPublished = selectedTemplateVersions.some(
+    (version) => version.status === 'published' || version.status === 'retired'
+  )
+
+  async function handleRemoveTemplate() {
+    if (!selectedTemplate) return
+    setBusy('removing')
+    setError('')
+    setMessage('')
+    try {
+      const result = await removeDocumentTemplate(selectedTemplate.id)
+      setConfirmRemove(false)
+      if (result.action === 'deleted') {
+        setTemplateId('')
+        setOpen(null)
+        setEditorState(null)
+      }
+      setMessage(result.message)
+      await refresh()
     } catch (err) {
       setError(errorMessage(err))
     } finally {
@@ -484,23 +521,59 @@ export function TemplateStudio() {
                 <select className={INPUT} value={templateId} onChange={(event) => setTemplateId(event.target.value)}>
                   <option value="">Selecione o modelo...</option>
                   {filteredTemplates.map((template) => (
-                    <option key={template.id} value={template.id}>{template.name}</option>
+                    <option key={template.id} value={template.id}>{template.name}{versions.some((v) => v.template_id === template.id) && versions.filter((v) => v.template_id === template.id).every((v) => v.status === 'retired') ? ' (arquivado)' : ''}</option>
                   ))}
                 </select>
                 <button type="button" className={BTN_OUTLINE} disabled={!!busy || !templateId} onClick={handleOpenCurrentVersion}>
                   {busy === 'opening' ? <Loader2 size={15} className="animate-spin" /> : <PenLine size={15} />}
                   Abrir versão atual no editor
                 </button>
+                {canCreateTemplate && (
                 <button type="button" className={BTN_OUTLINE} disabled={!!busy || !templateId} onClick={handleDuplicateTemplate} title="Cria um modelo novo a partir deste, para fazer uma variação sem começar do zero">
                   {busy === 'duplicating' ? <Loader2 size={15} className="animate-spin" /> : <Copy size={15} />}
                   Duplicar modelo
                 </button>
+                )}
+                {canDeleteTemplate && (
+                  <button
+                    type="button"
+                    className={BTN_DANGER_SOFT}
+                    disabled={!!busy || !templateId || selectedArchived}
+                    onClick={() => setConfirmRemove(true)}
+                    title={
+                      selectedArchived
+                        ? 'Este modelo já está arquivado'
+                        : selectedEverPublished
+                          ? 'Arquiva o modelo: ele não gera mais documentos e o histórico é preservado'
+                          : 'Apaga este rascunho nunca publicado'
+                    }
+                  >
+                    {busy === 'removing' ? (
+                      <Loader2 size={15} className="animate-spin" />
+                    ) : selectedEverPublished ? (
+                      <Archive size={15} />
+                    ) : (
+                      <Trash2 size={15} />
+                    )}
+                    {selectedArchived
+                      ? 'Modelo arquivado'
+                      : selectedEverPublished
+                        ? 'Arquivar modelo'
+                        : 'Apagar modelo'}
+                  </button>
+                )}
               </div>
               <p className="m-0 mt-1 text-[11px] text-slate-400">
                 Editar um modelo publicado não altera a versão em uso: salvar cria uma nova versão em rascunho.
               </p>
             </div>
 
+            {!canCreateTemplate && (
+              <p className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs text-slate-500">
+                Você pode ver os modelos, mas não tem permissão para criar ou salvar novas versões.
+              </p>
+            )}
+            {canCreateTemplate && (
             <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
               <label className={LABEL}>Modelo novo</label>
               <div className="flex flex-col gap-2 sm:flex-row">
@@ -525,7 +598,9 @@ export function TemplateStudio() {
                 Se o editor já estiver aberto, o modelo novo nasce com a primeira versão rascunho do conteúdo dele.
               </p>
             </div>
+            )}
 
+            {canCreateTemplate && (
             <div>
               <label className={LABEL}>Arquivo Word do modelo (.docx)</label>
               <input
@@ -545,6 +620,7 @@ export function TemplateStudio() {
               )}
             </div>
 
+            )}
             {analysis && analysis.issues.length > 0 && (
               <ul className="space-y-1 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
                 {analysis.issues.map((issue, index) => (
@@ -553,6 +629,7 @@ export function TemplateStudio() {
               </ul>
             )}
 
+            {canCreateTemplate && (
             <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
               <label className={LABEL}>Não tem o arquivo ainda?</label>
               <div className="flex flex-col gap-2 sm:flex-row">
@@ -573,25 +650,32 @@ export function TemplateStudio() {
                 direto o conteúdo do editor, sem precisar de arquivo Word.
               </p>
             </div>
+            )}
 
             <div className="flex flex-wrap gap-2">
+              {canCreateTemplate && (
               <button type="button" className={BTN_PRIMARY} disabled={!!busy || !open} onClick={handleSaveEditorContent}>
                 {busy === 'saving' ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
                 Salvar conteúdo do editor (rascunho)
               </button>
-              {file && (
+              )}
+              {canCreateTemplate && file && (
                 <button type="button" className={BTN_OUTLINE} disabled={!!busy} onClick={handleSaveWordFile}>
                   <Upload size={15} /> Salvar arquivo Word enviado
                 </button>
               )}
+              {canUpdateTemplate && (
               <button type="button" className={BTN_OUTLINE} disabled={!!busy} onClick={handleReview}>
                 {busy === 'reviewing' ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
                 Enviar para revisão
               </button>
+              )}
+              {canUpdateTemplate && (
               <button type="button" className={BTN_OUTLINE} disabled={!!busy} onClick={handlePublish}>
                 {busy === 'publishing' ? <Loader2 size={15} className="animate-spin" /> : <FileText size={15} />}
                 Publicar
               </button>
+              )}
             </div>
             <p className="m-0 text-[11px] leading-snug text-slate-400">
               “Salvar conteúdo do editor” grava texto, campos, texto fixo, “perguntar ao gerar” e o bloco de menor,
@@ -672,6 +756,37 @@ export function TemplateStudio() {
           </div>
         </div>
       </div>
+
+      {confirmRemove && selectedTemplate && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/40 p-4" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md rounded-2xl border border-[#e3e8f2] bg-white p-6 shadow-xl">
+            <div className="mb-3 flex items-start gap-3">
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-rose-50 text-rose-600">
+                {selectedEverPublished ? <Archive size={18} /> : <Trash2 size={18} />}
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  {selectedEverPublished ? 'Arquivar' : 'Apagar'} o modelo “{selectedTemplate.name}”?
+                </h3>
+                <p className="m-0 mt-1 text-sm leading-snug text-slate-500">
+                  {selectedEverPublished
+                    ? 'Ele sai da geração de documentos, mas nada é apagado: versões, documentos já gerados e arquivos do Acervo continuam guardados para o histórico.'
+                    : 'Este modelo é rascunho, nunca foi publicado e não gerou documento. Apagar remove o modelo e suas versões de rascunho de forma definitiva.'}
+                </p>
+              </div>
+            </div>
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
+              <button type="button" className={BTN_OUTLINE} disabled={!!busy} onClick={() => setConfirmRemove(false)}>
+                <X size={15} /> Cancelar
+              </button>
+              <button type="button" className={BTN_DANGER} disabled={!!busy} onClick={handleRemoveTemplate}>
+                {busy === 'removing' ? <Loader2 size={15} className="animate-spin" /> : selectedEverPublished ? <Archive size={15} /> : <Trash2 size={15} />}
+                {selectedEverPublished ? 'Arquivar modelo' : 'Apagar definitivamente'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {open && (
         <VisualTemplateEditor

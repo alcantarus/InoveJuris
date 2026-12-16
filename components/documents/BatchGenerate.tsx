@@ -20,6 +20,7 @@ import PizZip from 'pizzip'
 import { supabase } from '@/lib/supabase'
 import { isCancelledContractStatus } from '@/lib/documents/contract-status'
 import { BTN_PRIMARY } from '@/lib/button-styles'
+import { useCan } from '@/lib/use-permission'
 import {
   checkBatchReadiness,
   generateBatch,
@@ -112,6 +113,7 @@ async function loadNamed(table: string, columns: string): Promise<NamedOption[]>
 export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => void }) {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
+  const canGenerate = useCan('doc_generation.create')
   const [templates, setTemplates] = useState<BatchTemplateOption[]>([])
   const [clients, setClients] = useState<BatchClientOption[]>([])
   const [processes, setProcesses] = useState<ProcessOption[]>([])
@@ -168,8 +170,18 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
             .filter((version) => version.status === 'published')
             .map((version) => version.template_id)
         )
+        const archivedIds = new Set(
+          documents.templates
+            .filter((template) => {
+              const own = documents.versions.filter((version) => version.template_id === template.id)
+              return own.length > 0 && own.every((version) => version.status === 'retired')
+            })
+            .map((template) => template.id)
+        )
         setTemplates(
-          documents.templates.map((template) => ({
+          documents.templates
+            .filter((template) => !archivedIds.has(template.id))
+            .map((template) => ({
             id: template.id,
             name: template.name,
             category: template.category,
@@ -1290,7 +1302,8 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
           <button
             type="button"
             onClick={() => void handleGenerate()}
-            disabled={generating || checking || readyItems.length === 0}
+            disabled={!canGenerate || generating || checking || readyItems.length === 0}
+            title={canGenerate ? undefined : 'Sem permissão para gerar documentos'}
             className={`${BTN_PRIMARY} disabled:cursor-not-allowed disabled:opacity-50`}
           >
             {generating ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />}

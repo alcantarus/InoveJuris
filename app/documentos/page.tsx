@@ -34,6 +34,7 @@ import {
   BTN_SECONDARY_SM,
 } from '@/lib/button-styles'
 import { useCan } from '@/lib/use-permission'
+import { removeDocumentTemplate } from '@/lib/documents/api-client'
 
 // Padrão visual SYNAPSE das telas cadastrais: labels pequenas em caixa alta,
 // inputs com foco azul suave e rodapé de ações fixo com gradiente azul → ciano.
@@ -188,43 +189,16 @@ export default function DocumentosPage() {
     }
   }
 
-  const handleDeleteTemplate = async (templateId: string, fileUrl: string) => {
-    if (!confirm('Tem certeza que deseja excluir este modelo? Esta ação não pode ser desfeita.')) return
-
+  const handleDeleteTemplate = async (templateId: string, templateName?: string) => {
+    const nome = templateName || 'este modelo'
+    if (!confirm(`Arquivar/apagar o modelo "${nome}"? Se ele já foi publicado ou gerou documento, será arquivado e o histórico fica preservado. Só rascunho nunca publicado é apagado de verdade.`)) return
     try {
-      // 1. Delete variables first
-      const { error: varError } = await supabase
-        .from('template_variables')
-        .delete()
-        .eq('template_id', templateId)
-        
-      if (varError) throw varError
-
-      // 2. Delete template record
-      const { error: dbError } = await supabase
-        .from('document_templates')
-        .delete()
-        .eq('id', templateId)
-
-      if (dbError) throw dbError
-
-      // 3. Delete file from storage
-      try {
-        const path = storagePathFromUrl(fileUrl, 'templates')
-        if (path) {
-          await removeStorageFile('templates', path)
-        }
-      } catch (e) {
-        console.error('Error deleting file from storage:', e)
-      }
-
-      // 4. Update UI
+      const result = await removeDocumentTemplate(templateId)
       setTemplates(prev => prev.filter(t => t.id !== templateId))
       if (selectedTemplateId === templateId) setSelectedTemplateId(null)
-      alert('Modelo excluído com sucesso!')
+      alert(result.message)
     } catch (error) {
-      console.error('Error deleting template:', error)
-      alert('Erro ao excluir modelo. Tente novamente.')
+      alert(error instanceof Error ? error.message : 'Erro ao arquivar/apagar modelo. Tente novamente.')
     }
   }
 
@@ -1069,9 +1043,9 @@ export default function DocumentosPage() {
                           <BtnAcao
                             slug="doc_templates.delete"
                             type="button"
-                            onClick={() => handleDeleteTemplate(template.id, template.file_url)}
+                            onClick={() => handleDeleteTemplate(template.id, template.name)}
                             className={cn(BTN_ICON_DANGER, 'sm:opacity-0 sm:group-hover:opacity-100')}
-                            title="Excluir modelo"
+                            title="Arquivar/apagar modelo"
                           >
                             <Trash2 size={16} />
                           </BtnAcao>
@@ -1207,7 +1181,7 @@ export default function DocumentosPage() {
                       <BtnAcao
                         slug="doc_templates.delete"
                         type="button"
-                        onClick={() => handleDeleteTemplate(selectedTemplate.id, selectedTemplate.file_url)}
+                        onClick={() => handleDeleteTemplate(selectedTemplate.id, selectedTemplate.name)}
                         className={BTN_DANGER_SOFT}
                       >
                         <Trash2 size={13} /> Excluir

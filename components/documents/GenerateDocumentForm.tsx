@@ -32,6 +32,7 @@ import {
   type CompletionState,
 } from '@/components/documents/batch-logic'
 import { BTN_PRIMARY } from '@/lib/button-styles'
+import { useCan } from '@/lib/use-permission'
 import { ageAt } from '@/lib/documents/representation'
 import { isCancelledContractStatus } from '@/lib/documents/contract-status'
 import { DocumentPreviewModal, type PreviewFile } from '@/components/documents/DocumentPreviewModal'
@@ -45,6 +46,7 @@ interface ProcessOption { id: number; number: string; client_id?: number | null 
 interface ContractOption { id: number; contractValue: number | null; status?: string | null; client_id?: number | null }
 
 export function GenerateDocumentForm() {
+  const canGenerate = useCan('doc_generation.create')
   const [templates, setTemplates] = useState<DocumentTemplateSummary[]>([])
   const [versions, setVersions] = useState<DocumentVersionSummary[]>([])
   const [clients, setClients] = useState<ClientOption[]>([])
@@ -647,7 +649,8 @@ export function GenerateDocumentForm() {
           <button
             type="button"
             onClick={handleGenerate}
-            disabled={busy || Boolean(versionId && clientId && blockReason)}
+            disabled={!canGenerate || busy || Boolean(versionId && clientId && blockReason)}
+            title={canGenerate ? undefined : 'Sem permissão para gerar documentos'}
             className={BTN_PRIMARY + ' w-full disabled:cursor-not-allowed disabled:opacity-50'}
           >
             {busy ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}

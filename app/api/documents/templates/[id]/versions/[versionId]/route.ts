@@ -46,7 +46,7 @@ export async function PATCH(
 ) {
   try {
     const gate = await requireDocumentRoute(request, {
-      permission: 'doc_templates.create',
+      permission: 'doc_templates.update',
       rateKey: 'template-version-bindings',
       rateMax: 30,
     })
