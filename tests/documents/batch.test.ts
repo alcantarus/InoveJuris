@@ -284,6 +284,7 @@ describe('readiness + lote', () => {
             templateId: TEMPLATE_ID,
             clientId: 10,
             manualValues: { cpf_cliente: '123.456.789-09' },
+            confirmedFields: ['cpf_cliente'],
           },
         ],
         format: 'docx',

@@ -10,7 +10,9 @@ import {
   PRESETS,
   ROTULO_NIVEL_ACESSO,
   aplicarCadeado,
+  aplicarCadeadoCofre,
   aplicarNivel,
+  estadoCadeadoCofre,
   alvoDoPreset,
   cadeadosDe,
   diffAcesso,
@@ -21,6 +23,7 @@ import {
   traduzirSlug,
   type Nivel,
 } from '@/lib/organizacao/acessos-logic'
+import { codigoDaArea } from '@/lib/cofre/logic'
 
 export type AcessoMember = {
   user_id: number
@@ -104,6 +107,32 @@ export function AcessosPanel({
   const [aplicando, setAplicando] = useState(false)
   const [resultados, setResultados] = useState<Resultado[] | null>(null)
   const [historico, setHistorico] = useState<HistoricoItem[]>([])
+  const [areasJuridicas, setAreasJuridicas] = useState<Array<{ id: number; nome: string; codigo: string }>>([])
+  const [areasJuridicasErro, setAreasJuridicasErro] = useState(false)
+
+  // Áreas jurídicas habilitadas na organização em foco: cada uma vira um
+  // cadeado do cofre (vault.<codigo>.*). Ninguém ganha por perfil pronto.
+  useEffect(() => {
+    if (!selectedCompany) return
+    let vivo = true
+    postJson('/api/multiarea/organizacao-areas', { action: 'list', organization_id: selectedCompany })
+      .then((res) => {
+        if (!vivo) return
+        const catalogo = new Map<string, any>((res.catalog || []).map((c: any) => [c.id, c]))
+        setAreasJuridicas(
+          (res.areas || [])
+            .filter((a: any) => a.is_enabled)
+            .map((a: any) => ({
+              id: Number(a.id),
+              nome: String(a.name),
+              codigo: codigoDaArea(String(a.name), a.catalog_area_id ? catalogo.get(a.catalog_area_id)?.code : null),
+            }))
+        )
+        setAreasJuridicasErro(false)
+      })
+      .catch(() => { if (vivo) setAreasJuridicasErro(true) })
+    return () => { vivo = false }
+  }, [selectedCompany])
   const [historicoIndisponivel, setHistoricoIndisponivel] = useState(false)
 
   const escolherPessoa = useCallback((m: AcessoMember) => {
@@ -205,6 +234,15 @@ export function AcessosPanel({
       return
     }
     setAlvo((atual) => aplicarCadeado(atual, cadeado, ligado))
+  }
+
+  const alternarCofre = (codigo: string, nome: string, estado: 'off' | 'revelar' | 'mexer') => {
+    if (estado !== 'off' && !window.confirm(
+      estado === 'mexer'
+        ? `Liberar o cofre de ${nome} para revelar E trocar segredos (ex.: Senha do Meu INSS)? Toda revelação fica registrada. Confira o resumo antes de aplicar.`
+        : `Liberar revelar segredos do cofre de ${nome}? Toda revelação fica registrada. Confira o resumo antes de aplicar.`
+    )) return
+    setAlvo((atual) => aplicarCadeadoCofre(atual, codigo, estado))
   }
 
   const aplicar = async (modo: 'um' | 'varios') => {
@@ -624,6 +662,46 @@ export function AcessosPanel({
                         nas áreas em que já pode mexer, com confirmação
                       </span>
                     </label>
+                  </div>
+                  <div className="mt-3 border-t border-amber-200/70 pt-3">
+                    <b className="flex items-center gap-1.5 text-xs font-black text-amber-900">
+                      <Lock size={13} /> Cofre por área
+                    </b>
+                    <p className="mt-1 text-[11px] font-normal leading-relaxed text-amber-900/80">
+                      Segredos guardados na ficha (ex.: Senha do Meu INSS no Previdenciário).
+                      Ninguém ganha por perfil pronto nem por ver Parceiros: é pessoa a pessoa,
+                      área a área. Sem o cadeado, o campo de cofre nem aparece para a pessoa.
+                    </p>
+                    {areasJuridicasErro ? (
+                      <p className="mt-2 text-[11px] font-semibold text-amber-900">
+                        Não foi possível carregar as áreas jurídicas desta organização.
+                      </p>
+                    ) : areasJuridicas.length === 0 ? (
+                      <p className="mt-2 text-[11px] font-semibold text-amber-900">
+                        Nenhuma área jurídica habilitada nesta organização/ambiente.
+                      </p>
+                    ) : (
+                      <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                        {areasJuridicas.map((area) => {
+                          const estado = estadoCadeadoCofre(alvo, area.codigo)
+                          return (
+                            <label key={area.codigo} className="flex items-center justify-between gap-2 rounded-xl bg-white/70 px-2.5 py-2 text-[11px] font-semibold text-slate-700">
+                              <span>Cofre {area.nome}</span>
+                              <select
+                                className="rounded-lg border border-[#e3e8f2] bg-white px-2 py-1 text-[11px] font-bold text-slate-600"
+                                value={estado}
+                                aria-label={`Cofre da área ${area.nome}`}
+                                onChange={(e) => alternarCofre(area.codigo, area.nome, e.target.value as 'off' | 'revelar' | 'mexer')}
+                              >
+                                <option value="off">Trancado</option>
+                                <option value="revelar">Pode revelar</option>
+                                <option value="mexer">Revelar e trocar</option>
+                              </select>
+                            </label>
+                          )
+                        })}
+                      </div>
+                    )}
                   </div>
                   {(membro.keys || []).includes(MINOR_SLUG) && (
                     <p className="mt-2 text-[11px] font-semibold text-amber-900">

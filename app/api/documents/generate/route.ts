@@ -93,6 +93,9 @@ export async function POST(request: Request) {
       lawyerId,
       overrides: body.overrides,
       manualValues: body.manualValues,
+      confirmedFields: Array.isArray(body.confirmedFields)
+        ? body.confirmedFields.filter((field: unknown) => typeof field === 'string')
+        : undefined,
       mode: body.mode === 'preview' ? 'preview' : 'final',
       // Salvamento automatico no Acervo pelo servidor (opcional; sem isso o
       // comportamento e o de sempre: devolve o DOCX e o historico registra).

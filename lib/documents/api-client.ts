@@ -93,6 +93,7 @@ export interface GenerateInput {
   lawyerId?: number | null
   overrides?: Record<string, string>
   manualValues?: Record<string, string>
+  confirmedFields?: string[]
   mode?: 'preview' | 'final'
   /** Salva no Acervo do cliente no servidor, na mesma geração. */
   saveToAcervo?: boolean
@@ -402,6 +403,7 @@ export interface BatchItemInput {
   productId?: number | null
   lawyerId?: number | null
   manualValues?: Record<string, string>
+  confirmedFields?: string[]
   fileName?: string
 }
 
@@ -409,6 +411,7 @@ export interface BatchPendency {
   code: string
   message: string
   field?: string
+  fieldLabel?: string
   savesToRegistry?: boolean
 }
 

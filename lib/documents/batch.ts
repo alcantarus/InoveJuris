@@ -50,6 +50,7 @@ export interface BatchItemInput {
   productId?: number | null
   lawyerId?: number | null
   manualValues?: Record<string, string>
+  confirmedFields?: string[]
   fileName?: string
 }
 
@@ -127,6 +128,9 @@ export function parseBatchItems(body: unknown): BatchItemInput[] {
         item.manualValues && typeof item.manualValues === 'object' && !Array.isArray(item.manualValues)
           ? (item.manualValues as Record<string, string>)
           : undefined,
+      confirmedFields: Array.isArray(item.confirmedFields)
+        ? item.confirmedFields.filter((field): field is string => typeof field === 'string')
+        : undefined,
       fileName: typeof item.fileName === 'string' ? item.fileName.slice(0, 160) : undefined,
     }
   })
@@ -142,6 +146,7 @@ function toGenerateInput(item: BatchItemInput) {
     productId: item.productId,
     lawyerId: item.lawyerId,
     manualValues: item.manualValues,
+    confirmedFields: item.confirmedFields,
     fileName: item.fileName,
   }
 }

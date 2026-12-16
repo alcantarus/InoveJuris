@@ -32,7 +32,13 @@ import {
 import {
   DOCUMENT_KITS,
   buildMatrix,
+  confirmedManualValues,
   fillablePendencies,
+  hasUnconfirmedValues,
+  isNationalityField,
+  isValueConfirmed,
+  suggestNationalityDemonyms,
+  unconfirmedFields,
   filterByClient,
   matchKitTemplates,
   minorLabel,
@@ -213,7 +219,15 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
     () => summarizeReadiness(matrix.map((item) => readiness[item.key]).filter(Boolean)),
     [matrix, readiness]
   )
-  const readyItems = matrix.filter((item) => readiness[item.key]?.ready)
+  // Valor digitado/alterado sem confirmar nunca gera: item sai dos prontos
+  // até a pessoa clicar em Confirmar (ou apagar o rascunho).
+  const readyItems = matrix.filter(
+    (item) => readiness[item.key]?.ready && !hasUnconfirmedValues(item)
+  )
+  const unconfirmedCount = matrix.reduce(
+    (total, item) => total + unconfirmedFields(item).length,
+    0
+  )
   const blockedItems = matrix.filter(
     (item) => readiness[item.key] && !readiness[item.key].ready
   )
@@ -228,7 +242,9 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
       contractId: item.extras.contractId ?? null,
       productId: item.extras.productId ?? null,
       lawyerId: item.extras.lawyerId ?? null,
-      manualValues: item.manualValues,
+      // Só o confirmado vai para prontidão/geração; rascunho não grava nada.
+      manualValues: confirmedManualValues(item),
+      confirmedFields: Object.keys(confirmedManualValues(item)),
       fileName: item.fileName,
     }
   }
@@ -276,7 +292,10 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
 
   // Confere a prontidão automaticamente quando a matriz muda.
   const matrixSignature = matrix
-    .map((item) => `${item.key}|${JSON.stringify(item.extras)}|${JSON.stringify(item.manualValues)}`)
+    .map(
+      (item) =>
+        `${item.key}|${JSON.stringify(item.extras)}|${JSON.stringify(confirmedManualValues(item))}`
+    )
     .join(';')
   useEffect(() => {
     if (loading || generating) return
@@ -315,12 +334,56 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
   }
 
   function setManualValue(item: MatrixItem, field: string, value: string) {
+    // Editar só mexe no rascunho: nada grava e, se já estava confirmado,
+    // a confirmação reabre até clicar em Confirmar de novo.
     setOverrides((current) => ({
       ...current,
       [item.key]: {
         ...current[item.key],
         manualValues: { ...item.manualValues, [field]: value },
       },
+    }))
+  }
+
+  function confirmManualValue(
+    item: MatrixItem,
+    field: string,
+    label: string,
+    savesToRegistry: boolean
+  ) {
+    const value = (item.manualValues[field] ?? '').trim()
+    if (!value) return
+    setOverrides((current) => ({
+      ...current,
+      [item.key]: {
+        ...current[item.key],
+        manualValues: { ...item.manualValues, [field]: value },
+        confirmedValues: { ...item.confirmedValues, [field]: value },
+        confirmedMeta: {
+          ...item.confirmedMeta,
+          [field]: { label, savesToRegistry },
+        },
+      },
+    }))
+  }
+
+  function confirmAllManualValues(
+    item: MatrixItem,
+    fields: Array<{ field: string; label: string; savesToRegistry: boolean }>
+  ) {
+    const confirmedValues = { ...item.confirmedValues }
+    const confirmedMeta = { ...item.confirmedMeta }
+    const manualValues = { ...item.manualValues }
+    for (const entry of fields) {
+      const value = (item.manualValues[entry.field] ?? '').trim()
+      if (!value) continue
+      manualValues[entry.field] = value
+      confirmedValues[entry.field] = value
+      confirmedMeta[entry.field] = { label: entry.label, savesToRegistry: entry.savesToRegistry }
+    }
+    setOverrides((current) => ({
+      ...current,
+      [item.key]: { ...current[item.key], manualValues, confirmedValues, confirmedMeta },
     }))
   }
 
@@ -854,6 +917,23 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
                   const blocking = info
                     ? info.pendencies.filter((pendency) => !pendency.field)
                     : []
+                  // Campos a completar + já confirmados (continuam editáveis
+                  // antes de gerar; editar reabre a confirmação).
+                  const completionFields = [
+                    ...fillable.map((pendency) => ({
+                      field: pendency.field as string,
+                      label: pendency.fieldLabel || pendency.message,
+                      savesToRegistry: Boolean(pendency.savesToRegistry),
+                    })),
+                    ...Object.entries(item.confirmedMeta)
+                      .filter(([field]) => !fillable.some((pendency) => pendency.field === field))
+                      .map(([field, meta]) => ({
+                        field,
+                        label: meta.label,
+                        savesToRegistry: meta.savesToRegistry,
+                      })),
+                  ]
+                  const itemUnconfirmed = unconfirmedFields(item)
                   const pdfMissing =
                     result &&
                     (format === 'pdf' || format === 'both') &&
@@ -970,41 +1050,125 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
                           <span className="flex items-center gap-2 text-slate-400">
                             <Loader2 size={14} className="animate-spin" /> Conferindo...
                           </span>
-                        ) : info?.ready ? (
-                          <span className="flex items-center gap-1.5 font-semibold text-emerald-700">
-                            <CheckCircle2 size={14} /> Pronto para gerar
-                          </span>
                         ) : info ? (
                           <div className="space-y-2">
-                            <p className="flex items-center gap-1.5 font-semibold text-amber-700">
-                              <AlertTriangle size={14} /> Falta completar
-                            </p>
+                            {info.ready && itemUnconfirmed.length === 0 ? (
+                              <span className="flex items-center gap-1.5 font-semibold text-emerald-700">
+                                <CheckCircle2 size={14} /> Pronto para gerar
+                              </span>
+                            ) : (
+                              <p className="flex items-center gap-1.5 font-semibold text-amber-700">
+                                <AlertTriangle size={14} />{' '}
+                                {itemUnconfirmed.length > 0
+                                  ? 'Confira e confirme os valores'
+                                  : 'Falta completar'}
+                              </p>
+                            )}
                             {blocking.map((pendency) => (
                               <p key={pendency.code + pendency.message} className="text-xs text-slate-600">
                                 {pendency.message}
                               </p>
                             ))}
-                            {fillable.map((pendency) => (
-                              <div key={pendency.field}>
-                                <label className={LABEL} htmlFor={`${item.key}-${pendency.field}`}>
-                                  {pendency.message}
-                                </label>
-                                <input
-                                  id={`${item.key}-${pendency.field}`}
-                                  value={item.manualValues[pendency.field as string] ?? ''}
-                                  onChange={(event) =>
-                                    setManualValue(item, pendency.field as string, event.target.value)
-                                  }
-                                  className={`${INPUT} py-1.5 text-[13px]`}
-                                  placeholder="Digite aqui"
-                                />
-                              </div>
-                            ))}
-                            {fillable.length > 0 && (
+                            {completionFields.map((entry) => {
+                              const draft = item.manualValues[entry.field] ?? ''
+                              const confirmed = isValueConfirmed(item, entry.field)
+                              const suggestions = isNationalityField(entry.field, entry.label)
+                                ? suggestNationalityDemonyms(draft)
+                                : []
+                              return (
+                                <div
+                                  key={entry.field}
+                                  className="space-y-1.5 rounded-xl border border-slate-100 bg-slate-50/60 p-2.5"
+                                >
+                                  <label className={LABEL} htmlFor={`${item.key}-${entry.field}`}>
+                                    {entry.label}
+                                  </label>
+                                  <input
+                                    id={`${item.key}-${entry.field}`}
+                                    value={draft}
+                                    onChange={(event) =>
+                                      setManualValue(item, entry.field, event.target.value)
+                                    }
+                                    className={`${INPUT} py-1.5 text-[13px]`}
+                                    placeholder="Digite aqui"
+                                  />
+                                  {suggestions.length > 0 && (
+                                    <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                                      No documento, nacionalidade é o gentílico. Usar:
+                                      {suggestions.map((option) => (
+                                        <button
+                                          key={option}
+                                          type="button"
+                                          onClick={() => setManualValue(item, entry.field, option)}
+                                          className="rounded-full border border-blue-200 bg-white px-2 py-0.5 font-semibold text-blue-700 hover:border-blue-400"
+                                        >
+                                          {option}
+                                        </button>
+                                      ))}
+                                    </p>
+                                  )}
+                                  {draft.trim() !== '' && (
+                                    <p className="text-[11px] leading-relaxed text-slate-500">
+                                      {entry.savesToRegistry ? (
+                                        <>
+                                          Isto vai gravar no cadastro:{' '}
+                                          <strong className="text-slate-700">
+                                            {entry.label} = {draft.trim()}
+                                          </strong>
+                                          . No documento vai sair: “{draft.trim()}”.
+                                        </>
+                                      ) : (
+                                        <>
+                                          No documento vai sair: “{draft.trim()}”. Não grava no
+                                          cadastro.
+                                        </>
+                                      )}
+                                    </p>
+                                  )}
+                                  {confirmed ? (
+                                    <p className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700">
+                                      <CheckCircle2 size={12} /> Confirmado — pode corrigir acima;
+                                      se mudar, confirme de novo.
+                                    </p>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      disabled={draft.trim() === ''}
+                                      onClick={() =>
+                                        confirmManualValue(
+                                          item,
+                                          entry.field,
+                                          entry.label,
+                                          entry.savesToRegistry
+                                        )
+                                      }
+                                      className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-1.5 text-[11px] font-bold text-white shadow-sm transition hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
+                                    >
+                                      <CheckCircle2 size={12} /> Confirmar
+                                    </button>
+                                  )}
+                                </div>
+                              )
+                            })}
+                            {completionFields.filter(
+                              (entry) =>
+                                (item.manualValues[entry.field] ?? '').trim() !== '' &&
+                                !isValueConfirmed(item, entry.field)
+                            ).length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => confirmAllManualValues(item, completionFields)}
+                                className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-white px-3 py-1.5 text-[11px] font-bold text-blue-700 hover:border-blue-400"
+                              >
+                                <CheckCircle2 size={12} /> Confirmar todos
+                              </button>
+                            )}
+                            {completionFields.length > 0 && (
                               <p className="text-[11px] text-slate-400">
-                                {fillable.some((pendency) => pendency.savesToRegistry)
-                                  ? 'Completar aqui atualiza o cadastro do cliente automaticamente ao gerar — nas próximas gerações o campo já vem preenchido.'
-                                  : 'O valor digitado vale só para este documento.'}
+                                Digitar não grava nada: só o valor confirmado entra no documento
+                                {completionFields.some((entry) => entry.savesToRegistry)
+                                  ? ' e atualiza o cadastro do cliente ao gerar.'
+                                  : '.'}
                               </p>
                             )}
                           </div>
@@ -1020,6 +1184,13 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
           </div>
         )}
 
+        {unconfirmedCount > 0 && (
+          <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800" role="alert">
+            {unconfirmedCount} valor(es) digitado(s) aguardando confirmação. Confira cada um e
+            clique em Confirmar — sem confirmar, nada é gravado no cadastro e o documento não é
+            gerado com esse valor.
+          </p>
+        )}
         {blockedItems.length > 0 && (
           <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
             {blockedItems.length} documento(s) com pendência não serão gerados agora. Complete os

@@ -70,6 +70,7 @@ function input(admin: any, overrides: Record<string, unknown> = {}) {
     canEditClients: true,
     bindings,
     manualValues: { nacionalidade: 'brasileira', profissao: 'advogado' },
+    confirmedFields: ['nacionalidade', 'profissao', 'client2.profession', 'responsavel.cpf'],
     client: { id: 10, name: 'Cliente Demo' },
     client2: { id: 11, name: 'Segundo Demo' },
     guardianClientIds: [12],
@@ -92,6 +93,20 @@ describe('completar dado na geração grava no cadastro', () => {
     )
     expect(producao?.nationality).toBeNull()
     expect(producao?.profession).toBeNull()
+  })
+
+  it('valor digitado sem confirmar não grava e bloqueia com mensagem clara', async () => {
+    const admin = createFakeAdmin(tables())
+    await expect(
+      persistCompletedClientData(
+        input(admin, {
+          manualValues: { nacionalidade: 'Angola' },
+          confirmedFields: [],
+        })
+      )
+    ).rejects.toThrow(/Confirme Nacionalidade antes de gerar/)
+    const demo = admin.tables.clients.find((row) => row.id === 10 && row.environment === 'test')
+    expect(demo?.nationality).toBeNull()
   })
 
   it('campo manual (perguntar ao gerar) não grava no cadastro', async () => {

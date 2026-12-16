@@ -4,6 +4,7 @@
 // Modulo puro, sem banco.
 
 import { CATALOG_BY_SOURCE } from './catalog'
+import { chaveProibidaEmDocumento, ehVariavelDeArea } from '@/lib/cofre/logic'
 
 export type BindingKind = 'catalog' | 'fixed' | 'manual'
 
@@ -67,7 +68,10 @@ export function normalizeBindingInputs(input: unknown): BindingWriteInput[] | nu
     const kind = rawKind as BindingKind
     const sourceKey =
       kind === 'catalog' && item.sourceKey != null ? String(item.sourceKey).trim() : null
-    if (sourceKey && !CATALOG_BY_SOURCE.has(sourceKey)) return null
+    // Variável de área (campo personalizado Normal) é dinâmica: aceita o
+    // padrão area.<area>.<campo>. Cofre/senha nunca é variável: bloqueia.
+    if (sourceKey && chaveProibidaEmDocumento(sourceKey)) return null
+    if (sourceKey && !CATALOG_BY_SOURCE.has(sourceKey) && !ehVariavelDeArea(sourceKey)) return null
     const fixedText =
       kind === 'fixed' && typeof item.fixedText === 'string' ? item.fixedText.slice(0, 5000) : null
     const manualLabel =
@@ -135,6 +139,9 @@ export function sanitizeManualValues(input: unknown): Record<string, string> {
     const tag = key.trim()
     if (!tag || tag.length > 200 || typeof value !== 'string') continue
     if (CATALOG_BY_SOURCE.get(tag)?.computed) continue
+    // Segredo do cofre nunca entra em documento, nem como valor manual
+    // disfarçado de variável (ex.: clients.inssPassword, vault.*).
+    if (chaveProibidaEmDocumento(tag)) continue
     result[tag] = value.slice(0, 5000)
     if (Object.keys(result).length >= 100) break
   }
@@ -171,6 +178,7 @@ export function applyBindings(
 
   for (const [key, value] of Object.entries(manualValues)) {
     if (CATALOG_BY_SOURCE.get(key)?.computed) continue
+    if (chaveProibidaEmDocumento(key)) continue
     data[key] = value
     // Valor manual pela sourceKey tambem alimenta as tags mapeadas para ela.
     for (const binding of bindings) {
@@ -225,7 +233,7 @@ export function unmappedTemplateTags(input: {
   return input.tags
     .filter(
       (tag) =>
-        !CATALOG_BY_SOURCE.has(tag) && !bound.has(tag) && !(tag in (input.manualValues ?? {}))
+        !CATALOG_BY_SOURCE.has(tag) && !ehVariavelDeArea(tag) && !bound.has(tag) && !(tag in (input.manualValues ?? {}))
     )
     .sort()
 }

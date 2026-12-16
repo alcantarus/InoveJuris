@@ -163,6 +163,12 @@ export interface PersistCompletionsInput {
   canEditClients: boolean
   bindings: TemplateBinding[]
   manualValues: Record<string, string>
+  /**
+   * Chaves que a pessoa confirmou explicitamente na tela (botão Confirmar).
+   * Valor que gravaria no cadastro SEM confirmação bloqueia o item: digitar
+   * não grava nada sozinho.
+   */
+  confirmedFields?: string[]
   client: Record<string, any> | null
   client2: Record<string, any> | null
   /** Vínculos de responsável do cliente principal, em ordem (1º, 2º). */
@@ -190,6 +196,11 @@ export async function persistCompletedClientData(
     if (!CATALOG_BY_SOURCE.has(sourceKey)) continue // tag livre sem mapeamento
     const mapped = completionColumnForSourceKey(sourceKey)
     if (!mapped) continue
+    if (!(input.confirmedFields ?? []).includes(key)) {
+      fail(
+        `Confirme ${mapped.label} antes de gerar: o valor digitado ainda não foi confirmado e nada foi gravado no cadastro.`
+      )
+    }
     const clientId =
       mapped.owner === 'clients'
         ? Number(input.client?.id)

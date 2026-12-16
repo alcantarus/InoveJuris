@@ -36,7 +36,12 @@ export interface MatrixItem {
   clientId: number
   clientName: string
   extras: ClientExtras
+  /** Rascunho digitado na conferência; NÃO grava nem gera sem confirmar. */
   manualValues: Record<string, string>
+  /** Valores confirmados explicitamente (botão Confirmar). Só estes geram/gravam. */
+  confirmedValues: Record<string, string>
+  /** Rótulo/origem dos campos confirmados, para continuar editáveis após confirmar. */
+  confirmedMeta: Record<string, { label: string; savesToRegistry: boolean }>
   fileName: string
 }
 
@@ -111,6 +116,8 @@ export function buildMatrix(
         clientName: client.name,
         extras: extrasByClient[client.id] ?? {},
         manualValues: before?.manualValues ?? {},
+        confirmedValues: before?.confirmedValues ?? {},
+        confirmedMeta: before?.confirmedMeta ?? {},
         fileName: before?.fileName || suggestFileName(template.name, client.name),
       })
     }
@@ -152,7 +159,95 @@ export interface Pendency {
   code: string
   message: string
   field?: string
+  fieldLabel?: string
   savesToRegistry?: boolean
+}
+
+/** Confirmado = rascunho igual ao valor confirmado (editar reabre a confirmação). */
+export function isValueConfirmed(item: MatrixItem, field: string): boolean {
+  const draft = (item.manualValues[field] ?? '').trim()
+  return draft !== '' && draft === (item.confirmedValues[field] ?? '').trim()
+}
+
+/** Campos digitados (ou alterados após confirmar) aguardando confirmação. */
+export function unconfirmedFields(item: MatrixItem): string[] {
+  const fields = new Set([...Object.keys(item.manualValues), ...Object.keys(item.confirmedValues)])
+  return [...fields].filter((field) => {
+    const draft = (item.manualValues[field] ?? '').trim()
+    return draft !== '' && !isValueConfirmed(item, field)
+  })
+}
+
+export function hasUnconfirmedValues(item: MatrixItem): boolean {
+  return unconfirmedFields(item).length > 0
+}
+
+/**
+ * Só valores confirmados vão para prontidão/geração. Se a pessoa editou
+ * depois de confirmar, o valor antigo NÃO é enviado: a pendência volta e
+ * nada gera/grava com valor velho ou não confirmado.
+ */
+export function confirmedManualValues(item: MatrixItem): Record<string, string> {
+  const values: Record<string, string> = {}
+  for (const field of Object.keys(item.confirmedValues)) {
+    if (isValueConfirmed(item, field)) values[field] = item.confirmedValues[field]
+  }
+  return values
+}
+
+const NATIONALITY_DEMONYMS: Record<string, [string, string]> = {
+  angola: ['Angolano', 'Angolana'],
+  brasil: ['Brasileiro', 'Brasileira'],
+  portugal: ['Português', 'Portuguesa'],
+  mocambique: ['Moçambicano', 'Moçambicana'],
+  'cabo verde': ['Cabo-verdiano', 'Cabo-verdiana'],
+  'guine-bissau': ['Guineense', 'Guineense'],
+  'sao tome e principe': ['São-tomense', 'São-tomense'],
+  argentina: ['Argentino', 'Argentina'],
+  bolivia: ['Boliviano', 'Boliviana'],
+  chile: ['Chileno', 'Chilena'],
+  colombia: ['Colombiano', 'Colombiana'],
+  equador: ['Equatoriano', 'Equatoriana'],
+  paraguai: ['Paraguaio', 'Paraguaia'],
+  peru: ['Peruano', 'Peruana'],
+  uruguai: ['Uruguaio', 'Uruguaia'],
+  venezuela: ['Venezuelano', 'Venezuelana'],
+  espanha: ['Espanhol', 'Espanhola'],
+  franca: ['Francês', 'Francesa'],
+  italia: ['Italiano', 'Italiana'],
+  alemanha: ['Alemão', 'Alemã'],
+  china: ['Chinês', 'Chinesa'],
+  japao: ['Japonês', 'Japonesa'],
+  'estados unidos': ['Norte-americano', 'Norte-americana'],
+  eua: ['Norte-americano', 'Norte-americana'],
+  canada: ['Canadense', 'Canadense'],
+  mexico: ['Mexicano', 'Mexicana'],
+  haiti: ['Haitiano', 'Haitiana'],
+  cuba: ['Cubano', 'Cubana'],
+  nigeria: ['Nigeriano', 'Nigeriana'],
+  senegal: ['Senegalês', 'Senegalesa'],
+  congo: ['Congolês', 'Congolesa'],
+  libano: ['Libanês', 'Libanesa'],
+  siria: ['Sírio', 'Síria'],
+  ucrania: ['Ucraniano', 'Ucraniana'],
+  russia: ['Russo', 'Russa'],
+}
+
+/**
+ * Sugestão de gentílico quando a pessoa digita o país em Nacionalidade
+ * (ex.: "Angola" -> Angolano/Angolana). É só sugestão clicável: a palavra
+ * final é sempre de quem está gerando; nada é trocado sozinho.
+ */
+export function suggestNationalityDemonyms(value: string): string[] {
+  const key = normalizeText(value)
+  const pair = NATIONALITY_DEMONYMS[key]
+  if (!pair) return []
+  return [...new Set(pair)].filter((option) => normalizeText(option) !== key)
+}
+
+export function isNationalityField(field: string, label?: string): boolean {
+  return normalizeText(`${field} ${label ?? ''}`).includes('nationality') ||
+    normalizeText(`${field} ${label ?? ''}`).includes('nacionalidade')
 }
 
 /** Pendências que a pessoa pode completar na hora (têm campo). */

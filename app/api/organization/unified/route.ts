@@ -13,6 +13,7 @@ import {
   CATALOGO_SLUGS,
   MINOR_SLUG,
   diffAcesso,
+  ehSlugCofre,
   excecoesExplicitas,
 } from '@/lib/organizacao/acessos-logic'
 
@@ -306,8 +307,32 @@ export async function POST(request: Request) {
         : []
       if (userIds.length === 0) return fail('Escolha ao menos uma pessoa.')
       if (userIds.length > 50) return fail('Aplique a no máximo 50 pessoas por vez.')
-      const { allow, deny } = excecoesExplicitas(alvo)
-      const catalogo = new Set(CATALOGO_SLUGS)
+      // Cadeados do cofre (vault.<area>.*) são slugs dinâmicos: só entram
+      // como gerenciados os que já existem em permissions neste escopo
+      // (organização + ambiente). Antes do SQL do cofre, conceder cofre
+      // falha com causa legível em vez de fingir sucesso.
+      const service = createServiceRoleClient()
+      const { data: slugsCofreRows } = await service
+        .from('permissions')
+        .select('slug')
+        .eq('organization_id', organizationId)
+        .eq('environment', environment)
+        .like('slug', 'vault.%')
+      const slugsCofreExistentes = Array.from(
+        new Set((slugsCofreRows || []).map((r: any) => String(r.slug)).filter(ehSlugCofre))
+      )
+      const cofrePedidoSemSql = alvo.filter(
+        (slug) => ehSlugCofre(slug) && !slugsCofreExistentes.includes(slug)
+      )
+      if (cofrePedidoSemSql.length) {
+        return fail(
+          'Cofre por área aguardando SQL: os cadeados vault.* ainda não existem neste ' +
+          'escopo (organização/ambiente). Aplique docs/SQL-COFRE-POR-AREA-FORWARD-20261216.sql ' +
+          'no Supabase e tente de novo. Nada foi aplicado.'
+        )
+      }
+      const { allow, deny } = excecoesExplicitas(alvo, slugsCofreExistentes)
+      const catalogo = new Set([...CATALOGO_SLUGS, ...slugsCofreExistentes])
 
       const lerMembros = async () => {
         const r = await callRpc(
@@ -402,7 +427,7 @@ export async function POST(request: Request) {
                 context
               )
             }
-            const volta = excecoesExplicitas(atualGerenciado)
+            const volta = excecoesExplicitas(atualGerenciado, slugsCofreExistentes)
             const r = await callRpc(
               'app_unified_set_access',
               {

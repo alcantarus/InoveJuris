@@ -426,12 +426,58 @@ export function diffAcesso(atual: Iterable<string>, alvo: Iterable<string>): Dif
  * como permitir ou negar, então o resultado não depende de semântica aditiva
  * nem do perfil base. Slugs fora do catálogo não são tocados.
  */
-export function excecoesExplicitas(alvo: Iterable<string>): { allow: string[]; deny: string[] } {
+export function excecoesExplicitas(
+  alvo: Iterable<string>,
+  slugsExtrasGerenciados: Iterable<string> = []
+): { allow: string[]; deny: string[] } {
   const alvoSet = new Set(alvo)
   alvoSet.delete(MINOR_SLUG)
-  const allow = CATALOGO_SLUGS.filter((s) => alvoSet.has(s))
-  const deny = CATALOGO_SLUGS.filter((s) => !alvoSet.has(s))
+  // Slugs dinâmicos gerenciados (cadeados do cofre vault.<area>.* que já
+  // existem no banco): entram como permitir/negar explícitos. Antes do SQL
+  // do cofre eles não existem e ficam de fora — aplicar acesso não quebra
+  // nem concede cofre silenciosamente.
+  const gerenciados = Array.from(new Set([...CATALOGO_SLUGS, ...slugsExtrasGerenciados]))
+    .filter((s) => s !== MINOR_SLUG)
+    .sort()
+  const allow = gerenciados.filter((s) => alvoSet.has(s))
+  const deny = gerenciados.filter((s) => !alvoSet.has(s))
   return { allow, deny }
+}
+
+/** Cadeado do cofre de uma área jurídica: vault.<codigo>.read/.update. */
+export const ehSlugCofre = (slug: string) =>
+  /^vault\.[a-z][a-z0-9_]*\.(read|update)$/.test(slug)
+export const slugsCofreDaArea = (codigo: string) => [
+  `vault.${codigo}.read`,
+  `vault.${codigo}.update`,
+]
+
+/**
+ * Liga/desliga o cadeado do cofre de UMA área jurídica sobre o alvo.
+ * Ligar concede revelar (.read) e, se mexer, também trocar/cadastrar
+ * (.update). Perfil pronto nunca liga isto: é concessão pessoa a pessoa.
+ */
+export function aplicarCadeadoCofre(
+  alvoAtual: Iterable<string>,
+  codigoArea: string,
+  estado: 'off' | 'revelar' | 'mexer'
+): string[] {
+  const alvo = new Set(alvoAtual)
+  for (const s of slugsCofreDaArea(codigoArea)) alvo.delete(s)
+  if (estado === 'revelar' || estado === 'mexer') alvo.add(`vault.${codigoArea}.read`)
+  if (estado === 'mexer') alvo.add(`vault.${codigoArea}.update`)
+  alvo.delete(MINOR_SLUG)
+  return Array.from(alvo).sort()
+}
+
+export function estadoCadeadoCofre(
+  efetivo: Iterable<string>,
+  codigoArea: string
+): 'off' | 'revelar' | 'mexer' {
+  const eff = new Set(efetivo)
+  if (eff.has(`vault.${codigoArea}.update`)) return 'mexer'
+  if (eff.has(`vault.${codigoArea}.read`)) return 'revelar'
+  return 'off'
 }
 
 /** Acesso efetivo a partir de perfil + exceções (permitir/negar). */
@@ -553,6 +599,12 @@ export function resumoFrase(efetivo: Iterable<string>): string {
 /** Tradução de um slug para linguagem de gente (detalhe técnico do Avançado). */
 export function traduzirSlug(slug: string): string {
   if (slug === MINOR_SLUG) return 'Ver cadastro de menor (desligado — decisão pendente)'
+  if (ehSlugCofre(slug)) {
+    const [, codigo, acao] = slug.split('.')
+    return acao === 'update'
+      ? `Cadastrar/trocar segredo no cofre da área ${codigo}`
+      : `Revelar segredo do cofre da área ${codigo}`
+  }
   if (slug === 'members.manage') return 'Gerenciar quem entra nas organizações'
   if (slug === 'backup.create') return 'Fazer cópia de segurança'
   if (slug === 'doc_generation.create') return 'Gerar documentos a partir de modelos'

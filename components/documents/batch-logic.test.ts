@@ -2,11 +2,16 @@ import { describe, expect, it } from 'vitest'
 import {
   DOCUMENT_KITS,
   buildMatrix,
+  confirmedManualValues,
   filterByClient,
+  hasUnconfirmedValues,
+  isValueConfirmed,
   matchKitTemplates,
   minorLabel,
   suggestFileName,
+  suggestNationalityDemonyms,
   summarizeReadiness,
+  unconfirmedFields,
   uniqueZipName,
 } from './batch-logic'
 
@@ -62,6 +67,42 @@ describe('matriz do lote', () => {
       'menor assistido por pai'
     )
     expect(minorLabel({ isMinor: false })).toBeNull()
+  })
+
+  it('digitar sem confirmar não entra na geração; confirmar entra', () => {
+    const [item] = buildMatrix(templates.slice(0, 1), [{ id: 1, name: 'Maria' }], {}, {
+      't1:1': { manualValues: { nacionalidade: 'Angola' } },
+    })
+    expect(isValueConfirmed(item, 'nacionalidade')).toBe(false)
+    expect(hasUnconfirmedValues(item)).toBe(true)
+    expect(confirmedManualValues(item)).toEqual({})
+
+    const [confirmed] = buildMatrix(templates.slice(0, 1), [{ id: 1, name: 'Maria' }], {}, {
+      't1:1': {
+        manualValues: { nacionalidade: 'Angolano' },
+        confirmedValues: { nacionalidade: 'Angolano' },
+      },
+    })
+    expect(isValueConfirmed(confirmed, 'nacionalidade')).toBe(true)
+    expect(confirmedManualValues(confirmed)).toEqual({ nacionalidade: 'Angolano' })
+  })
+
+  it('corrigir depois de confirmar reabre a confirmação e não envia o valor velho', () => {
+    const [item] = buildMatrix(templates.slice(0, 1), [{ id: 1, name: 'Maria' }], {}, {
+      't1:1': {
+        manualValues: { nacionalidade: 'Angolana' },
+        confirmedValues: { nacionalidade: 'Angolano' },
+      },
+    })
+    expect(unconfirmedFields(item)).toEqual(['nacionalidade'])
+    expect(confirmedManualValues(item)).toEqual({})
+  })
+
+  it('sugere gentílico a partir do país, sem trocar sozinho', () => {
+    expect(suggestNationalityDemonyms('Angola')).toEqual(['Angolano', 'Angolana'])
+    expect(suggestNationalityDemonyms('angola')).toEqual(['Angolano', 'Angolana'])
+    expect(suggestNationalityDemonyms('Angolano')).toEqual([])
+    expect(suggestNationalityDemonyms('Brasil')).toEqual(['Brasileiro', 'Brasileira'])
   })
 
   it('resume prontidão e evita nome repetido no zip', () => {

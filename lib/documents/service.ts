@@ -36,6 +36,7 @@ import {
   type TemplateBinding,
 } from './bindings'
 import { analyzeTemplate } from './analyze'
+import { valoresNormaisParaDocumento } from '@/lib/cofre/server'
 import { converterFromEnv, type DocumentConverter } from './converter'
 import {
   PDF_MIME,
@@ -59,6 +60,8 @@ export interface Pendency {
   code: string
   message: string
   field?: string
+  /** Rótulo curto do campo (ex.: "Nacionalidade"), para a tela confirmar. */
+  fieldLabel?: string
   /** Completar esta pendência grava o valor no cadastro (ver complete-client-data). */
   savesToRegistry?: boolean
 }
@@ -77,6 +80,8 @@ export interface GenerateDocumentInput {
   lawyerId?: number | null
   overrides?: Record<string, string>
   manualValues?: Record<string, string>
+  /** Chaves confirmadas explicitamente na tela; sem isso, nada grava no cadastro. */
+  confirmedFields?: string[]
   mode?: 'preview' | 'final'
   referenceDate?: Date
   saveToAcervo?: boolean
@@ -609,7 +614,13 @@ export async function prepareDocument(
     const responsavel = guardianVars(representation?.responsavel ?? null)
     const responsavel2 = guardianVars(representation?.responsavel2 ?? null)
 
+    // Campos personalizados NORMAIS marcados como variável (Dados por
+    // Área). Sensível/cofre nunca entram no contexto do documento.
+    const valoresArea = await valoresNormaisParaDocumento(
+      { organizationId, environment }, input.clientId, admin
+    )
     const context: Record<string, string> = {
+      ...valoresArea,
       ...buildDocumentContext({
         client,
         client2,
@@ -683,6 +694,7 @@ export async function prepareDocument(
         code: 'MANUAL_VALUE_REQUIRED',
         message: `Preencha: ${binding.manualLabel || tag}`,
         field: tag,
+        fieldLabel: binding.manualLabel || tag,
       })
       continue
     }
@@ -694,6 +706,7 @@ export async function prepareDocument(
         ? `A variável [[${tag}]] não está mapeada para nenhum campo; mapeie no modelo ou preencha manualmente.`
         : `Falta valor para ${label ? `${label} ([[${tag}]])` : `[[${tag}]]`}.`,
       field: tag,
+      fieldLabel: label || tag,
       savesToRegistry: tagSavesToRegistry(tag, bindings),
     })
   }
@@ -943,6 +956,7 @@ export async function generatePrepared(
             ...(prepared.input.overrides ?? {}),
             ...(prepared.input.manualValues ?? {}),
           },
+          confirmedFields: prepared.input.confirmedFields ?? [],
           client: prepared.client,
           client2: prepared.client2,
           guardianClientIds: (prepared.representation?.vinculos ?? []).map(
