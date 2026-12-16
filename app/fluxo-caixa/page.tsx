@@ -1,149 +1,143 @@
 'use client'
 
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
 import { TruncationNotice } from '@/components/TruncationNotice'
+import { BtnAcao } from '@/components/BtnAcao'
 import { partialKpiMessage } from '@/lib/truncation'
-import { cashflowHomeErrorMessage, parseCashflowHome, type CashflowHome } from '@/lib/cashflow-home'
+import {
+  cashflowHomeErrorMessage,
+  cumulativeBalanceSeries,
+  forecastInstallmentBalance,
+  parseCashflowHome,
+  parseCategoryTotals,
+  type CashflowDayPoint,
+  type CashflowHome,
+} from '@/lib/cashflow-home'
 import { getAppEnv } from '@/lib/env'
 import { awaitSessionReady, getSessionOrganizationId } from '@/lib/session-token'
-import { 
-  Wallet, 
-  TrendingUp, 
-  TrendingDown, 
-  ArrowUpRight, 
+import {
+  Wallet,
+  TrendingUp,
+  TrendingDown,
+  ArrowUpRight,
   ArrowDownRight,
+  ArrowRightLeft,
   Plus,
   History,
   CreditCard,
   PieChart as PieChartIcon,
   AlertTriangle,
-  ArrowRightLeft,
-  Filter,
+  CalendarClock,
+  CheckCircle2,
+  HandCoins,
   Eye,
   EyeOff,
-  ChevronRight
+  ChevronRight,
 } from 'lucide-react'
-import { 
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
   ResponsiveContainer,
   AreaChart,
   Area,
-  PieChart,
-  Pie,
-  Cell,
-  Legend
 } from 'recharts'
 import { motion } from 'motion/react'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/lib/auth'
 import { formatDate, cn, formatCurrency, formatCurrencyWith, getTodayBR } from '@/lib/utils'
-import { BTN_ICON, BTN_OUTLINE, BTN_PRIMARY } from '@/lib/button-styles'
+import { BTN_OUTLINE } from '@/lib/button-styles'
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
-import Link from 'next/link'
-import { AutoResizeText } from '@/components/ui/AutoResizeText'
 
-const COLORS = ['#4f46e5', '#06b6d4', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981'];
+const CARD =
+  'relative overflow-hidden rounded-[18px] border border-[#e3e8f2] bg-white shadow-[0_10px_30px_-18px_rgba(20,35,70,.18)]'
+const LABEL = 'text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
+const TILE_GRADIENT =
+  'grid shrink-0 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
 
-/** Labeled row shared by all mobile record cards in this page. */
-const CardField = ({ label, children }: { label: string, children: React.ReactNode }) => (
-  <div className="min-w-0">
-    <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">{label}</div>
-    <div className="min-w-0 mt-1 break-words text-sm text-slate-900">{children}</div>
-  </div>
-)
+const TABS = [
+  { label: 'Visão geral', href: '/fluxo-caixa', active: true },
+  { label: 'Movimentações', href: '/fluxo-caixa/movimentacoes', active: false },
+  { label: 'Contas', href: '/fluxo-caixa/contas', active: false },
+  { label: 'Categorias', href: '/fluxo-caixa/categorias', active: false },
+]
 
-const TransactionTypeIcon = ({ type }: { type: string }) => (
-  <div className={cn(
-    "w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-sm",
-    type === 'income' ? "bg-emerald-50 text-emerald-600" : "bg-rose-50 text-rose-600"
-  )}>
-    {type === 'income' ? <ArrowUpRight size={18} /> : <ArrowDownRight size={18} />}
-  </div>
-)
-
-const formatTransactionAmount = (transaction: any, isVisible: (key: string) => boolean) =>
-  `${transaction.type === 'expense' ? '-' : '+'}${formatCurrency(transaction.amount, isVisible('cashflow_all'))}`
-
-const getTransactionAmountColor = (transaction: any) =>
-  transaction.type === 'income' ? 'text-emerald-600' : 'text-rose-600'
-
-const StatCard = ({ stat, isVisible, toggleVisibility }: { stat: any, isVisible: (key: string) => boolean, toggleVisibility: (key: string) => void }) => {
-  const textContainerRef = useRef<HTMLDivElement>(null);
+/** Estado vazio modelo Synapse: ícone em tile gradiente + frase + próxima ação. */
+function EmptyState({
+  icon: Icon,
+  title,
+  description,
+  action,
+}: {
+  icon: React.ElementType
+  title: string
+  description: string
+  action?: React.ReactNode
+}) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-300 hover:shadow-lg sm:p-5"
-    >
-      {/* Blue → cyan accent bar shared by the SYNAPSE KPI cards */}
-      <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
+    <div className="flex flex-col items-center px-4 py-10 text-center">
+      <div className={cn(TILE_GRADIENT, 'h-12 w-12')}>
+        <Icon size={22} />
+      </div>
+      <p className="mt-4 text-sm font-bold text-[#16263f]">{title}</p>
+      <p className="mt-1 max-w-sm text-[13px] leading-relaxed text-[#6f83a0]">{description}</p>
+      {action ? <div className="mt-4 flex flex-wrap justify-center gap-2">{action}</div> : null}
+    </div>
+  )
+}
 
-      <div className="flex items-center justify-between">
-        <div className={cn(
-          "grid h-10 w-10 place-items-center rounded-[10px] text-white shadow-sm transition-transform duration-300 group-hover:scale-105",
-          stat.color
-        )}>
-          <stat.icon size={20} />
-        </div>
-        <div className="flex flex-col items-end">
-          {stat.trend === 'up' && (
-            <div className="flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-600">
-              <ArrowUpRight size={12} />
-              <span>Alta</span>
-            </div>
-          )}
-          {stat.trend === 'down' && (
-            <div className="flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600">
-              <ArrowDownRight size={12} />
-              <span>Baixa</span>
-            </div>
-          )}
-        </div>
-      </div>
-      
-      <div className="mt-4">
-        <div className="flex items-center gap-1.5">
-          <p className="truncate text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">{stat.label}</p>
-          <button 
-            onClick={(e) => { e.preventDefault(); toggleVisibility('cashflow_all'); }} 
-            className={BTN_ICON}
-            title={isVisible('cashflow_all') ? "Ocultar valor" : "Mostrar valor"}
-          >
-            {isVisible('cashflow_all') ? <Eye size={12} /> : <EyeOff size={12} />}
-          </button>
-        </div>
-        <div className="mt-1 overflow-hidden whitespace-nowrap" ref={textContainerRef}>
-          <AutoResizeText 
-            text={formatCurrency(stat.value, isVisible('cashflow_all'))}
-            className="text-2xl font-extrabold tracking-tight text-slate-900"
-            containerRef={textContainerRef}
-          />
-        </div>
-      </div>
-    </motion.div>
-  );
-};
+function TransactionTypeIcon({ type }: { type: string }) {
+  return (
+    <div
+      className={cn(
+        'grid h-10 w-10 shrink-0 place-items-center rounded-[10px]',
+        type === 'income'
+          ? 'bg-emerald-50 text-emerald-600'
+          : type === 'expense'
+            ? 'bg-rose-50 text-rose-600'
+            : 'bg-[#edf5ff] text-blue-600',
+      )}
+    >
+      {type === 'income' ? (
+        <ArrowUpRight size={18} />
+      ) : type === 'expense' ? (
+        <ArrowDownRight size={18} />
+      ) : (
+        <ArrowRightLeft size={18} />
+      )}
+    </div>
+  )
+}
+
+const amountLabel = (t: any, visible: boolean) =>
+  `${t.type === 'expense' ? '-' : t.type === 'income' ? '+' : ''}${formatCurrency(Number(t.amount || 0), visible)}`
+
+const amountColor = (t: any) =>
+  t.type === 'income' ? 'text-emerald-600' : t.type === 'expense' ? 'text-rose-600' : 'text-[#16263f]'
 
 export default function FluxoCaixaPage() {
+  const router = useRouter()
   const { isVisible, toggleVisibility } = usePrivacy()
+  const visible = isVisible('cashflow_all')
   const [mounted, setMounted] = useState(false)
-  const { user, activeOrganizationId, demoMode } = useAuth()
+  const { activeOrganizationId } = useAuth()
   const [home, setHome] = useState<CashflowHome | null>(null)
   const [homeUnavailable, setHomeUnavailable] = useState<string | null>(null)
+  const [categoryTotals, setCategoryTotals] = useState<Record<number, number> | null>(null)
   const [loading, setLoading] = useState(true)
-  const [selectedAccountId, setSelectedAccountId] = useState<string | 'all'>('all')
+  const [chartMode, setChartMode] = useState<'saldo' | 'fluxo'>('saldo')
   const [data, setData] = useState({
     accounts: [] as any[],
     transactions: [] as any[],
     categories: [] as any[],
-    installments: [] as any[]
+    installments: [] as any[],
   })
 
   useEffect(() => {
@@ -164,24 +158,55 @@ export default function FluxoCaixaPage() {
         await awaitSessionReady()
         const environment = getAppEnv()
         const organizationId = getSessionOrganizationId() || activeOrganizationId
-        const [accountsRes, transactionsRes, categoriesRes, installmentsRes, homeRes] = await Promise.all([
-          supabase.from('bank_accounts').select('*'),
-          supabase.from('financial_transactions').select('*, bank_accounts!account_id(name), financial_categories(name)').order('date', { ascending: false }).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(100),
-          supabase.from('financial_categories').select('*'),
-          supabase.from('installments').select('*').in('status', ['Aberto', 'Parcial', 'Atrasada', 'Prorrogada', 'Estornado']),
-          organizationId
-            ? supabase.rpc('app_cashflow_home', { p_environment: environment, p_organization_id: organizationId, p_hoje: getTodayBR() })
-            : Promise.resolve({ data: null, error: new Error('organização ausente na sessão') }),
-        ])
+        const today = getTodayBR()
+        const startOfMonth = today.substring(0, 8) + '01'
+        // Escopo explícito nas duas bases: environment + organization.
+        const scoped = (query: any) => {
+          const byEnv = query.eq('environment', environment)
+          return organizationId ? byEnv.eq('organization_id', organizationId) : byEnv
+        }
+        const [accountsRes, transactionsRes, categoriesRes, installmentsRes, homeRes, totalsRes] =
+          await Promise.all([
+            scoped(supabase.from('bank_accounts').select('*')).order('name'),
+            scoped(
+              supabase
+                .from('financial_transactions')
+                .select('*, bank_accounts!account_id(name), financial_categories(name)'),
+            )
+              .order('date', { ascending: false })
+              .order('created_at', { ascending: false })
+              .order('id', { ascending: false })
+              .limit(100),
+            scoped(supabase.from('financial_categories').select('*')).order('name'),
+            scoped(supabase.from('installments').select('*'))
+              .in('status', ['Aberto', 'Parcial', 'Atrasada', 'Prorrogada', 'Estornado'])
+              .order('dueDate', { ascending: true }),
+            organizationId
+              ? supabase.rpc('app_cashflow_home', {
+                  p_environment: environment,
+                  p_organization_id: organizationId,
+                  p_hoje: today,
+                })
+              : Promise.resolve({ data: null, error: new Error('organização ausente na sessão') }),
+            organizationId
+              ? supabase.rpc('app_cashflow_category_totals', {
+                  p_environment: environment,
+                  p_organization_id: organizationId,
+                  p_start: startOfMonth,
+                  p_end: today,
+                })
+              : Promise.resolve({ data: null, error: new Error('organização ausente na sessão') }),
+          ])
         const parsedHome = homeRes.error ? null : parseCashflowHome(homeRes.data)
         setHome(parsedHome)
         setHomeUnavailable(parsedHome ? null : cashflowHomeErrorMessage(homeRes.error, homeRes.data))
+        setCategoryTotals(totalsRes.error ? null : parseCategoryTotals(totalsRes.data))
 
         setData({
           accounts: accountsRes.data || [],
           transactions: transactionsRes.data || [],
           categories: categoriesRes.data || [],
-          installments: installmentsRes.data || []
+          installments: installmentsRes.data || [],
         })
       } catch (error) {
         console.error('Error fetching cash flow data:', error)
@@ -192,447 +217,834 @@ export default function FluxoCaixaPage() {
     }
 
     fetchData()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   if (!mounted) return null
 
-  const totalBalance = home ? home.saldoTotal : data.accounts.reduce((acc, curr) => acc + Number(curr.current_balance || 0), 0)
-  
   const todayDate = getTodayBR()
   const startOfMonth = todayDate.substring(0, 8) + '01'
-  
-  const monthlyIncome = home ? home.entradasMes : data.transactions
-    .filter(t => t.type === 'income' && t.date >= startOfMonth && t.date <= todayDate)
-    .reduce((acc, curr) => acc + Number(curr.amount), 0)
-    
-  const monthlyExpense = home ? home.saidasMes : data.transactions
-    .filter(t => t.type === 'expense' && t.date >= startOfMonth && t.date <= todayDate)
-    .reduce((acc, curr) => acc + Number(curr.amount), 0)
+  const in30Days = (() => {
+    const d = new Date(todayDate + 'T12:00:00')
+    d.setDate(d.getDate() + 30)
+    return d.toISOString().slice(0, 10)
+  })()
+  const in7Days = (() => {
+    const d = new Date(todayDate + 'T12:00:00')
+    d.setDate(d.getDate() + 7)
+    return d.toISOString().slice(0, 10)
+  })()
 
-  const receitasPrevistas = home ? home.receitasPrevistas30d : data.installments
-    .filter(i => i.type === 'income')
-    .reduce((acc, i) => acc + Math.max(0, Number(i.amount) - Number(i.amountPaid)), 0)
+  const totalBalance = home
+    ? home.saldoTotal
+    : data.accounts.reduce((acc, curr) => acc + Number(curr.current_balance || 0), 0)
 
-  const despesasPrevistas = home ? home.saidasPrevistas30d : data.installments
-    .filter(i => i.type === 'expense')
-    .reduce((acc, i) => acc + Math.max(0, Number(i.amount) - Number(i.amountPaid)), 0)
+  const monthlyIncome = home
+    ? home.entradasMes
+    : data.transactions
+        .filter((t) => t.type === 'income' && t.date >= startOfMonth && t.date <= todayDate)
+        .reduce((acc, curr) => acc + Number(curr.amount || 0), 0)
 
-  const maiorSaida = home ? home.maiorSaidaMes : data.transactions
-    .filter(t => t.type === 'expense' && t.date >= startOfMonth && t.date <= todayDate)
-    .reduce((max, t) => Number(t.amount) > max ? Number(t.amount) : max, 0)
+  const monthlyExpense = home
+    ? home.saidasMes
+    : data.transactions
+        .filter((t) => t.type === 'expense' && t.date >= startOfMonth && t.date <= todayDate)
+        .reduce((acc, curr) => acc + Number(curr.amount || 0), 0)
 
-  // Chart Data: Daily Cash Flow (Last 30 days)
-  const last30Days = [...Array(30)].map((_, i) => {
-    const d = new Date()
-    d.setDate(d.getDate() - i)
-    // Use toLocaleDateString with America/Sao_Paulo to get correct date for each of the last 30 days
-    return d.toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
-  }).reverse()
+  const monthlyResult = monthlyIncome - monthlyExpense
 
-  const dailyChartData = home && selectedAccountId === 'all'
-    ? home.serie30d.map(point => ({
-        name: new Date(point.date + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }),
-        Entradas: point.entradas,
-        Saídas: point.saidas,
-      }))
-    : last30Days.map(date => {
-    const income = data.transactions
-      .filter(t => t.type === 'income' && t.date === date && (selectedAccountId === 'all' || t.account_id === selectedAccountId))
-      .reduce((acc, curr) => acc + Number(curr.amount), 0)
-    const expense = data.transactions
-      .filter(t => t.type === 'expense' && t.date === date && (selectedAccountId === 'all' || t.account_id === selectedAccountId))
-      .reduce((acc, curr) => acc + Number(curr.amount), 0)
-      return {
-        name: new Date(date).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }),
-        Entradas: income,
-        Saídas: expense
-      }
+  // Previstas: mesma regra única da RPC (status elegível, janela de 30
+  // dias, saldo nunca negativo) quando o cálculo cai para o navegador.
+  const forecastFallback = (type: string) =>
+    data.installments
+      .filter((i) => {
+        const due = String(i.dueDate || '').slice(0, 10)
+        return i.type === type && due >= todayDate && due <= in30Days
+      })
+      .reduce((acc, i) => acc + forecastInstallmentBalance(i), 0)
+
+  const receitasPrevistas = home ? home.receitasPrevistas30d : forecastFallback('income')
+  const despesasPrevistas = home ? home.saidasPrevistas30d : forecastFallback('expense')
+
+  // Alertas reais das parcelas em aberto já consultadas.
+  const openInstallments = data.installments
+    .map((i) => ({ ...i, due: String(i.dueDate || '').slice(0, 10), balance: forecastInstallmentBalance(i) }))
+    .filter((i) => i.balance > 0 && i.due !== '')
+  const overdue = openInstallments.filter((i) => i.due < todayDate)
+  const dueSoon = openInstallments.filter((i) => i.due >= todayDate && i.due <= in7Days)
+  const sumBalance = (rows: typeof openInstallments) => rows.reduce((acc, i) => acc + i.balance, 0)
+
+  // Série de 30 dias: home.serie30d (serie_30d da RPC) ou, na degradação
+  // honesta, as movimentações exibidas agrupadas por dia.
+  const serie: CashflowDayPoint[] =
+    home && home.serie30d.length > 0
+      ? home.serie30d
+      : [...Array(30)]
+          .map((_, i) => {
+            const d = new Date(todayDate + 'T12:00:00')
+            d.setDate(d.getDate() - (29 - i))
+            const date = d.toISOString().slice(0, 10)
+            const day = data.transactions.filter((t) => t.date === date)
+            return {
+              date,
+              entradas: day
+                .filter((t) => t.type === 'income')
+                .reduce((acc, t) => acc + Number(t.amount || 0), 0),
+              saidas: day
+                .filter((t) => t.type === 'expense')
+                .reduce((acc, t) => acc + Number(t.amount || 0), 0),
+            }
+          })
+
+  const chartData = cumulativeBalanceSeries(serie, totalBalance).map((point) => ({
+    name: new Date(point.date + 'T12:00:00').toLocaleDateString('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+    }),
+    Saldo: point.saldo,
+    Entradas: point.entradas,
+    Saídas: point.saidas,
+  }))
+  const serieHasMovement = serie.some((p) => p.entradas > 0 || p.saidas > 0)
+
+  // Categorias do mês: totais do banco; sem a RPC, soma das movimentações
+  // exibidas (avisado na tela, nunca número parcial silencioso).
+  const categoryRows = data.categories
+    .map((category) => {
+      const fromDb = categoryTotals ? categoryTotals[Number(category.id)] : undefined
+      const total =
+        fromDb ??
+        data.transactions
+          .filter(
+            (t) =>
+              String(t.category_id) === String(category.id) &&
+              t.date >= startOfMonth &&
+              t.date <= todayDate,
+          )
+          .reduce((acc, t) => acc + Number(t.amount || 0), 0)
+      return { ...category, total }
     })
+    .filter((c) => c.total > 0)
+    .sort((a, b) => b.total - a.total)
+    .slice(0, 6)
+  const categoryMax = categoryRows[0]?.total || 0
 
-  const stats = [
-    { label: 'Saldo Total', value: totalBalance, icon: Wallet, color: 'bg-blue-500', trend: 'neutral' },
-    { label: 'Entradas (Mês)', value: monthlyIncome, icon: TrendingUp, color: 'bg-emerald-500', trend: 'up' },
-    { label: 'Saídas (Mês)', value: monthlyExpense, icon: TrendingDown, color: 'bg-rose-500', trend: 'down' },
-    { label: 'Receitas Previstas (30 dias)', value: receitasPrevistas, icon: ArrowUpRight, color: 'bg-sky-500', trend: 'up' },
-    { label: 'Saídas Previstas (30 dias)', value: despesasPrevistas, icon: ArrowDownRight, color: 'bg-orange-500', trend: 'down' },
-    { label: 'Maior Saída (Mês)', value: maiorSaida, icon: AlertTriangle, color: 'bg-rose-600', trend: 'neutral' },
-    { label: 'Resultado Líquido', value: monthlyIncome - monthlyExpense, icon: ArrowRightLeft, color: 'bg-amber-500', trend: monthlyIncome - monthlyExpense >= 0 ? 'up' : 'down' },
+  const latestTransactions = data.transactions.slice(0, 10)
+  const isEmpty = !loading && data.accounts.length === 0 && data.transactions.length === 0
+
+  const heroStats = [
+    { label: 'Entradas do mês', value: monthlyIncome, sign: '+', icon: TrendingUp },
+    { label: 'Saídas do mês', value: monthlyExpense, sign: '-', icon: TrendingDown },
+    { label: 'A receber em 30 dias', value: receitasPrevistas, sign: '+', icon: ArrowUpRight },
+    { label: 'A pagar em 30 dias', value: despesasPrevistas, sign: '-', icon: ArrowDownRight },
   ]
 
-  // Single source for both the desktop table and the mobile cards.
-  const statementTransactions = data.transactions
-    .filter(t => selectedAccountId === 'all' || t.account_id === selectedAccountId)
-    .slice(0, 15)
+  const shortcuts = [
+    {
+      slug: 'cashflow.create',
+      label: 'Lançar entrada',
+      description: 'Recebimento avulso no caixa',
+      icon: ArrowUpRight,
+      iconClass: 'bg-emerald-50 text-emerald-600',
+      href: '/fluxo-caixa/movimentacoes?novo=entrada',
+    },
+    {
+      slug: 'cashflow.create',
+      label: 'Lançar saída',
+      description: 'Despesa ou pagamento avulso',
+      icon: ArrowDownRight,
+      iconClass: 'bg-rose-50 text-rose-600',
+      href: '/fluxo-caixa/movimentacoes?novo=saida',
+    },
+    {
+      slug: 'receivables.update',
+      label: 'Receber parcela',
+      description: 'Baixa em Contas a Receber',
+      icon: HandCoins,
+      iconClass: 'bg-[#edf5ff] text-blue-600',
+      href: '/contas-a-receber',
+    },
+  ]
+
+  const alerts = [
+    {
+      key: 'atrasadas',
+      icon: AlertTriangle,
+      title:
+        overdue.length === 0
+          ? 'Nenhuma parcela atrasada'
+          : `${overdue.length} parcela${overdue.length > 1 ? 's' : ''} atrasada${overdue.length > 1 ? 's' : ''}`,
+      description:
+        overdue.length === 0
+          ? 'Tudo em dia nas parcelas em aberto.'
+          : `${formatCurrency(sumBalance(overdue), visible)} em aberto já vencido. Toque para ver em Contas a Receber.`,
+      className:
+        overdue.length === 0
+          ? 'border-emerald-200 bg-emerald-50/60'
+          : 'border-rose-200 bg-rose-50/70 hover:bg-rose-50',
+      iconClass: overdue.length === 0 ? 'bg-emerald-100 text-emerald-600' : 'bg-rose-100 text-rose-600',
+      titleClass: overdue.length === 0 ? 'text-emerald-800' : 'text-rose-800',
+    },
+    {
+      key: 'vencendo',
+      icon: CalendarClock,
+      title:
+        dueSoon.length === 0
+          ? 'Nada vencendo nos próximos 7 dias'
+          : `${dueSoon.length} parcela${dueSoon.length > 1 ? 's' : ''} vencendo em 7 dias`,
+      description:
+        dueSoon.length === 0
+          ? 'Nenhum vencimento próximo nas parcelas em aberto.'
+          : `${formatCurrency(sumBalance(dueSoon), visible)} vencem até ${formatDate(in7Days)}. Toque para ver em Contas a Receber.`,
+      className:
+        dueSoon.length === 0
+          ? 'border-[#e3e8f2] bg-[#f9fbfe]'
+          : 'border-amber-200 bg-amber-50/70 hover:bg-amber-50',
+      iconClass: dueSoon.length === 0 ? 'bg-[#edf5ff] text-blue-600' : 'bg-amber-100 text-amber-600',
+      titleClass: dueSoon.length === 0 ? 'text-[#16263f]' : 'text-amber-800',
+    },
+  ]
+
+  const axisTick = { fill: '#6f83a0', fontSize: 11, fontWeight: 600 } as const
+  const axisMoney = (value: number) =>
+    formatCurrencyWith(
+      value,
+      (n) => `R$ ${Math.abs(n) >= 1000 ? `${(n / 1000).toFixed(0)}k` : n}`,
+      visible,
+    )
+  const tooltipProps = {
+    contentStyle: {
+      borderRadius: '14px',
+      border: '1px solid #e3e8f2',
+      boxShadow: '0 16px 32px -16px rgba(20,35,70,.25)',
+      padding: '12px 14px',
+    },
+    itemStyle: { fontWeight: 700, fontSize: '13px' },
+    labelStyle: { marginBottom: '6px', color: '#6f83a0', fontWeight: 700, fontSize: '12px' },
+    formatter: (value: any, name: any) => [formatCurrency(Number(value || 0), visible), name],
+  }
 
   return (
     <DashboardLayout>
-      <div className="space-y-6 sm:space-y-8">
-        {/* Header Section */}
-        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-          <div className="min-w-0">
-            <ModuleHeader
-              icon={Wallet}
-              title="Fluxo de Caixa"
-              description="Gestão inteligente de recursos, acompanhamento de receitas e controle rigoroso de despesas."
-            />
-          </div>
-          <div className="flex flex-wrap items-center gap-2 self-start md:justify-end md:self-auto">
-            <Link 
-              href="/fluxo-caixa/contas"
-              className={BTN_OUTLINE}
+      <div className="space-y-4 sm:space-y-5">
+        <ModuleHeader
+          icon={Wallet}
+          title="Fluxo de Caixa"
+          description="Saldo de hoje, entradas e saídas do mês e o que vence nos próximos dias."
+        />
+
+        {/* Abas pill do módulo */}
+        <nav aria-label="Áreas do Fluxo de Caixa" className="-mt-2 flex gap-2 overflow-x-auto pb-1 sm:-mt-4">
+          {TABS.map((tab) => (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              aria-current={tab.active ? 'page' : undefined}
+              className={cn(
+                'inline-flex min-h-[40px] shrink-0 items-center rounded-full px-4 text-[13px] font-bold transition-colors',
+                tab.active
+                  ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
+                  : 'border border-[#e3e8f2] bg-white text-slate-600 hover:bg-[#f6faff] hover:text-blue-700',
+              )}
             >
-              <CreditCard size={16} className="text-slate-400" />
-              Contas
+              {tab.label}
             </Link>
-            <Link 
-              href="/fluxo-caixa/categorias"
-              className={BTN_OUTLINE}
-            >
-              <History size={16} className="text-slate-400" />
-              Categorias
-            </Link>
-            <Link 
-              href="/fluxo-caixa/movimentacoes"
-              className={BTN_PRIMARY}
-            >
-              <Plus size={18} />
-              Nova Movimentação
-            </Link>
-          </div>
-        </div>
+          ))}
+        </nav>
 
         {!isSupabaseConfigured && (
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="p-4 bg-amber-50 border border-amber-100 rounded-2xl flex items-center gap-4 text-amber-800 shadow-sm"
+            className="flex items-center gap-4 rounded-[18px] border border-amber-200 bg-amber-50 p-4 text-amber-800"
           >
-            <div className="bg-amber-100 p-2 rounded-xl">
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-amber-100">
               <AlertTriangle className="text-amber-600" size={20} />
             </div>
             <p className="text-sm font-medium">
-              <strong>Configuração Necessária:</strong> As tabelas financeiras ainda não foram detectadas no Supabase.
+              <strong>Configuração necessária:</strong> as tabelas financeiras ainda não foram
+              detectadas no Supabase.
             </p>
           </motion.div>
         )}
 
-        {homeUnavailable && (
-          <TruncationNotice message={homeUnavailable} />
-        )}
+        {homeUnavailable && <TruncationNotice message={homeUnavailable} />}
         {!home && data.transactions.length >= 100 && (
           <TruncationNotice message={partialKpiMessage(100)} />
         )}
 
-        {/* KPI Grid */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4 2xl:grid-cols-7">
-          {stats.map((stat, index) => (
-            <StatCard key={stat.label} stat={stat} isVisible={isVisible} toggleVisibility={toggleVisibility} />
+        {/* Hero: saldo de hoje */}
+        <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-blue-600 to-cyan-500 p-5 text-white shadow-[0_18px_36px_-18px_rgba(37,99,235,.55)] sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/70">
+                Saldo de hoje · {formatDate(todayDate)}
+              </p>
+              <p className="mt-1 break-words text-3xl font-extrabold tracking-tight sm:text-4xl">
+                {loading ? 'Carregando…' : formatCurrency(totalBalance, visible)}
+              </p>
+              <p className="mt-1 text-[13px] font-medium text-white/85">
+                Resultado do mês:{' '}
+                <strong className="font-bold text-white">
+                  {monthlyResult >= 0 ? '+' : '-'}
+                  {formatCurrency(Math.abs(monthlyResult), visible)}
+                </strong>{' '}
+                (entradas menos saídas)
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => toggleVisibility('cashflow_all')}
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-white/15 px-4 text-[13px] font-bold text-white transition-colors hover:bg-white/25"
+              aria-label={visible ? 'Ocultar valores' : 'Mostrar valores'}
+            >
+              {visible ? <Eye size={16} /> : <EyeOff size={16} />}
+              {visible ? 'Ocultar valores' : 'Mostrar valores'}
+            </button>
+          </div>
+
+          <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {heroStats.map((stat) => (
+              <div key={stat.label} className="rounded-[14px] bg-white/12 p-3.5 ring-1 ring-white/20 sm:p-4">
+                <div className="flex items-center gap-2">
+                  <stat.icon size={15} className="shrink-0 text-white/80" />
+                  <p className="truncate text-[10px] font-bold uppercase tracking-[0.14em] text-white/70">
+                    {stat.label}
+                  </p>
+                </div>
+                <p className="mt-1.5 break-words text-lg font-extrabold tracking-tight sm:text-xl">
+                  {stat.sign}
+                  {formatCurrency(stat.value, visible)}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Atalhos */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {shortcuts.map((shortcut) => (
+            <BtnAcao
+              key={shortcut.label}
+              slug={shortcut.slug}
+              type="button"
+              onClick={() => router.push(shortcut.href)}
+              className="flex min-h-[40px] items-center gap-3 rounded-[18px] border border-[#e3e8f2] bg-white p-4 text-left shadow-[0_10px_30px_-18px_rgba(20,35,70,.18)] transition-colors hover:bg-[#f6faff] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-[10px]', shortcut.iconClass)}>
+                <shortcut.icon size={19} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-bold text-[#16263f]">{shortcut.label}</span>
+                <span className="block truncate text-[11px] font-medium text-[#6f83a0]">
+                  {shortcut.description}
+                </span>
+              </span>
+              <ChevronRight size={17} className="shrink-0 text-slate-300" />
+            </BtnAcao>
           ))}
         </div>
 
-        <div className="space-y-4 sm:space-y-8">
-          {/* Daily Flow Chart */}
-          <div className="relative w-full overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-            <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h3 className="text-lg font-bold tracking-tight text-slate-900">Fluxo Diário</h3>
-                <p className="text-sm font-medium text-slate-500">Análise de movimentações dos últimos 30 dias</p>
-              </div>
-              <div className="flex items-center gap-4">
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-emerald-500" />
-                  <span className="text-xs font-bold text-slate-500">Entradas</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-rose-500" />
-                  <span className="text-xs font-bold text-slate-500">Saídas</span>
-                </div>
-              </div>
-            </div>
-            
-            <div className="h-[260px] min-h-[260px] w-full min-w-0 sm:h-[340px] sm:min-h-[340px] lg:h-[380px] lg:min-h-[380px]">
-              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0} initialDimension={{ width: 320, height: 260 }}>
-                <BarChart data={dailyChartData} margin={{ top: 10, right: 4, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f8fafc" />
-                  <XAxis 
-                    dataKey="name" 
-                    axisLine={false} 
-                    tickLine={false} 
-                    tick={{ fill: '#94a3b8', fontSize: 11, fontWeight: 600 }} 
-                    dy={10}
-                    interval={4}
-                  />
-                  <YAxis 
-                    width={52}
-                    axisLine={false} 
-                    tickLine={false} 
-                    tick={{ fill: '#94a3b8', fontSize: 11, fontWeight: 600 }} 
-                    tickFormatter={(value) => formatCurrencyWith(value, n => `R$ ${n >= 1000 ? (n/1000).toFixed(0) + 'k' : n}`)} 
-                    domain={[0, 8000]}
-                  />
-                  <Tooltip 
-                    cursor={{ fill: '#f1f5f9', radius: 8 }}
-                    contentStyle={{ 
-                      borderRadius: '20px', 
-                      border: 'none', 
-                      boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)',
-                      padding: '16px'
-                    }}
-                    itemStyle={{ fontWeight: 'bold', fontSize: '13px' }}
-                    labelStyle={{ marginBottom: '8px', color: '#64748b', fontWeight: 'bold' }}
-                    formatter={(value: any) => [formatCurrency(value, isVisible('cashflow_all')), '']}
-                  />
-                  <Bar dataKey="Entradas" fill="#10b981" radius={[6, 6, 0, 0]} maxBarSize={12} />
-                  <Bar dataKey="Saídas" fill="#f43f5e" radius={[6, 6, 0, 0]} maxBarSize={12} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
+        {/* Alertas de parcelas */}
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {alerts.map((alert) => (
+            <Link
+              key={alert.key}
+              href="/contas-a-receber"
+              className={cn(
+                'flex min-h-[40px] items-center gap-3 rounded-[18px] border p-4 transition-colors',
+                alert.className,
+              )}
+            >
+              <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-[10px]', alert.iconClass)}>
+                <alert.icon size={19} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className={cn('block text-sm font-bold', alert.titleClass)}>{alert.title}</span>
+                <span className="block text-[12px] font-medium leading-snug text-slate-600">
+                  {alert.description}
+                </span>
+              </span>
+              <ChevronRight size={17} className="shrink-0 text-slate-400" />
+            </Link>
+          ))}
+        </div>
 
-          {/* Accounts Summary (Compact) */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-            <div className="mb-6 flex items-center justify-between">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-lg font-bold tracking-tight text-slate-900">Minhas Contas</h3>
-                  <button 
-                    onClick={(e) => { e.preventDefault(); toggleVisibility('cashflow_all'); }} 
-                    className={BTN_ICON}
-                    title={isVisible('cashflow_all') ? "Ocultar valor" : "Mostrar valor"}
+        {isEmpty ? (
+          <section className={CARD}>
+            <span className="absolute inset-x-5 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
+            <EmptyState
+              icon={Wallet}
+              title="Nenhuma conta nem movimentação ainda"
+              description="Cadastre a primeira conta do caixa e lance a primeira entrada ou saída para o saldo, o gráfico e as categorias aparecerem aqui."
+              action={
+                <>
+                  <BtnAcao
+                    slug="cashflow.create"
+                    type="button"
+                    onClick={() => router.push('/fluxo-caixa/contas')}
+                    className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    {isVisible('cashflow_all') ? <Eye size={14} /> : <EyeOff size={14} />}
-                  </button>
+                    <Plus size={16} /> Cadastrar conta
+                  </BtnAcao>
+                  <BtnAcao
+                    slug="cashflow.create"
+                    type="button"
+                    onClick={() => router.push('/fluxo-caixa/movimentacoes?novo=entrada')}
+                    className={cn(BTN_OUTLINE, 'min-h-[40px]')}
+                  >
+                    <ArrowUpRight size={16} /> Lançar entrada
+                  </BtnAcao>
+                </>
+              }
+            />
+          </section>
+        ) : (
+          <>
+            {/* Gráfico de 30 dias */}
+            <section className={cn(CARD, 'p-4 sm:p-6')}>
+              <span className="absolute inset-x-5 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
+              <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0">
+                  <h2 className="text-base font-extrabold tracking-tight text-[#16263f]">
+                    Últimos 30 dias
+                  </h2>
+                  <p className="mt-0.5 text-[12px] font-medium text-[#6f83a0]">
+                    {chartMode === 'saldo'
+                      ? 'Saldo ao fim de cada dia, reconstruído a partir do saldo de hoje.'
+                      : 'Entradas e saídas de cada dia.'}
+                  </p>
                 </div>
-                <p className="text-sm font-medium text-slate-500">Saldos atuais por instituição</p>
+                <div
+                  className="flex shrink-0 gap-1 rounded-full border border-[#e3e8f2] bg-[#f9fbfe] p-1"
+                  role="group"
+                  aria-label="Tipo de gráfico"
+                >
+                  {(
+                    [
+                      { key: 'saldo', label: 'Saldo acumulado' },
+                      { key: 'fluxo', label: 'Entradas e saídas' },
+                    ] as const
+                  ).map((option) => (
+                    <button
+                      key={option.key}
+                      type="button"
+                      onClick={() => setChartMode(option.key)}
+                      aria-pressed={chartMode === option.key}
+                      className={cn(
+                        'min-h-[40px] rounded-full px-3.5 text-[12px] font-bold transition-colors',
+                        chartMode === option.key
+                          ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
+                          : 'text-slate-600 hover:bg-white hover:text-blue-700',
+                      )}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <Link href="/fluxo-caixa/contas" className={BTN_ICON}>
-                <ChevronRight size={20} />
-              </Link>
-            </div>
-            
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
-              {data.accounts.length > 0 ? (
-                data.accounts.map((account, idx) => (
-                  <motion.button 
-                    key={account.id} 
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: idx * 0.1 }}
-                    onClick={() => setSelectedAccountId(selectedAccountId === account.id ? 'all' : account.id)}
-                    className={cn(
-                      "group relative overflow-hidden rounded-2xl border p-4 text-left transition-all duration-300 sm:p-5",
-                      selectedAccountId === account.id 
-                        ? "border-blue-600 bg-blue-600 text-white shadow-lg shadow-blue-200/60" 
-                        : "border-slate-200 bg-white hover:border-slate-300 hover:shadow-md"
-                    )}
-                  >
-                    <div className="relative z-10 mb-4 flex items-center justify-between">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <div className={cn(
-                          "grid h-9 w-9 shrink-0 place-items-center rounded-[10px] transition-colors",
-                          selectedAccountId === account.id ? "bg-white/20 text-white" : "bg-blue-50 text-blue-600"
-                        )}>
-                          <CreditCard size={18} />
-                        </div>
-                        <span className={cn(
-                          "truncate font-bold tracking-tight text-sm",
-                          selectedAccountId === account.id ? "text-white" : "text-slate-900"
-                        )}>{account.name}</span>
-                      </div>
-                    </div>
-                    
-                    <div className="relative z-10">
-                      <p className={cn(
-                        "text-[10px] font-bold uppercase tracking-[0.08em]",
-                        selectedAccountId === account.id ? "text-white/70" : "text-slate-500"
-                      )}>Saldo</p>
-                      <p className={cn(
-                        "break-words text-lg font-extrabold tracking-tight",
-                        selectedAccountId === account.id ? "text-white" : "text-slate-900"
-                      )}>
-                        {formatCurrency(account.current_balance, isVisible('cashflow_all'))}
-                      </p>
-                    </div>
-                  </motion.button>
-                ))
+
+              {loading ? (
+                <div className="grid h-[260px] place-items-center text-sm font-medium text-[#6f83a0] sm:h-[320px]">
+                  Carregando movimentações…
+                </div>
+              ) : !serieHasMovement ? (
+                <EmptyState
+                  icon={TrendingUp}
+                  title="Sem movimentações nos últimos 30 dias"
+                  description="Quando houver entradas ou saídas no período, o gráfico mostra a evolução do saldo dia a dia."
+                  action={
+                    <BtnAcao
+                      slug="cashflow.create"
+                      type="button"
+                      onClick={() => router.push('/fluxo-caixa/movimentacoes?novo=entrada')}
+                      className={cn(BTN_OUTLINE, 'min-h-[40px]')}
+                    >
+                      <Plus size={16} /> Lançar movimentação
+                    </BtnAcao>
+                  }
+                />
               ) : (
-                <div className="col-span-full text-center py-8 text-slate-300">
-                  <p className="text-sm font-bold">Nenhuma conta encontrada</p>
+                <div className="h-[260px] min-h-[260px] w-full min-w-0 sm:h-[320px] sm:min-h-[320px]">
+                  <ResponsiveContainer
+                    width="100%"
+                    height="100%"
+                    minWidth={0}
+                    minHeight={0}
+                    initialDimension={{ width: 320, height: 260 }}
+                  >
+                    {chartMode === 'saldo' ? (
+                      <AreaChart data={chartData} margin={{ top: 10, right: 4, left: 0, bottom: 0 }}>
+                        <defs>
+                          <linearGradient id="fluxoSaldo" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#2563eb" stopOpacity={0.28} />
+                            <stop offset="100%" stopColor="#06b6d4" stopOpacity={0.04} />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e8eef5" />
+                        <XAxis
+                          dataKey="name"
+                          axisLine={false}
+                          tickLine={false}
+                          tick={axisTick}
+                          dy={10}
+                          interval={4}
+                        />
+                        <YAxis
+                          width={56}
+                          axisLine={false}
+                          tickLine={false}
+                          tick={axisTick}
+                          tickFormatter={axisMoney}
+                          domain={['auto', 'auto']}
+                        />
+                        <Tooltip {...tooltipProps} />
+                        <Area
+                          type="monotone"
+                          dataKey="Saldo"
+                          stroke="#2563eb"
+                          strokeWidth={2.5}
+                          fill="url(#fluxoSaldo)"
+                          dot={false}
+                          activeDot={{ r: 4 }}
+                        />
+                      </AreaChart>
+                    ) : (
+                      <BarChart data={chartData} margin={{ top: 10, right: 4, left: 0, bottom: 0 }}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e8eef5" />
+                        <XAxis
+                          dataKey="name"
+                          axisLine={false}
+                          tickLine={false}
+                          tick={axisTick}
+                          dy={10}
+                          interval={4}
+                        />
+                        <YAxis
+                          width={56}
+                          axisLine={false}
+                          tickLine={false}
+                          tick={axisTick}
+                          tickFormatter={axisMoney}
+                          domain={[0, 'auto']}
+                        />
+                        <Tooltip cursor={{ fill: '#f6faff' }} {...tooltipProps} />
+                        <Bar dataKey="Entradas" fill="#10b981" radius={[6, 6, 0, 0]} maxBarSize={12} />
+                        <Bar dataKey="Saídas" fill="#f43f5e" radius={[6, 6, 0, 0]} maxBarSize={12} />
+                      </BarChart>
+                    )}
+                  </ResponsiveContainer>
                 </div>
               )}
-            </div>
-          </div>
-        </div>
-
-
-        {/* Recent Transactions / Bank Statement */}
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex flex-col justify-between gap-4 border-b border-slate-100 p-4 sm:p-6 md:flex-row md:items-center md:gap-6">
-            <div>
-              <div className="flex items-center gap-3">
-                <div className="grid h-9 w-9 place-items-center rounded-[10px] bg-blue-50 text-blue-600">
-                  <History size={18} />
+              {chartMode === 'fluxo' && serieHasMovement && (
+                <div className="mt-3 flex items-center gap-4">
+                  <span className="flex items-center gap-2 text-[11px] font-bold text-[#6f83a0]">
+                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Entradas
+                  </span>
+                  <span className="flex items-center gap-2 text-[11px] font-bold text-[#6f83a0]">
+                    <span className="h-2.5 w-2.5 rounded-full bg-rose-500" /> Saídas
+                  </span>
                 </div>
-                <h3 className="text-lg font-bold tracking-tight text-slate-900">
-                  {selectedAccountId === 'all' ? 'Extrato Geral' : `Extrato: ${data.accounts.find(a => a.id === selectedAccountId)?.name}`}
-                </h3>
-                <button 
-                  onClick={(e) => { e.preventDefault(); toggleVisibility('cashflow_all'); }} 
-                  className={BTN_ICON}
-                  title={isVisible('cashflow_all') ? "Ocultar valor" : "Mostrar valor"}
-                >
-                  {isVisible('cashflow_all') ? <Eye size={16} /> : <EyeOff size={16} />}
-                </button>
-              </div>
-              <p className="text-sm text-slate-400 font-medium mt-2">
-                {selectedAccountId === 'all' 
-                  ? 'Visão consolidada de todas as suas movimentações financeiras' 
-                  : `Exibindo apenas movimentações da conta ${data.accounts.find(a => a.id === selectedAccountId)?.name}`}
-              </p>
-            </div>
-            
-            <div className="flex w-full items-center gap-4 md:w-auto">
-              <div className="relative w-full md:w-auto">
-                <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
-                  <Filter size={14} />
-                </div>
-                <select 
-                  className="min-h-[44px] w-full cursor-pointer appearance-none rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-10 text-sm font-semibold text-slate-700 focus:ring-2 focus:ring-blue-500 md:w-auto"
-                  value={selectedAccountId}
-                  onChange={(e) => setSelectedAccountId(e.target.value)}
-                >
-                  <option value="all">Todas as Contas</option>
-                  {data.accounts.map(account => (
-                    <option key={account.id} value={account.id}>{account.name}</option>
-                  ))}
-                </select>
-              </div>
-              <Link 
-                href="/fluxo-caixa/movimentacoes" 
-                className={BTN_OUTLINE}
-              >
-                Ver Tudo
-                <ChevronRight size={16} />
-              </Link>
-            </div>
-          </div>
-          
-          <div className="syn-scroll hidden overflow-x-auto lg:block">
-            <table className="w-full text-left border-collapse table-fixed min-w-[800px]">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/50">
-                  <th className="w-[100px] px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] whitespace-nowrap">Data</th>
-                  <th className="px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] whitespace-nowrap">Descrição</th>
-                  <th className="w-[150px] px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] whitespace-nowrap">Categoria</th>
-                  {selectedAccountId === 'all' && <th className="w-[150px] px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] whitespace-nowrap">Conta</th>}
-                  <th className="w-[150px] px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] text-right whitespace-nowrap">Valor</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {statementTransactions.map((transaction, idx) => (
-                  <motion.tr 
-                    key={transaction.id} 
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: idx * 0.03 }}
-                    className="group hover:bg-slate-50/50 transition-all duration-200"
-                  >
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex flex-col">
-                        <span className="text-sm font-bold text-slate-900">{formatDate(transaction.date).split('/')[0]}</span>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase">{formatDate(transaction.date).split('/').slice(1).join('/')}</span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 truncate">
-                      <div className="flex items-center gap-3">
-                        <TransactionTypeIcon type={transaction.type} />
-                        <span className="truncate text-sm font-bold text-slate-900 transition-colors group-hover:text-blue-600">{transaction.description}</span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 truncate">
-                      <span className="inline-flex items-center px-3 py-1 bg-slate-100 text-slate-600 rounded-full text-[10px] font-black uppercase tracking-wider truncate">
-                        {transaction.financial_categories?.name || 'Sem categoria'}
-                      </span>
-                    </td>
-                    {selectedAccountId === 'all' && (
-                      <td className="px-6 py-4 truncate">
-                        <div className="flex items-center gap-2">
-                          <div className="w-2 h-2 rounded-full bg-slate-300" />
-                          <span className="text-xs font-bold text-slate-500 truncate">{transaction.bank_accounts?.name}</span>
-                        </div>
-                      </td>
-                    )}
-                    <td className={cn(
-                      "px-6 py-4 text-right text-base font-black tracking-tight whitespace-nowrap",
-                      getTransactionAmountColor(transaction)
-                    )}>
-                      {formatTransactionAmount(transaction, isVisible)}
-                    </td>
-                  </motion.tr>
-                ))}
-                {statementTransactions.length === 0 && (
-                  <tr>
-                    <td colSpan={selectedAccountId === 'all' ? 5 : 4} className="px-8 py-20 text-center">
-                      <div className="flex flex-col items-center justify-center text-slate-300">
-                        <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mb-4">
-                          <History size={40} />
-                        </div>
-                        <p className="text-base font-bold">Nenhuma movimentação registrada</p>
-                        <p className="text-sm font-medium mt-1">Comece adicionando uma nova entrada ou saída.</p>
-                      </div>
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+              )}
+            </section>
 
-          {/* Mobile Card View */}
-          <div className="divide-y divide-slate-100 lg:hidden">
-            {statementTransactions.map((transaction) => (
-              <div key={transaction.id} className="p-4 space-y-3">
-                <CardField label="Descrição">
-                  <div className="flex items-center gap-3">
-                    <TransactionTypeIcon type={transaction.type} />
-                    <span className="font-semibold">{transaction.description}</span>
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+              {/* Contas com saldo */}
+              <section className={cn(CARD, 'p-4 sm:p-6')}>
+                <span className="absolute inset-x-5 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="text-base font-extrabold tracking-tight text-[#16263f]">Contas</h2>
+                    <p className="mt-0.5 text-[12px] font-medium text-[#6f83a0]">
+                      Saldo atual de cada conta. Toque para abrir Contas.
+                    </p>
                   </div>
-                </CardField>
-                <CardField label="Data">{formatDate(transaction.date)}</CardField>
-                <CardField label="Categoria">
-                  <span className="inline-flex items-center px-3 py-1 bg-slate-100 text-slate-600 rounded-full text-[10px] font-black uppercase tracking-wider">
-                    {transaction.financial_categories?.name || 'Sem categoria'}
-                  </span>
-                </CardField>
-                {selectedAccountId === 'all' && (
-                  <CardField label="Conta">
-                    <span className="text-slate-600">{transaction.bank_accounts?.name}</span>
-                  </CardField>
+                  <Link
+                    href="/fluxo-caixa/contas"
+                    className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-full border border-[#e3e8f2] bg-white px-3.5 text-[12px] font-bold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
+                  >
+                    Ver contas <ChevronRight size={15} />
+                  </Link>
+                </div>
+                {data.accounts.length === 0 ? (
+                  <EmptyState
+                    icon={CreditCard}
+                    title="Nenhuma conta cadastrada"
+                    description="Cadastre as contas do caixa para acompanhar o saldo de cada uma aqui."
+                    action={
+                      <BtnAcao
+                        slug="cashflow.create"
+                        type="button"
+                        onClick={() => router.push('/fluxo-caixa/contas')}
+                        className={cn(BTN_OUTLINE, 'min-h-[40px]')}
+                      >
+                        <Plus size={16} /> Cadastrar conta
+                      </BtnAcao>
+                    }
+                  />
+                ) : (
+                  <ul className="divide-y divide-[#e8eef5]">
+                    {data.accounts.map((account) => (
+                      <li key={account.id}>
+                        <Link
+                          href="/fluxo-caixa/contas"
+                          className="flex min-h-[40px] items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-[#f6faff]"
+                        >
+                          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-[#edf5ff] text-blue-600">
+                            <CreditCard size={18} />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-bold text-[#16263f]">
+                              {account.name}
+                            </span>
+                            {account.type ? (
+                              <span className="block truncate text-[11px] font-medium capitalize text-[#6f83a0]">
+                                {account.type}
+                              </span>
+                            ) : null}
+                          </span>
+                          <span
+                            className={cn(
+                              'shrink-0 text-sm font-extrabold tracking-tight',
+                              Number(account.current_balance || 0) < 0
+                                ? 'text-rose-600'
+                                : 'text-[#16263f]',
+                            )}
+                          >
+                            {formatCurrency(Number(account.current_balance || 0), visible)}
+                          </span>
+                          <ChevronRight size={16} className="shrink-0 text-slate-300" />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
                 )}
-                <CardField label="Valor">
-                  <span className={cn("text-base font-black tracking-tight", getTransactionAmountColor(transaction))}>
-                    {formatTransactionAmount(transaction, isVisible)}
+              </section>
+
+              {/* Categorias do mês */}
+              <section className={cn(CARD, 'p-4 sm:p-6')}>
+                <span className="absolute inset-x-5 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="text-base font-extrabold tracking-tight text-[#16263f]">
+                      Categorias do mês
+                    </h2>
+                    <p className="mt-0.5 text-[12px] font-medium text-[#6f83a0]">
+                      Maiores entradas e saídas por categoria neste mês.
+                      {!categoryTotals && categoryRows.length > 0
+                        ? ' Somando as movimentações exibidas.'
+                        : ''}
+                    </p>
+                  </div>
+                  <Link
+                    href="/fluxo-caixa/categorias"
+                    className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-full border border-[#e3e8f2] bg-white px-3.5 text-[12px] font-bold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
+                  >
+                    Ver categorias <ChevronRight size={15} />
+                  </Link>
+                </div>
+                {categoryRows.length === 0 ? (
+                  <EmptyState
+                    icon={PieChartIcon}
+                    title="Sem categorias movimentadas neste mês"
+                    description="As categorias com entradas ou saídas no mês aparecem aqui, da maior para a menor."
+                    action={
+                      <Link href="/fluxo-caixa/categorias" className={cn(BTN_OUTLINE, 'min-h-[40px]')}>
+                        <PieChartIcon size={16} /> Abrir Categorias
+                      </Link>
+                    }
+                  />
+                ) : (
+                  <ul className="space-y-3.5">
+                    {categoryRows.map((category) => (
+                      <li key={category.id}>
+                        <div className="flex items-baseline justify-between gap-3">
+                          <span className="min-w-0 truncate text-sm font-bold text-[#16263f]">
+                            {category.name}
+                            <span
+                              className={cn(
+                                'ml-2 rounded-full px-2 py-0.5 align-middle text-[10px] font-bold',
+                                category.type === 'income'
+                                  ? 'bg-emerald-50 text-emerald-700'
+                                  : 'bg-rose-50 text-rose-700',
+                              )}
+                            >
+                              {category.type === 'income' ? 'Entrada' : 'Saída'}
+                            </span>
+                          </span>
+                          <span className="shrink-0 text-sm font-extrabold tracking-tight text-[#16263f]">
+                            {formatCurrency(category.total, visible)}
+                          </span>
+                        </div>
+                        <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#edf5ff]">
+                          <div
+                            className={cn(
+                              'h-full rounded-full',
+                              category.type === 'income'
+                                ? 'bg-gradient-to-r from-blue-600 to-cyan-500'
+                                : 'bg-rose-400',
+                            )}
+                            style={{
+                              width: `${categoryMax > 0 ? Math.max(4, (category.total / categoryMax) * 100) : 0}%`,
+                            }}
+                          />
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </div>
+
+            {/* Últimas movimentações */}
+            <section className={CARD}>
+              <span className="absolute inset-x-5 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
+              <div className="flex flex-wrap items-center justify-between gap-3 p-4 pb-3 sm:p-6 sm:pb-4">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-[#edf5ff] text-blue-600">
+                    <History size={18} />
                   </span>
-                </CardField>
+                  <div className="min-w-0">
+                    <h2 className="text-base font-extrabold tracking-tight text-[#16263f]">
+                      Últimas movimentações
+                    </h2>
+                    <p className="text-[12px] font-medium text-[#6f83a0]">
+                      Entradas, saídas e transferências mais recentes.
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href="/fluxo-caixa/movimentacoes"
+                  className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-full border border-[#e3e8f2] bg-white px-3.5 text-[12px] font-bold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
+                >
+                  Ver movimentações <ChevronRight size={15} />
+                </Link>
               </div>
-            ))}
-            {statementTransactions.length === 0 && (
-              <div className="p-12 text-center text-slate-400">
-                <p className="text-sm font-bold">Nenhuma movimentação registrada</p>
-                <p className="text-sm font-medium mt-1">Comece adicionando uma nova entrada ou saída.</p>
-              </div>
-            )}
-          </div>
-          
-          <div className="flex items-center justify-center border-t border-slate-100 bg-slate-50/50 p-4 sm:p-6">
-            <Link 
-              href="/fluxo-caixa/movimentacoes" 
-              className={BTN_OUTLINE}
-            >
-              Ver Histórico Completo de Transações
-              <ChevronRight size={14} />
-            </Link>
-          </div>
-        </div>
+
+              {latestTransactions.length === 0 ? (
+                <EmptyState
+                  icon={History}
+                  title="Nenhuma movimentação registrada"
+                  description="Lance a primeira entrada ou saída para ela aparecer aqui e alimentar o saldo e o gráfico."
+                  action={
+                    <>
+                      <BtnAcao
+                        slug="cashflow.create"
+                        type="button"
+                        onClick={() => router.push('/fluxo-caixa/movimentacoes?novo=entrada')}
+                        className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <ArrowUpRight size={16} /> Lançar entrada
+                      </BtnAcao>
+                      <BtnAcao
+                        slug="cashflow.create"
+                        type="button"
+                        onClick={() => router.push('/fluxo-caixa/movimentacoes?novo=saida')}
+                        className={cn(BTN_OUTLINE, 'min-h-[40px]')}
+                      >
+                        <ArrowDownRight size={16} /> Lançar saída
+                      </BtnAcao>
+                    </>
+                  }
+                />
+              ) : (
+                <>
+                  {/* Tabela (desktop/tablet largo) */}
+                  <div className="syn-scroll hidden overflow-x-auto lg:block">
+                    <table className="w-full min-w-[760px] table-fixed border-collapse text-left">
+                      <thead>
+                        <tr className="border-y border-[#e3e8f2] bg-gradient-to-b from-[#f9fbfe] to-[#f3f7fb]">
+                          <th className={cn(LABEL, 'w-[110px] px-6 py-3 text-[#6f83a0]')}>Data</th>
+                          <th className={cn(LABEL, 'px-6 py-3 text-[#6f83a0]')}>Descrição</th>
+                          <th className={cn(LABEL, 'w-[170px] px-6 py-3 text-[#6f83a0]')}>Categoria</th>
+                          <th className={cn(LABEL, 'w-[170px] px-6 py-3 text-[#6f83a0]')}>Conta</th>
+                          <th className={cn(LABEL, 'w-[160px] px-6 py-3 text-right text-[#6f83a0]')}>
+                            Valor
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#e8eef5]">
+                        {latestTransactions.map((transaction) => (
+                          <tr key={transaction.id} className="transition-colors hover:bg-[#f6faff]">
+                            <td className="whitespace-nowrap px-6 py-3.5 text-[13px] font-semibold text-slate-600">
+                              {formatDate(transaction.date)}
+                            </td>
+                            <td className="truncate px-6 py-3.5">
+                              <span className="flex items-center gap-3">
+                                <TransactionTypeIcon type={transaction.type} />
+                                <span className="truncate text-sm font-bold text-[#16263f]">
+                                  {transaction.description || 'Sem descrição'}
+                                </span>
+                              </span>
+                            </td>
+                            <td className="truncate px-6 py-3.5">
+                              <span className="inline-flex max-w-full items-center truncate rounded-full bg-[#f6faff] px-2.5 py-1 text-[11px] font-bold text-slate-600 ring-1 ring-[#e3e8f2]">
+                                {transaction.financial_categories?.name || 'Sem categoria'}
+                              </span>
+                            </td>
+                            <td className="truncate px-6 py-3.5 text-[13px] font-semibold text-slate-600">
+                              {transaction.bank_accounts?.name || '—'}
+                            </td>
+                            <td
+                              className={cn(
+                                'whitespace-nowrap px-6 py-3.5 text-right text-sm font-extrabold tracking-tight',
+                                amountColor(transaction),
+                              )}
+                            >
+                              {amountLabel(transaction, visible)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Cartões (celular/tablet) */}
+                  <ul className="divide-y divide-[#e8eef5] lg:hidden">
+                    {latestTransactions.map((transaction) => (
+                      <li key={transaction.id} className="flex items-center gap-3 px-4 py-3.5">
+                        <TransactionTypeIcon type={transaction.type} />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-bold text-[#16263f]">
+                            {transaction.description || 'Sem descrição'}
+                          </p>
+                          <p className="truncate text-[11px] font-medium text-[#6f83a0]">
+                            {formatDate(transaction.date)} ·{' '}
+                            {transaction.financial_categories?.name || 'Sem categoria'}
+                            {transaction.bank_accounts?.name
+                              ? ` · ${transaction.bank_accounts.name}`
+                              : ''}
+                          </p>
+                        </div>
+                        <span
+                          className={cn(
+                            'shrink-0 text-sm font-extrabold tracking-tight',
+                            amountColor(transaction),
+                          )}
+                        >
+                          {amountLabel(transaction, visible)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="flex justify-center border-t border-[#e8eef5] bg-[#f9fbfe] p-4">
+                    <Link href="/fluxo-caixa/movimentacoes" className={cn(BTN_OUTLINE, 'min-h-[40px]')}>
+                      Ver histórico completo <ChevronRight size={15} />
+                    </Link>
+                  </div>
+                </>
+              )}
+            </section>
+          </>
+        )}
+
+        {/* Maior saída do mês: dado real da RPC, sem virar KPI solto */}
+        {home && home.maiorSaidaMes > 0 && (
+          <p className="px-1 text-[12px] font-medium text-[#6f83a0]">
+            Maior saída do mês: {formatCurrency(home.maiorSaidaMes, visible)}.
+          </p>
+        )}
       </div>
     </DashboardLayout>
   )

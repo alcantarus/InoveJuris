@@ -118,3 +118,36 @@ export function parseCategoryTotals(data: unknown): Record<number, number> | nul
   }
   return totals
 }
+
+/** Série de saldo acumulado a partir da série diária e do saldo atual. */
+export function cumulativeBalanceSeries(
+  serie: CashflowDayPoint[],
+  saldoAtual: number,
+): Array<CashflowDayPoint & { saldo: number }> {
+  const totalMovido = serie.reduce((acc, p) => acc + p.entradas - p.saidas, 0)
+  let saldo = saldoAtual - totalMovido
+  return serie.map((p) => {
+    saldo += p.entradas - p.saidas
+    return { ...p, saldo }
+  })
+}
+
+/** Saldo após cada lançamento, andando do saldo atual para trás (lista desc). */
+export function runningBalancesDesc<T extends { type?: string | null; amount?: unknown }>(
+  rowsDesc: T[],
+  saldoAtual: number,
+): Array<T & { saldoApos: number }> {
+  let saldo = saldoAtual
+  return rowsDesc.map((row) => {
+    const saldoApos = saldo
+    const valor = Math.abs(num(row.amount))
+    saldo += row.type === 'income' || row.type === 'entrada' ? -valor : valor
+    return { ...row, saldoApos }
+  })
+}
+
+/** CSV pt-BR com ponto e vírgula, escapando aspas. */
+export function toCsv(headers: string[], rows: Array<Array<string | number>>): string {
+  const cell = (v: string | number) => `"${String(v ?? '').replace(/"/g, '""')}"`
+  return [headers.map(cell).join(';'), ...rows.map((r) => r.map(cell).join(';'))].join('\r\n')
+}

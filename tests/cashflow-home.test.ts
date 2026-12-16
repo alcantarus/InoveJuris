@@ -59,3 +59,25 @@ describe('item 1.3 agregados', () => {
     expect(parseCategoryTotals(null)).toBeNull()
   })
 })
+
+import { cumulativeBalanceSeries, runningBalancesDesc, toCsv } from '@/lib/cashflow-home'
+
+describe('Fluxo de Caixa Synapse helpers', () => {
+  it('saldo acumulado fecha no saldo atual', () => {
+    const s = cumulativeBalanceSeries([
+      { date: '2026-12-15', entradas: 100, saidas: 40 },
+      { date: '2026-12-16', entradas: 0, saidas: 10 },
+    ], 1000)
+    expect(s.map((p) => p.saldo)).toEqual([1010, 1000])
+  })
+  it('saldo após lançamento andando para trás', () => {
+    const r = runningBalancesDesc([
+      { type: 'expense', amount: 30 },
+      { type: 'income', amount: 100 },
+    ], 1000)
+    expect(r.map((x) => x.saldoApos)).toEqual([1000, 1030])
+  })
+  it('csv escapa aspas', () => {
+    expect(toCsv(['a'], [['x"y']])).toContain('"x""y"')
+  })
+})
