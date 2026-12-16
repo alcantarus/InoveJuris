@@ -136,9 +136,15 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
         .ilike('name', `%${search.trim()}%`).limit(200)
       const clientIds = (clients || []).map((c: any) => c.id)
       if (!clientIds.length) { setRows([]); setTotal(0); setLoading(false); return }
-      const { data: contracts } = await supabase.from('contracts').select('id')
-        .eq('environment', env).eq('organization_id', org).in('client_id', clientIds).limit(500)
-      const found: number[] = (contracts || []).map((c: any) => c.id)
+      const found: number[] = []
+      for (let from = 0; ; from += 500) {
+        const { data: contracts } = await supabase.from('contracts').select('id')
+          .eq('environment', env).eq('organization_id', org).in('client_id', clientIds)
+          .order('id', { ascending: true }).range(from, from + 499)
+        const pageIds: number[] = (contracts || []).map((c: any) => c.id)
+        found.push(...pageIds)
+        if (pageIds.length < 500) break
+      }
       contractIds = found
       if (!found.length) { setRows([]); setTotal(0); setLoading(false); return }
     }

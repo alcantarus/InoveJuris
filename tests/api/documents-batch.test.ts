@@ -150,7 +150,8 @@ describe('rotas de lote de documentos', () => {
     expect(body.batchId).toBe('lote-1')
     expect(mocks.generateBatch).toHaveBeenCalledWith(
       ctx,
-      expect.objectContaining({ format: 'both', saveToAcervo: true })
+      expect.objectContaining({ format: 'both', saveToAcervo: true }),
+      { canEditClients: true }
     )
   })
 

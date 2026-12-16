@@ -24,7 +24,7 @@ import { useAuth } from '@/lib/auth'
 import type { User } from '@/lib/auth'
 import { BTN_ICON } from '@/lib/button-styles'
 
-const COLORS = ['#4f46e5', '#06b6d4', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981']
+const COLORS = ['#2563eb', '#06b6d4', '#38bdf8', '#93c5fd', '#f59e0b', '#10b981']
 
 // Gráficos abaixo da dobra só são montados quando chegam perto da viewport.
 // O placeholder mantém a altura para evitar salto de layout.
@@ -235,7 +235,7 @@ export default function DashboardCharts({
                       contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
                       formatter={(value: any) => formatCurrency(value, isVisible('dashboard_cashflow_projection'))}
                     />
-                    <Bar dataKey="recorrente" name="Recorrente" stackId="a" fill="#4f46e5" radius={[0, 0, 0, 0]} barSize={30} />
+                    <Bar dataKey="recorrente" name="Recorrente" stackId="a" fill="#2563eb" radius={[0, 0, 0, 0]} barSize={30} />
                     <Bar dataKey="exito" name="Êxito Est." stackId="a" fill="#10b981" radius={[4, 4, 0, 0]} barSize={30} />
                   </BarChart>
                 </ResponsiveContainer>
@@ -252,7 +252,7 @@ export default function DashboardCharts({
             >
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:mb-6">
                 <div className="flex items-center gap-3">
-                  <div className="p-2 bg-violet-50 text-violet-600 rounded-lg">
+                  <div className="p-2 bg-[#edf5ff] text-blue-700 rounded-lg">
                     <BarChart3 size={20} />
                   </div>
                   <div className="flex items-center gap-2">
@@ -286,7 +286,7 @@ export default function DashboardCharts({
                       contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
                       formatter={(value: any) => formatCurrency(value, isVisible('dashboard_profitability'))}
                     />
-                    <Bar dataKey="value" name="Rentabilidade" fill="#8b5cf6" radius={[0, 4, 4, 0]} barSize={24}>
+                    <Bar dataKey="value" name="Rentabilidade" fill="#2563eb" radius={[0, 4, 4, 0]} barSize={24}>
                       {profitabilityByArea.map((entry, index) => (
                         <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                       ))}
@@ -329,7 +329,7 @@ export default function DashboardCharts({
                     cursor={{ fill: '#f8fafc' }}
                     contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
                   />
-                  <Bar dataKey="value" name="Contratos" fill="#4f46e5" radius={[0, 4, 4, 0]} barSize={20} />
+                  <Bar dataKey="value" name="Contratos" fill="#2563eb" radius={[0, 4, 4, 0]} barSize={20} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

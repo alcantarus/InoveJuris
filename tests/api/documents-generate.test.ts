@@ -91,7 +91,8 @@ describe('POST /api/documents/generate', () => {
     expect(response.headers.get('Content-Type')).toContain('wordprocessingml.document')
     expect(mocks.generateDocument).toHaveBeenCalledWith(
       ctx,
-      expect.objectContaining({ templateVersionId: VERSION_ID, clientId: 10, mode: 'final' })
+      expect.objectContaining({ templateVersionId: VERSION_ID, clientId: 10, mode: 'final' }),
+      { canEditClients: true }
     )
   })
 
