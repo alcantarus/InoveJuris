@@ -15,10 +15,10 @@ export const SCHEMA_COLUMNS: Record<string, readonly string[]> = {
   clients: [
     'id', 'name', 'email', 'phone', 'address', 'addressNumber', 'addressComplement',
     'neighborhood', 'city', 'uf', 'cep', 'status', 'type', 'document', 'inssPassword',
-    'civilStatus', 'profession', 'birthDate', 'pisNisNit', 'contractSigned', 'proxySigned',
-    'isMinor', 'legalRepresentative', 'created_by', 'updated_by', 'created_at', 'environment',
-    'lgpd_consent', 'lgpd_consent_date', 'lgpd_source', 'tags', 'last_contact_at',
-    'next_follow_up_at', 'organization_id', 'area_visibility_mode',
+    'civilStatus', 'nationality', 'profession', 'birthDate', 'pisNisNit', 'contractSigned',
+    'proxySigned', 'isMinor', 'legalRepresentative', 'created_by', 'updated_by', 'created_at',
+    'environment', 'lgpd_consent', 'lgpd_consent_date', 'lgpd_source', 'tags',
+    'last_contact_at', 'next_follow_up_at', 'organization_id', 'area_visibility_mode',
   ],
   contracts: [
     'id', 'client_id', 'product_id', 'product', 'lawArea', 'status', 'launchDate', 'contractDate',

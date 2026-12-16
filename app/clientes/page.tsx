@@ -80,6 +80,7 @@ interface Client {
   document: string | null
   inssPassword?: string
   civilStatus?: string
+  nationality?: string
   profession?: string
   birthDate?: string | null
   pisNisNit?: string | null
@@ -318,6 +319,7 @@ export default function ClientesPage() {
     document: '',
     inssPassword: '',
     civilStatus: 'Solteiro(a)',
+    nationality: '',
     profession: '',
     birthDate: '',
     pisNisNit: '',
@@ -458,6 +460,7 @@ export default function ClientesPage() {
         document: client.document || '',
         inssPassword: client.inssPassword || '',
         civilStatus: client.civilStatus || 'Solteiro(a)',
+        nationality: client.nationality || '',
         profession: client.profession || '',
         birthDate: client.birthDate || '',
         pisNisNit: client.pisNisNit || '',
@@ -494,6 +497,7 @@ export default function ClientesPage() {
         document: '',
         inssPassword: '',
         civilStatus: 'Solteiro(a)',
+    nationality: '',
         profession: '',
         birthDate: '',
         pisNisNit: '',
@@ -1355,6 +1359,16 @@ export default function ClientesPage() {
                       className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                       value={formData.profession || ''}
                       onChange={e => setFormData({ ...formData, profession: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Nacionalidade</label>
+                    <input
+                      type="text"
+                      className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
+                      placeholder="Brasileira"
+                      value={formData.nationality || ''}
+                      onChange={e => setFormData({ ...formData, nationality: e.target.value })}
                     />
                   </div>
                   <div>

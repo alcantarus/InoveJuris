@@ -14,6 +14,7 @@ const CLIENT_FIELDS: Array<[column: string, label: string, type: DocumentVariabl
   ['document', 'CPF/CNPJ', 'text'],
   ['birthDate', 'Data de nascimento', 'date'],
   ['civilStatus', 'Estado civil', 'text'],
+  ['nationality', 'Nacionalidade', 'text'],
   ['profession', 'Profissao', 'text'],
   ['email', 'E-mail', 'text'],
   ['phone', 'Telefone', 'text'],
