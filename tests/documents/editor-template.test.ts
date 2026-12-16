@@ -235,4 +235,25 @@ describe('salvar versão do editor', () => {
     expect(template.name).toBe('Declaração')
     expect(admin.tables.document_templates).toHaveLength(2)
   })
+
+  it('cria modelo só com nome, sem categoria e sem arquivo ainda', async () => {
+    const admin = createFakeAdmin(tables())
+    const template = await createTemplate(ctx, { name: 'Procuração' }, { admin: admin as any })
+    expect(template.name).toBe('Procuração')
+    expect(template.category).toBeNull()
+    const row = admin.tables.document_templates.find((r: any) => r.name === 'Procuração')!
+    // file_url é NOT NULL no schema real; '' = sem arquivo ainda (publicar
+    // sobrescreve). created_by não existe na tabela.
+    expect(row.file_url).toBe('')
+    expect(row).not.toHaveProperty('created_by')
+    expect(row.environment).toBe(ctx.environment)
+    expect(row.organization_id).toBe(ctx.organizationId)
+  })
+
+  it('erro de banco ao criar modelo volta com o motivo, nunca genérico', async () => {
+    const admin = createFakeAdmin(tables(), { failColumns: ['document_templates.file_url'] })
+    await expect(
+      createTemplate(ctx, { name: 'Procuração' }, { admin: admin as any })
+    ).rejects.toThrow(/Não foi possível criar o modelo\. Motivo:/)
+  })
 })

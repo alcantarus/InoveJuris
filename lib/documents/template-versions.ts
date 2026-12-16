@@ -73,6 +73,17 @@ function fail(code: string, message: string): never {
   throw new DocumentTemplateError(message, [{ level: 'error', code, message }])
 }
 
+/** Erro de banco nunca genérico: loga a causa e devolve o motivo legível. */
+function dbFail(code: string, message: string, error: unknown): never {
+  const detail =
+    error && typeof error === 'object'
+      ? String((error as { message?: unknown }).message ?? '')
+      : String(error ?? '')
+  console.error(`[documents/template-versions] ${code}:`, detail || error)
+  const reason = detail.trim().slice(0, 300)
+  fail(code, reason ? `${message} Motivo: ${reason}` : message)
+}
+
 async function organizationName(admin: Admin, organizationId: string): Promise<string> {
   const { data } = await admin
     .from('organizations')
@@ -148,13 +159,13 @@ async function insertBindings(
   const first = await admin.from('template_variable_bindings').insert(withKinds)
   if (!first.error) return { bindingKindsSaved: true }
   if (!isMissingColumnError(first.error)) {
-    fail('BINDINGS_SAVE_FAILED', 'Não foi possível salvar as variáveis da versão.')
+    dbFail('BINDINGS_SAVE_FAILED', 'Não foi possível salvar as variáveis da versão.', first.error)
   }
   // Pré-SQL: grava o que a tabela atual aceita; fixed/manual viram tag sem
   // vínculo (source_key null) e o retorno avisa — geração não os inventa.
   const legacy = bindings.map((binding) => bindingToRow(binding, scope, false))
   const second = await admin.from('template_variable_bindings').insert(legacy)
-  if (second.error) fail('BINDINGS_SAVE_FAILED', 'Não foi possível salvar as variáveis da versão.')
+  if (second.error) dbFail('BINDINGS_SAVE_FAILED', 'Não foi possível salvar as variáveis da versão.', second.error)
   return { bindingKindsSaved: false }
 }
 
@@ -269,7 +280,7 @@ export async function createTemplateVersion(
       created = attempt.data
       editorContentSaved = true
     } else if (!isMissingColumnError(attempt.error)) {
-      fail('VERSION_SAVE_FAILED', 'Não foi possível salvar a versão.')
+      dbFail('VERSION_SAVE_FAILED', 'Não foi possível salvar a versão.', attempt.error)
     } else {
       warnings.push(
         'Conteúdo do editor não gravado no servidor (coluna editor_content pendente de SQL): o DOCX da versão foi salvo e reabrir relê o arquivo.'
@@ -282,7 +293,7 @@ export async function createTemplateVersion(
       .insert(baseRow)
       .select('id, version, status')
       .single()
-    if (attempt.error || !attempt.data) fail('VERSION_SAVE_FAILED', 'Não foi possível salvar a versão.')
+    if (attempt.error || !attempt.data) dbFail('VERSION_SAVE_FAILED', 'Não foi possível salvar a versão.', attempt.error)
     created = attempt.data
   }
 
@@ -355,33 +366,23 @@ export async function createTemplate(
   if (!name || name.length > 200) fail('INVALID_TEMPLATE', 'Informe o nome do modelo.')
   const category = input.category ? String(input.category).trim().slice(0, 100) : null
 
+  // Schema real: file_url é NOT NULL sem default e não existe created_by.
+  // Modelo recém-criado ainda não tem arquivo: file_url '' = "sem arquivo
+  // ainda" — publicar a primeira versão sobrescreve com o storage_path
+  // (drive://...) e os fluxos novos leem pelas versões, não por file_url.
   const { data, error } = await admin
     .from('document_templates')
     .insert({
       name,
       category,
+      file_url: '',
       organization_id: ctx.organizationId,
       environment: ctx.environment,
-      created_by: ctx.userId,
     })
     .select('id, name, category')
     .single()
   if (error || !data) {
-    // Coluna created_by pode não existir em document_templates: tenta sem.
-    if (isMissingColumnError(error)) {
-      const retry = await admin
-        .from('document_templates')
-        .insert({
-          name,
-          category,
-          organization_id: ctx.organizationId,
-          environment: ctx.environment,
-        })
-        .select('id, name, category')
-        .single()
-      if (!retry.error && retry.data) return retry.data
-    }
-    fail('TEMPLATE_SAVE_FAILED', 'Não foi possível criar o modelo.')
+    dbFail('TEMPLATE_SAVE_FAILED', 'Não foi possível criar o modelo.', error)
   }
   await logAccessAudit({
     action: 'DOCUMENT_TEMPLATE_CREATE',
@@ -531,7 +532,7 @@ export async function replaceVersionBindings(
     .eq('version_id', versionId)
     .eq('organization_id', organizationId)
     .eq('environment', environment)
-  if (deleteError) fail('BINDINGS_SAVE_FAILED', 'Não foi possível salvar as variáveis da versão.')
+  if (deleteError) dbFail('BINDINGS_SAVE_FAILED', 'Não foi possível salvar as variáveis da versão.', deleteError)
 
   const { bindingKindsSaved } = await insertBindings(admin, bindings, {
     versionId,
