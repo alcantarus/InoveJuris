@@ -1,0 +1,73 @@
+name: Segurança
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seguranca-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  segredos:
+    name: Segredos (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout com histórico completo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Procurar segredos no histórico e no código
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Conta pessoal: nenhuma licença adicional é necessária.
+          # Se o repositório migrar para uma organização, cadastrar
+          # GITLEAKS_LICENSE como secret do GitHub.
+
+  codigo:
+    name: Código (Semgrep)
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep:1.189.0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Analisar código sem enviar segredo para serviço externo
+        run: >-
+          semgrep scan
+          --config p/security-audit
+          --config p/secrets
+          --config p/javascript
+          --config p/react
+          --severity ERROR
+          --error
+          --metrics=off
+          --exclude node_modules
+          --exclude .next
+          --exclude package-lock.json
+          .
+
+  dependencias:
+    name: Dependências (OSV-Scanner)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Conferir lockfile contra vulnerabilidades conhecidas
+        uses: google/osv-scanner-action/osv-scanner-action@v2
+        with:
+          scan-args: |-
+            --lockfile=package-lock.json
