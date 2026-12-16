@@ -5,9 +5,11 @@
 // "Como fica" com cliente de exemplo e checklist antes de publicar.
 //
 // Persistência: salvar o conteúdo do editor regenera o DOCX da versão no
-// servidor (texto, formatação básica, campos, texto fixo, "perguntar ao
-// gerar" e bloco condicional expandido nas etiquetas reais de
-// representação). Salvar o arquivo Word enviado preserva o arquivo
+// servidor (texto, fonte/tamanho/espaçamento/estilos, página A4 com
+// margens/cabeçalho/rodapé/número, tabela, bloco de assinatura, quebra de
+// página, campos, texto fixo, "perguntar ao gerar" e bloco condicional
+// expandido nas etiquetas reais de representação). Salvar o arquivo Word
+// enviado preserva o arquivo
 // original e grava os vínculos. Texto fixo/"perguntar ao gerar" e o
 // conteúdo do editor dependem do SQL opcional do editor; sem ele, o
 // servidor avisa e esses itens ficam no rascunho deste navegador.
@@ -25,12 +27,19 @@ import {
   Bold,
   Check,
   Copy,
+  FilePlus2,
   Heading1,
   Heading2,
+  IndentIncrease,
   Italic,
+  Keyboard,
   List,
   ListOrdered,
+  PenLine,
   Redo2,
+  Replace,
+  Search,
+  Table2,
   Trash2,
   TriangleAlert,
   Underline,
@@ -39,18 +48,49 @@ import {
 import { suggestBinding, type EditorField } from './visual-editor/field-catalog'
 import {
   FIELD_NODE,
+  FONT_FAMILIES,
+  FONT_SIZES_PT,
+  MARGIN_PRESETS,
   SCENARIO_LABELS,
+  SIGNER_LABELS,
+  STYLE_PRESETS,
   buildChecklist,
+  cleanPastedHtml,
   collectTags,
   countTagOccurrences,
+  countTextOccurrences,
+  countWords,
+  createPageBreakNode,
+  createSignatureBlockNode,
+  createTableNode,
+  findOccurrencesInText,
+  marginPresetFor,
+  pageSettingsFromDoc,
+  withPageSettings,
   type Bindings,
   type ChecklistItem,
   type EditorNode,
   type ExampleScenario,
   type FieldBinding,
+  type MarginPreset,
+  type PageSettings,
+  type Signer,
+  type StylePreset,
 } from './visual-editor/editor-model'
 import { chipAttrsFor, conditionalBlockNode, fieldNodeFor } from './visual-editor/docx-content'
-import { RepresentationBlock, TextAlign, VariableField, type FieldAttrs } from './visual-editor/nodes'
+import {
+  PageBreak,
+  PageSettingsExtension,
+  ParagraphFormat,
+  RepresentationBlock,
+  SignatureBlock,
+  Table,
+  TableCell,
+  TableRow,
+  TextStyle,
+  VariableField,
+  type FieldAttrs,
+} from './visual-editor/nodes'
 import { FieldPalette } from './visual-editor/FieldPalette'
 import { TemplatePreview } from './visual-editor/TemplatePreview'
 
@@ -124,6 +164,64 @@ function ToolbarButton({
   )
 }
 
+/** Escala da folha na tela: 1 cm ≈ 30 px (mesma da prévia). */
+const CM_PX = 30
+
+const SELECT_CLASS =
+  'rounded-lg border border-[#e3e8f2] bg-white px-2 py-1.5 text-xs text-slate-800 outline-none focus:border-blue-400'
+const PANEL_INPUT_CLASS =
+  'w-full rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-400'
+
+/** Valor de margem em cm, aceitando vírgula decimal sem perder a digitação. */
+function MarginInput({
+  label,
+  value,
+  onChange,
+}: {
+  label: string
+  value: number
+  onChange: (value: number) => void
+}) {
+  const [text, setText] = useState(String(value).replace('.', ','))
+  useEffect(() => {
+    const parsed = Number(text.replace(',', '.'))
+    if (!Number.isFinite(parsed) || Math.abs(parsed - value) > 0.001) {
+      setText(String(value).replace('.', ','))
+    }
+    // Só sincroniza quando o valor muda por fora (preset/restaurar rascunho).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value])
+  return (
+    <label className="block text-[11px] font-semibold text-slate-600">
+      {label} (cm)
+      <input
+        value={text}
+        inputMode="decimal"
+        aria-label={`Margem ${label.toLowerCase()} em centímetros`}
+        onChange={(event) => {
+          setText(event.target.value)
+          const parsed = Number(event.target.value.replace(',', '.'))
+          if (Number.isFinite(parsed) && parsed >= 0.5 && parsed <= 6) onChange(parsed)
+        }}
+        className={PANEL_INPUT_CLASS + ' mt-1'}
+      />
+    </label>
+  )
+}
+
+/** Attrs do parágrafo/título onde está o cursor (ou a etiqueta selecionada). */
+function currentBlockAttrs(editor: Editor | null): Record<string, unknown> {
+  if (!editor) return {}
+  const { $from } = editor.state.selection
+  for (let depth = $from.depth; depth > 0; depth--) {
+    const node = $from.node(depth)
+    if (node.type.name === 'paragraph' || node.type.name === 'heading') {
+      return node.attrs as Record<string, unknown>
+    }
+  }
+  return {}
+}
+
 export function VisualTemplateEditor({
   initialDoc,
   initialBindings,
@@ -133,7 +231,10 @@ export function VisualTemplateEditor({
   draftKey,
   onStateChange,
 }: VisualTemplateEditorProps) {
-  const [doc, setDoc] = useState<EditorNode>(initialDoc)
+  // doc.attrs.page sempre presente (contrato): documento antigo sem página
+  // ganha o padrão aqui e o rascunho local já grava com página.
+  const [normalizedInitialDoc] = useState<EditorNode>(() => withPageSettings(initialDoc))
+  const [doc, setDoc] = useState<EditorNode>(normalizedInitialDoc)
   const [bindings, setBindings] = useState<Bindings>(initialBindings)
   const [scenario, setScenario] = useState<ExampleScenario>('maior')
   const [view, setView] = useState<'modelo' | 'como-fica'>('modelo')
@@ -141,9 +242,15 @@ export function VisualTemplateEditor({
   const [bindTargetTag, setBindTargetTag] = useState<string | null>(null)
   const [savedAt, setSavedAt] = useState<string | null>(null)
   const [pendingRestore, setPendingRestore] = useState<StoredDraft | null>(null)
+  const [openPanel, setOpenPanel] = useState<'pagina' | 'localizar' | 'atalhos' | null>(null)
+  const [signerChoice, setSignerChoice] = useState<Signer>('cliente')
+  const [findQuery, setFindQuery] = useState('')
+  const [replaceQuery, setReplaceQuery] = useState('')
+  const [replaceMessage, setReplaceMessage] = useState<string | null>(null)
   const [, setTick] = useState(0)
   const containerRef = useRef<HTMLDivElement>(null)
   const editorWrapRef = useRef<HTMLDivElement>(null)
+  const findInputRef = useRef<HTMLInputElement>(null)
   const firstRenderRef = useRef(true)
 
   const editor = useEditor({
@@ -152,16 +259,29 @@ export function VisualTemplateEditor({
       Placeholder.configure({ placeholder: 'Escreva o texto do modelo e insira campos pela paleta...' }),
       VariableField,
       RepresentationBlock,
-      TextAlign,
+      PageBreak,
+      SignatureBlock,
+      Table,
+      TableRow,
+      TableCell,
+      TextStyle,
+      ParagraphFormat,
+      PageSettingsExtension,
     ],
-    content: initialDoc as never,
+    content: normalizedInitialDoc as never,
     immediatelyRender: false,
     editorProps: {
+      // Colar do Word sem sujeira: limpa style/class/mso preservando
+      // negrito/itálico/listas/tabelas (colagem interna passa intacta).
+      transformPastedHTML: (html) => cleanPastedHtml(html),
       attributes: {
         class:
-          'min-h-[420px] px-6 py-8 font-serif text-[15px] leading-relaxed text-slate-800 outline-none sm:px-9 sm:py-10 ' +
-          '[&_h1]:mb-3 [&_h1]:text-center [&_h1]:text-xl [&_h1]:font-bold [&_h2]:mb-2 [&_h2]:text-lg [&_h2]:font-bold ' +
-          '[&_p]:mb-2.5 [&_ul]:mb-2.5 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:mb-2.5 [&_ol]:list-decimal [&_ol]:pl-6',
+          'min-h-[420px] text-[12pt] leading-[1.5] text-slate-800 outline-none ' +
+          '[&_h1]:text-[14pt] [&_h1]:font-bold [&_h2]:text-[13pt] [&_h2]:font-bold ' +
+          '[&_p]:mb-1.5 [&_ul]:mb-1.5 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:mb-1.5 [&_ol]:list-decimal [&_ol]:pl-6 ' +
+          '[&_table]:my-3 [&_table]:w-full [&_table]:border-collapse ' +
+          '[&_td]:border [&_td]:border-slate-400 [&_td]:px-2 [&_td]:py-1.5 [&_td]:align-top ' +
+          '[&_th]:border [&_th]:border-slate-400 [&_th]:bg-slate-100 [&_th]:px-2 [&_th]:py-1.5 [&_th]:text-left [&_th]:align-top',
       },
     },
     onUpdate: ({ editor: current }) => setDoc(current.getJSON() as EditorNode),
@@ -181,6 +301,10 @@ export function VisualTemplateEditor({
   )
   const field = selectedField(editor)
   const selectedBinding = field ? bindings[field.attrs.tag] : undefined
+  const page = useMemo(() => pageSettingsFromDoc(doc), [doc])
+  const wordCount = useMemo(() => countWords(doc), [doc])
+  const findCount = useMemo(() => countTextOccurrences(doc, findQuery), [doc, findQuery])
+  const blockAttrs = currentBlockAttrs(editor)
 
   // Estado para o TemplateStudio (salvar versão / publicar com checklist).
   useEffect(() => {
@@ -195,7 +319,7 @@ export function VisualTemplateEditor({
       const raw = window.localStorage.getItem(draftKey)
       if (raw) {
         const stored = JSON.parse(raw) as StoredDraft
-        if (stored && stored.doc && JSON.stringify(stored.doc) !== JSON.stringify(initialDoc)) {
+        if (stored && stored.doc && JSON.stringify(withPageSettings(stored.doc)) !== JSON.stringify(normalizedInitialDoc)) {
           setPendingRestore(stored)
         }
       }
@@ -366,6 +490,197 @@ export function VisualTemplateEditor({
     return editor.isActive({ textAlign: align })
   }
 
+  function updatePage(partial: Partial<PageSettings>) {
+    const next: PageSettings = { ...page, ...partial }
+    if (editor) {
+      const tr = editor.state.tr as unknown as {
+        setDocAttribute: (key: string, value: unknown) => unknown
+      }
+      tr.setDocAttribute('page', next)
+      editor.view.dispatch(tr as never)
+    }
+    setDoc((prev) => withPageSettings(prev, next))
+  }
+
+  function currentTextStyle(): { fontFamily: string | null; fontSizePt: number | null } {
+    if (field) return { fontFamily: field.attrs.fontFamily ?? null, fontSizePt: field.attrs.fontSizePt ?? null }
+    if (!editor) return { fontFamily: null, fontSizePt: null }
+    const attrs = editor.getAttributes('textStyle') as Record<string, unknown>
+    return {
+      fontFamily: typeof attrs.fontFamily === 'string' ? attrs.fontFamily : null,
+      fontSizePt: typeof attrs.fontSizePt === 'number' ? attrs.fontSizePt : null,
+    }
+  }
+
+  /** Fonte/tamanho: etiqueta selecionada recebe nos attrs; texto, na mark textStyle. */
+  function applyTextStyle(partial: { fontFamily?: string | null; fontSizePt?: number | null }) {
+    if (!editor) return
+    if (field) {
+      editor
+        .chain()
+        .focus()
+        .setNodeSelection(field.pos)
+        .updateAttributes(FIELD_NODE, partial)
+        .run()
+      return
+    }
+    const compact = (attrs: Record<string, unknown>) =>
+      Object.fromEntries(Object.entries(attrs).filter(([, value]) => value != null))
+    const { from, to, empty } = editor.state.selection
+    if (empty) {
+      const next = compact({ ...currentTextStyle(), ...partial })
+      if (Object.keys(next).length === 0) editor.chain().focus().unsetMark('textStyle').run()
+      else editor.chain().focus().setMark('textStyle', next).run()
+      return
+    }
+    const markType = editor.state.schema.marks.textStyle
+    const tr = editor.state.tr
+    editor.state.doc.nodesBetween(from, to, (node, pos) => {
+      if (node.isText) {
+        const existing = node.marks.find((mark) => mark.type === markType)
+        const merged = compact({ ...(existing?.attrs ?? {}), ...partial })
+        const start = Math.max(pos, from)
+        const end = Math.min(pos + node.nodeSize, to)
+        if (Object.keys(merged).length === 0) tr.removeMark(start, end, markType)
+        else tr.addMark(start, end, markType.create(merged))
+      } else if (node.type.name === FIELD_NODE) {
+        // Etiqueta dentro da seleção: fonte/tamanho vão nos attrs dela.
+        tr.setNodeMarkup(
+          pos,
+          undefined,
+          { ...node.attrs, ...partial },
+          node.marks.filter((mark) => mark.type !== markType)
+        )
+        return false
+      }
+      return true
+    })
+    editor.view.dispatch(tr)
+    editor.commands.focus()
+  }
+
+  /** Estilo de um clique no(s) parágrafo(s) da seleção (ver STYLE_PRESETS). */
+  function applyStylePreset(preset: StylePreset) {
+    if (!editor) return
+    const def = STYLE_PRESETS[preset]
+    const { from, to } = editor.state.selection
+    const schema = editor.state.schema
+    const tr = editor.state.tr
+    const blocks: Array<{
+      pos: number
+      node: (typeof editor.state.doc.content.content)[number]
+      parentName: string
+    }> = []
+    editor.state.doc.descendants((node, pos, parent) => {
+      if (node.type.name !== 'paragraph' && node.type.name !== 'heading') return true
+      const intersects =
+        from === to
+          ? pos < from && from < pos + node.nodeSize
+          : pos < to && pos + node.nodeSize > from
+      if (intersects) blocks.push({ pos, node, parentName: parent?.type.name ?? '' })
+      return false
+    })
+    if (blocks.length === 0) return
+
+    for (const { pos, node, parentName } of blocks) {
+      // Célula de tabela e item de lista só aceitam parágrafo: mantém o tipo.
+      const targetType =
+        parentName === 'tableCell' || parentName === 'listItem' ? 'paragraph' : def.nodeType
+      tr.setNodeMarkup(pos, schema.nodes[targetType], {
+        ...def.paragraph,
+        ...(targetType === 'heading' ? { level: 1 } : {}),
+      })
+      node.descendants((child, offset) => {
+        const childPos = pos + 1 + offset
+        if (child.isText) {
+          const end = childPos + child.nodeSize
+          for (const [markName, enabled] of [
+            ['bold', def.inline.bold],
+            ['italic', def.inline.italic],
+          ] as const) {
+            const markType = schema.marks[markName]
+            if (!markType) continue
+            if (enabled) tr.addMark(childPos, end, markType.create())
+            else tr.removeMark(childPos, end, markType)
+          }
+          const textStyle = schema.marks.textStyle
+          const existing = child.marks.find((mark) => mark.type === textStyle)
+          tr.addMark(
+            childPos,
+            end,
+            textStyle.create({ ...(existing?.attrs ?? {}), fontSizePt: def.inline.fontSizePt })
+          )
+        } else if (child.type.name === FIELD_NODE) {
+          tr.setNodeMarkup(
+            childPos,
+            undefined,
+            {
+              ...child.attrs,
+              bold: def.inline.bold,
+              italic: def.inline.italic,
+              fontSizePt: def.inline.fontSizePt,
+            },
+            child.marks.filter(
+              (mark) => !['bold', 'italic', 'textStyle'].includes(mark.type.name)
+            )
+          )
+          return false
+        }
+        return true
+      })
+    }
+    editor.view.dispatch(tr)
+    editor.commands.focus()
+  }
+
+  function findMatchPositions(): Array<{ from: number; to: number }> {
+    if (!editor || !findQuery.trim()) return []
+    const matches: Array<{ from: number; to: number }> = []
+    editor.state.doc.descendants((node, pos) => {
+      if (node.isText && node.text) {
+        for (const occurrence of findOccurrencesInText(node.text, findQuery)) {
+          matches.push({ from: pos + occurrence.index, to: pos + occurrence.index + occurrence.length })
+        }
+      }
+      return true
+    })
+    return matches
+  }
+
+  function findNext() {
+    if (!editor) return
+    const matches = findMatchPositions()
+    if (matches.length === 0) return
+    const current = editor.state.selection.from
+    const next = matches.find((match) => match.from > current) ?? matches[0]
+    editor.chain().focus().setTextSelection(next).scrollIntoView().run()
+  }
+
+  function replaceAll() {
+    if (!editor) return
+    if (replaceQuery.includes('[[')) {
+      setReplaceMessage('O texto de substituição não pode conter etiqueta [[...]] — insira o campo pela paleta.')
+      return
+    }
+    const matches = findMatchPositions()
+    if (matches.length === 0) return
+    const tr = editor.state.tr
+    for (const match of [...matches].reverse()) {
+      tr.insertText(replaceQuery, match.from, match.to)
+    }
+    editor.view.dispatch(tr)
+    setReplaceMessage(`${matches.length} ocorrência(s) substituída(s). Ctrl+Z desfaz.`)
+  }
+
+  function openFind() {
+    setView('modelo')
+    setOpenPanel('localizar')
+    window.setTimeout(() => {
+      findInputRef.current?.focus()
+      findInputRef.current?.select()
+    }, 50)
+  }
+
   // Posição da mini-toolbar flutuante sobre a etiqueta selecionada.
   let floatingStyle: React.CSSProperties | null = null
   if (editor && field && view === 'modelo' && editorWrapRef.current) {
@@ -384,7 +699,16 @@ export function VisualTemplateEditor({
   const suggestion = field && selectedBinding?.kind !== 'catalog' ? suggestBinding(field.attrs.tag) : null
 
   return (
-    <div ref={containerRef} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div
+      ref={containerRef}
+      className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+      onKeyDown={(event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
+          event.preventDefault()
+          openFind()
+        }
+      }}
+    >
       {/* Ciclo em linguagem de usuário */}
       <div className="grid grid-cols-1 gap-2 border-b border-slate-100 bg-slate-50 px-5 py-3 text-[12px] leading-snug text-slate-600 sm:grid-cols-3">
         <p className="m-0"><strong className="text-slate-800">Rascunho</strong> — só você vê, pode editar à vontade.</p>
@@ -439,6 +763,10 @@ export function VisualTemplateEditor({
           )}
         </span>
 
+        <span className="text-xs text-slate-500" aria-live="polite">
+          {wordCount.words} palavra(s) · {wordCount.characters} caractere(s)
+        </span>
+
         <span className="ml-auto text-[11px] text-slate-400" aria-live="polite">
           {savedAt
             ? `Rascunho salvo neste navegador às ${savedAt}`
@@ -456,10 +784,11 @@ export function VisualTemplateEditor({
             type="button"
             className="rounded-lg bg-amber-600 px-2.5 py-1 font-bold text-white"
             onClick={() => {
-              editor?.commands.setContent(pendingRestore.doc as never)
+              const restored = withPageSettings(pendingRestore.doc)
+              editor?.commands.setContent(restored as never)
               setBindings(pendingRestore.bindings)
               setScenario(pendingRestore.scenario)
-              setDoc(pendingRestore.doc)
+              setDoc(restored)
               setPendingRestore(null)
             }}
           >
@@ -478,56 +807,421 @@ export function VisualTemplateEditor({
         </div>
       )}
 
-      {/* Toolbar de formatação */}
-      {view === 'modelo' && (
-        <div className="flex flex-wrap items-center gap-1 border-b border-slate-100 px-4 py-2">
-          <ToolbarButton title="Negrito (Ctrl+B)" active={formatActive('bold')} onClick={() => toggleFormat('bold')}>
-            <Bold size={15} />
-          </ToolbarButton>
-          <ToolbarButton title="Itálico (Ctrl+I)" active={formatActive('italic')} onClick={() => toggleFormat('italic')}>
-            <Italic size={15} />
-          </ToolbarButton>
-          <ToolbarButton title="Sublinhado (Ctrl+U)" active={formatActive('underline')} onClick={() => toggleFormat('underline')}>
-            <Underline size={15} />
-          </ToolbarButton>
-          <span className="mx-1 h-6 w-px bg-slate-200" />
-          <ToolbarButton title="Alinhar à esquerda" active={alignActive('left')} onClick={() => editor?.chain().focus().setTextAlign('left').run()}>
-            <AlignLeft size={15} />
-          </ToolbarButton>
-          <ToolbarButton title="Centralizar" active={alignActive('center')} onClick={() => editor?.chain().focus().setTextAlign('center').run()}>
-            <AlignCenter size={15} />
-          </ToolbarButton>
-          <ToolbarButton title="Alinhar à direita" active={alignActive('right')} onClick={() => editor?.chain().focus().setTextAlign('right').run()}>
-            <AlignRight size={15} />
-          </ToolbarButton>
-          <ToolbarButton title="Justificar" active={alignActive('justify')} onClick={() => editor?.chain().focus().setTextAlign('justify').run()}>
-            <AlignJustify size={15} />
-          </ToolbarButton>
-          <span className="mx-1 h-6 w-px bg-slate-200" />
-          <ToolbarButton title="Título" active={editor?.isActive('heading', { level: 1 })} onClick={() => editor?.chain().focus().toggleHeading({ level: 1 }).run()}>
-            <Heading1 size={16} />
-          </ToolbarButton>
-          <ToolbarButton title="Subtítulo" active={editor?.isActive('heading', { level: 2 })} onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}>
-            <Heading2 size={16} />
-          </ToolbarButton>
-          <ToolbarButton title="Lista com marcadores" active={editor?.isActive('bulletList')} onClick={() => editor?.chain().focus().toggleBulletList().run()}>
-            <List size={15} />
-          </ToolbarButton>
-          <ToolbarButton title="Lista numerada" active={editor?.isActive('orderedList')} onClick={() => editor?.chain().focus().toggleOrderedList().run()}>
-            <ListOrdered size={15} />
-          </ToolbarButton>
-          <span className="mx-1 h-6 w-px bg-slate-200" />
-          <ToolbarButton title="Desfazer (Ctrl+Z)" disabled={!editor?.can().undo()} onClick={() => editor?.chain().focus().undo().run()}>
-            <Undo2 size={15} />
-          </ToolbarButton>
-          <ToolbarButton title="Refazer (Ctrl+Shift+Z)" disabled={!editor?.can().redo()} onClick={() => editor?.chain().focus().redo().run()}>
-            <Redo2 size={15} />
-          </ToolbarButton>
-          <span className="ml-auto hidden text-[11px] text-slate-400 lg:block">
-            Clique numa etiqueta para selecionar · Delete exclui · Esc desseleciona
+      {/* Toolbar de formatação + inserir + painéis */}
+      <div className="border-b border-slate-100 px-4 py-2">
+        {view === 'modelo' && (
+          <>
+            <div className="flex flex-wrap items-center gap-1">
+              <select
+                aria-label="Fonte"
+                title="Fonte do texto ou da etiqueta selecionada"
+                value={currentTextStyle().fontFamily ?? ''}
+                onChange={(event) =>
+                  applyTextStyle({ fontFamily: event.target.value || null })
+                }
+                className={SELECT_CLASS + ' max-w-[150px]'}
+                style={{ fontFamily: currentTextStyle().fontFamily ?? undefined }}
+              >
+                <option value="">Fonte padrão</option>
+                {FONT_FAMILIES.map((family) => (
+                  <option key={family} value={family} style={{ fontFamily: family }}>
+                    {family}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="Tamanho da fonte"
+                title="Tamanho do texto ou da etiqueta selecionada"
+                value={currentTextStyle().fontSizePt ?? ''}
+                onChange={(event) =>
+                  applyTextStyle({
+                    fontSizePt: event.target.value ? Number(event.target.value) : null,
+                  })
+                }
+                className={SELECT_CLASS}
+              >
+                <option value="">Tamanho</option>
+                {FONT_SIZES_PT.map((size) => (
+                  <option key={size} value={size}>
+                    {size} pt
+                  </option>
+                ))}
+              </select>
+              <span className="mx-1 h-6 w-px bg-slate-200" />
+              <ToolbarButton title="Negrito (Ctrl+B)" active={formatActive('bold')} onClick={() => toggleFormat('bold')}>
+                <Bold size={15} />
+              </ToolbarButton>
+              <ToolbarButton title="Itálico (Ctrl+I)" active={formatActive('italic')} onClick={() => toggleFormat('italic')}>
+                <Italic size={15} />
+              </ToolbarButton>
+              <ToolbarButton title="Sublinhado (Ctrl+U)" active={formatActive('underline')} onClick={() => toggleFormat('underline')}>
+                <Underline size={15} />
+              </ToolbarButton>
+              <span className="mx-1 h-6 w-px bg-slate-200" />
+              <ToolbarButton title="Alinhar à esquerda" active={alignActive('left')} onClick={() => editor?.chain().focus().setTextAlign('left').run()}>
+                <AlignLeft size={15} />
+              </ToolbarButton>
+              <ToolbarButton title="Centralizar" active={alignActive('center')} onClick={() => editor?.chain().focus().setTextAlign('center').run()}>
+                <AlignCenter size={15} />
+              </ToolbarButton>
+              <ToolbarButton title="Alinhar à direita" active={alignActive('right')} onClick={() => editor?.chain().focus().setTextAlign('right').run()}>
+                <AlignRight size={15} />
+              </ToolbarButton>
+              <ToolbarButton title="Justificar" active={alignActive('justify')} onClick={() => editor?.chain().focus().setTextAlign('justify').run()}>
+                <AlignJustify size={15} />
+              </ToolbarButton>
+              <span className="mx-1 h-6 w-px bg-slate-200" />
+              <ToolbarButton title="Título" active={editor?.isActive('heading', { level: 1 })} onClick={() => editor?.chain().focus().toggleHeading({ level: 1 }).run()}>
+                <Heading1 size={16} />
+              </ToolbarButton>
+              <ToolbarButton title="Subtítulo" active={editor?.isActive('heading', { level: 2 })} onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}>
+                <Heading2 size={16} />
+              </ToolbarButton>
+              <ToolbarButton title="Lista com marcadores" active={editor?.isActive('bulletList')} onClick={() => editor?.chain().focus().toggleBulletList().run()}>
+                <List size={15} />
+              </ToolbarButton>
+              <ToolbarButton title="Lista numerada" active={editor?.isActive('orderedList')} onClick={() => editor?.chain().focus().toggleOrderedList().run()}>
+                <ListOrdered size={15} />
+              </ToolbarButton>
+              <span className="mx-1 h-6 w-px bg-slate-200" />
+              <ToolbarButton title="Desfazer (Ctrl+Z)" disabled={!editor?.can().undo()} onClick={() => editor?.chain().focus().undo().run()}>
+                <Undo2 size={15} />
+              </ToolbarButton>
+              <ToolbarButton title="Refazer (Ctrl+Shift+Z)" disabled={!editor?.can().redo()} onClick={() => editor?.chain().focus().redo().run()}>
+                <Redo2 size={15} />
+              </ToolbarButton>
+              <span className="ml-auto hidden text-[11px] text-slate-400 lg:block">
+                Clique numa etiqueta para selecionar · Delete exclui · Esc desseleciona
+              </span>
+            </div>
+
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Estilo</span>
+              {(Object.keys(STYLE_PRESETS) as StylePreset[]).map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  title={`${STYLE_PRESETS[preset].label}: ${STYLE_PRESETS[preset].description}`}
+                  aria-pressed={blockAttrs.stylePreset === preset}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => applyStylePreset(preset)}
+                  className={
+                    'rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition ' +
+                    (blockAttrs.stylePreset === preset
+                      ? 'border-blue-600 bg-blue-600 text-white'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50')
+                  }
+                >
+                  {STYLE_PRESETS[preset].label}
+                </button>
+              ))}
+              <span className="mx-1 h-6 w-px bg-slate-200" />
+              <select
+                aria-label="Espaçamento entre linhas"
+                title="Espaçamento entre linhas do parágrafo"
+                value={typeof blockAttrs.lineSpacing === 'number' ? blockAttrs.lineSpacing : ''}
+                onChange={(event) =>
+                  editor?.commands.setParagraphFormat({
+                    lineSpacing: event.target.value ? Number(event.target.value) : null,
+                  })
+                }
+                className={SELECT_CLASS}
+              >
+                <option value="">Linhas: padrão</option>
+                <option value={1}>Linhas: simples</option>
+                <option value={1.5}>Linhas: 1,5</option>
+                <option value={2}>Linhas: duplo</option>
+              </select>
+              {(
+                [
+                  ['spaceBeforePt', 'Espaço antes'],
+                  ['spaceAfterPt', 'Espaço depois'],
+                ] as const
+              ).map(([attr, label]) => (
+                <select
+                  key={attr}
+                  aria-label={label}
+                  title={`${label} do parágrafo`}
+                  value={typeof blockAttrs[attr] === 'number' ? (blockAttrs[attr] as number) : ''}
+                  onChange={(event) =>
+                    editor?.commands.setParagraphFormat({
+                      [attr]: event.target.value === '' ? null : Number(event.target.value),
+                    })
+                  }
+                  className={SELECT_CLASS}
+                >
+                  <option value="">{label.replace('Espaço ', '')}: padrão</option>
+                  {[0, 3, 6, 12, 18, 24].map((value) => (
+                    <option key={value} value={value}>
+                      {label.replace('Espaço ', '')}: {value} pt
+                    </option>
+                  ))}
+                  {typeof blockAttrs[attr] === 'number' &&
+                    ![0, 3, 6, 12, 18, 24].includes(blockAttrs[attr] as number) && (
+                      <option value={blockAttrs[attr] as number}>
+                        {label.replace('Espaço ', '')}: {blockAttrs[attr] as number} pt
+                      </option>
+                    )}
+                </select>
+              ))}
+              <button
+                type="button"
+                title="Recuo de primeira linha do parágrafo"
+                aria-pressed={blockAttrs.firstLineIndent === true}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() =>
+                  editor
+                    ?.chain()
+                    .focus()
+                    .setParagraphFormat({ firstLineIndent: blockAttrs.firstLineIndent !== true })
+                    .run()
+                }
+                className={
+                  'flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition ' +
+                  (blockAttrs.firstLineIndent === true
+                    ? 'border-blue-600 bg-blue-600 text-white'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50')
+                }
+              >
+                <IndentIncrease size={13} /> Recuo 1ª linha
+              </button>
+              <span className="mx-1 h-6 w-px bg-slate-200" />
+              <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Inserir</span>
+              <button
+                type="button"
+                title="Tabela simples 3×3 com cabeçalho — clique nas células para escrever e inserir campos"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => insertNode(createTableNode(3, 3, true))}
+                className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
+              >
+                <Table2 size={13} /> Tabela 3×3
+              </button>
+              <span className="flex items-center gap-1">
+                <select
+                  aria-label="Quem assina"
+                  value={signerChoice}
+                  onChange={(event) => setSignerChoice(event.target.value as Signer)}
+                  className={SELECT_CLASS}
+                >
+                  {(Object.keys(SIGNER_LABELS) as Signer[]).map((signer) => (
+                    <option key={signer} value={signer}>
+                      {SIGNER_LABELS[signer]}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  title="Bloco de assinatura com linha, nome e CPF/OAB do cadastro"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => insertNode(createSignatureBlockNode(signerChoice))}
+                  className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
+                >
+                  <PenLine size={13} /> Assinatura
+                </button>
+              </span>
+              <button
+                type="button"
+                title="O texto continua na página seguinte"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => insertNode(createPageBreakNode())}
+                className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
+              >
+                <FilePlus2 size={13} /> Quebra de página
+              </button>
+            </div>
+          </>
+        )}
+
+        <div className={'flex flex-wrap items-center gap-1.5 ' + (view === 'modelo' ? 'mt-2' : '')}>
+          {(
+            [
+              ['pagina', 'Página', FilePlus2],
+              ['localizar', 'Localizar e substituir', Search],
+              ['atalhos', 'Atalhos', Keyboard],
+            ] as const
+          ).map(([panel, label, Icon]) => (
+            <button
+              key={panel}
+              type="button"
+              aria-pressed={openPanel === panel}
+              onClick={() => {
+                if (panel === 'localizar' && openPanel !== 'localizar') openFind()
+                else setOpenPanel(openPanel === panel ? null : panel)
+              }}
+              className={
+                'flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition ' +
+                (openPanel === panel
+                  ? 'border-blue-600 bg-blue-600 text-white'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50')
+              }
+            >
+              <Icon size={13} /> {label}
+            </button>
+          ))}
+          <span className="text-[11px] text-slate-400">
+            Folha A4 · margens, cabeçalho e rodapé valem para o documento gerado
           </span>
         </div>
-      )}
+
+        {openPanel === 'pagina' && (
+          <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-xs font-bold text-slate-700">Margens</span>
+              {(Object.keys(MARGIN_PRESETS) as MarginPreset[]).map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  aria-pressed={marginPresetFor(page) === preset}
+                  onClick={() => updatePage(MARGIN_PRESETS[preset].margins)}
+                  className={
+                    'rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition ' +
+                    (marginPresetFor(page) === preset
+                      ? 'border-blue-600 bg-blue-600 text-white'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50')
+                  }
+                >
+                  {MARGIN_PRESETS[preset].label}
+                </button>
+              ))}
+              {marginPresetFor(page) === null && (
+                <span className="text-[11px] text-slate-500">Personalizada</span>
+              )}
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <MarginInput label="Superior" value={page.marginTopCm} onChange={(value) => updatePage({ marginTopCm: value })} />
+              <MarginInput label="Inferior" value={page.marginBottomCm} onChange={(value) => updatePage({ marginBottomCm: value })} />
+              <MarginInput label="Esquerda" value={page.marginLeftCm} onChange={(value) => updatePage({ marginLeftCm: value })} />
+              <MarginInput label="Direita" value={page.marginRightCm} onChange={(value) => updatePage({ marginRightCm: value })} />
+            </div>
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="block text-[11px] font-semibold text-slate-600">
+                Cabeçalho (repete em todas as páginas)
+                <input
+                  value={page.headerText}
+                  onChange={(event) => updatePage({ headerText: event.target.value })}
+                  placeholder="Ex.: Nome do escritório"
+                  className={PANEL_INPUT_CLASS + ' mt-1'}
+                />
+              </label>
+              <label className="block text-[11px] font-semibold text-slate-600">
+                Rodapé (repete em todas as páginas)
+                <input
+                  value={page.footerText}
+                  onChange={(event) => updatePage({ footerText: event.target.value })}
+                  placeholder="Ex.: Endereço e telefone do escritório"
+                  className={PANEL_INPUT_CLASS + ' mt-1'}
+                />
+              </label>
+            </div>
+            <label className="mt-3 flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700">
+              <input
+                type="checkbox"
+                checked={page.showPageNumber}
+                onChange={(event) => updatePage({ showPageNumber: event.target.checked })}
+                className="h-4 w-4 accent-blue-600"
+              />
+              Mostrar número de página no rodapé
+            </label>
+            <p className="m-0 mt-2 text-[11px] text-slate-500">
+              Veja o resultado na prévia “Como fica”. A página é sempre A4.
+            </p>
+          </div>
+        )}
+
+        {openPanel === 'localizar' && view === 'modelo' && (
+          <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="block text-[11px] font-semibold text-slate-600">
+                Localizar
+                <input
+                  ref={findInputRef}
+                  value={findQuery}
+                  onChange={(event) => {
+                    setFindQuery(event.target.value)
+                    setReplaceMessage(null)
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault()
+                      findNext()
+                    } else if (event.key === 'Escape') {
+                      setOpenPanel(null)
+                      editor?.commands.focus()
+                    }
+                  }}
+                  placeholder="Texto para procurar no modelo"
+                  className={PANEL_INPUT_CLASS + ' mt-1'}
+                />
+              </label>
+              <label className="block text-[11px] font-semibold text-slate-600">
+                Substituir por
+                <input
+                  value={replaceQuery}
+                  onChange={(event) => {
+                    setReplaceQuery(event.target.value)
+                    setReplaceMessage(null)
+                  }}
+                  placeholder="Novo texto (pode ficar vazio para apagar)"
+                  className={PANEL_INPUT_CLASS + ' mt-1'}
+                />
+              </label>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span className="text-xs text-slate-600" aria-live="polite">
+                {findQuery.trim()
+                  ? findCount === 0
+                    ? 'Nenhuma ocorrência no texto do modelo.'
+                    : `${findCount} ocorrência(s) no texto do modelo.`
+                  : 'Digite o texto para localizar.'}
+              </span>
+              <button
+                type="button"
+                disabled={findCount === 0}
+                onClick={findNext}
+                className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 disabled:opacity-40"
+              >
+                <Search size={13} /> Ir para a próxima
+              </button>
+              <button
+                type="button"
+                disabled={findCount === 0}
+                onClick={replaceAll}
+                className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-2.5 py-1.5 text-[11px] font-bold text-white disabled:opacity-40"
+              >
+                <Replace size={13} /> Substituir tudo
+              </button>
+              {replaceMessage && <span className="text-xs font-semibold text-slate-700">{replaceMessage}</span>}
+            </div>
+            <p className="m-0 mt-2 text-[11px] text-slate-500">
+              Só o texto comum é localizado e substituído — as etiquetas (campos do cadastro) nunca são alteradas.
+            </p>
+          </div>
+        )}
+
+        {openPanel === 'atalhos' && (
+          <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <dl className="m-0 grid grid-cols-1 gap-x-6 gap-y-1.5 text-xs text-slate-700 sm:grid-cols-2 lg:grid-cols-3">
+              {[
+                ['Ctrl+B / Ctrl+I / Ctrl+U', 'Negrito, itálico e sublinhado (texto ou etiqueta)'],
+                ['Ctrl+Z / Ctrl+Shift+Z', 'Desfazer e refazer'],
+                ['Ctrl+F', 'Localizar e substituir'],
+                ['Delete / Backspace', 'Excluir a etiqueta ou bloco selecionado'],
+                ['Esc', 'Desselecionar a etiqueta e voltar ao texto'],
+                ['Clique na etiqueta', 'Selecionar o campo para vincular ou formatar'],
+              ].map(([keys, description]) => (
+                <div key={keys} className="flex items-baseline gap-2">
+                  <dt>
+                    <kbd className="rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10.5px] font-bold text-slate-700">
+                      {keys}
+                    </kbd>
+                  </dt>
+                  <dd className="m-0">{description}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
+      </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px]">
         {/* Documento / prévia */}
@@ -550,8 +1244,34 @@ export function VisualTemplateEditor({
                   </button>
                 </div>
               )}
-              <div className="rounded-md border border-slate-200 bg-white shadow-[0_18px_40px_-24px_rgba(15,23,42,.35)]">
+              <div
+                className="relative rounded-md border border-slate-200 bg-white shadow-[0_18px_40px_-24px_rgba(15,23,42,.35)]"
+                style={{
+                  fontFamily: '"Times New Roman", Times, serif',
+                  paddingTop: page.marginTopCm * CM_PX,
+                  paddingRight: page.marginRightCm * CM_PX,
+                  paddingBottom: page.marginBottomCm * CM_PX,
+                  paddingLeft: page.marginLeftCm * CM_PX,
+                }}
+              >
+                {page.headerText.trim() && (
+                  <p
+                    className="pointer-events-none absolute inset-x-0 m-0 text-center text-[10pt] text-slate-400"
+                    style={{ top: Math.max(10, (page.marginTopCm * CM_PX) / 2 - 8) }}
+                  >
+                    {page.headerText}
+                  </p>
+                )}
                 <EditorContent editor={editor} />
+                {(page.footerText.trim() || page.showPageNumber) && (
+                  <div
+                    className="pointer-events-none absolute inset-x-0 text-center text-[10pt] text-slate-400"
+                    style={{ bottom: Math.max(10, (page.marginBottomCm * CM_PX) / 2 - 8) }}
+                  >
+                    {page.footerText.trim() && <p className="m-0">{page.footerText}</p>}
+                    {page.showPageNumber && <p className="m-0">1</p>}
+                  </div>
+                )}
               </div>
             </div>
           ) : (
@@ -721,9 +1441,9 @@ export function VisualTemplateEditor({
               ))}
             </ul>
             <p className="m-0 mt-3 border-t border-slate-200 pt-2 text-[10.5px] leading-snug text-slate-400">
-              O documento final é gerado do arquivo Word. Salvar a nova versão grava no servidor os vínculos das
-              etiquetas que estão no arquivo; texto e formatação editados aqui ficam no rascunho deste navegador
-              até existir rota para salvar o conteúdo do editor.
+              Salvar o conteúdo do editor grava texto, formatação, página, tabela e assinatura na nova versão;
+              salvar o arquivo Word enviado preserva o arquivo original e grava os vínculos das etiquetas.
+              O rascunho automático fica neste navegador até você salvar.
             </p>
           </div>
         </aside>

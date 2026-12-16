@@ -198,14 +198,23 @@ export async function makeIndicator(p: Parceiro, userId?: number | null): Promis
 export async function fetchFichaExtras(p: Parceiro) {
   const empty = { processes: [] as any[], contracts: [] as any[], indicatedContracts: [] as any[], commission: [] as any[], commissionPayments: [] as any[], tokens: [] as any[], payables: [] as any[], referredBy: null as string | null, payablesAvailable: false }
   if (!isSupabaseConfigured) return empty
+  // Escopo explícito nas consultas da ficha: environment atual +
+  // organization da sessão (processes/contracts/partner_payables têm as
+  // duas colunas; sem organization na sessão, vale só o environment).
+  const organizationId = getSessionOrganizationId()
+  const scoped = (query: any) => {
+    let q = query.eq('environment', getAppEnv())
+    if (organizationId) q = q.eq('organization_id', organizationId)
+    return q
+  }
   const jobs: Promise<any>[] = [
-    p.clientId ? supabase.from('processes').select('id,number,type,status').eq('client_id', p.clientId).limit(100) : Promise.resolve({ data: [] }),
-    p.clientId ? supabase.from('contracts').select('id,contractDate,contractValue,status,indicator_id,commissionValue,commissionPercent').eq('client_id', p.clientId).limit(100) : Promise.resolve({ data: [] }),
+    p.clientId ? scoped(supabase.from('processes').select('id,number,type,status,court,phase,comarca,tribunal,distribution_date')).eq('client_id', p.clientId).order('distribution_date', { ascending: false, nullsFirst: false }).limit(100) : Promise.resolve({ data: [] }),
+    p.clientId ? scoped(supabase.from('contracts').select('id,contractDate,contractValue,amountReceived,status,product,processNumber,paymentMethod,indicator_id,commissionValue,commissionPercent,indicators(name)')).eq('client_id', p.clientId).order('contractDate', { ascending: false }).limit(100) : Promise.resolve({ data: [] }),
     p.indicatorId ? supabase.from('contracts').select('id,client_id,clients(name),contractDate,contractValue,base_comissao,commissionValue,commissionPercent,commissionPaid,status').eq('indicator_id', p.indicatorId).eq('environment', getAppEnv()).order('contractDate', { ascending: false }).limit(100) : Promise.resolve({ data: [] }),
     p.indicatorId ? supabase.from('vw_indicator_commission_status').select('*').eq('indicator_id', p.indicatorId) : Promise.resolve({ data: [] }),
     p.indicatorId ? fetchIndicatorTokens(p.indicatorId).then((r) => ({ data: r.tokens })) : Promise.resolve({ data: [] }),
     p.indicatorId ? fetchCommissionPayments(p.indicatorId).then((r) => ({ data: r.payments })) : Promise.resolve({ data: [] }),
-    p.clientId ? trySelect('partner_payables', '*', 100).then(async (r) => r.available ? supabase.from('partner_payables').select('*').eq('client_id', p.clientId).limit(100) : { data: [], unavailable: true }) : Promise.resolve({ data: [] }),
+    p.clientId ? trySelect('partner_payables', '*', 100).then(async (r) => r.available ? scoped(supabase.from('partner_payables').select('*')).eq('client_id', p.clientId).order('due_date', { ascending: true, nullsFirst: false }).limit(100) : { data: [], unavailable: true }) : Promise.resolve({ data: [] }),
   ]
   const [proc, contr, indicated, commission, commissionPayments, tokens, payables] = await Promise.all(jobs)
   let referredBy: string | null = null

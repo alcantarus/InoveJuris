@@ -10,6 +10,7 @@
 export const MENU_PERMISSION: Record<string, string> = {
   '/': 'dashboard.read',
   '/clientes': 'clients.read',
+  '/parceiros': 'clients.read', // Parceiros: clientes, fornecedores e responsáveis usam clients.*
   '/advogados': 'lawyers.read',
   '/processos': 'processes.read',
   '/documentos': 'documents.read',
@@ -28,3 +29,4 @@ export const MENU_PERMISSION: Record<string, string> = {
   '/organizacao': 'users.read',
   '/configuracoes': 'settings.read',
 }
+

@@ -26,6 +26,29 @@ class FakeQuery {
     return this
   }
 
+  is(column: string, value: unknown) {
+    this.filters.push((row) =>
+      value === null ? row[column] === null || row[column] === undefined : row[column] === value
+    )
+    return this
+  }
+
+  /** Suporta o padrao "coluna.is.null,coluna.eq." do update condicional. */
+  or(expression: string) {
+    const clauses = expression.split(',').map((clause) => {
+      const [column, op, ...rest] = clause.split('.')
+      return { column, op, value: rest.join('.') }
+    })
+    this.filters.push((row) =>
+      clauses.some(({ column, op, value }) =>
+        op === 'is' && value === 'null'
+          ? row[column] === null || row[column] === undefined
+          : String(row[column] ?? '') === value
+      )
+    )
+    return this
+  }
+
   in(column: string, values: unknown[]) {
     const set = new Set(values.map(String))
     this.filters.push((row) => set.has(String(row[column])))

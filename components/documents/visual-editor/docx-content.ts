@@ -9,7 +9,9 @@ import { parseDocxXml } from '../DocumentPreviewModal'
 import { EDITOR_FIELD_BY_KEY } from './field-catalog'
 import {
   CONDITIONAL_NODE,
+  DEFAULT_PAGE_SETTINGS,
   FIELD_NODE,
+  STYLE_PRESETS,
   exampleContext,
   initialBinding,
   tagDisplayLabel,
@@ -26,7 +28,13 @@ export function chipAttrsFor(
   tag: string,
   binding: FieldBinding | undefined,
   scenario: ExampleScenario,
-  format: { bold?: boolean; italic?: boolean; underline?: boolean } = {}
+  format: {
+    bold?: boolean
+    italic?: boolean
+    underline?: boolean
+    fontFamily?: string | null
+    fontSizePt?: number | null
+  } = {}
 ): FieldAttrs {
   const context = exampleContext(scenario)
   const effective = binding ?? initialBinding(tag)
@@ -43,6 +51,8 @@ export function chipAttrsFor(
     bold: format.bold === true,
     italic: format.italic === true,
     underline: format.underline === true,
+    fontFamily: format.fontFamily ?? null,
+    fontSizePt: format.fontSizePt ?? null,
   }
 }
 
@@ -97,7 +107,11 @@ export async function extractTemplateFromDocx(
   })
 
   return {
-    doc: { type: 'doc', content: paragraphs.length ? paragraphs : [{ type: 'paragraph' }] },
+    doc: {
+      type: 'doc',
+      attrs: { page: { ...DEFAULT_PAGE_SETTINGS } },
+      content: paragraphs.length ? paragraphs : [{ type: 'paragraph' }],
+    },
     tags,
     bindings,
   }
@@ -107,14 +121,25 @@ export async function extractTemplateFromDocx(
 export function blankTemplateDoc(): EditorNode {
   return {
     type: 'doc',
+    attrs: { page: { ...DEFAULT_PAGE_SETTINGS } },
     content: [
       {
         type: 'heading',
-        attrs: { level: 1, textAlign: 'center' },
-        content: [{ type: 'text', text: 'Título do documento' }],
+        attrs: { level: 1, ...STYLE_PRESETS.titulo.paragraph },
+        content: [
+          {
+            type: 'text',
+            text: 'Título do documento',
+            marks: [
+              { type: 'bold' },
+              { type: 'textStyle', attrs: { fontSizePt: STYLE_PRESETS.titulo.inline.fontSizePt } },
+            ],
+          },
+        ],
       },
       {
         type: 'paragraph',
+        attrs: { ...STYLE_PRESETS.paragrafo.paragraph },
         content: [
           { type: 'text', text: 'Escreva o texto do modelo e insira campos pela paleta ao lado. Exemplo: ' },
           {

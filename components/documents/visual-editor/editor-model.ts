@@ -19,11 +19,284 @@ export interface EditorNode {
   attrs?: Record<string, unknown>
   content?: EditorNode[]
   text?: string
-  marks?: Array<{ type: string }>
+  marks?: Array<{ type: string; attrs?: Record<string, unknown> }>
 }
 
 export const FIELD_NODE = 'variableField'
 export const CONDITIONAL_NODE = 'representationBlock'
+export const PAGE_BREAK_NODE = 'pageBreak'
+export const SIGNATURE_NODE = 'signatureBlock'
+export const TABLE_NODE = 'table'
+
+// ---------------------------------------------------------------------------
+// Página (A4 fixo), fontes e estilos de parágrafo
+//
+// Contrato do editor_content (a geração do DOCX lê exatamente isto):
+// - doc.attrs.page = PageSettings
+// - mark 'textStyle' em texto: attrs { fontFamily?, fontSizePt? }
+// - variableField attrs: bold/italic/underline + fontFamily/fontSizePt
+// - paragraph/heading attrs: textAlign, lineSpacing (1|1.5|2),
+//   spaceBeforePt, spaceAfterPt, firstLineIndent (boolean),
+//   stylePreset ('titulo'|'clausula'|'paragrafo'|'citacao'|null)
+// - pageBreak e signatureBlock (attrs.signer) são átomos de bloco;
+//   table > tableRow > tableCell (attrs.header boolean, conteúdo paragraph+)
+// ---------------------------------------------------------------------------
+
+export const FONT_FAMILIES = [
+  'Times New Roman',
+  'Arial',
+  'Calibri',
+  'Garamond',
+  'Cambria',
+  'Georgia',
+  'Verdana',
+  'Courier New',
+] as const
+
+export const FONT_SIZES_PT = [10, 11, 12, 13, 14, 15, 16, 17, 18] as const
+
+export interface PageSettings {
+  marginTopCm: number
+  marginRightCm: number
+  marginBottomCm: number
+  marginLeftCm: number
+  headerText: string
+  footerText: string
+  showPageNumber: boolean
+}
+
+/** Padrão = margens "Normal" do Word (2,54 cm), sem cabeçalho/rodapé/número. */
+export const DEFAULT_PAGE_SETTINGS: PageSettings = {
+  marginTopCm: 2.54,
+  marginRightCm: 2.54,
+  marginBottomCm: 2.54,
+  marginLeftCm: 2.54,
+  headerText: '',
+  footerText: '',
+  showPageNumber: false,
+}
+
+export type MarginPreset = 'estreita' | 'normal' | 'larga'
+
+/** Presets de margem do Word: estreita 1,27 cm; normal 2,54 cm; larga 2,54/5,08 cm. */
+export const MARGIN_PRESETS: Record<
+  MarginPreset,
+  { label: string; margins: Pick<PageSettings, 'marginTopCm' | 'marginRightCm' | 'marginBottomCm' | 'marginLeftCm'> }
+> = {
+  estreita: {
+    label: 'Estreita',
+    margins: { marginTopCm: 1.27, marginRightCm: 1.27, marginBottomCm: 1.27, marginLeftCm: 1.27 },
+  },
+  normal: {
+    label: 'Normal',
+    margins: { marginTopCm: 2.54, marginRightCm: 2.54, marginBottomCm: 2.54, marginLeftCm: 2.54 },
+  },
+  larga: {
+    label: 'Larga',
+    margins: { marginTopCm: 2.54, marginRightCm: 5.08, marginBottomCm: 2.54, marginLeftCm: 5.08 },
+  },
+}
+
+function clampMargin(value: unknown, fallback: number): number {
+  const parsed = typeof value === 'number' ? value : Number(value)
+  if (!Number.isFinite(parsed)) return fallback
+  return Math.min(6, Math.max(0.5, Math.round(parsed * 100) / 100))
+}
+
+/** Normaliza doc.attrs.page vindo de rascunho/servidor (pode faltar ou vir parcial). */
+export function normalizePageSettings(input: unknown): PageSettings {
+  const raw = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>
+  return {
+    marginTopCm: clampMargin(raw.marginTopCm, DEFAULT_PAGE_SETTINGS.marginTopCm),
+    marginRightCm: clampMargin(raw.marginRightCm, DEFAULT_PAGE_SETTINGS.marginRightCm),
+    marginBottomCm: clampMargin(raw.marginBottomCm, DEFAULT_PAGE_SETTINGS.marginBottomCm),
+    marginLeftCm: clampMargin(raw.marginLeftCm, DEFAULT_PAGE_SETTINGS.marginLeftCm),
+    headerText: typeof raw.headerText === 'string' ? raw.headerText : '',
+    footerText: typeof raw.footerText === 'string' ? raw.footerText : '',
+    showPageNumber: raw.showPageNumber === true,
+  }
+}
+
+export function pageSettingsFromDoc(doc: EditorNode): PageSettings {
+  return normalizePageSettings(doc.attrs?.page)
+}
+
+/** Devolve cópia do documento com attrs.page normalizado (vai no rascunho local). */
+export function withPageSettings(doc: EditorNode, page?: PageSettings): EditorNode {
+  return { ...doc, attrs: { ...(doc.attrs ?? {}), page: normalizePageSettings(page ?? doc.attrs?.page) } }
+}
+
+/** Preset de margem que bate com os valores atuais, ou null (personalizada). */
+export function marginPresetFor(page: PageSettings): MarginPreset | null {
+  for (const key of Object.keys(MARGIN_PRESETS) as MarginPreset[]) {
+    const margins = MARGIN_PRESETS[key].margins
+    if (
+      Math.abs(page.marginTopCm - margins.marginTopCm) < 0.01 &&
+      Math.abs(page.marginRightCm - margins.marginRightCm) < 0.01 &&
+      Math.abs(page.marginBottomCm - margins.marginBottomCm) < 0.01 &&
+      Math.abs(page.marginLeftCm - margins.marginLeftCm) < 0.01
+    ) {
+      return key
+    }
+  }
+  return null
+}
+
+export type StylePreset = 'titulo' | 'clausula' | 'paragrafo' | 'citacao'
+
+export interface StylePresetDef {
+  label: string
+  description: string
+  nodeType: 'heading' | 'paragraph'
+  paragraph: {
+    textAlign: 'left' | 'center' | 'right' | 'justify'
+    lineSpacing: 1 | 1.5 | 2
+    spaceBeforePt: number
+    spaceAfterPt: number
+    firstLineIndent: boolean
+    stylePreset: StylePreset
+  }
+  /** Aplicado ao texto e às etiquetas do parágrafo (sublinhado é preservado). */
+  inline: { bold: boolean; italic: boolean; fontSizePt: number }
+  /** Recuo esquerdo derivado do preset (citação), em cm — não é attr gravado. */
+  indentLeftCm: number
+}
+
+/**
+ * Estilos de um clique (decisão registrada):
+ * - Título: título (heading 1) centralizado, negrito, 14 pt, espaço 12/12.
+ * - Cláusula: parágrafo à esquerda, negrito, 12 pt, 1,5, espaço antes 12
+ *   (separa a cláusula anterior) e depois 6, sem recuo de primeira linha.
+ * - Parágrafo comum: justificado, 1,5, recuo de primeira linha, 12 pt,
+ *   sem negrito/itálico (reseta o destaque do trecho), espaço depois 6.
+ * - Citação/recuo: justificado, simples, itálico, 11 pt, recuo esquerdo de
+ *   4 cm (padrão ABNT, igual ao DOCX) (derivado do stylePreset), espaço 6/6, sem recuo de primeira linha.
+ */
+export const STYLE_PRESETS: Record<StylePreset, StylePresetDef> = {
+  titulo: {
+    label: 'Título',
+    description: 'Centralizado, negrito, maior (14 pt)',
+    nodeType: 'heading',
+    paragraph: {
+      textAlign: 'center',
+      lineSpacing: 1,
+      spaceBeforePt: 12,
+      spaceAfterPt: 12,
+      firstLineIndent: false,
+      stylePreset: 'titulo',
+    },
+    inline: { bold: true, italic: false, fontSizePt: 14 },
+    indentLeftCm: 0,
+  },
+  clausula: {
+    label: 'Cláusula',
+    description: 'Negrito, 12 pt, espaço antes para separar',
+    nodeType: 'paragraph',
+    paragraph: {
+      textAlign: 'left',
+      lineSpacing: 1.5,
+      spaceBeforePt: 12,
+      spaceAfterPt: 6,
+      firstLineIndent: false,
+      stylePreset: 'clausula',
+    },
+    inline: { bold: true, italic: false, fontSizePt: 12 },
+    indentLeftCm: 0,
+  },
+  paragrafo: {
+    label: 'Parágrafo comum',
+    description: 'Justificado, 1,5, recuo de primeira linha, 12 pt',
+    nodeType: 'paragraph',
+    paragraph: {
+      textAlign: 'justify',
+      lineSpacing: 1.5,
+      spaceBeforePt: 0,
+      spaceAfterPt: 6,
+      firstLineIndent: true,
+      stylePreset: 'paragrafo',
+    },
+    inline: { bold: false, italic: false, fontSizePt: 12 },
+    indentLeftCm: 0,
+  },
+  citacao: {
+    label: 'Citação/recuo',
+    description: 'Recuo à esquerda, itálico, menor (11 pt)',
+    nodeType: 'paragraph',
+    paragraph: {
+      textAlign: 'justify',
+      lineSpacing: 1,
+      spaceBeforePt: 6,
+      spaceAfterPt: 6,
+      firstLineIndent: false,
+      stylePreset: 'citacao',
+    },
+    inline: { bold: false, italic: true, fontSizePt: 11 },
+    indentLeftCm: 4,
+  },
+}
+
+export type Signer = 'cliente' | 'advogado' | 'responsavel'
+
+export const SIGNER_LABELS: Record<Signer, string> = {
+  cliente: 'Cliente',
+  advogado: 'Advogado(a)',
+  responsavel: 'Responsável',
+}
+
+/** Etiquetas reais que cada bloco de assinatura usa na geração. */
+export const SIGNATURE_FIELD_TAGS: Record<Signer, string[]> = {
+  cliente: ['clients.name', 'clients.document'],
+  advogado: ['lawyer.name', 'lawyer.oab', 'lawyer.ufOab'],
+  responsavel: ['responsavel.nome', 'responsavel.cpf'],
+}
+
+export function createPageBreakNode(): EditorNode {
+  return { type: PAGE_BREAK_NODE }
+}
+
+export function createSignatureBlockNode(signer: Signer): EditorNode {
+  return { type: SIGNATURE_NODE, attrs: { signer } }
+}
+
+/** Tabela simples editável: primeira linha é cabeçalho quando header=true. */
+export function createTableNode(rows = 3, cols = 3, header = true): EditorNode {
+  const cell = (isHeader: boolean, text: string): EditorNode => ({
+    type: 'tableCell',
+    attrs: { header: isHeader },
+    content: [
+      {
+        type: 'paragraph',
+        attrs: { textAlign: null, lineSpacing: 1, spaceBeforePt: 0, spaceAfterPt: 0, firstLineIndent: false, stylePreset: null },
+        content: text ? [{ type: 'text', text }] : undefined,
+      },
+    ],
+  })
+  return {
+    type: TABLE_NODE,
+    content: Array.from({ length: Math.max(1, rows) }, (_, rowIndex) => ({
+      type: 'tableRow',
+      content: Array.from({ length: Math.max(1, cols) }, (_, colIndex) =>
+        cell(header && rowIndex === 0, header && rowIndex === 0 ? `Coluna ${colIndex + 1}` : '')
+      ),
+    })),
+  }
+}
+
+/** Quem assina nos blocos de assinatura do documento, sem repetir. */
+export function collectSigners(doc: EditorNode): Signer[] {
+  const signers: Signer[] = []
+  const walk = (node: EditorNode) => {
+    if (node.type === SIGNATURE_NODE) {
+      const signer = node.attrs?.signer
+      if ((signer === 'cliente' || signer === 'advogado' || signer === 'responsavel') && !signers.includes(signer)) {
+        signers.push(signer)
+      }
+    }
+    node.content?.forEach(walk)
+  }
+  walk(doc)
+  return signers
+}
 
 /** Etiquetas (tags) presentes no documento, na ordem, sem repetir. */
 export function collectTags(doc: EditorNode): string[] {
@@ -243,22 +516,129 @@ export interface PreviewSegment {
   bold?: boolean
   italic?: boolean
   underline?: boolean
+  fontFamily?: string
+  fontSizePt?: number
   /** 'missing' = [FALTA: ...]; 'manual' = perguntar ao gerar; 'field' = valor de exemplo. */
   kind: 'text' | 'field' | 'missing' | 'manual' | 'fixed'
 }
 
+export interface PreviewSignature {
+  signer: Signer
+  signerLabel: string
+  /** Nome de exemplo (valor final do campo); [FALTA: ...] se o cenário não tem. */
+  name: string
+  /** CPF (cliente/responsável) ou OAB (advogado) de exemplo. */
+  detail: string
+  missing: boolean
+}
+
+export interface PreviewTableCell {
+  header: boolean
+  blocks: PreviewBlock[]
+}
+
 export interface PreviewBlock {
+  kind: 'paragraph' | 'table' | 'signature' | 'pageBreak'
   align: 'left' | 'center' | 'right' | 'justify'
   heading: number | null
   listItem: boolean
   segments: PreviewSegment[]
+  lineSpacing: number | null
+  spaceBeforePt: number | null
+  spaceAfterPt: number | null
+  firstLineIndent: boolean
+  stylePreset: StylePreset | null
+  indentLeftCm: number
+  table?: { rows: PreviewTableCell[][] }
+  signature?: PreviewSignature
+}
+
+function paragraphPreviewAttrs(node: EditorNode): Pick<
+  PreviewBlock,
+  'align' | 'lineSpacing' | 'spaceBeforePt' | 'spaceAfterPt' | 'firstLineIndent' | 'stylePreset' | 'indentLeftCm'
+> {
+  const align = node.attrs?.textAlign as PreviewBlock['align']
+  const presetRaw = node.attrs?.stylePreset
+  const stylePreset =
+    presetRaw === 'titulo' || presetRaw === 'clausula' || presetRaw === 'paragrafo' || presetRaw === 'citacao'
+      ? presetRaw
+      : null
+  const numberOrNull = (value: unknown): number | null =>
+    typeof value === 'number' && Number.isFinite(value) ? value : null
+  return {
+    align: ['left', 'center', 'right', 'justify'].includes(align) ? align : 'left',
+    lineSpacing: numberOrNull(node.attrs?.lineSpacing),
+    spaceBeforePt: numberOrNull(node.attrs?.spaceBeforePt),
+    spaceAfterPt: numberOrNull(node.attrs?.spaceAfterPt),
+    firstLineIndent: node.attrs?.firstLineIndent === true,
+    stylePreset,
+    indentLeftCm: stylePreset ? STYLE_PRESETS[stylePreset].indentLeftCm : 0,
+  }
+}
+
+function emptyPreviewBlock(kind: PreviewBlock['kind']): PreviewBlock {
+  return {
+    kind,
+    align: 'left',
+    heading: null,
+    listItem: false,
+    segments: [],
+    lineSpacing: null,
+    spaceBeforePt: null,
+    spaceAfterPt: null,
+    firstLineIndent: false,
+    stylePreset: null,
+    indentLeftCm: 0,
+  }
+}
+
+/** Nome/documento de exemplo do bloco de assinatura, via campos do cenário. */
+export function signaturePreview(signer: Signer, scenario: ExampleScenario): PreviewSignature {
+  const context = exampleContext(scenario)
+  if (signer === 'advogado') {
+    const oab = context['lawyer.oab']
+    const uf = context['lawyer.ufOab']
+    return {
+      signer,
+      signerLabel: SIGNER_LABELS[signer],
+      name: context['lawyer.name'] || '[FALTA: Nome do advogado]',
+      detail: oab ? `OAB ${oab}${uf ? `/${uf}` : ''}` : '',
+      missing: !context['lawyer.name'],
+    }
+  }
+  if (signer === 'responsavel') {
+    const name = context['responsavel.nome']
+    return {
+      signer,
+      signerLabel: SIGNER_LABELS[signer],
+      name: name || '[FALTA: Nome do responsável]',
+      detail: context['responsavel.cpf'] ? `CPF ${context['responsavel.cpf']}` : '',
+      missing: !name,
+    }
+  }
+  const name = context['clients.name']
+  return {
+    signer,
+    signerLabel: SIGNER_LABELS[signer],
+    name: name || '[FALTA: Nome do cliente]',
+    detail: context['clients.document'] ? `CPF ${context['clients.document']}` : '',
+    missing: !name,
+  }
+}
+
+interface SegmentFormat {
+  bold?: boolean
+  italic?: boolean
+  underline?: boolean
+  fontFamily?: string
+  fontSizePt?: number
 }
 
 function fieldSegment(
   tag: string,
   binding: FieldBinding | undefined,
   context: Record<string, string>,
-  format: { bold?: boolean; italic?: boolean; underline?: boolean }
+  format: SegmentFormat
 ): PreviewSegment {
   if (!binding || binding.kind === 'unbound') {
     return { ...format, kind: 'missing', text: `[FALTA: ${tag}]` }
@@ -285,6 +665,14 @@ export function buildPreview(
   const context = exampleContext(scenario)
   const blocks: PreviewBlock[] = []
 
+  const textStyleOf = (child: EditorNode): { fontFamily?: string; fontSizePt?: number } => {
+    const mark = (child.marks ?? []).find((m) => m.type === 'textStyle')
+    return {
+      fontFamily: typeof mark?.attrs?.fontFamily === 'string' ? mark.attrs.fontFamily : undefined,
+      fontSizePt: typeof mark?.attrs?.fontSizePt === 'number' ? mark.attrs.fontSizePt : undefined,
+    }
+  }
+
   const inlineSegments = (node: EditorNode): PreviewSegment[] => {
     const segments: PreviewSegment[] = []
     for (const child of node.content ?? []) {
@@ -296,15 +684,21 @@ export function buildPreview(
           bold: marks.has('bold'),
           italic: marks.has('italic'),
           underline: marks.has('underline'),
+          ...textStyleOf(child),
         })
       } else if (child.type === FIELD_NODE) {
         const tag = String(child.attrs?.tag ?? '')
         const marks = new Set((child.marks ?? []).map((m) => m.type))
+        const fromMark = textStyleOf(child)
         segments.push(
           fieldSegment(tag, bindings[tag], context, {
             bold: child.attrs?.bold === true || marks.has('bold'),
             italic: child.attrs?.italic === true || marks.has('italic'),
             underline: child.attrs?.underline === true || marks.has('underline'),
+            fontFamily:
+              typeof child.attrs?.fontFamily === 'string' ? child.attrs.fontFamily : fromMark.fontFamily,
+            fontSizePt:
+              typeof child.attrs?.fontSizePt === 'number' ? child.attrs.fontSizePt : fromMark.fontSizePt,
           })
         )
       } else if (child.type === 'hardBreak') {
@@ -314,36 +708,201 @@ export function buildPreview(
     return segments
   }
 
-  const walkBlocks = (node: EditorNode, inList: boolean) => {
+  const paragraphBlock = (child: EditorNode, inList: boolean): PreviewBlock => ({
+    ...emptyPreviewBlock('paragraph'),
+    ...paragraphPreviewAttrs(child),
+    heading: child.type === 'heading' ? Number(child.attrs?.level ?? 1) : null,
+    listItem: inList,
+    segments: inlineSegments(child),
+  })
+
+  const walkBlocks = (node: EditorNode, inList: boolean, out: PreviewBlock[]) => {
     for (const child of node.content ?? []) {
       if (child.type === 'paragraph' || child.type === 'heading') {
-        const align = (child.attrs?.textAlign as PreviewBlock['align']) || 'left'
-        blocks.push({
-          align: ['left', 'center', 'right', 'justify'].includes(align) ? align : 'left',
-          heading: child.type === 'heading' ? Number(child.attrs?.level ?? 1) : null,
-          listItem: inList,
-          segments: inlineSegments(child),
-        })
+        out.push(paragraphBlock(child, inList))
       } else if (child.type === CONDITIONAL_NODE) {
         const lines = conditionalPreviewText(scenario)
         if (lines) {
           for (const line of lines) {
-            blocks.push({
+            out.push({
+              ...emptyPreviewBlock('paragraph'),
               align: 'justify',
-              heading: null,
-              listItem: false,
+              lineSpacing: 1.5,
               segments: [{ kind: 'field', text: line }],
             })
           }
         }
+      } else if (child.type === PAGE_BREAK_NODE) {
+        out.push(emptyPreviewBlock('pageBreak'))
+      } else if (child.type === SIGNATURE_NODE) {
+        const signerRaw = child.attrs?.signer
+        const signer: Signer =
+          signerRaw === 'advogado' || signerRaw === 'responsavel' ? signerRaw : 'cliente'
+        out.push({
+          ...emptyPreviewBlock('signature'),
+          signature: signaturePreview(signer, scenario),
+        })
+      } else if (child.type === TABLE_NODE) {
+        const rows: PreviewTableCell[][] = (child.content ?? [])
+          .filter((row) => row.type === 'tableRow')
+          .map((row) =>
+            (row.content ?? [])
+              .filter((cell) => cell.type === 'tableCell')
+              .map((cell) => {
+                const cellBlocks: PreviewBlock[] = []
+                walkBlocks(cell, false, cellBlocks)
+                return { header: cell.attrs?.header === true, blocks: cellBlocks }
+              })
+          )
+        out.push({ ...emptyPreviewBlock('table'), table: { rows } })
       } else if (child.type === 'bulletList' || child.type === 'orderedList' || child.type === 'listItem' || child.type === 'blockquote') {
-        walkBlocks(child, inList || child.type !== 'blockquote')
+        walkBlocks(child, inList || child.type !== 'blockquote', out)
       }
     }
   }
 
-  walkBlocks(doc, false)
+  walkBlocks(doc, false, blocks)
   return blocks
+}
+
+// ---------------------------------------------------------------------------
+// Contagem, localizar/substituir e colar do Word (funções puras)
+// ---------------------------------------------------------------------------
+
+/** Palavras e caracteres do texto comum do modelo (etiquetas não contam). */
+export function countWords(doc: EditorNode): { words: number; characters: number } {
+  let words = 0
+  let characters = 0
+  const walk = (node: EditorNode) => {
+    if (node.type === 'text' && node.text) {
+      characters += node.text.length
+      words += node.text.split(/\s+/).filter(Boolean).length
+    }
+    node.content?.forEach(walk)
+  }
+  walk(doc)
+  return { words, characters }
+}
+
+/** Ocorrências literais (sem diferenciar maiúsculas) num texto. */
+export function findOccurrencesInText(
+  text: string,
+  query: string
+): Array<{ index: number; length: number }> {
+  if (!query.trim()) return []
+  const haystack = text.toLowerCase()
+  const needle = query.toLowerCase()
+  const found: Array<{ index: number; length: number }> = []
+  let from = 0
+  for (;;) {
+    const index = haystack.indexOf(needle, from)
+    if (index === -1) return found
+    found.push({ index, length: needle.length })
+    from = index + needle.length
+  }
+}
+
+/**
+ * Quantas vezes o texto aparece no modelo. Só texto comum: o conteúdo das
+ * etiquetas (rótulo/valor) nunca é localizado nem substituído. Uma
+ * ocorrência que atravessa dois trechos com formatações diferentes não é
+ * contada — localizar trabalha trecho a trecho, como o editor.
+ */
+export function countTextOccurrences(doc: EditorNode, query: string): number {
+  let total = 0
+  const walk = (node: EditorNode) => {
+    if (node.type === 'text' && node.text) total += findOccurrencesInText(node.text, query).length
+    node.content?.forEach(walk)
+  }
+  walk(doc)
+  return total
+}
+
+/** Substitui tudo no texto comum, preservando marks e etiquetas intactas. */
+export function replaceTextInDoc(
+  doc: EditorNode,
+  query: string,
+  replacement: string
+): { doc: EditorNode; replacements: number } {
+  if (!query.trim()) return { doc, replacements: 0 }
+  let replacements = 0
+  const walk = (node: EditorNode): EditorNode => {
+    if (node.type === 'text' && node.text) {
+      const occurrences = findOccurrencesInText(node.text, query)
+      if (occurrences.length === 0) return node
+      replacements += occurrences.length
+      let text = ''
+      let last = 0
+      for (const occurrence of occurrences) {
+        text += node.text.slice(last, occurrence.index) + replacement
+        last = occurrence.index + occurrence.length
+      }
+      text += node.text.slice(last)
+      return { ...node, text }
+    }
+    if (!node.content) return node
+    return { ...node, content: node.content.map(walk) }
+  }
+  return { doc: walk(doc), replacements }
+}
+
+/**
+ * Limpa o HTML colado do Word: remove comentários condicionais, XML do
+ * Office, <o:p>, style/class/atributos mso e tags desnecessárias
+ * (span/font desembrulhados), preservando negrito/itálico/sublinhado
+ * (inclusive quando vêm só no style), listas, títulos e tabelas.
+ * Colagem interna do próprio editor (data-pm-slice) passa intacta.
+ */
+export function cleanPastedHtml(html: string): string {
+  if (html.includes('data-pm-slice')) return html
+  let out = html
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<\?xml[\s\S]*?\?>/gi, '')
+    .replace(/<(style|script|head|title|xml)[\s\S]*?<\/\1>/gi, '')
+    .replace(/<\/?[a-z]+:[^>]*>/gi, '') // <o:p>, <w:...> etc.
+    .replace(/<(meta|link|base)[^>]*>/gi, '')
+
+  // Negrito/itálico/sublinhado que o Word põe só no style de span/font.
+  const styleWraps: Array<[RegExp, string]> = [
+    [/font-weight\s*:\s*(bold|[6-9]00)/i, 'strong'],
+    [/font-style\s*:\s*italic/i, 'em'],
+    [/text-decoration[^;"']*underline/i, 'u'],
+  ]
+  for (const [pattern, tag] of styleWraps) {
+    const spanPattern = new RegExp(
+      `<(span|font)\\b[^>]*style\\s*=\\s*(?:"([^"]*)"|'([^']*)')[^>]*>([\\s\\S]*?)<\\/\\1>`,
+      'gi'
+    )
+    out = out.replace(spanPattern, (match, _tag, doubleQuoted, singleQuoted, inner) =>
+      pattern.test(doubleQuoted ?? singleQuoted ?? '') ? `<${tag}>${inner}</${tag}>` : match
+    )
+  }
+
+  // Desembrulha span/font (repete para aninhados) e normaliza b/i.
+  for (let pass = 0; pass < 5; pass++) {
+    const next = out.replace(/<(span|font)\b[^>]*>([\s\S]*?)<\/\1>/gi, '$2')
+    if (next === out) break
+    out = next
+  }
+  out = out
+    .replace(/<(\/?)b(\s[^>]*)?>/gi, '<$1strong>')
+    .replace(/<(\/?)i(\s[^>]*)?>/gi, '<$1em>')
+
+  // Remove todos os atributos (style/class/mso/...), menos href de link.
+  out = out.replace(/<([a-z][a-z0-9]*)\b([^>]*)>/gi, (_match, tag: string, attrs: string) => {
+    const name = tag.toLowerCase()
+    if (name === 'a') {
+      const href = attrs.match(/href\s*=\s*(?:"([^"]*)"|'([^']*)')/i)
+      const value = href?.[1] ?? href?.[2]
+      if (value && !/^\s*javascript:/i.test(value)) {
+        return `<a href="${value.replace(/"/g, '&quot;')}">`
+      }
+      return '<a>'
+    }
+    return `<${name}>`
+  })
+
+  return out.replace(/&nbsp;/gi, ' ')
 }
 
 // ---------------------------------------------------------------------------
@@ -437,6 +996,17 @@ export function buildChecklist(input: ChecklistInput): ChecklistItem[] {
     })
   }
 
+  const signers = collectSigners(input.doc)
+  if (signers.length > 0) {
+    items.push({
+      ok: true,
+      severity: 'info',
+      label: `Bloco de assinatura (${signers.map((s) => SIGNER_LABELS[s].toLowerCase()).join(', ')}) entra na versão salva pelo editor`,
+      detail:
+        'Na geração, a linha de assinatura vem com nome e CPF do cliente/responsável ou nome e OAB do advogado, direto do cadastro.',
+    })
+  }
+
   for (const message of input.analysisErrors ?? []) {
     items.push({ ok: false, severity: 'block', label: 'Problema no arquivo Word', detail: message })
   }
@@ -497,6 +1067,14 @@ export function persistableBindings(
   if (doc && hasConditionalBlock(doc)) {
     for (const tag of CONDITIONAL_BINDING_TAGS) {
       put({ tag, sourceKey: tag, kind: 'catalog' })
+    }
+  }
+  if (doc) {
+    // Bloco de assinatura usa etiquetas reais do cadastro na geração.
+    for (const signer of collectSigners(doc)) {
+      for (const tag of SIGNATURE_FIELD_TAGS[signer]) {
+        put({ tag, sourceKey: tag, kind: 'catalog' })
+      }
     }
   }
   const docTags = doc ? collectTags(doc) : Object.keys(bindings)

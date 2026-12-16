@@ -915,6 +915,16 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
                                   'O PDF não ficou pronto agora; o Word foi gerado normalmente.'}
                               </p>
                             )}
+                            {result.savedClientData && result.savedClientData.length > 0 && (
+                              <p className="flex items-start gap-1.5 text-xs font-semibold text-emerald-700">
+                                <CheckCircle2 size={13} className="mt-0.5 shrink-0" />
+                                Cadastro atualizado:{' '}
+                                {result.savedClientData
+                                  .map((saved) => `${saved.label} de ${saved.clientName}`)
+                                  .join('; ')}
+                                .
+                              </p>
+                            )}
                             {result.missingTags.length > 0 && (
                               <p className="text-xs text-amber-700">
                                 Sem valor para: {result.missingTags.join(', ')}. Confira antes de assinar.
@@ -992,8 +1002,9 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
                             ))}
                             {fillable.length > 0 && (
                               <p className="text-[11px] text-slate-400">
-                                O valor digitado vale só para este lote. Para corrigir de vez,
-                                atualize o cadastro do cliente.
+                                {fillable.some((pendency) => pendency.savesToRegistry)
+                                  ? 'Completar aqui atualiza o cadastro do cliente automaticamente ao gerar — nas próximas gerações o campo já vem preenchido.'
+                                  : 'O valor digitado vale só para este documento.'}
                               </p>
                             )}
                           </div>

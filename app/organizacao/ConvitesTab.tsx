@@ -71,7 +71,13 @@ const INVITE_VALID_DAYS = 7
 const DAY_MS = 86_400_000
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
-const INVITE_PROFILES = ['Administrador', 'Sócio', 'Advogado', 'Financeiro', 'Estagiário'] as const
+const INVITE_PROFILES = [
+  'Sócio / Administrador',
+  'Advogado',
+  'Assistente',
+  'Financeiro',
+  'Somente leitura',
+] as const
 type InviteProfileName = (typeof INVITE_PROFILES)[number]
 
 /**
@@ -79,11 +85,11 @@ type InviteProfileName = (typeof INVITE_PROFILES)[number]
  * convite e aplicado no aceite (app_accept_member_invite).
  */
 const PROFILE_ROLE_KEY: Record<InviteProfileName, 'admin' | 'lawyer' | 'assistant' | 'viewer'> = {
-  Administrador: 'admin',
-  'Sócio': 'lawyer',
+  'Sócio / Administrador': 'admin',
   Advogado: 'lawyer',
+  Assistente: 'assistant',
   Financeiro: 'viewer',
-  'Estagiário': 'assistant',
+  'Somente leitura': 'viewer',
 }
 
 const STATUS_META: Record<InviteStatus, { label: string; pill: string; dot: string }> = {
@@ -281,9 +287,10 @@ export function ConvitesTab({
   const [now, setNow] = useState(() => Date.now())
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
-  const [form, setForm] = useState<{ email: string; profile: InviteProfileName; organizationId: string; phone: string }>({
+  const [form, setForm] = useState<{ email: string; profile: InviteProfileName; organizationId: string; phone: string; expiresDays: number }>({
     email: '',
     profile: 'Advogado',
+    expiresDays: INVITE_VALID_DAYS,
     organizationId: defaultOrganizationId,
     phone: '',
   })
@@ -465,6 +472,7 @@ export function ConvitesTab({
         role_key: PROFILE_ROLE_KEY[form.profile],
         organization_id: form.organizationId,
         phone: form.phone.trim() || undefined,
+        expires_days: form.expiresDays,
       })
       setForm((prev) => ({ ...prev, email: '', phone: '' }))
       setFormError('')
@@ -512,7 +520,7 @@ export function ConvitesTab({
     setBusyId(invite.id)
     try {
       await invitesApi('resend', { invite_id: invite.id })
-      toast.success('Convite renovado por 7 dias.', { description: 'O link anterior deixa de valer.' })
+      toast.success('Convite reenviado com link novo.', { description: 'O link anterior deixa de valer.' })
       await loadInvites()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Não foi possível reenviar.')
@@ -580,7 +588,7 @@ export function ConvitesTab({
         <button type="button" onClick={() => openWhatsApp(invite)} disabled={!pending} title="Enviar convite por WhatsApp" aria-label="Enviar convite por WhatsApp" className={BTN_ICON}>
           <MessageCircle size={15} />
         </button>
-        <BtnAcao slug="members.manage" onClick={() => void resendInvite(invite)} disabled={resendDisabled || busy} title="Renovar convite (7 dias)" className={BTN_ICON}>
+        <BtnAcao slug="members.manage" onClick={() => void resendInvite(invite)} disabled={resendDisabled || busy} title="Reenviar convite com link novo" className={BTN_ICON}>
           <RefreshCw size={15} />
         </BtnAcao>
         <BtnAcao slug="members.manage" onClick={() => setConfirmAction({ kind: 'revoke', invite })} disabled={revokeDisabled} title="Revogar convite" className={BTN_ICON_WARN}>
@@ -831,9 +839,9 @@ export function ConvitesTab({
       >
         <div className="space-y-4">
           <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-3 text-[11px] leading-relaxed text-blue-900">
-            O convite é gravado no servidor e vale em qualquer navegador. Depois de criado, envie o
-            link por <b>e-mail</b> ou <b>WhatsApp</b> pela lista de convites; o convidado aceita em{' '}
-            <code className="rounded bg-white/70 px-1">/convite/…</code>.
+            Escolha o e-mail, a organização e o perfil pronto. Depois de criar, envie o link por
+            <b> e-mail</b> ou <b>WhatsApp</b> na lista de convites; a pessoa aceita pelo link e já
+            entra com esse perfil.
           </div>
 
           <label className="block text-xs font-semibold text-slate-600">
@@ -928,9 +936,25 @@ export function ConvitesTab({
               </span>
             </div>
             <div className="mt-2 flex items-center justify-between gap-2">
-              <span>Validade</span>
-              <span className="font-semibold text-slate-800">{INVITE_VALID_DAYS} dias</span>
+              <label htmlFor="invite-validity">Validade do link</label>
+              <select
+                id="invite-validity"
+                value={form.expiresDays}
+                onChange={(event) =>
+                  setForm((prev) => ({ ...prev, expiresDays: Number(event.target.value) }))
+                }
+                className="rounded-lg border border-[#e3e8f2] bg-white px-2 py-1 text-xs font-semibold text-slate-800"
+              >
+                {[1, 7, 15, 30].map((dias) => (
+                  <option key={dias} value={dias}>
+                    {dias} dia{dias === 1 ? '' : 's'}
+                  </option>
+                ))}
+              </select>
             </div>
+            <p className="mt-1 text-[10px] leading-relaxed text-slate-400">
+              Depois desse prazo o link expira; dá para reenviar e gerar um novo na lista.
+            </p>
             <div className="mt-2 flex items-center justify-between gap-2">
               <span>Link</span>
               <span className="truncate text-[11px] text-slate-400">/convite/…</span>

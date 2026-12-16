@@ -275,7 +275,7 @@ describe('readiness + lote', () => {
     expect(result.results[0].missingTags).toContain('cpf_cliente')
     expect(admin.tables.generated_documents).toHaveLength(0)
 
-    // Valor manual no checklist destrava.
+    // Valor completado no checklist destrava e grava no cadastro.
     const retry = await generateBatch(
       ctx,
       {
@@ -289,9 +289,11 @@ describe('readiness + lote', () => {
         format: 'docx',
         saveToAcervo: false,
       },
-      deps(admin)
+      deps(admin, { canEditClients: true })
     )
     expect(retry.results[0].status).toBe('generated')
+    expect(retry.results[0].savedClientData?.map((item) => item.column)).toEqual(['document'])
+    expect(admin.tables.clients[0].document).toBe('12345678909')
   })
 
   it('geracao avulsa mantem compatibilidade: gera e retorna missingTags', async () => {

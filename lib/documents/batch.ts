@@ -29,6 +29,7 @@ import {
   type PreparedDocument,
 } from './service'
 import { renderTemplate, DOCX_MIME } from './render'
+import type { SavedClientField } from './complete-client-data'
 import { converterFromEnv } from './converter'
 import {
   PDF_MIME,
@@ -70,6 +71,8 @@ export interface BatchResultItem {
   missingTags: string[]
   error?: string
   acervoStatus: AcervoStatus
+  /** Campos completados na geração e gravados no cadastro. */
+  savedClientData?: SavedClientField[]
 }
 
 function intOrNull(value: unknown): number | null | undefined {
@@ -226,6 +229,9 @@ export async function generateBatch(
         missingTags: generated.missingTags,
         ...(generated.error ? { error: generated.error } : {}),
         acervoStatus: pdfOnlyFailed ? 'skipped' : generated.acervoStatus,
+        ...(generated.savedClientData?.length
+          ? { savedClientData: generated.savedClientData }
+          : {}),
       })
     } catch (error) {
       results.push({

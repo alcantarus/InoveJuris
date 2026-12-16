@@ -409,6 +409,7 @@ export interface BatchPendency {
   code: string
   message: string
   field?: string
+  savesToRegistry?: boolean
 }
 
 export interface BatchReadinessItem {
@@ -443,6 +444,7 @@ export interface BatchResultItem {
   missingTags: string[]
   error?: string | null
   acervoStatus: string
+  savedClientData?: Array<{ clientId: number; clientName: string; column: string; label: string }>
 }
 
 export type BatchFormat = 'docx' | 'pdf' | 'both'

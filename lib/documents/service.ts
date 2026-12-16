@@ -17,6 +17,11 @@ import type { SessionContext } from '@/lib/server-auth'
 import { buildDocumentContext, type DocumentRow } from './context'
 import { loadTemplateFromAcervo, type LoadedTemplate } from './acervo'
 import { renderTemplate, DOCX_MIME } from './render'
+import {
+  persistCompletedClientData,
+  tagSavesToRegistry,
+  type SavedClientField,
+} from './complete-client-data'
 import { DOCUMENT_CATALOG, CATALOG_BY_SOURCE } from './catalog'
 import { formatCpfCnpj, formatDateBR } from './format'
 import { resolveRepresentation, type RepresentationContext } from './representation'
@@ -54,6 +59,8 @@ export interface Pendency {
   code: string
   message: string
   field?: string
+  /** Completar esta pendência grava o valor no cadastro (ver complete-client-data). */
+  savesToRegistry?: boolean
 }
 
 export interface GenerateDocumentInput {
@@ -99,6 +106,8 @@ export interface GeneratedDocument {
   files: GeneratedFileResult[]
   /** Aviso/erro de PDF ou Acervo que nao impediu o DOCX. */
   error: string | null
+  /** Campos completados na geração e gravados no cadastro. */
+  savedClientData?: SavedClientField[]
 }
 
 /** Cache de leituras dentro de um lote (matriz modelo x cliente repete muito). */
@@ -126,6 +135,9 @@ export interface DocumentServiceDeps {
   saveToAcervo?: SaveToAcervoFn
   converter?: DocumentConverter
   cache?: DocumentLoadCache
+  /** Permissão clients.update conferida pela rota; sem ela, completar dado
+   * do cadastro na geração é bloqueado (nada grava sem permissão). */
+  canEditClients?: boolean
 }
 
 function fail(code: string, message: string): never {
@@ -682,6 +694,7 @@ export async function prepareDocument(
         ? `A variável [[${tag}]] não está mapeada para nenhum campo; mapeie no modelo ou preencha manualmente.`
         : `Falta valor para ${label ? `${label} ([[${tag}]])` : `[[${tag}]]`}.`,
       field: tag,
+      savesToRegistry: tagSavesToRegistry(tag, bindings),
     })
   }
 
@@ -913,6 +926,32 @@ export async function generatePrepared(
     fail('TEMPLATE_NOT_FOUND', 'Modelo ou cliente não encontrado.')
   }
 
+  // Completar dado faltante grava no cadastro ANTES de gerar: se a gravação
+  // falhar (permissão, validação, banco), o item não gera fingindo que salvou.
+  // Prévia não grava nada.
+  const savedClientData =
+    options.mode === 'preview'
+      ? []
+      : await persistCompletedClientData({
+          admin,
+          environment: prepared.environment,
+          organizationId: prepared.organizationId,
+          actorId: ctx.userId,
+          canEditClients: deps.canEditClients === true,
+          bindings: prepared.bindings,
+          manualValues: {
+            ...(prepared.input.overrides ?? {}),
+            ...(prepared.input.manualValues ?? {}),
+          },
+          client: prepared.client,
+          client2: prepared.client2,
+          guardianClientIds: (prepared.representation?.vinculos ?? []).map(
+            (vinculo) => vinculo.clientId
+          ),
+          batchId: options.batchId ?? null,
+          templateId: String(version!.template_id ?? ''),
+        })
+
   const loaded = await loadTemplateBuffer(ctx, version!, deps)
   const { buffer, missingTags: renderMissing } = renderTemplate({
     template: loaded.buffer,
@@ -1116,6 +1155,7 @@ export async function generatePrepared(
     acervoStatus: meta.acervoStatus,
     files,
     error: pdfError ?? acervoError,
+    savedClientData,
   }
 }
 

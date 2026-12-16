@@ -4,6 +4,8 @@ import { getSupabaseServer } from '@/lib/supabase-server'
 import { createServiceRoleClient, ServiceRoleConfigError } from '@/lib/supabase-service'
 import { authErrorResponse, requireSessionContext, serverCan } from '@/lib/server-auth'
 import { createSmtpTransport, loadSmtpConfig } from '@/lib/smtp-config'
+import { logAccessAudit } from '@/lib/access-audit'
+import { validadeConviteValida } from '@/lib/organizacao/acessos-logic'
 
 export const runtime = 'nodejs'
 
@@ -68,6 +70,9 @@ export async function POST(request: Request) {
       if (!email || !ROLES.includes(role) || !organizationId) {
         return fail('E-mail, cargo ou organização inválidos.')
       }
+      const expiresDays = validadeConviteValida(body.expires_days)
+        ? Number(body.expires_days)
+        : 7
       const token = newToken()
       const { data, error } = await supabase.rpc('app_create_member_invite', {
         p_session_id: context.sessionId,
@@ -77,10 +82,20 @@ export async function POST(request: Request) {
         p_organization_id: organizationId,
         p_token: token,
         p_phone: phone || null,
-        p_expires_days: 7,
+        p_expires_days: expiresDays,
       })
       if (error) return fail('Não foi possível criar o convite.', 500)
       if (!data?.success) return fail(data?.error || 'Não foi possível criar o convite.', 403)
+      await logAccessAudit({
+        action: 'invite.create',
+        resource: 'organization_access',
+        resourceId: organizationId,
+        actorId: context.userId,
+        environment: context.environment,
+        organizationId,
+        ok: true,
+        meta: { invite_id: data.invite_id, profile_name: profileName, expires_days: expiresDays },
+      })
       const origin = new URL(request.url).origin
       return NextResponse.json({
         success: true,
@@ -208,10 +223,29 @@ export async function POST(request: Request) {
         `,
       })
 
-      await service
+      const { data: marcado, error: marcaErro } = await service
         .from('member_invites')
         .update({ last_sent_at: new Date().toISOString(), last_sent_channel: 'email' })
         .eq('id', inviteId)
+        .eq('organization_id', invite.organization_id)
+        .eq('environment', invite.environment)
+        .select('id')
+      if (marcaErro || !marcado || marcado.length === 0) {
+        return fail(
+          'O e-mail foi enviado, mas não consegui marcar o envio no convite. Confira na lista antes de reenviar.',
+          500
+        )
+      }
+      await logAccessAudit({
+        action: 'invite.send_email',
+        resource: 'organization_access',
+        resourceId: invite.organization_id,
+        actorId: context.userId,
+        environment: invite.environment,
+        organizationId: invite.organization_id,
+        ok: true,
+        meta: { invite_id: inviteId },
+      })
 
       return NextResponse.json({ success: true, link })
     }

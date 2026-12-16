@@ -17,6 +17,8 @@ import { resumirAcesso, ROTULO_NIVEL } from '@/lib/acesso-resumo'
 import { AreasAtuacaoOrgTab } from '@/components/organizacao/AreasAtuacaoOrgTab'
 import { AcessoPorAreaCard } from '@/components/organizacao/AcessoPorAreaCard'
 import { ConvitesTab } from './ConvitesTab'
+import { AcessosPanel } from '@/components/organizacao/AcessosPanel'
+import { emailDuplicado, MINOR_SLUG } from '@/lib/organizacao/acessos-logic'
 import { BTN_ICON, BTN_ICON_DANGER, BTN_OUTLINE, BTN_PRIMARY, BTN_PRIMARY_FOOTER, BTN_SECONDARY, BTN_TILE_INFO } from '@/lib/button-styles'
 
 type Company = { id: string; name: string; is_demo: boolean; members?: number; documento?: string | null; cidade?: string | null; uf?: string | null; slug?: string | null }
@@ -72,13 +74,14 @@ type Permission = { slug: string; description: string }
 type Tab = 'pessoas' | 'convites' | 'empresas' | 'perfis' | 'central' | 'catalogo' | 'acesso' | 'areas' | 'acessos'
 
 // Abas secundarias: continuam existindo, mas saem do caminho principal.
+// Avançado recolhido: tradução em linguagem de gente primeiro; o detalhe
+// técnico (slugs, CRUD) fica dentro de cada tela, não no nome da aba.
 const AVANCADAS = [
-  ['convites', 'Convites', MailPlus],
-  ['perfis', 'Perfis & RBAC', ShieldCheck],
-  ['central', 'Central CRUD', Shield],
-  ['catalogo', 'Catálogo', KeyRound],
-  ['acesso', 'Acesso (12 chaves)', ShieldCheck],
-  ['areas', 'Áreas de Atuação', Briefcase],
+  ['perfis', 'Perfis prontos', ShieldCheck],
+  ['central', 'Quem pode o quê', Shield],
+  ['catalogo', 'Lista de acessos', KeyRound],
+  ['acesso', 'Acesso antigo', ShieldCheck],
+  ['areas', 'Áreas de atuação', Briefcase],
 ] as const
 
 const ENV_LABEL: Record<string, string> = { production: 'Produção', test: 'Homologação' }
@@ -424,7 +427,6 @@ export default function OrganizacaoPage() {
   const [tab, setTab] = useState<Tab>('pessoas')
   const [mostrarAvancado, setMostrarAvancado] = useState(false)
   const [membroAcesso, setMembroAcesso] = useState<number | null>(null)
-  const [buscaAcesso, setBuscaAcesso] = useState('')
   const [inviteOpen, setInviteOpen] = useState(false)
   const [inviteHighlight, setInviteHighlight] = useState<string | null>(null)
   const [people, setPeople] = useState<Person[]>([])
@@ -476,9 +478,9 @@ export default function OrganizacaoPage() {
   const [picker, setPicker] = useState(false)
   const [pickerSearch, setPickerSearch] = useState('')
   const [step, setStep] = useState(1)
-  // Tres etapas visiveis: Quem (1) · Onde (2-3) · O que pode (4-5).
-  const grupoAtual = step <= 1 ? 1 : step <= 3 ? 2 : 3
-  const irParaGrupo = (g: number) => setStep(g === 1 ? 1 : g === 2 ? 2 : 4)
+  // Quatro passos: quem é → organização → perfil pronto → conferir e convidar.
+  const grupoAtual = Math.min(4, Math.max(1, step))
+  const irParaGrupo = (g: number) => setStep(Math.min(4, Math.max(1, g)))
   const [form, setForm] = useState({
     personId: null as number | null,
     name: '', email: '', password: '',
@@ -623,9 +625,9 @@ export default function OrganizacaoPage() {
         toast.success(
           action === 'admin_set_required'
             ? person.mfa_required
-              ? `MFA não será exigida no login de ${person.name}.`
-              : `MFA exigida no login de ${person.name}.`
-            : `MFA resetada para ${person.name}.`
+              ? `O login de ${person.name} não vai mais pedir o código do celular.`
+              : `O login de ${person.name} vai pedir o código do celular.`
+            : `Código do celular desligado para ${person.name} cadastrar outro.`
         )
         await load()
       } catch (err) {
@@ -806,7 +808,7 @@ export default function OrganizacaoPage() {
     return Array.from(new Set(keys))
   }
 
-  const packageLevel = (pkg: typeof SIMPLE_PACKAGES[number]): SimpleLevel => {
+  const packageLevel = (pkg: typeof SIMPLE_PACKAGES[number]): SimpleLevel | 'personalizado' => {
     const keys = packageKeys(pkg)
     if (keys.length === 0) return 'none'
     const eff = new Set(effectiveKeys)
@@ -820,11 +822,9 @@ export default function OrganizacaoPage() {
     if (hasAllOp) return 'operate'
     const hasAllRead = readKeys.length > 0 && readKeys.every(k => eff.has(k)) && !keys.some(k => (k.endsWith('.create') || k.endsWith('.update') || k.endsWith('.delete')) && eff.has(k))
     if (hasAllRead) return 'read'
-    // estado misto: aproxima para o nível mais próximo
-    const count = keys.filter(k => eff.has(k)).length
-    if (count >= keys.length * 0.75) return 'manage'
-    if (count >= keys.length * 0.45) return 'operate'
-    return 'read'
+    // Estado misto não é achatado para o nível mais próximo: é personalizado
+    // e fica como está até a pessoa escolher um nível de propósito.
+    return 'personalizado'
   }
 
   const applyPackageLevel = (pkg: typeof SIMPLE_PACKAGES[number], level: SimpleLevel) => {
@@ -1148,9 +1148,9 @@ export default function OrganizacaoPage() {
           ? 'Organização criada. Você pode adicionar membros e configurar acessos pelo painel da organização.'
           : adminProfileName
             ? `Organização criada. Admin inicial vinculado com perfil "${adminProfileName}".`
-            : 'Organização criada e admin vinculado. Nenhum perfil "Administrador" encontrado para atribuição automática; ajuste na Central de Acessos.',
+            : 'Organização criada e admin vinculado. Nenhum perfil "Administrador" encontrado para atribuição automática; ajuste na aba Acessos.',
       })
-      toast.success(adminLinked ? 'Onboarding concluído.' : 'Organização criada.')
+      toast.success(adminLinked ? 'Organização criada com administrador inicial.' : 'Organização criada.')
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Falha ao criar organização.')
     } finally {
@@ -1346,11 +1346,17 @@ export default function OrganizacaoPage() {
     setSaving(true)
     try {
       if (!form.name.trim() || !form.email.trim()) throw new Error('Nome e e-mail são obrigatórios.')
+      const duplicada = emailDuplicado(form.email, people, form.personId)
+      if (duplicada) {
+        throw new Error(
+          `Este e-mail já é de ${duplicada.name}. Abra a pessoa na lista e use "Gerenciar acessos" em vez de criar outra conta.`
+        )
+      }
       if (!form.personId && !form.password) throw new Error('Senha é obrigatória para novo usuário.')
 
       const flags: Record<string, boolean> = {}
       Object.values(FLAG_MAP).forEach(flag => { flags[flag] = false })
-      effectiveKeys.forEach(k => { const flag = FLAG_MAP[k]; if (flag) flags[flag] = true })
+      effectiveKeys.filter(k => k !== MINOR_SLUG).forEach(k => { const flag = FLAG_MAP[k]; if (flag) flags[flag] = true })
       // Ambiente deriva da organização alvo (demo/homologação => test), não do
       // toggle global do app (que pode estar em produção e gravar contexto errado).
       const targetCompanyId = editingMember ? (editingCompanyId || form.companyId) : form.companyId
@@ -1460,8 +1466,8 @@ export default function OrganizacaoPage() {
       await unified('set_access', {
         user_id: userId,
         organization_id: organizationId,
-        allow,
-        deny: denyPayload,
+        allow: allow.filter(k => k !== MINOR_SLUG),
+        deny: Array.from(new Set([...denyPayload, MINOR_SLUG])),
       })
 
       // Convite em lote: a mesma pessoa nas organizações extras marcadas no
@@ -1492,8 +1498,8 @@ export default function OrganizacaoPage() {
         await unified('set_access', {
           user_id: userId,
           organization_id: orgId,
-          allow,
-          deny: denyPayload,
+          allow: allow.filter(k => k !== MINOR_SLUG),
+          deny: Array.from(new Set([...denyPayload, MINOR_SLUG])),
         })
       }
       setLoteOrgs([])
@@ -1566,9 +1572,6 @@ export default function OrganizacaoPage() {
     }
   }, [people])
 
-  const membroSelecionado = members.find(m => m.user_id === membroAcesso) || null
-  const pessoaSelecionada = people.find(p => p.id === membroAcesso) || null
-  const empresaSelecionada = companies.find(c => c.id === selectedCompany) || null
 
   const perfilDaPessoa = (p: Person): { label: string; detalhe: string } => {
     const empresas = p.companies || []
@@ -1597,6 +1600,54 @@ export default function OrganizacaoPage() {
     return {
       label: `${preferida.areas_granted ?? 0} de ${preferida.areas_enabled}`,
       detalhe: empresas.map(c => `${c.name}: ${c.access_mode === 'all_enabled' ? 'todas' : `${c.areas_granted ?? 0} de ${c.areas_enabled ?? 0}`}`).join(' · '),
+    }
+  }
+
+  // Gerenciar acessos leva direto ao painel de Acessos, já na organização da
+  // pessoa (produção ou homologação explícitas no topo do painel).
+  const abrirAcessos = async (person: Person) => {
+    const org = (person.companies || [])[0]
+    if (!org) {
+      toast.error('Esta pessoa ainda não tem organização. Convide-a para uma organização primeiro.')
+      return
+    }
+    setSelectedCompany(org.id)
+    setMembroAcesso(person.id)
+    setTab('acessos')
+    await loadMembers(org.id, { force: true })
+  }
+
+  const alterarValidade = async (person: Person, modo: 'renovar' | 'desativar') => {
+    const org = (person.companies || [])[0]
+    if (!org) {
+      toast.error('Esta pessoa ainda não tem organização para conferir a validade.')
+      return
+    }
+    const hoje = new Date()
+    hoje.setHours(0, 0, 0, 0)
+    let novaData: string
+    if (modo === 'renovar') {
+      const base = person.expiration_date ? new Date(person.expiration_date) : hoje
+      const inicio = base.getTime() > hoje.getTime() ? base : hoje
+      const fim = new Date(inicio.getTime() + 90 * 86400000)
+      novaData = fim.toISOString().slice(0, 10)
+      if (!window.confirm(`Renovar o acesso de ${person.name} por mais 90 dias, até ${fim.toLocaleDateString('pt-BR')}?`)) return
+    } else {
+      const ontem = new Date(hoje.getTime() - 86400000)
+      novaData = ontem.toISOString().slice(0, 10)
+      if (!window.confirm(`Desativar o login de ${person.name}? A pessoa não consegue mais entrar. O cadastro e os vínculos continuam guardados e dá para renovar depois.`)) return
+    }
+    try {
+      await unified('set_expiration', {
+        user_id: person.id,
+        organization_id: org.id,
+        environment: org.is_demo ? 'test' : 'production',
+        expiration_date: novaData,
+      })
+      toast.success(modo === 'renovar' ? `Acesso de ${person.name} renovado.` : `Login de ${person.name} desativado.`)
+      await load({ silent: true })
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Não foi possível alterar a validade.')
     }
   }
 
@@ -1637,13 +1688,13 @@ export default function OrganizacaoPage() {
       <div className="space-y-4 pb-24 lg:pb-6">
         <ModuleHeader
           title="Usuários & Organizações"
-          description="Cadastro de pessoas, organizações, perfis e permissões CRUD em um único fluxo."
+          description="Quem entra, em qual organização e o que cada pessoa pode ver e mexer."
           icon={Users}
         />
 
         <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-3 text-sm text-blue-900 sm:p-4">
-          <b>Um módulo só.</b> Crie a pessoa, escolha ou crie o escritório, escolha ou crie o perfil e ajuste
-          as permissões <b>módulo × CRUD</b> — com prévia do menu antes de salvar.
+          <b>Um lugar só.</b> Cadastre a pessoa, escolha a organização e um perfil pronto, ajuste
+          por área e confira o menu dela antes de aplicar. Produção e homologação nunca se misturam.
         </div>
 
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-3">
@@ -1651,6 +1702,7 @@ export default function OrganizacaoPage() {
             <div className="flex flex-wrap items-center gap-1.5">
               {([
                 ['pessoas', 'Pessoas', Users],
+                ['convites', 'Convites', MailPlus],
                 ['empresas', 'Organizações', Building2],
                 ['acessos', 'Acessos', ShieldCheck],
               ] as const).map(([id, label, Icon]) => {
@@ -1748,15 +1800,15 @@ export default function OrganizacaoPage() {
         {tab === 'pessoas' && !loading && (
           <div className="overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white">
             <div className="border-b border-[#eef2f9] p-3">
-              <div className="flex flex-wrap gap-1.5 pb-2 text-[10px] font-bold">
-                <span className="rounded-full border border-[#e3e8f2] bg-[#f9fbfe] px-2 py-0.5 text-slate-500">{resumoPessoas.total} pessoas</span>
-                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-emerald-700">{resumoPessoas.ativos} ativas</span>
-                <span className={`rounded-full border px-2 py-0.5 ${resumoPessoas.expirando > 0 ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-[#e3e8f2] bg-white text-slate-500'}`}>{resumoPessoas.expirando} expirando</span>
-                <span className="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-blue-700">{resumoPessoas.administradores} administradores</span>
+              <div className="flex flex-wrap gap-1.5 pb-2 text-[11px] font-bold" aria-label="Resumo de pessoas (toque para filtrar)">
+                <button type="button" onClick={() => { setStatusFilter('all'); setPerfilFilter('all') }} className="rounded-full border border-[#e3e8f2] bg-[#f9fbfe] px-2.5 py-1 text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-700">{resumoPessoas.total} pessoas</button>
+                <button type="button" onClick={() => setStatusFilter('ativos')} aria-pressed={statusFilter === 'ativos'} className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-emerald-700 transition-colors hover:border-emerald-400">{resumoPessoas.ativos} ativas</button>
+                <button type="button" onClick={() => setStatusFilter('ativos')} className={`rounded-full border px-2.5 py-1 transition-colors hover:border-amber-400 ${resumoPessoas.expirando > 0 ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-[#e3e8f2] bg-white text-slate-500'}`}>{resumoPessoas.expirando} expirando em 30 dias</button>
+                <button type="button" onClick={() => setPerfilFilter(resumoPessoas.perfis.find(x => x.toLowerCase().includes('administrador')) || 'all')} className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-blue-700 transition-colors hover:border-blue-400">{resumoPessoas.administradores} administradores</button>
                 {resumoPessoas.expirados > 0 && (
-                  <span className="rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-red-700">{resumoPessoas.expirados} expiradas</span>
+                  <button type="button" onClick={() => setStatusFilter('expirados')} aria-pressed={statusFilter === 'expirados'} className="rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-red-700 transition-colors hover:border-red-400">{resumoPessoas.expirados} expiradas</button>
                 )}
-                <span className="rounded-full border border-[#e3e8f2] bg-white px-2 py-0.5 text-slate-500">{resumoPessoas.organizacoes} organizações</span>
+                <button type="button" onClick={() => setTab('empresas')} className="rounded-full border border-[#e3e8f2] bg-white px-2.5 py-1 text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-700">{resumoPessoas.organizacoes} organizações</button>
               </div>
               <div className="flex min-w-0 items-center gap-2 rounded-full border border-[#e3e8f2] bg-white px-3 py-1.5 transition-colors focus-within:border-blue-300">
                 <Search size={16} className="shrink-0 text-slate-400" />
@@ -1831,8 +1883,13 @@ export default function OrganizacaoPage() {
                     return (
                       <tr key={p.id} className="border-t border-[#eef2f9] transition-colors hover:bg-[#f6faff]">
                         <td className="p-3">
-                          <button type="button" onClick={() => { setOrgNova(''); setFicha360(p) }} className="text-left font-semibold text-slate-900 transition-colors hover:text-blue-700 hover:underline">{p.name}</button>
-                          <div className="break-all text-xs text-slate-500">{p.email}</div>
+                          <div className="flex items-center gap-2.5">
+                            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-blue-100 text-[11px] font-black text-blue-700" aria-hidden="true">{iniciais(p.name)}</span>
+                            <div className="min-w-0">
+                              <button type="button" onClick={() => { setOrgNova(''); setFicha360(p) }} className="text-left font-semibold text-slate-900 transition-colors hover:text-blue-700 hover:underline">{p.name}</button>
+                              <div className="break-all text-xs text-slate-500">{p.email}</div>
+                            </div>
+                          </div>
                         </td>
                         <td className="p-3 text-xs text-slate-600">
                           {(p.companies || []).length === 0 && <span className="text-slate-400">Sem vínculo</span>}
@@ -1845,7 +1902,8 @@ export default function OrganizacaoPage() {
                           </div>
                         </td>
                         <td className="p-3 text-xs text-slate-700">
-                          <span className="font-semibold" title={perfil.detalhe}>{perfil.label}</span>
+                          <span className="inline-flex rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700" title={perfil.detalhe}>{perfil.label}</span>
+                          <div className="mt-1 max-w-[16rem] text-[10px] leading-snug text-slate-400">{perfil.detalhe}</div>
                         </td>
                         <td className="p-3 text-xs">
                           <span
@@ -1858,15 +1916,16 @@ export default function OrganizacaoPage() {
                                   : 'border-[#e3e8f2] bg-[#f9fbfe] text-slate-600'
                             }`}
                           >
-                            {areas.label}
+                            {areas.label === 'Todas' ? 'Todas as áreas' : areas.label === '—' ? 'Sem áreas' : `${areas.label} áreas`}
                           </span>
+                          <div className="mt-1 max-w-[14rem] text-[10px] leading-snug text-slate-400">{areas.detalhe}</div>
                         </td>
                         <td className="p-3">
                           <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold ${ESTADO_TONE[estado.tone]}`}>{estado.label}</span>
                         </td>
                         <td className="p-3">
                           <div className="flex items-center justify-end gap-2">
-                            <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">MFA no login</span>
+                            <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Código no celular</span>
                             {p.mfa_enabled ? (
                               <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700"><ShieldCheck size={11} /> Ativa</span>
                             ) : p.mfa_required ? (
@@ -1878,10 +1937,10 @@ export default function OrganizacaoPage() {
                               type="button"
                               role="switch"
                               aria-checked={Boolean(p.mfa_required)}
-                              aria-label={`MFA no login de ${p.name}`}
+                              aria-label={`Código no celular de ${p.name}`}
                               onClick={() => void mfaAction(p, 'admin_set_required')}
                               disabled={mfaBusy === p.id}
-                              title={p.mfa_required ? 'Ligada: o código será exigido no login. Clique para desligar.' : 'Desligada: o login não pede código. Clique para ligar.'}
+                              title={p.mfa_required ? 'Ligado: pede o código do celular ao entrar. Clique para desligar.' : 'Desligado: entrar não pede código. Clique para ligar.'}
                               className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${p.mfa_required ? 'bg-blue-600' : 'bg-slate-300'}`}
                             >
                               <span className={`absolute h-4 w-4 rounded-full bg-white shadow-sm transition-all ${p.mfa_required ? 'left-[18px]' : 'left-0.5'}`} />
@@ -1891,14 +1950,27 @@ export default function OrganizacaoPage() {
                                 type="button"
                                 onClick={() => void mfaAction(p, 'admin_reset')}
                                 disabled={mfaBusy === p.id}
-                                title="Resetar MFA (aparelho perdido)"
+                                title="Celular perdido: desligar o código para cadastrar outro"
                                 className={BTN_ICON_DANGER}
                               >
                                 <RotateCcw size={15} />
                               </button>
                             )}
-                            <button onClick={() => void openWizard(p)} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1 text-xs font-bold text-blue-700 transition-colors hover:bg-blue-50">
-                              <Pencil size={14} /> Gerenciar
+                            <button onClick={() => void abrirAcessos(p)} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-blue-50 px-2 py-1 text-xs font-bold text-blue-700 transition-colors hover:bg-blue-100">
+                              <ShieldCheck size={14} /> Gerenciar acessos
+                            </button>
+                            {p.expiration_date && (
+                              <button onClick={() => void alterarValidade(p, 'renovar')} className="whitespace-nowrap rounded-lg px-2 py-1 text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-50">
+                                Renovar
+                              </button>
+                            )}
+                            {estado.tone !== 'bad' && (
+                              <button onClick={() => void alterarValidade(p, 'desativar')} className="whitespace-nowrap rounded-lg px-2 py-1 text-xs font-bold text-red-600 transition-colors hover:bg-red-50">
+                                Desativar
+                              </button>
+                            )}
+                            <button onClick={() => void openWizard(p)} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 transition-colors hover:bg-slate-50" title="Editar nome, e-mail, validade e perfil base">
+                              <Pencil size={13} /> Editar pessoa
                             </button>
                           </div>
                         </td>
@@ -1919,16 +1991,28 @@ export default function OrganizacaoPage() {
                 return (
                   <div key={p.id} className="space-y-2 p-4">
                     <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <button type="button" onClick={() => { setOrgNova(''); setFicha360(p) }} className="break-words text-left font-semibold text-slate-900 transition-colors hover:text-blue-700 hover:underline">{p.name}</button>
-                        <p className="break-all text-xs text-slate-500">{p.email}</p>
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-blue-100 text-[11px] font-black text-blue-700" aria-hidden="true">{iniciais(p.name)}</span>
+                        <div className="min-w-0">
+                          <button type="button" onClick={() => { setOrgNova(''); setFicha360(p) }} className="break-words text-left font-semibold text-slate-900 transition-colors hover:text-blue-700 hover:underline">{p.name}</button>
+                          <p className="break-all text-xs text-slate-500">{p.email}</p>
+                        </div>
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-1.5">
-                        <button onClick={() => void openWizard(p)} className={BTN_TILE_INFO + ' whitespace-nowrap'}>
-                          <Pencil size={14} /> Gerenciar
+                        <button onClick={() => void abrirAcessos(p)} className={BTN_TILE_INFO + ' whitespace-nowrap'}>
+                          <ShieldCheck size={14} /> Gerenciar acessos
                         </button>
+                        <div className="flex flex-wrap justify-end gap-1">
+                          {p.expiration_date && (
+                            <button onClick={() => void alterarValidade(p, 'renovar')} className="rounded-lg px-2 py-1 text-xs font-bold text-emerald-700 hover:bg-emerald-50">Renovar</button>
+                          )}
+                          {estado.tone !== 'bad' && (
+                            <button onClick={() => void alterarValidade(p, 'desativar')} className="rounded-lg px-2 py-1 text-xs font-bold text-red-600 hover:bg-red-50">Desativar</button>
+                          )}
+                          <button onClick={() => void openWizard(p)} className="rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-50">Editar pessoa</button>
+                        </div>
                         <div className="flex items-center gap-2">
-                          <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">MFA no login</span>
+                          <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Código no celular</span>
                           {p.mfa_enabled ? (
                             <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">Ativa</span>
                           ) : p.mfa_required ? (
@@ -1940,10 +2024,10 @@ export default function OrganizacaoPage() {
                             type="button"
                             role="switch"
                             aria-checked={Boolean(p.mfa_required)}
-                            aria-label={`MFA no login de ${p.name}`}
+                            aria-label={`Código no celular de ${p.name}`}
                             onClick={() => void mfaAction(p, 'admin_set_required')}
                             disabled={mfaBusy === p.id}
-                            title={p.mfa_required ? 'Ligada: o código será exigido no login. Clique para desligar.' : 'Desligada: o login não pede código. Clique para ligar.'}
+                            title={p.mfa_required ? 'Ligado: pede o código do celular ao entrar. Clique para desligar.' : 'Desligado: entrar não pede código. Clique para ligar.'}
                             className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${p.mfa_required ? 'bg-blue-600' : 'bg-slate-300'}`}
                           >
                             <span className={`absolute h-4 w-4 rounded-full bg-white shadow-sm transition-all ${p.mfa_required ? 'left-[18px]' : 'left-0.5'}`} />
@@ -1953,7 +2037,7 @@ export default function OrganizacaoPage() {
                               type="button"
                               onClick={() => void mfaAction(p, 'admin_reset')}
                               disabled={mfaBusy === p.id}
-                              title="Resetar MFA (aparelho perdido)"
+                              title="Celular perdido: desligar o código para cadastrar outro"
                               className={BTN_ICON_DANGER}
                             >
                               <RotateCcw size={15} />
@@ -2103,8 +2187,8 @@ export default function OrganizacaoPage() {
               <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
                 <h2 className="text-sm font-black text-slate-900">Como o ambiente é decidido</h2>
                 <ul className="mt-3 space-y-2 text-xs text-slate-600">
-                  <li className="rounded-xl bg-[#f9fbfe] p-2"><b>Demonstração</b> → ambiente <b>test</b> (dados fictícios).</li>
-                  <li className="rounded-xl bg-[#f9fbfe] p-2"><b>Demais organizações</b> → ambiente <b>production</b>.</li>
+                  <li className="rounded-xl bg-[#f9fbfe] p-2"><b>Organização de demonstração</b> → <b>homologação</b>: dados de teste, separados dos reais.</li>
+                  <li className="rounded-xl bg-[#f9fbfe] p-2"><b>Demais organizações</b> → <b>produção</b>: os dados reais do escritório.</li>
                   <li className="rounded-xl bg-[#f9fbfe] p-2">O ambiente vem do vínculo da pessoa com a organização, nunca de um campo digitado.</li>
                 </ul>
               </div>
@@ -2195,8 +2279,8 @@ export default function OrganizacaoPage() {
                       <div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Configurações padrão / status</div>
                       <ul className="mt-2 space-y-1 text-xs text-slate-600">
                         <li>• Perfis e permissões: gerenciados por ambiente ({drawerCompany.is_demo ? 'homologação' : 'produção'}).</li>
-                        <li>• Onboarding: vincula admin inicial e atribui perfil Administrador quando disponível.</li>
-                        <li>• RLS: policies por organização/ambiente aplicadas conforme Fase D.</li>
+                        <li>• Ao criar, dá para já deixar uma pessoa como administradora inicial.</li>
+                        <li>• Cada organização enxerga só os próprios dados; produção e homologação não se misturam.</li>
                       </ul>
                     </div>
 
@@ -2368,7 +2452,7 @@ export default function OrganizacaoPage() {
                               set('profileMode', 'new')
                               set('newProfileName', `${p.name} — cópia`)
                               set('newProfileDescription', p.description || '')
-                              setStep(2)
+                              setStep(3)
                             }}
                             className="rounded-lg border border-[#e3e8f2] px-2 py-1 text-xs font-bold text-blue-700 transition-colors hover:bg-blue-50"
                           >
@@ -2833,77 +2917,31 @@ export default function OrganizacaoPage() {
 
         {tab === 'acessos' && !loading && (
           <div className="space-y-3">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <h2 className="text-xl font-black tracking-tight text-slate-900">Acessos</h2>
-                <p className="text-sm text-slate-500">Uma pessoa por vez: áreas, módulos e o resumo do efeito.</p>
-              </div>
-              <span className="inline-flex w-fit items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-[11px] font-bold text-blue-700">
-                Sessão: {empresaSelecionada?.name || '—'} · {empresaSelecionada?.is_demo ? 'Homologação' : 'Produção'}
-              </span>
-            </div>
-            <div className="grid gap-4 lg:grid-cols-[320px,minmax(0,1fr)]">
-            <aside className="rounded-2xl border border-[#e3e8f2] bg-white p-3">
-              <div className="flex items-center justify-between gap-2">
-                <b className="text-sm text-slate-800">Pessoas da organização</b>
-                <span className="text-[10px] font-bold text-slate-400">{members.length}</span>
-              </div>
-              <div className="relative mt-2">
-                <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  value={buscaAcesso}
-                  onChange={e => setBuscaAcesso(e.target.value)}
-                  placeholder="Buscar pessoa…"
-                  aria-label="Buscar pessoa para acesso por área"
-                  className="w-full rounded-xl border border-[#e3e8f2] py-2 pl-8 pr-2 text-xs outline-none focus:border-blue-400"
-                />
-              </div>
-              <ul className="mt-2 max-h-[420px] space-y-1 overflow-y-auto">
-                {members
-                  .filter(m => !buscaAcesso.trim() || m.name.toLowerCase().includes(buscaAcesso.trim().toLowerCase()))
-                  .map(m => (
-                    <li key={m.user_id}>
-                      <button
-                        type="button"
-                        onClick={() => setMembroAcesso(m.user_id)}
-                        aria-current={membroAcesso === m.user_id ? 'true' : undefined}
-                        className={`w-full rounded-xl px-3 py-2 text-left text-xs transition-colors ${
-                          membroAcesso === m.user_id ? 'bg-[#edf5ff] font-bold text-[#2563eb]' : 'text-slate-600 hover:bg-[#f6faff]'
-                        }`}
-                      >
-                        <span className="block truncate">{m.name}</span>
-                        <span className="block text-[10px] font-normal text-slate-400">{m.profile || m.role_key || 'membro'}</span>
-                      </button>
-                    </li>
-                  ))}
-                {members.filter(m => !buscaAcesso.trim() || m.name.toLowerCase().includes(buscaAcesso.trim().toLowerCase())).length === 0 && (
-                  <li className="px-3 py-6 text-center text-xs text-slate-500">Nenhuma pessoa encontrada.</li>
-                )}
-              </ul>
-            </aside>
-            <div className="min-w-0">
+            <AcessosPanel
+              companies={companies}
+              selectedCompany={selectedCompany}
+              onSelectCompany={(id) => { setSelectedCompany(id); void loadMembers(id, { force: true }) }}
+              members={members}
+              profiles={profiles}
+              initialMemberId={membroAcesso}
+              onSelectPerson={setMembroAcesso}
+              onReload={async () => {
+                membersCache.current.delete(selectedCompany)
+                await loadMembers(selectedCompany, { force: true })
+                await load({ silent: true })
+              }}
+            />
+            <details className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
+              <summary className="cursor-pointer text-sm font-bold text-slate-800">
+                Áreas de atuação da pessoa selecionada
+              </summary>
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                Além do que a pessoa pode ver e mexer (acima), cada organização limita as áreas
+                de atuação dela. Escolha a pessoa na lista de Pessoas e toque em “Gerenciar
+                acessos”, ou selecione aqui pelo painel da organização.
+              </p>
               {membroAcesso ? (
-                <>
-                  {membroSelecionado && (
-                    <div className="mb-3 rounded-2xl border border-[#e3e8f2] bg-white p-4">
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex min-w-0 items-center gap-3">
-                          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-blue-100 text-[11px] font-black text-blue-700">
-                            {iniciais(membroSelecionado.name)}
-                          </span>
-                          <div className="min-w-0">
-                            <div className="break-words text-sm font-black text-slate-900">{membroSelecionado.name}</div>
-                            <div className="text-[11px] text-slate-500">
-                              {membroSelecionado.profile || membroSelecionado.role_key || 'membro'} · {empresaSelecionada?.name || 'organização'} · {empresaSelecionada?.is_demo ? 'Homologação' : 'Produção'}
-                            </div>
-                          </div>
-                        </div>
-                        <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${ESTADO_TONE[estadoAcesso(pessoaSelecionada?.expiration_date).tone]}`}>
-                          {estadoAcesso(pessoaSelecionada?.expiration_date).label}
-                        </span>
-                      </div>
-                    </div>
-                  )}
+                <div className="mt-3">
                   <AcessoPorAreaCard
                     key={`${selectedCompany}:${membroAcesso}`}
                     userId={membroAcesso}
@@ -2912,48 +2950,11 @@ export default function OrganizacaoPage() {
                     organizationNome={companies.find(c => c.id === selectedCompany)?.name}
                     activeOrganizationId={activeOrganizationId}
                   />
-                  {(() => {
-                    const alvo = members.find(m => m.user_id === membroAcesso)
-                    if (!alvo) return null
-                    const resumo = resumirAcesso(alvo.keys || [], MODULOS_RESUMO)
-                    const comNivel = resumo.niveis.filter(n => n.nivel !== 'none')
-                    return (
-                      <div className="mt-3 rounded-2xl border border-[#e3e8f2] bg-white p-4">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div>
-                            <h3 className="text-sm font-bold text-slate-900">Permissões de módulo</h3>
-                            <p className="text-[11px] text-slate-500">Perfil: <b>{alvo.profile || alvo.role_key || '—'}</b> · {comNivel.length} módulo(s) com acesso</p>
-                          </div>
-                          <button type="button" onClick={async () => { await openWizard(alvo); setStep(4) }} className={BTN_SECONDARY}>
-                            <Pencil size={14} /> Ajustar no assistente
-                          </button>
-                        </div>
-                        <p className="mt-2 rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-xs font-semibold text-emerald-900">{resumo.frase}</p>
-                        <div className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                          {comNivel.slice(0, 9).map(n => (
-                            <div key={n.prefixo} className="rounded-xl border border-[#e3e8f2] p-2 text-xs">
-                              <div className="font-bold text-slate-800">{n.rotulo}</div>
-                              <div className="text-[11px] font-semibold text-emerald-700">{ROTULO_NIVEL[n.nivel]}</div>
-                            </div>
-                          ))}
-                          {comNivel.length === 0 && <p className="text-xs text-slate-500">Nenhum módulo concedido.</p>}
-                        </div>
-                        {comNivel.length > 9 && <p className="mt-1 text-[11px] text-slate-400">+{comNivel.length - 9} módulo(s)</p>}
-                        <p className="mt-2 text-[11px] text-slate-400">As permissões de módulo vêm do perfil + exceções e não substituem o acesso por área.</p>
-                      </div>
-                    )
-                  })()}
-                </>
-              ) : (
-                <div className="rounded-2xl border border-dashed border-[#e3e8f2] bg-white px-6 py-14 text-center text-sm text-slate-500">
-                  Escolha uma pessoa para ver ou alterar o acesso por área.
                 </div>
+              ) : (
+                <p className="mt-2 text-xs text-slate-500">Nenhuma pessoa selecionada ainda.</p>
               )}
-              <p className="mt-2 text-[11px] text-slate-400">
-                Acesso à área não substitui permissões de módulo (ex.: clients.read / clients.update).
-              </p>
-            </div>
-            </div>
+            </details>
           </div>
         )}
 
@@ -3075,7 +3076,7 @@ export default function OrganizacaoPage() {
                       </div>
                     </FormSection>
                     <div className="rounded-lg border border-[#e3e8f2] bg-slate-50 p-3 text-xs text-slate-600">
-                      Padrões aplicados no onboarding: vínculo do admin inicial e atribuição do perfil <b>Administrador</b> do ambiente correspondente ({onboardingForm.isDemo ? 'homologação' : 'produção'}), quando disponível.
+                      Ao criar, a pessoa escolhida entra como administradora inicial, com o perfil <b>Administrador</b> de {onboardingForm.isDemo ? 'homologação' : 'produção'}, quando ele existir.
                     </div>
                   </>
                 )}
@@ -3102,7 +3103,7 @@ export default function OrganizacaoPage() {
                 {onboardingStep === 3 && (
                   <div className="space-y-3">
                     <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
-                      <div className="font-semibold">Onboarding concluído</div>
+                      <div className="font-semibold">Organização criada</div>
                       <div className="mt-1 text-emerald-800">{onboardingResult?.message || 'Organização criada.'}</div>
                     </div>
                     <div className="text-xs text-slate-600">
@@ -3374,9 +3375,10 @@ export default function OrganizacaoPage() {
               )}
               <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-[#e3e8f2] bg-[#f9fbfe] p-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {[
-                  { label: 'Quem', passos: [1] },
-                  { label: 'Onde', passos: [2, 3] },
-                  { label: 'O que pode', passos: [4, 5] },
+                  { label: 'Quem é', passos: [1] },
+                  { label: 'Organização', passos: [2] },
+                  { label: 'Perfil pronto', passos: [3] },
+                  { label: 'Conferir e convidar', passos: [4] },
                 ].map((grupo, i) => {
                   const ativo = grupoAtual === i + 1
                   const concluido = grupoAtual > i + 1
@@ -3408,6 +3410,15 @@ export default function OrganizacaoPage() {
                       <div>
                         <label className={SYNAPSE_LABEL} htmlFor="wizard-email">E-mail (login)</label>
                         <input id="wizard-email" className={SYNAPSE_INPUT} value={form.email} onChange={e => set('email', e.target.value)} />
+                        {(() => {
+                          const dup = emailDuplicado(form.email, people, form.personId)
+                          return dup ? (
+                            <p className="mt-1.5 rounded-lg border border-amber-200 bg-amber-50 p-2 text-[11px] font-semibold leading-relaxed text-amber-900">
+                              Este e-mail já é de <b>{dup.name}</b>. Não crie outra conta: feche e use
+                              “Gerenciar acessos” na lista de pessoas.
+                            </p>
+                          ) : null
+                        })()}
                       </div>
                       <div>
                         <label className={SYNAPSE_LABEL} htmlFor="wizard-password">Senha {form.personId ? '(em branco = manter)' : ''}</label>
@@ -3584,7 +3595,7 @@ export default function OrganizacaoPage() {
                   </div>
                 )}
 
-                {grupoAtual === 2 && (
+                {grupoAtual === 3 && (
                   <div className="space-y-4">
                     <div>
                       <p className="text-sm text-slate-600">Comece por um perfil recomendado e ajuste só o necessário. O perfil base define o padrão; na próxima etapa você aplica exceções.</p>
@@ -3661,10 +3672,10 @@ export default function OrganizacaoPage() {
                         {SIMPLE_PACKAGES.map(pkg => {
                           const level = packageLevel(pkg)
                           const opts: Array<{ id: SimpleLevel; label: string }> = [
-                            { id: 'none', label: 'Sem acesso' },
-                            { id: 'read', label: 'Ler' },
-                            { id: 'operate', label: 'Operar' },
-                            { id: 'manage', label: 'Gerenciar' },
+                            { id: 'none', label: 'Não vê' },
+                            { id: 'read', label: 'Só vê' },
+                            { id: 'operate', label: 'Pode mexer' },
+                            { id: 'manage', label: 'Pode mexer e excluir' },
                           ]
                           return (
                             <div key={pkg.id} className="grid gap-3 rounded-xl border border-[#e3e8f2] bg-white p-4 transition-colors hover:bg-[#f6faff] md:grid-cols-[1fr,auto] md:items-center">
@@ -3673,7 +3684,12 @@ export default function OrganizacaoPage() {
                                 <div className="text-xs text-slate-500">{pkg.description}</div>
                               </div>
                               <div className="flex flex-wrap gap-2">
-                                {opts.map(opt => (
+                                {level === 'personalizado' && (
+                              <span className="rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-sm font-semibold text-violet-700">
+                                Personalizado
+                              </span>
+                            )}
+                            {opts.map(opt => (
                                   <button
                                     key={opt.id}
                                     type="button"
@@ -3801,7 +3817,7 @@ export default function OrganizacaoPage() {
                   </div>
                 )}
 
-                {grupoAtual === 3 && (
+                {grupoAtual === 4 && (
                   <div className="space-y-4">
                     <div className="grid gap-4 xl:grid-cols-[1.1fr,0.9fr]">
                       <div className="space-y-4">
@@ -3873,19 +3889,19 @@ export default function OrganizacaoPage() {
                     ? (alteracoesPendentes > 0
                         ? <span className="font-semibold text-amber-700">{alteracoesPendentes} mudança(s) pendente(s)</span>
                         : 'Nenhuma mudança pendente')
-                    : 'Novo usuário'} · Etapa {grupoAtual} de 3
+                    : 'Novo usuário'} · Passo {grupoAtual} de 4
                 </span>
                 <div className="flex w-full flex-nowrap items-center justify-end gap-2 sm:w-auto">
                   <button type="button" onClick={() => irParaGrupo(grupoAtual - 1)} disabled={grupoAtual === 1} className={`${BTN_SECONDARY} disabled:cursor-not-allowed disabled:opacity-40`}>
                     <ArrowLeft size={15} /> Voltar
                   </button>
-                  {grupoAtual < 3 ? (
+                  {grupoAtual < 4 ? (
                     <button type="button" onClick={() => irParaGrupo(grupoAtual + 1)} className={BTN_PRIMARY_FOOTER}>
                       Continuar <ArrowRight size={15} />
                     </button>
                   ) : (
                     <BtnAcao slug="members.manage" onClick={() => void saveAll()} disabled={saving} className={BTN_PRIMARY_FOOTER}>
-                      <Check size={15} /> {saving ? 'Salvando…' : 'Salvar'}
+                      <Check size={15} /> {saving ? 'Salvando…' : editingMember ? 'Salvar' : 'Criar e convidar'}
                     </BtnAcao>
                   )}
                 </div>

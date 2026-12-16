@@ -6,6 +6,7 @@ import {
   requireSessionContext,
   serverCan,
 } from '@/lib/server-auth'
+import { logAccessAudit } from '@/lib/access-audit'
 
 export const runtime = 'nodejs'
 
@@ -65,6 +66,16 @@ export async function POST(request: Request) {
       const { data, error } = await supabase.rpc('app_org_invite_member', rpcPayload)
       if (error) return fail('Não foi possível convidar o membro.', 500)
       if (!data?.success) return fail(data?.error || 'Não foi possível convidar.', 403)
+      await logAccessAudit({
+        action: 'member.link',
+        resource: 'organization_access',
+        resourceId: organizationId || context.organizationId,
+        actorId: context.userId,
+        environment: context.environment,
+        organizationId: organizationId || context.organizationId,
+        ok: true,
+        meta: { user_id: data.user_id, role_key: data.role_key },
+      })
       return NextResponse.json({ success: true, user_id: data.user_id, role_key: data.role_key })
     }
 
@@ -123,6 +134,16 @@ export async function POST(request: Request) {
       })
       if (error) return fail('Não foi possível revogar o vínculo.', 500)
       if (!data?.success) return fail(data?.error || 'Não foi possível revogar.', 403)
+      await logAccessAudit({
+        action: 'member.remove',
+        resource: 'organization_access',
+        resourceId: context.organizationId,
+        actorId: context.userId,
+        environment: context.environment,
+        organizationId: context.organizationId,
+        ok: true,
+        meta: { user_id: userId },
+      })
       return NextResponse.json({ success: true })
     }
 

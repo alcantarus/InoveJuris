@@ -7,6 +7,14 @@ import {
   serverCan,
 } from '@/lib/server-auth'
 import { isOrganizationAdmin } from '@/lib/org-admins'
+import { logAccessAudit } from '@/lib/access-audit'
+import { createServiceRoleClient } from '@/lib/supabase-service'
+import {
+  CATALOGO_SLUGS,
+  MINOR_SLUG,
+  diffAcesso,
+  excecoesExplicitas,
+} from '@/lib/organizacao/acessos-logic'
 
 export const runtime = 'nodejs'
 
@@ -16,6 +24,7 @@ const READ_ACTIONS = new Set([
   'profiles',
   'access',
   'preview',
+  'history',
 ])
 const WRITE_ACTIONS = new Set([
   'save_company',
@@ -24,6 +33,8 @@ const WRITE_ACTIONS = new Set([
   'set_member_profile',
   'set_access',
   'replace_access',
+  'apply_access_many',
+  'set_expiration',
 ])
 
 function fail(error: string, status = 400) {
@@ -43,7 +54,29 @@ function asId(value: unknown): number | null {
 
 function asKeys(value: unknown): string[] {
   if (!Array.isArray(value)) return []
-  return value.filter((k): k is string => typeof k === 'string' && k.length > 0 && k.length <= 120)
+  // Cadastro de menor (D4 pendente): nunca concedido por este módulo.
+  return value.filter(
+    (k): k is string =>
+      typeof k === 'string' && k.length > 0 && k.length <= 120 && k !== MINOR_SLUG
+  )
+}
+
+/** Ambiente da organização alvo (demo = homologação), sempre explícito. */
+async function organizationEnvironment(
+  organizationId: string
+): Promise<'production' | 'test' | null> {
+  try {
+    const service = createServiceRoleClient()
+    const { data, error } = await service
+      .from('organizations')
+      .select('id, is_demo')
+      .eq('id', organizationId)
+      .maybeSingle()
+    if (error || !data) return null
+    return data.is_demo ? 'test' : 'production'
+  } catch {
+    return null
+  }
 }
 
 async function callRpc(name: string, args: Record<string, unknown>, ctx: { environment: 'production' | 'test'; organizationId: string | null }) {
@@ -63,6 +96,23 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => ({}))
     const action = typeof body.action === 'string' ? body.action : ''
     const sessionId = context.sessionId
+    const audit = (
+      actionName: string,
+      organizationId: string | null,
+      environment: string | null,
+      meta: Record<string, unknown>,
+      ok = true
+    ) =>
+      logAccessAudit({
+        action: actionName,
+        resource: 'organization_access',
+        resourceId: organizationId,
+        actorId: context.userId,
+        environment: environment || context.environment,
+        organizationId,
+        ok,
+        meta,
+      })
 
     if (!READ_ACTIONS.has(action) && !WRITE_ACTIONS.has(action)) {
       return fail('Ação inválida.')
@@ -134,6 +184,7 @@ export async function POST(request: Request) {
         p_keys: asKeys(body.keys),
       }, context)
       if (r.failure) return r.failure
+      await audit('profile.save', null, environment, { profile_id: r.data?.id ?? null, name })
       const companyId = r.data?.id ?? r.data?.company?.id ?? null
       return NextResponse.json({ success: true, id: companyId, company: r.data?.company })
     }
@@ -174,6 +225,12 @@ export async function POST(request: Request) {
         p_role_id: roleId,
       }, context)
       if (r.failure) return r.failure
+      await audit(
+        'access.set_profile',
+        organizationId,
+        await organizationEnvironment(organizationId),
+        { user_id: userId, role_id: roleId }
+      )
       return NextResponse.json({
         success: true,
         role_id: r.data?.role_id,
@@ -194,6 +251,11 @@ export async function POST(request: Request) {
         p_deny: asKeys(body.deny),
       }, context)
       if (r.failure) return r.failure
+      await audit('access.set', organizationId, await organizationEnvironment(organizationId), {
+        user_id: userId,
+        allow: asKeys(body.allow),
+        deny: asKeys(body.deny),
+      })
       return NextResponse.json({ success: true, saved: r.data?.saved ?? 0 })
     }
 
@@ -208,7 +270,259 @@ export async function POST(request: Request) {
         p_allow: asKeys(body.allow),
       }, context)
       if (r.failure) return r.failure
+      await audit('access.replace', organizationId, await organizationEnvironment(organizationId), {
+        user_id: userId,
+        allow: asKeys(body.allow),
+      })
       return NextResponse.json({ success: true, saved: r.data?.saved ?? 0, allow: r.data?.allow ?? [] })
+    }
+
+    if (action === 'apply_access_many') {
+      // Aplica o mesmo alvo a uma ou várias pessoas, tudo-ou-nada POR PESSOA:
+      // grava perfil (se houver) + exceções explícitas, relê o acesso efetivo
+      // e confere slug a slug. Se algo falhar no meio, restaura o estado
+      // anterior daquela pessoa e o relatório diz o que aconteceu com cada uma.
+      const organizationId = asUuid(body.organization_id)
+      const environment =
+        body.environment === 'test' || body.environment === 'production'
+          ? body.environment
+          : null
+      if (!organizationId || !environment) {
+        return fail('Organização ou ambiente inválido. Confira onde você está mexendo.')
+      }
+      const realEnvironment = await organizationEnvironment(organizationId)
+      if (!realEnvironment) return fail('Organização não encontrada.', 404)
+      if (realEnvironment !== environment) {
+        return fail(
+          realEnvironment === 'test'
+            ? 'Esta organização é de homologação; a tela estava em produção. Recarregue e confira.'
+            : 'Esta organização é de produção; a tela estava em homologação. Recarregue e confira.'
+        )
+      }
+      const alvo = asKeys(body.target_keys)
+      const roleId = body.role_id == null ? null : asId(body.role_id)
+      const userIds = Array.isArray(body.user_ids)
+        ? Array.from(new Set(body.user_ids.map((v: unknown) => asId(v)).filter((x: number | null): x is number => x != null)))
+        : []
+      if (userIds.length === 0) return fail('Escolha ao menos uma pessoa.')
+      if (userIds.length > 50) return fail('Aplique a no máximo 50 pessoas por vez.')
+      const { allow, deny } = excecoesExplicitas(alvo)
+      const catalogo = new Set(CATALOGO_SLUGS)
+
+      const lerMembros = async () => {
+        const r = await callRpc(
+          'app_unified_access',
+          { p_session_id: sessionId, p_organization_id: organizationId },
+          context
+        )
+        if (r.failure) return null
+        return (r.data?.members || []) as Array<{
+          user_id: number
+          role_id: number | null
+          keys: string[]
+          overrides: Array<{ key: string; allow: boolean }>
+        }>
+      }
+
+      const antes = await lerMembros()
+      if (!antes) return fail('Não foi possível ler o acesso atual para conferir.', 500)
+
+      const resultados: Array<Record<string, unknown>> = []
+      for (const userId of userIds) {
+        const snapshot = antes.find((m) => Number(m.user_id) === userId)
+        if (!snapshot) {
+          resultados.push({ user_id: userId, ok: false, erro: 'Pessoa não é membro desta organização.' })
+          continue
+        }
+        const atualGerenciado = (snapshot.keys || []).filter((k) => catalogo.has(k))
+        const diff = diffAcesso(atualGerenciado, allow)
+        let perfilTrocado = false
+        try {
+          if (roleId && roleId !== snapshot.role_id) {
+            const r = await callRpc(
+              'app_unified_set_member_profile',
+              {
+                p_session_id: sessionId,
+                p_user_id: userId,
+                p_organization_id: organizationId,
+                p_role_id: roleId,
+              },
+              context
+            )
+            if (r.failure) throw new Error('Não foi possível trocar o perfil da pessoa.')
+            perfilTrocado = true
+          }
+          const r = await callRpc(
+            'app_unified_set_access',
+            {
+              p_session_id: sessionId,
+              p_user_id: userId,
+              p_organization_id: organizationId,
+              p_allow: allow,
+              p_deny: deny,
+            },
+            context
+          )
+          if (r.failure) throw new Error('Não foi possível gravar os acessos da pessoa.')
+
+          // Conferência: relê e compara o efetivo gerenciado com o alvo.
+          const depois = await lerMembros()
+          const gravado = depois?.find((m) => Number(m.user_id) === userId)
+          const efetivo = (gravado?.keys || []).filter((k) => catalogo.has(k)).sort()
+          if (JSON.stringify(efetivo) !== JSON.stringify([...allow].sort())) {
+            throw new Error('O acesso gravado não bateu com o conferido na tela.')
+          }
+          await audit('access.apply', organizationId, environment, {
+            user_id: userId,
+            role_id: roleId,
+            ganha: diff.ganha,
+            perde: diff.perde,
+            preset: typeof body.preset === 'string' ? body.preset : null,
+          })
+          resultados.push({
+            user_id: userId,
+            ok: true,
+            ganha: diff.ganha.length,
+            perde: diff.perde.length,
+          })
+        } catch (err) {
+          // Restaura a pessoa: perfil anterior + exceções que reproduzem o
+          // acesso efetivo anterior, e confere a restauração.
+          let restaurado = false
+          try {
+            if (perfilTrocado && snapshot.role_id) {
+              await callRpc(
+                'app_unified_set_member_profile',
+                {
+                  p_session_id: sessionId,
+                  p_user_id: userId,
+                  p_organization_id: organizationId,
+                  p_role_id: snapshot.role_id,
+                },
+                context
+              )
+            }
+            const volta = excecoesExplicitas(atualGerenciado)
+            const r = await callRpc(
+              'app_unified_set_access',
+              {
+                p_session_id: sessionId,
+                p_user_id: userId,
+                p_organization_id: organizationId,
+                p_allow: volta.allow,
+                p_deny: volta.deny,
+              },
+              context
+            )
+            if (!r.failure) {
+              const conferido = await lerMembros()
+              const membro = conferido?.find((m) => Number(m.user_id) === userId)
+              const efetivo = (membro?.keys || []).filter((k) => catalogo.has(k)).sort()
+              restaurado =
+                JSON.stringify(efetivo) === JSON.stringify([...atualGerenciado].sort())
+            }
+          } catch {
+            restaurado = false
+          }
+          await audit(
+            'access.apply_failed',
+            organizationId,
+            environment,
+            { user_id: userId, restaurado },
+            false
+          )
+          resultados.push({
+            user_id: userId,
+            ok: false,
+            restaurado,
+            erro: err instanceof Error ? err.message : 'Falha ao aplicar.',
+            ganha: diff.ganha.length,
+            perde: diff.perde.length,
+          })
+        }
+      }
+      return NextResponse.json({ success: true, resultados })
+    }
+
+    if (action === 'set_expiration') {
+      // Renovar / desativar o login de uma pessoa, com organização e ambiente
+      // explícitos e retorno conferido (0 linhas = erro legível).
+      const organizationId = asUuid(body.organization_id)
+      const userId = asId(body.user_id)
+      const environment =
+        body.environment === 'test' || body.environment === 'production'
+          ? body.environment
+          : null
+      if (!organizationId || !userId || !environment) {
+        return fail('Pessoa, organização ou ambiente inválido.')
+      }
+      const realEnvironment = await organizationEnvironment(organizationId)
+      if (!realEnvironment) return fail('Organização não encontrada.', 404)
+      if (realEnvironment !== environment) {
+        return fail('O ambiente não bate com a organização escolhida. Recarregue e confira.')
+      }
+      const expiration =
+        body.expiration_date === null
+          ? null
+          : typeof body.expiration_date === 'string' &&
+              /^\d{4}-\d{2}-\d{2}$/.test(body.expiration_date)
+            ? body.expiration_date
+            : undefined
+      if (expiration === undefined) return fail('Data inválida.')
+
+      const service = createServiceRoleClient()
+      if (context.user?.is_superadmin !== true) {
+        const { data: vinculo } = await service
+          .from('user_organizations')
+          .select('id')
+          .eq('user_id', userId)
+          .eq('organization_id', organizationId)
+          .eq('is_active', true)
+          .maybeSingle()
+        if (!vinculo) return fail('Essa pessoa não é membro desta organização.', 403)
+      }
+      const { data: atualizado, error } = await service
+        .from('users')
+        .update({ expiration_date: expiration })
+        .eq('id', userId)
+        .select('id, expiration_date')
+      if (error) return fail('Não foi possível alterar a validade do acesso.', 500)
+      if (!atualizado || atualizado.length === 0) {
+        return fail('Nenhuma pessoa foi alterada. Recarregue a lista e tente de novo.', 404)
+      }
+      await audit('access.set_expiration', organizationId, environment, {
+        user_id: userId,
+        expiration_date: expiration,
+      })
+      return NextResponse.json({ success: true, expiration_date: expiration })
+    }
+
+    if (action === 'history') {
+      // Histórico de mudanças de acesso desta organização neste ambiente.
+      const organizationId = asUuid(body.organization_id)
+      const environment =
+        body.environment === 'test' || body.environment === 'production'
+          ? body.environment
+          : null
+      if (!organizationId || !environment) return fail('Organização ou ambiente inválido.')
+      const realEnvironment = await organizationEnvironment(organizationId)
+      if (!realEnvironment) return fail('Organização não encontrada.', 404)
+      if (realEnvironment !== environment) {
+        return fail('O ambiente não bate com a organização escolhida. Recarregue e confira.')
+      }
+      const service = createServiceRoleClient()
+      const { data, error } = await service
+        .from('audit_logs')
+        .select('action, new_data, performed_by, environment, created_at')
+        .eq('table_name', 'organization_access')
+        .eq('environment', environment)
+        .eq('new_data->>organization_id', organizationId)
+        .order('created_at', { ascending: false })
+        .limit(50)
+      if (error) {
+        return NextResponse.json({ success: true, historico: [], indisponivel: true })
+      }
+      return NextResponse.json({ success: true, historico: data || [] })
     }
 
     if (action === 'preview') {

@@ -152,6 +152,7 @@ export interface Pendency {
   code: string
   message: string
   field?: string
+  savesToRegistry?: boolean
 }
 
 /** Pendências que a pessoa pode completar na hora (têm campo). */

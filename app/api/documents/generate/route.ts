@@ -98,6 +98,9 @@ export async function POST(request: Request) {
       // comportamento e o de sempre: devolve o DOCX e o historico registra).
       saveToAcervo: body.saveToAcervo === true,
       fileName: typeof body.fileName === 'string' ? body.fileName.slice(0, 160) : undefined,
+    }, {
+      // Completar dado do cadastro na geração exige permissão de editar cliente.
+      canEditClients: await serverCan(ctx, 'clients.update'),
     })
 
     return new NextResponse(new Uint8Array(result.buffer), {

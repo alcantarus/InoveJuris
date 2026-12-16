@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { generateBatch, parseBatchItems } from '@/lib/documents/batch'
 import { documentErrorResponse, jsonFail, requireDocumentRoute } from '@/lib/documents/http'
+import { serverCan } from '@/lib/server-auth'
 import type { BatchFormat } from '@/lib/documents/service'
 
 export const runtime = 'nodejs'
@@ -29,11 +30,18 @@ export async function POST(request: Request) {
       return jsonFail('Formato inválido. Use docx, pdf ou both.')
     }
 
-    const result = await generateBatch(gate.ctx, {
-      items,
-      format,
-      saveToAcervo: body.saveToAcervo === true,
-    })
+    const result = await generateBatch(
+      gate.ctx,
+      {
+        items,
+        format,
+        saveToAcervo: body.saveToAcervo === true,
+      },
+      {
+        // Completar dado do cadastro na geração exige permissão de editar cliente.
+        canEditClients: await serverCan(gate.ctx, 'clients.update'),
+      }
+    )
     return NextResponse.json({ success: true, ...result })
   } catch (error) {
     const response = documentErrorResponse(error)

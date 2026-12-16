@@ -1,7 +1,12 @@
 'use client'
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { AlertTriangle, ChevronDown, Clock, Copy, Link as LinkIcon, Loader2, Plus, Power, PowerOff, RefreshCw } from 'lucide-react'
+import {
+  AlertTriangle, Briefcase, CalendarDays, ChevronDown, Clock, Coins, Copy,
+  FileText, HeartHandshake, History, IdCard, Inbox, Link as LinkIcon,
+  Loader2, Mail, MapPin, Phone, Plus, Power, PowerOff, Receipt, RefreshCw,
+  Scale, ShieldCheck, Truck, User, Wallet,
+} from 'lucide-react'
 import { BtnAcao } from '@/components/BtnAcao'
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
 import { useAuth } from '@/lib/auth'
@@ -13,17 +18,142 @@ import {
   generateFixedPortalLink, generateTempPortalLink, togglePortalToken,
 } from '@/lib/parceiros/api-client'
 import {
-  ROLE_LABELS, ageAlert, canEndClientRole, sharedCustodyCheck, validateGuardianQuick,
+  ROLE_LABELS, ageAlert, ageOn, canEndClientRole, sharedCustodyCheck, validateGuardianQuick,
   commissionTotals, commissionRowState, portalLink, portalTokenStatus, tempLinkExpiry,
   formatBRL, brlInputValue, filterCommissionContracts, groupPaymentsByContract,
-  activeFixedToken, validateCommissionPaymentInput, SingleFlight,
+  activeFixedToken, validateCommissionPaymentInput, SingleFlight, onlyDigits,
   type Parceiro, type ParceiroRole,
 } from './parceiros-logic'
 import { RoleBadges } from './ParceirosPage'
 
-const INPUT = 'w-full rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-sm outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10'
-const BTN = 'rounded-xl border border-[#e3e8f2] px-3 py-2 text-xs font-bold hover:bg-[#f6faff] disabled:opacity-50'
+// ---------------------------------------------------------------------------
+// Skin Synapse da ficha: Plus Jakarta Sans (fonte global do sistema), fundo
+// #f3f7fb, primária #2563eb, ciano #06b6d4, gradiente azul→ciano, cards
+// brancos de raio 16–18px, borda #e3e8f2 e sombra suave — o mesmo vocabulário
+// visual da aba Indicador.
+// ---------------------------------------------------------------------------
+const INPUT = 'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10'
+const BTN = 'inline-flex items-center gap-1.5 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700 disabled:opacity-50'
+const BTN_PRIMARY = 'inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition hover:from-blue-700 hover:to-cyan-600 disabled:opacity-50'
+const CARD = 'relative overflow-hidden rounded-[18px] border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]'
+const LABEL = 'text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
+const TABLE_HEAD = 'border-b border-[#dfe8f3] bg-gradient-to-b from-[#f9fbfe] to-[#f3f7fb] text-left text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6f83a0]'
 type FichaTab = 'dados' | ParceiroRole | 'historico'
+
+/** Data (com ou sem hora) sempre em pt-BR, sem deslocar o dia pelo fuso. */
+const formatDateOnlyBR = (value?: string | null) => {
+  if (!value) return '—'
+  const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})/)
+  if (match) return `${match[3]}/${match[2]}/${match[1]}`
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('pt-BR')
+}
+const formatDocument = (value?: string | null) => {
+  const digits = onlyDigits(value)
+  if (digits.length === 11) return digits.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4')
+  if (digits.length === 14) return digits.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5')
+  return value || '—'
+}
+const formatPhone = (value?: string | null) => {
+  const digits = onlyDigits(value)
+  if (digits.length === 11) return digits.replace(/(\d{2})(\d{5})(\d{4})/, '($1) $2-$3')
+  if (digits.length === 10) return digits.replace(/(\d{2})(\d{4})(\d{4})/, '($1) $2-$3')
+  return value || '—'
+}
+const formatCep = (value?: string | null) => {
+  const digits = onlyDigits(value)
+  return digits.length === 8 ? digits.replace(/(\d{5})(\d{3})/, '$1-$2') : value || '—'
+}
+/** Número CNJ de 20 dígitos ganha a máscara oficial; o resto fica como veio. */
+const formatProcessNumber = (value?: string | null) => {
+  const digits = onlyDigits(value)
+  if (digits.length === 20) {
+    return digits.replace(/(\d{7})(\d{2})(\d{4})(\d)(\d{2})(\d{4})/, '$1-$2.$3.$4.$5.$6')
+  }
+  return value || '—'
+}
+const initials = (name: string) =>
+  name.trim().split(/\s+/).map((part) => part[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || '?'
+
+/** Tom da pill por situação (contrato, processo, conta, cadastro). */
+const statusTone = (status?: string | null) => {
+  const text = String(status || '').toLowerCase()
+  if (/cancelad|encerrad|arquivad|baixad|inativ|estornad/.test(text)) {
+    return { pill: 'border-rose-200 bg-rose-50 text-rose-700', dot: 'bg-rose-400' }
+  }
+  if (/quitad|conclu|pago|ativ|deferid|procedente/.test(text)) {
+    return { pill: 'border-emerald-200 bg-emerald-50 text-emerald-700', dot: 'bg-emerald-500' }
+  }
+  if (/atrasad|vencid|pendente|aguardando|análise|analise|suspens/.test(text)) {
+    return { pill: 'border-amber-200 bg-amber-50 text-amber-700', dot: 'bg-amber-500' }
+  }
+  if (/pro bono/.test(text)) return { pill: 'border-violet-200 bg-violet-50 text-violet-700', dot: 'bg-violet-500' }
+  if (/financiad|parcial|prorrogad/.test(text)) {
+    return { pill: 'border-cyan-200 bg-cyan-50 text-cyan-700', dot: 'bg-cyan-500' }
+  }
+  return { pill: 'border-blue-200 bg-blue-50 text-blue-700', dot: 'bg-blue-500' }
+}
+
+function StatusPill({ status }: { status?: string | null }) {
+  if (!status) return <span className="text-slate-400">—</span>
+  const tone = statusTone(status)
+  return (
+    <span className={`syn-pill border ${tone.pill}`}>
+      <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${tone.dot}`} />
+      {status}
+    </span>
+  )
+}
+
+/** Cartão de resumo com a faixa gradiente no topo (padrão da aba Indicador). */
+function KpiCard({ icon: Icon, label, value, sub, accent = 'from-blue-600 to-cyan-500' }: {
+  icon: React.ElementType; label: string; value: React.ReactNode; sub?: React.ReactNode; accent?: string
+}) {
+  return (
+    <div className={`${CARD} p-4`}>
+      <span className={`absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r ${accent}`} />
+      <p className={`flex items-center gap-1.5 ${LABEL}`}><Icon size={13} className="text-blue-600" /> {label}</p>
+      <p className="mt-1.5 break-words text-xl font-extrabold tracking-tight text-slate-900">{value}</p>
+      {sub && <p className="mt-1 text-xs text-slate-500">{sub}</p>}
+    </div>
+  )
+}
+
+function SectionTitle({ icon: Icon, title, sub }: { icon: React.ElementType; title: string; sub?: string }) {
+  return (
+    <div className="mb-3 flex items-start gap-2.5">
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
+        <Icon size={16} />
+      </span>
+      <div className="min-w-0">
+        <h3 className="text-sm font-extrabold tracking-tight text-slate-900">{title}</h3>
+        {sub && <p className="text-xs text-slate-500">{sub}</p>}
+      </div>
+    </div>
+  )
+}
+
+/** Estado vazio desenhado: ícone em círculo, título e explicação curta. */
+function EmptyState({ icon: Icon = Inbox, title, text }: { icon?: React.ElementType; title: string; text?: string }) {
+  return (
+    <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
+      <span className="grid h-12 w-12 place-items-center rounded-full border border-dashed border-[#c9d8ee] bg-[#f6faff] text-blue-500">
+        <Icon size={20} />
+      </span>
+      <p className="text-sm font-bold text-slate-700">{title}</p>
+      {text && <p className="max-w-sm text-xs leading-relaxed text-slate-500">{text}</p>}
+    </div>
+  )
+}
+
+function Field({ label, children, className = '' }: { label: string; children: React.ReactNode; className?: string }) {
+  return (
+    <div className={`min-w-0 rounded-2xl border border-[#e8eef5] bg-[#f9fbfe] px-3.5 py-3 ${className}`}>
+      <dt className={LABEL}>{label}</dt>
+      <dd className="mt-1 break-words text-sm font-semibold text-slate-800">{children}</dd>
+    </div>
+  )
+}
 
 /** Ficha única: abas conforme os papéis da pessoa. Renderizada na ficha /clientes/[id]. */
 export function ParceiroFichaPanel({ clientId }: { clientId: number }) {
@@ -44,25 +174,43 @@ export function ParceiroFichaPanel({ clientId }: { clientId: number }) {
   }, [clientId])
   useEffect(() => { void load().catch((e) => setMsg(e?.message || 'Erro ao carregar papéis.')) }, [load])
 
-  const tabs = useMemo<Array<{ id: FichaTab; label: string }>>(() => {
-    if (!p) return [{ id: 'dados', label: 'Dados' }]
-    const t: Array<{ id: FichaTab; label: string }> = [{ id: 'dados', label: 'Dados' }]
-    if (p.roles.includes('cliente')) t.push({ id: 'cliente', label: 'Cliente' })
-    if (p.roles.includes('indicador')) t.push({ id: 'indicador', label: 'Indicador' })
-    if (p.roles.includes('fornecedor')) t.push({ id: 'fornecedor', label: 'Fornecedor' })
-    if (p.roles.includes('responsavel') || p.isMinor) t.push({ id: 'responsavel', label: 'Responsável' })
-    t.push({ id: 'historico', label: 'Histórico de papéis' })
+  const tabs = useMemo<Array<{ id: FichaTab; label: string; icon: React.ElementType; count?: number }>>(() => {
+    if (!p) return [{ id: 'dados', label: 'Dados', icon: IdCard }]
+    const t: Array<{ id: FichaTab; label: string; icon: React.ElementType; count?: number }> = [
+      { id: 'dados', label: 'Dados', icon: IdCard },
+    ]
+    if (p.roles.includes('cliente')) {
+      t.push({ id: 'cliente', label: 'Cliente', icon: Briefcase, count: (extras?.processes.length || 0) + (extras?.contracts.length || 0) })
+    }
+    if (p.roles.includes('indicador')) {
+      t.push({ id: 'indicador', label: 'Indicador', icon: Coins, count: extras?.indicatedContracts.length })
+    }
+    if (p.roles.includes('fornecedor')) {
+      t.push({ id: 'fornecedor', label: 'Fornecedor', icon: Truck, count: extras?.payablesAvailable ? extras.payables.length : undefined })
+    }
+    if (p.roles.includes('responsavel') || p.isMinor) {
+      t.push({ id: 'responsavel', label: 'Responsável', icon: HeartHandshake, count: p.guardianOf.length + p.guardians.length })
+    }
+    t.push({ id: 'historico', label: 'Histórico de papéis', icon: History, count: p.roleHistory.length || undefined })
     return t
-  }, [p])
+  }, [p, extras])
 
-  if (!p) return <div className="flex items-center gap-2 rounded-2xl border border-[#e3e8f2] bg-white p-4 text-sm text-slate-500" role="status"><Loader2 className="animate-spin" size={16} /> Carregando papéis do parceiro…{msg}</div>
+  if (!p) return (
+    <div className={`${CARD} flex items-center gap-2 p-5 text-sm text-slate-500`} role="status">
+      <Loader2 className="animate-spin text-blue-600" size={16} /> Carregando papéis do parceiro…{msg}
+    </div>
+  )
   if (p.isMinor && !canSeeMinor) {
-    return <div role="alert" className="flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-      <AlertTriangle size={18} className="shrink-0" /> Cadastro de menor: detalhes restritos para quem não tem a permissão de leitura de menor.</div>
+    return (
+      <div role="alert" className="flex gap-3 rounded-[18px] border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+        <AlertTriangle size={18} className="shrink-0" /> Cadastro de menor: detalhes restritos para quem não tem a permissão de leitura de menor.
+      </div>
+    )
   }
   const alert = ageAlert(p.birthDate)
   const totals = commissionTotals(extras?.commission || [])
   const custody = sharedCustodyCheck(p.guardians, waiver)
+  const age = ageOn(p.birthDate)
 
   const act = async (fn: () => Promise<{ error: string | null }>, ok: string) => {
     setBusy(true); setMsg('')
@@ -122,111 +270,589 @@ export function ParceiroFichaPanel({ clientId }: { clientId: number }) {
   }
 
   return (
-    <section aria-label="Parceiro e papéis" className="rounded-2xl border border-[#e3e8f2] bg-white p-5 shadow-[0_10px_30px_rgba(20,35,70,.06)]">
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-base font-extrabold text-slate-900">Parceiro</h2>
-        <RoleBadges roles={p.roles} />
-        <span className="ml-auto flex flex-wrap gap-2">
-          {!p.roles.includes('indicador') && <button disabled={busy} className={BTN} onClick={() => act(() => makeIndicator(p, user?.id ?? null), 'Agora também é indicador — comissão e portal na aba Indicador.')}>Tornar indicador</button>}
-          {!p.roles.includes('cliente') && <button disabled={busy} className={BTN} onClick={() => act(() => grantRole(clientId, 'cliente'), 'Agora também é cliente, sem recadastro.')}>Tornar cliente</button>}
-          {!p.roles.includes('fornecedor') && <button disabled={busy} className={BTN} onClick={() => act(() => grantRole(clientId, 'fornecedor'), 'Papel de fornecedor concedido.')}>Tornar fornecedor</button>}
-          {p.roles.includes('cliente') && <button disabled={busy} className={BTN} onClick={endClient}>Encerrar papel cliente</button>}
-        </span>
-      </div>
-      {alert && <p role="status" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-800">⚠ {alert.label}</p>}
-      {msg && <p role="status" className="mt-3 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-800">{msg}</p>}
+    <section aria-label="Parceiro e papéis" className={`${CARD} bg-[#f3f7fb] p-4 sm:p-5`}>
+      <span className="absolute left-5 right-5 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
 
-      <div role="tablist" aria-label="Abas da ficha" className="syn-scroll mt-4 flex overflow-x-auto rounded-xl bg-[#f6faff] p-1">
+      {/* Cabeçalho: identidade, selos de papel e ações de papel */}
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div className="flex min-w-0 items-start gap-4">
+          <div aria-hidden="true" className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-xl font-extrabold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)]">
+            {initials(p.name)}
+          </div>
+          <div className="min-w-0">
+            <p className={LABEL}>Parceiro · cadastro único</p>
+            <h2 className="mt-0.5 break-words text-xl font-extrabold tracking-tight text-slate-900">{p.name}</h2>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <RoleBadges roles={p.roles} />
+              {p.status && <StatusPill status={p.status} />}
+              {p.isMinor && (
+                <span className="syn-pill border border-violet-200 bg-violet-50 text-violet-700">
+                  <ShieldCheck size={12} /> Menor{age !== null ? ` · ${age} anos` : ''}
+                </span>
+              )}
+            </div>
+            <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-slate-500">
+              {p.document && <span className="inline-flex items-center gap-1.5"><IdCard size={13} className="text-slate-400" /> {formatDocument(p.document)}</span>}
+              {p.phone && <span className="inline-flex items-center gap-1.5"><Phone size={13} className="text-slate-400" /> {formatPhone(p.phone)}</span>}
+              {p.email && <span className="inline-flex min-w-0 items-center gap-1.5"><Mail size={13} className="shrink-0 text-slate-400" /> <span className="break-all">{p.email}</span></span>}
+            </div>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2 lg:justify-end">
+          {!p.roles.includes('indicador') && <button disabled={busy} className={BTN} onClick={() => act(() => makeIndicator(p, user?.id ?? null), 'Agora também é indicador — comissão e portal na aba Indicador.')}><Plus size={14} /> Tornar indicador</button>}
+          {!p.roles.includes('cliente') && <button disabled={busy} className={BTN} onClick={() => act(() => grantRole(clientId, 'cliente'), 'Agora também é cliente, sem recadastro.')}><Plus size={14} /> Tornar cliente</button>}
+          {!p.roles.includes('fornecedor') && <button disabled={busy} className={BTN} onClick={() => act(() => grantRole(clientId, 'fornecedor'), 'Papel de fornecedor concedido.')}><Plus size={14} /> Tornar fornecedor</button>}
+          {p.roles.includes('cliente') && <button disabled={busy} className={`${BTN} hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700`} onClick={endClient}>Encerrar papel cliente</button>}
+        </div>
+      </div>
+
+      {alert && (
+        <p role="status" className="mt-4 flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-sm font-semibold text-amber-800">
+          <AlertTriangle size={17} className="mt-0.5 shrink-0 text-amber-500" /> {alert.label}
+        </p>
+      )}
+      {msg && (
+        <p role="status" className="mt-4 rounded-2xl border border-blue-200 bg-blue-50 p-3.5 text-sm font-medium text-blue-800">{msg}</p>
+      )}
+
+      {/* Abas por papel */}
+      <div role="tablist" aria-label="Abas da ficha" className="syn-scroll mt-5 flex overflow-x-auto rounded-2xl border border-[#e3e8f2] bg-white p-1.5 shadow-[0_2px_6px_rgba(20,35,70,.04)]">
         {tabs.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-            className={`shrink-0 rounded-lg px-3 py-2 text-xs font-bold ${tab === t.id ? 'bg-white text-blue-700 shadow' : 'text-slate-500'}`}>{t.label}</button>
+            className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-xs font-bold transition-all ${tab === t.id ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]' : 'text-slate-500 hover:bg-[#f6faff] hover:text-blue-700'}`}>
+            <t.icon size={15} /> {t.label}
+            {typeof t.count === 'number' && (
+              <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold leading-none ${tab === t.id ? 'bg-white/25 text-white' : 'bg-[#edf5ff] text-blue-700'}`}>{t.count}</span>
+            )}
+          </button>
         ))}
       </div>
 
-      <div className="mt-4 text-sm text-slate-700">
-        {tab === 'dados' && (
-          <div className="space-y-4">
-            <dl className="grid gap-3 sm:grid-cols-3">
-              {[['Nome', p.name], ['Documento', p.document || '—'], ['Telefone', p.phone || '—'], ['E-mail', p.email || '—'],
-                ['Tipo', p.type || '—'], ['Situação', p.status || '—'], ['Nascimento', p.birthDate || '—'],
-                ['Chave PIX', p.pixKey || '—'],
-                ['Endereço', [p.address, p.addressNumber, p.addressComplement, p.neighborhood, p.city && p.uf ? `${p.city}/${p.uf}` : p.city, p.cep].filter(Boolean).join(', ') || '—'],
-              ].map(([k, v]) => (
-                <div key={k}><dt className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{k}</dt><dd className="font-semibold">{v}</dd></div>
-              ))}
-            </dl>
-            <DadosForm key={p.key + (p.address || '') + (p.phone || '')} p={p} userId={user?.id ?? null}
-              onSaved={(text) => { setMsg(text); void load() }} />
-          </div>
-        )}
-        {tab === 'cliente' && (
-          <div className="space-y-3">
-            <p><strong>{extras?.processes.length || 0}</strong> processo(s) · <strong>{extras?.contracts.length || 0}</strong> contrato(s)
-              {extras?.referredBy && <> · Quem indicou: <strong>{extras.referredBy}</strong></>}</p>
-            <ul className="divide-y divide-slate-100">{(extras?.processes || []).map((r: any) => <li key={r.id} className="py-2">{r.number} — {r.type} · {r.status}</li>)}</ul>
-            <ul className="divide-y divide-slate-100">{(extras?.contracts || []).map((r: any) => <li key={r.id} className="py-2">Contrato de {String(r.contractDate || '').slice(0, 10)} — {formatBRL(Number(r.contractValue || 0))} · {r.status}{r.indicator_id ? ` · comissão do indicador ${formatBRL(Number(r.commissionValue || 0))}` : ''}</li>)}</ul>
-            {!extras?.processes.length && !extras?.contracts.length && <p className="text-slate-500">Sem processos ou contratos vinculados ainda.</p>}
-          </div>
-        )}
+      <div className="mt-5 text-sm text-slate-700">
+        {tab === 'dados' && <DadosTab p={p} age={age} userId={user?.id ?? null} onSaved={(text) => { setMsg(text); void load() }} />}
+        {tab === 'cliente' && <ClienteTab p={p} extras={extras} />}
         {tab === 'indicador' && (
           <IndicadorTab p={p} extras={extras} totals={totals} busy={busy}
             onMsg={setMsg} onReload={() => void load()} />
         )}
-        {tab === 'fornecedor' && (
-          <div className="space-y-3">
-            <p>Serviços: <strong>{p.supplierServices || 'não informado'}</strong> · PIX: <strong>{p.pixKey || 'não informado'}</strong></p>
-            {extras?.payablesAvailable ? (
-              <ul className="divide-y divide-slate-100">{extras.payables.map((r: any) => <li key={r.id} className="py-2">{r.description || 'Conta'} — {formatBRL(Number(r.amount || r.value || 0))} · vence {String(r.due_date || '').slice(0, 10) || '—'} · {r.status || 'aberta'}</li>)}</ul>
-            ) : <p className="text-slate-500">Contas a pagar de fornecedor ainda não ativadas no banco — nada é inventado aqui.</p>}
-            <SupplierForm clientId={clientId} initialServices={p.supplierServices || ''} initialPix={p.pixKey || ''} onMsg={setMsg} />
-          </div>
-        )}
+        {tab === 'fornecedor' && <FornecedorTab p={p} extras={extras} clientId={clientId} onMsg={setMsg} />}
         {tab === 'responsavel' && (
-          <div className="space-y-4">
-            {p.guardianOf.length > 0 && <>
-              <h3 className="font-bold">Responsável por</h3>
-              <ul className="divide-y divide-slate-100">{p.guardianOf.map((g, i) => (
-                <li key={i} className="py-2"><Link className="font-semibold text-blue-700 underline" href={`/clientes/${g.minorId}`}>{g.minorName || `Menor ${g.minorId}`}</Link>
-                  {' '}— {g.relationshipLabel || 'responsável'}{g.guardianshipType ? ` · ${g.guardianshipType}` : ''}{g.validUntil ? ` · até ${g.validUntil}` : ''}</li>))}</ul>
-            </>}
-            {p.isMinor && <>
-              <h3 className="font-bold">Responsáveis deste menor</h3>
-              {p.guardians.length ? <ul className="divide-y divide-slate-100">{p.guardians.map((g, i) => (
-                <li key={i} className="py-2"><Link className="font-semibold text-blue-700 underline" href={`/clientes/${g.minorId}`}>{g.minorName || 'Responsável'}</Link> — {g.relationshipLabel}{g.guardianshipType ? ` · ${g.guardianshipType}` : ''}{g.isPrimary ? ' · principal' : ''}</li>))}</ul>
-                : <p className="font-semibold text-red-600">Menor sem responsável vinculado.</p>}
-              {!custody.ok && <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
-                <p className="font-semibold text-amber-800">{custody.message}</p>
-                <label className="mt-2 block text-xs font-bold uppercase text-slate-500" htmlFor="dispensa">Dispensa registrada (motivo)</label>
-                <input id="dispensa" className={INPUT} value={waiver} onChange={(e) => setWaiver(e.target.value)} placeholder="Ex.: pai falecido, certidão anexada" />
-                <button type="button" disabled={!waiver.trim()} className={`${BTN} mt-2`} onClick={async () => {
-                  const { error } = await supabase.from('shared_custody_waivers').insert([{ client_id: clientId, reason: waiver.trim() }])
-                  setMsg(error ? (/does not exist|schema cache/i.test(error.message) ? 'Dispensa anotada na tela; a tabela de dispensas ainda não existe no banco.' : error.message) : 'Dispensa registrada.')
-                }}>Registrar dispensa</button>
-              </div>}
-              {custody.ok && custody.message && <p className="text-emerald-700">{custody.message}</p>}
-              <form onSubmit={swapGuardian} className="rounded-2xl border border-violet-200 bg-violet-50/50 p-4">
-                <h4 className="mb-3 font-bold text-violet-900">Trocar / adicionar responsável (guiado)</h4>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <input aria-label="Nome do novo responsável" required className={INPUT} placeholder="Nome (pessoa física)" value={swap.name} onChange={(e) => setSwap({ ...swap, name: e.target.value })} />
-                  <input aria-label="CPF do novo responsável" required className={INPUT} placeholder="CPF" value={swap.document} onChange={(e) => setSwap({ ...swap, document: e.target.value })} />
-                  <input aria-label="Nascimento do novo responsável" type="date" className={INPUT} value={swap.birthDate} onChange={(e) => setSwap({ ...swap, birthDate: e.target.value })} />
-                  <select aria-label="Parentesco" className={INPUT} value={swap.relationship} onChange={(e) => setSwap({ ...swap, relationship: e.target.value })}>
-                    <option value="mae">Mãe</option><option value="pai">Pai</option><option value="outro">Outro</option></select>
-                  <input aria-label="Motivo da troca" required className={`${INPUT} sm:col-span-2`} placeholder="Motivo da troca (obrigatório)" value={swap.reason} onChange={(e) => setSwap({ ...swap, reason: e.target.value })} />
-                </div>
-                <button disabled={busy} className="mt-3 rounded-xl bg-violet-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Salvar novo responsável</button>
-              </form>
-            </>}
-            {!p.guardianOf.length && !p.isMinor && <p className="text-slate-500">Sem vínculos de responsabilidade.</p>}
-          </div>
+          <ResponsavelTab p={p} custody={custody} waiver={waiver} setWaiver={setWaiver}
+            swap={swap} setSwap={setSwap} busy={busy} clientId={clientId}
+            onSwap={swapGuardian} onMsg={setMsg} />
         )}
-        {tab === 'historico' && (
-          p.roleHistory.length ? <ul className="divide-y divide-slate-100">{p.roleHistory.map((h, i) => (
-            <li key={i} className="py-2"><strong>{ROLE_LABELS[h.role]}</strong> desde {h.validFrom || '—'}{h.validUntil ? ` até ${h.validUntil} (encerrado)` : ' (vigente)'}{h.source ? ` · origem: ${h.source}` : ''}</li>))}</ul>
-            : <p className="text-slate-500">Histórico de papéis aparece quando a tabela de papéis estiver ativa no banco. Papéis atuais: {p.roles.map((r) => ROLE_LABELS[r]).join(', ')}.</p>
-        )}
+        {tab === 'historico' && <HistoricoTab p={p} />}
       </div>
     </section>
+  )
+}
+
+type FichaExtras = Awaited<ReturnType<typeof fetchFichaExtras>>
+
+function DadosTab({ p, age, userId, onSaved }: {
+  p: Parceiro; age: number | null; userId: number | null; onSaved: (msg: string) => void
+}) {
+  const address = [
+    [p.address, p.addressNumber].filter(Boolean).join(', '),
+    p.addressComplement, p.neighborhood,
+    p.city && p.uf ? `${p.city}/${p.uf}` : p.city || p.uf,
+    p.cep ? `CEP ${formatCep(p.cep)}` : null,
+  ].filter(Boolean).join(' · ')
+  return (
+    <div className="space-y-5">
+      <div className={`${CARD} p-4 sm:p-5`}>
+        <SectionTitle icon={IdCard} title="Identificação" sub="Quem é esta pessoa no cadastro único" />
+        <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <Field label="Nome completo">{p.name}</Field>
+          <Field label={onlyDigits(p.document).length === 14 ? 'CNPJ' : 'CPF'}>{formatDocument(p.document)}</Field>
+          <Field label="Tipo">{p.type || '—'}</Field>
+          <Field label="Nascimento">
+            {formatDateOnlyBR(p.birthDate)}{age !== null && p.birthDate ? <span className="font-medium text-slate-500"> · {age} anos</span> : ''}
+          </Field>
+          <Field label="Situação">{p.status ? <StatusPill status={p.status} /> : '—'}</Field>
+          <Field label="Papéis"><RoleBadges roles={p.roles} /></Field>
+          <Field label="Estado civil">{p.civilStatus || '—'}</Field>
+          <Field label="Nacionalidade">{p.nationality || '—'}</Field>
+          <Field label="Profissão">{p.profession || '—'}</Field>
+          <Field label="PIS/NIS/NIT">{p.pisNisNit || '—'}</Field>
+        </dl>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <div className={`${CARD} p-4 sm:p-5`}>
+          <SectionTitle icon={Phone} title="Contato" sub="Como falar com esta pessoa" />
+          <dl className="grid gap-3 sm:grid-cols-2">
+            <Field label="Telefone">{formatPhone(p.phone)}</Field>
+            <Field label="E-mail">{p.email || '—'}</Field>
+            <Field label="Chave PIX" className="sm:col-span-2">{p.pixKey || '—'}</Field>
+          </dl>
+        </div>
+        <div className={`${CARD} p-4 sm:p-5`}>
+          <SectionTitle icon={MapPin} title="Endereço" sub="Onde esta pessoa mora ou está sediada" />
+          <dl className="grid gap-3 sm:grid-cols-2">
+            <Field label="Endereço completo" className="sm:col-span-2">{address || '—'}</Field>
+            <Field label="Cidade / UF">{p.city || p.uf ? [p.city, p.uf].filter(Boolean).join('/') : '—'}</Field>
+            <Field label="CEP">{formatCep(p.cep)}</Field>
+          </dl>
+        </div>
+      </div>
+
+      <DadosForm key={p.key + (p.address || '') + (p.phone || '')} p={p} userId={userId} onSaved={onSaved} />
+    </div>
+  )
+}
+
+function ClienteTab({ p, extras }: { p: Parceiro; extras: FichaExtras | null }) {
+  const processes = extras?.processes || []
+  const contracts = extras?.contracts || []
+  const openContracts = contracts.filter((c: any) => !/cancelad/i.test(String(c.status || '')))
+  const totalValue = openContracts.reduce((acc: number, c: any) => acc + Number(c.contractValue || 0), 0)
+  const received = openContracts.reduce((acc: number, c: any) => acc + Number(c.amountReceived || 0), 0)
+  const receivable = Math.max(totalValue - received, 0)
+
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Resumo do cliente">
+        <KpiCard icon={Scale} label="Processos" value={processes.length}
+          sub={`${activeCount(processes)} em andamento`} />
+        <KpiCard icon={FileText} label="Contratos" value={contracts.length}
+          sub={`${activeCount(contracts)} vigente(s)`} />
+        <KpiCard icon={Wallet} label="Valor em contratos" value={formatBRL(totalValue)}
+          sub={received > 0 ? <>Recebido: <strong className="text-emerald-700">{formatBRL(received)}</strong></> : 'Sem recebimentos registrados'} />
+        <KpiCard icon={Receipt} label="A receber" value={formatBRL(receivable)}
+          sub={extras?.referredBy ? <>Quem indicou: <strong className="text-slate-700">{extras.referredBy}</strong></> : `Situação do cadastro: ${p.status || '—'}`}
+          accent="from-cyan-500 to-blue-600" />
+      </div>
+
+      <div className={CARD}>
+        <div className="p-4 pb-0 sm:p-5 sm:pb-0">
+          <SectionTitle icon={FileText} title="Contratos" sub="Acordos firmados com este cliente" />
+        </div>
+        {contracts.length === 0 ? (
+          <EmptyState icon={FileText} title="Nenhum contrato ainda"
+            text="Quando um contrato for firmado com este cliente, ele aparece aqui com data, valor e situação." />
+        ) : (
+          <>
+            <div className="syn-scroll hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[760px] border-collapse text-left">
+                <thead>
+                  <tr className={TABLE_HEAD}>
+                    <th className="px-5 py-3">Contrato</th>
+                    <th className="px-5 py-3">Data</th>
+                    <th className="px-5 py-3 text-right">Valor</th>
+                    <th className="px-5 py-3 text-right">Recebido</th>
+                    <th className="px-5 py-3">Situação</th>
+                    <th className="px-5 py-3">Indicador / comissão</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#e8eef5]">
+                  {contracts.map((c: any) => (
+                    <tr key={c.id} className="transition-colors hover:bg-[#f6faff]">
+                      <td className="px-5 py-3.5">
+                        <div className="font-bold text-slate-800">{c.product || `Contrato nº ${c.contractNumber || c.id}`}</div>
+                        <div className="mt-0.5 text-xs text-slate-400">
+                          {c.processNumber ? `Processo ${formatProcessNumber(c.processNumber)}` : `ID ${c.id}`}
+                          {c.paymentMethod ? ` · ${c.paymentMethod}` : ''}
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-3.5 font-medium text-slate-600">{formatDateOnlyBR(c.contractDate)}</td>
+                      <td className="whitespace-nowrap px-5 py-3.5 text-right font-extrabold text-slate-900">{formatBRL(Number(c.contractValue || 0))}</td>
+                      <td className="whitespace-nowrap px-5 py-3.5 text-right font-semibold text-emerald-700">
+                        {Number(c.amountReceived || 0) > 0 ? formatBRL(Number(c.amountReceived)) : <span className="font-medium text-slate-400">—</span>}
+                      </td>
+                      <td className="px-5 py-3.5"><StatusPill status={c.status} /></td>
+                      <td className="px-5 py-3.5 text-slate-600">
+                        {c.indicator_id ? (
+                          <>
+                            <span className="font-semibold text-slate-700">{c.indicators?.name || extras?.referredBy || 'Indicador'}</span>
+                            <span className="block text-xs text-slate-400">
+                              Comissão de {formatBRL(Number(c.commissionValue || 0))}
+                              {c.commissionPercent ? ` (${c.commissionPercent}%)` : ''}
+                            </span>
+                          </>
+                        ) : <span className="text-slate-400">Sem indicador</span>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="divide-y divide-[#e8eef5] md:hidden">
+              {contracts.map((c: any) => (
+                <div key={c.id} className="space-y-3 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="break-words font-bold text-slate-800">{c.product || `Contrato nº ${c.contractNumber || c.id}`}</p>
+                      <p className="mt-0.5 text-xs text-slate-400">
+                        {formatDateOnlyBR(c.contractDate)}
+                        {c.processNumber ? ` · Processo ${formatProcessNumber(c.processNumber)}` : ''}
+                      </p>
+                    </div>
+                    <StatusPill status={c.status} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <MobileField label="Valor"><span className="font-extrabold text-slate-900">{formatBRL(Number(c.contractValue || 0))}</span></MobileField>
+                    <MobileField label="Recebido">
+                      {Number(c.amountReceived || 0) > 0
+                        ? <span className="font-semibold text-emerald-700">{formatBRL(Number(c.amountReceived))}</span> : '—'}
+                    </MobileField>
+                    {c.indicator_id && (
+                      <MobileField label="Indicador / comissão" className="col-span-2">
+                        {c.indicators?.name || extras?.referredBy || 'Indicador'} · {formatBRL(Number(c.commissionValue || 0))}
+                        {c.commissionPercent ? ` (${c.commissionPercent}%)` : ''}
+                      </MobileField>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+
+      <div className={CARD}>
+        <div className="p-4 pb-0 sm:p-5 sm:pb-0">
+          <SectionTitle icon={Scale} title="Processos" sub="Causas vinculadas a este cliente" />
+        </div>
+        {processes.length === 0 ? (
+          <EmptyState icon={Scale} title="Nenhum processo vinculado"
+            text="Quando um processo for vinculado a este cliente, ele aparece aqui com número, área e situação." />
+        ) : (
+          <>
+            <div className="syn-scroll hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[760px] border-collapse text-left">
+                <thead>
+                  <tr className={TABLE_HEAD}>
+                    <th className="px-5 py-3">Número</th>
+                    <th className="px-5 py-3">Área</th>
+                    <th className="px-5 py-3">Órgão / vara</th>
+                    <th className="px-5 py-3">Fase</th>
+                    <th className="px-5 py-3">Distribuição</th>
+                    <th className="px-5 py-3">Situação</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#e8eef5]">
+                  {processes.map((r: any) => (
+                    <tr key={r.id} className="transition-colors hover:bg-[#f6faff]">
+                      <td className="whitespace-nowrap px-5 py-3.5 font-mono text-[13px] font-bold text-blue-700">{formatProcessNumber(r.number)}</td>
+                      <td className="px-5 py-3.5">
+                        {r.type
+                          ? <span className="syn-pill border border-blue-200 bg-[#edf5ff] text-blue-700">{r.type}</span>
+                          : <span className="text-slate-400">—</span>}
+                      </td>
+                      <td className="px-5 py-3.5 font-medium text-slate-600">
+                        {[r.court, r.comarca].filter(Boolean).join(' · ') || r.tribunal || '—'}
+                      </td>
+                      <td className="px-5 py-3.5 font-medium text-slate-600">{r.phase || '—'}</td>
+                      <td className="whitespace-nowrap px-5 py-3.5 font-medium text-slate-600">{formatDateOnlyBR(r.distribution_date)}</td>
+                      <td className="px-5 py-3.5"><StatusPill status={r.status} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="divide-y divide-[#e8eef5] md:hidden">
+              {processes.map((r: any) => (
+                <div key={r.id} className="space-y-3 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="break-all font-mono text-[13px] font-bold text-blue-700">{formatProcessNumber(r.number)}</p>
+                    <StatusPill status={r.status} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <MobileField label="Área">{r.type || '—'}</MobileField>
+                    <MobileField label="Distribuição">{formatDateOnlyBR(r.distribution_date)}</MobileField>
+                    <MobileField label="Órgão / vara">{[r.court, r.comarca].filter(Boolean).join(' · ') || r.tribunal || '—'}</MobileField>
+                    <MobileField label="Fase">{r.phase || '—'}</MobileField>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function FornecedorTab({ p, extras, clientId, onMsg }: {
+  p: Parceiro; extras: FichaExtras | null; clientId: number; onMsg: (m: string) => void
+}) {
+  const payables = extras?.payables || []
+  const open = payables.filter((r: any) => !/pago|quitado|cancelad/i.test(String(r.status || '')))
+  const paid = payables.filter((r: any) => /pago|quitado/i.test(String(r.status || '')))
+  const amount = (r: any) => Number(r.amount || r.value || 0)
+  const openTotal = open.reduce((acc: number, r: any) => acc + amount(r), 0)
+  const paidTotal = paid.reduce((acc: number, r: any) => acc + amount(r), 0)
+  const today = new Date().toISOString().slice(0, 10)
+  const overdue = (r: any) =>
+    r.due_date && String(r.due_date).slice(0, 10) < today && !/pago|quitado|cancelad/i.test(String(r.status || ''))
+
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Resumo do fornecedor">
+        <KpiCard icon={Truck} label="Serviços prestados" value={p.supplierServices || 'Não informado'}
+          sub="O que este fornecedor faz para o escritório" accent="from-emerald-500 to-cyan-500" />
+        <KpiCard icon={Wallet} label="Chave PIX" value={p.pixKey || 'Não informada'}
+          sub="Para onde vão os pagamentos" accent="from-emerald-500 to-cyan-500" />
+        <KpiCard icon={Receipt} label="Contas em aberto" value={extras?.payablesAvailable ? formatBRL(openTotal) : '—'}
+          sub={extras?.payablesAvailable ? `${open.length} conta(s) aguardando pagamento` : 'Contas a pagar ainda não ativadas'} />
+        <KpiCard icon={Coins} label="Já pago" value={extras?.payablesAvailable ? formatBRL(paidTotal) : '—'}
+          sub={extras?.payablesAvailable ? `${paid.length} conta(s) quitada(s)` : 'Nada é inventado aqui'} />
+      </div>
+
+      <div className={CARD}>
+        <div className="p-4 pb-0 sm:p-5 sm:pb-0">
+          <SectionTitle icon={Receipt} title="Contas a pagar" sub="O que o escritório deve a este fornecedor" />
+        </div>
+        {!extras?.payablesAvailable ? (
+          <EmptyState icon={Receipt} title="Contas a pagar ainda não ativadas"
+            text="A estrutura de contas de fornecedores ainda não existe no banco — quando for ativada, as contas aparecem aqui. Nada é inventado." />
+        ) : payables.length === 0 ? (
+          <EmptyState icon={Receipt} title="Nenhuma conta registrada"
+            text="Este fornecedor não tem contas a pagar no momento." />
+        ) : (
+          <>
+            <div className="syn-scroll hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[640px] border-collapse text-left">
+                <thead>
+                  <tr className={TABLE_HEAD}>
+                    <th className="px-5 py-3">Descrição</th>
+                    <th className="px-5 py-3">Vencimento</th>
+                    <th className="px-5 py-3 text-right">Valor</th>
+                    <th className="px-5 py-3">Situação</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#e8eef5]">
+                  {payables.map((r: any) => (
+                    <tr key={r.id} className="transition-colors hover:bg-[#f6faff]">
+                      <td className="px-5 py-3.5 font-bold text-slate-800">{r.description || 'Conta'}</td>
+                      <td className="whitespace-nowrap px-5 py-3.5 font-medium text-slate-600">
+                        {formatDateOnlyBR(r.due_date)}
+                        {overdue(r) && <span className="syn-pill ml-2 border border-rose-200 bg-rose-50 text-rose-700">Vencida</span>}
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-3.5 text-right font-extrabold text-slate-900">{formatBRL(amount(r))}</td>
+                      <td className="px-5 py-3.5"><StatusPill status={r.status || 'Aberta'} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="divide-y divide-[#e8eef5] md:hidden">
+              {payables.map((r: any) => (
+                <div key={r.id} className="space-y-3 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="break-words font-bold text-slate-800">{r.description || 'Conta'}</p>
+                    <StatusPill status={r.status || 'Aberta'} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <MobileField label="Vencimento">
+                      {formatDateOnlyBR(r.due_date)}{overdue(r) ? ' · vencida' : ''}
+                    </MobileField>
+                    <MobileField label="Valor"><span className="font-extrabold text-slate-900">{formatBRL(amount(r))}</span></MobileField>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+
+      <SupplierForm clientId={clientId} initialServices={p.supplierServices || ''} initialPix={p.pixKey || ''} onMsg={onMsg} />
+    </div>
+  )
+}
+
+function GuardianCard({ name, href, relationship, guardianshipType, validUntil, isPrimary }: {
+  name: string; href: string; relationship?: string | null
+  guardianshipType?: string | null; validUntil?: string | null; isPrimary?: boolean
+}) {
+  return (
+    <div className={`${CARD} flex items-start gap-3.5 p-4`}>
+      <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-violet-500 to-blue-500" />
+      <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-blue-600 text-sm font-extrabold text-white">
+        {initials(name)}
+      </span>
+      <div className="min-w-0">
+        <Link className="break-words font-extrabold text-slate-900 underline-offset-2 hover:text-blue-700 hover:underline" href={href}>{name}</Link>
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          <span className="syn-pill border border-violet-200 bg-violet-50 text-violet-700">{relationship || 'responsável legal'}</span>
+          {isPrimary && <span className="syn-pill border border-blue-200 bg-blue-50 text-blue-700">Principal</span>}
+          {guardianshipType && <span className="syn-pill border border-slate-200 bg-slate-50 text-slate-600">{guardianshipType}</span>}
+        </div>
+        {validUntil && (
+          <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
+            <CalendarDays size={13} className="text-slate-400" /> Vínculo até {formatDateOnlyBR(validUntil)}
+          </p>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function ResponsavelTab({ p, custody, waiver, setWaiver, swap, setSwap, busy, clientId, onSwap, onMsg }: {
+  p: Parceiro
+  custody: { ok: boolean; message: string }
+  waiver: string; setWaiver: (v: string) => void
+  swap: { name: string; document: string; birthDate: string; relationship: string; reason: string }
+  setSwap: (v: { name: string; document: string; birthDate: string; relationship: string; reason: string }) => void
+  busy: boolean; clientId: number
+  onSwap: (e: React.FormEvent) => void; onMsg: (m: string) => void
+}) {
+  return (
+    <div className="space-y-5">
+      {p.guardianOf.length > 0 && (
+        <div>
+          <SectionTitle icon={HeartHandshake} title="Responsável por"
+            sub={`${p.guardianOf.length} menor(es) sob responsabilidade desta pessoa`} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            {p.guardianOf.map((g, i) => (
+              <GuardianCard key={i} name={g.minorName || `Menor ${g.minorId}`} href={`/clientes/${g.minorId}`}
+                relationship={g.relationshipLabel} guardianshipType={g.guardianshipType}
+                validUntil={g.validUntil} isPrimary={g.isPrimary} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {p.isMinor && (
+        <div className="space-y-4">
+          <div>
+            <SectionTitle icon={ShieldCheck} title="Responsáveis deste menor"
+              sub="Quem responde legalmente por esta pessoa" />
+            {p.guardians.length ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {p.guardians.map((g, i) => (
+                  <GuardianCard key={i} name={g.minorName || 'Responsável'} href={`/clientes/${g.minorId}`}
+                    relationship={g.relationshipLabel} guardianshipType={g.guardianshipType}
+                    validUntil={g.validUntil} isPrimary={g.isPrimary} />
+                ))}
+              </div>
+            ) : (
+              <div className="flex items-start gap-3 rounded-[18px] border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-800">
+                <AlertTriangle size={18} className="mt-0.5 shrink-0 text-rose-500" />
+                Menor sem responsável vinculado — vincule um responsável no formulário abaixo.
+              </div>
+            )}
+          </div>
+
+          {!custody.ok && (
+            <div className="rounded-[18px] border border-amber-200 bg-amber-50 p-4 sm:p-5">
+              <p className="flex items-start gap-2.5 font-semibold text-amber-800">
+                <AlertTriangle size={17} className="mt-0.5 shrink-0 text-amber-500" /> {custody.message}
+              </p>
+              <label className={`${LABEL} mb-1.5 mt-4 block`} htmlFor="dispensa">Dispensa registrada (motivo)</label>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <input id="dispensa" className={INPUT} value={waiver} onChange={(e) => setWaiver(e.target.value)} placeholder="Ex.: pai falecido, certidão anexada" />
+                <button type="button" disabled={!waiver.trim()} className={`${BTN} shrink-0 justify-center px-4 py-2.5`} onClick={async () => {
+                  const { error } = await supabase.from('shared_custody_waivers').insert([{ client_id: clientId, reason: waiver.trim() }])
+                  onMsg(error ? (/does not exist|schema cache/i.test(error.message) ? 'Dispensa anotada na tela; a tabela de dispensas ainda não existe no banco.' : error.message) : 'Dispensa registrada.')
+                }}>Registrar dispensa</button>
+              </div>
+            </div>
+          )}
+          {custody.ok && custody.message && (
+            <p className="rounded-[18px] border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">{custody.message}</p>
+          )}
+
+          <form onSubmit={onSwap} className="relative overflow-hidden rounded-[18px] border border-violet-200 bg-violet-50/60 p-4 sm:p-5">
+            <span className="absolute left-5 right-5 top-0 h-[3px] rounded-b bg-gradient-to-r from-violet-500 to-blue-500" />
+            <SectionTitle icon={HeartHandshake} title="Trocar / adicionar responsável"
+              sub="Guiado: o novo responsável entra como principal e o anterior sai com histórico e motivo" />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className={`${LABEL} mb-1.5 block`} htmlFor="swap-name">Nome (pessoa física)</label>
+                <input id="swap-name" required className={INPUT} placeholder="Nome completo" value={swap.name} onChange={(e) => setSwap({ ...swap, name: e.target.value })} />
+              </div>
+              <div>
+                <label className={`${LABEL} mb-1.5 block`} htmlFor="swap-document">CPF</label>
+                <input id="swap-document" required inputMode="numeric" className={INPUT} placeholder="000.000.000-00" value={swap.document} onChange={(e) => setSwap({ ...swap, document: e.target.value })} />
+              </div>
+              <div>
+                <label className={`${LABEL} mb-1.5 block`} htmlFor="swap-birth">Nascimento</label>
+                <input id="swap-birth" type="date" className={INPUT} value={swap.birthDate} onChange={(e) => setSwap({ ...swap, birthDate: e.target.value })} />
+              </div>
+              <div>
+                <label className={`${LABEL} mb-1.5 block`} htmlFor="swap-relationship">Parentesco</label>
+                <select id="swap-relationship" className={INPUT} value={swap.relationship} onChange={(e) => setSwap({ ...swap, relationship: e.target.value })}>
+                  <option value="mae">Mãe</option><option value="pai">Pai</option><option value="outro">Outro</option>
+                </select>
+              </div>
+              <div className="sm:col-span-2">
+                <label className={`${LABEL} mb-1.5 block`} htmlFor="swap-reason">Motivo da troca (obrigatório)</label>
+                <input id="swap-reason" required className={INPUT} placeholder="Ex.: mudança de guarda, falecimento" value={swap.reason} onChange={(e) => setSwap({ ...swap, reason: e.target.value })} />
+              </div>
+            </div>
+            <button disabled={busy} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(124,58,237,.55)] disabled:opacity-50">
+              {busy && <Loader2 size={15} className="animate-spin" />} Salvar novo responsável
+            </button>
+          </form>
+        </div>
+      )}
+
+      {!p.guardianOf.length && !p.isMinor && (
+        <div className={CARD}>
+          <EmptyState icon={HeartHandshake} title="Sem vínculos de responsabilidade"
+            text="Esta pessoa não é responsável por nenhum menor e não tem responsáveis vinculados." />
+        </div>
+      )}
+    </div>
+  )
+}
+
+const ROLE_DOT: Record<ParceiroRole, string> = {
+  cliente: 'from-blue-600 to-cyan-500',
+  indicador: 'from-amber-500 to-orange-400',
+  fornecedor: 'from-emerald-500 to-cyan-500',
+  responsavel: 'from-violet-500 to-blue-500',
+}
+
+function HistoricoTab({ p }: { p: Parceiro }) {
+  if (!p.roleHistory.length) {
+    return (
+      <div className={`${CARD} p-4 sm:p-5`}>
+        <SectionTitle icon={History} title="Histórico de papéis" sub="A trajetória desta pessoa no escritório" />
+        <EmptyState icon={History} title="Histórico ainda não registrado"
+          text="O histórico aparece quando a tabela de papéis estiver ativa no banco. Enquanto isso, valem os papéis atuais abaixo." />
+        <div className="flex flex-wrap items-center justify-center gap-2 pb-2">
+          <span className={LABEL}>Papéis atuais</span>
+          <RoleBadges roles={p.roles} />
+        </div>
+      </div>
+    )
+  }
+  const entries = [...p.roleHistory].sort((a, b) =>
+    String(b.validFrom || '').localeCompare(String(a.validFrom || '')))
+  return (
+    <div className={`${CARD} p-4 sm:p-5`}>
+      <SectionTitle icon={History} title="Histórico de papéis"
+        sub="Cada papel com começo, fim e origem — nada é apagado, só encerrado" />
+      <ol className="relative ml-3 space-y-4 border-l-2 border-dashed border-[#c9d8ee] pl-6">
+        {entries.map((h, i) => {
+          const current = !h.validUntil
+          return (
+            <li key={i} className="relative">
+              <span aria-hidden="true" className={`absolute -left-[33px] top-3 grid h-5 w-5 place-items-center rounded-full bg-gradient-to-br ${ROLE_DOT[h.role]} ring-4 ring-white`}>
+                <span className="h-1.5 w-1.5 rounded-full bg-white" />
+              </span>
+              <div className={`rounded-2xl border p-4 ${current ? 'border-[#e3e8f2] bg-[#f9fbfe]' : 'border-[#e8eef5] bg-white opacity-80'}`}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-extrabold text-slate-900">{ROLE_LABELS[h.role]}</span>
+                  {current
+                    ? <span className="syn-pill border border-emerald-200 bg-emerald-50 text-emerald-700"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Vigente</span>
+                    : <span className="syn-pill border border-slate-200 bg-slate-100 text-slate-500">Encerrado</span>}
+                </div>
+                <p className="mt-1.5 inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-slate-500">
+                  <CalendarDays size={13} className="text-slate-400" />
+                  Desde {formatDateOnlyBR(h.validFrom)}
+                  {h.validUntil ? <> até {formatDateOnlyBR(h.validUntil)}</> : <> até hoje</>}
+                  {h.source && <span className="syn-pill border border-blue-200 bg-[#edf5ff] text-blue-700">Origem: {h.source}</span>}
+                </p>
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+    </div>
   )
 }
 
@@ -240,15 +866,22 @@ function SupplierForm({ clientId, initialServices, initialPix, onMsg }: { client
     onMsg(error ? (/does not exist|schema cache/i.test(error.message) ? 'Estrutura de fornecedores ainda não existe no banco — dados não gravados.' : error.message) : 'Dados de fornecedor salvos.')
   }
   return (
-    <form onSubmit={save} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
-      <input aria-label="Serviços do fornecedor" className={INPUT} placeholder="Serviços prestados" value={services} onChange={(e) => setServices(e.target.value)} />
-      <input aria-label="Chave PIX do fornecedor" className={INPUT} placeholder="Chave PIX" value={pix} onChange={(e) => setPix(e.target.value)} />
-      <button className={BTN} type="submit">Salvar</button>
+    <form onSubmit={save} className={`${CARD} p-4 sm:p-5`}>
+      <SectionTitle icon={Truck} title="Dados do fornecedor" sub="Serviços prestados e chave PIX para pagamento" />
+      <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <div>
+          <label className={`${LABEL} mb-1.5 block`} htmlFor="supplier-services">Serviços prestados</label>
+          <input id="supplier-services" className={INPUT} placeholder="Ex.: perícias, diligências" value={services} onChange={(e) => setServices(e.target.value)} />
+        </div>
+        <div>
+          <label className={`${LABEL} mb-1.5 block`} htmlFor="supplier-pix">Chave PIX</label>
+          <input id="supplier-pix" className={INPUT} placeholder="CPF, e-mail, telefone ou chave aleatória" value={pix} onChange={(e) => setPix(e.target.value)} />
+        </div>
+        <button className={`${BTN_PRIMARY} px-5`} type="submit">Salvar</button>
+      </div>
     </form>
   )
 }
-
-const DADOS_LABEL = 'mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-400'
 
 /** Edição cadastral essencial (endereço/contato do formulário antigo). */
 function DadosForm({ p, userId, onSaved }: { p: Parceiro; userId: number | null; onSaved: (msg: string) => void }) {
@@ -261,12 +894,28 @@ function DadosForm({ p, userId, onSaved }: { p: Parceiro; userId: number | null;
     city: p.city || '', uf: p.uf || '', cep: p.cep || '', pisNisNit: p.pisNisNit || '',
   })
   const [saving, setSaving] = useState(false)
-  const set = (key: keyof typeof form) => (event: React.ChangeEvent<HTMLInputElement>) =>
-    setForm((current) => ({ ...current, [key]: event.target.value }))
-  const field = (key: keyof typeof form, label: string, type = 'text') => (
+  const set = (key: keyof typeof form) => (event: React.ChangeEvent<HTMLInputElement>) => {
+    let value = event.target.value
+    // Máscaras de digitação: telefone e CEP já nascem formatados.
+    if (key === 'phone') {
+      const d = onlyDigits(value).slice(0, 11)
+      value = d.length <= 2 ? d : d.length <= 6 ? `(${d.slice(0, 2)}) ${d.slice(2)}`
+        : d.length <= 10 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`
+        : `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`
+    }
+    if (key === 'cep') {
+      const d = onlyDigits(value).slice(0, 8)
+      value = d.length <= 5 ? d : `${d.slice(0, 5)}-${d.slice(5)}`
+    }
+    if (key === 'uf') value = value.toUpperCase().slice(0, 2)
+    setForm((current) => ({ ...current, [key]: value }))
+  }
+  const field = (key: keyof typeof form, label: string, type = 'text', placeholder?: string) => (
     <div>
-      <label className={DADOS_LABEL} htmlFor={`dados-${key}`}>{label}</label>
-      <input id={`dados-${key}`} type={type} className={INPUT} value={form[key]} onChange={set(key)} />
+      <label className={`${LABEL} mb-1.5 block`} htmlFor={`dados-${key}`}>{label}</label>
+      <input id={`dados-${key}`} type={type} className={INPUT} placeholder={placeholder}
+        inputMode={key === 'phone' || key === 'cep' ? 'numeric' : undefined}
+        value={form[key]} onChange={set(key)} />
     </div>
   )
   const save = async (event: React.FormEvent) => {
@@ -277,32 +926,31 @@ function DadosForm({ p, userId, onSaved }: { p: Parceiro; userId: number | null;
     onSaved(result.error || 'Dados cadastrais salvos.')
   }
   return (
-    <form onSubmit={save} className="rounded-2xl border border-slate-100 bg-slate-50/60 p-4">
-      <h3 className="mb-3 font-bold text-slate-800">Editar dados cadastrais</h3>
-      <div className="grid gap-3 sm:grid-cols-3">
+    <form onSubmit={save} className={`${CARD} p-4 sm:p-5`}>
+      <span className="absolute left-5 right-5 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
+      <SectionTitle icon={User} title="Editar dados cadastrais"
+        sub="Documento e papéis não mudam aqui — documento é a identidade do cadastro único" />
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {field('name', 'Nome completo')}
-        {field('phone', 'Telefone')}
-        {field('email', 'E-mail', 'email')}
+        {field('phone', 'Telefone', 'tel', '(00) 00000-0000')}
+        {field('email', 'E-mail', 'email', 'nome@exemplo.com.br')}
         {field('birthDate', 'Nascimento', 'date')}
         {field('civilStatus', 'Estado civil')}
         {field('nationality', 'Nacionalidade')}
         {field('profession', 'Profissão')}
         {field('pisNisNit', 'PIS/NIS/NIT')}
-        {field('cep', 'CEP')}
+        {field('cep', 'CEP', 'text', '00000-000')}
         {field('address', 'Logradouro')}
         {field('addressNumber', 'Número')}
         {field('addressComplement', 'Complemento')}
         {field('neighborhood', 'Bairro')}
         {field('city', 'Cidade')}
-        {field('uf', 'UF')}
+        {field('uf', 'UF', 'text', 'SP')}
       </div>
-      <button type="submit" disabled={saving}
-        className="mt-3 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+      <button type="submit" disabled={saving} className={`${BTN_PRIMARY} mt-4`}>
+        {saving && <Loader2 size={15} className="animate-spin" />}
         {saving ? 'Salvando…' : 'Salvar dados'}
       </button>
-      <p className="mt-2 text-[11px] text-slate-400">
-        Documento e papéis não mudam aqui — documento é a identidade do cadastro único.
-      </p>
     </form>
   )
 }

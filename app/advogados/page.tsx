@@ -20,7 +20,9 @@ import {
 } from 'lucide-react'
 import { motion } from 'motion/react'
 import DashboardLayout from '../dashboard-layout'
-import { supabase, isSupabaseConfigured } from '@/lib/supabase'
+import { supabase, getSupabase, isSupabaseConfigured } from '@/lib/supabase'
+import { getSessionOrganizationId } from '@/lib/session-token'
+import { buildLawyerPayload } from '@/lib/lawyers'
 import { useAuth } from '@/lib/auth'
 import { toast } from 'sonner'
 import { cn, formatDate, normalizeSearchText } from '@/lib/utils'
@@ -51,6 +53,7 @@ interface Lawyer {
   oab_number: string
   uf_oab: string
   environment?: string
+  organization_id?: string | null
   specialty: string
   color_code: string
   is_partner: boolean
@@ -245,7 +248,8 @@ export default function LawyersPage() {
       const legacyUf = (lawyer.oab_number || '').match(/([A-Za-z]{2})$/)?.[1]?.toUpperCase() || ''
       setFormData({
         user_id: lawyer.user_id,
-        name: lawyer.name || '',
+        // Nome exibido: do usuário vinculado ou do cadastro manual.
+        name: lawyer.users?.name || lawyer.name || '',
         is_manual: !lawyer.user_id,
         oab_number: (lawyer.oab_number || '').replace(/[A-Za-z]{2}$/, ''),
         uf_oab: lawyer.uf_oab || legacyUf,
@@ -277,7 +281,7 @@ export default function LawyersPage() {
       return
     }
 
-    if (formData.is_manual && !formData.name.trim()) {
+    if (!formData.name.trim()) {
       toast.error('Digite o nome do advogado')
       return
     }
@@ -297,16 +301,13 @@ export default function LawyersPage() {
     const targetEnvironment = editingLawyer?.environment || getAppEnv()
 
     try {
-      const payload: Record<string, any> = {
-        user_id: formData.is_manual ? null : formData.user_id,
-        name: formData.is_manual ? formData.name : null,
-        oab_number: oabNumber,
-        uf_oab: ufOab,
-        specialty: formData.specialty,
-        color_code: formData.color_code,
-        is_partner: formData.is_partner,
-        updated_at: new Date().toLocaleString('sv-SE', { timeZone: 'America/Sao_Paulo' }).replace(' ', 'T') + '.000Z'
-      }
+      const sessionOrganizationId = getSessionOrganizationId()
+      const payload: Record<string, any> = buildLawyerPayload(formData, {
+        // Legado sem organização é adotado pela organização da sessão.
+        organizationId: editingLawyer && !editingLawyer.organization_id
+          ? sessionOrganizationId
+          : undefined,
+      })
 
       if (!editingLawyer) payload.environment = targetEnvironment
 
@@ -322,12 +323,38 @@ export default function LawyersPage() {
       }
 
       if (editingLawyer) {
-        const { error } = await supabase
+        // Nome de advogado vinculado mora em users.name: atualiza lá primeiro,
+        // conferindo o retorno — nada de salvar fingindo.
+        if (!formData.is_manual && formData.user_id) {
+          const { data: updatedUser, error: userError } = await supabase
+            .from('users')
+            .update({ name: formData.name.trim() })
+            .eq('id', formData.user_id)
+            .select('id, name')
+          if (userError) throw userError
+          if (!updatedUser?.length) {
+            throw new Error('O nome não foi atualizado: nenhum usuário foi alterado. Verifique sua permissão e tente de novo.')
+          }
+        }
+
+        // Escopo explícito id + environment + organization, sem depender do
+        // filtro automático: registro legado sem organização (null) era
+        // filtrado para fora do update, que afetava 0 linhas sem erro e a
+        // tela dizia "sucesso" com o nome antigo.
+        let query = getSupabase()
           .from('lawyers')
           .update(payload)
           .eq('id', editingLawyer.id)
+          .eq('environment', targetEnvironment)
+        query = editingLawyer.organization_id
+          ? query.eq('organization_id', editingLawyer.organization_id)
+          : query.is('organization_id', null)
+        const { data: updated, error } = await query.select('id, name, user_id, environment, organization_id')
 
         if (error) throw error
+        if (!updated?.length) {
+          throw new Error('Nada foi atualizado: o registro não foi encontrado neste ambiente/organização ou sua permissão não permite alterar. Recarregue a lista e tente de novo.')
+        }
         toast.success('Advogado atualizado com sucesso')
       } else {
         if (!formData.is_manual) {
@@ -338,11 +365,27 @@ export default function LawyersPage() {
           }
         }
 
-        const { error } = await supabase
+        if (!formData.is_manual && formData.user_id) {
+          const { data: updatedUser, error: userError } = await supabase
+            .from('users')
+            .update({ name: formData.name.trim() })
+            .eq('id', formData.user_id)
+            .select('id, name')
+          if (userError) throw userError
+          if (!updatedUser?.length) {
+            throw new Error('O nome não foi atualizado: nenhum usuário foi alterado. Verifique sua permissão e tente de novo.')
+          }
+        }
+
+        const { data: inserted, error } = await supabase
           .from('lawyers')
           .insert([payload])
+          .select('id')
 
         if (error) throw error
+        if (!inserted?.length) {
+          throw new Error('O advogado não foi cadastrado: nenhum registro foi criado. Verifique sua permissão e tente de novo.')
+        }
         toast.success('Advogado cadastrado com sucesso')
       }
 
@@ -362,17 +405,26 @@ export default function LawyersPage() {
     if (!confirm('Tem certeza que deseja excluir este advogado?')) return
 
     try {
-      const { error } = await supabase
+      const target = lawyers.find(l => l.id === id)
+      let query = getSupabase()
         .from('lawyers')
         .delete()
         .eq('id', id)
+        .eq('environment', target?.environment || getAppEnv())
+      query = target?.organization_id
+        ? query.eq('organization_id', target.organization_id)
+        : query.is('organization_id', null)
+      const { data: deleted, error } = await query.select('id')
 
       if (error) throw error
+      if (!deleted?.length) {
+        throw new Error('Nada foi excluído: o registro não foi encontrado neste ambiente/organização ou sua permissão não permite excluir.')
+      }
       toast.success('Advogado excluído com sucesso')
       fetchData()
     } catch (error: any) {
       console.error('Error deleting lawyer:', error)
-      toast.error('Erro ao excluir advogado')
+      toast.error(error.message || 'Erro ao excluir advogado')
     }
   }
 
@@ -733,7 +785,7 @@ export default function LawyersPage() {
               </div>
             )}
 
-            {(!editingLawyer || formData.is_manual) && (
+            {(
               <FormSection title={editingLawyer ? 'Dados do advogado' : 'Origem do cadastro'} icon={UserPlus}>
                 {!editingLawyer && (
                   <div>
@@ -773,7 +825,11 @@ export default function LawyersPage() {
                     <select
                       className={FIELD_CLASS}
                       value={formData.user_id || ''}
-                      onChange={(e) => setFormData({ ...formData, user_id: e.target.value || undefined })}
+                      onChange={(e) => setFormData({
+                        ...formData,
+                        user_id: e.target.value || undefined,
+                        name: users.find(u => u.id === e.target.value)?.name || formData.name,
+                      })}
                       required
                     >
                       <option value="">Selecione um usuário...</option>
@@ -787,19 +843,22 @@ export default function LawyersPage() {
                   </div>
                 )}
 
-                {formData.is_manual && (
-                  <div>
-                    <label className={LABEL_CLASS}>Nome do Advogado</label>
-                    <input
-                      type="text"
-                      className={FIELD_CLASS}
-                      placeholder="Digite o nome completo..."
-                      value={formData.name}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      required
-                    />
-                  </div>
-                )}
+                <div>
+                  <label className={LABEL_CLASS}>Nome do Advogado</label>
+                  <input
+                    type="text"
+                    className={FIELD_CLASS}
+                    placeholder="Digite o nome completo..."
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    required
+                  />
+                  {!formData.is_manual && (
+                    <p className="mt-1 text-[10px] italic text-slate-500">
+                      Advogado vinculado a um usuário: alterar aqui atualiza o nome desse usuário no sistema.
+                    </p>
+                  )}
+                </div>
               </FormSection>
             )}
 

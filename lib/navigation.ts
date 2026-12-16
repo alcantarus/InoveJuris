@@ -34,6 +34,7 @@ export const WORKSPACE_OPEN_EVENT = 'ij-workspace-open'
 export const MODULE_LABELS: Record<string, string> = {
   '/': 'Dashboard',
   '/clientes': 'Parceiros',
+  '/parceiros': 'Parceiros',
   '/advogados': 'Advogados',
   '/processos': 'Processos',
   '/documentos': 'Documentos',

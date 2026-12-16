@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { Loader2, Search, UserCheck } from 'lucide-react'
+import { HeartHandshake, Inbox, Loader2, Search } from 'lucide-react'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import { searchPeople } from '@/lib/clients'
 
@@ -19,6 +19,15 @@ interface GuardianPickerProps {
   placeholder?: string
   onSelect: (candidate: GuardianCandidate) => void
 }
+
+const formatDocument = (value?: string | null) => {
+  const digits = String(value || '').replace(/\D/g, '')
+  if (digits.length === 11) return digits.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4')
+  if (digits.length === 14) return digits.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5')
+  return value || ''
+}
+const initials = (name: string) =>
+  name.trim().split(/\s+/).map((part) => part[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || '?'
 
 /** Busca clientes do mesmo ambiente para vincular como responsável legal. */
 export function GuardianPicker({
@@ -113,7 +122,7 @@ export function GuardianPicker({
       </div>
 
       {open && term.length >= 2 && (
-        <div className="absolute z-30 left-0 right-0 mt-1 max-h-56 overflow-auto rounded-xl border border-slate-200 bg-white shadow-lg">
+        <div className="syn-scroll absolute left-0 right-0 z-30 mt-2 max-h-64 overflow-auto rounded-[18px] border border-[#e3e8f2] bg-white p-1.5 shadow-[0_18px_40px_rgba(20,35,70,.16)]">
           {results.length > 0 ? (
             results.map(client => (
               <button
@@ -124,21 +133,35 @@ export function GuardianPicker({
                   setOpen(false)
                   setQuery('')
                 }}
-                className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm text-slate-700 hover:bg-blue-50"
+                className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm text-slate-700 transition hover:bg-[#f6faff]"
               >
-                <UserCheck size={15} className="shrink-0 text-blue-500" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{client.name}</span>
-                  {client.email && <span className="block truncate text-[11px] text-slate-400">{client.email}</span>}
+                <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-blue-600 text-xs font-extrabold text-white">
+                  {initials(client.name)}
                 </span>
-                {client.document && (
-                  <span className="shrink-0 font-mono text-xs text-slate-400">{client.document}</span>
-                )}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-extrabold text-slate-800">{client.name}</span>
+                  <span className="block truncate text-[11px] font-medium text-slate-400">
+                    {[formatDocument(client.document), client.email].filter(Boolean).join(' · ') || 'Sem documento/e-mail'}
+                  </span>
+                </span>
+                <span className="syn-pill shrink-0 border border-violet-200 bg-violet-50 text-violet-700">
+                  <HeartHandshake size={12} /> Vincular
+                </span>
               </button>
             ))
           ) : (
-            <div className="px-3 py-3 text-sm text-slate-500">
-              {loading ? 'Carregando clientes...' : 'Nenhum cliente encontrado.'}
+            <div className="flex flex-col items-center gap-2 px-4 py-6 text-center">
+              <span className="grid h-10 w-10 place-items-center rounded-full border border-dashed border-[#c9d8ee] bg-[#f6faff] text-blue-500">
+                {loading ? <Loader2 size={17} className="animate-spin" /> : <Inbox size={17} />}
+              </span>
+              <p className="text-sm font-bold text-slate-700">
+                {loading ? 'Buscando pessoas…' : 'Nenhuma pessoa encontrada'}
+              </p>
+              {!loading && (
+                <p className="max-w-xs text-xs leading-relaxed text-slate-500">
+                  Confira o nome ou documento — ou cadastre o responsável no formulário rápido.
+                </p>
+              )}
             </div>
           )}
         </div>

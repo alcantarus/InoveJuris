@@ -17,7 +17,7 @@
 // avisa no retorno e a tela mostra o aviso — nunca finge que gravou.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { Check, FileText, History, Loader2, PenLine, Plus, Sprout, Upload } from 'lucide-react'
+import { Check, Copy, FileText, History, Loader2, PenLine, Plus, Sprout, Upload } from 'lucide-react'
 import {
   analyzeTemplateFile,
   createDocumentTemplate,
@@ -78,7 +78,7 @@ export function TemplateStudio() {
   const [editorState, setEditorState] = useState<VisualEditorState | null>(null)
   const [savedSignature, setSavedSignature] = useState<string | null>(null)
   const [busy, setBusy] = useState<
-    '' | 'analyzing' | 'saving' | 'publishing' | 'reviewing' | 'seed' | 'opening' | 'creating'
+    '' | 'analyzing' | 'saving' | 'publishing' | 'reviewing' | 'seed' | 'opening' | 'creating' | 'duplicating'
   >('')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -213,6 +213,60 @@ export function TemplateStudio() {
           `Versão ${detail.version.version} (${STATUS_LABEL[detail.version.status]}) aberta relendo o arquivo Word salvo no Acervo, com os vínculos já gravados. Editar e salvar cria uma nova versão rascunho.`
         )
       }
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setBusy('')
+    }
+  }
+
+  /** Duplica o modelo selecionado (versão mais recente) para criar variação. */
+  async function handleDuplicateTemplate() {
+    const source = templates.find((template) => template.id === templateId)
+    if (!source) {
+      setError('Selecione o modelo que você quer duplicar.')
+      return
+    }
+    const candidates = versions
+      .filter((version) => version.template_id === templateId && version.status !== 'retired')
+      .sort((a, b) => b.version - a.version)
+    const target = candidates.find((version) => version.status === 'published') ?? candidates[0]
+    if (!target) {
+      setError('Este modelo ainda não tem versão salva para duplicar.')
+      return
+    }
+    setBusy('duplicating')
+    setError('')
+    setMessage('')
+    try {
+      const detail = await getTemplateVersion(templateId, target.id)
+      const serverBindings = bindingsFromServer(detail.bindings)
+      let doc: EditorNode
+      let bindings: Bindings
+      if (detail.editorContent) {
+        doc = detail.editorContent as EditorNode
+        bindings = serverBindings
+      } else {
+        const blob = await downloadTemplateVersionFile(templateId, target.id)
+        const extracted = await extractTemplateFromDocx(blob)
+        doc = extracted.doc
+        bindings = { ...extracted.bindings, ...serverBindings }
+      }
+      const result = await createDocumentTemplate({
+        name: `Cópia de ${source.name}`.slice(0, 200),
+        category: source.category,
+        editorContent: doc,
+        bindings: persistableBindings(bindings, detail.tags, doc),
+      })
+      setTemplateId(result.template.id)
+      setFile(null)
+      setAnalysis(null)
+      openInEditor(doc, bindings)
+      setMessage(
+        `Modelo "${result.template.name}" criado a partir de "${source.name}" (versão ${target.version}), ` +
+          'já aberto no editor como rascunho. Renomeie e ajuste a variação; o modelo original não foi alterado.'
+      )
+      await refresh()
     } catch (err) {
       setError(errorMessage(err))
     } finally {
@@ -436,6 +490,10 @@ export function TemplateStudio() {
                 <button type="button" className={BTN_OUTLINE} disabled={!!busy || !templateId} onClick={handleOpenCurrentVersion}>
                   {busy === 'opening' ? <Loader2 size={15} className="animate-spin" /> : <PenLine size={15} />}
                   Abrir versão atual no editor
+                </button>
+                <button type="button" className={BTN_OUTLINE} disabled={!!busy || !templateId} onClick={handleDuplicateTemplate} title="Cria um modelo novo a partir deste, para fazer uma variação sem começar do zero">
+                  {busy === 'duplicating' ? <Loader2 size={15} className="animate-spin" /> : <Copy size={15} />}
+                  Duplicar modelo
                 </button>
               </div>
               <p className="m-0 mt-1 text-[11px] text-slate-400">
