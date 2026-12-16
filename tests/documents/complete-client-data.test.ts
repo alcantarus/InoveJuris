@@ -188,8 +188,9 @@ describe('confirmar grava na hora (sem depender de gerar)', () => {
       ['profession', 'advogado'],
     ])
     const row = admin.tables.clients.find((r: any) => r.id === 10 && r.environment === 'test')
-    expect(row.nationality).toBe('brasileira')
-    expect(row.profession).toBe('advogado')
+    expect(row).toBeDefined()
+    expect(row!.nationality).toBe('brasileira')
+    expect(row!.profession).toBe('advogado')
   })
 
   it('corrigir após confirmar substitui só o valor anterior confirmado', async () => {
@@ -203,7 +204,8 @@ describe('confirmar grava na hora (sem depender de gerar)', () => {
     )
     expect(saved[0].value).toBe('angolana')
     const row = admin.tables.clients.find((r: any) => r.id === 10 && r.environment === 'test')
-    expect(row.nationality).toBe('angolana')
+    expect(row).toBeDefined()
+    expect(row!.nationality).toBe('angolana')
   })
 
   it('valor diferente já no cadastro bloqueia com erro legível, sem sobrescrever', async () => {
