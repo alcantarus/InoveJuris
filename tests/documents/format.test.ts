@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   formatBoolean,
+  formatCep,
   formatCpfCnpj,
   formatCurrencyBRL,
   formatDateBR,
@@ -44,6 +45,13 @@ describe('formatadores pt-BR', () => {
     expect(formatCpfCnpj('123')).toBe('123')
   })
 
+  it('formata CEP', () => {
+    expect(formatCep('01310100')).toBe('01310-100')
+    expect(formatCep('01310-100')).toBe('01310-100')
+    expect(formatCep('123')).toBe('123')
+    expect(formatCep(null)).toBe('')
+  })
+
   it('formata booleano', () => {
     expect(formatBoolean(true)).toBe('Sim')
     expect(formatBoolean(false)).toBe('Nao')
@@ -54,6 +62,9 @@ describe('formatadores pt-BR', () => {
     expect(formatValue('2026-12-15', 'date')).toBe('15/12/2026')
     expect(formatValue(12500, 'currency')).toBe('R$ 12.500,00')
     expect(formatValue('  texto  ', 'text')).toBe('texto')
+    expect(formatValue('12345678909', 'cpf-cnpj')).toBe('123.456.789-09')
+    expect(formatValue('11222333000181', 'cpf-cnpj')).toBe('11.222.333/0001-81')
+    expect(formatValue('01310100', 'cep')).toBe('01310-100')
     expect(formatValue(undefined, 'text')).toBe('')
   })
 

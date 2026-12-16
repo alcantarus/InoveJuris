@@ -2,7 +2,7 @@
 // Puro: nao acessa banco. Recebe os vinculos ja carregados de v_client_guardians.
 
 import type { GuardianLink, RelationshipType } from '@/lib/client-guardians'
-import { toDateParts } from './format'
+import { formatCep, formatCpfCnpj, toDateParts } from './format'
 
 export type RepresentationType = 'representacao' | 'assistencia' | 'nenhuma'
 export type SignerRole = 'responsavel' | 'responsavel2' | 'menor'
@@ -51,6 +51,8 @@ export interface RepresentationContext {
   responsavel: PartyVariables | null
   responsavel2: PartyVariables | null
   representacao: { tipo: RepresentationType; precisa: boolean; frase: string }
+  /** Adulto com curador vinculado (representacao mesmo com 18+). */
+  curatelado: boolean
   guarda: { compartilhada: boolean; tipo: string | null }
   assinaturas: SignerRole[]
   vinculos: Array<{ relationshipId: number; clientId: number; relacao: string }>
@@ -106,7 +108,7 @@ export function formatAddress(party: PartyInput): string {
   const line1 = [party.address, party.addressNumber].filter(Boolean).join(', ')
   const line2 = [party.addressComplement, party.neighborhood].filter(Boolean).join(' · ')
   const line3 = [party.city, party.uf].filter(Boolean).join('/')
-  const line4 = party.cep ? `CEP ${party.cep}` : ''
+  const line4 = party.cep ? `CEP ${formatCep(party.cep)}` : ''
   return [line1, line2, line3, line4].filter(Boolean).join(' · ')
 }
 
@@ -115,7 +117,7 @@ export function formatQualification(party: PartyInput): string {
   if (party.name) parts.push(party.name)
   if (party.civilStatus) parts.push(party.civilStatus.toLowerCase())
   if (party.profession) parts.push(party.profession.toLowerCase())
-  if (party.document) parts.push(`portador(a) do CPF nº ${party.document}`)
+  if (party.document) parts.push(`portador(a) do CPF nº ${formatCpfCnpj(party.document)}`)
   if (party.rg) parts.push(`RG nº ${party.rg}`)
   const address = formatAddress(party)
   if (address) parts.push(`residente e domiciliado(a) em ${address}`)
@@ -127,7 +129,7 @@ export function buildRepresentationPhrase(principals: GuardianParty[], tipo: Rep
   const verb = tipo === 'assistencia' ? 'assistido(a)' : 'representado(a)'
   const people = principals.map((party) => {
     const relation = POSSESSIVE[party.relationshipType]
-    const document = party.document ? `, portador(a) do CPF nº ${party.document}` : ''
+    const document = party.document ? `, portador(a) do CPF nº ${formatCpfCnpj(party.document)}` : ''
     return `${relation}, ${party.name ?? ''}${document}`
   })
   const joined = people.length === 1 ? people[0] : `${people.slice(0, -1).join('; ')} e por ${people[people.length - 1]}`
@@ -137,7 +139,7 @@ export function buildRepresentationPhrase(principals: GuardianParty[], tipo: Rep
 function partyVariables(party: GuardianParty): PartyVariables {
   return {
     nome: String(party.name ?? ''),
-    cpf: String(party.document ?? ''),
+    cpf: formatCpfCnpj(party.document ?? ''),
     rg: String(party.rg ?? ''),
     qualificacao: formatQualification(party),
     endereco: formatAddress(party),
@@ -183,7 +185,7 @@ export function resolveRepresentation(input: {
   return {
     menor: {
       nome: String(input.menor.name ?? ''),
-      cpf: String(input.menor.document ?? ''),
+      cpf: formatCpfCnpj(input.menor.document ?? ''),
       nascimento: input.menor.birthDate ?? null,
       idade,
       qualificacao: formatQualification(input.menor),
@@ -191,6 +193,7 @@ export function resolveRepresentation(input: {
     responsavel: primary ? partyVariables(primary) : null,
     responsavel2: second ? partyVariables(second) : null,
     representacao: { tipo, precisa, frase: buildRepresentationPhrase(principals, tipo) },
+    curatelado: hasCuratorship,
     guarda: { compartilhada, tipo: primary?.guardianshipType ?? null },
     assinaturas,
     vinculos: parties.map((party) => ({ relationshipId: party.relationshipId, clientId: party.clientId, relacao: party.relationshipLabel })),

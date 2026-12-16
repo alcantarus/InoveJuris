@@ -17,6 +17,7 @@ describe('buildDocumentContext', () => {
     })
 
     expect(context['clients.name']).toBe('Maria Silva')
+    expect(context['clients.document']).toBe('123.456.789-09')
     expect(context['clients.birthDate']).toBe('20/05/1990')
     expect(context['clients.city']).toBe('Sao Paulo')
     expect(context['clients.email']).toBe('')

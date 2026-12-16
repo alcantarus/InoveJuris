@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest'
+import {
+  DOCUMENT_KITS,
+  buildMatrix,
+  filterByClient,
+  matchKitTemplates,
+  minorLabel,
+  suggestFileName,
+  summarizeReadiness,
+  uniqueZipName,
+} from './batch-logic'
+
+const templates = [
+  { id: 't1', name: 'Procuração Ad Judicia', category: 'Inicial', published: true },
+  { id: 't2', name: 'Contrato de Honorários', category: 'Inicial', published: true },
+  { id: 't3', name: 'Declaração de Hipossuficiência', category: 'Inicial', published: false },
+]
+
+describe('matriz do lote', () => {
+  it('cruza modelos × clientes com nome "Tipo - Cliente"', () => {
+    const matrix = buildMatrix(
+      templates.slice(0, 2),
+      [
+        { id: 1, name: 'Maria Silva' },
+        { id: 2, name: 'João Souza' },
+      ],
+      { 1: { processId: 9 } }
+    )
+    expect(matrix).toHaveLength(4)
+    expect(matrix[0].fileName).toBe('Procuração Ad Judicia - Maria Silva')
+    expect(matrix[0].extras.processId).toBe(9)
+    expect(matrix[3].clientName).toBe('João Souza')
+  })
+
+  it('preserva nome editado e valores manuais ao reconstruir', () => {
+    const matrix = buildMatrix(templates.slice(0, 1), [{ id: 1, name: 'Maria' }], {}, {
+      't1:1': { fileName: 'Nome meu', manualValues: { cpf: '123' } },
+    })
+    expect(matrix[0].fileName).toBe('Nome meu')
+    expect(matrix[0].manualValues.cpf).toBe('123')
+  })
+
+  it('kit só seleciona modelo publicado que casa com a palavra-chave', () => {
+    const matched = matchKitTemplates(DOCUMENT_KITS[0], templates)
+    expect(matched.map((template) => template.id)).toEqual(['t1', 't2'])
+  })
+
+  it('filtra processo/contrato pelo cliente quando há vínculo', () => {
+    const rows = [
+      { id: 1, client_id: 10 },
+      { id: 2, client_id: 20 },
+    ]
+    expect(filterByClient(rows, 10)).toEqual({ rows: [rows[0]], filtered: true })
+    expect(filterByClient<{ id: number; client_id?: number | null }>([{ id: 3 }], 10).filtered).toBe(false)
+  })
+
+  it('rotula menor representado/assistido', () => {
+    expect(minorLabel({ isMinor: true, kind: 'representacao', guardianRelation: 'mãe' })).toBe(
+      'menor representado por mãe'
+    )
+    expect(minorLabel({ isMinor: true, kind: 'assistencia', guardianRelation: 'pai' })).toBe(
+      'menor assistido por pai'
+    )
+    expect(minorLabel({ isMinor: false })).toBeNull()
+  })
+
+  it('resume prontidão e evita nome repetido no zip', () => {
+    expect(summarizeReadiness([{ ready: true }, { ready: false }])).toEqual({
+      total: 2,
+      ready: 1,
+      blocked: 1,
+    })
+    const used = new Set<string>()
+    expect(uniqueZipName('a.docx', used)).toBe('a.docx')
+    expect(uniqueZipName('a.docx', used)).toBe('a (2).docx')
+    expect(suggestFileName('Petição: inicial', 'Ana/Maria')).toBe('Petição inicial - Ana Maria')
+  })
+})

@@ -26,7 +26,11 @@ function documentErrorResponse(error: unknown): NextResponse | null {
       ? 503
       : code === 'INTEGRITY_MISMATCH'
         ? 409
-        : code === 'TEMPLATE_NOT_PUBLISHED'
+        : code === 'TEMPLATE_NOT_PUBLISHED' ||
+            code.endsWith('_MISMATCH') ||
+            code.endsWith('_UNLINKED') ||
+            code === 'GUARDIAN_REQUIRED' ||
+            code === 'GUARDIAN_CPF_MISSING'
           ? 422
           : 400
   return NextResponse.json(
@@ -66,7 +70,7 @@ export async function POST(request: Request) {
 
     const body = await request.json().catch(() => ({}))
     const clientId = intOrNull(body.clientId)
-    const client2Id = intOrNull(body.client2Id)
+    const client2Id = intOrNull(body.secondClientId ?? body.client2Id)
     const processId = intOrNull(body.processId)
     const contractId = intOrNull(body.contractId)
     const productId = intOrNull(body.productId)
@@ -88,7 +92,12 @@ export async function POST(request: Request) {
       productId,
       lawyerId,
       overrides: body.overrides,
+      manualValues: body.manualValues,
       mode: body.mode === 'preview' ? 'preview' : 'final',
+      // Salvamento automatico no Acervo pelo servidor (opcional; sem isso o
+      // comportamento e o de sempre: devolve o DOCX e o historico registra).
+      saveToAcervo: body.saveToAcervo === true,
+      fileName: typeof body.fileName === 'string' ? body.fileName.slice(0, 160) : undefined,
     })
 
     return new NextResponse(new Uint8Array(result.buffer), {
@@ -99,6 +108,10 @@ export async function POST(request: Request) {
         'Cache-Control': 'private, no-store',
         'X-Document-Id': result.documentId,
         'X-Missing-Tags': result.missingTags.join(','),
+        'X-Acervo-Status': result.acervoStatus ?? 'skipped',
+        ...(result.files?.find((file) => file.acervoFileId)
+          ? { 'X-Acervo-File-Id': String(result.files.find((file) => file.acervoFileId)?.acervoFileId) }
+          : {}),
       },
     })
   } catch (error) {

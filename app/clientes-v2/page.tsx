@@ -124,7 +124,14 @@ export default function ClientesPageV2() {
       try {
         const { data, error } = await supabase.from('clients').select('*').order('name')
         if (error) throw error
-        setClients(data || [])
+        // Parceiros F1: lista alternativa também só papel cliente.
+        const { fetchRolesForPeople, filterByRoles } = await import('@/lib/clients')
+        const rolesMap = await fetchRolesForPeople((data || []).map((c: any) => c.id))
+        setClients(filterByRoles((data || []).map((c: any) => ({
+          ...c,
+          roles: rolesMap ? (rolesMap.get(c.id) || []) : ['cliente'],
+          rolesKnown: rolesMap !== null,
+        })), ['cliente']))
       } catch (error: any) {
         console.error('Error fetching clients:', error.message)
       } finally {

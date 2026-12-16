@@ -20,7 +20,7 @@ export class NoopDocumentConverter implements DocumentConverter {
   readonly name = 'noop'
 
   async toPdf(_input: { docx: Buffer; fileName: string }): Promise<Buffer> {
-    pdfError('PDF_NOT_CONFIGURED', 'Conversao para PDF nao configurada neste ambiente.')
+    pdfError('PDF_NOT_CONFIGURED', 'PDF indisponível: conversor não configurado (GOTENBERG_URL ausente).')
   }
 }
 

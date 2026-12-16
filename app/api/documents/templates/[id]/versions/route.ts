@@ -4,6 +4,13 @@ import { createServiceRoleClient } from '@/lib/supabase-service'
 import { driveFileId } from '@/lib/documents/acervo'
 import { CATALOG_BY_SOURCE } from '@/lib/documents/catalog'
 import { logAccessAudit } from '@/lib/access-audit'
+import { createTemplateVersion } from '@/lib/documents/template-versions'
+import { documentErrorResponse } from '@/lib/documents/http'
+import {
+  bindingToRow,
+  isMissingColumnError,
+  normalizeBindingInputs,
+} from '@/lib/documents/bindings'
 
 export const runtime = 'nodejs'
 
@@ -18,9 +25,18 @@ interface BindingInput {
   sourceKey?: unknown
   required?: unknown
   formatter?: unknown
+  kind?: unknown
+  fixedText?: unknown
+  manualLabel?: unknown
 }
 
-/** Cria uma versao (rascunho) a partir de um arquivo ja existente no Acervo. */
+/**
+ * Cria uma versao (rascunho):
+ * - { editorContent, bindings } -> regenera o DOCX do conteudo do editor,
+ *   guarda no Acervo e cria a versao (lib/documents/template-versions).
+ * - { storagePath: 'drive://<files.id>', tags } -> arquivo ja no Acervo.
+ * Upload de arquivo Word: POST .../versions/upload (multipart).
+ */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const origin = request.headers.get('origin')
@@ -34,6 +50,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!UUID_RE.test(id)) return fail('Modelo invalido.')
 
     const body = await request.json().catch(() => ({}))
+
+    if (body.editorContent != null) {
+      const result = await createTemplateVersion(ctx, {
+        templateId: id,
+        editorContent: body.editorContent,
+        bindings: body.bindings ?? body.tags,
+      })
+      return NextResponse.json({ success: true, ...result }, { status: 201 })
+    }
+
     const storagePath = typeof body.storagePath === 'string' ? body.storagePath.trim() : ''
     const fileId = driveFileId(storagePath)
     if (!fileId) return fail('O modelo precisa estar no Acervo (drive://id).')
@@ -41,13 +67,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const tags: BindingInput[] = Array.isArray(body.tags) ? body.tags : []
     if (tags.length > 200) return fail('Variaveis demais no modelo.')
 
-    // Valida tudo antes de gravar qualquer coisa.
-    for (const item of tags) {
-      const tag = typeof item?.tag === 'string' ? item.tag.trim() : ''
-      if (!tag || tag.length > 200) return fail('Tag de variavel invalida.')
-      if (item?.sourceKey != null && !CATALOG_BY_SOURCE.has(String(item.sourceKey))) {
-        return fail(`Variavel desconhecida no catalogo: ${String(item.sourceKey)}`)
-      }
+    // Valida tudo antes de gravar qualquer coisa (catalog/fixed/manual).
+    const normalized = normalizeBindingInputs(tags)
+    if (!normalized) {
+      const unknown = tags.find(
+        (item) => item?.sourceKey != null && !CATALOG_BY_SOURCE.has(String(item.sourceKey))
+      )
+      return fail(
+        unknown
+          ? `Variavel desconhecida no catalogo: ${String(unknown.sourceKey)}`
+          : 'Tag de variavel invalida.'
+      )
     }
 
     const admin = createServiceRoleClient()
@@ -103,23 +133,20 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
     if (error || !created) return fail('Nao foi possivel salvar a versao.', 500)
 
-    if (tags.length > 0) {
-      const bindings = tags.map((item) => {
-        const sourceKey = item.sourceKey == null ? null : String(item.sourceKey)
-        const catalog = sourceKey ? CATALOG_BY_SOURCE.get(sourceKey) : undefined
-        return {
-          version_id: created.id,
-          tag: String(item.tag).trim(),
-          source_key: sourceKey,
-          data_type: catalog?.type ?? 'text',
-          is_required: item.required === true,
-          formatter: typeof item.formatter === 'string' ? item.formatter : null,
-          environment: ctx.environment,
-          organization_id: organizationId,
-        }
-      })
-
-      const { error: bindingError } = await admin.from('template_variable_bindings').insert(bindings)
+    let bindingKindsSaved = true
+    if (normalized.length > 0) {
+      const scope = { versionId: created.id, organizationId, environment: ctx.environment }
+      let { error: bindingError } = await admin
+        .from('template_variable_bindings')
+        .insert(normalized.map((binding) => bindingToRow(binding, scope, true)))
+      if (bindingError && isMissingColumnError(bindingError)) {
+        // Pre-SQL do editor: grava sem binding_kind/fixed_text/manual_label.
+        bindingKindsSaved = false
+        const retry = await admin
+          .from('template_variable_bindings')
+          .insert(normalized.map((binding) => bindingToRow(binding, scope, false)))
+        bindingError = retry.error
+      }
       if (bindingError) {
         // Nao deixa versao vazia para tras.
         await admin.from('document_template_versions').delete().eq('id', created.id)
@@ -138,8 +165,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       meta: { template_id: id, version },
     })
 
-    return NextResponse.json({ success: true, version: created }, { status: 201 })
+    return NextResponse.json({ success: true, version: created, bindingKindsSaved }, { status: 201 })
   } catch (error) {
+    const documentResponse = documentErrorResponse(error)
+    if (documentResponse) return documentResponse
     const authResponse = authErrorResponse(error)
     if (authResponse) return authResponse
     console.error('[documents/templates/versions]', error instanceof Error ? error.message : 'erro')

@@ -87,6 +87,14 @@ export function formatCpfCnpj(value: unknown): string {
   return original
 }
 
+/** CEP: 8 digitos viram 00000-000; outro formato sai como cadastrado. */
+export function formatCep(value: unknown): string {
+  const original = String(value ?? '').trim()
+  const digits = original.replace(/\D/g, '')
+  if (digits.length === 8) return `${digits.slice(0, 5)}-${digits.slice(5)}`
+  return original
+}
+
 export function formatBoolean(value: unknown): string {
   if (value === true || value === 'true' || value === 1 || value === '1') return 'Sim'
   if (value === false || value === 'false' || value === 0 || value === '0') return 'Nao'
@@ -105,6 +113,10 @@ export function formatValue(value: unknown, type: DocumentVariableType): string 
       return formatNumberBR(value)
     case 'boolean':
       return formatBoolean(value)
+    case 'cpf-cnpj':
+      return formatCpfCnpj(value)
+    case 'cep':
+      return formatCep(value)
     case 'auto':
     case 'text':
     default:

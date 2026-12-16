@@ -2,9 +2,8 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Loader2, Search, UserCheck } from 'lucide-react'
-import { supabase, isSupabaseConfigured } from '@/lib/supabase'
-import { getAppEnv } from '@/lib/env'
-import { removeAccents } from '@/lib/utils'
+import { isSupabaseConfigured } from '@/lib/supabase'
+import { searchPeople } from '@/lib/clients'
 
 export interface GuardianCandidate {
   id: number
@@ -49,36 +48,36 @@ export function GuardianPicker({
     return () => document.removeEventListener('mousedown', handleOutside)
   }, [])
 
-  // Carrega os clientes uma única vez e filtra localmente: assim a busca
-  // funciona com CPF/CNPJ formatado ou apenas dígitos, e também por e-mail.
+  // Parceiros F1/F6: busca no servidor (sem carregar 1.000 cadastros com
+  // CPF/e-mail). Qualquer pessoa serve, exceto parte contrária/testemunha.
   useEffect(() => {
     if (!isSupabaseConfigured) return
+    const term = query.trim()
+    if (term.length < 2) { setCandidates([]); return }
     let cancelled = false
-
-    async function loadCandidates() {
+    const timer = setTimeout(async () => {
       setLoading(true)
       try {
-        const { data, error } = await supabase
-          .from('clients')
-          .select('id, name, document, email')
-          .eq('environment', getAppEnv())
-          .order('name')
-          .limit(1000)
-        if (error) throw error
-        if (!cancelled) setCandidates((data || []) as GuardianCandidate[])
+        const people = await searchPeople(term, {
+          roles: ['cliente', 'responsavel', 'indicador', 'fornecedor'],
+          limit: 20,
+        })
+        if (!cancelled) {
+          setCandidates(people.map(person => ({
+            id: person.id,
+            name: person.name,
+            document: person.document,
+          })))
+        }
       } catch (error) {
         if (!cancelled) setCandidates([])
-        console.error('Erro ao carregar clientes para vínculo:', error)
+        console.error('Erro ao buscar responsáveis:', error)
       } finally {
         if (!cancelled) setLoading(false)
       }
-    }
-
-    loadCandidates()
-    return () => {
-      cancelled = true
-    }
-  }, [])
+    }, 300)
+    return () => { cancelled = true; clearTimeout(timer) }
+  }, [query])
 
   const excludedIds = useMemo(() => {
     const ids = new Set<number>()
@@ -89,28 +88,10 @@ export function GuardianPicker({
     return ids
   }, [excludeId, excludeIds])
 
-  const results = useMemo(() => {
-    const term = query.trim()
-    if (term.length < 2) return []
-    const normalized = removeAccents(term).toLowerCase()
-    const digits = term.replace(/\D/g, '')
-
-    return candidates
-      .filter(candidate => {
-        if (excludedIds.has(Number(candidate.id))) return false
-        const name = removeAccents(candidate.name || '').toLowerCase()
-        const email = removeAccents(candidate.email || '').toLowerCase()
-        const document = candidate.document || ''
-        const documentDigits = document.replace(/\D/g, '')
-        return (
-          name.includes(normalized) ||
-          email.includes(normalized) ||
-          document.toLowerCase().includes(normalized) ||
-          (digits.length >= 2 && documentDigits.includes(digits))
-        )
-      })
-      .slice(0, 20)
-  }, [candidates, excludedIds, query])
+  const results = useMemo(
+    () => candidates.filter(candidate => !excludedIds.has(Number(candidate.id))).slice(0, 20),
+    [candidates, excludedIds],
+  )
 
   const term = query.trim()
 

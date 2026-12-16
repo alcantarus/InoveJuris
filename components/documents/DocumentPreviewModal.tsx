@@ -67,7 +67,29 @@ export function parseDocxXml(xml: string): Block[] {
   return blocks
 }
 
-export function DocumentPreviewModal({ file, onClose }: { file: PreviewFile | null; onClose: () => void }) {
+/** Destaca pendências ([FALTA: ...] e etiquetas [[...]] não preenchidas) na prévia. */
+function highlightPending(text: string): React.ReactNode {
+  const parts = text.split(/(\[FALTA:[^\]]*\]|\[\[[^\]]+\]\])/g)
+  if (parts.length === 1) return text
+  return parts.map((part, index) =>
+    /^\[FALTA:/.test(part) || /^\[\[/.test(part) ? (
+      <mark key={index} className="rounded bg-rose-100 px-1 font-semibold text-rose-700">{part}</mark>
+    ) : (
+      <React.Fragment key={index}>{part}</React.Fragment>
+    )
+  )
+}
+
+export function DocumentPreviewModal({
+  file,
+  onClose,
+  missingTags,
+}: {
+  file: PreviewFile | null
+  onClose: () => void
+  /** Etiquetas que ficaram sem valor na geração (X-Missing-Tags). */
+  missingTags?: string[]
+}) {
   const [blocks, setBlocks] = useState<Block[]>([])
   const [error, setError] = useState('')
 
@@ -121,6 +143,12 @@ export function DocumentPreviewModal({ file, onClose }: { file: PreviewFile | nu
           </button>
         </div>
 
+        {missingTags && missingTags.length > 0 && (
+          <p className="m-0 border-b border-rose-200 bg-rose-50 px-5 py-2.5 text-xs font-semibold text-rose-700">
+            Documento gerado, mas sem valor para: {missingTags.join(', ')}. Confira o cadastro antes de assinar.
+          </p>
+        )}
+
         <div className="flex-1 overflow-auto p-5">
           <div className="mx-auto min-h-[420px] w-full max-w-2xl rounded-md border border-slate-200 bg-white px-9 py-10 shadow-[0_18px_40px_-24px_rgba(15,23,42,.35)]">
             {error ? (
@@ -135,7 +163,8 @@ export function DocumentPreviewModal({ file, onClose }: { file: PreviewFile | nu
                   className="mb-2.5 font-serif text-[13px] leading-relaxed text-slate-800"
                 >
                   {block.runs.map((run, runIndex) => {
-                    const content = run.bold ? <strong>{run.text}</strong> : run.text
+                    const highlighted = highlightPending(run.text)
+                    const content = run.bold ? <strong>{highlighted}</strong> : highlighted
                     const withItalic = run.italic ? <em>{content}</em> : content
                     return run.underline ? <u key={runIndex}>{withItalic}</u> : <React.Fragment key={runIndex}>{withItalic}</React.Fragment>
                   })}

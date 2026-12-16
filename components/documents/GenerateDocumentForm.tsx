@@ -7,11 +7,11 @@ import {
   DocumentsApiError,
   generateDocumentFile,
   listDocumentTemplates,
+  retryAcervoSave,
   type DocumentTemplateSummary,
   type DocumentVersionSummary,
 } from '@/lib/documents/api-client'
 import { BTN_PRIMARY } from '@/lib/button-styles'
-import { uploadStorageFile } from '@/lib/storage-client'
 import { ageAt } from '@/lib/documents/representation'
 import { DocumentPreviewModal, type PreviewFile } from '@/components/documents/DocumentPreviewModal'
 
@@ -20,8 +20,8 @@ const INPUT =
   'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10'
 
 interface ClientOption { id: number; name: string }
-interface ProcessOption { id: number; number: string }
-interface ContractOption { id: number; contractValue: number | null }
+interface ProcessOption { id: number; number: string; client_id?: number | null }
+interface ContractOption { id: number; contractValue: number | null; client_id?: number | null }
 
 export function GenerateDocumentForm() {
   const [templates, setTemplates] = useState<DocumentTemplateSummary[]>([])
@@ -85,23 +85,27 @@ export function GenerateDocumentForm() {
 
     async function load() {
       try {
-        const [documents, clientsRes, processesRes, contractsRes] = await Promise.all([
+        // Processo/contrato: tenta trazer o vínculo com o cliente para
+        // filtrar as listas; sem a coluna, volta para a lista geral.
+        const loadLinked = async (table: string, columns: string) => {
+          const linked = await supabase.from(table).select(`${columns}, client_id`).limit(500)
+          if (!linked.error) return linked.data ?? []
+          const plain = await supabase.from(table).select(columns).limit(500)
+          return plain.data ?? []
+        }
+        const [documents, clientsRes, processRows, contractRows] = await Promise.all([
           listDocumentTemplates(),
           supabase.from('clients').select('id, name').order('name').limit(500),
-          supabase.from('processes').select('id, number').order('number').limit(500),
-          supabase
-            .from('contracts')
-            .select('id, contractValue')
-            .order('created_at', { ascending: false })
-            .limit(500),
+          loadLinked('processes', 'id, number'),
+          loadLinked('contracts', 'id, contractValue'),
         ])
         if (!alive) return
 
         setTemplates(documents.templates)
         setVersions(documents.versions.filter((version) => version.status === 'published'))
         setClients((clientsRes.data ?? []) as ClientOption[])
-        setProcesses((processesRes.data ?? []) as ProcessOption[])
-        setContracts((contractsRes.data ?? []) as ContractOption[])
+        setProcesses(processRows as ProcessOption[])
+        setContracts(contractRows as ContractOption[])
       } catch (err) {
         if (alive) setError(err instanceof Error ? err.message : 'Falha ao carregar os dados.')
       }
@@ -110,6 +114,18 @@ export function GenerateDocumentForm() {
     load()
     return () => { alive = false }
   }, [])
+
+  const visibleProcesses = useMemo(() => {
+    const linked = processes.filter((process) => process.client_id != null)
+    if (!clientId || linked.length === 0) return processes
+    return linked.filter((process) => Number(process.client_id) === Number(clientId))
+  }, [processes, clientId])
+
+  const visibleContracts = useMemo(() => {
+    const linked = contracts.filter((contract) => contract.client_id != null)
+    if (!clientId || linked.length === 0) return contracts
+    return linked.filter((contract) => Number(contract.client_id) === Number(clientId))
+  }, [contracts, clientId])
 
   const published = useMemo(
     () =>
@@ -133,36 +149,27 @@ export function GenerateDocumentForm() {
 
     setBusy(true)
     try {
+      // Destino canonico: Acervo do cliente, salvo pelo servidor na mesma
+      // geracao (o attach manual via Storage nao servia ao motor).
       const file = await generateDocumentFile({
         templateVersionId: versionId,
         clientId: Number(clientId),
         processId: processId ? Number(processId) : null,
         contractId: contractId ? Number(contractId) : null,
+        saveToAcervo: true,
       })
 
       setMissingTags(file.missingTags)
       setPreview({ blob: file.blob, fileName: file.fileName })
 
-      // Destino canonico: Acervo do cliente. O download da previa e secundario.
-      if (file.documentId) {
+      if (file.acervoStatus !== 'saved' && file.documentId) {
         try {
-          const docx = new File([file.blob], file.fileName, {
-            type: file.blob.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-          })
-          const uploaded = await uploadStorageFile('templates', docx, {
-            clientId: String(clientId),
-            path: file.fileName,
-          })
-          const attachResponse = await fetch(`/api/documents/${file.documentId}/attach`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ storagePath: uploaded.path }),
-          })
-          if (!attachResponse.ok) {
-            setError('Documento gerado, mas nao foi possivel salvar no Acervo. Use a previa para baixar e tente novamente.')
+          const retried = await retryAcervoSave(file.documentId)
+          if (retried.acervoStatus !== 'saved') {
+            setError('Documento gerado, mas ficou pendente no Acervo. Use a previa para baixar e tente salvar pelo historico.')
           }
         } catch {
-          setError('Documento gerado, mas nao foi possivel salvar no Acervo. Use a previa para baixar e tente novamente.')
+          setError('Documento gerado, mas ficou pendente no Acervo. Use a previa para baixar e tente salvar pelo historico.')
         }
       }
     } catch (err) {
@@ -203,7 +210,7 @@ export function GenerateDocumentForm() {
 
         <div>
           <label className={LABEL}>Cliente principal</label>
-          <select className={INPUT} value={clientId} onChange={(event) => setClientId(event.target.value)}>
+          <select className={INPUT} value={clientId} onChange={(event) => { setClientId(event.target.value); setProcessId(''); setContractId('') }}>
             <option value="">Selecione o cliente...</option>
             {clients.map((client) => (
               <option key={client.id} value={client.id}>{client.name}</option>
@@ -215,7 +222,7 @@ export function GenerateDocumentForm() {
           <label className={LABEL}>Processo (opcional)</label>
           <select className={INPUT} value={processId} onChange={(event) => setProcessId(event.target.value)}>
             <option value="">Nenhum</option>
-            {processes.map((process) => (
+            {visibleProcesses.map((process) => (
               <option key={process.id} value={process.id}>{process.number}</option>
             ))}
           </select>
@@ -225,7 +232,7 @@ export function GenerateDocumentForm() {
           <label className={LABEL}>Contrato (opcional)</label>
           <select className={INPUT} value={contractId} onChange={(event) => setContractId(event.target.value)}>
             <option value="">Nenhum</option>
-            {contracts.map((contract) => (
+            {visibleContracts.map((contract) => (
               <option key={contract.id} value={contract.id}>CT-{contract.id}</option>
             ))}
           </select>

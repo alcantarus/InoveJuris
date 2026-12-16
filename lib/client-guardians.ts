@@ -3,6 +3,7 @@
 
 import { supabase } from '@/lib/supabase'
 import { getAppEnv, type AppEnv } from '@/lib/env'
+import { getSessionOrganizationId } from '@/lib/session-token'
 
 export type RelationshipType = 'pai' | 'mae' | 'tutor' | 'curador' | 'outro'
 
@@ -91,11 +92,26 @@ export async function fetchGuardiansForClients(
   const result = new Map<number, GuardianLink[]>()
   if (!clientIds.length) return result
 
-  const { data, error } = await supabase
+  // F0: defesa em profundidade — a view passa a expor organization_id e a
+  // RLS fecha no banco; aqui filtramos também quando há org na sessão.
+  // Pré-SQL a coluna não existe: o erro cai no fallback sem filtro abaixo.
+  const organizationId = getSessionOrganizationId()
+  let query = supabase
     .from('v_client_guardians')
     .select('*')
     .eq('environment', env)
     .in('client_id', clientIds)
+  if (organizationId) query = query.eq('organization_id', organizationId)
+  let { data, error } = await query
+  if (error && organizationId) {
+    const retry = await supabase
+      .from('v_client_guardians')
+      .select('*')
+      .eq('environment', env)
+      .in('client_id', clientIds)
+    data = retry.data
+    error = retry.error
+  }
 
   if (error) {
     // Não quebra a lista de clientes se a migration ainda não tiver sido

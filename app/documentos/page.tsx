@@ -9,7 +9,7 @@ import PizZip from 'pizzip'
 import Docxtemplater from 'docxtemplater'
 import { supabase } from '@/lib/supabase'
 import { VariablesDictionary } from '@/components/documents/VariablesDictionary'
-import { GenerateDocumentForm } from '@/components/documents/GenerateDocumentForm'
+import { BatchGenerate } from '@/components/documents/BatchGenerate'
 import { TemplateStudio } from '@/components/documents/TemplateStudio'
 import { GeneratedDocumentsPanel } from '@/components/documents/GeneratedDocumentsPanel'
 import { removeAccents, normalizeSearchText, cn } from '@/lib/utils'
@@ -82,6 +82,9 @@ export default function DocumentosPage() {
   const hasSetInitialTab = useRef(false)
   const [isDictionaryOpen, setIsDictionaryOpen] = useState(false)
   const [showRepairTool, setShowRepairTool] = useState(false)
+  // Fluxo antigo: oculto por padrão, atrás de seção marcada como legado.
+  const [showLegacy, setShowLegacy] = useState(false)
+  const [historyRefresh, setHistoryRefresh] = useState(0)
   const shownTab = canGenerate ? activeTab : 'gestao'
 
   useEffect(() => {
@@ -665,6 +668,9 @@ export default function DocumentosPage() {
           <KPICard title="Categorias de modelos" value={templateCategories.length} icon={FolderOpen} color="amber" />
           <KPICard title="Variáveis detectadas" value={tags.length} icon={Tag} color="slate" />
         </div>
+        <p className="-mt-3 text-xs text-slate-400">
+          Os números acima são do cadastro geral de modelos e clientes. A geração oficial é o lote abaixo, com registro no histórico.
+        </p>
 
         <div className="flex flex-wrap items-center gap-2">
           {canGenerate && (
@@ -695,7 +701,26 @@ export default function DocumentosPage() {
               Gestão de Modelos
             </button>
           )}
+          <button
+            onClick={() => setShowLegacy(!showLegacy)}
+            aria-pressed={showLegacy}
+            className={cn(
+              'ml-auto inline-flex items-center gap-2 rounded-full border border-dashed px-4 py-2 text-sm font-semibold transition-all',
+              showLegacy
+                ? 'border-amber-300 bg-amber-50 text-amber-700'
+                : 'border-slate-300 bg-white text-slate-400 hover:text-slate-600'
+            )}
+          >
+            <Wrench size={16} />
+            Legado (temporário)
+          </button>
         </div>
+
+        {showLegacy && (
+          <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800" role="alert">
+            <strong>Você está vendo o fluxo antigo.</strong> Ele gera documentos sem o registro e as conferências do caminho oficial e será removido. Prefira “Geração de Documentos” (lote) e “Gestão de Modelos”.
+          </div>
+        )}
 
         {!canGenerate && !canSeeTemplates ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm sm:p-12">
@@ -708,6 +733,7 @@ export default function DocumentosPage() {
         ) : shownTab === 'gestao' ? (
           <div className="space-y-6">
             <TemplateStudio />
+            {showLegacy && (<>
             {/* Repair Tool Collapsible */}
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <button
@@ -1063,14 +1089,17 @@ export default function DocumentosPage() {
                 )}
               </div>
             </div>
+            </>)}
           </div>
 
         ) : (
+          <div className="space-y-6">
+            <BatchGenerate onBatchFinished={() => setHistoryRefresh((value) => value + 1)} />
+            <GeneratedDocumentsPanel refreshKey={historyRefresh} />
+            {showLegacy && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Left Column: Selection Steps */}
             <div className="lg:col-span-2 space-y-8">
-              <GenerateDocumentForm />
-              <GeneratedDocumentsPanel />
               
               {/* Step 1: Template */}
               <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -1403,6 +1432,8 @@ export default function DocumentosPage() {
                 </div>
               </div>
             </div>
+          </div>
+            )}
           </div>
         )}
       </div>

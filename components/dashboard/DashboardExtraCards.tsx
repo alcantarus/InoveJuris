@@ -31,7 +31,7 @@ export default function DashboardExtraCards({ data, isVisible, toggleVisibility 
   console.log(`[Dashboard] Ambiente atual: ${currentEnv}`);
 
   // Calculations
-  const newClientsCount = data.clients.filter((c: any) => new Date(c.created_at).getMonth() === new Date().getMonth()).length;
+  const newClientsCount = data.clients.filter((c: any) => (!c.rolesKnown || !c.roles || c.roles.includes('cliente')) && new Date(c.created_at).getMonth() === new Date().getMonth()).length;
   
   const totalReceived = data.transactions.reduce((acc: number, t: any) => acc + (Number(t.amount) || 0), 0);
   const totalReceivable = data.installments

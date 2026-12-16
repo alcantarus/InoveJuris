@@ -45,12 +45,14 @@ export function ClientStatsWidget({
 }) {
   const { isVisible, toggleVisibility } = usePrivacy();
   
+  // Parceiros F1: contagens só de papel cliente quando anotado na lista.
+  const onlyClients = clients.filter((c: any) => !c.rolesKnown || !c.roles || c.roles.includes('cliente'));
   const total = totalCount;
-  const minors = clients.filter(c => c.isMinor).length;
-  const assisted = clients.filter(c => (c.guardians?.length ?? 0) > 0 || !!c.legalRepresentative).length;
+  const minors = onlyClients.filter(c => c.isMinor).length;
+  const assisted = onlyClients.filter(c => (c.guardians?.length ?? 0) > 0 || !!c.legalRepresentative).length;
   
   // Health score: % of clients with name, email, and document
-  const healthScore = total > 0 ? Math.round((clients.filter(c => c.name && c.email && c.document).length / total) * 100) : 0;
+  const healthScore = total > 0 ? Math.round((onlyClients.filter(c => c.name && c.email && c.document).length / total) * 100) : 0;
 
   const stats = [
     { id: 'total', label: 'Total Clientes', value: total, icon: Users, color: 'text-blue-600', bg: 'bg-blue-50' },

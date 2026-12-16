@@ -222,10 +222,10 @@ export async function getFileMetadata(
   fileId: string,
   token: string,
   d?: Partial<DriveDeps>
-): Promise<{ id: string; name?: string; size?: string; mimeType?: string; md5Checksum?: string; parents?: string[]; trashed?: boolean }> {
+): Promise<{ id: string; name?: string; size?: string; mimeType?: string; md5Checksum?: string; parents?: string[]; trashed?: boolean; webViewLink?: string }> {
   const { fetch: f, apiUrl } = deps(d)
   return driveJson(
-    `${apiUrl}/files/${encodeURIComponent(fileId)}?fields=id,name,size,mimeType,md5Checksum,parents,trashed`,
+    `${apiUrl}/files/${encodeURIComponent(fileId)}?fields=id,name,size,mimeType,md5Checksum,parents,trashed,webViewLink`,
     token,
     f
   )
@@ -239,4 +239,41 @@ export async function trashOnDrive(fileId: string, token: string, d?: Partial<Dr
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ trashed: true }),
   })
+}
+
+/**
+ * Upload direto pelo servidor (multipart): usado quando o servidor ja tem os
+ * bytes (documento gerado). Para arquivos grandes do navegador continua o
+ * fluxo resumivel (createResumableSession), que nao transporta bytes aqui.
+ */
+export async function uploadToDrive(
+  input: { folderId: string; name: string; mime: string; buffer: Buffer },
+  token: string,
+  d?: Partial<DriveDeps>
+): Promise<{ id: string; name?: string; size?: string; mimeType?: string; webViewLink?: string }> {
+  const { fetch: f, uploadUrl } = deps(d)
+  const boundary = `inovejuris-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+  const metadata = JSON.stringify({ name: input.name, mimeType: input.mime, parents: [input.folderId] })
+  const head = Buffer.from(
+    `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n` +
+      `--${boundary}\r\nContent-Type: ${input.mime}\r\n\r\n`,
+    'utf8'
+  )
+  const tail = Buffer.from(`\r\n--${boundary}--\r\n`, 'utf8')
+  const body = Buffer.concat([head, input.buffer, tail])
+
+  const res = await f(`${uploadUrl}/files?uploadType=multipart&fields=id,name,size,mimeType,webViewLink`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': `multipart/related; boundary=${boundary}`,
+      'Content-Length': String(body.length),
+    },
+    body: new Uint8Array(body),
+  })
+  const json: any = await res.json().catch(() => null)
+  if (!res.ok || !json?.id) {
+    throw new Error(json?.error?.message ? `Drive: ${json.error.message}` : 'Falha ao enviar o arquivo para o Drive.')
+  }
+  return json
 }

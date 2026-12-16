@@ -1040,6 +1040,15 @@ function RelatoriosPageContent() {
       if (clientsRes.error) throw clientsRes.error
       if (indicatorsRes.error) throw indicatorsRes.error
 
+      // Parceiros F1: relatório de aniversários só papel cliente.
+      const { fetchRolesForPeople, filterByRoles } = await import('@/lib/clients')
+      const rolesMap = await fetchRolesForPeople((clientsRes.data || []).map((c: any) => c.id))
+      const birthdayClients = filterByRoles((clientsRes.data || []).map((c: any) => ({
+        ...c,
+        roles: rolesMap ? (rolesMap.get(c.id) || []) : ['cliente'],
+        rolesKnown: rolesMap !== null,
+      })), ['cliente'])
+
       const today = new Date()
       today.setHours(0, 0, 0, 0)
       const currentYear = today.getFullYear()
@@ -1073,7 +1082,7 @@ function RelatoriosPageContent() {
         })
       }
 
-      const clientsData = processData(clientsRes.data || [], 'cliente')
+      const clientsData = processData(birthdayClients, 'cliente')
       const indicatorsData = processData(indicatorsRes.data || [], 'indicador')
       
       const processedData = [...clientsData, ...indicatorsData]

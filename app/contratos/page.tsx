@@ -234,7 +234,9 @@ function ClientCombobox({ clients, value, onChange }: { clients: {id: number, na
     return () => document.removeEventListener("mousedown", handleClickOutside)
   }, [clients, value])
 
-  const filteredClients = clients.filter(client => {
+  const filteredClients = clients.filter((client: any) =>
+    !client.rolesKnown || !client.roles || client.roles.includes('cliente')
+  ).filter(client => {
     const term = removeAccents(searchTerm).toLowerCase()
     if (!term) return true
 
@@ -482,7 +484,16 @@ export default function FinanceiroPage() {
       if (contractsRes.error) console.error('Error fetching contracts:', contractsRes.error)
       else setContracts(contractsRes.data || [])
 
-      if (clientsRes.data) setClients(clientsRes.data)
+      if (clientsRes.data) {
+        // Parceiros F1: picker de contrato só oferece papel cliente.
+        const { fetchRolesForPeople } = await import('@/lib/clients')
+        const rolesMap = await fetchRolesForPeople(clientsRes.data.map((c: any) => c.id))
+        setClients(clientsRes.data.map((c: any) => ({
+          ...c,
+          roles: rolesMap ? (rolesMap.get(c.id) || []) : ['cliente'],
+          rolesKnown: rolesMap !== null,
+        })))
+      }
       if (indicatorsRes.data) setIndicators(indicatorsRes.data)
       if (productsRes.data) setProducts(productsRes.data)
       if (accountsRes.data) setBankAccounts(accountsRes.data)

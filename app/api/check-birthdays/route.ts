@@ -30,7 +30,23 @@ export async function GET() {
     const { data: clients, error: clientsError } = await clientsQuery;
     if (clientsError) throw clientsError;
 
-    const birthdayClients = (clients || []).filter((c: any) => {
+    // Parceiros F1: aniversário só para papel cliente (pré-SQL, todos).
+    let clientRoleIds: Set<number> | null = null;
+    if (ctx.organizationId && (clients || []).length) {
+      const { data: roleRows, error: rolesError } = await supabase
+        .from('client_roles')
+        .select('client_id')
+        .eq('environment', env)
+        .eq('organization_id', ctx.organizationId)
+        .eq('role', 'cliente')
+        .is('valid_until', null);
+      if (!rolesError) clientRoleIds = new Set((roleRows || []).map((r: any) => r.client_id));
+    }
+    const scopedClients = clientRoleIds
+      ? (clients || []).filter((c: any) => clientRoleIds!.has(c.id))
+      : (clients || []);
+
+    const birthdayClients = scopedClients.filter((c: any) => {
       const raw = c?.birthDate;
       if (!raw) return false;
       const s = String(raw);

@@ -21,7 +21,7 @@ export const MENU_PERMISSION: Record<string, string> = {
   '/publicacoes': 'publicacoes.read',
   '/produtos': 'products.read',
   '/doencas': 'diseases.read',
-  '/indicadores': 'indicators.read',
+  '/indicadores': 'indicators.read', // redirect p/ aba Indicadores de Parceiros
   '/leads': 'leads.read',
   '/relatorios': 'reports.read',
   '/auditoria': 'audit.read',

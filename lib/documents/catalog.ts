@@ -11,7 +11,7 @@ import type { DocumentVariable, DocumentVariableType } from './types'
 
 const CLIENT_FIELDS: Array<[column: string, label: string, type: DocumentVariableType]> = [
   ['name', 'Nome completo', 'text'],
-  ['document', 'CPF/CNPJ', 'text'],
+  ['document', 'CPF/CNPJ', 'cpf-cnpj'],
   ['birthDate', 'Data de nascimento', 'date'],
   ['civilStatus', 'Estado civil', 'text'],
   ['nationality', 'Nacionalidade', 'text'],
@@ -24,13 +24,19 @@ const CLIENT_FIELDS: Array<[column: string, label: string, type: DocumentVariabl
   ['neighborhood', 'Bairro', 'text'],
   ['city', 'Cidade', 'text'],
   ['uf', 'UF', 'text'],
-  ['cep', 'CEP', 'text'],
+  ['cep', 'CEP', 'cep'],
   ['pisNisNit', 'PIS/NIS/NIT', 'text'],
   ['legalRepresentative', 'Representante legal (legado)', 'text'],
   ['isMinor', 'Menor de idade', 'boolean'],
   ['status', 'Status do cliente', 'text'],
   ['type', 'Tipo de pessoa', 'text'],
 ]
+
+const CLIENT_EXAMPLES: Record<string, string> = {
+  document: '123.456.789-09',
+  cep: '01310-100',
+  birthDate: '20/05/1990',
+}
 
 function clientVariables(prefix: 'clients' | 'client2', category: string): DocumentVariable[] {
   return CLIENT_FIELDS.map(([column, label, type]) => ({
@@ -39,8 +45,39 @@ function clientVariables(prefix: 'clients' | 'client2', category: string): Docum
     category,
     type,
     schema: { table: 'clients', column },
+    example: CLIENT_EXAMPLES[column],
   }))
 }
+
+/**
+ * Variaveis calculadas da representacao legal (menor/curatelado).
+ * Nao apontam para coluna: sao resolvidas por representation.ts a partir dos
+ * vinculos de responsavel. Ficam no catalogo para aparecerem na paleta, no
+ * mapeamento (bindings) e no checklist com label/categoria/exemplo.
+ */
+function computedVariables(
+  prefix: string,
+  category: string,
+  fields: Array<[field: string, label: string, type: DocumentVariableType, example: string]>
+): DocumentVariable[] {
+  return fields.map(([field, label, type, example]) => ({
+    sourceKey: `${prefix}.${field}`,
+    label,
+    category,
+    type,
+    example,
+    computed: true,
+  }))
+}
+
+const GUARDIAN_FIELDS: Array<[string, string, DocumentVariableType, string]> = [
+  ['nome', 'Nome do responsavel legal', 'text', 'Helena Silva'],
+  ['cpf', 'CPF do responsavel legal', 'cpf-cnpj', '987.654.321-00'],
+  ['rg', 'RG do responsavel legal', 'text', '12.345.678-9'],
+  ['relacao', 'Relacao com o cliente (mae, pai, tutor...)', 'text', 'mae'],
+  ['qualificacao', 'Qualificacao completa do responsavel', 'text', 'Helena Silva, casada, professora, portador(a) do CPF no 987.654.321-00'],
+  ['endereco', 'Endereco do responsavel legal', 'text', 'Rua A, 100 - Centro - Sao Paulo/SP - CEP 01310-100'],
+]
 
 export const DOCUMENT_CATALOG: DocumentVariable[] = [
   ...clientVariables('clients', 'Cliente principal'),
@@ -80,8 +117,31 @@ export const DOCUMENT_CATALOG: DocumentVariable[] = [
   { sourceKey: 'lawyer.specialty', label: 'Especialidade', category: 'Advogado', type: 'text', schema: { table: 'lawyers', column: 'specialty' } },
   { sourceKey: 'lawyer.email', label: 'E-mail do advogado', category: 'Advogado', type: 'text', schema: { table: 'users', column: 'email' } },
 
-  { sourceKey: 'currentDate', label: 'Data atual (curta)', category: 'Datas', type: 'auto' },
-  { sourceKey: 'currentDateExt', label: 'Data atual (extenso)', category: 'Datas', type: 'auto' },
+  { sourceKey: 'currentDate', label: 'Data atual (curta)', category: 'Datas', type: 'auto', example: '16/12/2026' },
+  { sourceKey: 'currentDateExt', label: 'Data atual (extenso)', category: 'Datas', type: 'auto', example: '16 de dezembro de 2026' },
+
+  ...computedVariables('responsavel', 'Responsavel legal', GUARDIAN_FIELDS),
+  ...computedVariables(
+    'responsavel2',
+    'Responsavel legal',
+    GUARDIAN_FIELDS.map(([field, label, type, example]) => [
+      field,
+      label.replace('responsavel legal', '2o responsavel legal (guarda compartilhada)'),
+      type,
+      example,
+    ])
+  ),
+  ...computedVariables('representacao', 'Representacao', [
+    ['frase', 'Frase de representacao/assistencia', 'text', ', neste ato representado(a) por sua mae, Helena Silva'],
+    ['tipo', 'Tipo de representacao', 'text', 'representacao'],
+  ]),
+  ...computedVariables('menor', 'Menor/curatelado', [
+    ['nome', 'Nome do menor/curatelado', 'text', 'Maria Silva'],
+    ['cpf', 'CPF do menor/curatelado', 'cpf-cnpj', '123.456.789-09'],
+    ['idade', 'Idade na data do documento', 'number', '14'],
+    ['nascimento', 'Data de nascimento do menor', 'date', '10/05/2012'],
+    ['qualificacao', 'Qualificacao completa do menor/curatelado', 'text', 'Maria Silva, portador(a) do CPF no 123.456.789-09'],
+  ]),
 ]
 
 export const CATALOG_BY_SOURCE: ReadonlyMap<string, DocumentVariable> = new Map(

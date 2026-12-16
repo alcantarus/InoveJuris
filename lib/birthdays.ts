@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import { fetchRolesForPeople, filterByRoles } from '@/lib/clients'
 
 /**
  * Busca compartilhada de aniversariantes do dia.
@@ -101,8 +102,18 @@ async function loadBirthdays(): Promise<BirthdayPerson[]> {
     }
   }
 
+  const rolesMap = await fetchRolesForPeople((clientsRes.data || []).map((c: any) => c.id))
+  const clientPeople = filterByRoles(
+    (clientsRes.data || []).map((c: any) => ({
+      ...c,
+      roles: rolesMap ? (rolesMap.get(c.id) || []) : ['cliente'],
+      rolesKnown: rolesMap !== null,
+    })),
+    ['cliente'],
+  )
+
   const birthdays: BirthdayPerson[] = [
-    ...(clientsRes.data || []).map((c: any) => fromPerson(c, 'birthDate', 'client')).filter(Boolean),
+    ...clientPeople.map((c: any) => fromPerson(c, 'birthDate', 'client')).filter(Boolean),
     ...(indicatorsRes.data || []).map((i: any) => fromPerson(i, 'data_nascimento', 'indicator')).filter(Boolean),
     ...(maternityRes.data || []).map(fromMaternity).filter(Boolean),
   ] as BirthdayPerson[]

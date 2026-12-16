@@ -37,6 +37,8 @@ import { usePrivacyVersion } from '@/lib/usePrivacyVersion'
 import { motion } from 'motion/react'
 import { BtnAcao } from '@/components/BtnAcao'
 import { ClientAreaSections } from '@/components/clients/ClientAreaSections'
+import { ParceiroFichaPanel } from '@/components/parceiros/ParceiroFichaPanel'
+import { maskMinorName } from '@/components/parceiros/parceiros-logic'
 import {
   BTN_ICON,
   BTN_ICON_DANGER,
@@ -81,7 +83,8 @@ export default function ClientProfilePage() {
   usePrivacyVersion()
   const params = useParams()
   const router = useRouter()
-  const { user } = useAuth()
+  const { user, can, permissionsReady } = useAuth()
+  const canSeeMinor = permissionsReady && can('clients.minor.read')
   const clientId = params.id as string
 
   const [client, setClient] = useState<any>(null)
@@ -220,7 +223,7 @@ export default function ClientProfilePage() {
       <DashboardLayout>
         <div className="rounded-2xl border border-[#e3e8f2] bg-white px-6 py-12 text-center shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
           <h2 className="text-xl font-extrabold tracking-tight text-slate-800">Cliente não encontrado</h2>
-          <button onClick={() => router.push('/clientes')} className={cn(BTN_SECONDARY_SM, 'mt-4')}>Voltar para Clientes</button>
+          <button onClick={() => router.push('/clientes')} className={cn(BTN_SECONDARY_SM, 'mt-4')}>Voltar para Parceiros</button>
         </div>
       </DashboardLayout>
     )
@@ -401,6 +404,8 @@ export default function ClientProfilePage() {
   }
 
   // Contratos cancelados nao entram no valor total exibido no resumo.
+  const minorMasked = Boolean(client?.isMinor) && !canSeeMinor
+  const displayName = minorMasked ? maskMinorName(client.name) : client.name
   const totalContractValue = contracts
     .filter((curr) => String(curr.status || '').toLowerCase() !== 'cancelado')
     .reduce((acc, curr) => acc + Number(curr.contractValue || 0), 0)
@@ -413,7 +418,7 @@ export default function ClientProfilePage() {
           <button
             onClick={() => router.push('/clientes')}
             className={BTN_ICON}
-            title="Voltar para Clientes"
+            title="Voltar para Parceiros"
           >
             <ArrowLeft size={18} />
           </button>
@@ -421,11 +426,11 @@ export default function ClientProfilePage() {
             <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
               <span>InoveJuris</span>
               <span className="text-slate-300">/</span>
-              <span>Clientes</span>
+              <span>Parceiros</span>
               <span className="text-slate-300">/</span>
               <span className="text-slate-500">Perfil</span>
             </div>
-            <h1 className="text-xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-2xl">Perfil do Cliente</h1>
+            <h1 className="text-xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-2xl">Ficha do Parceiro</h1>
           </div>
         </div>
 
@@ -435,11 +440,11 @@ export default function ClientProfilePage() {
           <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
             <div className="flex min-w-0 items-center gap-4">
               <div className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-2xl font-extrabold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)]">
-                {client.name.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()}
+                {displayName.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()}
               </div>
               <div className="min-w-0">
                 <h2 className="flex flex-wrap items-center gap-2 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
-                  <span className="break-words">{client.name}</span>
+                  <span className="break-words">{displayName}</span>
                   <span className={cn(
                     "syn-pill border",
                     client.status === 'Ativo' ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-slate-100 text-slate-500"
@@ -449,9 +454,9 @@ export default function ClientProfilePage() {
                   </span>
                 </h2>
                 <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-slate-500">
-                  <div className="flex items-center gap-1.5"><Mail size={14} className="text-slate-400" /> {client.email || 'Sem e-mail'}</div>
-                  <div className="flex items-center gap-1.5"><Phone size={14} className="text-slate-400" /> {client.phone || 'Sem telefone'}</div>
-                  <div className="flex items-center gap-1.5"><User size={14} className="text-slate-400" /> {client.document || 'Sem documento'}</div>
+                  <div className="flex items-center gap-1.5"><Mail size={14} className="text-slate-400" /> {minorMasked ? 'Restrito (menor)' : client.email || 'Sem e-mail'}</div>
+                  <div className="flex items-center gap-1.5"><Phone size={14} className="text-slate-400" /> {minorMasked ? 'Restrito (menor)' : client.phone || 'Sem telefone'}</div>
+                  <div className="flex items-center gap-1.5"><User size={14} className="text-slate-400" /> {minorMasked ? 'Restrito (menor)' : client.document || 'Sem documento'}</div>
                 </div>
               </div>
             </div>
@@ -489,6 +494,8 @@ export default function ClientProfilePage() {
             </BtnAcao>
           </div>
         </div>
+
+        <ParceiroFichaPanel clientId={Number(clientId)} />
 
         {/* Tabs */}
         <div className="syn-scroll flex overflow-x-auto rounded-2xl border border-[#e3e8f2] bg-white p-1.5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">

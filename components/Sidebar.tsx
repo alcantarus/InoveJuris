@@ -133,7 +133,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
     },
     {
       icon: Users,
-      title: 'Clientes',
+      title: 'Parceiros',
       description: 'Cadastro, documentos e relacionamento ágil.',
       gradient: 'from-sky-500 to-indigo-400',
     },
@@ -180,7 +180,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
 
   const navItems = [
     { name: 'Dashboard', href: '/', icon: LayoutDashboard, group: 'Gestão Jurídica' },
-    { name: 'Clientes', href: '/clientes', icon: Users, group: 'Gestão Jurídica' },
+    { name: 'Parceiros', href: '/clientes', icon: Users, group: 'Gestão Jurídica' },
     { name: 'Advogados', href: '/advogados', icon: UserCog, group: 'Gestão Jurídica' },
     { name: 'Processos', href: '/processos', icon: Gavel, group: 'Gestão Jurídica' },
     { name: 'Documentos', href: '/documentos', icon: FileText, group: 'Gestão Jurídica' },
@@ -192,7 +192,6 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
     { name: 'Publicações', href: '/publicacoes', icon: Newspaper, group: 'Operacional' },
     { name: 'Notificações', href: '/notificacoes', icon: Bell, group: 'Operacional' },
     { name: 'Produtos', href: '/produtos', icon: Package, group: 'Operacional' },
-    { name: 'Indicadores', href: '/indicadores', icon: BarChart3, group: 'Operacional' },
     { name: 'Gestão de Leads', href: '/leads', icon: MessageSquare, group: 'Operacional' },
     { name: 'Relatórios', href: '/relatorios', icon: FileText, group: 'Relatórios' },
     { name: 'Auditoria', href: '/auditoria', icon: ShieldCheck, group: 'Administrativo' },

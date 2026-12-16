@@ -17,7 +17,6 @@ export const MODULE_ORDER: string[] = [
   '/publicacoes',
   '/notificacoes',
   '/produtos',
-  '/indicadores',
   '/leads',
   '/relatorios',
   '/auditoria',
@@ -34,7 +33,7 @@ export const WORKSPACE_OPEN_EVENT = 'ij-workspace-open'
 
 export const MODULE_LABELS: Record<string, string> = {
   '/': 'Dashboard',
-  '/clientes': 'Clientes',
+  '/clientes': 'Parceiros',
   '/advogados': 'Advogados',
   '/processos': 'Processos',
   '/documentos': 'Documentos',
@@ -46,7 +45,6 @@ export const MODULE_LABELS: Record<string, string> = {
   '/publicacoes': 'Publicações',
   '/notificacoes': 'Notificações',
   '/produtos': 'Produtos',
-  '/indicadores': 'Indicadores',
   '/leads': 'Gestão de Leads',
   '/relatorios': 'Relatórios',
   '/auditoria': 'Auditoria',

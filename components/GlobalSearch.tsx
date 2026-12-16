@@ -117,6 +117,9 @@ export function GlobalSearch() {
                     <DollarSign size={18} className="text-amber-500" />
                   )}
                   <span className="text-slate-700">{result.title}</span>
+                  {result.role_label && (
+                    <span className="ml-auto shrink-0 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">{result.role_label}</span>
+                  )}
                 </button>
               ))}
             </div>

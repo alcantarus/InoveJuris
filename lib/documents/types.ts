@@ -8,6 +8,8 @@ export type DocumentVariableType =
   | 'date'
   | 'boolean'
   | 'auto'
+  | 'cpf-cnpj'
+  | 'cep'
 
 export interface DocumentVariable {
   /** Nome da tag usada no template, sem colchetes. Ex.: clients.name */
@@ -26,6 +28,13 @@ export interface DocumentVariable {
    * que o catalogo prometa campo que nao existe.
    */
   schema?: { table: string; column: string }
+  /** Exemplo de valor ja formatado, exibido na paleta/checklist. */
+  example?: string
+  /**
+   * Variavel calculada na geracao (representacao/responsavel/menor): nao vem
+   * de coluna do banco e nao pode ser sobrescrita por valor manual.
+   */
+  computed?: boolean
 }
 
 export interface DocumentIssue {

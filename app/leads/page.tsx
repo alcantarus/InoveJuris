@@ -566,17 +566,23 @@ export default function LeadsPage() {
   const finishContract = async () => {
       if (!contractPromptLead) return;
       
-      const { error: clientError } = await supabase.from('clients').insert([{
+      const { data: createdClient, error: clientError } = await supabase.from('clients').insert([{
         name: contractPromptLead.name,
         phone: contractPromptLead.whatsapp,
-        cpf: contractCpf || null,
+        document: contractCpf || null,
         status: 'Ativo',
         type: 'Pessoa Física',
-      }]);
+      }]).select('id').single();
 
       if (clientError) {
         alert(`Erro ao criar cliente: ${clientError.message}`);
         return;
+      }
+
+      // Parceiros F1: conversão lead->cliente concede papel cliente.
+      if (createdClient?.id) {
+        const { grantClientRole } = await import('@/lib/clients')
+        await grantClientRole(createdClient.id, 'cliente', 'lead').catch(() => undefined)
       }
 
       await supabase.from('leads').update({ status: 'Atendido', funnel_stage: 'Fechamento' }).eq('id', contractPromptLead.id);

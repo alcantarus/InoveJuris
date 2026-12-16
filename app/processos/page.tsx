@@ -33,6 +33,7 @@ import { ModuleHeader } from '@/components/ModuleHeader'
 import { motion } from 'motion/react'
 import { Modal } from '@/components/Modal'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
+import { fetchRolesForPeople, filterByRoles } from '@/lib/clients'
 import { cn, formatDate, normalizeSearchText } from '@/lib/utils'
 import { daysUntilDate, getNextDeadline, normalizeParties } from '@/lib/processes'
 import {
@@ -213,7 +214,13 @@ export default function ProcessosPage() {
     });
 
     setProcesses(enrichedProcesses)
-    setClients(clientsData || [])
+    // Parceiros F1: anota papéis; picker filtra só cliente, lookup mantém todos.
+    const rolesMap = await fetchRolesForPeople((clientsData || []).map((c: any) => c.id))
+    setClients((clientsData || []).map((c: any) => ({
+      ...c,
+      roles: rolesMap ? (rolesMap.get(c.id) || []) : ['cliente'],
+      rolesKnown: rolesMap !== null,
+    })))
 
     const { data: productsData, error: productsError } = await supabase
       .from('products')
@@ -949,7 +956,7 @@ export default function ProcessosPage() {
                       <div className="max-h-60 overflow-y-auto">
                         {(() => {
                           const normalizedClientSearch = normalizeSearchText(clientSearch)
-                          const filteredModalClients = clients.filter(c =>
+                          const filteredModalClients = filterByRoles(clients, ['cliente']).filter(c =>
                             !normalizedClientSearch || normalizeSearchText(c.name).includes(normalizedClientSearch)
                           )
                           return (
