@@ -26,6 +26,7 @@ import { groupReceivables, type StatusGroupKey } from './_lib/receivableGrouping
 import { getAppEnv } from '@/lib/env'
 import { getSessionOrganizationId } from '@/lib/session-token'
 import { rpcScoped, selectViewScoped } from '@/lib/rpc-scope'
+import { forecastInstallmentBalance, parseCashflowHome } from '@/lib/cashflow-home'
 
 const PAYMENT_METHODS = [
   'Dinheiro',
@@ -957,15 +958,25 @@ export default function ContasAReceberPage() {
     // Estornado entra: o estorno devolve o título ao devedor. Cancelada e
     // Quitado ficam de fora; o fluxo de cancelamento já marca as parcelas do
     // contrato como Cancelada.
-    const { data: installmentsData } = await supabase
-      .from('installments')
-      .select('amount, amountPaid')
-      .gte('dueDate', todayStr)
-      .lte('dueDate', thirtyDaysStr)
-      .in('status', ['Aberto', 'Parcial', 'Atrasada', 'Prorrogada', 'Estornado']);
-
-    const totalForecast = installmentsData?.reduce((acc: number, i: any) => acc + (Number(i.amount || 0) - Number(i.amountPaid || 0)), 0) || 0;
-    setForecast30d(totalForecast);
+    // Regra única de previstas (Fase 2 item 1.2): valor do banco via
+    // app_cashflow_home; sem a função aplicada, mesmo cálculo no
+    // navegador com saldo nunca negativo.
+    const organizationId = getSessionOrganizationId()
+    const homeRes = organizationId
+      ? await supabase.rpc('app_cashflow_home', { p_environment: getAppEnv(), p_organization_id: organizationId, p_hoje: todayStr })
+      : { data: null, error: new Error('organização ausente na sessão') }
+    const home = homeRes.error ? null : parseCashflowHome(homeRes.data)
+    if (home) {
+      setForecast30d(home.receitasPrevistas30d)
+    } else {
+      const { data: installmentsData } = await supabase
+        .from('installments')
+        .select('amount, amountPaid, status')
+        .gte('dueDate', todayStr)
+        .lte('dueDate', thirtyDaysStr)
+        .in('status', ['Aberto', 'Parcial', 'Atrasada', 'Prorrogada', 'Estornado']);
+      setForecast30d(installmentsData?.reduce((acc: number, i: any) => acc + forecastInstallmentBalance(i), 0) || 0)
+    }
   }, []);
 
   const fetchContracts = React.useCallback(async () => {
@@ -1132,7 +1143,7 @@ export default function ContasAReceberPage() {
             onToggleVisibility={() => toggleVisibility('receivable_monthly')}
           />
           <KPICard 
-            title="Previsão (30d)" 
+            title="Previsão (próximos 30 dias)" 
             value={formatCurrency(forecast30d, isVisible('receivable_forecast'))} 
             icon={Calendar} 
             color="amber" 

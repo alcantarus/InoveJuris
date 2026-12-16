@@ -23,6 +23,7 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { getAppEnv } from '@/lib/env'
 import { getSessionOrganizationId } from '@/lib/session-token'
 import { checkFinancialDelete } from '@/lib/financial-delete'
+import { parseAccountBalances } from '@/lib/cashflow-home'
 import { useAuth } from '@/lib/auth'
 import { formatCurrency, formatDate, getTodayBR } from '@/lib/utils'
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
@@ -107,63 +108,37 @@ export default function ContasBancariasPage() {
         
         if (accError) throw accError
 
-        // 2. If date filter is applied, calculate balance based on transactions
+        // 2. Com filtro de data, saldo histórico agregado no banco
+        // (app_cashflow_account_balances, Fase 2 item 1.3): sem baixar o
+        // histórico inteiro. Sem a função aplicada, mantém o saldo
+        // gravado e avisa que o período está parcial.
         if (startDate || endDate) {
-          const effectiveEndDate = endDate || getTodayBR()
-          
-          const { data: allHistory, error: histError } = await supabase
-            .from('financial_transactions')
-            .select('account_id, amount, type, destination_account_id, date')
-            .lte('date', effectiveEndDate)
-            
-          if (histError) throw histError
-
-          const accountsWithHistory = (accountsData || []).map((acc: BankAccount) => {
-            let balance = acc.initial_balance || 0
-            let previousBalance = acc.initial_balance || 0
-            let periodIncome = 0
-            let periodExpense = 0
-            
-            allHistory?.forEach((t: any) => {
-              const isBeforeStart = startDate ? t.date < startDate : false
-              const isInPeriod = (!startDate || t.date >= startDate) && t.date <= effectiveEndDate
-
-              // Calculate logic for this transaction
-              let amountChange = 0
-              let isIncome = false
-              
-              if (t.account_id === acc.id) {
-                if (t.type === 'income') { amountChange += t.amount; isIncome = true; }
-                if (t.type === 'expense') { amountChange -= t.amount; }
-                if (t.type === 'transfer') { amountChange -= t.amount; }
-              }
-              if (t.destination_account_id === acc.id && t.type === 'transfer') {
-                amountChange += t.amount; isIncome = true;
-              }
-
-              // Apply to balances
-              balance += amountChange
-              
-              if (isBeforeStart) {
-                previousBalance += amountChange
-              }
-              
-              if (isInPeriod) {
-                if (amountChange > 0) periodIncome += amountChange
-                if (amountChange < 0) periodExpense += Math.abs(amountChange)
-              }
-            })
-            
-            return { 
-              ...acc, 
-              current_balance: balance,
-              previous_balance: previousBalance,
-              period_income: periodIncome,
-              period_expense: periodExpense
-            }
-          })
-          
-          setAccounts(accountsWithHistory)
+          const organizationId = getSessionOrganizationId()
+          const res = organizationId
+            ? await supabase.rpc('app_cashflow_account_balances', {
+                p_environment: getAppEnv(),
+                p_organization_id: organizationId,
+                p_start: startDate || null,
+                p_end: endDate || getTodayBR(),
+              })
+            : { data: null, error: new Error('organização ausente na sessão') }
+          const balances = res.error ? null : parseAccountBalances(res.data)
+          if (balances) {
+            const byId = new Map(balances.map(b => [b.accountId, b]))
+            setAccounts((accountsData || []).map((acc: BankAccount) => {
+              const b = byId.get(acc.id)
+              return b ? {
+                ...acc,
+                current_balance: b.finalBalance,
+                previous_balance: b.previousBalance,
+                period_income: b.periodIncome,
+                period_expense: b.periodExpense,
+              } : acc
+            }))
+          } else {
+            console.error('app_cashflow_account_balances indisponível:', res.error)
+            setAccounts(accountsData || [])
+          }
         } else {
           setAccounts(accountsData || [])
         }

@@ -5,6 +5,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import dynamic from 'next/dynamic'
 import DashboardLayout from './dashboard-layout'
 import { cn, formatDate, formatCurrency, formatCurrencyWith, formatPercent, formatPercentValue, getTodayBR } from '@/lib/utils'
+import { forecastInstallmentBalance } from '@/lib/cashflow-home'
 import { AutoResizeText } from '@/components/ui/AutoResizeText'
 import { 
   Users, 
@@ -86,9 +87,11 @@ function getReceivablesForDays(installments: any[], contractsById: Map<string, a
       const dueDateLocal = new Date(year, month - 1, day);
       dueDateLocal.setHours(0,0,0,0);
 
-      return ['Aberto', 'Parcial', 'Prorrogada', 'Atrasada'].includes(i.status) && dueDateLocal >= today && dueDateLocal <= futureDate;
+      // Regra única de previstas (Fase 2 item 1.2): inclui Estornado,
+      // fora contrato Cancelado, saldo nunca negativo.
+      return forecastInstallmentBalance(i, contract.status) > 0 && dueDateLocal >= today && dueDateLocal <= futureDate;
     })
-    .reduce((acc: number, i: any) => acc + (Number(i.amount) || 0) - (Number(i.amountPaid) || 0), 0);
+    .reduce((acc: number, i: any) => acc + forecastInstallmentBalance(i, contractsById.get(i.contract_id)?.status), 0);
 }
 
 // Memoização dos cards e widgets: mudanças de estado da página (privacidade,

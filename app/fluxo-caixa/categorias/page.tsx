@@ -23,6 +23,7 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { getAppEnv } from '@/lib/env'
 import { getSessionOrganizationId } from '@/lib/session-token'
 import { checkFinancialDelete } from '@/lib/financial-delete'
+import { parseCategoryTotals } from '@/lib/cashflow-home'
 import { useAuth } from '@/lib/auth'
 import { formatCurrency } from '@/lib/utils'
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
@@ -102,22 +103,24 @@ export default function CategoriasFinanceirasPage() {
         setCategories(categoriesData || [])
       }
 
-      // 2. Fetch Transactions for Totals
-      let query = supabase.from('financial_transactions').select('category_id, amount, type')
-      
-      if (startDate) query = query.gte('date', startDate)
-      if (endDate) query = query.lte('date', endDate)
-      
-      const { data: transactions, error: transError } = await query
-
-      if (!transError && transactions) {
-        const totals: Record<number, number> = {}
-        transactions.forEach((t: any) => {
-          if (t.category_id) {
-            totals[t.category_id] = (totals[t.category_id] || 0) + t.amount
-          }
-        })
+      // 2. Totais agregados no banco (app_cashflow_category_totals,
+      // Fase 2 item 1.3): sem baixar as transações. Sem a função
+      // aplicada, totais ficam zerados em vez de número parcial silencioso.
+      const organizationId = getSessionOrganizationId()
+      const res = organizationId
+        ? await supabase.rpc('app_cashflow_category_totals', {
+            p_environment: getAppEnv(),
+            p_organization_id: organizationId,
+            p_start: startDate || null,
+            p_end: endDate || null,
+          })
+        : { data: null, error: new Error('organização ausente na sessão') }
+      const totals = res.error ? null : parseCategoryTotals(res.data)
+      if (totals) {
         setCategoryTotals(totals)
+      } else {
+        console.error('app_cashflow_category_totals indisponível:', res.error)
+        setCategoryTotals({})
       }
 
       setMounted(true)

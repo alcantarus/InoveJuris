@@ -5,6 +5,9 @@ import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
 import { TruncationNotice } from '@/components/TruncationNotice'
 import { partialKpiMessage } from '@/lib/truncation'
+import { CASHFLOW_HOME_UNAVAILABLE_MESSAGE, parseCashflowHome, type CashflowHome } from '@/lib/cashflow-home'
+import { getAppEnv } from '@/lib/env'
+import { getSessionOrganizationId } from '@/lib/session-token'
 import { 
   Wallet, 
   TrendingUp, 
@@ -131,7 +134,9 @@ const StatCard = ({ stat, isVisible, toggleVisibility }: { stat: any, isVisible:
 export default function FluxoCaixaPage() {
   const { isVisible, toggleVisibility } = usePrivacy()
   const [mounted, setMounted] = useState(false)
-  const { user } = useAuth()
+  const { user, activeOrganizationId, demoMode } = useAuth()
+  const [home, setHome] = useState<CashflowHome | null>(null)
+  const [homeUnavailable, setHomeUnavailable] = useState(false)
   const [loading, setLoading] = useState(true)
   const [selectedAccountId, setSelectedAccountId] = useState<string | 'all'>('all')
   const [data, setData] = useState({
@@ -150,12 +155,23 @@ export default function FluxoCaixaPage() {
       }
 
       try {
-        const [accountsRes, transactionsRes, categoriesRes, installmentsRes] = await Promise.all([
+        // KPI vem do banco (app_cashflow_home, Fase 2 item 1.1): sem teto
+        // de 100. A lista de 100 fica só como extrato exibido. Se a função
+        // ainda não foi aplicada, degradação honesta com aviso na tela.
+        const environment = getAppEnv()
+        const organizationId = getSessionOrganizationId() || activeOrganizationId
+        const [accountsRes, transactionsRes, categoriesRes, installmentsRes, homeRes] = await Promise.all([
           supabase.from('bank_accounts').select('*'),
           supabase.from('financial_transactions').select('*, bank_accounts!account_id(name), financial_categories(name)').order('date', { ascending: false }).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(100),
           supabase.from('financial_categories').select('*'),
-          supabase.from('installments').select('*').in('status', ['Aberto', 'Atrasada', 'Prorrogada'])
+          supabase.from('installments').select('*').in('status', ['Aberto', 'Parcial', 'Atrasada', 'Prorrogada', 'Estornado']),
+          organizationId
+            ? supabase.rpc('app_cashflow_home', { p_environment: environment, p_organization_id: organizationId, p_hoje: getTodayBR() })
+            : Promise.resolve({ data: null, error: new Error('organização ausente na sessão') }),
         ])
+        const parsedHome = homeRes.error ? null : parseCashflowHome(homeRes.data)
+        setHome(parsedHome)
+        setHomeUnavailable(!parsedHome)
 
         setData({
           accounts: accountsRes.data || [],
@@ -176,29 +192,29 @@ export default function FluxoCaixaPage() {
 
   if (!mounted) return null
 
-  const totalBalance = data.accounts.reduce((acc, curr) => acc + Number(curr.current_balance || 0), 0)
+  const totalBalance = home ? home.saldoTotal : data.accounts.reduce((acc, curr) => acc + Number(curr.current_balance || 0), 0)
   
   const todayDate = getTodayBR()
   const startOfMonth = todayDate.substring(0, 8) + '01'
   
-  const monthlyIncome = data.transactions
-    .filter(t => t.type === 'income' && t.date >= startOfMonth)
+  const monthlyIncome = home ? home.entradasMes : data.transactions
+    .filter(t => t.type === 'income' && t.date >= startOfMonth && t.date <= todayDate)
     .reduce((acc, curr) => acc + Number(curr.amount), 0)
     
-  const monthlyExpense = data.transactions
-    .filter(t => t.type === 'expense' && t.date >= startOfMonth)
+  const monthlyExpense = home ? home.saidasMes : data.transactions
+    .filter(t => t.type === 'expense' && t.date >= startOfMonth && t.date <= todayDate)
     .reduce((acc, curr) => acc + Number(curr.amount), 0)
 
-  const receitasPrevistas = data.installments
+  const receitasPrevistas = home ? home.receitasPrevistas30d : data.installments
     .filter(i => i.type === 'income')
-    .reduce((acc, i) => acc + (Number(i.amount) - Number(i.amountPaid)), 0)
+    .reduce((acc, i) => acc + Math.max(0, Number(i.amount) - Number(i.amountPaid)), 0)
 
-  const despesasPrevistas = data.installments
+  const despesasPrevistas = home ? home.saidasPrevistas30d : data.installments
     .filter(i => i.type === 'expense')
-    .reduce((acc, i) => acc + (Number(i.amount) - Number(i.amountPaid)), 0)
+    .reduce((acc, i) => acc + Math.max(0, Number(i.amount) - Number(i.amountPaid)), 0)
 
-  const maiorSaida = data.transactions
-    .filter(t => t.type === 'expense')
+  const maiorSaida = home ? home.maiorSaidaMes : data.transactions
+    .filter(t => t.type === 'expense' && t.date >= startOfMonth && t.date <= todayDate)
     .reduce((max, t) => Number(t.amount) > max ? Number(t.amount) : max, 0)
 
   // Chart Data: Daily Cash Flow (Last 30 days)
@@ -209,27 +225,33 @@ export default function FluxoCaixaPage() {
     return d.toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
   }).reverse()
 
-  const dailyChartData = last30Days.map(date => {
+  const dailyChartData = home && selectedAccountId === 'all'
+    ? home.serie30d.map(point => ({
+        name: new Date(point.date + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }),
+        Entradas: point.entradas,
+        Saídas: point.saidas,
+      }))
+    : last30Days.map(date => {
     const income = data.transactions
       .filter(t => t.type === 'income' && t.date === date && (selectedAccountId === 'all' || t.account_id === selectedAccountId))
       .reduce((acc, curr) => acc + Number(curr.amount), 0)
     const expense = data.transactions
       .filter(t => t.type === 'expense' && t.date === date && (selectedAccountId === 'all' || t.account_id === selectedAccountId))
       .reduce((acc, curr) => acc + Number(curr.amount), 0)
-    return {
-      name: new Date(date).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }),
-      Entradas: income,
-      Saídas: expense
-    }
-  })
+      return {
+        name: new Date(date).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }),
+        Entradas: income,
+        Saídas: expense
+      }
+    })
 
   const stats = [
     { label: 'Saldo Total', value: totalBalance, icon: Wallet, color: 'bg-blue-500', trend: 'neutral' },
     { label: 'Entradas (Mês)', value: monthlyIncome, icon: TrendingUp, color: 'bg-emerald-500', trend: 'up' },
     { label: 'Saídas (Mês)', value: monthlyExpense, icon: TrendingDown, color: 'bg-rose-500', trend: 'down' },
-    { label: 'Receitas Previstas', value: receitasPrevistas, icon: ArrowUpRight, color: 'bg-sky-500', trend: 'up' },
-    { label: 'Saídas Previstas', value: despesasPrevistas, icon: ArrowDownRight, color: 'bg-orange-500', trend: 'down' },
-    { label: 'Maior Saída', value: maiorSaida, icon: AlertTriangle, color: 'bg-rose-600', trend: 'neutral' },
+    { label: 'Receitas Previstas (30 dias)', value: receitasPrevistas, icon: ArrowUpRight, color: 'bg-sky-500', trend: 'up' },
+    { label: 'Saídas Previstas (30 dias)', value: despesasPrevistas, icon: ArrowDownRight, color: 'bg-orange-500', trend: 'down' },
+    { label: 'Maior Saída (Mês)', value: maiorSaida, icon: AlertTriangle, color: 'bg-rose-600', trend: 'neutral' },
     { label: 'Resultado Líquido', value: monthlyIncome - monthlyExpense, icon: ArrowRightLeft, color: 'bg-amber-500', trend: monthlyIncome - monthlyExpense >= 0 ? 'up' : 'down' },
   ]
 
@@ -290,7 +312,10 @@ export default function FluxoCaixaPage() {
           </motion.div>
         )}
 
-        {data.transactions.length >= 100 && (
+        {homeUnavailable && (
+          <TruncationNotice message={CASHFLOW_HOME_UNAVAILABLE_MESSAGE} />
+        )}
+        {!home && data.transactions.length >= 100 && (
           <TruncationNotice message={partialKpiMessage(100)} />
         )}
 
