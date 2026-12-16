@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   mergeParceiros, filterParceiros, tabCounts, computeKpis, ageAlert,
   validateGuardianQuick, canEndClientRole, sharedCustodyCheck, findByDocument, findDuplicates,
+  parseBRLInput, commissionRowState, portalTokenStatus, portalLink, tempLinkExpiry,
 } from '@/components/parceiros/parceiros-logic'
 
 const clients = [
@@ -78,5 +79,40 @@ describe('regras', () => {
     expect(ageAlert('2009-01-10', today)?.milestone).toBe(18)
     expect(ageAlert('2011-02-01', today)?.milestone).toBe(16)
     expect(ageAlert('2000-01-01', today)).toBeNull()
+  })
+})
+
+describe('indicador: comissão e portal', () => {
+  it('parseBRLInput aceita formato brasileiro e rejeita inválido', () => {
+    expect(parseBRLInput('1.234,56')).toBeCloseTo(1234.56)
+    expect(parseBRLInput('500')).toBe(500)
+    expect(parseBRLInput('')).toBe(0)
+    expect(parseBRLInput('abc')).toBe(0)
+    expect(parseBRLInput('-10')).toBe(0)
+  })
+  it('linha de comissão: saldo, quitado e cancelado zerado', () => {
+    const aberto = commissionRowState(
+      { id: 1, status: 'Ativo', commissionValue: 1000, commissionPaid: false },
+      { contract_id: 1, total_commission: 1000, total_paid: 400, remaining_balance: 600 },
+    )
+    expect(aberto).toMatchObject({ hasBalance: true, totalPaid: 400, balance: 600, commissionPaid: false })
+    const cancelado = commissionRowState(
+      { id: 2, status: 'Cancelado', commissionValue: 1000 },
+      { contract_id: 2, total_commission: 1000, total_paid: 0, remaining_balance: 1000 },
+    )
+    expect(cancelado).toMatchObject({ isCancelado: true, hasBalance: false, totalCommission: 0, balance: 0 })
+  })
+  it('status do token do portal', () => {
+    const now = new Date('2026-12-16T12:00:00')
+    expect(portalTokenStatus({ id: '1', token: 'a', type: 'fixed', is_active: true }, now).label).toBe('Ativo')
+    expect(portalTokenStatus({ id: '2', token: 'b', type: 'fixed', is_active: false }, now).label).toBe('Revogado')
+    expect(portalTokenStatus({ id: '3', token: 'c', type: 'temporary', is_active: true, expires_at: '2026-12-15T12:00:00' }, now).label).toBe('Expirado')
+    expect(portalTokenStatus({ id: '4', token: 'd', type: 'temporary', is_active: true, expires_at: '2026-12-17T12:00:00' }, now).label).toBe('Ativo')
+  })
+  it('link do portal e validade do temporário', () => {
+    expect(portalLink('https://www.inovejuris.com.br/', 'abc')).toBe('https://www.inovejuris.com.br/portal/indicador/abc')
+    const now = new Date('2026-12-16T12:00:00')
+    expect(new Date(tempLinkExpiry(24, now)).getTime() - now.getTime()).toBe(24 * 3600 * 1000)
+    expect(new Date(tempLinkExpiry(168, now)).getTime() - now.getTime()).toBe(168 * 3600 * 1000)
   })
 })

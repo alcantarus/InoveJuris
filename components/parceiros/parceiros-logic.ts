@@ -285,3 +285,64 @@ export function parceiroDadosPayload(
   if (Object.keys(payload).length === 0) errors.push('Nada para salvar.')
   return { payload, errors }
 }
+
+/** Valor digitado em reais ("1.234,56" ou "1234.56") -> número; inválido -> 0. */
+export function parseBRLInput(value: string): number {
+  const raw = String(value || '').trim().replace(/[^\d.,-]/g, '')
+  if (!raw) return 0
+  const normalized = raw.includes(',')
+    ? raw.replace(/\./g, '').replace(',', '.')
+    : raw
+  const amount = Number(normalized)
+  return Number.isFinite(amount) && amount > 0 ? amount : 0
+}
+
+export interface CommissionContractRow {
+  id: number; status?: string | null; base_comissao?: any
+  commissionValue?: any; commissionPercent?: any; commissionPaid?: boolean | null
+  [k: string]: any
+}
+export interface CommissionStatusRow {
+  contract_id?: number; total_commission?: any; total_paid?: any; remaining_balance?: any
+  [k: string]: any
+}
+/** Estado de uma linha de comissão (mesma regra da tela antiga de Indicadores). */
+export function commissionRowState(contract: CommissionContractRow, status?: CommissionStatusRow | null) {
+  const isCancelado = contract.status === 'Cancelado'
+  const balance = isCancelado ? 0 : Number(status?.remaining_balance || 0)
+  return {
+    isCancelado,
+    hasBalance: balance > 0,
+    totalCommission: isCancelado ? 0 : Number(status?.total_commission ?? contract.commissionValue ?? 0),
+    totalPaid: Number(status?.total_paid || 0),
+    balance,
+    commissionPaid: Boolean(contract.commissionPaid),
+  }
+}
+
+export interface PortalTokenRow {
+  id: string; token: string; type?: string | null; is_active?: boolean | null
+  created_at?: string | null; expires_at?: string | null; last_accessed_at?: string | null
+  [k: string]: any
+}
+/** Status do acesso ao portal: Ativo, Revogado ou Expirado. */
+export function portalTokenStatus(token: PortalTokenRow, now = new Date()) {
+  const isExpired = token.type === 'temporary' && !!token.expires_at && now > new Date(token.expires_at)
+  return {
+    label: !token.is_active ? 'Revogado' : isExpired ? 'Expirado' : 'Ativo',
+    colorClass: !token.is_active
+      ? 'border-red-200 bg-red-100 text-red-700'
+      : isExpired
+        ? 'border-amber-200 bg-amber-100 text-amber-700'
+        : 'border-emerald-200 bg-emerald-100 text-emerald-700',
+    isExpired,
+  }
+}
+export const portalLink = (origin: string, token: string) =>
+  `${String(origin || '').replace(/\/$/, '')}/portal/indicador/${token}`
+/** Validade do link temporário a partir da duração em horas escolhida. */
+export function tempLinkExpiry(hours: number, now = new Date()): string {
+  const expires = new Date(now)
+  expires.setHours(expires.getHours() + Math.max(1, Math.floor(hours) || 24))
+  return expires.toISOString()
+}

@@ -13,6 +13,7 @@
 // fornecedor fica em estado vazio honesto até a tabela existir.
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { getAppEnv } from '@/lib/env'
+import { getSessionOrganizationId } from '@/lib/session-token'
 import { saveClientGuardians, type GuardianLink } from '@/lib/client-guardians'
 import {
   mergeParceiros, commissionTotals, onlyDigits, parceiroDadosPayload,
@@ -200,9 +201,9 @@ export async function fetchFichaExtras(p: Parceiro) {
   const jobs: Promise<any>[] = [
     p.clientId ? supabase.from('processes').select('id,number,type,status').eq('client_id', p.clientId).limit(100) : Promise.resolve({ data: [] }),
     p.clientId ? supabase.from('contracts').select('id,contractDate,contractValue,status,indicator_id,commissionValue,commissionPercent').eq('client_id', p.clientId).limit(100) : Promise.resolve({ data: [] }),
-    p.indicatorId ? supabase.from('contracts').select('id,client_id,clients(name),contractDate,contractValue,commissionValue,commissionPercent,status').eq('indicator_id', p.indicatorId).limit(100) : Promise.resolve({ data: [] }),
+    p.indicatorId ? supabase.from('contracts').select('id,client_id,clients(name),contractDate,contractValue,base_comissao,commissionValue,commissionPercent,commissionPaid,status').eq('indicator_id', p.indicatorId).eq('environment', getAppEnv()).order('contractDate', { ascending: false }).limit(100) : Promise.resolve({ data: [] }),
     p.indicatorId ? supabase.from('vw_indicator_commission_status').select('*').eq('indicator_id', p.indicatorId) : Promise.resolve({ data: [] }),
-    p.indicatorId ? supabase.from('indicator_tokens').select('id,type,is_active,expires_at').eq('indicator_id', p.indicatorId).limit(20) : Promise.resolve({ data: [] }),
+    p.indicatorId ? fetchIndicatorTokens(p.indicatorId).then((r) => ({ data: r.tokens })) : Promise.resolve({ data: [] }),
     p.clientId ? trySelect('partner_payables', '*', 100).then(async (r) => r.available ? supabase.from('partner_payables').select('*').eq('client_id', p.clientId).limit(100) : { data: [], unavailable: true }) : Promise.resolve({ data: [] }),
   ]
   const [proc, contr, indicated, commission, tokens, payables] = await Promise.all(jobs)
@@ -309,4 +310,106 @@ export async function swapGuardians(input: {
   if (!missingFn) return { error: v2.error.message || String(v2.error), usedV2: false }
   const legacy = await saveClientGuardians(input.clientId, input.guardians, getAppEnv(), input.userId ?? null)
   return { error: legacy.error, usedV2: false }
+}
+
+// ---------------------------------------------------------------------------
+// Indicador: pagamento de comissão e acessos ao portal.
+// Mesmas ações da tela antiga de Indicadores, agora na ficha de Parceiros.
+// Escopo explícito: environment atual + organization da sessão em toda
+// query (indicator_tokens não passa pelo Proxy de isolamento).
+// ---------------------------------------------------------------------------
+
+/** Registra pagamento (parcial) de comissão de um contrato. Saldo e vínculo
+ *  são validados no banco, na RPC — a tela não bloqueia por saldo local. */
+export async function registerCommissionPayment(input: {
+  contractId: number; indicatorId: number; amount: number; description?: string | null
+}): Promise<{ error: string | null }> {
+  if (!input.amount || input.amount <= 0) return { error: 'Informe um valor válido' }
+  const { error } = await supabase.rpc('app_register_commission_payment', {
+    p_contract_id: input.contractId,
+    p_indicator_id: input.indicatorId,
+    p_amount: input.amount,
+    p_description: input.description?.trim() || null,
+  })
+  return { error: error ? error.message || 'Erro ao registrar pagamento.' : null }
+}
+
+/** Alterna a marcação manual de comissão paga do contrato (commissionPaid). */
+export async function toggleCommissionPaid(contractId: number, currentStatus: boolean): Promise<{ error: string | null }> {
+  const organizationId = getSessionOrganizationId()
+  let query = supabase.from('contracts')
+    .update({ commissionPaid: !currentStatus })
+    .eq('id', contractId)
+    .eq('environment', getAppEnv())
+  if (organizationId) query = query.eq('organization_id', organizationId)
+  const { error } = await query
+  return { error: error ? error.message || 'Erro ao atualizar status da comissão.' : null }
+}
+
+/** Acessos ao portal do indicador, no environment + organization atuais. */
+export async function fetchIndicatorTokens(indicatorId: number): Promise<{ tokens: any[]; error: string | null }> {
+  const organizationId = getSessionOrganizationId()
+  let query = supabase.from('indicator_tokens')
+    .select('id,token,type,is_active,created_at,expires_at,last_accessed_at,environment,organization_id')
+    .eq('indicator_id', indicatorId)
+    .eq('environment', getAppEnv())
+  if (organizationId) query = query.eq('organization_id', organizationId)
+  const { data, error } = await query.order('created_at', { ascending: false })
+  return { tokens: data || [], error: error ? 'Erro ao buscar acessos.' : null }
+}
+
+/** Novo link fixo: revoga o fixo atual do mesmo escopo e gera outro. */
+export async function generateFixedPortalLink(indicatorId: number): Promise<{ token: string | null; error: string | null }> {
+  const organizationId = getSessionOrganizationId()
+  let revoke = supabase.from('indicator_tokens')
+    .update({ is_active: false })
+    .eq('indicator_id', indicatorId)
+    .eq('type', 'fixed')
+    .eq('environment', getAppEnv())
+  if (organizationId) revoke = revoke.eq('organization_id', organizationId)
+  const revoked = await revoke
+  if (revoked.error) return { token: null, error: 'Erro ao gerar link fixo.' }
+  const { data, error } = await supabase.from('indicator_tokens')
+    .insert({
+      indicator_id: indicatorId,
+      environment: getAppEnv(),
+      organization_id: organizationId,
+      type: 'fixed',
+      is_active: true,
+    })
+    .select('token')
+    .single()
+  return error
+    ? { token: null, error: 'Erro ao gerar link fixo.' }
+    : { token: data.token, error: null }
+}
+
+/** Link temporário com validade em horas, no escopo atual. */
+export async function generateTempPortalLink(indicatorId: number, expiresAt: string): Promise<{ token: string | null; error: string | null }> {
+  const { data, error } = await supabase.from('indicator_tokens')
+    .insert({
+      indicator_id: indicatorId,
+      environment: getAppEnv(),
+      organization_id: getSessionOrganizationId(),
+      type: 'temporary',
+      expires_at: expiresAt,
+      is_active: true,
+    })
+    .select('token')
+    .single()
+  return error
+    ? { token: null, error: 'Erro ao gerar link temporário.' }
+    : { token: data.token, error: null }
+}
+
+/** Revoga ou reativa um acesso ao portal, no escopo atual. */
+export async function togglePortalToken(tokenId: string, currentStatus: boolean): Promise<{ error: string | null }> {
+  const organizationId = getSessionOrganizationId()
+  let query = supabase.from('indicator_tokens')
+    .update({ is_active: !currentStatus })
+    .eq('id', tokenId)
+    .eq('environment', getAppEnv())
+  if (organizationId) query = query.eq('organization_id', organizationId)
+  const { error } = await query
+  return { error: error ? 'Erro ao alterar status do acesso.' : null }
 }
