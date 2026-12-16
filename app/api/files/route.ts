@@ -17,6 +17,8 @@ export const runtime = 'nodejs'
 const MODULE_PERMISSION: Record<string, string> = {
   clientes: 'clients',
   documentos: 'documents',
+  // Comprovante de despesa financiada: pasta do cliente, módulo Contratos.
+  contratos: 'contracts',
   // Marketing ainda não tem slugs próprios no catálogo; usa o de documentos.
   marketing: 'documents',
 }
@@ -95,8 +97,12 @@ export async function POST(request: Request) {
     const modulo = typeof body.module === 'string' ? body.module : ''
     const prefixo = MODULE_PERMISSION[modulo]
     if (!prefixo) return fail('Módulo inválido.')
-    const permissao = action === 'upload_session' ? `${prefixo}.create` : `${prefixo}.create`
-    if (!(await serverCan(ctx, permissao))) return fail('Acesso negado.', 403)
+    // Contratos: quem pode lançar despesa (contracts.update) também anexa
+    // o comprovante; contracts.create continua valendo.
+    const permitido = modulo === 'contratos'
+      ? (await serverCan(ctx, 'contracts.create')) || (await serverCan(ctx, 'contracts.update'))
+      : await serverCan(ctx, `${prefixo}.create`)
+    if (!permitido) return fail('Acesso negado.', 403)
 
     const config = driveConfigFromEnv()
     if (!config) return fail('Armazenamento no Drive não configurado.', 503)
@@ -148,7 +154,11 @@ export async function POST(request: Request) {
       const finalName = safeFileName(nome, fileId)
       const { folderId } = await ensureFolderPath(config, segmentos, token)
       const uploadUrl = await createResumableSession(
-        { folderId, name: finalName, mime, size },
+        {
+          folderId, name: finalName, mime, size,
+          // Origin libera o PUT direto do navegador para a sessão do Drive.
+          origin: request.headers.get('origin') || undefined,
+        },
         token
       )
       return NextResponse.json({

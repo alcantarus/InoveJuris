@@ -58,6 +58,7 @@ const PILL_TONES: Record<string, string> = {
   aguardando: 'border-amber-200 bg-amber-50 text-amber-700',
   honorarios: 'border-blue-200 bg-[#edf5ff] text-blue-700',
   gps: 'border-cyan-200 bg-cyan-50 text-cyan-700',
+  despesa: 'border-amber-200 bg-amber-50 text-amber-700',
   excedente: 'border-slate-200 bg-slate-50 text-slate-500',
   neutro: 'border-[#e3e8f2] bg-[#f6faff] text-[#6f83a0]',
   warn: 'border-amber-200 bg-amber-50 text-amber-700',
@@ -83,7 +84,7 @@ export function Badges({ contract }: { contract: ContractRow }) {
   return (
     <span className="mt-1.5 flex flex-wrap gap-1.5">
       {list.map((b) => (
-        <Pill key={b} tone={b.includes('assinatura') ? 'warn' : b.includes('GPS') ? 'gps' : 'neutro'}>{b}</Pill>
+        <Pill key={b} tone={b.includes('assinatura') ? 'warn' : b.includes('GPS') ? 'gps' : b.includes('Despesa') ? 'despesa' : 'neutro'}>{b}</Pill>
       ))}
     </span>
   )

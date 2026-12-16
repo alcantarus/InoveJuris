@@ -4,9 +4,11 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
 import {
-  Ban, FileText, Gift, History, PenLine, Receipt, Wallet, X,
+  Ban, FileText, Gift, History, PenLine, Receipt, ReceiptText, Wallet, X,
 } from 'lucide-react'
 import { Modal } from '@/components/Modal'
+import { BirthdayCardGenerator } from '@/components/BirthdayCardGenerator'
+import { normalizeChildSex } from '@/lib/birthdays'
 import { supabase, processContractCancellation } from '@/lib/supabase'
 import { getAppEnv } from '@/lib/env'
 import { getSessionOrganizationId } from '@/lib/session-token'
@@ -20,13 +22,19 @@ import {
   parseEstornarPagamentoResult, selectablePaymentsForReversal,
 } from '@/lib/estornar-pagamento'
 import {
-  cancelBlockReason, commissionGenerated, commissionTotal, defermentStatus,
-  honorInstallments, honorTotal, installmentBalance, installmentKind,
-  installmentLabel, isMaternity, isOpenInstallment, isPaidInstallment,
-  nextInstallment, progressPercent, receivableGps, receivableHonor,
-  receivableTotal, receivedGps, receivedHonor, receivedTotal, situacao,
-  visibleInstallments, type ContractRow, type GpsGuideRow, type InstallmentRow,
+  canLaunchExpense, cancelBlockReason, commissionGenerated, commissionTotal,
+  defermentStatus, generalEditLockBanner, honorInstallments, honorTotal,
+  installmentBalance, installmentKind, installmentLabel, isMaternity,
+  isOpenInstallment, isPaidInstallment, nextInstallment, progressPercent,
+  receivableDespesa, receivableGps, receivableHonor, receivableTotal,
+  receivedDespesa, receivedGps, receivedHonor, receivedTotal, situacao,
+  visibleInstallments, type ContractRow, type ExpenseRow, type GpsGuideRow,
+  type InstallmentRow,
 } from '@/lib/contratos-synapse'
+import {
+  ADVANCED_BY_LABEL, EXPENSE_STATUS_LABEL, expenseDisplayStatus,
+  expenseOpenBalance, expenseTypeLabel, pickExpenseCategory,
+} from '@/lib/despesas-financiadas'
 import {
   buildAssinaturaArgs, buildDeferirArgs, buildProrrogarArgs,
   GPS_SQL_MISSING_MESSAGE, GPS_STATUS_LABEL, guideDisplayStatus,
@@ -37,12 +45,14 @@ import {
   fmt, fmtDate, INPUT, Kv, LABEL, Note, Pill, SituacaoPill, Subhead, SumBox,
 } from './ui'
 import { LancarGpsModal, PagarGuiaModal } from './GpsModals'
+import { LancarDespesaModal } from './DespesaModal'
 
-type Aba = 'resumo' | 'parcelas' | 'gps' | 'recebimentos' | 'documentos' | 'historico'
+type Aba = 'resumo' | 'parcelas' | 'gps' | 'despesas' | 'recebimentos' | 'documentos' | 'historico'
 const ABAS: { key: Aba; label: string }[] = [
   { key: 'resumo', label: 'Resumo' },
   { key: 'parcelas', label: 'Parcelas' },
   { key: 'gps', label: 'GPS' },
+  { key: 'despesas', label: 'Despesas' },
   { key: 'recebimentos', label: 'Recebimentos' },
   { key: 'documentos', label: 'Documentos' },
   { key: 'historico', label: 'Histórico' },
@@ -74,6 +84,7 @@ export function ContratoDrawer(props: Props) {
   const [prorrogarInst, setProrrogarInst] = useState<InstallmentRow | null>(null)
   const [estornarInst, setEstornarInst] = useState<InstallmentRow | null>(null)
   const [lancarGps, setLancarGps] = useState(false)
+  const [lancarDespesa, setLancarDespesa] = useState(false)
   const [pagarGuia, setPagarGuia] = useState<GpsGuideRow | null>(null)
   const [assinatura, setAssinatura] = useState<'contrato' | 'procuracao' | null>(null)
   const [deferirOpen, setDeferirOpen] = useState(false)
@@ -130,6 +141,15 @@ export function ContratoDrawer(props: Props) {
   const sit = situacao(c, today)
   const prox = nextInstallment(c)
   const ativo = sit === 'ativo' || sit === 'atrasado'
+  // Parcela (receber/prorrogar/estornar) e lançar despesa seguem permitidos
+  // com o contrato quitado; só cancelado trava tudo. Edição geral e
+  // cancelamento continuam só no contrato ativo.
+  const naoCancelado = sit !== 'cancelado'
+  const lockBanner = generalEditLockBanner(c, today)
+  const expenses = c.expenses || []
+  const despesasAberto = receivableDespesa(c)
+  const despesasReembolsado = expenses.reduce(
+    (sum, e) => sum + Number(e.reimbursed_amount || 0), 0)
   const def = defermentStatus(c)
   const defTxt = def === 'deferido'
     ? `Sim — deferido${c.inss_deferment_date ? ` em ${fmtDate(c.inss_deferment_date)}` : ''}`
@@ -151,9 +171,9 @@ export function ContratoDrawer(props: Props) {
         <SumBox label="Honorários" value={fmt(honorTotal(c))}
           hint={`${honorInstallments(c).filter(isPaidInstallment).length} de ${honorInstallments(c).length} parcelas pagas`} />
         <SumBox label="Recebido" value={fmt(receivedTotal(c))}
-          hint={`honorários ${fmt(receivedHonor(c))} · GPS ${fmt(receivedGps(c))}`} />
+          hint={`honorários ${fmt(receivedHonor(c))} · GPS ${fmt(receivedGps(c))} · despesas ${fmt(receivedDespesa(c))}`} />
         <SumBox label="Total a receber" value={fmt(receivableTotal(c))} destaque
-          hint={`honorários ${fmt(receivableHonor(c))} + GPS ${fmt(receivableGps(c))}`} />
+          hint={`honorários ${fmt(receivableHonor(c))} + GPS ${fmt(receivableGps(c))} + despesas ${fmt(receivableDespesa(c))}`} />
         <SumBox label="Próxima parcela" value={prox ? fmtDate(prox.dueDate) : '—'}
           hint={prox ? `${installmentLabel(c, prox)} · ${fmt(installmentBalance(prox))}` : 'nada em aberto'} />
       </div>
@@ -191,22 +211,25 @@ export function ContratoDrawer(props: Props) {
     const paga = isPaidInstallment(i)
     const vencida = !paga && isOpenInstallment(i) && !i.awaiting_benefit
       && String(i.dueDate || '') < today && String(i.status || '').toLowerCase() !== 'prorrogada'
-    const rot = paga ? (kind === 'gps' ? 'Reembolsada' : 'Paga')
+    const rot = paga ? (kind === 'gps' || kind === 'despesa' ? 'Reembolsada' : 'Paga')
       : i.awaiting_benefit ? 'Aguardando benefício' : vencida ? 'Vencida' : 'Em aberto'
     const pay = payments.find((p) => p.installment_id === i.id && String(p.type || 'payment') === 'payment')
     return (
       <div key={i.id ?? `${i.installmentNumber}-${i.dueDate}`}
         className={`mb-2 flex flex-wrap items-center gap-3 rounded-2xl border px-4 py-3 ${
-          kind === 'gps' ? 'border-cyan-200 bg-cyan-50/50' : 'border-[#e3e8f2] bg-white'}`}>
+          kind === 'gps' ? 'border-cyan-200 bg-cyan-50/50'
+            : kind === 'despesa' ? 'border-amber-200 bg-amber-50/50'
+            : 'border-[#e3e8f2] bg-white'}`}>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 text-sm font-extrabold text-[#16263f]">
             {installmentLabel(c, i)} · {fmt(Number(i.amount || 0))}
-            <Pill tone={kind}>{kind === 'gps' ? 'Reembolso GPS' : kind === 'excedente' ? 'Excedente' : 'Honorários'}</Pill>
+            <Pill tone={kind}>{kind === 'gps' ? 'Reembolso GPS' : kind === 'despesa' ? 'Reembolso de despesa' : kind === 'excedente' ? 'Excedente' : 'Honorários'}</Pill>
           </div>
           <div className="mt-0.5 text-[11.5px] text-[#6f83a0]">
-            {kind === 'gps' ? 'vencimento da guia / previsão de reembolso ' : 'vencimento '}
+            {kind === 'gps' ? 'vencimento da guia / previsão de reembolso '
+              : kind === 'despesa' ? 'vencimento do reembolso ' : 'vencimento '}
             {fmtDate(i.dueDate)}
-            {kind === 'gps' ? ' · sem comissão' : ''}
+            {kind === 'gps' || kind === 'despesa' ? ' · sem comissão' : ''}
             {Number(i.amountPaid || 0) > 0 && !paga ? ` · pago ${fmt(Number(i.amountPaid))}, saldo ${fmt(installmentBalance(i))}` : ''}
             {paga && pay ? ` · recebida em ${fmtDate(pay.payment_date)}${pay.payment_method ? ` via ${pay.payment_method}` : ''}${pay.bank_accounts?.name ? ` (${pay.bank_accounts.name})` : ''}` : ''}
             {String(i.status || '').toLowerCase() === 'prorrogada' ? ' · previsão ajustada' : ''}
@@ -214,11 +237,11 @@ export function ContratoDrawer(props: Props) {
           </div>
         </div>
         <Pill tone={paga ? 'paga' : i.awaiting_benefit ? 'aguardando' : vencida ? 'atrasado' : 'aberta'}>{rot}</Pill>
-        {ativo && isOpenInstallment(i) && installmentBalance(i) > 0.005 && (
+        {naoCancelado && isOpenInstallment(i) && installmentBalance(i) > 0.005 && (
           <span className="flex flex-wrap gap-2">
             {canReceive && (
               <button type="button" className={BTN_SOFT} onClick={() => setReceiveInst(i)}>
-                {kind === 'gps' ? 'Receber reembolso' : 'Receber'}
+                {kind === 'gps' || kind === 'despesa' ? 'Receber reembolso' : 'Receber'}
               </button>
             )}
             {canEdit && (
@@ -228,7 +251,7 @@ export function ContratoDrawer(props: Props) {
             )}
           </span>
         )}
-        {ativo && canReceive && Number(i.amountPaid || 0) > 0.005 && (
+        {naoCancelado && canReceive && Number(i.amountPaid || 0) > 0.005 && (
           <button type="button" className={BTN_SOFT} onClick={() => setEstornarInst(i)}>Estornar</button>
         )}
       </div>
@@ -262,6 +285,51 @@ export function ContratoDrawer(props: Props) {
     )
   }
 
+  const linhaDespesa = (e: ExpenseRow) => {
+    const st = expenseDisplayStatus(e, today)
+    const inst = visibleInstallments(c).find((i) => i.id === e.installment_id)
+    return (
+      <div key={e.id} className="mb-2 flex flex-wrap items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50/50 px-4 py-3">
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-extrabold text-[#16263f]">
+            {expenseTypeLabel(e.type)} · {e.description || 'Despesa financiada'} · {fmt(Number(e.amount || 0))}
+          </div>
+          <div className="text-[11.5px] text-[#6f83a0]">
+            adiantada em {fmtDate(e.advanced_date)}
+            {e.advanced_by ? ` · ${ADVANCED_BY_LABEL[e.advanced_by as keyof typeof ADVANCED_BY_LABEL] || e.advanced_by}${e.advanced_by_name ? ` (${e.advanced_by_name})` : ''}` : ''}
+            {' '}· vencimento do reembolso {fmtDate(e.due_date)}
+            {expenseOpenBalance(e) > 0.005
+              ? ` · aguardando reembolso de ${fmt(expenseOpenBalance(e))}` : ''}
+            {Number(e.reimbursed_amount || 0) > 0.005
+              ? ` · já reembolsado ${fmt(Number(e.reimbursed_amount))}` : ''}
+            {e.receipt_file ? ` · comprovante: ${e.receipt_file} · Acervo, pasta do cliente` : ' · sem comprovante anexado'}
+            {e.notes ? ` · ${e.notes}` : ''}
+          </div>
+        </div>
+        <Pill tone={st === 'vencida' ? 'atrasado' : st === 'reembolsada' ? 'paga' : 'despesa'}>
+          {st === 'vencida' ? 'Vencida' : EXPENSE_STATUS_LABEL[st] || st}
+        </Pill>
+        {naoCancelado && canReceive && inst && isOpenInstallment(inst)
+          && installmentBalance(inst) > 0.005 && (
+          <button type="button" className={BTN_SOFT} onClick={() => setReceiveInst(inst)}>
+            Receber reembolso
+          </button>
+        )}
+        {naoCancelado && canEdit && inst && isOpenInstallment(inst)
+          && installmentBalance(inst) > 0.005 && (
+          <button type="button" className={BTN_SOFT} onClick={() => setProrrogarInst(inst)}>
+            Ajustar previsão
+          </button>
+        )}
+        {naoCancelado && canReceive && inst && Number(inst.amountPaid || 0) > 0.005 && (
+          <button type="button" className={BTN_SOFT} onClick={() => setEstornarInst(inst)}>
+            Estornar
+          </button>
+        )}
+      </div>
+    )
+  }
+
   return (
     <div className="fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label={`Contrato de ${c.clients?.name || ''}`}>
       <button type="button" aria-label="Fechar detalhe" onClick={onClose}
@@ -290,6 +358,11 @@ export function ContratoDrawer(props: Props) {
             <SituacaoPill situacao={sit} />
             <Badges contract={c} />
             <span className="ml-auto flex flex-wrap gap-2">
+              {canEdit && canLaunchExpense(c) && (
+                <button type="button" className={BTN_SOFT} onClick={() => setLancarDespesa(true)}>
+                  <ReceiptText size={15} /> Lançar despesa financiada
+                </button>
+              )}
               {canEdit && ativo && (
                 <button type="button" className={BTN_SOFT} onClick={() => onEdit(c)}>Editar caso</button>
               )}
@@ -300,12 +373,13 @@ export function ContratoDrawer(props: Props) {
               )}
             </span>
           </div>
+          {lockBanner && <Note warn>{lockBanner}</Note>}
           <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
             <SumBox label="Honorários contratados" value={fmt(honorTotal(c))} />
             <SumBox label="Recebido" value={fmt(receivedTotal(c))}
-              hint={`honorários ${fmt(receivedHonor(c))} · GPS ${fmt(receivedGps(c))}`} />
+              hint={`honorários ${fmt(receivedHonor(c))} · GPS ${fmt(receivedGps(c))} · despesas ${fmt(receivedDespesa(c))}`} />
             <SumBox label="Total a receber" value={fmt(receivableTotal(c))} destaque
-              hint={`honorários ${fmt(receivableHonor(c))} + GPS ${fmt(receivableGps(c))}`} />
+              hint={`honorários ${fmt(receivableHonor(c))} + GPS ${fmt(receivableGps(c))} + despesas ${fmt(receivableDespesa(c))}`} />
             <SumBox label="Próxima parcela" value={prox ? fmtDate(prox.dueDate) : '—'}
               hint={prox ? `${installmentLabel(c, prox)} · ${fmt(installmentBalance(prox))}` : undefined} />
           </div>
@@ -355,14 +429,15 @@ export function ContratoDrawer(props: Props) {
               {isMaternity(c) && (
                 <div className="mt-6 rounded-[18px] border border-pink-200 bg-pink-50/60 p-4">
                   <Subhead>Salário-maternidade — bebê</Subhead>
-                  <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+                  <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                     <Kv label="Previsão de nascimento (bebê)" value={c.childbirthDate ? fmtDate(c.childbirthDate) : 'Ainda sem previsão'} />
                     <Kv label="Nascimento do recém-nascido" value={c.rn_birth_date ? fmtDate(c.rn_birth_date) : 'Ainda não nasceu / não informado'} />
                     <Kv label="Nome do recém-nascido" value={c.rn_name || 'Ainda sem nome informado'} />
+                    <Kv label="Sexo da criança" value={normalizeChildSex(c.rn_sex) || 'Feminino'} />
                   </div>
                   <button type="button" onClick={() => setCardOpen(true)}
-                    className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-pink-500 px-5 py-2.5 text-sm font-extrabold text-white shadow-[0_8px_18px_-8px_rgba(236,72,153,.55)] hover:brightness-105">
-                    <Gift size={16} /> GerarCard
+                    className={`mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-extrabold text-white hover:brightness-105 ${normalizeChildSex(c.rn_sex) === 'Masculino' ? 'bg-blue-600 shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]' : 'bg-pink-500 shadow-[0_8px_18px_-8px_rgba(236,72,153,.55)]'}`}>
+                    <Gift size={16} /> Gerar Card
                   </button>
                 </div>
               )}
@@ -388,6 +463,20 @@ export function ContratoDrawer(props: Props) {
                   : '—'} />
               </div>
               {resumoParcelas}
+              {expenses.length > 0 && (
+                <div className="mt-6 rounded-[18px] border border-amber-200 bg-amber-50/50 p-4">
+                  <h4 className="text-sm font-extrabold text-[#16263f]">Despesas financiadas deste contrato</h4>
+                  <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                    <SumBox label="Aguardando reembolso" value={fmt(despesasAberto)} destaque />
+                    <SumBox label="Já reembolsado" value={fmt(despesasReembolsado)} />
+                    <SumBox label="Despesas lançadas" value={String(expenses.length)} />
+                    <SumBox label="Financiado" value={c.isFinanced ? 'Sim' : 'Não'} />
+                  </div>
+                  <button type="button" className={`${BTN_SOFT} mt-3`} onClick={() => setAba('despesas')}>
+                    Abrir aba Despesas
+                  </button>
+                </div>
+              )}
               {guides.length > 0 && (
                 <div className="mt-6 rounded-[18px] border border-[#e3e8f2] bg-[#f9fbfe] p-4">
                   <h4 className="text-sm font-extrabold text-[#16263f]">GPS — carteira deste contrato</h4>
@@ -414,10 +503,11 @@ export function ContratoDrawer(props: Props) {
           {aba === 'parcelas' && (
             <div>
               <p className="mb-4 text-[12.5px] text-[#6f83a0]">
-                Todas as parcelas deste contrato, de dois tipos: <strong>honorários</strong> e{' '}
-                <strong>reembolso GPS</strong> (cada GPS adiantada pelo escritório é uma parcela própria,
-                sem comissão). “Ajustar previsão” e “prorrogar” são a mesma coisa: muda a data esperada e
-                guarda o motivo no histórico. Parcela paga é imutável.
+                Todas as parcelas deste contrato: <strong>honorários</strong>,{' '}
+                <strong>reembolso GPS</strong> e <strong>reembolso de despesa financiada</strong> (cada
+                adiantamento é uma parcela própria, sem comissão). “Ajustar previsão” e “prorrogar” são
+                a mesma coisa: muda a data esperada e guarda o motivo no histórico. Parcela paga é
+                imutável — despesa reembolsada só volta por estorno.
               </p>
               {resumoParcelas}
               <div className="mt-5">
@@ -428,14 +518,22 @@ export function ContratoDrawer(props: Props) {
                     .map(linhaParcela)
                   : <p className="text-sm text-[#6f83a0]">Nenhuma parcela neste contrato.</p>}
               </div>
-              {canEdit && ativo && (
+              {canEdit && naoCancelado && (
                 <>
-                  <button type="button" className={`${BTN_GRAD} mt-4`} onClick={() => setLancarGps(true)}>
-                    Lançar GPS adiantada pelo escritório
-                  </button>
+                  <span className="mt-4 flex flex-wrap gap-2">
+                    {ativo && (
+                      <button type="button" className={BTN_GRAD} onClick={() => setLancarGps(true)}>
+                        Lançar GPS adiantada pelo escritório
+                      </button>
+                    )}
+                    <button type="button" className={BTN_GRAD} onClick={() => setLancarDespesa(true)}>
+                      <ReceiptText size={16} /> Lançar despesa financiada
+                    </button>
+                  </span>
                   <Note>
-                    Lançar uma GPS adiantada cria <strong>mais uma parcela</strong> nesta lista, do tipo
-                    reembolso GPS — o total a receber sobe na hora, sem mexer nas parcelas de honorários.
+                    Lançar um adiantamento cria <strong>mais uma parcela</strong> nesta lista, do tipo
+                    reembolso — o total a receber sobe na hora, sem mexer nas parcelas de honorários
+                    nem em parcela já recebida. Vale mesmo com o contrato quitado.
                   </Note>
                 </>
               )}
@@ -515,6 +613,44 @@ export function ContratoDrawer(props: Props) {
             </div>
           )}
 
+          {aba === 'despesas' && (
+            <div>
+              {expenses.length === 0 ? (
+                <EmptyState icon={<ReceiptText size={24} />} title="Nenhuma despesa financiada ainda"
+                  text="GPS, autenticação, xerox, deslocamento, combustível ou outra despesa adiantada pelo cliente vira uma parcela própria de reembolso neste contrato, sem comissão — mesmo com parcela já recebida ou contrato quitado."
+                  action={canEdit && canLaunchExpense(c) ? (
+                    <button type="button" className={BTN_GRAD} onClick={() => setLancarDespesa(true)}>
+                      <ReceiptText size={16} /> Lançar despesa financiada
+                    </button>
+                  ) : undefined} />
+              ) : (
+                <>
+                  <p className="mb-4 text-[12.5px] text-[#6f83a0]">
+                    Cada despesa adiantada é uma <strong>parcela própria de reembolso</strong>, ao lado
+                    das de honorários e sem comissão. Receber, ajustar a previsão (prorrogar) e estornar
+                    funcionam como em qualquer parcela; despesa já reembolsada só volta por estorno.
+                    Sem saída automática no Fluxo de Caixa e sem conta/saldo de cliente.
+                  </p>
+                  <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                    <SumBox label="Aguardando reembolso" value={fmt(despesasAberto)} destaque />
+                    <SumBox label="Já reembolsado" value={fmt(despesasReembolsado)} />
+                    <SumBox label="Despesas lançadas" value={String(expenses.length)} />
+                    <SumBox label="Financiado" value={c.isFinanced ? 'Sim — automático' : 'Não'} />
+                  </div>
+                  <Subhead>Despesas</Subhead>
+                  {[...expenses]
+                    .sort((a, b) => String(b.advanced_date || '').localeCompare(String(a.advanced_date || '')))
+                    .map(linhaDespesa)}
+                  {canEdit && canLaunchExpense(c) && (
+                    <button type="button" className={`${BTN_GRAD} mt-4`} onClick={() => setLancarDespesa(true)}>
+                      <ReceiptText size={16} /> Lançar despesa financiada
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+
           {aba === 'recebimentos' && (
             <div>
               {resumoParcelas}
@@ -524,8 +660,9 @@ export function ContratoDrawer(props: Props) {
               ) : (
                 <>
                   <p className="mb-4 mt-4 text-[12.5px] text-[#6f83a0]">
-                    Extrato de recebimentos deste contrato: parcelas de honorários e de reembolso GPS
-                    baixadas. Estornar devolve o valor para a conta original e reabre a parcela.
+                    Extrato de recebimentos deste contrato: parcelas de honorários, de reembolso GPS e
+                    de reembolso de despesa baixadas. Estornar devolve o valor para a conta original e
+                    reabre a parcela.
                   </p>
                   {payments.map((p) => {
                     const inst = visibleInstallments(c).find((i) => i.id === p.installment_id)
@@ -533,11 +670,13 @@ export function ContratoDrawer(props: Props) {
                     const reversal = String(p.type || '') === 'reversal'
                     return (
                       <div key={p.id} className={`mb-2 flex flex-wrap items-center gap-3 rounded-2xl border px-4 py-3 ${
-                        kind === 'gps' ? 'border-cyan-200 bg-cyan-50/50' : 'border-[#e3e8f2] bg-white'}`}>
+                        kind === 'gps' ? 'border-cyan-200 bg-cyan-50/50'
+                          : kind === 'despesa' ? 'border-amber-200 bg-amber-50/50'
+                          : 'border-[#e3e8f2] bg-white'}`}>
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2 text-sm font-extrabold text-[#16263f]">
                             {reversal ? 'Estorno' : 'Recebimento'} · {fmt(Number(p.amount || 0))}
-                            <Pill tone={kind}>{kind === 'gps' ? 'Reembolso GPS' : 'Honorários'}</Pill>
+                            <Pill tone={kind}>{kind === 'gps' ? 'Reembolso GPS' : kind === 'despesa' ? 'Reembolso de despesa' : 'Honorários'}</Pill>
                           </div>
                           <div className="text-[11.5px] text-[#6f83a0]">
                             {fmtDate(p.payment_date)}
@@ -548,7 +687,7 @@ export function ContratoDrawer(props: Props) {
                             {p.description ? ` · ${p.description}` : ''}
                           </div>
                         </div>
-                        {canReceive && ativo && inst && !reversal && (
+                        {canReceive && naoCancelado && inst && !reversal && (
                           <button type="button" className={BTN_SOFT} onClick={() => setEstornarInst(inst)}>
                             Estornar
                           </button>
@@ -639,6 +778,8 @@ export function ContratoDrawer(props: Props) {
         onDone={() => { onReload(); void loadPayments() }} />
       <LancarGpsModal isOpen={lancarGps} onClose={() => setLancarGps(false)}
         contracts={[c]} fixedContract={c} userId={props.userId} onDone={onReload} />
+      <LancarDespesaModal isOpen={lancarDespesa} onClose={() => setLancarDespesa(false)}
+        contracts={[c]} fixedContract={c} userId={props.userId} onDone={onReload} />
       <PagarGuiaModal guide={pagarGuia} contract={c} onClose={() => setPagarGuia(null)}
         userId={props.userId} onDone={onReload} />
       <AssinaturaModal kind={assinatura} contract={c} userId={props.userId}
@@ -648,7 +789,14 @@ export function ContratoDrawer(props: Props) {
       <CancelModal isOpen={cancelOpen} contract={c} userId={props.userId}
         onClose={() => setCancelOpen(false)}
         onDone={() => { onReload(); onClose() }} />
-      <GerarCardModal isOpen={cardOpen} contract={c} onClose={() => setCardOpen(false)} />
+      {cardOpen && (
+        <BirthdayCardGenerator
+          clientName={c.rn_name || 'Recém-nascido'}
+          clientId={`maternity_${c.id}`}
+          childSex={normalizeChildSex(c.rn_sex) ?? 'Feminino'}
+          onClose={() => setCardOpen(false)}
+        />
+      )}
     </div>
   )
 }
@@ -677,6 +825,7 @@ function ReceiveModal({
   const [saving, setSaving] = useState(false)
   const keyRef = useRef('')
   const isGps = inst ? installmentKind(inst) === 'gps' : false
+  const isDespesa = inst ? installmentKind(inst) === 'despesa' : false
 
   useEffect(() => {
     if (!inst) return
@@ -685,8 +834,10 @@ function ReceiveModal({
     keyRef.current = newIdempotencyKey()
     if (bankAccounts[0]) setAccountId(String(bankAccounts[0].id))
     const gpsCat = pickGpsCategory(categories)
+    const despesaCat = pickExpenseCategory(categories)
     const honorCat = categories.find((x) => /honor/i.test(x.name)) || categories[0]
-    const chosen = isGps ? (gpsCat || honorCat) : honorCat
+    const chosen = isDespesa ? (despesaCat || honorCat)
+      : isGps ? (gpsCat || honorCat) : honorCat
     if (chosen) setCategoryId(String(chosen.id))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inst])
@@ -703,9 +854,11 @@ function ReceiveModal({
     try {
       const { data, error } = await supabase.rpc('app_receber_parcela_v2', buildReceberParcelaArgs({
         installmentId: inst.id, amount, date,
-        description: isGps
-          ? `Reembolso GPS — ${contract.clients?.name || 'cliente'}`
-          : `Recebimento de parcela — ${contract.clients?.name || 'cliente'}`,
+        description: isDespesa
+          ? `Reembolso de despesa financiada — ${contract.clients?.name || 'cliente'}`
+          : isGps
+            ? `Reembolso GPS — ${contract.clients?.name || 'cliente'}`
+            : `Recebimento de parcela — ${contract.clients?.name || 'cliente'}`,
         accountId, categoryId, paymentMethod: method, userId,
         idempotencyKey: keyRef.current || newIdempotencyKey(), ...scope,
       }))
@@ -714,6 +867,7 @@ function ReceiveModal({
       if (!parsed.ok) throw new Error(parsed.error)
       toast.success(parsed.result.excessAmount > 0.005
         ? `Recebido. O excedente de ${fmt(parsed.result.excessAmount)} ficou registrado sem comissão.`
+        : isDespesa ? 'Reembolso de despesa recebido.'
         : isGps ? 'Reembolso GPS recebido.' : 'Parcela recebida.')
       onDone()
       onClose()
@@ -724,12 +878,14 @@ function ReceiveModal({
 
   return (
     <Modal isOpen={Boolean(inst)} onClose={onClose}
-      title={isGps ? 'Receber reembolso GPS' : 'Receber parcela'} className="max-w-lg z-[60]">
+      title={isDespesa ? 'Receber reembolso de despesa'
+        : isGps ? 'Receber reembolso GPS' : 'Receber parcela'} className="max-w-lg z-[60]">
       {inst && (
         <div className="space-y-4">
           <p className="text-sm text-[#6f83a0]">
             {installmentLabel(contract, inst)} · saldo {fmt(installmentBalance(inst))} · vencimento{' '}
-            {fmtDate(inst.dueDate)}.{isGps ? ' Reembolso de GPS não gera comissão e entra em categoria própria.' : ''}
+            {fmtDate(inst.dueDate)}.{isGps ? ' Reembolso de GPS não gera comissão e entra em categoria própria.'
+              : isDespesa ? ' Reembolso de despesa não gera comissão e entra em categoria própria.' : ''}
           </p>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -1130,47 +1286,3 @@ function CancelModal({ isOpen, contract, userId, onClose, onDone }: {
   )
 }
 
-function GerarCardModal({ isOpen, contract, onClose }: {
-  isOpen: boolean; contract: ContractRow; onClose: () => void
-}) {
-  const print = () => {
-    const w = window.open('', '_blank', 'width=640,height=800')
-    if (!w) return
-    const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
-    w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>GerarCard</title>
-      <style>body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#fdf2f8}
-      .card{background:#fff;border:2px solid #f9a8d4;border-radius:24px;padding:40px;text-align:center;max-width:440px}
-      h1{color:#be185d;margin:0 0 8px}p{color:#6f83a0}</style></head><body><div class="card">
-      <h1>Bem-vindo(a), ${esc(contract.rn_name || 'bebê')}!</h1>
-      <p>${contract.rn_birth_date ? `Nasceu em ${fmtDate(contract.rn_birth_date)}.` : 'Estamos aguardando a sua chegada.'}</p>
-      <p>Parabéns, ${esc(contract.clients?.name || '')}! Conte com a nossa equipe no salário-maternidade.</p>
-      </div><script>window.print()</script></body></html>`)
-    w.document.close()
-  }
-  return (
-    <Modal isOpen={isOpen} onClose={onClose} title="GerarCard — salário-maternidade" className="max-w-lg z-[60]">
-      <div className="space-y-4">
-        <div className="rounded-[18px] border-2 border-pink-200 bg-pink-50/70 p-6 text-center">
-          <Gift className="mx-auto text-pink-500" size={28} />
-          <h3 className="mt-2 text-xl font-extrabold text-pink-700">
-            Bem-vindo(a), {contract.rn_name || 'bebê'}!
-          </h3>
-          <p className="mt-1 text-sm text-[#6f83a0]">
-            {contract.rn_birth_date
-              ? `Nasceu em ${fmtDate(contract.rn_birth_date)}.`
-              : contract.childbirthDate
-                ? `Previsão de nascimento: ${fmtDate(contract.childbirthDate)}.`
-                : 'Estamos aguardando a sua chegada.'}
-          </p>
-          <p className="mt-2 text-sm text-[#40597a]">
-            Parabéns, {contract.clients?.name || ''}! Conte com a nossa equipe no salário-maternidade.
-          </p>
-        </div>
-        <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" className={BTN_GHOST} onClick={onClose}>Fechar</button>
-          <button type="button" className={BTN_GRAD} onClick={print}>Imprimir / salvar cartão</button>
-        </div>
-      </div>
-    </Modal>
-  )
-}

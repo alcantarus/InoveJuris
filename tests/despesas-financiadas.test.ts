@@ -1,0 +1,205 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import {
+  badges, cancelBlockReason, canLaunchExpense, commissionGenerated,
+  generalEditLockBanner, installmentKind, installmentLabel, matchesFilter,
+  receivableDespesa, receivableGps, receivableTotal, receivedDespesa,
+  situacao, summarizeContracts, type ContractRow,
+} from '@/lib/contratos-synapse'
+import {
+  buildLancarDespesaArgs, expenseDisplayStatus, expenseOpenBalance,
+  parseDespesaRpc, pickExpenseCategory, validateExpense,
+  type ExpenseInput,
+} from '@/lib/despesas-financiadas'
+
+const today = '2026-12-16'
+const base = (p: Partial<ContractRow>): ContractRow => ({
+  id: 1, status: 'Aberto', contractValue: 12000, contractSigned: true,
+  proxySigned: true, clients: { name: 'Maria Silva' }, installments: [], ...p,
+})
+const honor = (amount: number, amountPaid: number, dueDate: string, n = 1) => ({
+  id: n, installmentNumber: n, amount, amountPaid, dueDate,
+  status: amountPaid >= amount ? 'Quitado' : 'Aberto', kind: 'honorarios',
+})
+// Parcela de despesa como grava no banco: kind gps_reembolso + expense_id.
+const despesa = (amount: number, amountPaid = 0, dueDate = '2027-01-20') => ({
+  id: 98, installmentNumber: 91, amount, amountPaid, dueDate,
+  status: amountPaid >= amount ? 'Quitado' : 'Aberto', kind: 'gps_reembolso',
+  expense_id: 7, expense_type: 'autenticacao',
+  expense_description: 'Autenticação de documentos',
+})
+const gps = (amount: number, amountPaid = 0) => ({
+  id: 99, installmentNumber: 90, amount, amountPaid, dueDate: '2027-01-20',
+  status: amountPaid >= amount ? 'Quitado' : 'Aberto', kind: 'gps_reembolso',
+  gps_competence: '01/2027',
+})
+
+describe('despesas financiadas — lógica pura', () => {
+  it('parcela de despesa distingue de GPS pelo expense_id e não mistura números', () => {
+    const c = base({ installments: [honor(1000, 0, '2027-01-16'), gps(200), despesa(150)] })
+    expect(installmentKind(despesa(150))).toBe('despesa')
+    expect(installmentKind(gps(200))).toBe('gps')
+    expect(receivableGps(c)).toBe(200)
+    expect(receivableDespesa(c)).toBe(150)
+    expect(receivableTotal(c)).toBe(1350)
+    expect(installmentLabel(c, despesa(150))).toContain('Reembolso de despesa')
+    expect(installmentLabel(c, despesa(150))).toContain('autenticação')
+    expect(badges(c)).toContain('Despesa financiada')
+    expect(matchesFilter(c, 'despesas', today)).toBe(true)
+    expect(matchesFilter(c, 'gps', today)).toBe(true)
+  })
+
+  it('despesa não gera comissão e recebido separa honorários/GPS/despesas', () => {
+    const c = base({
+      indicator_id: 7, base_comissao: 9000, commissionPercent: 10,
+      installments: [
+        honor(6000, 6000, '2026-11-16', 1), honor(6000, 0, '2027-01-16', 2),
+        despesa(150, 150), gps(200, 200),
+      ],
+    })
+    expect(commissionGenerated(c)).toBe(450)
+    expect(receivedDespesa(c)).toBe(150)
+    const s = summarizeContracts([c], today)
+    expect(s.recebidoDespesa).toBe(150)
+    expect(s.recebido).toBe(6350)
+    expect(s.despesasAberto).toBe(0)
+  })
+
+  it('contrato quitado com despesa nova volta a ativo; lançar é permitido, cancelado não', () => {
+    const quitado = base({ status: 'Quitado', installments: [honor(1000, 1000, '2026-11-16')] })
+    expect(situacao(quitado, today)).toBe('quitado')
+    expect(canLaunchExpense(quitado)).toBe(true)
+    expect(generalEditLockBanner(quitado, today)).toContain('edição geral está travada')
+    const comDespesa = base({
+      status: 'Quitado',
+      installments: [honor(1000, 1000, '2026-11-16'), despesa(150)],
+    })
+    expect(situacao(comDespesa, today)).toBe('ativo')
+    const cancelado = base({ status: 'Cancelado', installments: [] })
+    expect(canLaunchExpense(cancelado)).toBe(false)
+    expect(generalEditLockBanner(cancelado, today)).toBeNull()
+  })
+
+  it('banner da edição travada com parcela recebida; sem paga, sem banner', () => {
+    const comPaga = base({ installments: [honor(1000, 1000, '2026-11-16', 1), honor(1000, 0, '2027-01-16', 2)] })
+    expect(generalEditLockBanner(comPaga, today)).toContain('Lançar despesa financiada')
+    const semPaga = base({ installments: [honor(1000, 0, '2027-01-16')] })
+    expect(generalEditLockBanner(semPaga, today)).toBeNull()
+  })
+
+  it('cancelar barrado com despesa aberta', () => {
+    expect(cancelBlockReason(base({ installments: [despesa(150)] })))
+      .toContain('despesa financiada aguardando reembolso')
+    expect(cancelBlockReason(base({ installments: [despesa(150, 150)] })))
+      .toContain('pagamentos')
+  })
+
+  it('validação da despesa: tipo, descrição, valor, datas e quem adiantou', () => {
+    const ok: ExpenseInput = {
+      contractId: 1, type: 'xerox', description: 'Cópias do processo',
+      amount: 80, advancedDate: '2026-12-16', dueDate: '2027-01-16',
+      advancedBy: 'escritorio',
+    }
+    expect(validateExpense(ok)).toBeNull()
+    expect(validateExpense({ ...ok, description: ' ' })).toContain('Descreva')
+    expect(validateExpense({ ...ok, amount: 0 })).toContain('valor')
+    expect(validateExpense({ ...ok, dueDate: '2026-12-01' })).toContain('antes')
+    expect(validateExpense({ ...ok, advancedBy: 'outro' })).toContain('nome')
+    expect(validateExpense({ ...ok, advancedBy: 'outro', advancedByName: 'Correspondente' }))
+      .toBeNull()
+    expect(validateExpense({ ...ok, contractId: 0 })).toContain('contrato')
+  })
+
+  it('args da RPC escopados e parse honesto', () => {
+    const args = buildLancarDespesaArgs({
+      contractId: 5, type: 'combustivel', description: 'Ida ao fórum',
+      amount: 120.5, advancedDate: '2026-12-16', dueDate: '2027-01-16',
+      advancedBy: 'outro', advancedByName: 'Motorista',
+      receiptFile: 'Comprovante.pdf', receiptFileId: 'abc',
+      environment: 'test', organizationId: 'org-1', userId: 9,
+      idempotencyKey: 'chave-1',
+    })
+    expect(args).toMatchObject({
+      p_contract_id: 5, p_type: 'combustivel', p_amount: 120.5,
+      p_advanced_by: 'outro', p_advanced_by_name: 'Motorista',
+      p_environment: 'test', p_organization_id: 'org-1', p_user_id: 9,
+      p_idempotency_key: 'chave-1',
+    })
+    const semOutro = buildLancarDespesaArgs({
+      contractId: 5, type: 'gps', description: 'GPS', amount: 10,
+      advancedDate: '2026-12-16', dueDate: '2026-12-16',
+      advancedBy: 'escritorio', advancedByName: 'ignorado',
+      environment: 'production', organizationId: 'org-1', idempotencyKey: 'k',
+    })
+    expect(semOutro.p_advanced_by_name).toBeNull()
+    expect(parseDespesaRpc({ success: true, expense_id: 3 }, 'x'))
+      .toEqual({ ok: true, result: { success: true, expense_id: 3, replayed: false } })
+    expect(parseDespesaRpc({ success: false, error: 'não' }, 'x'))
+      .toEqual({ ok: false, error: 'não' })
+    expect(parseDespesaRpc(null, 'x').ok).toBe(false)
+  })
+
+  it('status/saldo da despesa e categoria própria', () => {
+    const e = {
+      amount: 150, reimbursed_amount: 50, status: 'aguardando_reembolso',
+      due_date: '2026-12-01',
+    }
+    expect(expenseOpenBalance(e)).toBe(100)
+    expect(expenseDisplayStatus(e, today)).toBe('vencida')
+    expect(expenseDisplayStatus({ ...e, status: 'reembolsada' }, today)).toBe('reembolsada')
+    expect(pickExpenseCategory([
+      { id: 1, name: 'Honorários' }, { id: 2, name: 'Reembolso de despesas' },
+    ])?.id).toBe(2)
+    expect(pickExpenseCategory([{ id: 1, name: 'Honorários' }])).toBeNull()
+  })
+})
+
+describe('despesas financiadas — SQL trio', () => {
+  const read = (name: string) =>
+    readFileSync(join(process.cwd(), 'docs', name), 'utf8')
+  const forward = read('SQL-DESPESAS-FINANCIADAS-FORWARD-20261216.sql')
+  const verify = read('SQL-DESPESAS-FINANCIADAS-VERIFY-20261216.sql')
+  const rollback = read('SQL-DESPESAS-FINANCIADAS-ROLLBACK-20261216.sql')
+
+  it('forward: tabela, expense_id, kind gps_reembolso e escopo', () => {
+    expect(forward).toContain('create table if not exists public.contract_expenses')
+    expect(forward).toContain('add column if not exists expense_id bigint')
+    expect(forward).toContain("'gps_reembolso', null,")
+    expect(forward).toContain("check (type in ('gps','autenticacao','xerox','deslocamento','combustivel','outra'))")
+    expect(forward).toContain('environment text not null')
+    expect(forward).toContain('organization_id uuid not null')
+  })
+
+  it('forward: RPC idempotente, contracts.update, só insere, quitado reabre, financiado automático', () => {
+    expect(forward).toContain('create or replace function public.app_lancar_despesa_financiada')
+    expect(forward).toContain("_app_scope_error(p_environment, p_organization_id, 'contracts.update')")
+    expect(forward).toContain("'lancar_despesa_financiada'")
+    expect(forward).toContain('pg_advisory_xact_lock')
+    expect(forward).toContain("status = case when status = 'Quitado' then 'Aberto' else status end")
+    expect(forward).toContain('"isFinanced" = true')
+    expect(forward).toContain("if v_contract.status = 'Cancelado' then")
+    // Sem saída no Fluxo de Caixa e sem conta de cliente.
+    expect(forward).not.toContain('insert into public.financial_transactions')
+    expect(forward).not.toContain('client_account')
+  })
+
+  it('forward: triggers de trava/sync, grants mínimos, backup e autoteste com rollback', () => {
+    expect(forward).toContain('trg_despesa_guard_installment')
+    expect(forward).toContain('trg_despesa_sync_from_installment')
+    expect(forward).toContain('parent_installment_id')
+    expect(forward).toContain('revoke all on table public.contract_expenses from public, anon, authenticated')
+    expect(forward).toContain('grant select on table public.contract_expenses to authenticated')
+    expect(forward).toContain('contracts_bkp_despesas_20261216')
+    expect(forward).toContain('despesas_selftest_rollback')
+    expect(forward).toContain('enable row level security')
+  })
+
+  it('verify somente leitura e rollback com trava de dados', () => {
+    expect(verify).toContain('SOMENTE LEITURA')
+    expect(verify).not.toMatch(/^\s*(insert|update|delete|create|drop|alter|grant|revoke)\b/im)
+    expect(rollback).toContain('Rollback abortado')
+    expect(rollback).toContain('drop table if exists public.contract_expenses')
+    expect(rollback).toContain('drop column if exists expense_id')
+  })
+})

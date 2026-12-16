@@ -181,7 +181,7 @@ export async function ensureFolderPath(
  * Google usando a URL devolvida; o servidor nunca transporta os bytes.
  */
 export async function createResumableSession(
-  input: { folderId: string; name: string; mime: string; size: number },
+  input: { folderId: string; name: string; mime: string; size: number; origin?: string },
   token: string,
   d?: Partial<DriveDeps>
 ): Promise<string> {
@@ -193,6 +193,9 @@ export async function createResumableSession(
       'Content-Type': 'application/json; charset=UTF-8',
       'X-Upload-Content-Type': input.mime,
       'X-Upload-Content-Length': String(input.size),
+      // Sem Origin na abertura da sessão, o navegador não consegue o PUT
+      // direto para o Drive (CORS); com Origin, a sessão aceita a origem.
+      ...(input.origin ? { Origin: input.origin } : {}),
     },
     body: JSON.stringify({ name: input.name, mimeType: input.mime, parents: [input.folderId] }),
   })

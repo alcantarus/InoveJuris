@@ -41,4 +41,40 @@ describe('widget de aniversário na Dashboard Synapse', () => {
     expect(generator).toContain('bg-pink-500/25')
     expect(generator).toContain('bg-blue-600/25')
   })
+
+  it('BirthdayCardGenerator na cara Synapse, sem violeta nem glow', () => {
+    expect(generator).toContain('rounded-[18px] border border-[#e3e8f2]')
+    expect(generator).toContain('text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400')
+    expect(generator).toContain('from-blue-600 to-cyan-500')
+    expect(generator).toContain('items-end justify-center sm:items-center sm:p-6')
+    expect(generator).toContain('rounded-t-[24px]')
+    expect(generator).toContain('pb-[env(safe-area-inset-bottom)]')
+    expect(generator).toContain('sm:max-w-6xl sm:rounded-[18px]')
+    expect(generator).toContain('from-pink-500 to-rose-400')
+    expect(generator).not.toMatch(/violet|purple|#4f46e5|#8b5cf6|Glow Effect/)
+  })
+})
+
+describe('Gerar Card em Contratos (salário-maternidade)', () => {
+  const wizard = readFileSync(new URL('../components/contratos/ContratoWizard.tsx', import.meta.url), 'utf8')
+  const drawer = readFileSync(new URL('../components/contratos/ContratoDrawer.tsx', import.meta.url), 'utf8')
+
+  it('assistente/edição tem Sexo da criança só Feminino ou Masculino e persiste rn_sex', () => {
+    expect(wizard).toContain('Sexo da criança')
+    expect(wizard).toContain('<option value="Feminino">Feminino</option>')
+    expect(wizard).toContain('<option value="Masculino">Masculino</option>')
+    expect(wizard).toContain('rn_sex: maternity ? rnSex : null')
+    expect(wizard).toContain('normalizeChildSex(editing.rn_sex)')
+  })
+
+  it('botão Gerar Card abre BirthdayCardGenerator existente, sem modal próprio', () => {
+    for (const src of [wizard, drawer]) {
+      expect(src).toContain('Gerar Card')
+      expect(src).not.toContain('GerarCard')
+      expect(src).toContain('<BirthdayCardGenerator')
+      expect(src).toContain('childSex=')
+    }
+    expect(drawer).toContain('Sexo da criança')
+    expect(drawer).toContain("clientId={`maternity_${c.id}`}")
+  })
 })

@@ -3,8 +3,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
-import { Gift, Search, X } from 'lucide-react'
+import { Gift, Plus, ReceiptText, Search, X } from 'lucide-react'
 import { Modal } from '@/components/Modal'
+import { BirthdayCardGenerator } from '@/components/BirthdayCardGenerator'
+import { normalizeChildSex, type ChildSex } from '@/lib/birthdays'
 import { supabase } from '@/lib/supabase'
 import { getAppEnv } from '@/lib/env'
 import { getSessionOrganizationId } from '@/lib/session-token'
@@ -16,9 +18,17 @@ import {
   parseSalvarContratoResult,
 } from '@/lib/contrato-transacional'
 import {
-  buildHonorSchedule, defermentStatus, honorInstallments, installmentKind,
-  isPaidInstallment, receivedHonor, visibleInstallments, type ContractRow,
+  buildHonorSchedule, defermentStatus, generalEditLockBanner,
+  honorInstallments, installmentKind, isPaidInstallment, receivedHonor,
+  visibleInstallments, type ContractRow,
 } from '@/lib/contratos-synapse'
+import {
+  expenseTypeLabel, validateExpense,
+} from '@/lib/despesas-financiadas'
+import {
+  DespesaFields, draftToInput, emptyExpenseDraft, lancarDespesaFinanciada,
+  type ExpenseDraft,
+} from './DespesaModal'
 import {
   buildLancarGpsArgs, GPS_SQL_MISSING_MESSAGE, isMissingRelation, parseGpsRpc,
 } from '@/lib/gps-plus'
@@ -40,7 +50,7 @@ interface Props {
   onDone: (contractId: number) => void
 }
 
-const STEPS = ['1 · Cliente e caso', '2 · Valor, parcelas e GPS', '3 · Conferir']
+const STEPS = ['1 · Cliente e caso', '2 · Valor, parcelas, GPS e despesas', '3 · Conferir']
 
 export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onClose, onDone }: Props) {
   const [step, setStep] = useState(1)
@@ -64,6 +74,7 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
   const [childbirthDate, setChildbirthDate] = useState('')
   const [rnBirthDate, setRnBirthDate] = useState('')
   const [rnName, setRnName] = useState('')
+  const [rnSex, setRnSex] = useState<ChildSex>('Feminino')
   const [diseases, setDiseases] = useState<{ id: number; cid_code: string; description: string }[]>([])
   const [diseaseSearch, setDiseaseSearch] = useState('')
   const [diseaseResults, setDiseaseResults] = useState<any[]>([])
@@ -82,11 +93,13 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
   const [gpsDue, setGpsDue] = useState('')
   const [gpsMode, setGpsMode] = useState<'adiantada' | 'a_pagar' | 'cliente'>('adiantada')
   const [gpsPaidDate, setGpsPaidDate] = useState(getTodayBR())
+  const [expenses, setExpenses] = useState<ExpenseDraft[]>([])
   const [observations, setObservations] = useState('')
   const [saving, setSaving] = useState(false)
   const [cardOpen, setCardOpen] = useState(false)
   const keyRef = useRef('')
   const gpsKeyRef = useRef('')
+  const expenseKeysRef = useRef<string[]>([])
 
   const product = products.find((p) => p.id === productId) || null
   const area = product?.law_areas?.name || editing?.lawArea || ''
@@ -128,6 +141,7 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
       setChildbirthDate(editing.childbirthDate || '')
       setRnBirthDate(editing.rn_birth_date || '')
       setRnName(editing.rn_name || '')
+      setRnSex(normalizeChildSex(editing.rn_sex) ?? 'Feminino')
       setTotal(Number(editing.contractValue || 0))
       const open = honorInstallments(editing).filter((i) => !isPaidInstallment(i))
       setCount(Math.max(1, open.length || Number(editing.installmentsCount || 1)))
@@ -143,6 +157,8 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
         ? String(editing.commission_override_value) : '')
       setObservations(editing.observations || '')
       setGpsOn(false)
+      setExpenses([])
+      expenseKeysRef.current = []
       // Doenças já ligadas
       supabase.from('contract_diseases')
         .select('disease_id, diseases(id, cid_code, description)')
@@ -156,13 +172,15 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
       setDeferment('aguardando'); setDefermentDate(''); setProBono(false)
       setFinanced(true); setFinancedBy('Escritório — adianta a GPS')
       setContractSigned(false); setContractSignedAt(''); setProxySigned(false); setProxySignedAt('')
-      setChildbirthDate(''); setRnBirthDate(''); setRnName(''); setDiseases([])
+      setChildbirthDate(''); setRnBirthDate(''); setRnName(''); setRnSex('Feminino'); setDiseases([])
       setTotal(0); setCount(12)
       const d = new Date(`${getTodayBR()}T12:00:00`); d.setMonth(d.getMonth() + 1)
       setFirstDue(d.toISOString().slice(0, 10))
       setIndicator(null); setIndicatorSearch(''); setCommissionBase(0); setCommissionPct(10)
       setCommissionOverride(''); setGpsOn(false); setGpsAmount(0); setGpsCompetence('')
       setGpsDue(''); setGpsMode('adiantada'); setGpsPaidDate(getTodayBR()); setObservations('')
+      setExpenses([])
+      expenseKeysRef.current = []
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, editing])
@@ -231,6 +249,12 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
         if (!/^\d{2}\/\d{4}$/.test(gpsCompetence.trim())) return 'Competência da GPS no formato MM/AAAA.'
         if (!gpsDue) return 'Informe o vencimento da guia de GPS.'
       }
+      if (!editing) {
+        for (const [idx, d] of expenses.entries()) {
+          const err = validateExpense(draftToInput(1, d))
+          if (err) return `Despesa ${idx + 1}: ${err}`
+        }
+      }
     }
     return null
   }
@@ -253,7 +277,10 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
           .map((i) => ({
             id: i.id, installmentNumber: i.installmentNumber, dueDate: i.dueDate,
             amount: i.amount, amountPaid: i.amountPaid, status: i.status,
-            kind: i.kind || (installmentKind(i) === 'gps' ? 'gps_reembolso' : 'honorarios'),
+            // Despesa grava kind='gps_reembolso' + expense_id; devolver o
+            // kind como está mantém a parcela imutável na edição geral.
+            kind: installmentKind(i) === 'despesa' ? 'gps_reembolso'
+              : i.kind || (installmentKind(i) === 'gps' ? 'gps_reembolso' : 'honorarios'),
             gps_guide_id: i.gps_guide_id ?? null, gps_competence: i.gps_competence ?? null,
             awaiting_benefit: Boolean(i.awaiting_benefit),
           }))
@@ -290,8 +317,10 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
         paymentMethod: schedule.length > 1 ? 'Parcelado' : 'À Vista',
         installmentsCount: Math.max(1, paidCount + schedule.length),
         isProBono: proBono,
-        isFinanced: financed,
-        financed_by: financed ? financedBy || null : null,
+        // Despesa financiada no passo 2 marca Financiado automaticamente.
+        isFinanced: financed || expenses.length > 0,
+        financed_by: financed || expenses.length > 0
+          ? financedBy || 'Escritório — adianta despesas' : null,
         contractSigned, proxySigned,
         contract_signed_at: contractSigned ? contractSignedAt || null : null,
         proxy_signed_at: proxySigned ? proxySignedAt || null : null,
@@ -303,6 +332,7 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
         childbirthDate: maternity ? childbirthDate || null : null,
         rn_birth_date: maternity ? rnBirthDate || null : null,
         rn_name: maternity ? rnName || null : null,
+        rn_sex: maternity ? rnSex : null,
         indicator_id: indicator?.id ?? null,
         lawyer_id: lawyerId,
         observations: observations || null,
@@ -338,6 +368,37 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
           toast.error(isMissingRelation(gpsRes.error)
             ? `Contrato criado, mas a GPS não: ${GPS_SQL_MISSING_MESSAGE}`
             : 'Contrato criado, mas a GPS não foi lançada. Lance pela aba GPS do contrato.')
+        }
+      }
+      if (!editing && expenses.length > 0) {
+        // Cada despesa nasce pela operação própria (despesa + parcela de
+        // reembolso, idempotente), depois do contrato existir.
+        const created: ContractRow = {
+          id: parsed.contractId,
+          client_id: client!.id,
+          clients: { name: client!.name },
+        }
+        let launched = 0
+        for (const [idx, draft] of expenses.entries()) {
+          try {
+            if (!expenseKeysRef.current[idx]) {
+              expenseKeysRef.current[idx] = newIdempotencyKey()
+            }
+            await lancarDespesaFinanciada({
+              contract: created, draft, userId,
+              idempotencyKey: expenseKeysRef.current[idx],
+            })
+            launched += 1
+          } catch (e: any) {
+            toast.error(
+              `Contrato criado, mas a despesa ${idx + 1} (${expenseTypeLabel(draft.type)}) não: `
+              + `${e?.message || 'erro ao lançar'} Lance pelo detalhe do contrato, na aba Despesas.`)
+          }
+        }
+        if (launched === expenses.length) {
+          toast.success(expenses.length === 1
+            ? 'Despesa financiada lançada: nasceu a parcela de reembolso.'
+            : `${expenses.length} despesas financiadas lançadas, cada uma com sua parcela de reembolso.`)
         }
       }
       toast.success(editing ? 'Caso atualizado sem tocar parcela paga.' : 'Contrato criado.')
@@ -469,7 +530,7 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
             {maternity && (
               <div className="rounded-[18px] border border-pink-200 bg-pink-50/60 p-4">
                 <Subhead>Salário-maternidade — bebê</Subhead>
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   <div>
                     <label className={LABEL} htmlFor="wiz-prev">Previsão de nascimento</label>
                     <input id="wiz-prev" type="date" className={INPUT} value={childbirthDate}
@@ -485,10 +546,18 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
                     <input id="wiz-rn-nome" className={INPUT} value={rnName}
                       onChange={(e) => setRnName(e.target.value)} />
                   </div>
+                  <div>
+                    <label className={LABEL} htmlFor="wiz-rn-sexo">Sexo da criança</label>
+                    <select id="wiz-rn-sexo" className={INPUT} value={rnSex}
+                      onChange={(e) => setRnSex(e.target.value as ChildSex)}>
+                      <option value="Feminino">Feminino</option>
+                      <option value="Masculino">Masculino</option>
+                    </select>
+                  </div>
                 </div>
                 <button type="button" onClick={() => setCardOpen(true)}
-                  className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-pink-500 px-5 py-2.5 text-sm font-extrabold text-white hover:brightness-105">
-                  <Gift size={16} /> GerarCard
+                  className={`mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-extrabold text-white hover:brightness-105 ${rnSex === 'Feminino' ? 'bg-pink-500' : 'bg-blue-600'}`}>
+                  <Gift size={16} /> Gerar Card
                 </button>
               </div>
             )}
@@ -602,6 +671,9 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
 
         {step === 2 && (
           <div className="space-y-4">
+            {editing && generalEditLockBanner(editing, getTodayBR()) && (
+              <Note warn>{generalEditLockBanner(editing, getTodayBR())}</Note>
+            )}
             {editing && paidHonor > 0.005 && (
               <Note>
                 Já recebido em honorários: <strong>{fmt(paidHonor)}</strong>. Parcela paga é imutável —
@@ -727,6 +799,64 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
                 )}
               </>
             )}
+            {!editing && (
+              <>
+                <Subhead hint="cada despesa vira uma parcela própria de reembolso, sem comissão">
+                  Despesas financiadas
+                </Subhead>
+                {expenses.length === 0 ? (
+                  <div className="rounded-[18px] border border-amber-200 bg-amber-50/50 p-4">
+                    <p className="text-[13px] text-[#40597a]">
+                      Adiantou GPS, autenticação, xerox, deslocamento ou combustível pelo cliente?
+                      Adicione a despesa aqui: ela nasce como <strong>parcela de reembolso</strong> ao
+                      lado das de honorários e o contrato fica <strong>Financiado</strong>{' '}
+                      automaticamente. Dá para lançar depois também, pelo detalhe do contrato —
+                      mesmo com parcela recebida ou contrato quitado.
+                    </p>
+                    <button type="button" className={`${BTN_SOFT} mt-3`}
+                      onClick={() => setExpenses([emptyExpenseDraft()])}>
+                      <ReceiptText size={15} /> Adicionar despesa financiada
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {expenses.map((d, idx) => (
+                      <div key={idx} className="rounded-[18px] border border-amber-200 bg-amber-50/50 p-4">
+                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-sm font-extrabold text-[#16263f]">
+                            Despesa {idx + 1} · {expenseTypeLabel(d.type)}
+                            {d.amount > 0 ? ` · ${fmt(d.amount)}` : ''}
+                          </span>
+                          <button type="button" className={BTN_SOFT}
+                            onClick={() => setExpenses(expenses.filter((_, i) => i !== idx))}>
+                            <X size={15} /> Remover
+                          </button>
+                        </div>
+                        <DespesaFields draft={d} idPrefix={`wiz-despesa-${idx}`}
+                          onChange={(next) => setExpenses(
+                            expenses.map((x, i) => (i === idx ? next : x)))} />
+                        <p className="mt-3 text-[12.5px] text-[#40597a]">
+                          Prévia: nasce uma parcela de reembolso de despesa de{' '}
+                          <strong>{fmt(d.amount)}</strong>, vencimento {fmtDate(d.dueDate)}, sem
+                          comissão. Comprovante no Acervo, na pasta do cliente.
+                        </p>
+                      </div>
+                    ))}
+                    <button type="button" className={BTN_SOFT}
+                      onClick={() => setExpenses([...expenses, emptyExpenseDraft()])}>
+                      <Plus size={15} /> Adicionar outra despesa
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+            {editing && (editing.expenses?.length || 0) > 0 && (
+              <Note>
+                Este contrato tem {editing.expenses!.length} despesa(s) financiada(s). Elas não mudam
+                pela edição geral: receber, prorrogar, estornar e lançar despesa nova é pelo detalhe
+                do contrato, na aba Despesas.
+              </Note>
+            )}
             <div>
               <label className={LABEL} htmlFor="wiz-obs">Observações</label>
               <textarea id="wiz-obs" className={INPUT} rows={3} value={observations}
@@ -753,12 +883,18 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
               <Kv label="NB / requerimento" value={`${nb || 'sem NB'} / ${protocol || 'sem requerimento'}`} />
               <Kv label="Deferimento" value={deferment} />
               <Kv label="Assinaturas" value={`Contrato ${contractSigned ? 'assinado' : 'pendente'} · Procuração ${proxySigned ? 'assinada' : 'pendente'}`} />
-              <Kv label="Financiado" value={financed ? financedBy : 'Não'} />
+              <Kv label="Financiado" value={financed || expenses.length > 0
+                ? financedBy || 'Escritório — adianta despesas' : 'Não'} />
+              <Kv label="Despesas financiadas" value={!editing && expenses.length > 0
+                ? expenses.map((d) => `${expenseTypeLabel(d.type)} ${fmt(d.amount)} · vence ${fmtDate(d.dueDate)}`).join(' · ')
+                : editing && (editing.expenses?.length || 0) > 0
+                  ? `${editing.expenses!.length} já lançada(s) — sem mudança nesta edição`
+                  : 'Nenhuma'} />
             </div>
             {maternity && (
               <Note>
                 Salário-maternidade: previsão {childbirthDate ? fmtDate(childbirthDate) : '—'}
-                {rnName ? ` · recém-nascido ${rnName}` : ''}
+                {rnName ? ` · recém-nascido ${rnName}` : ''}{` · sexo ${rnSex}`}
                 {rnBirthDate ? ` · nasceu em ${fmtDate(rnBirthDate)}` : ''}.
               </Note>
             )}
@@ -795,32 +931,21 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
         </div>
       </div>
 
-      <Modal isOpen={cardOpen} onClose={() => setCardOpen(false)}
-        title="GerarCard — salário-maternidade" className="max-w-lg z-[70]">
-        <div className="rounded-[18px] border-2 border-pink-200 bg-pink-50/70 p-6 text-center">
-          <Gift className="mx-auto text-pink-500" size={28} />
-          <h3 className="mt-2 text-xl font-extrabold text-pink-700">
-            Bem-vindo(a), {rnName || 'bebê'}!
-          </h3>
-          <p className="mt-1 text-sm text-[#6f83a0]">
-            {rnBirthDate ? `Nasceu em ${fmtDate(rnBirthDate)}.`
-              : childbirthDate ? `Previsão de nascimento: ${fmtDate(childbirthDate)}.`
-                : 'Estamos aguardando a sua chegada.'}
-          </p>
-          <p className="mt-2 text-sm text-[#40597a]">
-            Parabéns, {client?.name || ''}! Conte com a nossa equipe no salário-maternidade.
-          </p>
-        </div>
-        <div className="mt-4 flex justify-end">
-          <button type="button" className={BTN_GHOST} onClick={() => setCardOpen(false)}>Fechar</button>
-        </div>
-      </Modal>
+      {cardOpen && (
+        <BirthdayCardGenerator
+          clientName={rnName || 'Recém-nascido'}
+          clientId={editing ? `maternity_${editing.id}` : 'maternity_0'}
+          childSex={rnSex}
+          onClose={() => setCardOpen(false)}
+        />
+      )}
     </Modal>
   )
 
   function previewTable() {
     const gpsRow = gpsOn && !editing && gpsMode === 'adiantada' && gpsAmount > 0
-    if (!schedule.length && !gpsRow) {
+    const expenseRows = !editing ? expenses.filter((d) => d.amount > 0) : []
+    if (!schedule.length && !gpsRow && !expenseRows.length) {
       return (
         <p className="text-sm text-[#6f83a0]">
           {proBono ? 'Pró-bono: nenhuma parcela de honorários.' : 'Nenhuma parcela na prévia.'}
@@ -869,6 +994,17 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
                 <td className="px-4 py-3 text-right font-extrabold text-[#16263f]">{fmt(gpsAmount)}</td>
               </tr>
             )}
+            {expenseRows.map((d, idx) => (
+              <tr key={`despesa-${idx}`} className="border-t border-amber-100 bg-amber-50/50">
+                <td className="px-4 py-3"><Pill tone="despesa">Reembolso de despesa</Pill></td>
+                <td className="px-4 py-3 font-semibold text-[#16263f]">
+                  {expenseTypeLabel(d.type)}
+                  {d.description.trim() ? ` — ${d.description.trim()}` : ''} · sem comissão
+                </td>
+                <td className="px-4 py-3 text-[#40597a]">{fmtDate(d.dueDate)}</td>
+                <td className="px-4 py-3 text-right font-extrabold text-[#16263f]">{fmt(d.amount)}</td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>

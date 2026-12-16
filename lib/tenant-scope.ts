@@ -149,6 +149,7 @@ export const ORGANIZATION_TABLES = new Set<string>([
   'shared_custody_waivers',
   'commission_payments',
   'contracts',
+  'contract_expenses',
   'contract_gps_events',
   'contract_gps_guides',
   'contract_gps_movements',

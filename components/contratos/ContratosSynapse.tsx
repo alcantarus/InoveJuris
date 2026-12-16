@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
-import { FileText, Plus, Search, Wallet } from 'lucide-react'
+import { FileText, Plus, ReceiptText, Search, Wallet } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { getAppEnv } from '@/lib/env'
 import { getSessionOrganizationId } from '@/lib/session-token'
@@ -11,9 +11,10 @@ import { useAuth } from '@/lib/auth'
 import {
   CONTRACT_FILTERS, CONTRACT_SORTS, honorInstallments, honorTotal,
   installmentLabel, isOpenInstallment, matchesFilter, matchesSearch,
-  nextInstallment, paginate, progressPercent, receivableGps, receivableHonor,
-  receivableTotal, situacao, sortContracts, summarizeContracts,
-  type ContractFilter, type ContractRow, type ContractSort, type GpsGuideRow,
+  nextInstallment, paginate, progressPercent, receivableDespesa,
+  receivableGps, receivableHonor, receivableTotal, situacao, sortContracts,
+  summarizeContracts, type ContractFilter, type ContractRow, type ContractSort,
+  type ExpenseRow, type GpsGuideRow,
 } from '@/lib/contratos-synapse'
 import { isMissingRelation } from '@/lib/gps-plus'
 import {
@@ -23,6 +24,7 @@ import {
 import { ContratoDrawer } from './ContratoDrawer'
 import { ContratoWizard, type LawyerOption, type ProductOption } from './ContratoWizard'
 import { CarteiraGpsModal, LancarGpsModal, PagarGuiaModal } from './GpsModals'
+import { LancarDespesaModal } from './DespesaModal'
 
 const PER_PAGE = 15
 
@@ -38,6 +40,7 @@ export function ContratosSynapse() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [gpsSqlMissing, setGpsSqlMissing] = useState(false)
+  const [despesasSqlMissing, setDespesasSqlMissing] = useState(false)
   const [filter, setFilter] = useState<ContractFilter>('ativos')
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState<ContractSort>('vencimento')
@@ -47,6 +50,7 @@ export function ContratosSynapse() {
   const [editing, setEditing] = useState<ContractRow | null>(null)
   const [carteiraOpen, setCarteiraOpen] = useState(false)
   const [lancarGpsOpen, setLancarGpsOpen] = useState(false)
+  const [lancarDespesaOpen, setLancarDespesaOpen] = useState(false)
   const [pagarGuia, setPagarGuia] = useState<{ g: GpsGuideRow; c: ContractRow } | null>(null)
 
   const canEdit = can('contracts.update') || can('contracts.create')
@@ -90,6 +94,36 @@ export function ContratosSynapse() {
           byContract.set(g.contract_id, list)
         }
         for (const c of rows) c.gps_guides = byContract.get(c.id) || []
+      }
+
+      // Despesas financiadas: sem o SQL aplicado, degrada honesto — a tela
+      // funciona sem despesas e avisa, sem inventar número. O tipo/descrição
+      // da despesa é colado na parcela para o rótulo sair completo.
+      const expensesRes = await scoped(
+        supabase.from('contract_expenses').select('*'),
+      ).order('advanced_date', { ascending: false })
+      if (expensesRes.error) {
+        setDespesasSqlMissing(isMissingRelation(expensesRes.error))
+      } else {
+        setDespesasSqlMissing(false)
+        const byContract = new Map<number, ExpenseRow[]>()
+        const byId = new Map<number, ExpenseRow>()
+        for (const e of expensesRes.data || []) {
+          const list = byContract.get(e.contract_id) || []
+          list.push(e)
+          byContract.set(e.contract_id, list)
+          if (e.id != null) byId.set(e.id, e)
+        }
+        for (const c of rows) {
+          c.expenses = byContract.get(c.id) || []
+          for (const i of c.installments || []) {
+            const e = i.expense_id != null ? byId.get(i.expense_id) : undefined
+            if (e) {
+              i.expense_type = e.type
+              i.expense_description = e.description
+            }
+          }
+        }
       }
 
       const diseasesRes = await supabase.from('contract_diseases')
@@ -136,8 +170,8 @@ export function ContratosSynapse() {
   const heroStats: { label: string; value: string; hint: string; action: () => void }[] = [
     { label: 'Contratos ativos', value: String(summary.ativos), hint: 'em andamento', action: () => setFilterAndReset('ativos') },
     { label: 'Honorários contratados', value: fmt(summary.contratado), hint: 'soma dos ativos, sem GPS', action: () => setFilterAndReset('ativos') },
-    { label: 'Já recebido', value: fmt(summary.recebido), hint: `honorários ${fmt(summary.recebidoHonor)} · GPS ${fmt(summary.recebidoGps)}`, action: () => setFilterAndReset('ativos') },
-    { label: 'A receber', value: fmt(summary.aReceber), hint: `honorários ${fmt(summary.aReceberHonor)} · GPS ${fmt(summary.aReceberGps)}`, action: () => setFilterAndReset('ativos') },
+    { label: 'Já recebido', value: fmt(summary.recebido), hint: `honorários ${fmt(summary.recebidoHonor)} · GPS ${fmt(summary.recebidoGps)} · despesas ${fmt(summary.recebidoDespesa)}`, action: () => setFilterAndReset('ativos') },
+    { label: 'A receber', value: fmt(summary.aReceber), hint: `honorários ${fmt(summary.aReceberHonor)} · GPS ${fmt(summary.aReceberGps)} · despesas ${fmt(summary.aReceberDespesa)}`, action: () => setFilterAndReset('ativos') },
     { label: 'GPS adiantada em aberto', value: fmt(summary.gpsAberto), hint: `${summary.gpsClientes} cliente(s) · ver carteira`, action: () => setCarteiraOpen(true) },
     { label: 'Em atraso', value: fmt(summary.atrasadoValor), hint: `${summary.atrasados} contrato(s)`, action: () => setFilterAndReset('atrasados') },
   ]
@@ -147,6 +181,7 @@ export function ContratosSynapse() {
     { n: summary.vencendo7, title: 'Parcelas vencem em até 7 dias', desc: 'preparar lembrete de cobrança', tone: 'bg-amber-500', action: () => setFilterAndReset('ativos') },
     { n: summary.guiasAPagar, title: 'Guias de GPS a pagar', desc: `${summary.guiasVencidas} vencida(s) · ${summary.guiasVencendo7} vencendo em 7 dias · ${fmt(summary.guiasAPagarValor)}`, tone: summary.guiasVencidas ? 'bg-rose-500' : 'bg-amber-500', action: () => setCarteiraOpen(true) },
     { n: summary.gpsClientes, title: 'GPS adiantada aguardando reembolso', desc: `${fmt(summary.gpsAberto)} em parcelas de reembolso GPS`, tone: 'bg-amber-500', action: () => setCarteiraOpen(true) },
+    { n: summary.despesasClientes, title: 'Despesas financiadas aguardando reembolso', desc: `${fmt(summary.despesasAberto)} em parcelas de reembolso de despesa`, tone: 'bg-amber-500', action: () => setFilterAndReset('despesas') },
     { n: summary.semAssinatura, title: 'Contrato ou procuração sem assinatura', desc: 'registrar assinatura e guardar no Acervo', tone: 'bg-amber-500', action: () => setFilterAndReset('assinatura') },
     { n: summary.aguardandoInss, title: 'Aguardando deferimento do INSS', desc: 'benefício ainda em análise', tone: 'bg-gradient-to-r from-blue-600 to-cyan-500', action: () => setFilterAndReset('ativos') },
   ]
@@ -178,6 +213,13 @@ export function ContratosSynapse() {
           para liberar — até lá, contratos e parcelas funcionam e nenhum número de guia é inventado.
         </Note>
       )}
+      {despesasSqlMissing && (
+        <Note warn>
+          As despesas financiadas ainda não foram aplicadas no banco. Rode{' '}
+          <strong>docs/SQL-DESPESAS-FINANCIADAS-FORWARD-20261216.sql</strong> para liberar — até lá,
+          contratos, parcelas e GPS funcionam e nenhum número de despesa é inventado.
+        </Note>
+      )}
       {loadError && (
         <Note warn>
           Não foi possível carregar os contratos: {loadError}{' '}
@@ -202,6 +244,12 @@ export function ContratosSynapse() {
               <button type="button" onClick={() => setLancarGpsOpen(true)}
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white/15 px-4 py-2.5 text-sm font-extrabold text-white ring-1 ring-white/40 transition hover:bg-white/25">
                 <Plus size={16} /> Lançar GPS adiantada
+              </button>
+            )}
+            {canEdit && (
+              <button type="button" onClick={() => setLancarDespesaOpen(true)}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white/15 px-4 py-2.5 text-sm font-extrabold text-white ring-1 ring-white/40 transition hover:bg-white/25">
+                <ReceiptText size={16} /> Lançar despesa financiada
               </button>
             )}
             <button type="button" onClick={() => setCarteiraOpen(true)}
@@ -338,6 +386,7 @@ export function ContratosSynapse() {
                           <div className="text-[11.5px] text-[#6f83a0]">
                             honorários {fmt(receivableHonor(c))}
                             {receivableGps(c) > 0.005 ? ` + GPS ${fmt(receivableGps(c))}` : ''}
+                            {receivableDespesa(c) > 0.005 ? ` + despesas ${fmt(receivableDespesa(c))}` : ''}
                           </div>
                         </td>
                         <td className="px-4 py-3.5">
@@ -406,6 +455,7 @@ export function ContratosSynapse() {
                         <span className="block text-[11.5px] text-[#6f83a0]">
                           honorários {fmt(receivableHonor(c))}
                           {receivableGps(c) > 0.005 ? ` + GPS ${fmt(receivableGps(c))}` : ''}
+                          {receivableDespesa(c) > 0.005 ? ` + despesas ${fmt(receivableDespesa(c))}` : ''}
                         </span>
                         {prox && (
                           <span className="block text-[11.5px] text-[#6f83a0]">
@@ -440,6 +490,10 @@ export function ContratosSynapse() {
         <strong className="text-[#40597a]">GPS adiantada vira parcela:</strong> quando o escritório
         paga a guia, nasce uma parcela separada de reembolso GPS neste contrato, ao lado das parcelas
         de honorários. Sem comissão sobre a GPS. Não há conta de cliente nem saldo de cliente.{' '}
+        <strong className="text-[#40597a]">Despesa financiada também:</strong> autenticação, xerox,
+        deslocamento, combustível ou outra despesa adiantada vira uma parcela própria de reembolso,
+        sem comissão — lançável mesmo com parcela já recebida ou contrato quitado, sem tocar em
+        parcela paga.{' '}
         <strong className="text-[#40597a]">Sem integração com o Fluxo de Caixa:</strong> a saída do
         pagamento da GPS você lança manualmente no Fluxo de Caixa.
       </p>
@@ -481,6 +535,13 @@ export function ContratosSynapse() {
         isOpen={lancarGpsOpen}
         onClose={() => setLancarGpsOpen(false)}
         contracts={contracts.filter((c) => ['ativo', 'atrasado'].includes(situacao(c, today)))}
+        userId={user?.id ?? null}
+        onDone={() => void load()}
+      />
+      <LancarDespesaModal
+        isOpen={lancarDespesaOpen}
+        onClose={() => setLancarDespesaOpen(false)}
+        contracts={contracts.filter((c) => situacao(c, today) !== 'cancelado')}
         userId={user?.id ?? null}
         onDone={() => void load()}
       />

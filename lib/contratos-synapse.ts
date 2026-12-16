@@ -11,13 +11,14 @@
 //    Fluxo de Caixa (a saída da GPS é lançamento manual de Al).
 
 export type ContractFilter =
-  | 'ativos' | 'atrasados' | 'gps' | 'assinatura' | 'probono'
+  | 'ativos' | 'atrasados' | 'gps' | 'despesas' | 'assinatura' | 'probono'
   | 'financiado' | 'quitados' | 'cancelados' | 'todos'
 
 export const CONTRACT_FILTERS: { key: ContractFilter; label: string }[] = [
   { key: 'ativos', label: 'Ativos' },
   { key: 'atrasados', label: 'Atrasados' },
   { key: 'gps', label: 'GPS adiantada' },
+  { key: 'despesas', label: 'Despesas financiadas' },
   { key: 'assinatura', label: 'Assinatura pendente' },
   { key: 'probono', label: 'Pró-bono' },
   { key: 'financiado', label: 'Financiados' },
@@ -49,6 +50,9 @@ export interface InstallmentRow {
   parent_installment_id?: number | null
   gps_guide_id?: number | null
   gps_competence?: string | null
+  expense_id?: number | null
+  expense_type?: string | null
+  expense_description?: string | null
   awaiting_benefit?: boolean | null
 }
 
@@ -67,6 +71,26 @@ export interface GpsGuideRow {
   installment_id?: number | null
   reimbursed_amount?: number | null
   notes?: string | null
+}
+
+/** Despesa financiada: adiantamento que vira parcela de reembolso própria. */
+export interface ExpenseRow {
+  id?: number | null
+  contract_id?: number | null
+  type?: string | null
+  description?: string | null
+  amount?: number | null
+  advanced_date?: string | null
+  due_date?: string | null
+  advanced_by?: string | null
+  advanced_by_name?: string | null
+  receipt_file?: string | null
+  receipt_file_id?: string | null
+  status?: string | null
+  installment_id?: number | null
+  reimbursed_amount?: number | null
+  notes?: string | null
+  created_at?: string | null
 }
 
 export interface ContractRow {
@@ -116,6 +140,7 @@ export interface ContractRow {
   indicators?: { name?: string | null } | null
   installments?: InstallmentRow[] | null
   gps_guides?: GpsGuideRow[] | null
+  expenses?: ExpenseRow[] | null
 }
 
 export const norm = (s?: string | null) => String(s ?? '').trim().toLowerCase()
@@ -130,10 +155,14 @@ export const isPaidInstallment = (i: InstallmentRow) => PAID.includes(norm(i.sta
 export const installmentBalance = (i: InstallmentRow) =>
   Math.max(0, money(i.amount) - money(i.amountPaid))
 
-/** Tipo da parcela: honorários, reembolso GPS ou excedente (sem comissão). */
-export function installmentKind(i: InstallmentRow): 'honorarios' | 'gps' | 'excedente' {
+/** Tipo da parcela: honorários, reembolso GPS, reembolso de despesa
+ *  financiada ou excedente (reembolsos e excedente sem comissão).
+ *  A parcela de despesa grava kind='gps_reembolso' + expense_id no banco
+ *  (mesmas travas do reembolso GPS); aqui o expense_id distingue. */
+export function installmentKind(i: InstallmentRow): 'honorarios' | 'gps' | 'despesa' | 'excedente' {
   if (i.is_excess) return 'excedente'
   const k = norm(i.kind)
+  if (k === 'despesa_reembolso' || k === 'reembolso_despesa' || i.expense_id) return 'despesa'
   if (k === 'gps' || k === 'gps_reembolso' || k === 'reembolso_gps') return 'gps'
   if (k === 'excedente') return 'excedente'
   return 'honorarios'
@@ -146,6 +175,8 @@ export const honorInstallments = (c: ContractRow) =>
   visibleInstallments(c).filter((i) => installmentKind(i) === 'honorarios')
 export const gpsInstallments = (c: ContractRow) =>
   visibleInstallments(c).filter((i) => installmentKind(i) === 'gps')
+export const expenseInstallments = (c: ContractRow) =>
+  visibleInstallments(c).filter((i) => installmentKind(i) === 'despesa')
 
 const sumPaid = (rows: InstallmentRow[]) =>
   rows.reduce((s, i) => s + Math.min(money(i.amountPaid), money(i.amount)), 0)
@@ -154,10 +185,14 @@ const sumOpen = (rows: InstallmentRow[]) =>
 
 export const receivedHonor = (c: ContractRow) => sumPaid(honorInstallments(c))
 export const receivedGps = (c: ContractRow) => sumPaid(gpsInstallments(c))
-export const receivedTotal = (c: ContractRow) => receivedHonor(c) + receivedGps(c)
+export const receivedDespesa = (c: ContractRow) => sumPaid(expenseInstallments(c))
+export const receivedTotal = (c: ContractRow) =>
+  receivedHonor(c) + receivedGps(c) + receivedDespesa(c)
 export const receivableHonor = (c: ContractRow) => sumOpen(honorInstallments(c))
 export const receivableGps = (c: ContractRow) => sumOpen(gpsInstallments(c))
-export const receivableTotal = (c: ContractRow) => receivableHonor(c) + receivableGps(c)
+export const receivableDespesa = (c: ContractRow) => sumOpen(expenseInstallments(c))
+export const receivableTotal = (c: ContractRow) =>
+  receivableHonor(c) + receivableGps(c) + receivableDespesa(c)
 
 /** Total de honorários contratados (sem GPS). Pró-bono = 0. */
 export const honorTotal = (c: ContractRow) =>
@@ -217,6 +252,7 @@ export function badges(c: ContractRow): string[] {
   if (c.isProBono) out.push('Pró-bono')
   if (c.isFinanced) out.push('Financiado')
   if (receivableGps(c) > 0.005) out.push('GPS adiantada')
+  if (receivableDespesa(c) > 0.005) out.push('Despesa financiada')
   if (!c.contractSigned) out.push('Contrato sem assinatura')
   if (!c.proxySigned) out.push('Procuração sem assinatura')
   return out
@@ -228,6 +264,7 @@ export function matchesFilter(c: ContractRow, filter: ContractFilter, today: str
     case 'ativos': return s === 'ativo' || s === 'atrasado'
     case 'atrasados': return s === 'atrasado'
     case 'gps': return isActive(c, today) && receivableGps(c) > 0.005
+    case 'despesas': return isActive(c, today) && receivableDespesa(c) > 0.005
     case 'assinatura': return signaturePending(c, today)
     case 'probono': return Boolean(c.isProBono) && s !== 'cancelado'
     case 'financiado': return Boolean(c.isFinanced) && s !== 'cancelado'
@@ -314,6 +351,9 @@ export function cancelBlockReason(c: ContractRow): string | null {
   if (receivableGps(c) > 0.005) {
     return 'Não é possível cancelar: há GPS adiantada aguardando reembolso. Receba o reembolso ou estorne o lançamento antes.'
   }
+  if (receivableDespesa(c) > 0.005) {
+    return 'Não é possível cancelar: há despesa financiada aguardando reembolso. Receba o reembolso ou estorne o lançamento antes.'
+  }
   const paid = visibleInstallments(c).some((i) => money(i.amountPaid) > 0.005)
   if (paid) {
     return 'Não é possível cancelar títulos com pagamentos atrelados. Estorne os pagamentos primeiro.'
@@ -328,17 +368,49 @@ export function editBlockReason(c: ContractRow): string | null {
   return null
 }
 
+export const hasPaidInstallment = (c: ContractRow) =>
+  visibleInstallments(c).some((i) => money(i.amountPaid) > 0.005)
+
+/**
+ * Banner da edição geral travada (mockup despesas financiadas): parcela
+ * recebida nunca muda e contrato quitado não reabre pela edição geral.
+ * A operação separada "Lançar despesa financiada" continua permitida nos
+ * dois casos — ela só acrescenta despesa + parcela nova, sem tocar paga.
+ */
+export function generalEditLockBanner(c: ContractRow, today: string): string | null {
+  if (norm(c.status) === 'cancelado') return null
+  if (situacao(c, today) === 'quitado') {
+    return 'Contrato quitado: a edição geral está travada e nenhuma parcela recebida muda. '
+      + 'Para adiantar uma despesa, use "Lançar despesa financiada" — ela só acrescenta uma '
+      + 'parcela nova de reembolso, sem tocar nas parcelas pagas.'
+  }
+  if (hasPaidInstallment(c)) {
+    return 'Edição geral travada nas parcelas já recebidas: elas são imutáveis e não mudam. '
+      + 'Para adiantar uma despesa, use "Lançar despesa financiada" — ela só acrescenta uma '
+      + 'parcela nova de reembolso, sem tocar nas parcelas pagas.'
+  }
+  return null
+}
+
+/** Lançar despesa financiada: permitido com parcela recebida e até com o
+ *  contrato quitado; só contrato cancelado não recebe despesa nova. */
+export const canLaunchExpense = (c: ContractRow) => norm(c.status) !== 'cancelado'
+
 export interface ContractsSummary {
   ativos: number
   contratado: number
   recebido: number
   recebidoHonor: number
   recebidoGps: number
+  recebidoDespesa: number
   aReceber: number
   aReceberHonor: number
   aReceberGps: number
+  aReceberDespesa: number
   gpsAberto: number
   gpsClientes: number
+  despesasAberto: number
+  despesasClientes: number
   atrasados: number
   atrasadoValor: number
   vencendo7: number
@@ -360,8 +432,10 @@ export function summarizeContracts(rows: ContractRow[], today: string): Contract
   const ativos = rows.filter((c) => isActive(c, today))
   const s: ContractsSummary = {
     ativos: ativos.length, contratado: 0, recebido: 0, recebidoHonor: 0,
-    recebidoGps: 0, aReceber: 0, aReceberHonor: 0, aReceberGps: 0,
-    gpsAberto: 0, gpsClientes: 0, atrasados: 0, atrasadoValor: 0,
+    recebidoGps: 0, recebidoDespesa: 0, aReceber: 0, aReceberHonor: 0,
+    aReceberGps: 0, aReceberDespesa: 0,
+    gpsAberto: 0, gpsClientes: 0, despesasAberto: 0, despesasClientes: 0,
+    atrasados: 0, atrasadoValor: 0,
     vencendo7: 0, guiasAPagar: 0, guiasVencidas: 0, guiasVencendo7: 0,
     guiasAPagarValor: 0, semAssinatura: 0, aguardandoInss: 0,
   }
@@ -369,9 +443,12 @@ export function summarizeContracts(rows: ContractRow[], today: string): Contract
     s.contratado += honorTotal(c)
     s.recebidoHonor += receivedHonor(c)
     s.recebidoGps += receivedGps(c)
+    s.recebidoDespesa += receivedDespesa(c)
     s.aReceberHonor += receivableHonor(c)
     s.aReceberGps += receivableGps(c)
+    s.aReceberDespesa += receivableDespesa(c)
     if (receivableGps(c) > 0.005) s.gpsClientes += 1
+    if (receivableDespesa(c) > 0.005) s.despesasClientes += 1
     const atr = overdueInstallments(c, today)
     if (atr.length) {
       s.atrasados += 1
@@ -390,9 +467,10 @@ export function summarizeContracts(rows: ContractRow[], today: string): Contract
       }
     }
   }
-  s.recebido = s.recebidoHonor + s.recebidoGps
-  s.aReceber = s.aReceberHonor + s.aReceberGps
+  s.recebido = s.recebidoHonor + s.recebidoGps + s.recebidoDespesa
+  s.aReceber = s.aReceberHonor + s.aReceberGps + s.aReceberDespesa
   s.gpsAberto = s.aReceberGps
+  s.despesasAberto = s.aReceberDespesa
   return s
 }
 
@@ -417,6 +495,15 @@ export function buildHonorSchedule(input: {
 }
 
 export function installmentLabel(c: ContractRow, i: InstallmentRow): string {
+  if (installmentKind(i) === 'despesa') {
+    const tipo = i.expense_type
+      ? ({ gps: 'GPS', autenticacao: 'autenticação', xerox: 'xerox',
+           deslocamento: 'deslocamento', combustivel: 'combustível',
+           outra: 'outra despesa' } as Record<string, string>)[norm(i.expense_type)]
+      : null
+    return `Reembolso de despesa${tipo ? ` · ${tipo}` : ' financiada'}${
+      i.expense_description ? ` — ${i.expense_description}` : ''}`
+  }
   if (installmentKind(i) === 'gps') {
     return `Reembolso GPS${i.gps_competence ? ` · competência ${i.gps_competence}` : ''}`
   }

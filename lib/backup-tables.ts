@@ -63,6 +63,7 @@ export const BACKUP_DATA_TABLES = [
   'contract_gps_guides',
   'contract_gps_movements',
   'contract_gps_events',
+  'contract_expenses',
   'bank_accounts',
   'financial_categories',
   'financial_transactions',
