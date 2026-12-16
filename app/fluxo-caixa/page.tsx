@@ -3,6 +3,8 @@
 import React, { useState, useEffect, useRef } from 'react'
 import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
+import { TruncationNotice } from '@/components/TruncationNotice'
+import { partialKpiMessage } from '@/lib/truncation'
 import { 
   Wallet, 
   TrendingUp, 
@@ -286,6 +288,10 @@ export default function FluxoCaixaPage() {
               <strong>Configuração Necessária:</strong> As tabelas financeiras ainda não foram detectadas no Supabase.
             </p>
           </motion.div>
+        )}
+
+        {data.transactions.length >= 100 && (
+          <TruncationNotice message={partialKpiMessage(100)} />
         )}
 
         {/* KPI Grid */}

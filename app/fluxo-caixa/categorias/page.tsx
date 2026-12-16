@@ -20,6 +20,9 @@ import {
 import { motion } from 'motion/react'
 import { Modal } from '@/components/Modal'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
+import { getAppEnv } from '@/lib/env'
+import { getSessionOrganizationId } from '@/lib/session-token'
+import { checkFinancialDelete } from '@/lib/financial-delete'
 import { useAuth } from '@/lib/auth'
 import { formatCurrency } from '@/lib/utils'
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
@@ -176,14 +179,22 @@ export default function CategoriasFinanceirasPage() {
 
   const handleDelete = async (id: number) => {
     if (window.confirm('Tem certeza que deseja excluir esta categoria?')) {
-      const { error } = await supabase
+      const organizationId = getSessionOrganizationId()
+      if (!organizationId) {
+        alert('Não foi possível excluir a categoria: organização ativa não identificada na sessão. Nada foi alterado.')
+        return
+      }
+      const result = await supabase
         .from('financial_categories')
         .delete()
         .eq('id', id)
-      
-      if (error) {
-        console.error('Error deleting category:', error)
-        alert('Erro ao excluir categoria.')
+        .eq('environment', getAppEnv())
+        .eq('organization_id', organizationId)
+        .select('id')
+      const check = checkFinancialDelete(result, 'a categoria')
+      if (!check.ok) {
+        console.error('Error deleting category:', result.error)
+        alert(check.error)
       } else {
         setCategories(prev => prev.filter(c => c.id !== id))
       }

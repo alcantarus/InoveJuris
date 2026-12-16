@@ -37,6 +37,9 @@ import { filterEffectiveReceipts } from '@/lib/payments'
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
 import { useAuth } from '@/lib/auth'
 import { buildGpsPaymentPayload } from '@/lib/gps-payment'
+import { commissionReportStatus } from '@/lib/commission-report'
+import { TruncationNotice } from '@/components/TruncationNotice'
+import { FINANCIAL_LIST_CAP, applyCap, truncationMessage } from '@/lib/truncation'
 
 interface ChildbirthReportItem {
   id: number
@@ -251,6 +254,7 @@ function RelatoriosPageContent() {
   const [deadlineData, setDeadlineData] = useState<DeadlineReportItem[]>([])
   const [birthdayData, setBirthdayData] = useState<BirthdayReportItem[]>([])
   const [commissionData, setCommissionData] = useState<CommissionReportItem[]>([])
+  const [truncatedReports, setTruncatedReports] = useState<Record<string, boolean>>({})
   const [gpsData, setGpsData] = useState<any[]>([]) // Adicionado estado para GPS
   const [gpsFilter, setGpsFilter] = useState<'all' | 'paid' | 'unpaid' | 'financed' | 'normal' | 'divergence'>('all')
   const [recebimentosData, setRecebimentosData] = useState<RecebimentoItem[]>([])
@@ -417,14 +421,16 @@ function RelatoriosPageContent() {
         query = query.eq('account_id', Number(recebimentosAccountFilter))
       }
 
-      const { data, error } = await query
+      const { data, error } = await query.limit(FINANCIAL_LIST_CAP + 1)
 
       if (error) {
         console.error('Error fetching payments in relatorios:', error)
         throw error
       }
 
-      setRawRecebimentosData(data || [])
+      const cappedRecebimentos = applyCap(data || [], FINANCIAL_LIST_CAP)
+      setRawRecebimentosData(cappedRecebimentos.rows)
+      setTruncatedReports(prev => ({ ...prev, recebimentos: cappedRecebimentos.truncated }))
     } catch (error) {
       console.error('Error fetching recebimentos:', error)
     } finally {
@@ -472,13 +478,16 @@ function RelatoriosPageContent() {
 
       const { data, error } = await query
         .order('dueDate', { ascending: true })
+        .limit(FINANCIAL_LIST_CAP + 1)
 
       if (error) throw error
 
       // Filtragem robusta: 
       // 1. Remove contratos cancelados.
       // 2. Remove parcelas sem contrato ou sem cliente vinculado (evita "Cliente Avulso").
-      const filteredData = (data || []).filter((item: any) => 
+      const cappedAReceber = applyCap(data || [], FINANCIAL_LIST_CAP)
+      setTruncatedReports(prev => ({ ...prev, 'a-receber': cappedAReceber.truncated }))
+      const filteredData = cappedAReceber.rows.filter((item: any) => 
         item.contracts && 
         item.contracts.status !== 'Cancelado' && 
         item.contracts.clients?.name
@@ -1234,7 +1243,7 @@ function RelatoriosPageContent() {
   }
 
   const fetchCommissionData = async () => {
-    if (!isSupabaseConfigured) {
+    if (!isSupabaseConfigured || !activeOrganizationId) {
       setLoading(false)
       return
     }
@@ -1249,6 +1258,7 @@ function RelatoriosPageContent() {
           contractValue,
           commissionPercent,
           commissionValue,
+          commissionPaid,
           status,
           contractDate,
           base_comissao,
@@ -1257,11 +1267,16 @@ function RelatoriosPageContent() {
           products (name)
         `)
         .not('commissionValue', 'eq', 0)
+        .eq('environment', demoMode ? 'test' : 'production')
+        .eq('organization_id', activeOrganizationId)
+        .limit(FINANCIAL_LIST_CAP + 1)
 
       if (error) throw error
 
       if (data) {
-        const processedData: CommissionReportItem[] = data.map((item: any) => {
+        const cappedCommissions = applyCap(data, FINANCIAL_LIST_CAP)
+        setTruncatedReports(prev => ({ ...prev, commissions: cappedCommissions.truncated }))
+        const processedData: CommissionReportItem[] = cappedCommissions.rows.map((item: any) => {
           // Calcula o saldo devedor para determinar se está quitado
           const totalCommission = item.base_comissao * (item.commissionPercent / 100.0);
           // Nota: Como não temos os pagamentos aqui facilmente, vamos assumir que o status original é o guia, 
@@ -1278,7 +1293,7 @@ function RelatoriosPageContent() {
             base_comissao: item.base_comissao || 0,
             commissionPercent: item.commissionPercent || 0,
             commissionValue: item.commissionValue || 0,
-            status: item.commissionPaid ? 'Quitado' : (item.status || 'Aberto'),
+            status: commissionReportStatus(item),
             contractDate: item.contractDate
           }
         })
@@ -1378,6 +1393,10 @@ function RelatoriosPageContent() {
           title="Relatórios" 
           description="Acompanhe métricas e relatórios estratégicos."
         />
+
+        {truncatedReports[activeReport] && (
+          <TruncationNotice message={truncationMessage(FINANCIAL_LIST_CAP)} />
+        )}
 
         {!isSupabaseConfigured && (
           <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-center gap-3 text-amber-800">

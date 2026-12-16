@@ -20,6 +20,9 @@ import {
 import { motion } from 'motion/react'
 import { Modal } from '@/components/Modal'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
+import { getAppEnv } from '@/lib/env'
+import { getSessionOrganizationId } from '@/lib/session-token'
+import { checkFinancialDelete } from '@/lib/financial-delete'
 import { useAuth } from '@/lib/auth'
 import { formatCurrency, formatDate, getTodayBR } from '@/lib/utils'
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
@@ -239,14 +242,22 @@ export default function ContasBancariasPage() {
 
   const handleDelete = async (id: number) => {
     if (window.confirm('Tem certeza que deseja excluir esta conta? Todas as movimentações vinculadas serão afetadas.')) {
-      const { error } = await supabase
+      const organizationId = getSessionOrganizationId()
+      if (!organizationId) {
+        alert('Não foi possível excluir a conta: organização ativa não identificada na sessão. Nada foi alterado.')
+        return
+      }
+      const result = await supabase
         .from('bank_accounts')
         .delete()
         .eq('id', id)
-      
-      if (error) {
-        console.error('Error deleting account:', error)
-        alert('Erro ao excluir conta.')
+        .eq('environment', getAppEnv())
+        .eq('organization_id', organizationId)
+        .select('id')
+      const check = checkFinancialDelete(result, 'a conta')
+      if (!check.ok) {
+        console.error('Error deleting account:', result.error)
+        alert(check.error)
       } else {
         setAccounts(prev => prev.filter(a => a.id !== id))
       }

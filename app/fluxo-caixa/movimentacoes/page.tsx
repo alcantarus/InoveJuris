@@ -42,6 +42,9 @@ import { NewTransactionModal, type NewTransactionData } from '@/components/cashf
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { getAppEnv } from '@/lib/env'
 import { getSessionOrganizationId } from '@/lib/session-token'
+import { checkFinancialDelete } from '@/lib/financial-delete'
+import { TruncationNotice } from '@/components/TruncationNotice'
+import { FINANCIAL_LIST_CAP, applyCap, truncationMessage } from '@/lib/truncation'
 import { rpcScoped } from '@/lib/rpc-scope'
 import { useAuth } from '@/lib/auth'
 import { formatDate, formatCurrency, removeAccents } from '@/lib/utils'
@@ -198,6 +201,7 @@ export default function MovimentacoesPage() {
   const { user } = useAuth()
   const [mounted, setMounted] = useState(false)
   const [transactions, setTransactions] = useState<Transaction[]>([])
+  const [transactionsTruncated, setTransactionsTruncated] = useState(false)
   const [accounts, setAccounts] = useState<any[]>([])
   const [categories, setCategories] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -254,6 +258,7 @@ export default function MovimentacoesPage() {
         .order('date', { ascending: false })
         .order('created_at', { ascending: false })
         .order('id', { ascending: false })
+        .limit(FINANCIAL_LIST_CAP + 1)
 
       if (startDate) {
         query = query.gte('date', startDate)
@@ -287,7 +292,9 @@ export default function MovimentacoesPage() {
         }, { p_organization_id: getSessionOrganizationId() })
       ])
       
-      setTransactions(transRes.data || [])
+      const capped = applyCap<Transaction>(transRes.data || [], FINANCIAL_LIST_CAP)
+      setTransactions(capped.rows)
+      setTransactionsTruncated(capped.truncated)
       setAccounts(accRes.data || [])
       setCategories(catRes.data || [])
 
@@ -518,16 +525,35 @@ export default function MovimentacoesPage() {
   const handleDelete = async (transaction: Transaction) => {
     if (window.confirm('Tem certeza que deseja excluir esta movimentação? O saldo das contas será estornado.')) {
       try {
+        const organizationId = getSessionOrganizationId()
+        if (!organizationId) {
+          alert('Não foi possível excluir a movimentação: organização ativa não identificada na sessão. Nada foi alterado.')
+          return
+        }
         // O estorno de saldo é feito pelo trigger trigger_update_balance no DELETE.
-        await supabase.from('financial_transactions').delete().eq('id', transaction.id)
-        
+        // Escopo explícito environment+organization e retorno conferido:
+        // a linha só sai da tela com 1 linha excluída confirmada pelo banco.
+        const result = await supabase
+          .from('financial_transactions')
+          .delete()
+          .eq('id', transaction.id)
+          .eq('environment', getAppEnv())
+          .eq('organization_id', organizationId)
+          .select('id')
+        const check = checkFinancialDelete(result, 'a movimentação')
+        if (!check.ok) {
+          alert(check.error)
+          return
+        }
+
         setTransactions(prev => prev.filter(t => t.id !== transaction.id))
-        
+
         // Refresh accounts
         const { data: newAccs } = await supabase.from('bank_accounts').select('*').order('name')
         if (newAccs) setAccounts(newAccs)
-      } catch (error) {
+      } catch (error: any) {
         console.error('Error deleting transaction:', error)
+        alert(`Não foi possível excluir a movimentação: ${error?.message || 'erro inesperado'}. Nada foi alterado.`)
       }
     }
   }
@@ -563,6 +589,10 @@ export default function MovimentacoesPage() {
             </BtnAcao>
           }
         />
+
+        {transactionsTruncated && (
+          <TruncationNotice message={truncationMessage(FINANCIAL_LIST_CAP)} />
+        )}
 
         {/* Resumo Financeiro */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
