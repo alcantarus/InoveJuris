@@ -13,12 +13,13 @@ import { useAuth } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
 import {
   fetchParceiros, fetchFichaExtras, grantRole, endRole, makeIndicator,
-  createGuardianQuick, activeCount, updateParceiroDados, swapGuardians,
+  createGuardianQuick, searchGuardianCandidates, activeCount, updateParceiroDados, swapGuardians,
   registerCommissionPayment, toggleCommissionPaid, fetchIndicatorTokens,
   generateFixedPortalLink, generateTempPortalLink, togglePortalToken,
 } from '@/lib/parceiros/api-client'
 import {
   ROLE_LABELS, ageAlert, ageOn, canEndClientRole, sharedCustodyCheck, validateGuardianQuick,
+  validateGuardianCandidate, type GuardianCandidate,
   commissionTotals, commissionRowState, portalLink, portalTokenStatus, tempLinkExpiry,
   formatBRL, brlInputValue, filterCommissionContracts, groupPaymentsByContract,
   activeFixedToken, validateCommissionPaymentInput, SingleFlight, onlyDigits,
@@ -175,7 +176,7 @@ export function ParceiroFichaPanel({ clientId, tab: controlledTab, onTabsChange,
   const tab = controlledTab ?? internalTab
   const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false)
   const [waiver, setWaiver] = useState('')
-  const [swap, setSwap] = useState({ name: '', document: '', birthDate: '', relationship: 'mae', reason: '' })
+  const [swap, setSwap] = useState<{ mode: 'existing' | 'new'; selected: GuardianCandidate | null; name: string; document: string; birthDate: string; relationship: string; reason: string }>({ mode: 'existing', selected: null, name: '', document: '', birthDate: '', relationship: 'mae', reason: '' })
 
   const load = useCallback(async () => {
     const data = await fetchParceiros()
@@ -240,17 +241,36 @@ export function ParceiroFichaPanel({ clientId, tab: controlledTab, onTabsChange,
   }
   const swapGuardian = async (e: React.FormEvent) => {
     e.preventDefault()
-    const errs = validateGuardianQuick({ name: swap.name, document: swap.document, birthDate: swap.birthDate, type: 'Pessoa Física' })
+    const errs: string[] = []
+    let guardianId: number | null = null
+    let reusedExisting = false
+    if (swap.mode === 'existing') {
+      if (!swap.selected) errs.push('Busque e selecione a pessoa já cadastrada que será responsável.')
+      else {
+        errs.push(...validateGuardianCandidate(swap.selected, clientId))
+        if (p.guardians.some((g) => g.minorId === swap.selected!.clientId)) {
+          errs.push('Esta pessoa já é responsável vigente deste menor.')
+        }
+        guardianId = swap.selected.clientId
+        reusedExisting = true
+      }
+    } else {
+      errs.push(...validateGuardianQuick({ name: swap.name, document: swap.document, birthDate: swap.birthDate, type: 'Pessoa Física' }))
+    }
     if (!swap.reason.trim()) errs.push('Informe o motivo da troca (ex.: mudança de guarda, falecimento).')
     if (errs.length) return setMsg(errs.join(' '))
     setBusy(true)
-    const g = await createGuardianQuick(swap, user?.id ?? null)
-    if (g.error || !g.clientId) { setBusy(false); return setMsg(g.error || 'Não foi possível cadastrar o novo responsável.') }
+    if (swap.mode === 'new') {
+      const g = await createGuardianQuick(swap, user?.id ?? null, clientId)
+      if (g.error || !g.clientId) { setBusy(false); return setMsg(g.error || 'Não foi possível cadastrar o novo responsável.') }
+      guardianId = g.clientId
+      reusedExisting = Boolean(g.reused)
+    }
     // Mantém os demais responsáveis vigentes (guarda compartilhada) e troca
     // o principal. RPC v2 (F3) encerra quem saiu com motivo/histórico;
     // pré-F3 cai para a RPC antiga.
     const kept = p.guardians
-      .filter((guardian) => !guardian.isPrimary && guardian.minorId !== g.clientId)
+      .filter((guardian) => !guardian.isPrimary && guardian.minorId !== guardianId)
       .map((guardian) => ({
         related_client_id: guardian.minorId,
         relationship_type: (guardian.relationshipLabel === 'mãe' ? 'mae' : guardian.relationshipLabel === 'pai' ? 'pai' : 'outro') as 'mae' | 'pai' | 'outro',
@@ -262,7 +282,7 @@ export function ParceiroFichaPanel({ clientId, tab: controlledTab, onTabsChange,
       clientId,
       guardians: [
         {
-          related_client_id: g.clientId,
+          related_client_id: guardianId!,
           relationship_type: (swap.relationship === 'mae' || swap.relationship === 'pai' ? swap.relationship : 'outro') as 'mae' | 'pai' | 'outro',
           relationship_label: swap.relationship === 'mae' ? 'mãe' : swap.relationship === 'pai' ? 'pai' : 'responsável legal',
           guardianship_type: null,
@@ -273,15 +293,22 @@ export function ParceiroFichaPanel({ clientId, tab: controlledTab, onTabsChange,
       reason: swap.reason,
       userId: user?.id ?? null,
     })
+    // Mesma pessoa, novo papel: concede Responsável sem duplicar cadastro.
+    let grantNote = ''
+    if (!saved.error) {
+      const granted = await grantRole(guardianId!, 'responsavel', 'vinculo_responsavel')
+      if (granted.error) grantNote = ` Vínculo salvo, mas o papel Responsável não foi concedido: ${granted.error}`
+    }
     setBusy(false)
     setMsg(
       saved.error
-        ? `Novo responsável criado, mas o vínculo falhou: ${saved.error}`
-        : saved.usedV2
-          ? `Responsável trocado com histórico preservado. Motivo: ${swap.reason}`
-          : `Responsável trocado. Motivo anotado: ${swap.reason} (histórico do vínculo anterior depende do SQL F3).`
+        ? `${reusedExisting ? 'Pessoa existente localizada' : 'Novo responsável criado'}, mas o vínculo falhou: ${saved.error}`
+        : `${reusedExisting ? 'Responsável vinculado a partir do cadastro existente (sem duplicar)' : 'Responsável trocado'}${saved.usedV2 ? ' com histórico preservado' : ''}. Motivo: ${swap.reason}${grantNote}`
     )
-    if (!saved.error) void load()
+    if (!saved.error) {
+      setSwap({ mode: 'existing', selected: null, name: '', document: '', birthDate: '', relationship: 'mae', reason: '' })
+      void load()
+    }
   }
 
   return (
@@ -715,11 +742,50 @@ function ResponsavelTab({ p, custody, waiver, setWaiver, swap, setSwap, busy, cl
   p: Parceiro
   custody: { ok: boolean; message: string }
   waiver: string; setWaiver: (v: string) => void
-  swap: { name: string; document: string; birthDate: string; relationship: string; reason: string }
-  setSwap: (v: { name: string; document: string; birthDate: string; relationship: string; reason: string }) => void
+  swap: { mode: 'existing' | 'new'; selected: GuardianCandidate | null; name: string; document: string; birthDate: string; relationship: string; reason: string }
+  setSwap: (v: { mode: 'existing' | 'new'; selected: GuardianCandidate | null; name: string; document: string; birthDate: string; relationship: string; reason: string }) => void
   busy: boolean; clientId: number
   onSwap: (e: React.FormEvent) => void; onMsg: (m: string) => void
 }) {
+  const [search, setSearch] = useState('')
+  const [candidates, setCandidates] = useState<GuardianCandidate[]>([])
+  const [searching, setSearching] = useState(false)
+  const [searched, setSearched] = useState(false)
+  const [dupe, setDupe] = useState<GuardianCandidate | null>(null)
+  useEffect(() => {
+    const term = search.trim()
+    if (swap.mode !== 'existing' || (term.length < 2 && onlyDigits(term).length < 3)) {
+      setCandidates([]); setSearched(false); return
+    }
+    let cancelled = false
+    setSearching(true)
+    const timer = setTimeout(() => {
+      void searchGuardianCandidates(term, clientId).then((r) => {
+        if (cancelled) return
+        setSearching(false); setSearched(true)
+        if (r.error) onMsg(r.error)
+        setCandidates(r.candidates)
+      })
+    }, 350)
+    return () => { cancelled = true; clearTimeout(timer) }
+  }, [search, swap.mode, clientId, onMsg])
+  // Dedupe no cadastro rápido: CPF já existente oferece usar a pessoa.
+  useEffect(() => {
+    const doc = onlyDigits(swap.document)
+    if (swap.mode !== 'new' || doc.length !== 11) { setDupe(null); return }
+    let cancelled = false
+    const timer = setTimeout(() => {
+      void searchGuardianCandidates(doc, clientId).then((r) => {
+        if (cancelled) return
+        setDupe(r.candidates.find((c) => onlyDigits(c.document) === doc) || null)
+      })
+    }, 350)
+    return () => { cancelled = true; clearTimeout(timer) }
+  }, [swap.document, swap.mode, clientId])
+  const maskCpf = (doc?: string | null) => {
+    const d = onlyDigits(doc)
+    return d.length === 11 ? `***.***.${d.slice(6, 9)}-${d.slice(9)}` : (doc || 'sem CPF')
+  }
   return (
     <div className="space-y-5">
       {p.guardianOf.length > 0 && (
@@ -780,32 +846,108 @@ function ResponsavelTab({ p, custody, waiver, setWaiver, swap, setSwap, busy, cl
             <span className="absolute left-5 right-5 top-0 h-[3px] rounded-b bg-gradient-to-r from-violet-500 to-blue-500" />
             <SectionTitle icon={HeartHandshake} title="Trocar / adicionar responsável"
               sub="Guiado: o novo responsável entra como principal e o anterior sai com histórico e motivo" />
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label className={`${LABEL} mb-1.5 block`} htmlFor="swap-name">Nome (pessoa física)</label>
-                <input id="swap-name" required className={INPUT} placeholder="Nome completo" value={swap.name} onChange={(e) => setSwap({ ...swap, name: e.target.value })} />
+            <div className="mb-4 grid grid-cols-2 gap-2" role="tablist" aria-label="Origem do responsável">
+              <button type="button" role="tab" aria-selected={swap.mode === 'existing'}
+                onClick={() => setSwap({ ...swap, mode: 'existing' })}
+                className={`min-h-[44px] rounded-xl px-3 py-2.5 text-sm font-bold transition ${swap.mode === 'existing' ? 'bg-gradient-to-r from-violet-600 to-blue-600 text-white shadow' : 'border border-[#e3e8f2] bg-white text-slate-600'}`}>
+                Já cadastrada no sistema
+              </button>
+              <button type="button" role="tab" aria-selected={swap.mode === 'new'}
+                onClick={() => setSwap({ ...swap, mode: 'new', selected: null })}
+                className={`min-h-[44px] rounded-xl px-3 py-2.5 text-sm font-bold transition ${swap.mode === 'new' ? 'bg-gradient-to-r from-violet-600 to-blue-600 text-white shadow' : 'border border-[#e3e8f2] bg-white text-slate-600'}`}>
+                Cadastrar nova pessoa
+              </button>
+            </div>
+
+            {swap.mode === 'existing' ? (
+              <div className="space-y-3">
+                <div>
+                  <label className={`${LABEL} mb-1.5 block`} htmlFor="swap-search">Buscar por nome, CPF ou telefone</label>
+                  <input id="swap-search" className={INPUT} placeholder="Ex.: nome da mãe, CPF ou telefone"
+                    value={search} onChange={(e) => setSearch(e.target.value)} autoComplete="off" />
+                  <p className="mt-1 text-xs text-slate-500">Se ela já é cliente, indicadora ou fornecedora, o mesmo cadastro ganha o papel Responsável — sem duplicar.</p>
+                </div>
+                {searching && <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 size={15} className="animate-spin" /> Buscando no cadastro único…</p>}
+                {!searching && searched && candidates.length === 0 && !swap.selected && (
+                  <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-800">
+                    Ninguém encontrado com esse termo neste ambiente/organização. Confira a grafia ou use “Cadastrar nova pessoa”.
+                  </p>
+                )}
+                <div className="space-y-2">
+                  {candidates.map((c) => {
+                    const errs = validateGuardianCandidate(c, clientId)
+                    const selected = swap.selected?.clientId === c.clientId
+                    return (
+                      <div key={c.clientId} className={`flex flex-col gap-3 rounded-2xl border bg-white p-3.5 sm:flex-row sm:items-center ${selected ? 'border-violet-400 ring-4 ring-violet-500/10' : 'border-[#e3e8f2]'}`}>
+                        <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-blue-600 text-sm font-extrabold text-white">{initials(c.name)}</span>
+                        <div className="min-w-0 flex-1">
+                          <p className="break-words font-extrabold text-slate-900">{c.name}</p>
+                          <p className="text-xs font-medium text-slate-500">CPF {maskCpf(c.document)}{c.phone ? ` · ${c.phone}` : ''}</p>
+                          <div className="mt-1.5 flex flex-wrap gap-1.5">
+                            {c.roles.length ? c.roles.map((r) => (
+                              <span key={r} className="syn-pill border border-blue-200 bg-blue-50 text-blue-700">{ROLE_LABELS[r]}</span>
+                            )) : <span className="syn-pill border border-slate-200 bg-slate-50 text-slate-600">Cadastro único</span>}
+                            {errs.length > 0 && <span className="syn-pill border border-rose-200 bg-rose-50 text-rose-700">{errs[0]}</span>}
+                          </div>
+                        </div>
+                        <button type="button" disabled={errs.length > 0}
+                          onClick={() => setSwap({ ...swap, selected: c })}
+                          className="min-h-[44px] shrink-0 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">
+                          {selected ? 'Selecionada ✓' : 'Usar esta pessoa'}
+                        </button>
+                      </div>
+                    )
+                  })}
+                </div>
+                {swap.selected && (
+                  <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">
+                    {swap.selected.name} será vinculada como responsável e ganhará o papel Responsável no mesmo cadastro.
+                  </p>
+                )}
               </div>
-              <div>
-                <label className={`${LABEL} mb-1.5 block`} htmlFor="swap-document">CPF</label>
-                <input id="swap-document" required inputMode="numeric" className={INPUT} placeholder="000.000.000-00" value={swap.document} onChange={(e) => setSwap({ ...swap, document: e.target.value })} />
+            ) : (
+              <div className="space-y-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className={`${LABEL} mb-1.5 block`} htmlFor="swap-name">Nome (pessoa física)</label>
+                    <input id="swap-name" required className={INPUT} placeholder="Nome completo" value={swap.name} onChange={(e) => setSwap({ ...swap, name: e.target.value })} />
+                  </div>
+                  <div>
+                    <label className={`${LABEL} mb-1.5 block`} htmlFor="swap-document">CPF</label>
+                    <input id="swap-document" required inputMode="numeric" className={INPUT} placeholder="000.000.000-00" value={swap.document} onChange={(e) => setSwap({ ...swap, document: e.target.value })} />
+                  </div>
+                  <div>
+                    <label className={`${LABEL} mb-1.5 block`} htmlFor="swap-birth">Nascimento</label>
+                    <input id="swap-birth" type="date" className={INPUT} value={swap.birthDate} onChange={(e) => setSwap({ ...swap, birthDate: e.target.value })} />
+                  </div>
+                </div>
+                {dupe && (
+                  <div className="flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm font-semibold text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+                    <span>Já existe pessoa com este CPF: <strong>{dupe.name}</strong>. Usar o cadastro existente evita duplicidade.</span>
+                    <button type="button" className="min-h-[44px] shrink-0 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2.5 text-sm font-bold text-white"
+                      onClick={() => setSwap({ ...swap, mode: 'existing', selected: dupe })}>
+                      Usar {dupe.name.split(' ')[0]}
+                    </button>
+                  </div>
+                )}
               </div>
-              <div>
-                <label className={`${LABEL} mb-1.5 block`} htmlFor="swap-birth">Nascimento</label>
-                <input id="swap-birth" type="date" className={INPUT} value={swap.birthDate} onChange={(e) => setSwap({ ...swap, birthDate: e.target.value })} />
-              </div>
+            )}
+
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <div>
                 <label className={`${LABEL} mb-1.5 block`} htmlFor="swap-relationship">Parentesco</label>
                 <select id="swap-relationship" className={INPUT} value={swap.relationship} onChange={(e) => setSwap({ ...swap, relationship: e.target.value })}>
                   <option value="mae">Mãe</option><option value="pai">Pai</option><option value="outro">Outro</option>
                 </select>
               </div>
-              <div className="sm:col-span-2">
+              <div>
                 <label className={`${LABEL} mb-1.5 block`} htmlFor="swap-reason">Motivo da troca (obrigatório)</label>
                 <input id="swap-reason" required className={INPUT} placeholder="Ex.: mudança de guarda, falecimento" value={swap.reason} onChange={(e) => setSwap({ ...swap, reason: e.target.value })} />
               </div>
             </div>
-            <button disabled={busy} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(124,58,237,.55)] disabled:opacity-50">
-              {busy && <Loader2 size={15} className="animate-spin" />} Salvar novo responsável
+            <button disabled={busy || (swap.mode === 'existing' && !swap.selected)} className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(124,58,237,.55)] disabled:opacity-50">
+              {busy && <Loader2 size={15} className="animate-spin" />}
+              {swap.mode === 'existing' ? 'Vincular como responsável' : 'Salvar novo responsável'}
             </button>
           </form>
         </div>

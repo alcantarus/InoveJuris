@@ -221,6 +221,69 @@ export function findByDocument(list: Parceiro[], document: string): Parceiro | n
   const doc = onlyDigits(document); if (!doc) return null
   return list.find((p) => onlyDigits(p.document) === doc) || null
 }
+
+/** Pessoa já cadastrada candidata a responsável (cadastro único). */
+export interface GuardianCandidate {
+  clientId: number
+  name: string
+  document: string | null
+  phone: string | null
+  type: string | null
+  birthDate: string | null
+  isMinor: boolean
+  capacityStatus?: string | null
+  emancipationDate?: string | null
+  roles: ParceiroRole[]
+  environment?: string | null
+  organizationId?: string | null
+}
+
+/** Valida pessoa existente como responsável: PF, CPF válido, maior/emancipada, nunca o próprio menor. */
+export function validateGuardianCandidate(
+  candidate: Pick<GuardianCandidate, 'clientId' | 'type' | 'document' | 'birthDate' | 'isMinor' | 'capacityStatus' | 'emancipationDate'>,
+  minorId: number,
+  today = new Date(),
+): string[] {
+  const errors: string[] = []
+  if (Number(candidate.clientId) === Number(minorId)) errors.push('O responsável não pode ser o próprio menor.')
+  if (candidate.type && candidate.type !== 'Pessoa Física') errors.push('Responsável de menor precisa ser pessoa física.')
+  if (!validateCPF(candidate.document || '')) errors.push('CPF do responsável inválido ou não cadastrado.')
+  const capacity = normalizeText(candidate.capacityStatus)
+  if (capacity === 'curatelado') errors.push('Pessoa curatelada não pode ser responsável legal.')
+  const emancipated = capacity === 'emancipado' || Boolean(candidate.emancipationDate)
+  const age = ageOn(candidate.birthDate, today)
+  if (!emancipated && (candidate.isMinor || capacity === 'menor' || (age !== null && age < 18))) {
+    errors.push('Responsável precisa ser maior de idade ou emancipado.')
+  }
+  return errors
+}
+
+/**
+ * Busca candidatos no cadastro único por nome/CPF/telefone.
+ * Segunda barreira de escopo: linha de outro environment/organization
+ * nunca aparece, mesmo se a consulta devolver a mais. O próprio menor
+ * fica fora dos resultados.
+ */
+export function selectGuardianCandidates(
+  candidates: GuardianCandidate[],
+  opts: { minorId: number; search: string; environment: string; organizationId?: string | null; limit?: number },
+): GuardianCandidate[] {
+  const term = normalizeText(opts.search)
+  const digits = onlyDigits(opts.search)
+  if (term.length < 2 && digits.length < 3) return []
+  return candidates
+    .filter((c) => Number(c.clientId) !== Number(opts.minorId))
+    .filter((c) => !c.environment || c.environment === opts.environment)
+    .filter((c) => !opts.organizationId || !c.organizationId || c.organizationId === opts.organizationId)
+    .filter((c) => normalizeText(c.name).includes(term)
+      || (digits.length >= 3 && (onlyDigits(c.document).includes(digits) || onlyDigits(c.phone).includes(digits))))
+    .sort((a, b) => {
+      const exactA = digits && onlyDigits(a.document) === digits ? 0 : 1
+      const exactB = digits && onlyDigits(b.document) === digits ? 0 : 1
+      return exactA - exactB || a.name.localeCompare(b.name, 'pt-BR')
+    })
+    .slice(0, opts.limit ?? 8)
+}
 /** Encerrar papel cliente é bloqueado com contrato/processo ativo. */
 export function canEndClientRole(input: { activeContracts: number; activeProcesses: number }): { allowed: boolean; reason: string } {
   if (input.activeContracts > 0 || input.activeProcesses > 0) {

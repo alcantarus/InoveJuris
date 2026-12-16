@@ -228,3 +228,52 @@ describe('barra única da ficha do parceiro', () => {
     expect(tabs.map((t) => t.id)).toEqual(['overview', 'fornecedor', 'contracts', 'areas', 'history'])
   })
 })
+
+describe('responsável a partir de pessoa já cadastrada', () => {
+  const mae = {
+    clientId: 1, name: 'Maria Mãe', document: '529.982.247-25', phone: '11999990000',
+    type: 'Pessoa Física', birthDate: '1990-01-01', isMinor: false, roles: ['cliente' as const],
+    environment: 'test', organizationId: 'org-1',
+  }
+  const menor = {
+    clientId: 2, name: 'Lucas Menor', document: null, phone: null,
+    type: 'Pessoa Física', birthDate: '2015-01-01', isMinor: true, roles: ['cliente' as const],
+    environment: 'test', organizationId: 'org-1',
+  }
+  const outraOrg = { ...mae, clientId: 3, organizationId: 'org-2' }
+  const producao = { ...mae, clientId: 4, environment: 'production' }
+
+  it('busca por nome/CPF/telefone reaproveita o cadastro existente', async () => {
+    const { selectGuardianCandidates } = await import('@/components/parceiros/parceiros-logic')
+    const list = [mae, menor, outraOrg, producao]
+    const opts = { minorId: 2, environment: 'test', organizationId: 'org-1' }
+    expect(selectGuardianCandidates(list, { ...opts, search: 'maria' }).map((c) => c.clientId)).toEqual([1])
+    expect(selectGuardianCandidates(list, { ...opts, search: '52998224725' }).map((c) => c.clientId)).toEqual([1])
+    expect(selectGuardianCandidates(list, { ...opts, search: '999990000' }).map((c) => c.clientId)).toEqual([1])
+  })
+
+  it('outra organização e outro ambiente nunca aparecem', async () => {
+    const { selectGuardianCandidates } = await import('@/components/parceiros/parceiros-logic')
+    const found = selectGuardianCandidates([outraOrg, producao], {
+      minorId: 2, search: 'Maria', environment: 'test', organizationId: 'org-1',
+    })
+    expect(found).toEqual([])
+  })
+
+  it('valida maior/PF/CPF e bloqueia o próprio menor', async () => {
+    const { validateGuardianCandidate } = await import('@/components/parceiros/parceiros-logic')
+    expect(validateGuardianCandidate(mae, 2)).toEqual([])
+    expect(validateGuardianCandidate(menor, 2).join()).toMatch(/próprio menor|maior/)
+    expect(validateGuardianCandidate({ ...mae, clientId: 9, birthDate: '2012-01-01', isMinor: true }, 2).join()).toMatch(/maior/)
+    expect(validateGuardianCandidate({ ...mae, type: 'Pessoa Jurídica' }, 2).join()).toMatch(/pessoa física/)
+    expect(validateGuardianCandidate({ ...mae, document: '111.111.111-11' }, 2).join()).toMatch(/CPF/)
+    expect(validateGuardianCandidate(
+      { ...mae, birthDate: '2010-01-01', isMinor: true, capacityStatus: 'emancipado', emancipationDate: '2026-01-01' }, 2,
+    )).toEqual([])
+  })
+
+  it('dedupe por CPF encontra a pessoa existente para oferecer o reuso', () => {
+    const list = mergeParceiros({ clients, indicators: [], roles: [], guardians: [], rolesAvailable: true })
+    expect(findByDocument(list, '52998224725')?.clientId).toBe(1)
+  })
+})
