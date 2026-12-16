@@ -6,6 +6,7 @@ import { DOCUMENT_CATALOG } from '@/lib/documents/catalog'
 import {
   analyzeTemplateFile,
   createTemplateVersion,
+  downloadSeedTemplate,
   listDocumentTemplates,
   publishTemplateVersion,
   submitTemplateVersionForReview,
@@ -36,6 +37,8 @@ export function TemplateStudio() {
   const [error, setError] = useState('')
   const [templateFilter, setTemplateFilter] = useState('')
   const [versionFilter, setVersionFilter] = useState<'all' | 'published' | 'draft' | 'retired'>('all')
+  const [seedPreset, setSeedPreset] = useState('contrato-honorarios')
+  const [seedFields, setSeedFields] = useState<string[]>([])
 
   async function refresh() {
     try {
@@ -205,6 +208,55 @@ export function TemplateStudio() {
               ))}
             </ul>
           )}
+
+          <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+            <label className={LABEL}>Modelo-semente</label>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <select className={INPUT} value={seedPreset} onChange={(event) => setSeedPreset(event.target.value)}>
+                <option value="contrato-honorarios">Contrato de honorários</option>
+                <option value="procuracao-ad-judicia">Procuração ad judicia</option>
+              </select>
+              <button
+                type="button"
+                className={BTN_OUTLINE}
+                onClick={async () => {
+                  try {
+                    const { blob, fileName } = await downloadSeedTemplate(seedPreset, seedFields)
+                    const url = URL.createObjectURL(blob)
+                    const anchor = document.createElement('a')
+                    anchor.href = url
+                    anchor.download = fileName
+                    anchor.click()
+                    URL.revokeObjectURL(url)
+                    setMessage('Modelo-semente baixado. Edite no Word e envie acima.')
+                  } catch (err) {
+                    setError(errorMessage(err))
+                  }
+                }}
+              >
+                Baixar semente
+              </button>
+            </div>
+            <div className="mt-2 max-h-36 space-y-1 overflow-y-auto rounded-lg border border-slate-200 bg-white p-2">
+              {DOCUMENT_CATALOG.map((variable) => (
+                <label key={variable.sourceKey} className="flex items-center gap-2 text-xs text-slate-600">
+                  <input
+                    type="checkbox"
+                    checked={seedFields.includes(variable.sourceKey)}
+                    onChange={(event) =>
+                      setSeedFields((prev) =>
+                        event.target.checked
+                          ? [...prev, variable.sourceKey]
+                          : prev.filter((key) => key !== variable.sourceKey)
+                      )
+                    }
+                  />
+                  {variable.label}
+                  <span className="font-mono text-[10px] text-slate-400">{variable.sourceKey}</span>
+                </label>
+              ))}
+            </div>
+          </div>
 
           <div className="flex flex-wrap gap-2">
             <button type="button" className={BTN_PRIMARY} disabled={!!busy} onClick={handleSave}>

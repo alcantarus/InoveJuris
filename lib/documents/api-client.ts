@@ -197,3 +197,31 @@ export async function listGeneratedDocuments(
     await fetch(`/api/documents/generated${query}`, { credentials: 'same-origin' })
   )
 }
+
+export async function downloadSeedTemplate(
+  preset: string,
+  fields: string[]
+): Promise<{ blob: Blob; fileName: string }> {
+  const response = await fetch('/api/documents/templates/seed', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ preset, fields }),
+    credentials: 'same-origin',
+  })
+
+  if (!response.ok) {
+    const data = await readJson(response)
+    throw new DocumentsApiError(
+      data?.error || 'Falha ao gerar o modelo-semente.',
+      response.status,
+      Array.isArray(data?.issues) ? data.issues : []
+    )
+  }
+
+  const disposition = response.headers.get('Content-Disposition') || ''
+  const match = disposition.match(/filename\*=UTF-8''([^;]+)/i)
+  return {
+    blob: await response.blob(),
+    fileName: match ? decodeURIComponent(match[1]) : 'modelo-semente.docx',
+  }
+}
