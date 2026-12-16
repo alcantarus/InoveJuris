@@ -14,11 +14,34 @@ export interface SalvarContratoInput {
 }
 
 export function buildSalvarContratoArgs(input: SalvarContratoInput) {
+  const contractId = input.contractId != null ? Number(input.contractId) : null
   return {
-    p_contract_id: input.contractId != null ? Number(input.contractId) : null,
-    p_contract: input.contract,
-    p_installments: input.installments,
-    p_disease_ids: input.diseaseIds.map(Number),
+    p_contract_id: contractId != null && Number.isFinite(contractId) && contractId > 0
+      ? contractId : null,
+    // A função vigente grava a linha inteira via jsonb_populate_record:
+    // campo ausente vira NULL explícito e anula o DEFAULT do banco,
+    // derrubando a gravação (400) em coluna NOT NULL. Os padrões abaixo
+    // mantêm o pacote compatível com a função atual e com a versão do
+    // SQL de segurança (allowlist), sem sobrescrever valor informado.
+    p_contract: {
+      created_at: new Date().toISOString(),
+      gpsGenerated: false,
+      gpsPaid: false,
+      commissionPaid: false,
+      has_gps_control: false,
+      ...input.contract,
+    },
+    p_installments: input.installments.map((i) => ({
+      created_at: new Date().toISOString(),
+      interest: 0,
+      fine: 0,
+      is_excess: false,
+      awaiting_benefit: false,
+      type: 'income',
+      ...i,
+    })),
+    p_disease_ids: input.diseaseIds.map(Number)
+      .filter((n) => Number.isFinite(n) && n > 0),
     p_idempotency_key: input.idempotencyKey,
     p_environment: input.environment,
     p_organization_id: input.organizationId,

@@ -1290,8 +1290,8 @@ begin
         (v_inst->>'dueDate')::date, (v_inst->>'amount')::numeric, 0,
         'Aberto', p_environment, p_organization_id, 'honorarios', null,
         null, false, false,
-        nullif(v_inst->>'interest','')::numeric,
-        nullif(v_inst->>'fine','')::numeric,
+        coalesce(nullif(v_inst->>'interest','')::numeric, 0),
+        coalesce(nullif(v_inst->>'fine','')::numeric, 0),
         'income', v_actor);
     end if;
   end loop;

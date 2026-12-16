@@ -998,7 +998,9 @@ export default function ContasAReceberPage() {
     const { data: summaryData, error: summaryError } = await selectViewScoped((withOrg) => {
       let q = supabase.from('contract_receivables_summary').select(`*`).eq('environment', getAppEnv())
       if (withOrg) q = q.eq('organization_id', getSessionOrganizationId())
-      return q.order('processNumber', { ascending: true })
+      // A view contract_receivables_summary não expõe processNumber
+      // (ordenar por ela devolve 400); contract_id é a chave estável.
+      return q.order('contract_id', { ascending: true })
     }, getSessionOrganizationId())
 
     if (summaryError) {
@@ -1030,6 +1032,7 @@ export default function ContasAReceberPage() {
 
     const mergedData = (summaryData || []).map((s: any) => ({
       ...s,
+      processNumber: s.processNumber ?? s.process_number ?? null,
       contracts: contractsData?.find((c: any) => c.id === s.contract_id)
     }))
     setContracts(mergedData)
