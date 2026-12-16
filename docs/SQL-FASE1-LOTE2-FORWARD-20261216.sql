@@ -153,6 +153,16 @@ grant select, insert, update, delete on table public.tasks to authenticated;
 grant select, insert, update, delete on table public.tasks to service_role;
 
 -- ===== task_history =====
+-- Tabela opcional/legado: se nao existir neste banco, a secao e pulada
+-- com NOTICE (guardians migraram para Parceiros; confirmado no Lote 1).
+-- Se existir, aplica exatamente o mesmo isolamento das demais.
+do $fase1guard$
+begin
+  if to_regclass('public.task_history') is null then
+    raise notice 'task_history: tabela ausente; secao pulada.';
+    return;
+  end if;
+  execute $fase1ddl$
 alter table public.task_history add column if not exists organization_id uuid references public.organizations(id) on delete restrict;
 alter table public.task_history add column if not exists environment text;
 do $$
@@ -192,6 +202,9 @@ create policy "fase1 task_history update" on public.task_history for update to a
 revoke all on table public.task_history from anon, authenticated;
 grant select, insert, update on table public.task_history to authenticated;
 grant select, insert, update, delete on table public.task_history to service_role;
+$fase1ddl$;
+end
+$fase1guard$;
 
 -- ===== kanban_boards =====
 create index if not exists idx_fase1_kanban_boards_org_env on public.kanban_boards (organization_id, environment);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildLawyerPayload } from '@/lib/lawyers'
+import { buildLawyerPayload, lawyerInScope, parseLawyerSaveInput } from '@/lib/lawyers'
 
 const base = {
   name: '  Moderno Costa  ',
@@ -28,5 +28,74 @@ describe('buildLawyerPayload', () => {
   it('adoção de legado inclui organization_id; sem ela, não inventa', () => {
     expect(buildLawyerPayload({ ...base, is_manual: true }, { organizationId: 'org1' }).organization_id).toBe('org1')
     expect(buildLawyerPayload({ ...base, is_manual: true })).not.toHaveProperty('organization_id')
+  })
+})
+
+describe('parseLawyerSaveInput (salvamento via servidor)', () => {
+  const valid = {
+    id: 7,
+    user_id: 2,
+    name: '  Anderson Alcântara Silva ',
+    is_manual: false,
+    oab_number: '84.503',
+    uf_oab: 'ba',
+    specialty: ' Previdenciário ',
+    color_code: '#4F46E5',
+    is_partner: true,
+  }
+
+  it('aceita vinculado válido e normaliza os campos', () => {
+    const parsed = parseLawyerSaveInput(valid, { requireId: true })
+    expect(parsed.ok).toBe(true)
+    if (parsed.ok) {
+      expect(parsed.input).toMatchObject({
+        id: 7, userId: 2, name: 'Anderson Alcântara Silva',
+        oabNumber: '84503', ufOab: 'BA', isPartner: true,
+      })
+    }
+  })
+
+  it('ignora campos fora do advogado (organização, ambiente, privilégio)', () => {
+    const parsed = parseLawyerSaveInput(
+      { ...valid, organization_id: 'outra-org', environment: 'production', is_superadmin: true, password: 'x' },
+      { requireId: true }
+    )
+    expect(parsed.ok).toBe(true)
+    if (parsed.ok) {
+      expect(parsed.input).not.toHaveProperty('organization_id')
+      expect(parsed.input).not.toHaveProperty('is_superadmin')
+    }
+  })
+
+  it('recusa edição sem id, vinculado sem usuário, OAB/UF/cor inválidos', () => {
+    expect(parseLawyerSaveInput({ ...valid, id: undefined }, { requireId: true }).ok).toBe(false)
+    expect(parseLawyerSaveInput({ ...valid, user_id: null }, { requireId: true }).ok).toBe(false)
+    expect(parseLawyerSaveInput({ ...valid, oab_number: 'abc' }, { requireId: true }).ok).toBe(false)
+    expect(parseLawyerSaveInput({ ...valid, uf_oab: 'B' }, { requireId: true }).ok).toBe(false)
+    expect(parseLawyerSaveInput({ ...valid, color_code: 'azul' }, { requireId: true }).ok).toBe(false)
+    expect(parseLawyerSaveInput({ ...valid, name: '   ' }, { requireId: true }).ok).toBe(false)
+  })
+
+  it('manual não exige usuário e zera o vínculo', () => {
+    const parsed = parseLawyerSaveInput(
+      { ...valid, is_manual: true, user_id: 2 },
+      { requireId: false }
+    )
+    expect(parsed.ok).toBe(true)
+    if (parsed.ok) expect(parsed.input.userId).toBeNull()
+  })
+})
+
+describe('lawyerInScope', () => {
+  const scope = { environment: 'test', organizationId: 'org-test' }
+  it('mesmo ambiente e organização: dentro', () => {
+    expect(lawyerInScope({ environment: 'test', organization_id: 'org-test' }, scope)).toBe(true)
+  })
+  it('legado sem organização no mesmo ambiente: dentro (adotado ao salvar)', () => {
+    expect(lawyerInScope({ environment: 'test', organization_id: null }, scope)).toBe(true)
+  })
+  it('outra organização ou outro ambiente: fora', () => {
+    expect(lawyerInScope({ environment: 'test', organization_id: 'org-prod' }, scope)).toBe(false)
+    expect(lawyerInScope({ environment: 'production', organization_id: 'org-test' }, scope)).toBe(false)
   })
 })

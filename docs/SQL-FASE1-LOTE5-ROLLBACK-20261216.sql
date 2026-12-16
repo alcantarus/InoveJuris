@@ -91,6 +91,16 @@ begin
 end $$;
 
 -- ===== document_template_versions =====
+-- Tabela opcional/legado: se nao existir neste banco, a secao e pulada
+-- com NOTICE (guardians migraram para Parceiros; confirmado no Lote 1).
+-- Se existir, aplica exatamente o mesmo isolamento das demais.
+do $fase1guard$
+begin
+  if to_regclass('public.document_template_versions') is null then
+    raise notice 'document_template_versions: tabela ausente; secao pulada.';
+    return;
+  end if;
+  execute $fase1ddl$
 drop trigger if exists _fase1_fill_org_env_trg on public.document_template_versions;
 do $$
 declare r record;
@@ -128,8 +138,21 @@ begin
     execute format('grant %s on table public.document_template_versions to %I', r.privilege, r.grantee);
   end loop;
 end $$;
+$fase1ddl$;
+end
+$fase1guard$;
 
 -- ===== template_variable_bindings =====
+-- Tabela opcional/legado: se nao existir neste banco, a secao e pulada
+-- com NOTICE (guardians migraram para Parceiros; confirmado no Lote 1).
+-- Se existir, aplica exatamente o mesmo isolamento das demais.
+do $fase1guard$
+begin
+  if to_regclass('public.template_variable_bindings') is null then
+    raise notice 'template_variable_bindings: tabela ausente; secao pulada.';
+    return;
+  end if;
+  execute $fase1ddl$
 drop trigger if exists _fase1_fill_org_env_trg on public.template_variable_bindings;
 do $$
 declare r record;
@@ -167,8 +190,21 @@ begin
     execute format('grant %s on table public.template_variable_bindings to %I', r.privilege, r.grantee);
   end loop;
 end $$;
+$fase1ddl$;
+end
+$fase1guard$;
 
 -- ===== generated_documents =====
+-- Tabela opcional/legado: se nao existir neste banco, a secao e pulada
+-- com NOTICE (guardians migraram para Parceiros; confirmado no Lote 1).
+-- Se existir, aplica exatamente o mesmo isolamento das demais.
+do $fase1guard$
+begin
+  if to_regclass('public.generated_documents') is null then
+    raise notice 'generated_documents: tabela ausente; secao pulada.';
+    return;
+  end if;
+  execute $fase1ddl$
 drop trigger if exists _fase1_fill_org_env_trg on public.generated_documents;
 do $$
 declare r record;
@@ -206,6 +242,9 @@ begin
     execute format('grant %s on table public.generated_documents to %I', r.privilege, r.grantee);
   end loop;
 end $$;
+$fase1ddl$;
+end
+$fase1guard$;
 
 -- ===== files =====
 drop trigger if exists _fase1_fill_org_env_trg on public.files;
@@ -403,6 +442,16 @@ begin
 end $$;
 
 -- ===== legal_contracts =====
+-- Tabela opcional/legado: se nao existir neste banco, a secao e pulada
+-- com NOTICE (guardians migraram para Parceiros; confirmado no Lote 1).
+-- Se existir, aplica exatamente o mesmo isolamento das demais.
+do $fase1guard$
+begin
+  if to_regclass('public.legal_contracts') is null then
+    raise notice 'legal_contracts: tabela ausente; secao pulada.';
+    return;
+  end if;
+  execute $fase1ddl$
 drop trigger if exists _fase1_fill_org_env_trg on public.legal_contracts;
 do $$
 declare r record;
@@ -440,8 +489,21 @@ begin
     execute format('grant %s on table public.legal_contracts to %I', r.privilege, r.grantee);
   end loop;
 end $$;
+$fase1ddl$;
+end
+$fase1guard$;
 
 -- ===== legal_contract_workflow =====
+-- Tabela opcional/legado: se nao existir neste banco, a secao e pulada
+-- com NOTICE (guardians migraram para Parceiros; confirmado no Lote 1).
+-- Se existir, aplica exatamente o mesmo isolamento das demais.
+do $fase1guard$
+begin
+  if to_regclass('public.legal_contract_workflow') is null then
+    raise notice 'legal_contract_workflow: tabela ausente; secao pulada.';
+    return;
+  end if;
+  execute $fase1ddl$
 drop trigger if exists _fase1_fill_org_env_trg on public.legal_contract_workflow;
 do $$
 declare r record;
@@ -479,6 +541,9 @@ begin
     execute format('grant %s on table public.legal_contract_workflow to %I', r.privilege, r.grantee);
   end loop;
 end $$;
+$fase1ddl$;
+end
+$fase1guard$;
 
 -- ===== legal_area_catalog =====
 drop trigger if exists _fase1_fill_org_env_trg on public.legal_area_catalog;

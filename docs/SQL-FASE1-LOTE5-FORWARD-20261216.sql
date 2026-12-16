@@ -144,6 +144,16 @@ grant select, insert, update, delete on table public.template_variables to authe
 grant select, insert, update, delete on table public.template_variables to service_role;
 
 -- ===== document_template_versions =====
+-- Tabela opcional/legado: se nao existir neste banco, a secao e pulada
+-- com NOTICE (guardians migraram para Parceiros; confirmado no Lote 1).
+-- Se existir, aplica exatamente o mesmo isolamento das demais.
+do $fase1guard$
+begin
+  if to_regclass('public.document_template_versions') is null then
+    raise notice 'document_template_versions: tabela ausente; secao pulada.';
+    return;
+  end if;
+  execute $fase1ddl$
 alter table public.document_template_versions add column if not exists organization_id uuid references public.organizations(id) on delete restrict;
 do $$
 begin
@@ -184,8 +194,21 @@ create policy "fase1 document_template_versions delete" on public.document_templ
 revoke all on table public.document_template_versions from anon, authenticated;
 grant select, insert, update, delete on table public.document_template_versions to authenticated;
 grant select, insert, update, delete on table public.document_template_versions to service_role;
+$fase1ddl$;
+end
+$fase1guard$;
 
 -- ===== template_variable_bindings =====
+-- Tabela opcional/legado: se nao existir neste banco, a secao e pulada
+-- com NOTICE (guardians migraram para Parceiros; confirmado no Lote 1).
+-- Se existir, aplica exatamente o mesmo isolamento das demais.
+do $fase1guard$
+begin
+  if to_regclass('public.template_variable_bindings') is null then
+    raise notice 'template_variable_bindings: tabela ausente; secao pulada.';
+    return;
+  end if;
+  execute $fase1ddl$
 alter table public.template_variable_bindings add column if not exists organization_id uuid references public.organizations(id) on delete restrict;
 do $$
 begin
@@ -226,8 +249,21 @@ create policy "fase1 template_variable_bindings delete" on public.template_varia
 revoke all on table public.template_variable_bindings from anon, authenticated;
 grant select, insert, update, delete on table public.template_variable_bindings to authenticated;
 grant select, insert, update, delete on table public.template_variable_bindings to service_role;
+$fase1ddl$;
+end
+$fase1guard$;
 
 -- ===== generated_documents =====
+-- Tabela opcional/legado: se nao existir neste banco, a secao e pulada
+-- com NOTICE (guardians migraram para Parceiros; confirmado no Lote 1).
+-- Se existir, aplica exatamente o mesmo isolamento das demais.
+do $fase1guard$
+begin
+  if to_regclass('public.generated_documents') is null then
+    raise notice 'generated_documents: tabela ausente; secao pulada.';
+    return;
+  end if;
+  execute $fase1ddl$
 alter table public.generated_documents add column if not exists organization_id uuid references public.organizations(id) on delete restrict;
 do $$
 begin
@@ -263,6 +299,9 @@ create policy "fase1 generated_documents insert" on public.generated_documents f
 revoke all on table public.generated_documents from anon, authenticated;
 grant select, insert on table public.generated_documents to authenticated;
 grant select, insert, update, delete on table public.generated_documents to service_role;
+$fase1ddl$;
+end
+$fase1guard$;
 
 -- ===== files =====
 alter table public.files add column if not exists organization_id uuid references public.organizations(id) on delete restrict;
@@ -403,6 +442,16 @@ grant select on table public.marketing_logs to authenticated;
 grant select, insert, update, delete on table public.marketing_logs to service_role;
 
 -- ===== legal_contracts =====
+-- Tabela opcional/legado: se nao existir neste banco, a secao e pulada
+-- com NOTICE (guardians migraram para Parceiros; confirmado no Lote 1).
+-- Se existir, aplica exatamente o mesmo isolamento das demais.
+do $fase1guard$
+begin
+  if to_regclass('public.legal_contracts') is null then
+    raise notice 'legal_contracts: tabela ausente; secao pulada.';
+    return;
+  end if;
+  execute $fase1ddl$
 create index if not exists idx_fase1_legal_contracts_org_env on public.legal_contracts (organization_id, environment);
 drop trigger if exists _fase1_fill_org_env_trg on public.legal_contracts;
 create trigger _fase1_fill_org_env_trg before insert on public.legal_contracts for each row execute function public._fase1_fill_org_env();
@@ -430,8 +479,21 @@ create policy "fase1 legal_contracts delete" on public.legal_contracts for delet
 revoke all on table public.legal_contracts from anon, authenticated;
 grant select, insert, update, delete on table public.legal_contracts to authenticated;
 grant select, insert, update, delete on table public.legal_contracts to service_role;
+$fase1ddl$;
+end
+$fase1guard$;
 
 -- ===== legal_contract_workflow =====
+-- Tabela opcional/legado: se nao existir neste banco, a secao e pulada
+-- com NOTICE (guardians migraram para Parceiros; confirmado no Lote 1).
+-- Se existir, aplica exatamente o mesmo isolamento das demais.
+do $fase1guard$
+begin
+  if to_regclass('public.legal_contract_workflow') is null then
+    raise notice 'legal_contract_workflow: tabela ausente; secao pulada.';
+    return;
+  end if;
+  execute $fase1ddl$
 create index if not exists idx_fase1_legal_contract_workflow_org_env on public.legal_contract_workflow (organization_id, environment);
 drop trigger if exists _fase1_fill_org_env_trg on public.legal_contract_workflow;
 create trigger _fase1_fill_org_env_trg before insert on public.legal_contract_workflow for each row execute function public._fase1_fill_org_env();
@@ -459,6 +521,9 @@ create policy "fase1 legal_contract_workflow delete" on public.legal_contract_wo
 revoke all on table public.legal_contract_workflow from anon, authenticated;
 grant select, insert, update, delete on table public.legal_contract_workflow to authenticated;
 grant select, insert, update, delete on table public.legal_contract_workflow to service_role;
+$fase1ddl$;
+end
+$fase1guard$;
 
 -- ===== legal_area_catalog =====
 do $$

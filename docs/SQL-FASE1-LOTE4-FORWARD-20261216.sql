@@ -354,6 +354,16 @@ grant select, insert, update, delete on table public.product_diseases to authent
 grant select, insert, update, delete on table public.product_diseases to service_role;
 
 -- ===== contract_diseases =====
+-- Tabela opcional/legado: se nao existir neste banco, a secao e pulada
+-- com NOTICE (guardians migraram para Parceiros; confirmado no Lote 1).
+-- Se existir, aplica exatamente o mesmo isolamento das demais.
+do $fase1guard$
+begin
+  if to_regclass('public.contract_diseases') is null then
+    raise notice 'contract_diseases: tabela ausente; secao pulada.';
+    return;
+  end if;
+  execute $fase1ddl$
 alter table public.contract_diseases add column if not exists organization_id uuid references public.organizations(id) on delete restrict;
 alter table public.contract_diseases add column if not exists environment text;
 do $$
@@ -395,6 +405,9 @@ create policy "fase1 contract_diseases delete" on public.contract_diseases for d
 revoke all on table public.contract_diseases from anon, authenticated;
 grant select, insert, update, delete on table public.contract_diseases to authenticated;
 grant select, insert, update, delete on table public.contract_diseases to service_role;
+$fase1ddl$;
+end
+$fase1guard$;
 
 -- ===== installment_history =====
 alter table public.installment_history add column if not exists organization_id uuid references public.organizations(id) on delete restrict;

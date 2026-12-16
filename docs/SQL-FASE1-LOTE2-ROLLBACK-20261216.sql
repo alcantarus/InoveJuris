@@ -91,6 +91,16 @@ begin
 end $$;
 
 -- ===== task_history =====
+-- Tabela opcional/legado: se nao existir neste banco, a secao e pulada
+-- com NOTICE (guardians migraram para Parceiros; confirmado no Lote 1).
+-- Se existir, aplica exatamente o mesmo isolamento das demais.
+do $fase1guard$
+begin
+  if to_regclass('public.task_history') is null then
+    raise notice 'task_history: tabela ausente; secao pulada.';
+    return;
+  end if;
+  execute $fase1ddl$
 drop trigger if exists _fase1_fill_org_env_trg on public.task_history;
 do $$
 declare r record;
@@ -128,6 +138,9 @@ begin
     execute format('grant %s on table public.task_history to %I', r.privilege, r.grantee);
   end loop;
 end $$;
+$fase1ddl$;
+end
+$fase1guard$;
 
 -- ===== kanban_boards =====
 drop trigger if exists _fase1_fill_org_env_trg on public.kanban_boards;

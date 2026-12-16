@@ -91,6 +91,16 @@ begin
 end $$;
 
 -- ===== backup_logs =====
+-- Tabela opcional/legado: se nao existir neste banco, a secao e pulada
+-- com NOTICE (guardians migraram para Parceiros; confirmado no Lote 1).
+-- Se existir, aplica exatamente o mesmo isolamento das demais.
+do $fase1guard$
+begin
+  if to_regclass('public.backup_logs') is null then
+    raise notice 'backup_logs: tabela ausente; secao pulada.';
+    return;
+  end if;
+  execute $fase1ddl$
 drop trigger if exists _fase1_fill_org_env_trg on public.backup_logs;
 do $$
 declare r record;
@@ -128,6 +138,9 @@ begin
     execute format('grant %s on table public.backup_logs to %I', r.privilege, r.grantee);
   end loop;
 end $$;
+$fase1ddl$;
+end
+$fase1guard$;
 
 -- ===== login_attempts =====
 drop trigger if exists _fase1_fill_org_env_trg on public.login_attempts;
@@ -325,6 +338,16 @@ begin
 end $$;
 
 -- ===== organization_member_area_grants =====
+-- Tabela opcional/legado: se nao existir neste banco, a secao e pulada
+-- com NOTICE (guardians migraram para Parceiros; confirmado no Lote 1).
+-- Se existir, aplica exatamente o mesmo isolamento das demais.
+do $fase1guard$
+begin
+  if to_regclass('public.organization_member_area_grants') is null then
+    raise notice 'organization_member_area_grants: tabela ausente; secao pulada.';
+    return;
+  end if;
+  execute $fase1ddl$
 drop trigger if exists _fase1_fill_org_env_trg on public.organization_member_area_grants;
 do $$
 declare r record;
@@ -362,6 +385,9 @@ begin
     execute format('grant %s on table public.organization_member_area_grants to %I', r.privilege, r.grantee);
   end loop;
 end $$;
+$fase1ddl$;
+end
+$fase1guard$;
 
 -- ===== roles =====
 drop trigger if exists _fase1_fill_org_env_trg on public.roles;
@@ -442,6 +468,16 @@ begin
 end $$;
 
 -- ===== user_roles =====
+-- Tabela opcional/legado: se nao existir neste banco, a secao e pulada
+-- com NOTICE (guardians migraram para Parceiros; confirmado no Lote 1).
+-- Se existir, aplica exatamente o mesmo isolamento das demais.
+do $fase1guard$
+begin
+  if to_regclass('public.user_roles') is null then
+    raise notice 'user_roles: tabela ausente; secao pulada.';
+    return;
+  end if;
+  execute $fase1ddl$
 drop trigger if exists _fase1_fill_org_env_trg on public.user_roles;
 do $$
 declare r record;
@@ -479,6 +515,9 @@ begin
     execute format('grant %s on table public.user_roles to %I', r.privilege, r.grantee);
   end loop;
 end $$;
+$fase1ddl$;
+end
+$fase1guard$;
 
 -- ===== organizations =====
 drop trigger if exists _fase1_fill_org_env_trg on public.organizations;
@@ -559,6 +598,16 @@ begin
 end $$;
 
 -- ===== permission_aliases =====
+-- Tabela opcional/legado: se nao existir neste banco, a secao e pulada
+-- com NOTICE (guardians migraram para Parceiros; confirmado no Lote 1).
+-- Se existir, aplica exatamente o mesmo isolamento das demais.
+do $fase1guard$
+begin
+  if to_regclass('public.permission_aliases') is null then
+    raise notice 'permission_aliases: tabela ausente; secao pulada.';
+    return;
+  end if;
+  execute $fase1ddl$
 drop trigger if exists _fase1_fill_org_env_trg on public.permission_aliases;
 do $$
 declare r record;
@@ -596,8 +645,21 @@ begin
     execute format('grant %s on table public.permission_aliases to %I', r.privilege, r.grantee);
   end loop;
 end $$;
+$fase1ddl$;
+end
+$fase1guard$;
 
 -- ===== geo_cache =====
+-- Tabela opcional/legado: se nao existir neste banco, a secao e pulada
+-- com NOTICE (guardians migraram para Parceiros; confirmado no Lote 1).
+-- Se existir, aplica exatamente o mesmo isolamento das demais.
+do $fase1guard$
+begin
+  if to_regclass('public.geo_cache') is null then
+    raise notice 'geo_cache: tabela ausente; secao pulada.';
+    return;
+  end if;
+  execute $fase1ddl$
 drop trigger if exists _fase1_fill_org_env_trg on public.geo_cache;
 do $$
 declare r record;
@@ -635,6 +697,9 @@ begin
     execute format('grant %s on table public.geo_cache to %I', r.privilege, r.grantee);
   end loop;
 end $$;
+$fase1ddl$;
+end
+$fase1guard$;
 
 delete from public._fase1_backup_20261216 where fase='LOTE6';
 notify pgrst, 'reload schema';

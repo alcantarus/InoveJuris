@@ -364,6 +364,16 @@ begin
 end $$;
 
 -- ===== contract_diseases =====
+-- Tabela opcional/legado: se nao existir neste banco, a secao e pulada
+-- com NOTICE (guardians migraram para Parceiros; confirmado no Lote 1).
+-- Se existir, aplica exatamente o mesmo isolamento das demais.
+do $fase1guard$
+begin
+  if to_regclass('public.contract_diseases') is null then
+    raise notice 'contract_diseases: tabela ausente; secao pulada.';
+    return;
+  end if;
+  execute $fase1ddl$
 drop trigger if exists _fase1_fill_org_env_trg on public.contract_diseases;
 do $$
 declare r record;
@@ -401,6 +411,9 @@ begin
     execute format('grant %s on table public.contract_diseases to %I', r.privilege, r.grantee);
   end loop;
 end $$;
+$fase1ddl$;
+end
+$fase1guard$;
 
 -- ===== installment_history =====
 drop trigger if exists _fase1_fill_org_env_trg on public.installment_history;

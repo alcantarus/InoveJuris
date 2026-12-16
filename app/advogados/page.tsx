@@ -20,9 +20,7 @@ import {
 } from 'lucide-react'
 import { motion } from 'motion/react'
 import DashboardLayout from '../dashboard-layout'
-import { supabase, getSupabase, isSupabaseConfigured } from '@/lib/supabase'
-import { getSessionOrganizationId } from '@/lib/session-token'
-import { buildLawyerPayload } from '@/lib/lawyers'
+import { getSupabase, isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/lib/auth'
 import { toast } from 'sonner'
 import { cn, formatDate, normalizeSearchText } from '@/lib/utils'
@@ -212,29 +210,18 @@ export default function LawyersPage() {
     }
     setLoading(true)
     try {
-      // Fetch lawyers with user info
-      const { data: lawyersData, error: lawyersError } = await supabase
-        .from('lawyers')
-        .select(`
-          *,
-          users:user_id (name, email)
-        `)
-        .order('created_at', { ascending: false })
-
-      if (lawyersError) throw lawyersError
-      setLawyers(lawyersData || [])
-
-      // Fetch users who are not yet lawyers (optional, but helpful)
-      const { data: usersData, error: usersError } = await supabase
-        .from('users')
-        .select('id, name, email')
-        .order('name')
-
-      if (usersError) throw usersError
-      setUsers(usersData || [])
+      // Leitura pelo servidor, no escopo da sessão: o navegador não lê mais
+      // public.users direto (isolamento da Fase 1).
+      const response = await fetch('/api/lawyers', { cache: 'no-store' })
+      const data = await response.json().catch(() => null)
+      if (!response.ok || !data?.success) {
+        throw new Error(data?.error || 'Erro ao carregar dados')
+      }
+      setLawyers(data.lawyers || [])
+      setUsers(data.users || [])
     } catch (error: any) {
       console.error('Error fetching data:', error)
-      toast.error('Erro ao carregar dados')
+      toast.error(error?.message || 'Erro ao carregar dados')
     } finally {
       setLoading(false)
       setMounted(true)
@@ -301,16 +288,6 @@ export default function LawyersPage() {
     const targetEnvironment = editingLawyer?.environment || getAppEnv()
 
     try {
-      const sessionOrganizationId = getSessionOrganizationId()
-      const payload: Record<string, any> = buildLawyerPayload(formData, {
-        // Legado sem organização é adotado pela organização da sessão.
-        organizationId: editingLawyer && !editingLawyer.organization_id
-          ? sessionOrganizationId
-          : undefined,
-      })
-
-      if (!editingLawyer) payload.environment = targetEnvironment
-
       const isOabInUse = lawyers.some(l =>
         l.id !== editingLawyer?.id &&
         String(l.oab_number).replace(/\D/g, '') === oabNumber &&
@@ -322,72 +299,34 @@ export default function LawyersPage() {
         return
       }
 
-      if (editingLawyer) {
-        // Nome de advogado vinculado mora em users.name: atualiza lá primeiro,
-        // conferindo o retorno — nada de salvar fingindo.
-        if (!formData.is_manual && formData.user_id) {
-          const { data: updatedUser, error: userError } = await supabase
-            .from('users')
-            .update({ name: formData.name.trim() })
-            .eq('id', formData.user_id)
-            .select('id, name')
-          if (userError) throw userError
-          if (!updatedUser?.length) {
-            throw new Error('O nome não foi atualizado: nenhum usuário foi alterado. Verifique sua permissão e tente de novo.')
-          }
-        }
-
-        // Escopo explícito id + environment + organization, sem depender do
-        // filtro automático: registro legado sem organização (null) era
-        // filtrado para fora do update, que afetava 0 linhas sem erro e a
-        // tela dizia "sucesso" com o nome antigo.
-        let query = getSupabase()
-          .from('lawyers')
-          .update(payload)
-          .eq('id', editingLawyer.id)
-          .eq('environment', targetEnvironment)
-        query = editingLawyer.organization_id
-          ? query.eq('organization_id', editingLawyer.organization_id)
-          : query.is('organization_id', null)
-        const { data: updated, error } = await query.select('id, name, user_id, environment, organization_id')
-
-        if (error) throw error
-        if (!updated?.length) {
-          throw new Error('Nada foi atualizado: o registro não foi encontrado neste ambiente/organização ou sua permissão não permite alterar. Recarregue a lista e tente de novo.')
-        }
-        toast.success('Advogado atualizado com sucesso')
-      } else {
-        if (!formData.is_manual) {
-          const isAlreadyLawyer = lawyers.some(l => l.user_id === formData.user_id)
-          if (isAlreadyLawyer) {
-            toast.error('Este usuário já está cadastrado como advogado')
-            return
-          }
-        }
-
-        if (!formData.is_manual && formData.user_id) {
-          const { data: updatedUser, error: userError } = await supabase
-            .from('users')
-            .update({ name: formData.name.trim() })
-            .eq('id', formData.user_id)
-            .select('id, name')
-          if (userError) throw userError
-          if (!updatedUser?.length) {
-            throw new Error('O nome não foi atualizado: nenhum usuário foi alterado. Verifique sua permissão e tente de novo.')
-          }
-        }
-
-        const { data: inserted, error } = await supabase
-          .from('lawyers')
-          .insert([payload])
-          .select('id')
-
-        if (error) throw error
-        if (!inserted?.length) {
-          throw new Error('O advogado não foi cadastrado: nenhum registro foi criado. Verifique sua permissão e tente de novo.')
-        }
-        toast.success('Advogado cadastrado com sucesso')
+      if (!editingLawyer && !formData.is_manual && lawyers.some(l => l.user_id === formData.user_id)) {
+        toast.error('Este usuário já está cadastrado como advogado')
+        return
       }
+
+      // Salvamento pelo servidor: o nome do vinculado mora em users.name e o
+      // navegador não grava mais em public.users (sem grant amplo na tabela
+      // de identidade). A rota confere sessão, permissão e escopo.
+      const response = await fetch('/api/lawyers', {
+        method: editingLawyer ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: editingLawyer?.id,
+          user_id: formData.is_manual ? null : formData.user_id,
+          name: formData.name.trim(),
+          is_manual: formData.is_manual,
+          oab_number: oabNumber,
+          uf_oab: ufOab,
+          specialty: formData.specialty,
+          color_code: formData.color_code,
+          is_partner: formData.is_partner,
+        }),
+      })
+      const data = await response.json().catch(() => null)
+      if (!response.ok || !data?.success) {
+        throw new Error(data?.error || 'Erro ao salvar advogado')
+      }
+      toast.success(editingLawyer ? 'Advogado atualizado com sucesso' : 'Advogado cadastrado com sucesso')
 
       setIsModalOpen(false)
       fetchData()

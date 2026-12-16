@@ -142,6 +142,16 @@ grant select, insert, update on table public.system_settings to authenticated;
 grant select, insert, update, delete on table public.system_settings to service_role;
 
 -- ===== backup_logs =====
+-- Tabela opcional/legado: se nao existir neste banco, a secao e pulada
+-- com NOTICE (guardians migraram para Parceiros; confirmado no Lote 1).
+-- Se existir, aplica exatamente o mesmo isolamento das demais.
+do $fase1guard$
+begin
+  if to_regclass('public.backup_logs') is null then
+    raise notice 'backup_logs: tabela ausente; secao pulada.';
+    return;
+  end if;
+  execute $fase1ddl$
 alter table public.backup_logs add column if not exists organization_id uuid references public.organizations(id) on delete restrict;
 alter table public.backup_logs add column if not exists environment text;
 create index if not exists idx_fase1_backup_logs_org_env on public.backup_logs (organization_id, environment);
@@ -162,6 +172,9 @@ alter table public.backup_logs enable row level security;
 revoke all on table public.backup_logs from anon, authenticated;
 grant select, insert, update, delete on table public.backup_logs to service_role;
 -- sem policy para authenticated: acesso direto negado; service_role bypassa RLS.
+$fase1ddl$;
+end
+$fase1guard$;
 
 -- ===== login_attempts =====
 create index if not exists idx_fase1_login_attempts_org_env on public.login_attempts (organization_id, environment);
@@ -280,6 +293,16 @@ grant select on table public.organization_member_area_access to authenticated;
 grant select, insert, update, delete on table public.organization_member_area_access to service_role;
 
 -- ===== organization_member_area_grants =====
+-- Tabela opcional/legado: se nao existir neste banco, a secao e pulada
+-- com NOTICE (guardians migraram para Parceiros; confirmado no Lote 1).
+-- Se existir, aplica exatamente o mesmo isolamento das demais.
+do $fase1guard$
+begin
+  if to_regclass('public.organization_member_area_grants') is null then
+    raise notice 'organization_member_area_grants: tabela ausente; secao pulada.';
+    return;
+  end if;
+  execute $fase1ddl$
 alter table public.organization_member_area_grants add column if not exists organization_id uuid references public.organizations(id) on delete restrict;
 alter table public.organization_member_area_grants add column if not exists environment text;
 create index if not exists idx_fase1_organization_member_area_grants_org_env on public.organization_member_area_grants (organization_id, environment);
@@ -302,6 +325,9 @@ create policy "fase1 organization_member_area_grants select" on public.organizat
 revoke all on table public.organization_member_area_grants from anon, authenticated;
 grant select on table public.organization_member_area_grants to authenticated;
 grant select, insert, update, delete on table public.organization_member_area_grants to service_role;
+$fase1ddl$;
+end
+$fase1guard$;
 
 -- ===== roles =====
 create index if not exists idx_fase1_roles_org_env on public.roles (organization_id, environment);
@@ -350,6 +376,16 @@ grant select on table public.role_permissions to authenticated;
 grant select, insert, update, delete on table public.role_permissions to service_role;
 
 -- ===== user_roles =====
+-- Tabela opcional/legado: se nao existir neste banco, a secao e pulada
+-- com NOTICE (guardians migraram para Parceiros; confirmado no Lote 1).
+-- Se existir, aplica exatamente o mesmo isolamento das demais.
+do $fase1guard$
+begin
+  if to_regclass('public.user_roles') is null then
+    raise notice 'user_roles: tabela ausente; secao pulada.';
+    return;
+  end if;
+  execute $fase1ddl$
 create index if not exists idx_fase1_user_roles_org_env on public.user_roles (organization_id, environment);
 drop trigger if exists _fase1_fill_org_env_trg on public.user_roles;
 create trigger _fase1_fill_org_env_trg before insert on public.user_roles for each row execute function public._fase1_fill_org_env();
@@ -370,6 +406,9 @@ create policy "fase1 user_roles select" on public.user_roles for select to authe
 revoke all on table public.user_roles from anon, authenticated;
 grant select on table public.user_roles to authenticated;
 grant select, insert, update, delete on table public.user_roles to service_role;
+$fase1ddl$;
+end
+$fase1guard$;
 
 -- ===== organizations =====
 do $$
@@ -400,6 +439,16 @@ grant select on table public.permissions to authenticated;
 grant select, insert, update, delete on table public.permissions to service_role;
 
 -- ===== permission_aliases =====
+-- Tabela opcional/legado: se nao existir neste banco, a secao e pulada
+-- com NOTICE (guardians migraram para Parceiros; confirmado no Lote 1).
+-- Se existir, aplica exatamente o mesmo isolamento das demais.
+do $fase1guard$
+begin
+  if to_regclass('public.permission_aliases') is null then
+    raise notice 'permission_aliases: tabela ausente; secao pulada.';
+    return;
+  end if;
+  execute $fase1ddl$
 do $$
 declare r record;
 begin
@@ -412,8 +461,21 @@ create policy "fase1 permission_aliases select" on public.permission_aliases for
 revoke all on table public.permission_aliases from anon, authenticated;
 grant select on table public.permission_aliases to authenticated;
 grant select, insert, update, delete on table public.permission_aliases to service_role;
+$fase1ddl$;
+end
+$fase1guard$;
 
 -- ===== geo_cache =====
+-- Tabela opcional/legado: se nao existir neste banco, a secao e pulada
+-- com NOTICE (guardians migraram para Parceiros; confirmado no Lote 1).
+-- Se existir, aplica exatamente o mesmo isolamento das demais.
+do $fase1guard$
+begin
+  if to_regclass('public.geo_cache') is null then
+    raise notice 'geo_cache: tabela ausente; secao pulada.';
+    return;
+  end if;
+  execute $fase1ddl$
 do $$
 declare r record;
 begin
@@ -432,6 +494,9 @@ grant select, insert, update, delete on table public.geo_cache to service_role;
 -- client_onboarding_tokens: NAO ALTERADA neste lote (NAO ALTERAR: link publico por token).
 
 -- indicator_tokens: NAO ALTERADA neste lote (NAO ALTERAR: link publico por token).
+$fase1ddl$;
+end
+$fase1guard$;
 
 notify pgrst, 'reload schema';
 commit;

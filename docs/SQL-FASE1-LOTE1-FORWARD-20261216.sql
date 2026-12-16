@@ -8,7 +8,8 @@
 -- publications: insert authenticated exige publicacoes.create (ver policy); delete so service_role
 -- publication_sync_log: log de sync: sem pai inequivoco, org fica nula/relatada
 -- process_sync_log: idem publication_sync_log
--- client_legal_guardians: legado pre-Parceiros; confirmar se ainda e usado
+-- client_legal_guardians: legado pre-Parceiros; AUSENTE neste banco
+-- (confirmado 16/12/2026, guardians em Parceiros): secao opcional com to_regclass.
 begin;
 
 create table if not exists public._fase1_backup_20261216 (
@@ -232,6 +233,16 @@ grant select, insert, update on table public.process_deadline_history to authent
 grant select, insert, update, delete on table public.process_deadline_history to service_role;
 
 -- ===== client_legal_guardians =====
+-- Tabela opcional/legado: se nao existir neste banco, a secao e pulada
+-- com NOTICE (guardians migraram para Parceiros; confirmado no Lote 1).
+-- Se existir, aplica exatamente o mesmo isolamento das demais.
+do $fase1guard$
+begin
+  if to_regclass('public.client_legal_guardians') is null then
+    raise notice 'client_legal_guardians: tabela ausente; secao pulada.';
+    return;
+  end if;
+  execute $fase1ddl$
 alter table public.client_legal_guardians add column if not exists organization_id uuid references public.organizations(id) on delete restrict;
 alter table public.client_legal_guardians add column if not exists environment text;
 do $$
@@ -273,6 +284,9 @@ create policy "fase1 client_legal_guardians delete" on public.client_legal_guard
 revoke all on table public.client_legal_guardians from anon, authenticated;
 grant select, insert, update, delete on table public.client_legal_guardians to authenticated;
 grant select, insert, update, delete on table public.client_legal_guardians to service_role;
+$fase1ddl$;
+end
+$fase1guard$;
 
 notify pgrst, 'reload schema';
 commit;
