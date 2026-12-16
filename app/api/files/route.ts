@@ -63,6 +63,7 @@ export async function GET(request: Request) {
       .from('files')
       .select('id, name, mime, size, module, document_type, client_id, created_at')
       .eq('organization_id', ctx.organizationId)
+      .eq('environment', ctx.environment)
       .eq('status', 'active')
       .eq('module', modulo)
       .order('created_at', { ascending: false })
@@ -100,10 +101,11 @@ export async function POST(request: Request) {
     const config = driveConfigFromEnv()
     if (!config) return fail('Armazenamento no Drive não configurado.', 503)
 
+    if (!ctx.organizationId) return fail('Organização ativa não identificada na sessão.', 403)
     const admin = createServiceRoleClient()
     const { data: org, error: orgErr } = await admin
       .from('organizations')
-      .select('id, name, is_demo')
+      .select('id')
       .eq('id', ctx.organizationId)
       .maybeSingle()
     if (orgErr || !org) return fail('Organização não encontrada.', 404)
@@ -115,16 +117,19 @@ export async function POST(request: Request) {
       if (!Number.isInteger(clientId) || clientId <= 0) return fail('Cliente inválido.')
       const { data } = await admin
         .from('clients')
-        .select('id, name, organization_id')
+        .select('id, name, organization_id, environment')
         .eq('id', clientId)
+        .eq('organization_id', ctx.organizationId)
+        .eq('environment', ctx.environment)
         .maybeSingle()
-      if (!data || data.organization_id !== ctx.organizationId) return fail('Cliente não encontrado.', 404)
+      if (!data) return fail('Cliente não encontrado.', 404)
       cliente = { id: Number(data.id), name: String(data.name) }
     }
 
     const token = await getAccessToken(config)
     const segmentos = folderPath({
-      orgName: String(org.name),
+      organizationId: ctx.organizationId,
+      environment: ctx.environment,
       module: modulo,
       clientName: cliente?.name,
       clientId: cliente?.id,
@@ -184,7 +189,7 @@ export async function POST(request: Request) {
     const { error: insErr } = await admin.from('files').insert({
       id: fileId,
       organization_id: ctx.organizationId,
-      environment: org.is_demo ? 'test' : 'production',
+      environment: ctx.environment,
       module: modulo,
       document_type: typeof body.document_type === 'string' ? body.document_type.slice(0, 60) : null,
       client_id: cliente?.id ?? null,

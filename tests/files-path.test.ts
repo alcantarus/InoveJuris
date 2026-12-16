@@ -3,6 +3,7 @@ import {
   STORAGE_FOLDER,
   clientFolder,
   folderPath,
+  legacyFolderPath,
   moduleFolder,
   safeFileName,
   sanitizeSegment,
@@ -27,11 +28,19 @@ describe('acervo do Drive · caminhos', () => {
     expect(clientFolder('João Silva', 12)).not.toBe(clientFolder('João Silva', 99))
   })
 
-  it('monta a árvore organização → módulo → cliente', () => {
-    expect(folderPath({ orgName: 'Alcantara Advocacia', module: 'clientes', clientName: 'Adriano', clientId: 123 }))
+  it('monta a árvore organization_id → environment → módulo → cliente', () => {
+    const organizationId = 'eaf29983-1998-40a4-bd07-03ea09b4adfa'
+    expect(folderPath({ organizationId, environment: 'production', module: 'clientes', clientName: 'Adriano', clientId: 123 }))
+      .toEqual([STORAGE_FOLDER, organizationId, 'production', 'Clientes', 'Adriano (123)'])
+    expect(folderPath({ organizationId, environment: 'test' }))
+      .toEqual([STORAGE_FOLDER, organizationId, 'test'])
+    expect(() => folderPath({ organizationId: '../outra-org', environment: 'production' })).toThrow()
+    expect(() => folderPath({ organizationId, environment: 'homologacao' })).toThrow()
+  })
+
+  it('mantém o caminho legado só para reconhecer pasta antiga', () => {
+    expect(legacyFolderPath({ orgName: 'Alcantara Advocacia', module: 'clientes', clientName: 'Adriano', clientId: 123 }))
       .toEqual([STORAGE_FOLDER, 'Alcantara Advocacia', 'Clientes', 'Adriano (123)'])
-    expect(folderPath({ orgName: 'InoveJuris Demonstração' }))
-      .toEqual([STORAGE_FOLDER, 'InoveJuris Demonstração'])
   })
 
   it('rotula módulos conhecidos e sanitiza desconhecidos', () => {

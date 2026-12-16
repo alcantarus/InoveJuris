@@ -800,7 +800,9 @@ begin
                             'installments_updated', v_updated);
 end $fn$;
 
--- Salvar contrato com allowlist explícita (A4): contrato e parcelas são
+-- Salvar contrato com allowlist explícita (A4) + correcao-parcela-duplicada-20261216:
+-- número de parcela único no contrato resolvido sem colisão (23505),
+-- retry com a mesma chave devolve o mesmo contrato. Contrato e parcelas são
 -- lidos campo a campo; coluna fora da allowlist não entra. Estado
 -- financeiro é forçado/calculado no banco, FKs são conferidas no escopo
 -- environment + organization_id e o ator vem da sessão (o updated_by do
@@ -828,8 +830,10 @@ declare
   v_inst jsonb; v_inst_id bigint; v_existing_inst record;
   v_amount numeric; v_due_date date; v_kind text; v_guide_id bigint;
   v_payload_ids bigint[] := '{}';
+  v_used_numbers int[] := '{}'; v_next_number int := 1; v_final_number int;
   v_disease_id bigint;
 begin
+  -- correcao-parcela-duplicada-20261216
   v_err := public._app_scope_error(p_environment, p_organization_id,
     case when p_contract_id is null then 'contracts.create' else 'contracts.update' end);
   if v_err is not null then return jsonb_build_object('success', false, 'error', v_err); end if;
@@ -870,8 +874,14 @@ begin
   -- Idempotência antes de validar estado: repetir a mesma operação devolve
   -- o mesmo resultado, mesmo que o contrato tenha mudado depois. O hash
   -- cobre ator, contrato alvo e o pacote inteiro.
+  -- created_at fora do hash: relógio do navegador não pode transformar
+  -- retry com a mesma chave em "dados diferentes".
   v_hash := md5(concat_ws('|', v_actor, coalesce(p_contract_id, 0),
-    p_contract::text, p_installments::text, coalesce(p_disease_ids::text, '')));
+    (p_contract - 'created_at')::text,
+    coalesce((select jsonb_agg(x - 'created_at' order by ord)
+                from jsonb_array_elements(p_installments)
+                     with ordinality as t(x, ord)), '[]'::jsonb)::text,
+    coalesce(p_disease_ids::text, '')));
   perform pg_advisory_xact_lock(hashtextextended(
     p_environment || '|' || p_organization_id::text || '|salvar_contrato|' || p_idempotency_key, 0));
   select * into v_existing from public.app_idempotency_keys
@@ -1241,18 +1251,60 @@ begin
      where c.id = p_contract_id and c.environment = p_environment
        and c.organization_id = p_organization_id;
     -- Só honorário aberto fora do novo desenho some; GPS/excedente ficam.
+    -- Honorário aberto fora do desenho é substituído em qualquer status
+    -- aberto (Aberto/Atrasada/Prorrogada/Prorrogado/Estornado/Estornada/
+    -- Parcial/Antecipado/Antecipada sem pagamento):
+    -- deixar um Atrasada nº 1 e inserir o novo nº 1 era o 23505.
+    -- Paga/GPS/excedente/Cancelada/Reabsorvida nunca são apagadas aqui.
     delete from public.installments
      where contract_id = p_contract_id and environment = p_environment
        and organization_id = p_organization_id
        and coalesce(kind,'honorarios') = 'honorarios'
        and coalesce(is_excess,false) = false
-       and coalesce("amountPaid",0) <= 0.005 and status = 'Aberto'
+       and coalesce("amountPaid",0) <= 0.005
+       and status in ('Aberto','Atrasada','Prorrogada','Prorrogado','Estornado','Estornada','Parcial','Antecipado','Antecipada')
        and not (id = any(v_payload_ids));
   end if;
+
+  -- Números ocupados por linhas que ficam (paga/GPS/excedente/cancelada e
+  -- qualquer linha fora do pacote). Honorário aberto do pacote é
+  -- renumerável: sai temporariamente para -id para troca de número nunca
+  -- colidir no meio do caminho.
+  select coalesce(array_agg(distinct "installmentNumber"), '{}'),
+         coalesce(max("installmentNumber"), 0) + 1
+    into v_used_numbers, v_next_number
+    from public.installments
+   where contract_id = v_contract_id and environment = p_environment
+     and organization_id = p_organization_id
+     and "installmentNumber" is not null
+     and not (id = any(v_payload_ids)
+              and coalesce(kind,'honorarios') = 'honorarios'
+              and coalesce(is_excess,false) = false
+              and coalesce("amountPaid",0) <= 0.005
+              and status in ('Aberto','Atrasada','Prorrogada','Prorrogado','Estornado','Estornada','Parcial','Antecipado','Antecipada'));
+  update public.installments
+     set "installmentNumber" = -id
+   where contract_id = v_contract_id and environment = p_environment
+     and organization_id = p_organization_id
+     and id = any(v_payload_ids)
+     and coalesce(kind,'honorarios') = 'honorarios'
+     and coalesce(is_excess,false) = false
+     and coalesce("amountPaid",0) <= 0.005
+     and status in ('Aberto','Atrasada','Prorrogada','Prorrogado','Estornado','Estornada','Parcial','Antecipado','Antecipada');
 
   for v_inst in select * from jsonb_array_elements(p_installments) loop
     v_inst_id := case when coalesce(v_inst->>'id','') ~ '^[0-9]+$'
                       then (v_inst->>'id')::bigint end;
+    -- Número final sem colisão: desejado se livre; senão próximo livre.
+    v_final_number := (v_inst->>'installmentNumber')::int;
+    if v_final_number = any(v_used_numbers) then
+      while v_next_number = any(v_used_numbers) loop
+        v_next_number := v_next_number + 1;
+      end loop;
+      v_final_number := v_next_number;
+    end if;
+    v_used_numbers := v_used_numbers || v_final_number;
+    v_next_number := greatest(v_next_number, v_final_number + 1);
     if v_inst_id is not null then
       select * into v_existing_inst from public.installments
        where id = v_inst_id and contract_id = v_contract_id
@@ -1262,11 +1314,12 @@ begin
       end if;
       if coalesce(v_existing_inst.kind,'honorarios') = 'honorarios'
          and coalesce(v_existing_inst."amountPaid",0) <= 0.005
-         and not coalesce(v_existing_inst.is_excess, false) then
+         and not coalesce(v_existing_inst.is_excess, false)
+         and coalesce(v_existing_inst.status,'') in ('Aberto','Atrasada','Prorrogada','Prorrogado','Estornado','Estornada','Parcial','Antecipado','Antecipada') then
         -- Honorário aberto: só cronograma. amountPaid, status, kind,
         -- gps_guide_id e is_excess ficam como o banco os tem.
         update public.installments i set
-          "installmentNumber" = (v_inst->>'installmentNumber')::int,
+          "installmentNumber" = v_final_number,
           "dueDate" = (v_inst->>'dueDate')::date,
           amount = (v_inst->>'amount')::numeric,
           interest = coalesce(nullif(v_inst->>'interest','')::numeric, i.interest),
@@ -1286,7 +1339,7 @@ begin
         gps_competence, awaiting_benefit, is_excess, interest, fine,
         type, updated_by)
       values (
-        v_contract_id, (v_inst->>'installmentNumber')::int,
+        v_contract_id, v_final_number,
         (v_inst->>'dueDate')::date, (v_inst->>'amount')::numeric, 0,
         'Aberto', p_environment, p_organization_id, 'honorarios', null,
         null, false, false,
@@ -1617,6 +1670,17 @@ begin
     v_def := pg_get_functiondef(to_regprocedure('public.' || v_sig));
     if v_def ilike '%jsonb_populate_record%' then
       raise exception 'Verify falhou: % ainda usa mass assignment.', v_sig;
+    end if;
+    -- Regressão 23502: salvar contrato nunca insere a linha inteira nem
+    -- id/created_at explícitos — identity/sequence e DEFAULT são do banco.
+    if v_sig like 'app_salvar_contrato_v2%'
+       and (v_def like '%values (v_contract.*)%'
+            or v_def like '%values (v_row.*)%'
+            or v_def like '%v_contract.id := null%'
+            or v_def like '%v_row.id := null%'
+            or v_def !~ 'insert into public\.contracts \(\s*client_id'
+            or v_def !~ 'insert into public\.installments \(\s*contract_id') then
+      raise exception 'Verify falhou: % ainda pode inserir id nulo (23502).', v_sig;
     end if;
     select p.proconfig into v_config from pg_proc p
      where p.oid = to_regprocedure('public.' || v_sig);

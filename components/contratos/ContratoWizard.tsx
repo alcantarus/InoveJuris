@@ -12,7 +12,8 @@ import { getTodayBR } from '@/lib/utils'
 import { searchPeople, type Person } from '@/lib/clients'
 import { newIdempotencyKey } from '@/lib/receber-parcela'
 import {
-  buildSalvarContratoArgs, CONTRATO_V2_MISSING_MESSAGE, parseSalvarContratoResult,
+  buildSalvarContratoArgs, CONTRATO_V2_MISSING_MESSAGE, formatSalvarContratoError,
+  parseSalvarContratoResult,
 } from '@/lib/contrato-transacional'
 import {
   buildHonorSchedule, defermentStatus, honorInstallments, installmentKind,
@@ -258,10 +259,20 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
           }))
         : []
       const paidCount = kept.filter((i) => i.kind === 'honorarios').length
-      const fresh = schedule.map((s, idx) => ({
-        installmentNumber: paidCount + idx + 1, dueDate: s.dueDate, amount: s.amount,
-        amountPaid: 0, status: 'Aberto', kind: 'honorarios',
-      }))
+      // Número é único no contrato entre todos os tipos: honorário novo
+      // nunca cai no número de parcela mantida (paga/GPS/excedente).
+      const keptNumbers = new Set(kept.map((i) => Number(i.installmentNumber)).filter((n) => n > 0))
+      let candidate = paidCount + 1
+      const fresh = schedule.map((s) => {
+        while (keptNumbers.has(candidate)) candidate += 1
+        const installmentNumber = candidate
+        keptNumbers.add(installmentNumber)
+        candidate += 1
+        return {
+          installmentNumber, dueDate: s.dueDate, amount: s.amount,
+          amountPaid: 0, status: 'Aberto', kind: 'honorarios',
+        }
+      })
       const contractData: Record<string, unknown> = {
         client_id: client!.id,
         product_id: productId,
@@ -307,7 +318,7 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
         environment, organizationId,
       }))
       if (error) {
-        throw new Error(isMissingRelation(error) ? CONTRATO_V2_MISSING_MESSAGE : error.message)
+        throw new Error(isMissingRelation(error) ? CONTRATO_V2_MISSING_MESSAGE : formatSalvarContratoError(error))
       }
       const parsed = parseSalvarContratoResult(data)
       if (!parsed.ok) throw new Error(parsed.error)
