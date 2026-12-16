@@ -20,7 +20,8 @@ import { getAppEnv } from '@/lib/env'
 import { supabase } from '@/lib/supabase'
 import { getSessionOrganizationId, awaitSessionReady } from '@/lib/session-token'
 import { isMissingOrganizationColumnError } from '@/lib/tenant-scope'
-import { createDeadlineRecord, deleteDeadlineRecord } from '@/lib/deadline-mutations'
+import { isMissingRpcSignature } from '@/lib/rpc-scope'
+import { PRAZO_PUBLICACAO_V2_MISSING_MESSAGE } from '@/lib/contrato-transacional'
 import { useAuth } from '@/lib/auth'
 import {
   addBusinessDays,
@@ -284,7 +285,6 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
     if (creatingDeadlineRef.current) return
     creatingDeadlineRef.current = true
     setSaving(true)
-    let createdDeadlineId: number | null = null
     try {
       await awaitSessionReady()
       const organizationId = getSessionOrganizationId()
@@ -292,126 +292,42 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
         throw new Error('Sessão sem organização ativa. Selecione uma organização ou faça login novamente; nenhum prazo foi criado.')
       }
       const businessDays = Math.min(Math.max(Number(days) || 1, 1), 60)
-      const selectedProcess = processes.find(option => String(option.id) === processId)
-
-      // Anti-duplicação em retry/re-triagem: confere no banco (não só na
-      // tela) se esta publicação já tem prazo vinculado. Com vínculo, não
-      // cria outro — reabrir a triagem não apaga o vínculo de propósito.
-      const readCurrent = async (withOrg: boolean) => {
-        let query = supabase
-          .from('publications')
-          .select('id, deadline_id, status')
-          .eq('id', publication.id)
-          .eq('environment', env)
-        if (withOrg) query = query.eq('organization_id', organizationId)
-        return query.maybeSingle()
-      }
-      let current = await readCurrent(true)
-      if (current.error && isMissingOrganizationColumnError(current.error)) {
-        current = await readCurrent(false)
-      }
-      if (current.error) throw current.error
-      if (!current.data) {
-        throw new Error('Publicação não encontrada neste ambiente/organização. Recarregue a fila.')
-      }
-      if (current.data.deadline_id != null || publication.deadlineId != null) {
-        toast.error('Esta publicação já possui um prazo vinculado; nenhum prazo novo foi criado.', {
-          description: 'Para criar outro, exclua ou desvincule o prazo existente antes.',
-        })
-        onChanged()
-        return
-      }
-
-      // Criação pela RPC transacional existente (mesma das telas de
-      // Processos/Prazos/Calendário), não mais insert cru sem organization.
-      const created = await createDeadlineRecord({
-        processId: Number(processId),
-        deadlineDate,
-        description: description.trim() || 'Prazo por publicação',
-        responsibleId: lawyerId ? Number(lawyerId) : null,
-        businessDays,
-        calculationMemory: buildCalculationMemory(
-          publication.publicationDate,
-          businessDays,
-          deadlineDate,
-          publication.source
-        ),
-        userId: user?.id ?? null,
-        source: 'publicacoes',
+      // Função única tudo-ou-nada (Fase 2 Lote 4): trava a publicação,
+      // devolve o prazo existente se já houver, cria o prazo escopado e
+      // marca a publicação na mesma transação. Sem compensação manual.
+      const { data, error } = await supabase.rpc('app_criar_prazo_publicacao_v2', {
+        p_publication_id: publication.id,
+        p_process_id: Number(processId),
+        p_deadline_date: deadlineDate,
+        p_description: description.trim() || 'Prazo por publicação',
+        p_responsible_id: lawyerId ? Number(lawyerId) : null,
+        p_business_days: businessDays,
+        p_calculation_memory: buildCalculationMemory(
+          publication.publicationDate, businessDays, deadlineDate, publication.source),
+        p_publication_date: publication.publicationDate || null,
+        p_justification: justification.trim(),
+        p_importance: importance.trim() || `${businessDays} dia(s)`,
+        p_user_id: user?.id ?? null,
+        p_environment: env,
+        p_organization_id: organizationId,
       })
-      if (created.error) throw new Error(created.error)
-      if (created.id == null) {
-        throw new Error('O prazo pode ter sido criado, mas o retorno não trouxe o id para vincular à publicação. Confira os prazos do processo antes de tentar de novo.')
+      if (error) {
+        throw new Error(isMissingRpcSignature(error)
+          ? PRAZO_PUBLICACAO_V2_MISSING_MESSAGE
+          : (error.message || 'Não foi possível criar o prazo.'))
       }
-      createdDeadlineId = created.id
-
-      // Campos próprios da publicação + organization/environment explícitos,
-      // retorno conferido (1 linha). A RPC não recebe organization_id; este
-      // update escopado é quem grava/confere o tenant do prazo.
-      const { data: stamped, error: stampError } = await supabase
-        .from('process_deadlines')
-        .update({
-          organization_id: organizationId,
-          environment: env,
-          notification_date: publication.publicationDate || null,
-          publication_date: publication.publicationDate || null,
-          count_start_date: publication.publicationDate || null,
-          confirmed_at: new Date().toISOString(),
-          confirmed_by: user?.id ?? null,
-          justification: justification.trim(),
-        })
-        .eq('id', createdDeadlineId)
-        .eq('environment', env)
-        .eq('organization_id', organizationId)
-        .select('id')
-      if (stampError) throw stampError
-      if (!stamped || stamped.length !== 1) {
-        throw new Error('O prazo foi criado, mas não foi possível gravar os dados da publicação nele neste escopo.')
+      if (data && data.success === false) {
+        throw new Error(data.error || 'Criação do prazo recusada pelo banco.')
       }
-
-      await updatePublication(
-        {
-          status: 'Triada',
-          decision: 'Prazo criado',
-          decision_notes: justification.trim(),
-          importance: importance.trim() || `${businessDays} dia(s)`,
-          suggested_days: businessDays,
-          responsible_id: lawyerId ? Number(lawyerId) : null,
-          process_id: Number(processId),
-          process_number: selectedProcess?.number ? selectedProcess.number.replace(/\D/g, '') : publication.processNumberRaw,
-          deadline_id: createdDeadlineId,
-          reviewed_by: user?.id ?? null,
-          reviewed_at: new Date().toISOString(),
-          read_at: publication.readAt || new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        },
-        organizationId,
-      )
-      // Vínculo gravado: a partir daqui não há compensação.
-      createdDeadlineId = null
-
-      toast.success('Prazo criado após confirmação expressa.')
+      toast.success(data?.replayed
+        ? 'Esta publicação já possuía um prazo vinculado; nenhum prazo novo foi criado.'
+        : 'Prazo criado após confirmação expressa.')
       onChanged()
       onClose()
     } catch (error: any) {
-      // Compensação: prazo criado sem vínculo viraria órfão e o retry
-      // duplicaria. Exclui pela RPC; se nem isso der, diz o id para
-      // vincular/excluir manualmente — nunca finge que nada aconteceu.
-      if (createdDeadlineId != null) {
-        const compensation = await deleteDeadlineRecord(
-          createdDeadlineId,
-          'Compensação: falha ao vincular prazo à publicação',
-          user?.id ?? null,
-          'publicacoes',
-        )
-        toast.error('Não foi possível concluir a criação do prazo.', {
-          description: compensation.error
-            ? `${error?.message || ''} O prazo ${createdDeadlineId} foi criado mas não vinculado e não pôde ser excluído automaticamente (${compensation.error}). Vincule ou exclua esse prazo manualmente antes de tentar de novo.`
-            : `${error?.message || ''} O prazo criado sem vínculo foi excluído; pode tentar de novo sem duplicar.`,
-        })
-      } else {
-        toast.error('Não foi possível criar o prazo.', { description: error?.message })
-      }
+      toast.error('Não foi possível concluir a criação do prazo.', {
+        description: error?.message || 'Nada foi gravado.',
+      })
     } finally {
       creatingDeadlineRef.current = false
       setSaving(false)

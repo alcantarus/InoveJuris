@@ -93,15 +93,25 @@ async function downloadFromPath(path: string, fileName: string) {
  * se a coluna não existir nesta base, repete sem ela. O filtro por
  * cliente acontece aqui na tela; a conferência final é do servidor.
  */
-async function loadLinked<T>(table: string, columns: string, orderBy: string): Promise<T[]> {
-  const withLink = await supabase
-    .from(table)
-    .select(`${columns}, client_id`)
-    .order(orderBy)
-    .limit(500)
+async function loadLinked<T>(table: string, columns: string, orderBy: string, clientIds?: number[]): Promise<T[]> {
+  // Filtro pelo cliente NA CONSULTA (Fase 2 Lote 5): processo/contrato do
+  // cliente selecionado não some atrás de teto de lista geral.
+  let linkedQuery = supabase.from(table).select(`${columns}, client_id`).order(orderBy)
+  if (clientIds && clientIds.length > 0) linkedQuery = linkedQuery.in('client_id', clientIds)
+  const withLink = await linkedQuery.limit(500)
   if (!withLink.error) return (withLink.data ?? []) as T[]
   const plain = await supabase.from(table).select(columns).order(orderBy).limit(500)
   return (plain.data ?? []) as T[]
+}
+
+/** Busca de cliente no servidor por nome/documento, sem teto escondido. */
+async function searchClients(term: string): Promise<BatchClientOption[]> {
+  const clean = term.trim()
+  let query = supabase.from('clients').select('id, name, document').order('name').limit(50)
+  if (clean) query = query.or(`name.ilike.%${clean}%,document.ilike.%${clean}%`)
+  const { data, error } = await query
+  if (error) return []
+  return (data ?? []) as BatchClientOption[]
 }
 
 async function loadNamed(table: string, columns: string): Promise<NamedOption[]> {
@@ -218,6 +228,40 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
         (!term || normalizeText(template.name).includes(term))
     )
   }, [templates, templateSearch, category])
+
+  useEffect(() => {
+    if (!clientSearch.trim()) return
+    let alive = true
+    const timer = setTimeout(() => {
+      void searchClients(clientSearch).then((rows) => {
+        if (!alive) return
+        setClients((prev) => {
+          const byId = new Map(prev.map((c) => [c.id, c]))
+          for (const row of rows) byId.set(row.id, row)
+          for (const sel of selectedClients) byId.set(sel.id, sel)
+          return [...byId.values()]
+        })
+      })
+    }, 300)
+    return () => { alive = false; clearTimeout(timer) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clientSearch])
+
+  // Processo/contrato dos clientes selecionados, filtrados na consulta.
+  useEffect(() => {
+    if (selectedClients.length === 0) return
+    let alive = true
+    const ids = selectedClients.map((c) => c.id)
+    void Promise.all([
+      loadLinked<ProcessOption>('processes', 'id, number', 'number', ids),
+      loadLinked<ContractOption>('contracts', 'id, contractValue, status', 'id', ids),
+    ]).then(([processRows, contractRows]) => {
+      if (!alive) return
+      setProcesses((prev) => [...new Map([...prev, ...processRows].map((r) => [r.id, r])).values()])
+      setContracts((prev) => [...new Map([...prev, ...contractRows].map((r) => [r.id, r])).values()])
+    })
+    return () => { alive = false }
+  }, [selectedClients])
 
   const clientSuggestions = useMemo(() => {
     const term = normalizeText(clientSearch)

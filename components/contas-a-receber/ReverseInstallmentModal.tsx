@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { BtnAcao } from '@/components/BtnAcao'
 import { Check, History, X } from 'lucide-react'
 import { Modal } from '@/components/Modal'
@@ -9,7 +9,15 @@ import { toast } from 'react-hot-toast'
 import { BTN_DANGER, BTN_SECONDARY } from '@/lib/button-styles'
 import { getAppEnv } from '@/lib/env'
 import { getSessionOrganizationId } from '@/lib/session-token'
-import { rpcScoped } from '@/lib/rpc-scope'
+import { isMissingRpcSignature } from '@/lib/rpc-scope'
+import { formatCurrency, formatDate } from '@/lib/utils'
+import { newIdempotencyKey } from '@/lib/receber-parcela'
+import {
+  buildEstornarPagamentoArgs,
+  parseEstornarPagamentoResult,
+  selectablePaymentsForReversal,
+  ESTORNAR_V2_MISSING_MESSAGE,
+} from '@/lib/estornar-pagamento'
 
 interface Props {
   isOpen: boolean
@@ -64,43 +72,91 @@ export const ReverseInstallmentModal = React.memo(function ReverseInstallmentMod
   // O estado fica dentro do modal: digitar não re-renderiza a página de
   // contratos/parcelas, que é pesada. A página só é avisada no sucesso.
   const [reason, setReason] = useState('')
-  const [accountId, setAccountId] = useState('')
+  const [payments, setPayments] = useState<any[]>([])
+  const [paymentId, setPaymentId] = useState('')
+  const [loadingPayments, setLoadingPayments] = useState(false)
   const [processing, setProcessing] = useState(false)
+  // Chave da operação: nasce ao abrir o modal; repetir o envio devolve o
+  // mesmo resultado, sem estornar de novo.
+  const idempotencyKeyRef = useRef('')
+
+  useEffect(() => {
+    if (!isOpen || !installmentId) return
+    idempotencyKeyRef.current = newIdempotencyKey()
+    let cancelled = false
+    setLoadingPayments(true)
+    ;(async () => {
+      const organizationId = getSessionOrganizationId()
+      let query = supabase
+        .from('payments')
+        .select('id, amount, payment_date, description, type, account_id, reverses_payment_id, bank_accounts(name)')
+        .eq('installment_id', installmentId)
+        .eq('environment', getAppEnv())
+        .order('payment_date', { ascending: false })
+      if (organizationId) query = query.eq('organization_id', organizationId)
+      const { data, error } = await query
+      if (cancelled) return
+      setLoadingPayments(false)
+      if (error) {
+        toast.error('Erro ao buscar os pagamentos desta parcela.')
+        console.error(error)
+        return
+      }
+      const selectable = selectablePaymentsForReversal(data || [])
+      setPayments(selectable)
+      setPaymentId(selectable[0] ? String(selectable[0].id) : '')
+    })()
+    return () => { cancelled = true }
+  }, [isOpen, installmentId])
+
+  const selectedPayment = payments.find((p) => String(p.id) === paymentId)
+  const originalAccountName =
+    selectedPayment?.bank_accounts?.name ||
+    bankAccounts.find((a) => Number(a.id) === Number(selectedPayment?.account_id))?.name
 
   const handleClose = () => {
     setReason('')
-    setAccountId('')
+    setPaymentId('')
+    setPayments([])
     setProcessing(false)
     onClose()
   }
 
   const handleConfirm = async () => {
-    if (processing || !reason || !accountId) return
+    if (processing || !reason || !paymentId) return
+    const organizationId = getSessionOrganizationId()
+    if (!organizationId) {
+      toast.error('Organização ativa não identificada na sessão. Nada foi gravado.')
+      return
+    }
+    if (!idempotencyKeyRef.current) idempotencyKeyRef.current = newIdempotencyKey()
     setProcessing(true)
     try {
-      const { error } = await rpcScoped(
-        supabase,
-        collapseMode ? 'process_installment_estorno_colapso' : 'process_installment_estorno',
-        {
-          p_installment_id: installmentId,
-          p_reason: reason,
-          p_account_id: Number(accountId),
-          p_user_id: userId || null,
-        },
-        { p_environment: getAppEnv(), p_organization_id: getSessionOrganizationId() }
+      const { data, error } = await supabase.rpc(
+        'app_estornar_pagamento_v2',
+        buildEstornarPagamentoArgs({
+          paymentId, reason, collapse: collapseMode, userId,
+          idempotencyKey: idempotencyKeyRef.current,
+          environment: getAppEnv(), organizationId,
+        })
       )
       if (error) {
-        toast.error(error.message || 'Erro ao estornar parcela')
+        toast.error(isMissingRpcSignature(error) ? ESTORNAR_V2_MISSING_MESSAGE : (error.message || 'Erro ao estornar parcela'))
         console.error(error)
+        return
+      }
+      const parsed = parseEstornarPagamentoResult(data)
+      if (!parsed.ok) {
+        toast.error(parsed.error)
         return
       }
       toast.success(
         collapseMode
           ? 'Desdobramento desfeito e subparcelas reabsorvidas!'
-          : 'Parcela estornada com sucesso!'
+          : 'Pagamento estornado para a conta original!'
       )
       setReason('')
-      setAccountId('')
+      setPaymentId('')
       onSuccess()
       handleClose()
     } finally {
@@ -144,17 +200,34 @@ export const ReverseInstallmentModal = React.memo(function ReverseInstallmentMod
           </div>
 
           <div>
-            <label className={LABEL}>
-              Conta Bancária (para onde o valor volta) *
-            </label>
+            <label className={LABEL}>Pagamento a estornar *</label>
             <select
-              value={accountId}
-              onChange={(e) => setAccountId(e.target.value)}
+              value={paymentId}
+              onChange={(e) => setPaymentId(e.target.value)}
               className={INPUT}
+              disabled={loadingPayments || payments.length === 0}
             >
-              <option value="">Selecione uma conta...</option>
-              {bankAccounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+              <option value="">
+                {loadingPayments ? 'Buscando pagamentos...' : 'Selecione o pagamento...'}
+              </option>
+              {payments.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {formatDate(p.payment_date)} — {formatCurrency(Number(p.amount || 0))}
+                  {p.description ? ` — ${p.description}` : ''}
+                </option>
+              ))}
             </select>
+            {!loadingPayments && payments.length === 0 && (
+              <p className="mt-1.5 text-xs text-slate-500">
+                Nenhum pagamento estornável nesta parcela.
+              </p>
+            )}
+          </div>
+
+          <div className="rounded-xl border border-[#e3e8f2] bg-slate-50/60 p-3 text-xs leading-relaxed text-slate-600">
+            O valor volta para a <b>conta do recebimento original</b>
+            {originalAccountName ? <>: <b>{originalAccountName}</b></> : ''}.
+            Não é possível escolher outra conta.
           </div>
         </FormSection>
 
@@ -169,7 +242,7 @@ export const ReverseInstallmentModal = React.memo(function ReverseInstallmentMod
           </button>
           <BtnAcao slug="receivables.update"
             className={BTN_DANGER}
-            disabled={!reason || !accountId || processing}
+            disabled={!reason || !paymentId || processing}
             onClick={handleConfirm}
           >
             <Check size={16} />

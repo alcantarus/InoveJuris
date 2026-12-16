@@ -69,6 +69,7 @@ export interface PublicationsPayload {
   processes: PublicationProcessOption[]
   lawyers: PublicationLawyerOption[]
   error: string | null
+  total?: number
 }
 
 function asStatus(value: unknown): PublicationStatus {
@@ -94,15 +95,26 @@ function formatCnj(value: string): string {
   return `${digits.slice(0, 7)}-${digits.slice(7, 9)}.${digits.slice(9, 13)}.${digits.slice(13, 14)}.${digits.slice(14, 16)}.${digits.slice(16)}`
 }
 
-export async function fetchPublications(): Promise<PublicationsPayload> {
+export async function fetchPublications(page = 1, pageSize = 200): Promise<PublicationsPayload> {
   if (!isSupabaseConfigured) {
-    return { items: [], processes: [], lawyers: [], error: null }
+    return { items: [], processes: [], lawyers: [], error: null, total: 0 }
   }
 
-  const [publicationsRes, processesRes, lawyersRes] = await Promise.all([
-    supabase.from('publications').select('*').order('publication_date', { ascending: false }).limit(1500),
-    supabase.from('processes').select('id, number, client, lawyer_id').limit(10000),
-    supabase.from('lawyers').select('id, name').limit(1000),
+  // Fila paginada com total real (Fase 2 Lote 5); processos buscados só
+  // pelos ids da página, sem baixar 10.000 para achar uma publicação.
+  const from = Math.max(0, (page - 1) * pageSize)
+  const publicationsRes = await supabase.from('publications')
+    .select('*', { count: 'exact' })
+    .order('publication_date', { ascending: false })
+    .order('id', { ascending: false })
+    .range(from, from + pageSize - 1)
+  const processIds = [...new Set((publicationsRes.data || [])
+    .map((p: any) => p.process_id).filter((id: any) => id != null))]
+  const [processesRes, lawyersRes] = await Promise.all([
+    processIds.length > 0
+      ? supabase.from('processes').select('id, number, client, lawyer_id').in('id', processIds)
+      : Promise.resolve({ data: [], error: null } as any),
+    supabase.from('lawyers').select('id, name').order('name').limit(1000),
   ])
 
   const error = publicationsRes.error || processesRes.error || lawyersRes.error
@@ -171,6 +183,7 @@ export async function fetchPublications(): Promise<PublicationsPayload> {
     processes: processOptions,
     lawyers: lawyers.map((l: any) => ({ id: Number(l.id), name: String(l.name || '') })),
     error: message,
+    total: publicationsRes.count ?? items.length,
   }
 }
 

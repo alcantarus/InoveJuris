@@ -128,6 +128,8 @@ export function GenerateDocumentForm() {
         // Processo/contrato: tenta trazer o vínculo com o cliente para
         // filtrar as listas; sem a coluna, volta para a lista geral.
         const loadLinked = async (table: string, columns: string) => {
+          // Sem cliente escolhido, lista geral limitada; com cliente, o
+          // filtro vai na consulta (efeito abaixo recarrega escopado).
           const linked = await supabase.from(table).select(`${columns}, client_id`).limit(500)
           if (!linked.error) return linked.data ?? []
           const plain = await supabase.from(table).select(columns).limit(500)
@@ -154,6 +156,21 @@ export function GenerateDocumentForm() {
     load()
     return () => { alive = false }
   }, [])
+
+  // Processo/contrato do cliente filtrados NA CONSULTA (Fase 2 Lote 5).
+  useEffect(() => {
+    if (!clientId) return
+    let alive = true
+    void Promise.all([
+      supabase.from('processes').select('id, number, client_id').eq('client_id', Number(clientId)).limit(500),
+      supabase.from('contracts').select('id, contractValue, status, client_id').eq('client_id', Number(clientId)).limit(500),
+    ]).then(([procRes, contractRes]) => {
+      if (!alive) return
+      if (!procRes.error && procRes.data) setProcesses(procRes.data as ProcessOption[])
+      if (!contractRes.error && contractRes.data) setContracts(contractRes.data as ContractOption[])
+    })
+    return () => { alive = false }
+  }, [clientId])
 
   const visibleProcesses = useMemo(() => {
     const linked = processes.filter((process) => process.client_id != null)

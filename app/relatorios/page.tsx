@@ -1,7 +1,7 @@
 'use client'
 
 import { contractLookup, containsIdentifier } from '@/lib/record-links'
-import React, { useState, useEffect, useMemo, Suspense } from 'react'
+import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { motion } from 'motion/react'
 import { ModuleHeader } from '@/components/ModuleHeader'
@@ -40,6 +40,7 @@ import { buildGpsPaymentPayload } from '@/lib/gps-payment'
 import { commissionReportStatus } from '@/lib/commission-report'
 import { TruncationNotice } from '@/components/TruncationNotice'
 import { FINANCIAL_LIST_CAP, applyCap, truncationMessage } from '@/lib/truncation'
+import { parseReportPage } from '@/lib/reports'
 
 interface ChildbirthReportItem {
   id: number
@@ -86,6 +87,7 @@ interface CommissionReportItem {
   base_comissao: number
   commissionPercent: number
   commissionValue: number
+  commissionPaidAmount?: number
   status: string
   contractDate: string
 }
@@ -255,6 +257,10 @@ function RelatoriosPageContent() {
   const [birthdayData, setBirthdayData] = useState<BirthdayReportItem[]>([])
   const [commissionData, setCommissionData] = useState<CommissionReportItem[]>([])
   const [truncatedReports, setTruncatedReports] = useState<Record<string, boolean>>({})
+  // Totais do banco (Fase 2 item 3.2): KPI = soma da lista filtrada inteira,
+  // não só da página exibida. Null = função ainda não aplicada, total parcial.
+  const [serverTotals, setServerTotals] = useState<Record<string, Record<string, number> | null>>({})
+  const recebimentosServerRef = useRef(false)
   const [gpsData, setGpsData] = useState<any[]>([]) // Adicionado estado para GPS
   const [gpsFilter, setGpsFilter] = useState<'all' | 'paid' | 'unpaid' | 'financed' | 'normal' | 'divergence'>('all')
   const [recebimentosData, setRecebimentosData] = useState<RecebimentoItem[]>([])
@@ -290,6 +296,7 @@ function RelatoriosPageContent() {
 
   // Filter raw data when filter or raw data changes
   useEffect(() => {
+    if (recebimentosServerRef.current) return
     if (rawRecebimentosData.length > 0) {
       // Recebimento estornado não é receita: nem a entrada original nem a
       // reversão entram no relatório. Sem isso, o estorno (gravado com valor
@@ -370,7 +377,7 @@ function RelatoriosPageContent() {
       fetchAReceberData()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeReport, recebimentosStartDate, recebimentosEndDate, recebimentosAccountFilter, aReceberStartDate, aReceberEndDate, aReceberShowAllPeriods])
+  }, [activeReport, recebimentosStartDate, recebimentosEndDate, recebimentosAccountFilter, recebimentosTagFilter, aReceberStartDate, aReceberEndDate, aReceberShowAllPeriods, aReceberSearch, aReceberTagFilter, aReceberStatusFilter, gpsFilter])
 
   const fetchRecebimentosData = async () => {
     if (!isSupabaseConfigured) {
@@ -380,6 +387,37 @@ function RelatoriosPageContent() {
 
     try {
       setLoading(true)
+
+      if (activeOrganizationId) {
+        const { data: rpcData, error: rpcError } = await supabase.rpc('app_report_recebimentos', {
+          p_environment: demoMode ? 'test' : 'production',
+          p_organization_id: activeOrganizationId,
+          p_start: recebimentosStartDate, p_end: recebimentosEndDate,
+          p_account_id: recebimentosAccountFilter !== 'all' ? Number(recebimentosAccountFilter) : null,
+          p_tag: recebimentosTagFilter || '',
+          p_limit: FINANCIAL_LIST_CAP, p_offset: 0,
+        })
+        const page = rpcError ? null : parseReportPage(rpcData)
+        if (page) {
+          recebimentosServerRef.current = true
+          setRecebimentosData(page.rows.map((item: any) => ({
+            id: item.id, date: item.payment_date,
+            clientName: item.client_name || 'Cliente Avulso / Não informado',
+            description: item.description || (item.installment_number
+              ? `Parcela ${item.installment_number}${item.process_number ? ` - Processo ${item.process_number}` : ''}`
+              : 'Recebimento de Parcela'),
+            accountName: item.account_name || 'Conta não informada',
+            categoryName: item.category_name || 'Receitas de Contratos',
+            amount: Number(item.amount || 0),
+          })))
+          setServerTotals(prev => ({ ...prev, recebimentos: page.totals }))
+          setTruncatedReports(prev => ({ ...prev, recebimentos: page.totalCount > page.rows.length }))
+          setLoading(false)
+          return
+        }
+      }
+      recebimentosServerRef.current = false
+      setServerTotals(prev => ({ ...prev, recebimentos: null }))
 
       if (accountsList.length === 0) {
         const { data: accs } = await supabase.from('bank_accounts').select('id, name')
@@ -446,7 +484,34 @@ function RelatoriosPageContent() {
 
     try {
       setLoading(true)
-      
+
+      if (activeOrganizationId) {
+        const { data: rpcData, error: rpcError } = await supabase.rpc('app_report_a_receber', {
+          p_environment: demoMode ? 'test' : 'production',
+          p_organization_id: activeOrganizationId,
+          p_start: aReceberStartDate, p_end: aReceberEndDate,
+          p_show_all: aReceberShowAllPeriods,
+          p_search: aReceberSearch || '', p_tag: aReceberTagFilter || '',
+          p_status_filter: aReceberStatusFilter,
+          p_limit: FINANCIAL_LIST_CAP, p_offset: 0,
+        })
+        const page = rpcError ? null : parseReportPage(rpcData)
+        if (page) {
+          setAReceberData(page.rows.map((item: any) => ({
+            id: item.id, amount: item.amount, amountPaid: item.amount_paid,
+            dueDate: item.due_date, status: item.status,
+            installmentNumber: item.installment_number, contract_id: item.contract_id,
+            contracts: { processNumber: item.process_number, status: item.contract_status,
+              clients: { name: item.client_name, tags: item.client_tags } },
+          })))
+          setServerTotals(prev => ({ ...prev, 'a-receber': page.totals }))
+          setTruncatedReports(prev => ({ ...prev, 'a-receber': page.totalCount > page.rows.length }))
+          setLoading(false)
+          return
+        }
+      }
+      setServerTotals(prev => ({ ...prev, 'a-receber': null }))
+
       let query = supabase
         .from('installments')
         .select(`
@@ -465,6 +530,8 @@ function RelatoriosPageContent() {
         `)
         .neq('status', 'Quitado')
         .neq('status', 'Cancelada')
+        .neq('status', 'Reabsorvida')
+        .eq('is_excess', false)
         .neq('contracts.status', 'Cancelado')
 
       if (!aReceberShowAllPeriods) {
@@ -882,6 +949,13 @@ function RelatoriosPageContent() {
 
   // Agregações calculadas uma vez por mudança de dados (evita new Date() por linha).
   const aReceberKpis = useMemo(() => {
+    const server = serverTotals['a-receber']
+    if (server) return {
+      totalPendente: server.total_pendente || 0,
+      vencendoEsteMes: server.vencendo_este_mes || 0,
+      totalEmAtraso: server.total_em_atraso || 0,
+      totalResiduais: server.total_residuais || 0,
+    }
     const now = new Date()
     const remaining = (item: any) => Number(item.amount || 0) - Number(item.amountPaid || 0)
 
@@ -911,9 +985,16 @@ function RelatoriosPageContent() {
       totalEmAtraso,
       totalResiduais,
     }
-  }, [aReceberData])
+  }, [aReceberData, serverTotals])
 
   const gpsKpis = useMemo(() => {
+    const server = serverTotals['gps']
+    if (server) return {
+      totalPendente: server.total_pendente || 0,
+      totalPago: server.total_pago || 0,
+      totalGeral: server.total_geral || 0,
+      totalGps: server.total_gps || 0,
+    }
     const active = gpsData.filter(item => item.status?.toLowerCase().trim() !== 'cancelado')
     return {
       totalPendente: active.reduce((acc, item) => acc + (item.gps_value - (item.gps_paid_value || 0)), 0),
@@ -921,7 +1002,7 @@ function RelatoriosPageContent() {
       totalGeral: active.reduce((acc, item) => acc + (item.gps_value || 0), 0),
       totalGps: gpsData.reduce((acc, i) => acc + (i.gps_value || 0), 0),
     }
-  }, [gpsData])
+  }, [gpsData, serverTotals])
 
   // Re-sort when sortOrder changes
   useEffect(() => {
@@ -967,10 +1048,42 @@ function RelatoriosPageContent() {
 
     try {
       setLoading(true)
-      
+
+      if (activeOrganizationId) {
+        const { data: rpcData, error: rpcError } = await supabase.rpc('app_report_gps', {
+          p_environment: demoMode ? 'test' : 'production',
+          p_organization_id: activeOrganizationId,
+          p_filter: gpsFilter, p_limit: FINANCIAL_LIST_CAP, p_offset: 0,
+        })
+        const page = rpcError ? null : parseReportPage(rpcData)
+        if (page) {
+          setGpsData(page.rows.map((item: any) => ({
+            id: item.id,
+            clientName: item.client_name || 'Cliente não encontrado',
+            childbirthDate: item.childbirth_date,
+            gps_forecast_date: item.gps_forecast_date,
+            gpsGenerated: item.gps_generated || false,
+            gpsPaid: item.gps_paid || false,
+            gps_payment_date: item.gps_payment_date,
+            gps_value: Number(item.gps_value || 0),
+            gps_paid_value: Number(item.gps_paid_value || 0),
+            inss_protocol_number: item.inss_protocol_number,
+            isFinanced: item.is_financed || false,
+            status: item.status,
+          })))
+          setServerTotals(prev => ({ ...prev, gps: page.totals }))
+          setTruncatedReports(prev => ({ ...prev, gps: page.totalCount > page.rows.length }))
+          setLoading(false)
+          return
+        }
+      }
+      setServerTotals(prev => ({ ...prev, gps: null }))
+
       const { data, error } = await supabase
         .from('contracts')
         .select('*, clients(name)')
+        .eq('environment', demoMode ? 'test' : 'production')
+        .eq('organization_id', activeOrganizationId)
         .not('gps_forecast_date', 'is', null)
 
       if (error) {
@@ -1119,7 +1232,36 @@ function RelatoriosPageContent() {
 
     try {
       setLoading(true)
-      
+
+      {
+        const { data: rpcData, error: rpcError } = await supabase.rpc('app_report_comissoes', {
+          p_environment: demoMode ? 'test' : 'production',
+          p_organization_id: activeOrganizationId,
+          p_limit: FINANCIAL_LIST_CAP, p_offset: 0,
+        })
+        const page = rpcError ? null : parseReportPage(rpcData)
+        if (page) {
+          setCommissionData(page.rows.map((item: any) => ({
+            id: item.id,
+            clientName: item.client_name || 'N/A',
+            productName: item.product_name || 'N/A',
+            indicatorName: item.indicator_name || 'Sem Indicador',
+            contractValue: Number(item.contract_value || 0),
+            base_comissao: Number(item.base_comissao || 0),
+            commissionPercent: Number(item.commission_percent || 0),
+            commissionValue: Number(item.commission_value || 0),
+            commissionPaidAmount: Number(item.commission_paid_amount || 0),
+            status: item.status,
+            contractDate: item.contract_date,
+          })))
+          setServerTotals(prev => ({ ...prev, commissions: page.totals }))
+          setTruncatedReports(prev => ({ ...prev, commissions: page.totalCount > page.rows.length }))
+          setLoading(false)
+          return
+        }
+      }
+      setServerTotals(prev => ({ ...prev, commissions: null }))
+
       const { data, error } = await supabase
         .from('contracts')
         .select(`
@@ -1997,7 +2139,7 @@ function RelatoriosPageContent() {
                   <div>
                     <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Total Recebido no Período</div>
                     <div className="text-xl sm:text-2xl font-bold text-emerald-600">
-                      {formatCurrency(recebimentosData.reduce((acc, item) => acc + item.amount, 0), isVisible('reports_recebimentos'))}
+                      {formatCurrency(serverTotals['recebimentos']?.total_amount ?? recebimentosData.reduce((acc, item) => acc + item.amount, 0), isVisible('reports_recebimentos'))}
                     </div>
                   </div>
                   <div className="w-11 h-11 sm:w-12 sm:h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center shrink-0">

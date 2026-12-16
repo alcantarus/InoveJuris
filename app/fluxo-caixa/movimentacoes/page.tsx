@@ -44,7 +44,8 @@ import { getAppEnv } from '@/lib/env'
 import { getSessionOrganizationId } from '@/lib/session-token'
 import { checkFinancialDelete } from '@/lib/financial-delete'
 import { TruncationNotice } from '@/components/TruncationNotice'
-import { FINANCIAL_LIST_CAP, applyCap, truncationMessage } from '@/lib/truncation'
+import { pageRange, PAGE_SIZE } from '@/lib/pagination'
+import { PaginationBar } from '@/components/PaginationBar'
 import { rpcScoped } from '@/lib/rpc-scope'
 import { useAuth } from '@/lib/auth'
 import { formatDate, formatCurrency, removeAccents } from '@/lib/utils'
@@ -201,7 +202,8 @@ export default function MovimentacoesPage() {
   const { user } = useAuth()
   const [mounted, setMounted] = useState(false)
   const [transactions, setTransactions] = useState<Transaction[]>([])
-  const [transactionsTruncated, setTransactionsTruncated] = useState(false)
+  const [transactionsTotal, setTransactionsTotal] = useState(0)
+  const [page, setPage] = useState(1)
   const [accounts, setAccounts] = useState<any[]>([])
   const [categories, setCategories] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -252,20 +254,22 @@ export default function MovimentacoesPage() {
         return
       }
 
+      // Paginação real (Fase 2 Lote 5): filtros e total no servidor,
+      // página estável por data+id. KPI continua vindo do resumo agregado.
+      const { from, to } = pageRange(page, PAGE_SIZE)
       let query = supabase
         .from('financial_transactions')
-        .select('*, bank_accounts!account_id(name), financial_categories(name)')
+        .select('*, bank_accounts!account_id(name), financial_categories(name)', { count: 'exact' })
         .order('date', { ascending: false })
-        .order('created_at', { ascending: false })
         .order('id', { ascending: false })
-        .limit(FINANCIAL_LIST_CAP + 1)
+        .range(from, to)
 
-      if (startDate) {
-        query = query.gte('date', startDate)
-      }
-      if (endDate) {
-        query = query.lte('date', endDate)
-      }
+      if (startDate) query = query.gte('date', startDate)
+      if (endDate) query = query.lte('date', endDate)
+      if (accountFilter !== 'all') query = query.eq('account_id', Number(accountFilter))
+      if (categoryFilter !== 'all') query = query.eq('category_id', Number(categoryFilter))
+      if (typeFilter !== 'all') query = query.eq('type', typeFilter)
+      if (searchTerm.trim()) query = query.ilike('description', `%${searchTerm.trim()}%`)
 
       const [transRes, accRes, catRes, summaryRes, incomeRes, expenseRes] = await Promise.all([
         query,
@@ -292,9 +296,8 @@ export default function MovimentacoesPage() {
         }, { p_organization_id: getSessionOrganizationId() })
       ])
       
-      const capped = applyCap<Transaction>(transRes.data || [], FINANCIAL_LIST_CAP)
-      setTransactions(capped.rows)
-      setTransactionsTruncated(capped.truncated)
+      setTransactions((transRes.data || []) as Transaction[])
+      setTransactionsTotal(transRes.count ?? (transRes.data || []).length)
       setAccounts(accRes.data || [])
       setCategories(catRes.data || [])
 
@@ -315,7 +318,7 @@ export default function MovimentacoesPage() {
     }
 
     fetchData()
-  }, [startDate, endDate, accountFilter, categoryFilter])
+  }, [startDate, endDate, accountFilter, categoryFilter, typeFilter, searchTerm, page])
 
   const processedExpenseData = useMemo(() => {
     if (!chartDataExpense || chartDataExpense.length === 0) return [];
@@ -357,16 +360,8 @@ export default function MovimentacoesPage() {
     return result.sort((a: any, b: any) => Number(b.total_amount) - Number(a.total_amount));
   }, [chartDataIncome]);
 
-  const filteredTransactions = useMemo(() => {
-    const term = removeAccents(searchTerm).toLowerCase()
-    return transactions.filter(t => {
-      const matchesSearch = removeAccents(t.description.toLowerCase()).includes(term)
-      const matchesType = typeFilter === 'all' || t.type === typeFilter
-      const matchesAccount = accountFilter === 'all' || t.account_id.toString() === accountFilter
-      const matchesCategory = categoryFilter === 'all' || (t.category_id && t.category_id.toString() === categoryFilter)
-      return matchesSearch && matchesType && matchesAccount && matchesCategory
-    })
-  }, [transactions, searchTerm, typeFilter, accountFilter, categoryFilter])
+  // Filtros já aplicados no servidor; a página exibida é a lista.
+  const filteredTransactions = transactions
 
   if (!mounted) return null
 
@@ -590,9 +585,7 @@ export default function MovimentacoesPage() {
           }
         />
 
-        {transactionsTruncated && (
-          <TruncationNotice message={truncationMessage(FINANCIAL_LIST_CAP)} />
-        )}
+        <PaginationBar page={page} total={transactionsTotal} onPage={setPage} />
 
         {/* Resumo Financeiro */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">

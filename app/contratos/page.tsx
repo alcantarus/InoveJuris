@@ -54,7 +54,17 @@ import { ReceiptModal } from '@/components/receipts/ReceiptModal'
 import type { ReceiptData } from '@/lib/receipt'
 import { getAppEnv } from '@/lib/env'
 import { getSessionOrganizationId } from '@/lib/session-token'
-import { rpcScoped } from '@/lib/rpc-scope'
+import { isMissingRpcSignature } from '@/lib/rpc-scope'
+import { newIdempotencyKey } from '@/lib/receber-parcela'
+import {
+  buildSalvarContratoArgs, parseSalvarContratoResult, CONTRATO_V2_MISSING_MESSAGE,
+} from '@/lib/contrato-transacional'
+import {
+  buildEstornarPagamentoArgs,
+  parseEstornarPagamentoResult,
+  selectablePaymentsForReversal,
+  ESTORNAR_V2_MISSING_MESSAGE,
+} from '@/lib/estornar-pagamento'
 
 interface Contract {
   id: number
@@ -350,6 +360,11 @@ export default function FinanceiroPage() {
   const [estornoIndex, setEstornoIndex] = useState<number | null>(null)
   const [estornoReason, setEstornoReason] = useState('')
   const [estornoObs, setEstornoObs] = useState('')
+  const [estornoPayments, setEstornoPayments] = useState<any[]>([])
+  const [estornoPaymentId, setEstornoPaymentId] = useState('')
+  const [estornoProcessing, setEstornoProcessing] = useState(false)
+  const estornoKeyRef = useRef('')
+  const contratoKeyRef = useRef('')
   const [editingContract, setEditingContract] = useState<Contract | null>(null)
   const [selectedContractPanel, setSelectedContractPanel] = useState<Contract | null>(null)
   const [receiptModalOpen, setReceiptModalOpen] = useState(false)
@@ -796,156 +811,58 @@ export default function FinanceiroPage() {
       (contractData as any).created_by = user?.id || null
     }
 
-    console.log('[Contratos] Iniciando salvamento do contrato. FormData:', JSON.stringify(formData, null, 2));
-    console.log('[Contratos] Payload final (contractData):', JSON.stringify(contractData, null, 2));
-    
-    if (editingContract) {
-      console.log('[Contratos] Atualizando contrato ID:', editingContract.id);
-      const { data: cData, error: cError } = await supabase
-        .from('contracts')
-        .update(contractData)
-        .eq('id', editingContract.id)
-        .select('*, clients(name), indicators(name)')
-      
-      if (cError) {
-        console.error('[Contratos] Erro ao atualizar contrato:', cError);
-        alert(`Erro ao atualizar contrato: ${cError.message}`)
-        return
-      }
-      console.log('[Contratos] Contrato atualizado com sucesso:', cData);
-
-      // Update installments
-      // Use upsert logic instead of delete/recreate to preserve IDs and payment history
-      console.log('Installments to upsert:', installments);
-      
-      // 1. Delete all 'Aberto' installments (unpaid) for this contract, using IDs to ensure robustness
-      console.log('Fetching unpaid installments for contract:', editingContract.id);
-      
-      const { data: allExisting, error: fetchErr } = await supabase.from('installments')
-        .select('id, amountPaid, installmentNumber, status')
-        .eq('contract_id', editingContract.id);
-      
-      if (fetchErr) {
-        console.error('Error fetching installments for deletion:', fetchErr);
-        alert(`Erro ao buscar parcelas para exclusão: ${fetchErr.message}`);
-        return;
-      }
-      
-      console.log('All existing installments:', allExisting);
-      
-      // Filter for those that are truly unpaid
-      const toDeleteIds = allExisting?.filter((i: any) => {
-           return Number(i.amountPaid || 0) < 0.01 && ['Aberto', 'aberto'].includes(i.status);
-      }).map((i: any) => i.id);
-      
-      if (toDeleteIds && toDeleteIds.length > 0) {
-        console.log('Deleting IDs:', toDeleteIds);
-        const { error: deleteError } = await supabase.from('installments')
-            .delete()
-            .in('id', toDeleteIds);
-        
-        if (deleteError) {
-          console.error('Error deleting installments:', deleteError);
-          alert(`Erro ao limpar parcelas antigas: ${deleteError.message}`);
-          return;
-        }
-        console.log('Deleted successfully.');
-      } else {
-        console.log('No unpaid installments found to delete.');
-      }
-
-      // 2. Upsert all installments from the current schedule
-      const instData = installments.map(i => ({
-        ...(i.id ? { id: i.id } : {}),
-        contract_id: editingContract.id,
-        installmentNumber: i.installmentNumber,
-        dueDate: i.dueDate,
-        amount: i.amount,
-        amountPaid: i.amountPaid,
-        status: i.status,
-        interest: i.interest,
-        fine: i.fine,
-        updated_by: user?.id || null,
-        created_by: i.id ? undefined : (user?.id || null)
-      }))
-
-      if (instData.length > 0) {
-        console.log('Upserting instData:', instData);
-        const { error: upsertError } = await supabase.from('installments').upsert(instData)
-        if (upsertError) {
-          console.error('Error upserting installments:', upsertError)
-          alert(`Erro ao salvar parcelas: ${upsertError.message}`)
-        }
-      } else {
-        console.log('No installments to upsert');
-      }
-
-      // Update diseases
-      await supabase.from('contract_diseases').delete().eq('contract_id', editingContract.id)
-      if (selectedContractDiseases.length > 0) {
-        await supabase.from('contract_diseases').insert(selectedContractDiseases.map(d => ({ contract_id: editingContract.id, disease_id: d.id })))
-      }
-      
-      if (cData && cData[0]) {
-        setContracts(prev => prev.map(c => c.id === editingContract.id ? { ...cData[0], installments: installments } : c))
-      }
-      
-      const today = getTodayBR();
-      if (formData.rn_birth_date === today && formData.rn_name) {
-         setSelectedMaternityClient({name: formData.rn_name, id: `maternity_${editingContract.id}`})
-         setIsModalOpen(true)
-      } else {
-        setIsModalOpen(false)
-      }
+    // Pacote único tudo-ou-nada no banco (Fase 2 Lote 4): contrato,
+    // parcelas e doenças gravam juntos ou nada grava; comissão e totais
+    // são recalculados no banco. Sem a função aplicada, avisa e não grava.
+    const organizationId = getSessionOrganizationId()
+    if (!organizationId) {
+      alert('Organização ativa não identificada na sessão. Nada foi gravado.')
+      return
+    }
+    if (!contratoKeyRef.current) contratoKeyRef.current = newIdempotencyKey()
+    const instPayload = (editingContract ? installments : currentInstallments).map(i => ({
+      ...(editingContract && i.id ? { id: i.id } : {}),
+      installmentNumber: i.installmentNumber,
+      dueDate: i.dueDate,
+      amount: i.amount,
+      amountPaid: i.amountPaid,
+      status: i.status,
+      interest: i.interest,
+      fine: i.fine,
+      updated_by: user?.id || null,
+      created_by: editingContract && i.id ? undefined : (user?.id || null),
+    }))
+    const { data: rpcData, error: rpcError } = await supabase.rpc(
+      'app_salvar_contrato_v2',
+      buildSalvarContratoArgs({
+        contractId: editingContract?.id ?? null,
+        contract: contractData,
+        installments: instPayload,
+        diseaseIds: selectedContractDiseases.map(d => d.id),
+        idempotencyKey: contratoKeyRef.current,
+        environment: getAppEnv(),
+        organizationId,
+      })
+    )
+    if (rpcError) {
+      alert(isMissingRpcSignature(rpcError)
+        ? CONTRATO_V2_MISSING_MESSAGE
+        : `Erro ao salvar contrato: ${rpcError.message}`)
+      return
+    }
+    const parsed = parseSalvarContratoResult(rpcData)
+    if (!parsed.ok) {
+      alert(`Erro ao salvar contrato: ${parsed.error}`)
+      return
+    }
+    contratoKeyRef.current = ''
+    await reloadContracts()
+    const today = getTodayBR()
+    if (formData.rn_birth_date === today && formData.rn_name) {
+      setSelectedMaternityClient({ name: formData.rn_name, id: `maternity_${parsed.contractId}` })
+      setIsModalOpen(true)
     } else {
-      const { data: cData, error: cError } = await supabase
-        .from('contracts')
-        .insert([contractData])
-        .select('*, clients(name), indicators(name)')
-      
-      if (cError) {
-        console.error(cError)
-        alert(`Erro ao criar contrato: ${cError.message}`)
-        return
-      }
-
-      if (cData && cData[0]) {
-        const newContractId = cData[0].id
-        
-        // Save diseases
-        if (selectedContractDiseases.length > 0) {
-          await supabase.from('contract_diseases').insert(selectedContractDiseases.map(d => ({ contract_id: newContractId, disease_id: d.id })))
-        }
-
-        const instData = currentInstallments.map(i => ({
-          contract_id: newContractId,
-          installmentNumber: i.installmentNumber,
-          dueDate: i.dueDate,
-          amount: i.amount,
-          amountPaid: i.amountPaid,
-          status: i.status,
-          interest: i.interest,
-          fine: i.fine,
-          created_by: user?.id || null,
-          updated_by: user?.id || null
-        }))
-        if (instData.length > 0) {
-          const { error: iError } = await supabase.from('installments').insert(instData)
-          if (iError) {
-            console.error('Error creating installments:', iError)
-            alert(`Contrato criado, mas erro ao gerar parcelas: ${iError.message}`)
-          }
-        }
-        setContracts(prev => [{ ...cData[0], installments: currentInstallments }, ...prev])
-      }
-      
-      const today = getTodayBR();
-      if (formData.rn_birth_date === today && formData.rn_name) {
-         setSelectedMaternityClient({name: formData.rn_name, id: `maternity_${cData[0].id}`})
-         setIsModalOpen(true)
-      } else {
-        setIsModalOpen(false)
-      }
+      setIsModalOpen(false)
     }
   }
 
@@ -1017,67 +934,100 @@ export default function FinanceiroPage() {
     }
   }
 
-  const handleOpenEstorno = (index: number) => {
+  const handleOpenEstorno = async (index: number) => {
     setEstornoIndex(index)
     setEstornoReason('')
     setEstornoObs('')
+    setEstornoPayments([])
+    setEstornoPaymentId('')
+    estornoKeyRef.current = newIdempotencyKey()
     setEstornoModalOpen(true)
+    const inst = installments[index]
+    if (!inst?.id || !isSupabaseConfigured) return
+    const organizationId = getSessionOrganizationId()
+    let query = supabase
+      .from('payments')
+      .select('id, amount, payment_date, description, type, account_id, reverses_payment_id, bank_accounts(name)')
+      .eq('installment_id', inst.id)
+      .eq('environment', getAppEnv())
+      .order('payment_date', { ascending: false })
+    if (organizationId) query = query.eq('organization_id', organizationId)
+    const { data, error } = await query
+    if (error) {
+      alert('Erro ao buscar os pagamentos desta parcela.')
+      console.error(error)
+      return
+    }
+    const selectable = selectablePaymentsForReversal(data || [])
+    setEstornoPayments(selectable)
+    setEstornoPaymentId(selectable[0] ? String(selectable[0].id) : '')
   }
 
   const handleConfirmEstorno = async () => {
-    if (estornoIndex !== null) {
-      const inst = installments[estornoIndex]
-      
-      if (!inst.id) {
-        alert('Erro: ID da parcela não encontrado.')
-        return
+    if (estornoIndex === null || estornoProcessing) return
+    const inst = installments[estornoIndex]
+    if (!inst.id) {
+      alert('Erro: ID da parcela não encontrado.')
+      return
+    }
+    if (!estornoPaymentId) {
+      alert('Selecione o pagamento a estornar.')
+      return
+    }
+    const organizationId = getSessionOrganizationId()
+    if (!organizationId) {
+      alert('Organização ativa não identificada na sessão. Nada foi gravado.')
+      return
+    }
+    if (!estornoKeyRef.current) estornoKeyRef.current = newIdempotencyKey()
+    if (!isSupabaseConfigured) return
+    setEstornoProcessing(true)
+    try {
+      // Estorno de pagamento específico: volta para a conta original,
+      // sem escolha livre de conta de destino (decisão de Al).
+      const { data, error } = await supabase.rpc(
+        'app_estornar_pagamento_v2',
+        buildEstornarPagamentoArgs({
+          paymentId: estornoPaymentId,
+          reason: `${estornoReason}${estornoObs ? ` - ${estornoObs}` : ''} (por ${user?.name})`,
+          collapse: false,
+          userId: user?.id || null,
+          idempotencyKey: estornoKeyRef.current,
+          environment: getAppEnv(),
+          organizationId,
+        })
+      )
+      if (error) {
+        throw new Error(isMissingRpcSignature(error) ? ESTORNAR_V2_MISSING_MESSAGE : (error.message || 'Erro ao processar estorno'))
       }
+      const parsed = parseEstornarPagamentoResult(data)
+      if (!parsed.ok) throw new Error(parsed.error)
 
-      const accountId = bankAccounts[0]?.id
-      if (!accountId) {
-        alert('Selecione uma conta bancária para o lançamento do estorno.')
-        return
+      await reloadContracts()
+      const { data: syncedInsts } = await supabase
+        .from('installments')
+        .select('*')
+        .eq('contract_id', inst.contract_id)
+        .eq('environment', getAppEnv())
+        .eq('organization_id', organizationId)
+        .order('installmentNumber')
+      if (syncedInsts) setInstallments(syncedInsts)
+
+      if (parsed.result.newReceived != null) {
+        setFormData(prev => ({
+          ...prev,
+          amountReceived: parsed.result.newReceived as number,
+          amountReceivable: parsed.result.newReceivable ?? prev.amountReceivable,
+          status: parsed.result.newStatus ?? prev.status,
+        }))
       }
-
-      // 1. Call RPC for transactional estorno
-      if (isSupabaseConfigured) {
-        try {
-          const { data: rpcData, error: rpcError } = await rpcScoped(supabase, 'process_installment_estorno', {
-            p_installment_id: inst.id,
-            p_reason: `${estornoReason} - ${estornoObs} (por ${user?.name})`,
-            p_account_id: Number(accountId),
-            p_user_id: user?.id || null
-          }, { p_environment: getAppEnv(), p_organization_id: getSessionOrganizationId() })
-
-          if (rpcError) throw rpcError
-
-          // 2. Recarrega o estado real do banco: o gatilho v4 já gravou Estornado
-          await reloadContracts()
-
-          const { data: syncedInsts } = await supabase
-            .from('installments')
-            .select('*')
-            .eq('contract_id', inst.contract_id)
-            .order('installmentNumber')
-
-          if (syncedInsts) setInstallments(syncedInsts)
-
-          if (rpcData) {
-            setFormData(prev => ({
-              ...prev,
-              amountReceived: rpcData.new_received,
-              amountReceivable: rpcData.new_receivable,
-              status: rpcData.new_status
-            }))
-          }
-
-          setEstornoModalOpen(false)
-          toast.success('Parcela estornada com sucesso!')
-        } catch (err: any) {
-          console.error('Error processing estorno:', err)
-          alert(`Erro ao processar estorno: ${err.message || 'Erro desconhecido'}`)
-        }
-      }
+      setEstornoModalOpen(false)
+      toast.success('Pagamento estornado para a conta original!')
+    } catch (err: any) {
+      console.error('Error processing estorno:', err)
+      alert(`Erro ao processar estorno: ${err.message || 'Erro desconhecido'}`)
+    } finally {
+      setEstornoProcessing(false)
     }
   }
 
@@ -2787,6 +2737,29 @@ export default function FinanceiroPage() {
 
               <div className="space-y-5">
                 <div>
+                  <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Pagamento a estornar</label>
+                  <select
+                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
+                    value={estornoPaymentId}
+                    onChange={(e) => setEstornoPaymentId(e.target.value)}
+                    disabled={estornoPayments.length === 0}
+                  >
+                    <option value="">Selecione o pagamento...</option>
+                    {estornoPayments.map((pay: any) => (
+                      <option key={pay.id} value={pay.id}>
+                        {formatDate(pay.payment_date)} — {formatCurrency(Number(pay.amount || 0))}
+                        {pay.bank_accounts?.name ? ` — ${pay.bank_accounts.name}` : ''}
+                      </option>
+                    ))}
+                  </select>
+                  {estornoPayments.length === 0 && (
+                    <p className="mt-1.5 text-xs text-slate-500">Nenhum pagamento estornável nesta parcela.</p>
+                  )}
+                  <p className="mt-1.5 text-xs text-slate-500">
+                    O valor volta para a conta do recebimento original. Não é possível escolher outra conta.
+                  </p>
+                </div>
+                <div>
                   <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Motivo do Estorno</label>
                   <select 
                     className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
@@ -2821,7 +2794,7 @@ export default function FinanceiroPage() {
                 <BtnAcao
                   slug="contracts.update"
                   onClick={handleConfirmEstorno}
-                  disabled={!estornoReason}
+                  disabled={!estornoReason || !estornoPaymentId || estornoProcessing}
                   className={BTN_DANGER}
                 >
                   <History size={16} />

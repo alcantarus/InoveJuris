@@ -166,117 +166,35 @@ export const supabase = new Proxy({} as any, {
 export const isSupabaseConfigured = true
 
 /**
- * Robust wrapper for contract cancellation.
- * Uses the transactional DB function process_contract_cancellation.
- * The client-side fallback only runs on installations where the function
- * does not exist yet.
+ * Cancelamento de contrato tudo-ou-nada no banco (Fase 2 Lote 4), escopado
+ * por environment+organization da sessão. Sem caminho reserva local: se a
+ * função não estiver aplicada, avisa e nada é gravado.
  */
 export async function processContractCancellation(contractId: number, reason: string, userId: number | null) {
   if (!reason || !reason.trim()) {
     throw new Error('O motivo do cancelamento é obrigatório.');
   }
-
-  // Caminho oficial: função transacional no banco
-  const { data, error } = await supabase.rpc('process_contract_cancellation', {
+  const organizationId = getSessionOrganizationId();
+  if (!organizationId) {
+    throw new Error('Organização ativa não identificada na sessão. Nada foi gravado.');
+  }
+  const { data, error } = await supabase.rpc('app_cancelar_contrato_v2', {
     p_contract_id: contractId,
     p_reason: reason.trim(),
-    p_user_id: userId ?? null
+    p_user_id: userId ?? null,
+    p_environment: getAppEnv(),
+    p_organization_id: organizationId,
   });
-
-  if (!error) {
-    return data ?? { success: true };
-  }
-
-  const errorText = `${error.message || ''} ${error.details || ''} ${error.hint || ''}`.toLowerCase();
-  const functionMissing =
-    error.code === 'PGRST202' ||
-    error.code === '42883' ||
-    errorText.includes('could not find the function');
-
-  if (!functionMissing) {
-    // Erro de negócio (ex.: parcelas recebidas) ou de banco: não mascarar
+  if (error) {
+    const errorText = `${error.message || ''} ${error.details || ''} ${error.hint || ''}`.toLowerCase();
+    if (error.code === 'PGRST202' || error.code === '42883'
+        || errorText.includes('could not find the function')) {
+      throw new Error('Cancelamento transacional ainda não aplicado no banco (Fase 2 Lote 4). Rode o SQL do lote e tente de novo — nada foi gravado.');
+    }
     throw new Error(error.message || 'Falha ao cancelar o contrato.');
   }
-
-  // Banco sem a função (instalação antiga): fallback controlado
-  console.warn('[processContractCancellation] RPC ausente, usando fallback local.');
-  const { data: contract, error: contractFetchError } = await supabase
-    .from('contracts')
-    .select('observations, status')
-    .eq('id', contractId)
-    .single();
-
-  if (contractFetchError) throw contractFetchError;
-  if (!contract) throw new Error('Contrato não encontrado.');
-
-  return await performFallbackCancellation(contractId, reason.trim(), userId, contract);
+  if (data && data.success === false) {
+    throw new Error(data.error || 'Cancelamento recusado pelo banco.');
+  }
+  return data ?? { success: true };
 }
-
-async function performFallbackCancellation(contractId: number, reason: string, userId: number | null, contract: any) {
-  const normalizedStatus = (contract.status || '').toString().trim().toLowerCase();
-
-  // Evita transições inválidas que disparam proteção no banco (ex.: quitado -> outro status)
-  if (normalizedStatus === 'quitado') {
-    throw new Error('Não é possível cancelar um contrato já quitado.');
-  }
-
-  const { data: insts, error: fetchError } = await supabase
-    .from('installments')
-    .select('id, amountPaid, status')
-    .eq('contract_id', contractId);
-
-  if (fetchError) {
-    console.error('[processContractCancellation] Installments fetch error:', fetchError);
-    throw fetchError;
-  }
-
-  const hasPayments = (insts || []).some((i: any) => (Number(i.amountPaid) || 0) > 0);
-  if (hasPayments) {
-    console.warn('[processContractCancellation] Blocked due to payments');
-    throw new Error('Não é possível cancelar um contrato com parcelas recebidas. Estorne os pagamentos antes.');
-  }
-
-  const alreadyCancelled = normalizedStatus === 'cancelado' || normalizedStatus === 'cancelada';
-  const oldObs = contract.observations || '';
-  const updatedObs = alreadyCancelled
-    ? oldObs
-    : (oldObs ? `${oldObs}\n\n[CANCELAMENTO]: ${reason}` : `[CANCELAMENTO]: ${reason}`);
-
-  const { data: updatedContracts, error: contractUpdateError } = await supabase
-    .from('contracts')
-    .update({
-      status: 'Cancelado',
-      amountReceivable: 0,
-      observations: updatedObs,
-      commissionValue: 0,
-      commissionPaid: false,
-      updated_by: userId
-    })
-    .eq('id', contractId)
-    .select('id');
-
-  if (contractUpdateError) throw contractUpdateError;
-  if (!updatedContracts || updatedContracts.length === 0) {
-    throw new Error('Nenhum contrato foi atualizado. Verifique se ele ainda existe.');
-  }
-
-  const idsToCancel = (insts || [])
-    .filter((i: any) => !['quitado', 'cancelada', 'cancelado'].includes(String(i.status || '').trim().toLowerCase()))
-    .map((i: any) => i.id);
-
-  if (idsToCancel.length > 0) {
-    const { data: updatedInsts, error: installmentsUpdateError } = await supabase
-      .from('installments')
-      .update({ status: 'Cancelada', updated_by: userId })
-      .in('id', idsToCancel)
-      .select('id');
-
-    if (installmentsUpdateError) throw installmentsUpdateError;
-    if (!updatedInsts || updatedInsts.length !== idsToCancel.length) {
-      throw new Error('Falha ao cancelar todas as parcelas. Nenhuma alteração foi concluída.');
-    }
-  }
-
-  return { success: true, installments_updated: idsToCancel.length };
-}
-

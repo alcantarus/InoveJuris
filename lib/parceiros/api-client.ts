@@ -343,7 +343,15 @@ export async function createPersonFromIndicator(
   if (p.clientId) return { clientId: p.clientId, error: null, reused: true }
   const doc = onlyDigits(p.document)
   if (doc) {
-    const { data: existing } = await supabase.from('clients').select('id,document').limit(2000)
+    // Dedupe por consulta de documento no escopo (Fase 2 Lote 5): achar
+    // além de qualquer teto, sem varrer a base no navegador.
+    let dedupeQuery = supabase.from('clients').select('id,document')
+      .eq('environment', getAppEnv())
+      .or(`document.eq.${p.document},document.ilike.%${doc}%`)
+      .limit(20)
+    const orgId = getSessionOrganizationId()
+    if (orgId) dedupeQuery = dedupeQuery.eq('organization_id', orgId)
+    const { data: existing } = await dedupeQuery
     const found = (existing || []).find((c: any) => onlyDigits(c.document) === doc)
     if (found) {
       await grantRole(Number(found.id), 'indicador', 'indicador_legado')
