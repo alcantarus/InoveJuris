@@ -7,7 +7,7 @@ import { TruncationNotice } from '@/components/TruncationNotice'
 import { partialKpiMessage } from '@/lib/truncation'
 import { cashflowHomeErrorMessage, parseCashflowHome, type CashflowHome } from '@/lib/cashflow-home'
 import { getAppEnv } from '@/lib/env'
-import { getSessionOrganizationId } from '@/lib/session-token'
+import { awaitSessionReady, getSessionOrganizationId } from '@/lib/session-token'
 import { 
   Wallet, 
   TrendingUp, 
@@ -158,6 +158,10 @@ export default function FluxoCaixaPage() {
         // KPI vem do banco (app_cashflow_home, Fase 2 item 1.1): sem teto
         // de 100. A lista de 100 fica só como extrato exibido. Se a função
         // ainda não foi aplicada, degradação honesta com aviso na tela.
+        // Esperar o bootstrap da sessão antes de ler a organização do JWT:
+        // sem isso, no primeiro carregamento o token ainda não foi reemitido
+        // e a tela concluía "organização ausente na sessão" mesmo logada.
+        await awaitSessionReady()
         const environment = getAppEnv()
         const organizationId = getSessionOrganizationId() || activeOrganizationId
         const [accountsRes, transactionsRes, categoriesRes, installmentsRes, homeRes] = await Promise.all([
