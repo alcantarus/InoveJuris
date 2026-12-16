@@ -157,11 +157,11 @@ function selfTest(master) {
   const key = Buffer.from(
     crypto.hkdfSync('sha256', master, salt, Buffer.from(`${HKDF_INFO}:k1`), 32)
   );
-  const cipher = crypto.createCipheriv(ALG, key, iv);
+  const cipher = crypto.createCipheriv(ALG, key, iv, { authTagLength: 16 });
   const plaintext = Buffer.from('inovejuris-backup-key-self-test');
   const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
   const tag = cipher.getAuthTag();
-  const decipher = crypto.createDecipheriv(ALG, key, iv);
+  const decipher = crypto.createDecipheriv(ALG, key, iv, { authTagLength: 16 });
   decipher.setAuthTag(tag);
   const roundtrip = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
   if (!roundtrip.equals(plaintext)) {

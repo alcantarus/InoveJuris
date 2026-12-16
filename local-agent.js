@@ -120,7 +120,7 @@ function derivarChaveArquivo(master, salt, keyId) {
 class CriptografiaTransform extends Transform {
   constructor(key, iv, aad) {
     super();
-    this.cipher = crypto.createCipheriv(BACKUP_CRYPTO_ALG, key, iv);
+    this.cipher = crypto.createCipheriv(BACKUP_CRYPTO_ALG, key, iv, { authTagLength: 16 });
     if (aad) this.cipher.setAAD(aad);
   }
 
@@ -148,7 +148,7 @@ class CriptografiaTransform extends Transform {
 class DescriptografiaTransform extends Transform {
   constructor(key, iv, aad) {
     super();
-    this.decipher = crypto.createDecipheriv(BACKUP_CRYPTO_ALG, key, iv);
+    this.decipher = crypto.createDecipheriv(BACKUP_CRYPTO_ALG, key, iv, { authTagLength: 16 });
     if (aad) this.decipher.setAAD(aad);
     this.rest = Buffer.alloc(0);
   }
@@ -2419,7 +2419,6 @@ async function obterTotalTabelas() {
  * total de tabelas e usamos os bytes escritos como fallback/detalhe.
  */
 function executarPgDumpComProgresso(
-  bin,
   args,
   dumpPath,
   onProgress,
@@ -2439,7 +2438,12 @@ function executarPgDumpComProgresso(
 
     let child;
     try {
-      child = spawn(bin, argumentos, { windowsHide: true });
+      // Binario resolvido internamente (caminhos fixos do PostgreSQL ou
+      // 'pg_dump' no PATH), nunca recebido de fora: sem injecao de comando.
+      child = spawn(resolverPgDump(), argumentos, {
+        windowsHide: true,
+        shell: false,
+      });
     } catch (error) {
       resolve({ ok: false, error, stdout: '', stderr: '' });
       return;
@@ -3127,7 +3131,6 @@ async function executarBackupAgora(
       const estimativa = await obterTamanhoBanco();
       const totalTabelas = await obterTotalTabelas();
       const dump = await executarPgDumpComProgresso(
-        pgDumpBin,
         argumentosPgDump,
         dumpPath,
         (pct, bytes, estimado, tabelas, total) => {
@@ -4163,7 +4166,7 @@ function gerarScriptDescriptografia() {
     'class Decifra extends Transform {',
     '  constructor(key, iv, aad) {',
     '    super();',
-    '    this.decipher = createDecipheriv(ALG, key, iv);',
+    '    this.decipher = createDecipheriv(ALG, key, iv, { authTagLength: 16 });',
     '    this.decipher.setAAD(aad);',
     '    this.rest = Buffer.alloc(0);',
     '  }',

@@ -1,0 +1,75 @@
+--- a/local-agent.js
++++ b/local-agent.js
+@@ -120,7 +120,7 @@
+ class CriptografiaTransform extends Transform {
+   constructor(key, iv, aad) {
+     super();
+-    this.cipher = crypto.createCipheriv(BACKUP_CRYPTO_ALG, key, iv);
++    this.cipher = crypto.createCipheriv(BACKUP_CRYPTO_ALG, key, iv, { authTagLength: 16 });
+     if (aad) this.cipher.setAAD(aad);
+   }
+ 
+@@ -148,7 +148,7 @@
+ class DescriptografiaTransform extends Transform {
+   constructor(key, iv, aad) {
+     super();
+-    this.decipher = crypto.createDecipheriv(BACKUP_CRYPTO_ALG, key, iv);
++    this.decipher = crypto.createDecipheriv(BACKUP_CRYPTO_ALG, key, iv, { authTagLength: 16 });
+     if (aad) this.decipher.setAAD(aad);
+     this.rest = Buffer.alloc(0);
+   }
+@@ -2419,7 +2419,6 @@
+  * total de tabelas e usamos os bytes escritos como fallback/detalhe.
+  */
+ function executarPgDumpComProgresso(
+-  bin,
+   args,
+   dumpPath,
+   onProgress,
+@@ -2439,7 +2438,12 @@
+ 
+     let child;
+     try {
+-      child = spawn(bin, argumentos, { windowsHide: true });
++      // Binario resolvido internamente (caminhos fixos do PostgreSQL ou
++      // 'pg_dump' no PATH), nunca recebido de fora: sem injecao de comando.
++      child = spawn(resolverPgDump(), argumentos, {
++        windowsHide: true,
++        shell: false,
++      });
+     } catch (error) {
+       resolve({ ok: false, error, stdout: '', stderr: '' });
+       return;
+@@ -3127,7 +3131,6 @@
+       const estimativa = await obterTamanhoBanco();
+       const totalTabelas = await obterTotalTabelas();
+       const dump = await executarPgDumpComProgresso(
+-        pgDumpBin,
+         argumentosPgDump,
+         dumpPath,
+         (pct, bytes, estimado, tabelas, total) => {
+@@ -4163,7 +4166,7 @@
+     'class Decifra extends Transform {',
+     '  constructor(key, iv, aad) {',
+     '    super();',
+-    '    this.decipher = createDecipheriv(ALG, key, iv);',
++    '    this.decipher = createDecipheriv(ALG, key, iv, { authTagLength: 16 });',
+     '    this.decipher.setAAD(aad);',
+     '    this.rest = Buffer.alloc(0);',
+     '  }',
+--- a/scripts/backup-key.js
++++ b/scripts/backup-key.js
+@@ -157,11 +157,11 @@
+   const key = Buffer.from(
+     crypto.hkdfSync('sha256', master, salt, Buffer.from(`${HKDF_INFO}:k1`), 32)
+   );
+-  const cipher = crypto.createCipheriv(ALG, key, iv);
++  const cipher = crypto.createCipheriv(ALG, key, iv, { authTagLength: 16 });
+   const plaintext = Buffer.from('inovejuris-backup-key-self-test');
+   const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
+   const tag = cipher.getAuthTag();
+-  const decipher = crypto.createDecipheriv(ALG, key, iv);
++  const decipher = crypto.createDecipheriv(ALG, key, iv, { authTagLength: 16 });
+   decipher.setAuthTag(tag);
+   const roundtrip = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
+   if (!roundtrip.equals(plaintext)) {

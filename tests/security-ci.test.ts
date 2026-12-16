@@ -6,6 +6,8 @@ const root = process.cwd()
 const workflow = readFileSync(join(root, '.github/workflows/security.yml'), 'utf8')
 const packageJson = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 const lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'))
+const localAgent = readFileSync(join(root, 'local-agent.js'), 'utf8')
+const backupKey = readFileSync(join(root, 'scripts/backup-key.js'), 'utf8')
 
 function lockedVersion(name: string) {
   return lock.packages[`node_modules/${name}`]?.version as string | undefined
@@ -36,7 +38,9 @@ describe('CI de segurança e dependências corrigidas', () => {
     expect(workflow).toContain('--config p/security-audit')
     expect(workflow).toContain('--config p/secrets')
     expect(workflow).toContain('--error')
-    expect(workflow).toContain('google/osv-scanner-action/osv-scanner-action@v2')
+    expect(workflow).toContain('google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@v2.7.0')
+    expect(workflow).toContain('fail-on-vuln: true')
+    expect(workflow).not.toContain('osv-scanner-action@v2')
     expect(workflow).toContain('--lockfile=package-lock.json')
     expect(workflow).not.toContain('continue-on-error: true')
   })
@@ -63,5 +67,21 @@ describe('CI de segurança e dependências corrigidas', () => {
     expect(atLeast(lockedVersion('zod'), '4.6.6')).toBe(true)
     expect(atLeast(lockedVersion('ua-parser-js'), '2.0.10')).toBe(true)
     expect(atLeast(lockedVersion('vite'), '8.3.7')).toBe(true)
+  })
+})
+
+describe('achados Semgrep do CI corrigidos sem afrouxar gate', () => {
+  it('GCM sempre com authTagLength 16 (cipher, decipher e script de restauracao)', () => {
+    for (const source of [localAgent, backupKey]) {
+      const calls = source.match(/create(?:Cipher|Decipher)iv\([^)]*\)/g) ?? []
+      expect(calls.length).toBeGreaterThan(0)
+      for (const call of calls) expect(call).toContain('authTagLength: 16')
+    }
+  })
+
+  it('spawn do pg_dump resolve o binario internamente, sem shell', () => {
+    expect(localAgent).toContain('spawn(resolverPgDump(), argumentos')
+    expect(localAgent).toContain('shell: false')
+    expect(localAgent).not.toContain('spawn(bin,')
   })
 })
