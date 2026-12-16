@@ -619,6 +619,20 @@ export function efetivoDe(
   return Array.from(eff).sort()
 }
 
+/**
+ * Efetivo de um membro vindo de `app_unified_access`: `keys` são SÓ as
+ * chaves do perfil (role_permissions) e `overrides` as exceções da pessoa.
+ * Conferir alvo contra `keys` sozinho reprova tudo que foi concedido por
+ * exceção (ex.: cashflow.create/update e vault.* em homologação, 16/12) e
+ * restaura indevidamente. Efetivo é sempre perfil + exceções.
+ */
+export function efetivoDoMembro(membro: {
+  keys?: string[] | null
+  overrides?: Array<{ key: string; allow: boolean }> | null
+} | null | undefined): string[] {
+  return efetivoDe(membro?.keys || [], membro?.overrides || [])
+}
+
 /** Estado de um cadeado liga/desliga: parcial é indeterminado, nunca "ligado". */
 export type EstadoCadeado = 'off' | 'parcial' | 'on'
 

@@ -19,6 +19,7 @@ import {
   fraseDivergenciaAcesso,
   distribuicaoPreset,
   efetivoDe,
+  efetivoDoMembro,
   emailDuplicado,
   estadoInicialAcessos,
   excecoesExplicitas,
@@ -336,6 +337,30 @@ describe('conferência pós-gravação nomeia a divergência', () => {
     expect(d.sobrando).toEqual(['vault.criminal.read'])
     expect(fraseDivergenciaAcesso(d)).toContain('não gravou: vault.previdenciario.read')
     expect(fraseDivergenciaAcesso(d)).toContain('gravou a mais: vault.criminal.read')
+  })
+
+  it('cenário 16/12: financeiro + cofre 6 áreas por exceção confere (keys é só perfil)', () => {
+    // app_unified_access: keys = role_permissions; overrides = exceções.
+    // Conferir contra keys sozinho reprovava cashflow.create/update e
+    // vault.* concedidos por exceção e restaurava o acesso anterior.
+    const areas = ['bancario', 'criminal', 'familia', 'nautico', 'previdenciario', 'transito']
+    const concedidos = [
+      'cashflow.create', 'cashflow.update',
+      ...areas.flatMap((a) => [`vault.${a}.read`, `vault.${a}.update`]),
+    ]
+    const membro = {
+      keys: ['clients.read', 'cashflow.read'],
+      overrides: concedidos.map((key) => ({ key, allow: true })),
+    }
+    const alvo = ['clients.read', 'cashflow.read', ...concedidos]
+    const efetivo = efetivoDoMembro(membro)
+    expect(acessoConfere(divergenciaAcesso(alvo, efetivo))).toBe(true)
+    // Exceção negando slug do perfil também sai do efetivo:
+    expect(efetivoDoMembro({
+      keys: ['clients.read', 'cashflow.read'],
+      overrides: [{ key: 'cashflow.read', allow: false }],
+    })).toEqual(['clients.read'])
+    expect(efetivoDoMembro(null)).toEqual([])
   })
 
   it('menor continua fora do alvo e da conferência', () => {

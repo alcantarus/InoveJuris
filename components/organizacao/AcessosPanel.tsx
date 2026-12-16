@@ -51,6 +51,7 @@ import {
   distribuicaoPreset,
   estadoCadeadoCofre,
   estadoInicialAcessos,
+  efetivoDoMembro,
   filtrarHistorico,
   fraseConsequencia,
   fraseMudancas,
@@ -414,7 +415,7 @@ export function AcessosPanel({
   const hojeDoMembro = useMemo(() => {
     if (!membro) return []
     if (hojeConferido && hojeConferido.userId === membro.user_id) return hojeConferido.keys
-    return membro.keys || []
+    return efetivoDoMembro(membro)
   }, [membro, hojeConferido])
 
   const preset = PRESETS.find((p) => p.id === presetId) || null
@@ -453,7 +454,7 @@ export function AcessosPanel({
       setHistoricoTodas(false)
       // O alvo começa exatamente como o acesso efetivo de hoje (perfil +
       // exceções). Só o cadastro de menor sai, e isso aparece na conferência.
-      setAlvo((m.keys || []).filter((k) => k !== MINOR_SLUG))
+      setAlvo((efetivoDoMembro(m)).filter((k) => k !== MINOR_SLUG))
     },
     [onSelectPerson]
   )
@@ -535,7 +536,7 @@ export function AcessosPanel({
     const p = PRESETS.find((x) => x.id === id)
     if (!p || !membro) return
     if (id === presetId && !ajustado) return
-    const novoAlvo = alvoDoPreset(p, membro.keys || [])
+    const novoAlvo = alvoDoPreset(p, efetivoDoMembro(membro))
     const aplicar = () =>
       comConfirmacaoSensivel(novoAlvo, `Aplicar o perfil ${p.rotulo} para ${primeiroNome(membro.name)}?`, () => {
         setPresetId(id)
@@ -617,7 +618,7 @@ export function AcessosPanel({
             .map((id) => members.find((m) => m.user_id === id))
             .filter((m): m is AcessoMember => Boolean(m))
             // F3: cofre fora do lote — cada pessoa mantém o cofre de hoje.
-            .map((pessoa) => ({ pessoa, target: alvoParaLote(alvo, pessoa.keys || []) }))
+            .map((pessoa) => ({ pessoa, target: alvoParaLote(alvo, efetivoDoMembro(pessoa)) }))
     if (alvosPorPessoa.length === 0) {
       toast.error('Marque ao menos uma pessoa para aplicar a vários.')
       return
@@ -626,7 +627,7 @@ export function AcessosPanel({
     const lista: Resultado[] = []
     try {
       for (const { pessoa, target } of alvosPorPessoa) {
-        const frase = fraseMudancas(pessoa.name, pessoa.keys || [], target)
+        const frase = fraseMudancas(pessoa.name, efetivoDoMembro(pessoa), target)
         try {
           const res = await unified('apply_access_many', {
             organization_id: empresa.id,
@@ -688,7 +689,7 @@ export function AcessosPanel({
   const sensiveisLote = varios.flatMap((id) => {
     const pessoa = members.find((m) => m.user_id === id)
     if (!pessoa) return []
-    const ganhos = ganhosSensiveis(pessoa.keys || [], alvoParaLote(alvo, pessoa.keys || []))
+    const ganhos = ganhosSensiveis(efetivoDoMembro(pessoa), alvoParaLote(alvo, efetivoDoMembro(pessoa)))
     return ganhos.length ? [{ pessoa, ganhos }] : []
   })
   const sensiveisUm = membro ? ganhosSensiveis(hojeDoMembro, alvo) : []
@@ -1457,7 +1458,7 @@ export function AcessosPanel({
                           </span>
                           {marcado && (
                             <span className="mt-0.5 block text-[13px] leading-relaxed text-slate-600">
-                              {fraseMudancas(m.name, m.keys || [], alvoParaLote(alvo, m.keys || []))}
+                              {fraseMudancas(m.name, efetivoDoMembro(m), alvoParaLote(alvo, efetivoDoMembro(m)))}
                             </span>
                           )}
                         </span>
@@ -1657,7 +1658,7 @@ export function AcessosPanel({
                   return (
                     <li key={id} className="rounded-xl bg-[#f9fbfe] px-3 py-2">
                       <b className="text-slate-800">{pessoa.name}:</b>{' '}
-                      {fraseMudancas(pessoa.name, pessoa.keys || [], alvoParaLote(alvo, pessoa.keys || []))}
+                      {fraseMudancas(pessoa.name, efetivoDoMembro(pessoa), alvoParaLote(alvo, efetivoDoMembro(pessoa)))}
                     </li>
                   )
                 })}

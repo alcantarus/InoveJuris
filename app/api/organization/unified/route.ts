@@ -17,6 +17,7 @@ import {
   divergenciaAcesso,
   fraseDivergenciaAcesso,
   excecoesExplicitas,
+  efetivoDoMembro,
   slugsCofreDoCatalogo,
   slugsCofreFaltantes,
 } from '@/lib/organizacao/acessos-logic'
@@ -367,7 +368,7 @@ export async function POST(request: Request) {
           resultados.push({ user_id: userId, ok: false, erro: 'Pessoa não é membro desta organização.' })
           continue
         }
-        const atualGerenciado = (snapshot.keys || []).filter((k) => catalogo.has(k))
+        const atualGerenciado = efetivoDoMembro(snapshot).filter((k) => catalogo.has(k))
         const diff = diffAcesso(atualGerenciado, allow)
         let perfilTrocado = false
         try {
@@ -404,7 +405,7 @@ export async function POST(request: Request) {
           // que a gravação não refletiu na leitura efetiva.
           const depois = await lerMembros()
           const gravado = depois?.find((m) => Number(m.user_id) === userId)
-          const efetivo = (gravado?.keys || []).filter((k) => catalogo.has(k))
+          const efetivo = efetivoDoMembro(gravado).filter((k) => catalogo.has(k))
           const divergencia = divergenciaAcesso(allow, efetivo)
           if (!acessoConfere(divergencia)) {
             const erro = new Error(
@@ -460,7 +461,7 @@ export async function POST(request: Request) {
             if (!r.failure) {
               const conferido = await lerMembros()
               const membro = conferido?.find((m) => Number(m.user_id) === userId)
-              const efetivo = (membro?.keys || []).filter((k) => catalogo.has(k))
+              const efetivo = efetivoDoMembro(membro).filter((k) => catalogo.has(k))
               restaurado = acessoConfere(divergenciaAcesso(atualGerenciado, efetivo))
             }
           } catch {
