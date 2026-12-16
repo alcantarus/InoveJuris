@@ -490,3 +490,70 @@ main table tbody tr:hover td { background: #f6faff !important; }
   text-transform: uppercase;
   white-space: nowrap;
 }
+
+/* ================= PADRÃO RESPONSIVO (docs/PADRAO-RESPONSIVO-20261216.md) =================
+   Utilitários compartilhados: toda tela nova nasce usando estas classes em vez
+   de reinventar rolagem/modal/abas. Não alteram telas existentes por si sós. */
+
+/* A página nunca rola de lado; quem rola é o contêiner interno (tabela/kanban/abas).
+   `clip` (não `hidden`) preserva position: sticky dos cabeçalhos. */
+html, body {
+  overflow-x: clip;
+}
+
+img, svg, video, canvas {
+  max-width: 100%;
+}
+
+/* Tabela larga: envolva <table> nisto. Rolagem só dentro do card, com
+   inércia no iOS e sem arrastar a página junto (overscroll). */
+.ij-table-wrap,
+.ij-scroll-x {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+}
+
+/* Barra de abas/filtros que não cabe: rola de lado, sem barra visível,
+   filhos nunca encolhem nem quebram o rótulo. */
+.ij-tabbar {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.ij-tabbar::-webkit-scrollbar { display: none; }
+.ij-tabbar > * { flex-shrink: 0; }
+
+/* Modal/painel seguro: cabe em qualquer tela, respeita safe-area e rola
+   por dentro. Combine com max-w-* do tamanho desejado no desktop. */
+.ij-modal-safe {
+  width: min(100%, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 1.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Alvo de toque: 44px é o mínimo para ação primária/menu/fechar;
+   40px só para ação densa de linha/card (sempre com respiro entre vizinhos). */
+.ij-touch { min-height: 44px; min-width: 44px; }
+.ij-touch-dense { min-height: 40px; min-width: 40px; }
+
+/* Texto longo sem espaço (CNJ, e-mail, nome de arquivo) quebra em vez de
+   empurrar o layout. */
+.ij-break { overflow-wrap: anywhere; word-break: break-word; }
+
+/* Ação que só aparece no hover some no tablet/celular (sem mouse):
+   em aparelho de toque ela fica sempre visível. */
+@media (hover: none) {
+  .ij-hover-only { opacity: 1 !important; }
+}
+
+/* Tabela no celular/tablet estreito: respiro menor nas células para caber
+   mais coluna antes de precisar rolar. */
+@media (max-width: 767px) {
+  main table tbody td { padding: 10px 12px !important; }
+  main table thead th { padding: 9px 12px !important; }
+}

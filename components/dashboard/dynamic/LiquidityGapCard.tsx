@@ -49,7 +49,7 @@ export const LiquidityGapCard = ({ gap, isVisible, toggleVisibility }: { gap: nu
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         className={cn(
-          "bg-white p-6 rounded-3xl border shadow-sm transition-all",
+          "bg-white p-4 rounded-3xl border shadow-sm transition-all sm:p-6",
           isNegative ? "border-rose-200" : "border-emerald-200"
         )}
       >
@@ -93,7 +93,7 @@ export const LiquidityGapCard = ({ gap, isVisible, toggleVisibility }: { gap: nu
           <div className="space-y-4">
             <div className="p-4 bg-slate-50 rounded-xl">
               <p className="text-sm font-semibold text-slate-900">Saldo Projetado:</p>
-              <p className={cn("text-2xl font-bold", isNegative ? "text-rose-600" : "text-emerald-600")}>
+              <p className={cn("break-words text-2xl font-bold", isNegative ? "text-rose-600" : "text-emerald-600")}>
                 {formatCurrency(gap)}
               </p>
             </div>
@@ -102,12 +102,12 @@ export const LiquidityGapCard = ({ gap, isVisible, toggleVisibility }: { gap: nu
               {details.length > 0 ? (
                 <div className="max-h-[300px] overflow-y-auto space-y-2">
                   {details.map((inst: any) => (
-                    <div key={inst.id} className="flex justify-between items-center p-3 bg-white border border-slate-100 rounded-lg text-sm">
-                      <div>
-                        <p className="font-medium text-slate-900">{inst.contracts?.clients?.name || 'Cliente'}</p>
+                    <div key={inst.id} className="flex justify-between items-center gap-3 p-3 bg-white border border-slate-100 rounded-lg text-sm">
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-slate-900">{inst.contracts?.clients?.name || 'Cliente'}</p>
                         <p className="text-xs text-slate-500">Vencimento: {new Date(inst.dueDate).toLocaleDateString('pt-BR')}</p>
                       </div>
-                      <p className="font-bold text-slate-900">{formatCurrency(Number(inst.amount) - Number(inst.amountPaid))}</p>
+                      <p className="shrink-0 whitespace-nowrap font-bold text-slate-900">{formatCurrency(Number(inst.amount) - Number(inst.amountPaid))}</p>
                     </div>
                   ))}
                 </div>

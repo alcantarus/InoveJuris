@@ -275,7 +275,7 @@ function EditorCampo({ campo, valores, podeEditar, onChange }: {
     return (
       <div>
         {rotulo}
-        <label className="flex items-center gap-2 text-sm text-slate-700">
+        <label className="flex min-h-[40px] items-center gap-2 text-sm text-slate-700 md:min-h-0">
           <input id={id} type="checkbox" disabled={!podeEditar} checked={valores[0] === true}
             onChange={(e) => onChange(e.target.checked ? [true] : [false])} />
           Sim
@@ -304,7 +304,7 @@ function EditorCampo({ campo, valores, podeEditar, onChange }: {
         {rotulo}
         <div className="flex flex-wrap gap-2" role="group" aria-label={campo.label}>
           {(campo.options || []).map((o) => (
-            <label key={o} className="inline-flex items-center gap-1 rounded-full border border-[#e3e8f2] px-2.5 py-1 text-xs">
+            <label key={o} className="inline-flex min-h-[40px] items-center gap-1 rounded-full border border-[#e3e8f2] px-2.5 py-1 text-xs md:min-h-0">
               <input type="checkbox" disabled={!podeEditar} checked={atuais.includes(o)}
                 onChange={(e) => {
                   const novo = e.target.checked ? [...atuais, o] : atuais.filter((x) => x !== o)
@@ -334,13 +334,13 @@ function EditorCampo({ campo, valores, podeEditar, onChange }: {
                   onChange(copia)
                 }} />
               {podeEditar && (
-                <button type="button" className="text-xs font-bold text-red-600" aria-label="Remover valor"
+                <button type="button" className="inline-flex min-h-[40px] shrink-0 items-center px-2 text-xs font-bold text-red-600 md:min-h-0" aria-label="Remover valor"
                   onClick={() => onChange(lista.filter((_, j) => j !== i))}>remover</button>
               )}
             </div>
           ))}
           {podeEditar && (
-            <button type="button" className="text-xs font-bold text-blue-700" onClick={() => onChange([...lista, ''])}>+ adicionar valor</button>
+            <button type="button" className="inline-flex min-h-[40px] items-center text-xs font-bold text-blue-700 md:min-h-0" onClick={() => onChange([...lista, ''])}>+ adicionar valor</button>
           )}
         </div>
       </div>

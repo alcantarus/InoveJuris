@@ -64,7 +64,7 @@ export default function PortalIndicadorPage() {
 
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#f4f6fa] px-4 py-10">
+      <main className="flex min-h-dvh items-center justify-center bg-[#f4f6fa] px-4 py-10">
         <div className="flex w-full max-w-sm flex-col items-center gap-4 rounded-2xl border border-[#e3e8f2] bg-white px-8 py-10 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
           <div className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)]">
             <Loader2 className="animate-spin" size={24} />
@@ -78,7 +78,7 @@ export default function PortalIndicadorPage() {
 
   if (errorMsg) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#f4f6fa] px-4 py-10">
+      <main className="flex min-h-dvh items-center justify-center bg-[#f4f6fa] px-4 py-10">
         <div className="w-full max-w-md rounded-2xl border border-[#e3e8f2] bg-white p-6 text-center shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-8">
           <div className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)]">
             <AlertTriangle size={26} />
@@ -92,7 +92,7 @@ export default function PortalIndicadorPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f4f6fa] text-slate-900">
+    <div className="min-h-dvh bg-[#f4f6fa] text-slate-900">
       <PortalTopBar />
 
       <PartnerHero name={indicatorName} totals={totals} />

@@ -247,10 +247,10 @@ export function SyncModal({ isOpen, onClose, onSynced }: SyncModalProps) {
                 </p>
               ) : (
                 lawyers.length === 1 ? (
-                  <div className="px-3 py-3 flex items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-3">
                     <div>
                       <p className="text-xs font-bold text-slate-700">Advogado considerado</p>
-                      <p className="text-sm text-slate-600">{lawyers[0].label}</p>
+                      <p className="break-words text-sm text-slate-600">{lawyers[0].label}</p>
                       {!lawyers[0].valid && (
                         <p className="text-[11px] text-rose-600">OAB/UF incompleta — revise o cadastro.</p>
                       )}

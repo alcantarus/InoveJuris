@@ -169,7 +169,7 @@ export default function BirthdayWidget() {
   if (birthdays.length === 0) return null
 
   return (
-    <div ref={cardRef} className="relative overflow-hidden bg-gradient-to-br from-white via-white to-blue-50/70 p-6 rounded-3xl border border-blue-100 shadow-sm ring-1 ring-blue-100/60">
+    <div ref={cardRef} className="relative overflow-hidden bg-gradient-to-br from-white via-white to-blue-50/70 p-4 rounded-3xl border border-blue-100 sm:p-6 shadow-sm ring-1 ring-blue-100/60">
       {/* Confete contido no card (disparo único ao abrir). */}
       <canvas
         ref={confettiCanvasRef}
@@ -177,7 +177,7 @@ export default function BirthdayWidget() {
         className="pointer-events-none absolute inset-0 z-20 h-full w-full"
       />
 
-      <div className="relative z-10 flex items-center justify-between mb-6">
+      <div className="relative z-10 mb-4 flex flex-wrap items-center justify-between gap-2 sm:mb-6">
         <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
           <PartyPopper className="text-blue-600" />
           Aniversariantes de Hoje
@@ -197,7 +197,7 @@ export default function BirthdayWidget() {
         {birthdays.map((client) => (
           <div
             key={client.id}
-            className="flex items-center justify-between p-4 bg-slate-50 border border-slate-200 rounded-xl"
+            className="flex items-center justify-between gap-2 p-3 bg-slate-50 border border-slate-200 rounded-xl sm:p-4"
           >
             <div className="flex items-center gap-3 min-w-0 flex-grow">
               <div className="w-9 h-9 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-sm flex-shrink-0">

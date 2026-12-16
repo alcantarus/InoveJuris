@@ -251,7 +251,7 @@ function KpiCard({
           <Icon size={19} />
         </div>
         <div className="min-w-0">
-          <p className="truncate text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">{label}</p>
+          <p className="break-words text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">{label}</p>
           <p className="text-2xl font-extrabold leading-tight tracking-tight text-slate-900">{value}</p>
         </div>
       </div>
@@ -700,7 +700,7 @@ export function ConvitesTab({
 
       <div className="overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
         <div className="flex flex-col gap-2 border-b border-[#eef2f9] p-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-[#e3e8f2] bg-white px-3 py-1.5 transition-colors focus-within:border-blue-300 sm:max-w-md">
+          <div className="flex min-h-[40px] min-w-0 flex-1 items-center gap-2 rounded-full border border-[#e3e8f2] bg-white px-3 py-1.5 md:min-h-0 transition-colors focus-within:border-blue-300 sm:max-w-md">
             <Search size={16} className="shrink-0 text-slate-400" />
             <input
               value={search}
@@ -713,7 +713,7 @@ export function ConvitesTab({
                 type="button"
                 onClick={() => setSearch('')}
                 aria-label="Limpar busca"
-                className={BTN_ICON}
+                className={`${BTN_ICON} grid h-10 w-10 shrink-0 place-items-center md:h-auto md:w-auto`}
               >
                 <X size={12} />
               </button>
@@ -735,7 +735,7 @@ export function ConvitesTab({
               key={option.id}
               type="button"
               onClick={() => setStatusFilter(option.id)}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[12px] font-semibold transition-colors ${
+              className={`inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[12px] md:min-h-0 font-semibold transition-colors ${
                 statusFilter === option.id
                   ? 'border-blue-200 bg-blue-50 text-blue-700 shadow-sm'
                   : 'border-[#e3e8f2] bg-white text-slate-500 hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700'
@@ -780,7 +780,7 @@ export function ConvitesTab({
                 setSearch('')
                 setStatusFilter('all')
               }}
-              className="ml-2 font-semibold text-blue-700 underline"
+              className="ml-2 inline-flex min-h-[40px] items-center font-semibold text-blue-700 underline md:min-h-0"
             >
               Limpar filtros
             </button>
@@ -984,7 +984,7 @@ export function ConvitesTab({
                 onChange={(event) =>
                   setForm((prev) => ({ ...prev, expiresDays: Number(event.target.value) }))
                 }
-                className="rounded-lg border border-[#e3e8f2] bg-white px-2 py-1 text-xs font-semibold text-slate-800"
+                className="min-h-[40px] rounded-lg border border-[#e3e8f2] bg-white px-2 py-1 text-xs font-semibold text-slate-800 md:min-h-0"
               >
                 {[1, 7, 15, 30].map((dias) => (
                   <option key={dias} value={dias}>

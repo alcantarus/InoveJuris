@@ -200,7 +200,7 @@ function SynapseModalHeader({ title, description, onClose }: { title: string; de
       </div>
       <button
         onClick={onClose}
-        className={BTN_ICON}
+        className={`${BTN_ICON} grid h-10 w-10 shrink-0 place-items-center md:h-auto md:w-auto`}
         aria-label="Fechar"
       >
         <X size={18} />
@@ -1828,7 +1828,7 @@ export default function OrganizacaoPage() {
                     type="button"
                     aria-current={ativo ? 'page' : undefined}
                     onClick={() => setTab(id)}
-                    className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[13px] font-semibold transition sm:px-3.5 ${
+                    className={`flex shrink-0 items-center gap-1.5 min-h-[40px] whitespace-nowrap rounded-full border px-3 py-1.5 text-[13px] font-semibold transition sm:px-3.5 md:min-h-0 ${
                       ativo
                         ? 'border-transparent bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_10px_22px_-10px_rgba(37,99,235,.7)]'
                         : 'border-[#e3e8f2] bg-white text-slate-500 hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700'
@@ -1843,7 +1843,7 @@ export default function OrganizacaoPage() {
                 aria-expanded={mostrarAvancado}
                 aria-controls="organizacao-avancado"
                 onClick={() => setMostrarAvancado(v => !v)}
-                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[13px] font-semibold transition sm:px-3.5 ${
+                className={`flex shrink-0 items-center gap-1.5 min-h-[40px] whitespace-nowrap rounded-full border px-3 py-1.5 text-[13px] font-semibold transition sm:px-3.5 md:min-h-0 ${
                   AVANCADAS.some(x => x[0] === tab)
                     ? 'border-transparent bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_10px_22px_-10px_rgba(37,99,235,.7)]'
                     : 'border-dashed border-[#e3e8f2] bg-white text-slate-500 hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700'
@@ -1864,7 +1864,7 @@ export default function OrganizacaoPage() {
                       type="button"
                       aria-current={ativo ? 'page' : undefined}
                       onClick={() => setTab(id)}
-                      className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[12px] font-semibold transition ${
+                      className={`flex shrink-0 items-center gap-1.5 min-h-[40px] whitespace-nowrap rounded-full border px-2.5 py-1 text-[12px] font-semibold transition md:min-h-0 ${
                         ativo
                           ? 'border-transparent bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_10px_22px_-10px_rgba(37,99,235,.7)]'
                           : 'border-[#e3e8f2] bg-white text-slate-500 hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700'
@@ -1876,7 +1876,7 @@ export default function OrganizacaoPage() {
                 })}
                 <a
                   href="/auditoria"
-                  className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#e3e8f2] bg-white px-2.5 py-1 text-[12px] font-semibold text-slate-500 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
+                  className="flex shrink-0 items-center gap-1.5 min-h-[40px] whitespace-nowrap rounded-full border border-[#e3e8f2] bg-white px-2.5 py-1 text-[12px] md:min-h-0 font-semibold text-slate-500 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
                 >
                   <Activity size={13} /> Auditoria
                 </a>
@@ -1962,7 +1962,7 @@ export default function OrganizacaoPage() {
                     id="pessoas-ambiente"
                     value={envFilter}
                     onChange={e => setEnvFilter(e.target.value as typeof envFilter)}
-                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-2.5 py-2 text-xs text-slate-700"
+                    className="min-h-[40px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-2.5 py-2 text-xs text-slate-700 md:min-h-0"
                   >
                     <option value="all">Todos os ambientes</option>
                     <option value="prod">Produção (pode também ter homologação)</option>
@@ -1976,7 +1976,7 @@ export default function OrganizacaoPage() {
                     id="pessoas-organizacao"
                     value={orgFilter}
                     onChange={e => setOrgFilter(e.target.value)}
-                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-2.5 py-2 text-xs text-slate-700"
+                    className="min-h-[40px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-2.5 py-2 text-xs text-slate-700 md:min-h-0"
                   >
                     <option value="all">Todas as organizações</option>
                     {companies.map(c => <option key={c.id} value={c.id}>{c.name} · {c.is_demo ? 'Homologação' : 'Produção'}</option>)}
@@ -1988,7 +1988,7 @@ export default function OrganizacaoPage() {
                     id="pessoas-perfil"
                     value={perfilFilter}
                     onChange={e => setPerfilFilter(e.target.value)}
-                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-2.5 py-2 text-xs text-slate-700"
+                    className="min-h-[40px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-2.5 py-2 text-xs text-slate-700 md:min-h-0"
                   >
                     <option value="all">Todos os perfis</option>
                     {resumoPessoas.perfis.map(x => <option key={x} value={x}>{x}</option>)}
@@ -2000,7 +2000,7 @@ export default function OrganizacaoPage() {
                     id="pessoas-estado"
                     value={statusFilter}
                     onChange={e => setStatusFilter(e.target.value as typeof statusFilter)}
-                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-2.5 py-2 text-xs text-slate-700"
+                    className="min-h-[40px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-2.5 py-2 text-xs text-slate-700 md:min-h-0"
                   >
                     <option value="all">Qualquer estado</option>
                     <option value="ativos">Ativas</option>
@@ -2013,14 +2013,14 @@ export default function OrganizacaoPage() {
               <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
                 <span>Mostrando <b className="text-slate-800">{filteredPeople.length}</b> de {people.length} pessoa(s)</span>
                 {filtrosPessoasAtivos && (
-                  <button type="button" onClick={limparFiltrosPessoas} className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 font-bold text-blue-700 transition-colors hover:bg-blue-100">
+                  <button type="button" onClick={limparFiltrosPessoas} className="inline-flex items-center gap-1 min-h-[40px] rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 font-bold text-blue-700 md:min-h-0 transition-colors hover:bg-blue-100">
                     <RotateCcw size={12} /> Limpar filtros
                   </button>
                 )}
               </div>
             </div>
 
-            <div className="hidden grid-cols-[minmax(200px,1.35fr)_minmax(140px,1fr)_minmax(130px,0.9fr)_minmax(150px,1fr)_minmax(170px,1.05fr)_auto] gap-3 px-4 text-[10px] font-extrabold uppercase tracking-[0.12em] text-slate-400 lg:grid">
+            <div className="hidden grid-cols-[minmax(180px,1.35fr)_minmax(120px,1fr)_minmax(110px,0.9fr)_minmax(120px,1fr)_minmax(150px,1.05fr)_auto] gap-3 px-4 text-[10px] font-extrabold uppercase tracking-[0.12em] text-slate-400 xl:grid">
               <span>Pessoa</span><span>Organização</span><span>Perfil</span><span>Áreas</span><span>Código no celular</span><span className="text-right">Ações</span>
             </div>
 
@@ -2035,18 +2035,18 @@ export default function OrganizacaoPage() {
                 return (
                   <article
                     key={p.id}
-                    className="grid gap-3 rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_26px_-16px_rgba(20,35,70,.32)] transition hover:border-blue-200 lg:grid-cols-[minmax(200px,1.35fr)_minmax(140px,1fr)_minmax(130px,0.9fr)_minmax(150px,1fr)_minmax(170px,1.05fr)_auto] lg:items-center"
+                    className="grid gap-3 rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_26px_-16px_rgba(20,35,70,.32)] transition hover:border-blue-200 xl:grid-cols-[minmax(180px,1.35fr)_minmax(120px,1fr)_minmax(110px,0.9fr)_minmax(120px,1fr)_minmax(150px,1.05fr)_auto] xl:items-center"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-[12px] font-black text-white shadow-[0_10px_20px_-10px_rgba(37,99,235,.8)]" aria-hidden="true">{iniciais(p.name)}</span>
                       <div className="min-w-0">
-                        <button type="button" onClick={() => { setOrgNova(''); setFicha360(p) }} className="break-words text-left font-bold leading-snug text-slate-900 transition-colors hover:text-blue-700 hover:underline">{p.name}</button>
+                        <button type="button" onClick={() => { setOrgNova(''); setFicha360(p) }} className="min-h-[40px] break-words text-left font-bold leading-snug text-slate-900 md:min-h-0 transition-colors hover:text-blue-700 hover:underline">{p.name}</button>
                         <div className="break-all text-xs text-slate-500">{p.email}</div>
                         <span className={`mt-1 inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold ${ESTADO_TONE[estado.tone]}`}>{estado.label}</span>
                       </div>
                     </div>
                     <div className="min-w-0">
-                      <span className="mb-1 block text-[10px] font-extrabold uppercase tracking-wide text-slate-400 lg:hidden">Organização</span>
+                      <span className="mb-1 block text-[10px] font-extrabold uppercase tracking-wide text-slate-400 xl:hidden">Organização</span>
                       {(p.companies || []).length === 0 && <span className="text-xs text-slate-400">Sem vínculo</span>}
                       <div className="flex flex-wrap gap-1">
                         {(p.companies || []).map(c => (
@@ -2057,7 +2057,7 @@ export default function OrganizacaoPage() {
                       </div>
                     </div>
                     <div className="min-w-0">
-                      <span className="mb-1 block text-[10px] font-extrabold uppercase tracking-wide text-slate-400 lg:hidden">Perfil</span>
+                      <span className="mb-1 block text-[10px] font-extrabold uppercase tracking-wide text-slate-400 xl:hidden">Perfil</span>
                       <div className="flex flex-wrap gap-1">
                         <span className="inline-flex rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700" title={perfil.detalhe}>{perfil.label}</span>
                         {superadmin ? (
@@ -2069,7 +2069,7 @@ export default function OrganizacaoPage() {
                       <div className="mt-1 text-[10px] leading-snug text-slate-400">{perfil.detalhe}</div>
                     </div>
                     <div className="min-w-0">
-                      <span className="mb-1 block text-[10px] font-extrabold uppercase tracking-wide text-slate-400 lg:hidden">Áreas</span>
+                      <span className="mb-1 block text-[10px] font-extrabold uppercase tracking-wide text-slate-400 xl:hidden">Áreas</span>
                       <span
                         title={areas.detalhe}
                         className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold ${
@@ -2085,7 +2085,7 @@ export default function OrganizacaoPage() {
                       <div className="mt-1 text-[10px] leading-snug text-slate-400">{areas.detalhe}</div>
                     </div>
                     <div className="min-w-0">
-                      <span className="mb-1 block text-[10px] font-extrabold uppercase tracking-wide text-slate-400 lg:hidden">Código no celular</span>
+                      <span className="mb-1 block text-[10px] font-extrabold uppercase tracking-wide text-slate-400 xl:hidden">Código no celular</span>
                       <p className="text-[11px] font-semibold leading-snug text-slate-600">
                         {p.mfa_required || p.mfa_enabled ? 'Pede um código do celular ao entrar' : 'Não pede código do celular ao entrar'}
                       </p>
@@ -2105,9 +2105,9 @@ export default function OrganizacaoPage() {
                           onClick={() => mfaComConfirmacao(p, 'admin_set_required')}
                           disabled={mfaBusy === p.id}
                           title={p.mfa_required ? 'Ligado: pede o código do celular ao entrar. Clique para desligar.' : 'Desligado: entrar não pede código. Clique para ligar.'}
-                          className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${p.mfa_required ? 'bg-blue-600' : 'bg-slate-300'}`}
+                          className={`relative inline-flex h-10 w-11 shrink-0 items-center rounded-full transition-colors before:absolute before:inset-x-0 before:top-1/2 before:h-6 before:-translate-y-1/2 before:rounded-full before:transition-colors disabled:cursor-not-allowed disabled:opacity-40 md:h-6 ${p.mfa_required ? 'before:bg-blue-600' : 'before:bg-slate-300'}`}
                         >
-                          <span className={`absolute h-4 w-4 rounded-full bg-white shadow-sm transition-all ${p.mfa_required ? 'left-[18px]' : 'left-0.5'}`} />
+                          <span className={`absolute h-5 w-5 rounded-full bg-white shadow-sm transition-all ${p.mfa_required ? 'left-[22px]' : 'left-0.5'}`} />
                         </button>
                         {(p.mfa_enabled || p.mfa_required) && (
                           <button
@@ -2116,29 +2116,29 @@ export default function OrganizacaoPage() {
                             disabled={mfaBusy === p.id}
                             title="Celular perdido: desligar o código para cadastrar outro"
                             aria-label={`Desligar código do celular de ${p.name} para cadastrar outro`}
-                            className={BTN_ICON_DANGER}
+                            className={`${BTN_ICON_DANGER} grid h-10 w-10 shrink-0 place-items-center md:h-auto md:w-auto`}
                           >
                             <RotateCcw size={15} />
                           </button>
                         )}
                       </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-1.5 lg:flex-col lg:items-end">
-                      <button onClick={() => void abrirAcessos(p)} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-blue-50 px-2.5 py-1.5 text-xs font-bold text-blue-700 transition-colors hover:bg-blue-100">
+                    <div className="flex flex-wrap items-center gap-1.5 xl:flex-col xl:items-end">
+                      <button onClick={() => void abrirAcessos(p)} className="inline-flex items-center gap-1.5 min-h-[40px] whitespace-nowrap rounded-lg bg-blue-50 px-2.5 py-1.5 text-xs font-bold text-blue-700 md:min-h-0 transition-colors hover:bg-blue-100">
                         <ShieldCheck size={14} /> Gerenciar acessos
                       </button>
                       <div className="flex flex-wrap items-center gap-1">
                         {p.expiration_date && (
-                          <button onClick={() => alterarValidade(p, 'renovar')} className="whitespace-nowrap rounded-lg px-2 py-1 text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-50">
+                          <button onClick={() => alterarValidade(p, 'renovar')} className="min-h-[40px] whitespace-nowrap rounded-lg px-2 py-1 text-xs font-bold text-emerald-700 md:min-h-0 transition-colors hover:bg-emerald-50">
                             Renovar
                           </button>
                         )}
                         {estado.tone !== 'bad' && (
-                          <button onClick={() => alterarValidade(p, 'desativar')} className="whitespace-nowrap rounded-lg px-2 py-1 text-xs font-bold text-red-600 transition-colors hover:bg-red-50">
+                          <button onClick={() => alterarValidade(p, 'desativar')} className="min-h-[40px] whitespace-nowrap rounded-lg px-2 py-1 text-xs font-bold text-red-600 md:min-h-0 transition-colors hover:bg-red-50">
                             Desativar
                           </button>
                         )}
-                        <button onClick={() => void openWizard(p, org?.id)} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 transition-colors hover:bg-slate-50" title="Editar nome, e-mail, validade e perfil">
+                        <button onClick={() => void openWizard(p, org?.id)} className="inline-flex items-center gap-1.5 min-h-[40px] whitespace-nowrap rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 md:min-h-0 transition-colors hover:bg-slate-50" title="Editar nome, e-mail, validade e perfil">
                           <Pencil size={13} /> Editar pessoa
                         </button>
                       </div>
@@ -2228,7 +2228,7 @@ export default function OrganizacaoPage() {
                         {[(c as any).documento, [(c as any).cidade, (c as any).uf].filter(Boolean).join('/')].filter(Boolean).join(' · ') || 'Sem dados cadastrais'}
                       </p>
                     </button>
-                    <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                    <div className="mt-3 grid grid-cols-3 gap-2 text-center [&_div]:min-w-0">
                       <div className="rounded-xl bg-[#f9fbfe] p-2.5"><div className="text-lg font-black text-slate-900">{totalMembros}</div><div className="text-[10px] font-semibold text-slate-500">pessoas</div></div>
                       <div className="rounded-xl bg-[#f9fbfe] p-2.5"><div className="text-lg font-black text-slate-900">{totalAdmins}</div><div className="text-[10px] font-semibold text-slate-500">administradores</div></div>
                       <div className="rounded-xl bg-[#f9fbfe] p-2.5"><div className="text-lg font-black text-slate-900">{totalAreas}</div><div className="text-[10px] font-semibold text-slate-500">áreas habilitadas</div></div>
@@ -2237,28 +2237,28 @@ export default function OrganizacaoPage() {
                       <button
                         type="button"
                         onClick={() => { setOrgFilter(c.id); setTab('pessoas') }}
-                        className="rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-2 text-xs font-bold text-white shadow-[0_10px_22px_-10px_rgba(37,99,235,.7)] transition hover:opacity-95"
+                        className="min-h-[40px] rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-2 text-xs font-bold text-white md:min-h-0 shadow-[0_10px_22px_-10px_rgba(37,99,235,.7)] transition hover:opacity-95"
                       >
                         Ver pessoas
                       </button>
                       <button
                         type="button"
                         onClick={() => { setSelectedCompany(c.id); setTab('convites'); setInviteOpen(true) }}
-                        className="rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-[#f6faff] hover:text-blue-700"
+                        className="min-h-[40px] rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-[#f6faff] hover:text-blue-700 md:min-h-0"
                       >
                         Convidar para cá
                       </button>
                       <button
                         type="button"
                         onClick={() => { setSelectedCompany(c.id); setOrgTab('areas'); setOrgDrawerOpen(true) }}
-                        className="rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-[#f6faff] hover:text-blue-700"
+                        className="min-h-[40px] rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-[#f6faff] hover:text-blue-700 md:min-h-0"
                       >
                         Áreas
                       </button>
                       <button
                         type="button"
                         onClick={() => { setSelectedCompany(c.id); setOrgTab('pessoas'); setOrgDrawerOpen(true) }}
-                        className="rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-[#f6faff] hover:text-blue-700"
+                        className="min-h-[40px] rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-[#f6faff] hover:text-blue-700 md:min-h-0"
                       >
                         Abrir painel
                       </button>
@@ -2306,7 +2306,7 @@ export default function OrganizacaoPage() {
                           : 'Ambiente de produção: os dados reais do escritório.'}
                       </p>
                     </div>
-                    <button onClick={() => setOrgDrawerOpen(false)} className={BTN_ICON}><X size={20} /></button>
+                    <button onClick={() => setOrgDrawerOpen(false)} className={`${BTN_ICON} grid h-10 w-10 shrink-0 place-items-center md:h-auto md:w-auto`}><X size={20} /></button>
                   </div>
 
                   <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-[#e3e8f2] bg-white px-4 [scrollbar-width:none] sm:px-6 [&::-webkit-scrollbar]:hidden">
@@ -2316,7 +2316,7 @@ export default function OrganizacaoPage() {
                         type="button"
                         onClick={() => setOrgTab(id)}
                         aria-current={orgTab === id ? 'page' : undefined}
-                        className={`shrink-0 border-b-2 px-3 py-2.5 text-xs font-bold transition-colors ${orgTab === id ? 'border-teal-600 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
+                        className={`min-h-[40px] shrink-0 border-b-2 px-3 py-2.5 text-xs font-bold md:min-h-0 transition-colors ${orgTab === id ? 'border-teal-600 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
                       >
                         {label}
                       </button>
@@ -2406,10 +2406,10 @@ export default function OrganizacaoPage() {
                                 <span className="rounded-full border border-[#e3e8f2] bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-600">Superadmin</span>
                               ) : (
                                 <>
-                                  <BtnAcao slug="members.manage" onClick={() => void openWizard(m)} className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-semibold text-blue-700 transition-colors hover:bg-blue-50">
+                                  <BtnAcao slug="members.manage" onClick={() => void openWizard(m)} className="flex min-h-[40px] items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-semibold text-blue-700 md:min-h-0 transition-colors hover:bg-blue-50">
                                     <Pencil size={14} /> Editar
                                   </BtnAcao>
-                                  <BtnAcao slug="members.manage" onClick={() => void removeMember(m)} className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50">
+                                  <BtnAcao slug="members.manage" onClick={() => void removeMember(m)} className="flex min-h-[40px] items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-semibold text-red-600 md:min-h-0 transition-colors hover:bg-red-50">
                                     <X size={14} /> Revogar
                                   </BtnAcao>
                                 </>
@@ -2494,7 +2494,7 @@ export default function OrganizacaoPage() {
                   {' · '}{visibleProfiles.length} perfil(is)
                 </p>
               </div>
-              <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-600">
+              <label className="flex min-h-[40px] cursor-pointer items-center gap-2 text-xs font-semibold text-slate-600 md:min-h-0">
                 <input
                   type="checkbox"
                   checked={showAllEnvs}
@@ -2526,7 +2526,7 @@ export default function OrganizacaoPage() {
                       <>
                         <p className="mt-2 text-[11px] leading-snug text-slate-500" title={r.frase}>{r.frase}</p>
                         <details className="mt-1 text-[11px] text-slate-500">
-                          <summary className="cursor-pointer font-bold text-slate-400">Ver módulos ({comNivel.length})</summary>
+                          <summary className="min-h-[40px] cursor-pointer py-2 font-bold text-slate-400 md:min-h-0 md:py-0">Ver módulos ({comNivel.length})</summary>
                           <div className="mt-1 flex flex-wrap gap-1">
                             {comNivel.map(n => (
                               <span key={n.prefixo} className="rounded-full border border-[#e3e8f2] bg-white px-2 py-0.5 text-[10px] font-bold text-slate-600">{n.rotulo} · {ROTULO_NIVEL[n.nivel]}</span>
@@ -2546,14 +2546,14 @@ export default function OrganizacaoPage() {
                               set('newProfileDescription', p.description || '')
                               setStep(3)
                             }}
-                            className="rounded-lg border border-[#e3e8f2] px-2 py-1 text-xs font-bold text-blue-700 transition-colors hover:bg-blue-50"
+                            className="min-h-[40px] rounded-lg border border-[#e3e8f2] px-2 py-1 text-xs font-bold text-blue-700 md:min-h-0 transition-colors hover:bg-blue-50"
                           >
                             Duplicar
                           </button>
                           <button
                             type="button"
                             onClick={() => { setPerfilFilter(p.name); setTab('pessoas') }}
-                            className="rounded-lg bg-[#f9fbfe] px-2 py-1 text-xs font-bold text-blue-700 transition-colors hover:bg-blue-50"
+                            className="min-h-[40px] rounded-lg bg-[#f9fbfe] px-2 py-1 text-xs font-bold text-blue-700 md:min-h-0 transition-colors hover:bg-blue-50"
                           >
                             Ver {usos} membro(s)
                           </button>
@@ -2647,7 +2647,7 @@ export default function OrganizacaoPage() {
                 </p>
               </div>
               <details className="rounded-2xl border border-dashed border-[#c9d6ee] bg-[#f9fbfe] p-4">
-                <summary className="cursor-pointer text-sm font-bold text-slate-700">Detalhe técnico (cobertura, ações de criar/editar/excluir, proteção no banco e códigos)</summary>
+                <summary className="flex min-h-[40px] cursor-pointer items-center text-sm font-bold text-slate-700 md:min-h-0">Detalhe técnico (cobertura, ações de criar/editar/excluir, proteção no banco e códigos)</summary>
                 <div className="mt-4 space-y-5">
               <div className="grid grid-cols-2 gap-3 xl:grid-cols-6">
                 <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4"><div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Módulos</div><div className="mt-1 text-2xl font-black">{MODULES.length}</div><div className="text-xs text-slate-500">mapeados na matriz</div></div>
@@ -2664,7 +2664,7 @@ export default function OrganizacaoPage() {
                     <h3 className="font-bold text-slate-900">Matriz de cobertura por módulo</h3>
                     <p className="text-sm text-slate-500">Cada célula mostra o estado da ação. Legenda: UI/API/RLS/Teste resumidos por cor.</p>
                   </div>
-                  <div className="overflow-x-auto">
+                  <div className="syn-scroll overflow-x-auto">
                     <table className="w-full min-w-[920px] text-sm">
                       <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
                         <tr>
@@ -2754,17 +2754,17 @@ export default function OrganizacaoPage() {
                       <div>
                         <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Colaborador simulado</div>
                         {members.length > 0 ? (
-                          <select className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm" value={impactMember?.user_id ?? ''} onChange={e => setImpactMemberId(Number(e.target.value))}>
+                          <select className="min-h-[40px] w-full min-w-0 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm md:min-h-0" value={impactMember?.user_id ?? ''} onChange={e => setImpactMemberId(Number(e.target.value))}>
                             {members.map(m => <option key={m.user_id} value={m.user_id} className="text-slate-900">{m.name} · {m.profile || 'sem perfil definido'}</option>)}
                           </select>
                         ) : (
-                          <select className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm" value={impactProfile?.id ?? ''} onChange={e => setImpactProfileId(Number(e.target.value))}>
+                          <select className="min-h-[40px] w-full min-w-0 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm md:min-h-0" value={impactProfile?.id ?? ''} onChange={e => setImpactProfileId(Number(e.target.value))}>
                             {profiles.map(p => <option key={p.id} value={p.id} className="text-slate-900">{p.name} · {ENV_LABEL[p.environment] ?? p.environment}</option>)}
                           </select>
                         )}
                       </div>
                       <div className="grid grid-cols-2 gap-2">
-                        <select className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm" value={impactModule.prefix} onChange={e => {
+                        <select className="min-h-[40px] w-full min-w-0 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm md:min-h-0" value={impactModule.prefix} onChange={e => {
                           const next = MODULES.find(m => m.prefix === e.target.value)
                           if (!next) return
                           setImpactPrefix(next.prefix)
@@ -2773,7 +2773,7 @@ export default function OrganizacaoPage() {
                         }}>
                           {MODULES.map(m => <option key={m.prefix} value={m.prefix} className="text-slate-900">{m.label}</option>)}
                         </select>
-                        <select className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm" value={activeImpactAction} onChange={e => setImpactAction(e.target.value as CrudAction)}>
+                        <select className="min-h-[40px] w-full min-w-0 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm md:min-h-0" value={activeImpactAction} onChange={e => setImpactAction(e.target.value as CrudAction)}>
                           {impactActions.map(a => <option key={a.action} value={a.action} className="text-slate-900">{ACTION_LABEL[a.action]} · {a.label}</option>)}
                         </select>
                       </div>
@@ -2813,7 +2813,7 @@ export default function OrganizacaoPage() {
                       )}
                       <button
                         onClick={() => setTab('pessoas')}
-                        className="rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/10"
+                        className="min-h-[40px] rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 md:min-h-0 transition-colors hover:bg-white/10"
                       >
                         Ir para Usuários
                       </button>
@@ -2843,7 +2843,7 @@ export default function OrganizacaoPage() {
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
                               <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${has ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>{status}</span>
-                              <BtnAcao slug="members.manage" onClick={() => void openWizard(m)} className="rounded-lg px-2 py-1 text-[11px] font-semibold text-blue-700 transition-colors hover:bg-blue-50">Ajustar</BtnAcao>
+                              <BtnAcao slug="members.manage" onClick={() => void openWizard(m)} className="min-h-[40px] rounded-lg px-2 py-1 text-[11px] font-semibold text-blue-700 md:min-h-0 transition-colors hover:bg-blue-50">Ajustar</BtnAcao>
                             </div>
                           </div>
                         )
@@ -2854,7 +2854,7 @@ export default function OrganizacaoPage() {
 
                   <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5">
                     <div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Comparação rápida de perfis</div>
-                    <div className="mt-3 overflow-x-auto">
+                    <div className="syn-scroll mt-3 overflow-x-auto">
                       <table className="w-full min-w-[320px] text-xs">
                         <thead className="bg-slate-50 text-[10px] uppercase text-slate-400"><tr><th className="py-2 text-left">Módulo</th>{profiles.slice(0,3).map(p => <th key={p.id} className="py-2">{p.name.slice(0,6)}.</th>)}</tr></thead>
                         <tbody className="divide-y divide-[#eef2f9]">
@@ -3055,7 +3055,7 @@ export default function OrganizacaoPage() {
               }}
             />
             <details className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
-              <summary className="cursor-pointer text-sm font-bold text-slate-800">
+              <summary className="flex min-h-[40px] cursor-pointer items-center text-sm font-bold text-slate-800 md:min-h-0">
                 Áreas de atuação da pessoa selecionada
               </summary>
               <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
@@ -3412,7 +3412,7 @@ export default function OrganizacaoPage() {
                         <button
                           type="button"
                           onClick={() => { const alvo = ficha360; setFicha360(null); void openWizard(alvo, org.id) }}
-                          className="rounded-lg border border-[#e3e8f2] bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
+                          className="min-h-[40px] rounded-lg border border-[#e3e8f2] bg-white px-3 py-1.5 text-xs font-bold text-slate-700 md:min-h-0 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
                         >
                           Ajustar acesso
                         </button>
@@ -3521,7 +3521,7 @@ export default function OrganizacaoPage() {
                             type="button"
                             onClick={() => void trocarOrganizacaoDaPessoa(org.id)}
                             aria-current={org.id === editingCompanyId ? 'true' : undefined}
-                            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                            className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors md:min-h-0 ${
                               org.id === editingCompanyId
                                 ? 'border-white bg-white text-[#0b2b3c]'
                                 : 'border-white/25 bg-white/10 text-white hover:bg-white/20'
@@ -3554,7 +3554,7 @@ export default function OrganizacaoPage() {
                       type="button"
                       onClick={() => irParaGrupo(i + 1)}
                       aria-current={ativo ? 'step' : undefined}
-                      className={`shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-center text-[11px] font-bold transition-colors sm:flex-1 sm:px-3 ${
+                      className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-center text-[11px] font-bold transition-colors sm:flex-1 sm:px-3 md:min-h-0 ${
                         ativo ? 'border-blue-200 bg-blue-50 text-blue-700' : concluido ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-[#e3e8f2] bg-white text-slate-400'
                       }`}
                     >
@@ -3597,7 +3597,7 @@ export default function OrganizacaoPage() {
                                 set('password', gerarSenhaForte())
                                 toast.info('Senha forte gerada. Copie e entregue à pessoa por um canal seguro.')
                               }}
-                              className="shrink-0 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
+                              className="min-h-[40px] shrink-0 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 md:min-h-0 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
                             >
                               Gerar
                             </button>
@@ -3818,10 +3818,10 @@ export default function OrganizacaoPage() {
                               </label>
                             </div>
                             <p className="mt-2 text-[11px] text-slate-500">Depois abra &ldquo;Ajuste avançado&rdquo; e escolha o que este perfil pode fazer.</p>
-                            <button type="button" onClick={() => set('profileMode', 'existing')} className="mt-2 text-xs font-bold text-blue-700 underline">Voltar aos perfis prontos</button>
+                            <button type="button" onClick={() => set('profileMode', 'existing')} className="mt-2 inline-flex min-h-[40px] items-center text-xs font-bold text-blue-700 underline md:min-h-0">Voltar aos perfis prontos</button>
                           </div>
                         ) : (
-                          <button type="button" onClick={() => set('profileMode', 'new')} className="text-xs font-bold text-blue-700 underline">
+                          <button type="button" onClick={() => set('profileMode', 'new')} className="inline-flex min-h-[40px] items-center text-xs font-bold text-blue-700 underline md:min-h-0">
                             + Criar um perfil novo em vez de usar um pronto
                           </button>
                         )}
@@ -3832,7 +3832,7 @@ export default function OrganizacaoPage() {
 
                 {grupoAtual === 3 && (
                   <details className="rounded-2xl border border-dashed border-[#c9d6ee] bg-[#f9fbfe] p-4">
-                    <summary className="cursor-pointer text-sm font-bold text-slate-700">
+                    <summary className="flex min-h-[40px] cursor-pointer items-center text-sm font-bold text-slate-700 md:min-h-0">
                       Ajuste avançado <span className="font-semibold text-slate-400">(só se o perfil pronto não bastar)</span>
                     </summary>
                     <div className="mt-4 space-y-4">
@@ -3898,7 +3898,7 @@ export default function OrganizacaoPage() {
                           <span className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-red-700"><span className="inline-block h-2 w-2 rounded-full bg-red-500" /> Exceção: negar</span>
                           <span className="self-center text-slate-400">Clique: efetivo → negar → limpar → permitir. Botão direito: negar.</span>
                         </div>
-                        <div className="-mx-1 overflow-x-auto px-1">
+                        <div className="syn-scroll -mx-1 overflow-x-auto px-1">
                           <table className="w-full min-w-[760px] text-xs">
                             <thead className="text-[10px] uppercase text-slate-500">
                               <tr><th className="p-2 text-left">Módulo</th>{['Visualizar', 'Cadastrar', 'Editar', 'Excluir'].map(a => <th key={a} className="p-2 text-center">{a}</th>)}<th className="p-2 text-left">Efeito</th></tr>
@@ -3923,7 +3923,7 @@ export default function OrganizacaoPage() {
                                           onClick={() => cycleKey(key)}
                                           onContextMenu={e => { e.preventDefault(); cycleKey(key, 'deny') }}
                                           title={`${label} · ${stateLabel}`}
-                                          className={`inline-flex h-7 w-7 items-center justify-center rounded-lg border font-bold transition ${
+                                          className={`inline-flex h-10 w-10 items-center justify-center rounded-lg border font-bold transition md:h-7 md:w-7 ${
                                             denied ? 'border-red-200 bg-red-50 text-red-600'
                                             : granted ? 'border-blue-200 bg-blue-50 text-blue-600'
                                             : effective ? 'border-emerald-200 bg-emerald-50 text-emerald-600'
@@ -3952,7 +3952,7 @@ export default function OrganizacaoPage() {
                               {consistencyWarnings.map(w => (
                                 <div key={w.id} className="flex flex-col gap-1 text-xs text-amber-900/90 sm:flex-row sm:items-center sm:justify-between">
                                   <span>{w.text}</span>
-                                  {w.fix && w.fixLabel && <button type="button" onClick={w.fix} className="shrink-0 font-semibold text-amber-800 underline">{w.fixLabel}</button>}
+                                  {w.fix && w.fixLabel && <button type="button" onClick={w.fix} className="inline-flex min-h-[40px] shrink-0 items-center font-semibold text-amber-800 underline md:min-h-0">{w.fixLabel}</button>}
                                 </div>
                               ))}
                             </div>
@@ -4081,7 +4081,7 @@ export default function OrganizacaoPage() {
                     )}
 
                     <details className="rounded-2xl border border-dashed border-[#c9d6ee] bg-[#f9fbfe] p-4">
-                      <summary className="cursor-pointer text-sm font-bold text-slate-700">Prévia do menu que ela vai ver</summary>
+                      <summary className="flex min-h-[40px] cursor-pointer items-center text-sm font-bold text-slate-700 md:min-h-0">Prévia do menu que ela vai ver</summary>
                       <div className="mt-3 rounded-xl border border-[#e3e8f2] bg-white p-3">
                         {MENU_KEYS.filter(m => effectiveKeys.includes(m.key)).map(m => (
                           <div key={m.key} className="mb-1 rounded-lg bg-[#f9fbfe] px-3 py-1.5 text-xs font-semibold text-slate-700">{m.label}</div>

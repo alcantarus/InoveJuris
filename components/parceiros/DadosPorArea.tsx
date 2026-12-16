@@ -15,7 +15,7 @@ import {
 import { NIVEIS_CUIDADO, type NivelCuidado } from '@/lib/cofre/logic'
 
 const INPUT = 'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10'
-const BTN = 'inline-flex items-center gap-1.5 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700 disabled:opacity-50'
+const BTN = 'inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold md:min-h-0 text-slate-600 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700 disabled:opacity-50'
 const BTN_PRIMARY = 'inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition hover:from-blue-700 hover:to-cyan-600 disabled:opacity-50'
 const CARD = 'relative overflow-hidden rounded-[18px] border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]'
 const LABEL = 'text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
@@ -143,7 +143,7 @@ export function DadosPorArea({ clientId, clientName }: { clientId: number; clien
       {/* Cabeçalho como no mockup aprovado */}
       <header className="relative overflow-hidden rounded-[18px] bg-gradient-to-r from-blue-700 via-blue-600 to-cyan-500 p-5 text-white shadow-[0_14px_34px_-14px_rgba(37,99,235,.65)] sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-3.5">
+          <div className="flex min-w-0 items-start gap-3.5">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/30">
               <KeyRound size={21} />
             </span>
@@ -176,7 +176,7 @@ export function DadosPorArea({ clientId, clientName }: { clientId: number; clien
           <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-cyan-100">Ver como</span>
           <button
             type="button" onClick={() => setVerComo('todas')}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${verComo === 'todas'
+            className={`min-h-[40px] rounded-full px-3.5 py-1.5 text-xs font-bold transition md:min-h-0 ${verComo === 'todas'
               ? 'bg-white text-blue-700 shadow'
               : 'bg-white/10 text-white ring-1 ring-white/30 hover:bg-white/20'}`}
           >
@@ -185,7 +185,7 @@ export function DadosPorArea({ clientId, clientName }: { clientId: number; clien
           {secoes.map((x) => (
             <button
               key={x.area.codigo} type="button" onClick={() => setVerComo(x.area.codigo)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${verComo === x.area.codigo
+              className={`min-h-[40px] rounded-full px-3.5 py-1.5 text-xs font-bold transition md:min-h-0 ${verComo === x.area.codigo
                 ? 'bg-white text-blue-700 shadow'
                 : 'bg-white/10 text-white ring-1 ring-white/30 hover:bg-white/20'}`}
             >
@@ -474,7 +474,7 @@ export function DadosPorArea({ clientId, clientName }: { clientId: number; clien
           </h3>
           <div className="flex flex-wrap items-center gap-2">
             <select
-              className="rounded-xl border border-[#e3e8f2] bg-white px-2.5 py-2 text-xs font-bold text-slate-600"
+              className="min-h-[40px] min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-2.5 py-2 text-xs font-bold text-slate-600 md:min-h-0"
               value={filtroAcao} onChange={(e) => setFiltroAcao(e.target.value)}
               aria-label="Filtrar histórico por ação"
             >
@@ -491,9 +491,9 @@ export function DadosPorArea({ clientId, clientName }: { clientId: number; clien
           </div>
         </div>
         <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Filtrar histórico por área">
-          <button type="button" onClick={() => setFiltroAreaHist('')} className={`rounded-full px-3 py-1.5 text-[11px] font-bold ${filtroAreaHist === '' ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white' : 'border border-[#e3e8f2] bg-white text-slate-600'}`}>Todas as áreas</button>
+          <button type="button" onClick={() => setFiltroAreaHist('')} className={`min-h-[40px] rounded-full px-3 py-1.5 text-[11px] font-bold md:min-h-0 ${filtroAreaHist === '' ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white' : 'border border-[#e3e8f2] bg-white text-slate-600'}`}>Todas as áreas</button>
           {secoesOrdenadas.map((x) => (
-            <button key={x.area.codigo} type="button" onClick={() => setFiltroAreaHist(x.area.codigo)} className={`rounded-full px-3 py-1.5 text-[11px] font-bold ${filtroAreaHist === x.area.codigo ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white' : 'border border-[#e3e8f2] bg-white text-slate-600'}`}>{x.area.nome}</button>
+            <button key={x.area.codigo} type="button" onClick={() => setFiltroAreaHist(x.area.codigo)} className={`min-h-[40px] rounded-full px-3 py-1.5 text-[11px] font-bold md:min-h-0 ${filtroAreaHist === x.area.codigo ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white' : 'border border-[#e3e8f2] bg-white text-slate-600'}`}>{x.area.nome}</button>
           ))}
         </div>
         {historico !== null && (
@@ -517,14 +517,14 @@ export function DadosPorArea({ clientId, clientName }: { clientId: number; clien
 
       {confirmacao && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 p-4 sm:items-center" role="dialog" aria-modal="true" aria-label={confirmacao.titulo}>
-          <div className="w-full max-w-md overflow-hidden rounded-[18px] bg-white shadow-2xl">
+          <div className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-[18px] bg-white shadow-2xl">
             <span className="block h-[3px] bg-gradient-to-r from-blue-600 to-cyan-500" />
             <div className="p-5">
               <div className="flex items-start justify-between gap-3">
                 <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
                   <Lock size={17} className="text-blue-600" /> {confirmacao.titulo}
                 </h3>
-                <button type="button" aria-label="Fechar" className="text-slate-400 hover:text-slate-600" onClick={() => fecharConfirmacao(false)}>
+                <button type="button" aria-label="Fechar" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-slate-400 hover:text-slate-600 md:h-auto md:w-auto" onClick={() => fecharConfirmacao(false)}>
                   <X size={17} />
                 </button>
               </div>
@@ -870,7 +870,7 @@ function EditarNivelCampo({ campo, onChanged, pedirConfirmacao }: {
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
       <select
-        className="rounded-xl border border-[#e3e8f2] bg-white px-2.5 py-2 text-xs font-bold text-slate-600"
+        className="min-h-[40px] min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-2.5 py-2 text-xs font-bold text-slate-600 md:min-h-0"
         value={nivel} aria-label="Nível de cuidado"
         onChange={(e) => setNivel(e.target.value as NivelCuidado)}
       >

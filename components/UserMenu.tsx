@@ -84,7 +84,7 @@ export function UserMenu({ initials }: { initials: string }) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          "flex h-9 w-9 items-center justify-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-[11px] font-extrabold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.7)] transition-transform hover:scale-105",
+          "flex h-11 w-11 shrink-0 items-center lg:h-9 lg:w-9 justify-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-[11px] font-extrabold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.7)] transition-transform hover:scale-105",
           envUi.avatarRing && "ring-2 ring-amber-400 ring-offset-2 ring-offset-white"
         )}
         title={user?.name}
@@ -96,7 +96,7 @@ export function UserMenu({ initials }: { initials: string }) {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-12 z-50 w-[300px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_20px_50px_-16px_rgba(20,35,50,.28)]"
+          className="absolute right-0 top-12 z-50 max-h-[calc(100dvh-5rem)] w-[min(300px,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white shadow-[0_20px_50px_-16px_rgba(20,35,50,.28)]"
         >
           <div className="flex items-center gap-3 border-b border-slate-100 p-4">
             <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-sm font-extrabold text-white">
@@ -131,7 +131,7 @@ export function UserMenu({ initials }: { initials: string }) {
                 value={activeOrganizationId || ''}
                 onChange={(event) => handleOrgChange(event.target.value)}
                 disabled={switching}
-                className="h-9 w-full appearance-none rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-8 text-[11px] font-semibold text-slate-700 outline-none transition-colors focus:border-blue-300 focus:bg-white disabled:opacity-60"
+                className="h-11 w-full appearance-none lg:h-9 rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-8 text-[11px] font-semibold text-slate-700 outline-none transition-colors focus:border-blue-300 focus:bg-white disabled:opacity-60"
               >
                 {sortedOrgs.map((org) => (
                   <option key={org.id} value={org.id}>
@@ -151,21 +151,21 @@ export function UserMenu({ initials }: { initials: string }) {
             <Link
               href="/organizacao"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[12.5px] font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+              className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 py-2 lg:min-h-0 text-[12.5px] font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
             >
               <ShieldCheck size={15} className="text-blue-600" /> Meu perfil e acessos
             </Link>
             <Link
               href="/notificacoes"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[12.5px] font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+              className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 py-2 lg:min-h-0 text-[12.5px] font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
             >
               <Bell size={15} className="text-amber-600" /> Notificações
             </Link>
             <Link
               href="/configuracoes"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[12.5px] font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+              className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 py-2 lg:min-h-0 text-[12.5px] font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
             >
               <Settings size={15} className="text-slate-500" /> Configurações
             </Link>
@@ -175,7 +175,7 @@ export function UserMenu({ initials }: { initials: string }) {
             <button
               type="button"
               onClick={logout}
-              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[12.5px] font-bold text-rose-600 transition-colors hover:bg-rose-50"
+              className="flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-3 py-2 lg:min-h-0 text-[12.5px] font-bold text-rose-600 transition-colors hover:bg-rose-50"
             >
               <LogOut size={15} /> Sair do sistema
             </button>

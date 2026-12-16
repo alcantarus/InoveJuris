@@ -375,7 +375,7 @@ export default function PrazosPage() {
                 key={f}
                 onClick={() => setFilter(f)}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-all',
+                  'inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-all',
                   filter === f
                     ? 'border-blue-500/30 bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-sm'
                     : 'border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700'
@@ -395,8 +395,8 @@ export default function PrazosPage() {
 
         {/* Grid SYNAPSE: tabela no desktop e cards empilhados no mobile */}
         <div className="overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
-          <div className="syn-scroll overflow-x-auto">
-            <table className="hidden w-full min-w-[900px] text-left text-sm md:table">
+          <div className="ij-table-wrap syn-scroll overflow-x-auto">
+            <table className="hidden w-full min-w-[900px] text-left text-sm lg:table">
               <thead>
                 <tr className="bg-gradient-to-b from-[#f9fbfe] to-[#f3f7fb] text-[10px] uppercase tracking-[0.1em] text-[#6f83a0]">
                   <th className="px-4 py-3 font-extrabold">Tipo / Descrição</th>
@@ -445,7 +445,7 @@ export default function PrazosPage() {
             </table>
 
             {/* Mobile Card View */}
-            <div className="space-y-3 bg-[#f8fbff] p-3 md:hidden">
+            <div className="space-y-3 bg-[#f8fbff] p-3 lg:hidden">
               {loading && (
                 <div className="rounded-2xl border border-[#e3e8f2] bg-white p-10 text-center text-slate-500 shadow-sm">
                   <Loader2 className="mx-auto animate-spin text-blue-600" size={24} />

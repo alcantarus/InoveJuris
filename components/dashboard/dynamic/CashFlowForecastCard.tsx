@@ -71,7 +71,7 @@ export function CashFlowForecastCard() {
   return (
     <>
       <div 
-        className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:shadow-md transition-all"
+        className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:shadow-md transition-all sm:p-6"
         onClick={() => { setIsModalOpen(true); fetchDetails(); }}
       >
         <div className="flex items-center gap-3 mb-4">
@@ -80,7 +80,7 @@ export function CashFlowForecastCard() {
           </div>
           <h3 className="text-lg font-bold text-slate-900">Previsão de Fluxo (30 dias)</h3>
         </div>
-        <div className="text-3xl font-bold text-slate-900">{loadError ? '—' : formatCurrency(forecast)}</div>
+        <div className="break-words text-2xl font-bold text-slate-900 sm:text-3xl">{loadError ? '—' : formatCurrency(forecast)}</div>
         {loadError && <p className="text-sm text-red-600">Não foi possível carregar: {loadError}</p>}
         <p className="text-sm text-slate-500">Receita esperada com probabilidade ajustada</p>
       </div>
@@ -97,11 +97,11 @@ export function CashFlowForecastCard() {
             <p className="text-sm text-slate-600">Detalhamento da previsão de fluxo de caixa:</p>
             <div className="max-h-[300px] overflow-y-auto space-y-2">
               {details.map((item, index) => (
-                <div key={index} className="flex justify-between items-center p-3 bg-slate-50 rounded-lg text-sm">
-                  <span className="font-medium text-slate-900">
+                <div key={index} className="flex justify-between items-center gap-3 p-3 bg-slate-50 rounded-lg text-sm">
+                  <span className="min-w-0 break-words font-medium text-slate-900">
                     {item.description || (item.due_date ? `Vencimento: ${new Date(item.due_date).toLocaleDateString('pt-BR')}` : 'Receita Prevista')}
                   </span>
-                  <span className="font-bold text-green-600">{formatCurrency(Number(item.expected_amount) || 0)}</span>
+                  <span className="shrink-0 whitespace-nowrap font-bold text-green-600">{formatCurrency(Number(item.expected_amount) || 0)}</span>
                 </div>
               ))}
               {details.length === 0 && (

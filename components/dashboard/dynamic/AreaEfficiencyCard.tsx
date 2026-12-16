@@ -62,7 +62,7 @@ export function AreaEfficiencyCard() {
   return (
     <>
       <div 
-        className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:shadow-md transition-all"
+        className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:shadow-md transition-all sm:p-6"
         onClick={handleOpenModal}
       >
         <div className="flex items-center gap-3 mb-4">
@@ -73,9 +73,9 @@ export function AreaEfficiencyCard() {
         </div>
         <div className="space-y-2">
           {efficiency.slice(0, 3).map((area, index) => (
-            <div key={index} className="flex justify-between text-sm">
-              <span className="text-slate-600">{area.law_area}</span>
-              <span className="font-bold text-slate-900">{formatCurrency(Number(area.average_ticket) || 0)}</span>
+            <div key={index} className="flex justify-between gap-3 text-sm">
+              <span className="min-w-0 truncate text-slate-600">{area.law_area}</span>
+              <span className="shrink-0 whitespace-nowrap font-bold text-slate-900">{formatCurrency(Number(area.average_ticket) || 0)}</span>
             </div>
           ))}
           {loadError && !loading && (
@@ -99,9 +99,9 @@ export function AreaEfficiencyCard() {
             <p className="text-sm text-slate-600">Ticket médio por área de atuação:</p>
             <div className="max-h-[300px] overflow-y-auto space-y-2">
               {efficiency.map((area, index) => (
-                <div key={index} className="flex justify-between items-center p-3 bg-slate-50 rounded-lg text-sm">
-                  <span className="font-medium text-slate-900">{area.law_area}</span>
-                  <span className="font-bold text-purple-600">{formatCurrency(Number(area.average_ticket) || 0)}</span>
+                <div key={index} className="flex justify-between items-center gap-3 p-3 bg-slate-50 rounded-lg text-sm">
+                  <span className="min-w-0 truncate font-medium text-slate-900">{area.law_area}</span>
+                  <span className="shrink-0 whitespace-nowrap font-bold text-purple-600">{formatCurrency(Number(area.average_ticket) || 0)}</span>
                 </div>
               ))}
               {efficiency.length === 0 && (

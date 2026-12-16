@@ -81,7 +81,7 @@ export function PublicationTable({ items, onSelect, selectedId = null }: Publica
   return (
     <div>
       {/* Visão desktop */}
-      <div className="hidden md:block overflow-x-auto">
+      <div className="ij-table-wrap syn-scroll hidden overflow-x-auto lg:block">
         <table className="w-full min-w-[1040px] text-left text-sm">
           <thead>
             <tr>
@@ -131,7 +131,7 @@ export function PublicationTable({ items, onSelect, selectedId = null }: Publica
       </div>
 
       {/* Visão mobile: cards empilhados, sem rolagem horizontal */}
-      <div className="md:hidden divide-y divide-slate-100">
+      <div className="divide-y divide-slate-100 lg:hidden">
         {items.map(item => (
           <div
             key={item.id}

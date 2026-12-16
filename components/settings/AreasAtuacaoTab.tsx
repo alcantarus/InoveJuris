@@ -360,7 +360,7 @@ export function AreasAtuacaoTab() {
                   value={form.display_order} onChange={(e) => setForm({ ...form, display_order: e.target.value })} />
               </div>
             </div>
-            <div className="flex shrink-0 justify-end gap-2 border-t border-slate-100 px-4 py-3 sm:px-5">
+            <div className="flex shrink-0 gap-2 border-t border-slate-100 px-4 py-3 [&>button]:flex-1 sm:justify-end sm:px-5 sm:[&>button]:flex-none">
               <button type="button" className={BTN_SECONDARY} onClick={() => setModal(null)}>Cancelar</button>
               <button type="button" className={BTN_PRIMARY} disabled={salvando} onClick={() => void salvar()}>
                 {salvando ? 'Salvando...' : 'Salvar'}
@@ -386,7 +386,7 @@ export function AreasAtuacaoTab() {
                   value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Explique o motivo da desativação" />
               </div>
             </div>
-            <div className="flex shrink-0 justify-end gap-2 border-t border-slate-100 px-4 py-3 sm:px-5">
+            <div className="flex shrink-0 gap-2 border-t border-slate-100 px-4 py-3 [&>button]:flex-1 sm:justify-end sm:px-5 sm:[&>button]:flex-none">
               <button type="button" className={BTN_SECONDARY} onClick={() => setDesativando(null)}>Cancelar</button>
               <button type="button" className={BTN_PRIMARY} disabled={salvando || motivo.trim().length < 5} onClick={() => void confirmarDesativacao()}>
                 {salvando ? 'Desativando...' : 'Desativar'}

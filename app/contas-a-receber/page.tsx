@@ -1079,7 +1079,7 @@ export default function ContasAReceberPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-8">
+      <div className="space-y-6 sm:space-y-8">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div className="min-w-0">
             <ModuleHeader
@@ -1106,7 +1106,7 @@ export default function ContasAReceberPage() {
             </BtnAcao>
           </div>
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <KPICard 
             title="Total a Receber" 
             value={formatCurrency(receivableKpis.totalToReceive, isVisible('receivable_total'))} 
@@ -1209,7 +1209,7 @@ export default function ContasAReceberPage() {
               <button
                 key={key}
                 onClick={() => setFilterType(key)}
-                className={filterType === key ? BTN_CHIP_ACTIVE : BTN_CHIP}
+                className={`${filterType === key ? BTN_CHIP_ACTIVE : BTN_CHIP} min-h-[40px] md:min-h-0`}
               >
                 {key}
               </button>
@@ -1222,7 +1222,7 @@ export default function ContasAReceberPage() {
         
         {!selectedContract ? (
           <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-            <div className="hidden md:block overflow-x-auto">
+            <div className="syn-scroll hidden overflow-x-auto lg:block">
             <table className="w-full text-sm text-left min-w-[800px]">
               <thead className="bg-slate-50 text-slate-500 uppercase font-semibold text-xs">
                 <tr>
@@ -1362,7 +1362,7 @@ export default function ContasAReceberPage() {
             </div>
 
             {/* Cards mobile: mesma disposição de Clientes/Contratos, sem rolagem horizontal */}
-            <div className="md:hidden divide-y divide-slate-100">
+            <div className="divide-y divide-slate-100 lg:hidden">
               {loading ? (
                 <div className="p-4 text-center text-sm text-slate-500">Carregando...</div>
               ) : filteredContracts.length === 0 ? (
@@ -1508,7 +1508,7 @@ export default function ContasAReceberPage() {
                 <BtnAcao
                   slug="contracts.update"
                   type="button"
-                  className={BTN_DANGER_SOFT}
+                  className={`${BTN_DANGER_SOFT} min-h-[44px] flex-1 sm:flex-none md:min-h-0`}
                   onClick={cancelContract}
                   disabled={cancelBlocked}
                   title={
@@ -1522,16 +1522,16 @@ export default function ContasAReceberPage() {
                   {selectedContract.status === 'Cancelado' ? 'Contrato Cancelado' : 'Cancelar Contrato'}
                 </BtnAcao>
                 <button 
-                  className={BTN_OUTLINE}
+                  className={`${BTN_OUTLINE} min-h-[44px] flex-1 sm:flex-none md:min-h-0`}
                   onClick={() => setStatementModalOpen(true)}
                 >
                   Ver Extrato de Recebimentos
                 </button>
               </div>
             </div>
-            <div className={cn('grid items-start gap-6', selectedReceivable && 'xl:grid-cols-[minmax(0,1fr)_380px]')}>
+            <div className={cn('grid items-start gap-6', selectedReceivable && '2xl:grid-cols-[minmax(0,1fr)_380px]')}>
               <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-                <div className="hidden md:block overflow-x-auto">
+                <div className="syn-scroll hidden overflow-x-auto lg:block">
               <table className="w-full text-sm text-left min-w-[800px]">
               <thead className="bg-slate-50 text-slate-500 uppercase font-semibold text-xs">
                   <tr>
@@ -1773,7 +1773,7 @@ export default function ContasAReceberPage() {
               </div>
 
               {/* Cards mobile das parcelas: sem rolagem horizontal */}
-              <div className="md:hidden divide-y divide-slate-100">
+              <div className="divide-y divide-slate-100 lg:hidden">
                 {loading ? (
                   <div className="p-4 text-center text-sm text-slate-500">Carregando...</div>
                 ) : installments.length === 0 ? (
@@ -1892,7 +1892,7 @@ export default function ContasAReceberPage() {
                         )}
                       </div>
 
-                      <div className="grid grid-cols-3 gap-3 text-sm">
+                      <div className="grid grid-cols-3 gap-2 text-sm sm:gap-3">
                         <div className="min-w-0">
                           <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide flex items-center gap-1">
                             Valor
@@ -2284,7 +2284,7 @@ export default function ContasAReceberPage() {
                 </span>
               </div>
 
-              <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
+              <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
                 <button
                   className={BTN_SECONDARY}
                   onClick={() => closeBatchWizard()}
@@ -2335,7 +2335,7 @@ export default function ContasAReceberPage() {
                   <input type="date" value={prorogueDate} onChange={(e) => setProrogueDate(e.target.value)} className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10" />
                 </div>
               </FormSection>
-              <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
+              <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
                 <button
                   type="button"
                   onClick={() => setProrogueModalOpen(false)}
@@ -2425,7 +2425,7 @@ export default function ContasAReceberPage() {
               </div>
               </FormSection>
 
-              <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-2 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4">
+              <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-2 border-t border-slate-100 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4">
                 {activeInstallment.original_due_date && String(activeInstallment.original_due_date).split('T')[0] !== String(activeInstallment.dueDate || '').split('T')[0] && (
                   <BtnAcao
                     slug="receivables.update"

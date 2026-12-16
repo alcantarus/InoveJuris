@@ -68,14 +68,14 @@ export function GlobalSearch() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-start justify-center pt-20"
+          className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/50 px-3 pb-3 pt-[max(4.5rem,env(safe-area-inset-top))] backdrop-blur-sm sm:pt-20"
           onClick={() => setIsOpen(false)}
         >
           <motion.div 
             initial={{ scale: 0.95, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.95, opacity: 0 }}
-            className="w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            className="flex max-h-[calc(100dvh-5.5rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
             onClick={e => e.stopPropagation()}
           >
             <div className="flex items-center px-4 border-b border-slate-100">
@@ -83,7 +83,7 @@ export function GlobalSearch() {
               <input 
                 autoFocus
                 type="text"
-                className="w-full px-4 py-4 outline-none text-slate-900 placeholder:text-slate-400"
+                className="min-w-0 flex-1 px-3 py-4 outline-none sm:px-4 text-slate-900 placeholder:text-slate-400"
                 placeholder="Buscar clientes, processos..."
                 value={query}
                 onChange={e => {
@@ -96,7 +96,7 @@ export function GlobalSearch() {
               />
               {loading && <Loader2 className="animate-spin text-blue-600" size={20} />}
             </div>
-            <div className="p-2 max-h-96 overflow-y-auto">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
               {results.length === 0 && query.length >= 3 && !loading && (
                 <div className="px-3 py-3 text-sm text-slate-500 text-center">Nenhum resultado encontrado.</div>
               )}
@@ -109,7 +109,7 @@ export function GlobalSearch() {
                     setQuery('')
                     setResults([])
                   }}
-                  className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors hover:bg-[#edf5ff]"
+                  className="flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition-colors hover:bg-[#edf5ff]"
                 >
                   {result.type === 'client' ? (
                     <User size={18} className="text-blue-500" />
@@ -118,7 +118,7 @@ export function GlobalSearch() {
                   ) : (
                     <DollarSign size={18} className="text-amber-500" />
                   )}
-                  <span className="text-slate-700">{result.title}</span>
+                  <span className="min-w-0 break-words text-slate-700">{result.title}</span>
                   {result.role_label && (
                     <span className="ml-auto shrink-0 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">{result.role_label}</span>
                   )}

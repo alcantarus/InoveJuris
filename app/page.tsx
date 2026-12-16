@@ -752,8 +752,8 @@ export default function Page() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-8">
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-700 via-blue-600 to-cyan-500 p-6 text-white shadow-[0_18px_40px_-16px_rgba(37,99,235,.45)]">
+      <div className="space-y-6 sm:space-y-8">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-700 via-blue-600 to-cyan-500 p-4 text-white sm:p-6 shadow-[0_18px_40px_-16px_rgba(37,99,235,.45)]">
           <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
           <div className="relative flex flex-col justify-between gap-5 md:flex-row md:items-end">
           <div>
@@ -777,7 +777,7 @@ export default function Page() {
             <button 
               onClick={generateRuleBasedInsight}
               disabled={isGeneratingInsight}
-              className="flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-bold text-blue-700 shadow-sm transition-all hover:bg-blue-50 active:scale-95"
+              className="flex min-h-[44px] items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-bold text-blue-700 shadow-sm transition-all hover:bg-blue-50 active:scale-95"
             >
               {isGeneratingInsight ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
               Gerar Insights
@@ -831,9 +831,9 @@ export default function Page() {
           <motion.div 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm"
+            className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm sm:p-6"
           >
-            <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center justify-between mb-4 sm:mb-6">
               <h3 className="text-lg font-bold text-slate-900">Radar de Prazos</h3>
               <div className="flex gap-2">
                 <span className="flex items-center gap-1 text-[10px] font-bold text-rose-600 uppercase tracking-tighter">
@@ -842,7 +842,7 @@ export default function Page() {
               </div>
             </div>
             
-            <div className="grid grid-cols-[1fr,auto] gap-4 px-4 mb-2">
+            <div className="grid grid-cols-[minmax(0,1fr),auto] gap-4 px-2 sm:px-4 mb-2">
               <span className="font-serif italic text-[11px] uppercase tracking-widest opacity-50">Processo / Cliente</span>
               <span className="font-serif italic text-[11px] uppercase tracking-widest opacity-50 text-right">Prazo</span>
             </div>
@@ -870,12 +870,12 @@ export default function Page() {
                     )}
                     onClick={() => window.location.href = `/processos/${d.process_id}`}
                   >
-                    <div className="flex justify-between items-center mb-2">
-                      <span className={cn("text-sm font-bold", isCritical ? "text-rose-900" : "text-slate-900")}>
+                    <div className="flex justify-between items-center gap-2 mb-2">
+                      <span className={cn("min-w-0 break-all text-sm font-bold", isCritical ? "text-rose-900" : "text-slate-900")}>
                         {d.process_number}
                       </span>
                       <span className={cn(
-                        "text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-tighter",
+                        "shrink-0 whitespace-nowrap text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-tighter",
                         isCritical ? "bg-rose-200 text-rose-800" : "bg-slate-100 text-slate-600"
                       )}>
                         {daysRemaining} {daysRemaining === 1 ? 'dia' : 'dias'}
@@ -897,21 +897,21 @@ export default function Page() {
         )}
 
         {/* Business Pulse */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-6">
           {/* Left Column: Goal & Metrics */}
-          <div className="lg:col-span-2 space-y-6">
+          <div className="xl:col-span-2 space-y-4 sm:space-y-6">
             {/* Monthly Goal Card */}
             {can('contracts.read') && (
               <motion.div 
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm relative overflow-hidden"
+                className="bg-white p-4 rounded-3xl border border-slate-200 shadow-sm relative overflow-hidden sm:p-6"
               >
                 <div className="absolute top-0 right-0 p-6 opacity-5 pointer-events-none">
                   <Target size={180} />
                 </div>
                 
-                <div className="flex items-center justify-between mb-8 relative z-10">
+                <div className="flex flex-col gap-3 mb-6 relative z-10 sm:flex-row sm:items-center sm:justify-between sm:mb-8">
                   <div>
                     <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
                       <Target className="text-blue-600" size={20} />
@@ -925,8 +925,8 @@ export default function Page() {
                     </h3>
                     <p className="text-slate-500 text-sm mt-1">Progresso baseado em recebimentos reais</p>
                   </div>
-                  <div className="text-right">
-                    <span className="text-3xl font-bold text-slate-900 tracking-tight">
+                  <div className="sm:text-right">
+                    <span className="text-2xl font-bold text-slate-900 tracking-tight sm:text-3xl">
                       {isVisible('dashboard_goal') ? `${goalProgress.toFixed(1)}%` : '•••%'}
                     </span>
                     <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">da meta de {formatCurrency(monthlyGoal, isVisible('dashboard_goal'))}</p>
@@ -962,7 +962,7 @@ export default function Page() {
             )}
 
             {/* Key Metrics Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
               {stats.map((stat, i) => (
                 <MemoStatCard key={stat.label} {...stat} />
               ))}
@@ -973,7 +973,7 @@ export default function Page() {
           <motion.div 
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
-            className="bg-gradient-to-br from-slate-900 to-slate-800 p-6 rounded-3xl shadow-xl text-white relative overflow-hidden flex flex-col"
+            className="bg-gradient-to-br from-slate-900 to-slate-800 p-4 rounded-3xl shadow-xl text-white relative overflow-hidden flex flex-col sm:p-6"
           >
             <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
               <Sparkles size={150} />
@@ -992,7 +992,7 @@ export default function Page() {
               <button 
                 onClick={generateRuleBasedInsight}
                 disabled={isGeneratingInsight}
-                className="p-2 bg-white/5 hover:bg-white/10 rounded-lg border border-white/10 transition-all active:scale-95"
+                className="grid min-h-[44px] min-w-[44px] place-items-center bg-white/5 hover:bg-white/10 rounded-lg border border-white/10 transition-all active:scale-95 md:min-h-0 md:min-w-0 md:p-2"
               >
                 {isGeneratingInsight ? <Loader2 size={16} className="animate-spin text-blue-300" /> : <RotateCcw size={16} className="text-blue-300" />}
               </button>
@@ -1026,7 +1026,7 @@ export default function Page() {
         <SectionHeader id="prioridades" title="Prioridades de hoje" subtitle="Indicadores que exigem atenção imediata" />
 
         {/* Actionable Insights */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
           <MemoTodayFocusWidget />
           <MemoLiquidityGapCard gap={totalReceivable - overdueTotal} isVisible={isVisible('dashboard_liquidity')} toggleVisibility={() => toggleVisibility('dashboard_liquidity')} />
           <MemoStuckProcessesCard count={stuckInProtocol + stuckInJudicial} onAction={() => window.location.href = '/processos'} />
@@ -1038,18 +1038,18 @@ export default function Page() {
         </div>
 
         {/* Task Kanban — o título é renderizado pelo próprio componente */}
-        <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+        <div className="bg-white p-3 rounded-3xl border border-slate-200 shadow-sm sm:p-6">
           <MemoTaskKanban />
         </div>
 
         {/* Bottlenecks (Prioritized) */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6">
           {can('processes.read') && (
             <motion.a 
               href="/processos"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:border-rose-300 transition-colors"
+              className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm hover:border-rose-300 transition-colors sm:p-6"
             >
               <div className="flex items-center gap-3 mb-6">
                 <div className="p-2 bg-rose-50 text-rose-600 rounded-lg">
@@ -1084,7 +1084,7 @@ export default function Page() {
               href="/processos"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:border-blue-300 transition-colors"
+              className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm hover:border-blue-300 transition-colors sm:p-6"
             >
               <div className="flex items-center gap-3 mb-6">
                 <div className="p-2 bg-blue-50 text-blue-600 rounded-lg">
@@ -1118,7 +1118,7 @@ export default function Page() {
         <SectionHeader id="financeiro" title="Financeiro" subtitle="Atrasos, recebimentos e projeções" />
 
         {/* Lists Row */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6">
           {/* Upcoming Deadlines */}
           
           {/* Overdue Installments */}
@@ -1127,7 +1127,7 @@ export default function Page() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3 }}
-              className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col"
+              className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:p-6"
             >
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-2">
@@ -1146,18 +1146,18 @@ export default function Page() {
               </div>
               
               <div className="flex-1 space-y-0">
-                <div className="grid grid-cols-[1fr,auto] gap-4 px-4 mb-2">
+                <div className="grid grid-cols-[minmax(0,1fr),auto] gap-4 px-2 sm:px-4 mb-2">
                   <span className="font-serif italic text-[11px] uppercase tracking-widest opacity-50">Cliente / Parcela</span>
                   <span className="font-serif italic text-[11px] uppercase tracking-widest opacity-50 text-right">Valor</span>
                 </div>
                 {overdueList.length > 0 ? (
                   overdueList.map((i: any) => (
-                    <div key={i.id} className="grid grid-cols-[1fr,auto] gap-4 items-center px-4 py-3 border-b border-rose-100 hover:bg-rose-900 hover:text-rose-50 transition-colors cursor-pointer rounded-lg">
+                    <div key={i.id} className="grid grid-cols-[minmax(0,1fr),auto] gap-3 items-center px-2 py-3 sm:gap-4 sm:px-4 border-b border-rose-100 hover:bg-rose-900 hover:text-rose-50 transition-colors cursor-pointer rounded-lg">
                       <div>
-                        <p className="text-sm font-semibold">{i.clientName}</p>
+                        <p className="truncate text-sm font-semibold">{i.clientName}</p>
                         <p className="text-xs opacity-70">Parcela {i.installmentNumber} • Venceu em {formatDate(i.dueDate)}</p>
                       </div>
-                      <div className="text-sm font-bold font-mono">
+                      <div className="whitespace-nowrap text-sm font-bold font-mono">
                         {formatCurrency((Number(i.amount) || 0) - (Number(i.amountPaid) || 0), isVisible('dashboard_overdue'))}
                       </div>
                     </div>
@@ -1178,7 +1178,7 @@ export default function Page() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.35 }}
-              className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col"
+              className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:p-6"
             >
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-2">
@@ -1218,7 +1218,7 @@ export default function Page() {
           <motion.div 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col"
+            className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:p-6"
           >
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-2">
@@ -1239,7 +1239,7 @@ export default function Page() {
             <div className="flex-1 space-y-6">
               <div>
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Êxito Estimado ({formatPercent(currentWinRate)})</p>
-                <h4 className="text-3xl font-bold text-blue-600 tracking-tight">
+                <h4 className="break-words text-2xl font-bold text-blue-600 tracking-tight sm:text-3xl">
                   {formatCurrency(estimatedFutureRevenue, isVisible('pipeline_revenue'))}
                 </h4>
                 <p className="text-xs text-slate-500 mt-1">
@@ -1253,7 +1253,7 @@ export default function Page() {
                   {topAreas.length > 0 ? topAreas.map((area, idx) => (
                     <div key={idx} className="space-y-1">
                       <div className="flex justify-between text-[10px] font-bold">
-                        <span className="text-slate-700 truncate max-w-[150px]">{area.name}</span>
+                        <span className="min-w-0 flex-1 truncate text-slate-700">{area.name}</span>
                         <span className="text-slate-500">{area.percent.toFixed(0)}%</span>
                       </div>
                       <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
@@ -1284,12 +1284,12 @@ export default function Page() {
         <SectionHeader id="relatorios" title="Análise e relatórios" subtitle="Pareceres, riscos e demonstrativos" />
 
         {/* AI Insights & Risk Analysis */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-6">
           {/* AI Insight Card */}
           <motion.div 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-gradient-to-br from-blue-600 to-violet-700 p-6 rounded-2xl border border-blue-500 shadow-xl lg:col-span-2 text-white relative overflow-hidden"
+            className="bg-gradient-to-br from-blue-600 to-violet-700 p-4 rounded-2xl border border-blue-500 shadow-xl xl:col-span-2 text-white relative overflow-hidden sm:p-6"
           >
             <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
               <Sparkles size={120} />
@@ -1314,7 +1314,7 @@ export default function Page() {
               <button 
                 onClick={generateRuleBasedInsight}
                 disabled={isGeneratingInsight}
-                className="text-xs font-bold bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg backdrop-blur-md transition-all flex items-center gap-2"
+                className="flex min-h-[40px] shrink-0 items-center gap-2 rounded-lg bg-white/20 px-3 py-1.5 text-xs font-bold backdrop-blur-md transition-all hover:bg-white/30 md:min-h-0"
               >
                 {isGeneratingInsight ? <div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <RotateCcw size={14} />}
                 Recalcular
@@ -1339,16 +1339,16 @@ export default function Page() {
           <motion.div 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm"
+            className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm sm:p-6"
           >
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-rose-50 text-rose-600 rounded-lg">
+            <div className="flex items-center justify-between gap-2 mb-4 sm:mb-6">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="shrink-0 p-2 bg-rose-50 text-rose-600 rounded-lg">
                   <ShieldAlert size={20} />
                 </div>
                 <h3 className="text-lg font-bold text-slate-900">Risco de Abandono</h3>
               </div>
-              <span className="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-1 rounded-lg">
+              <span className="shrink-0 whitespace-nowrap text-xs font-bold text-rose-600 bg-rose-50 px-2 py-1 rounded-lg">
                 {churnRiskProcesses.length} Críticos
               </span>
             </div>
@@ -1359,7 +1359,7 @@ export default function Page() {
                   <div key={p.id} className="p-3 rounded-xl border border-slate-100 hover:border-rose-200 transition-colors group">
                     <div className="flex items-center justify-between mb-1">
                       <p className="text-sm font-bold text-slate-900 truncate flex-1">{p.number}</p>
-                      <span className="text-[10px] font-bold text-rose-50 uppercase">Sem Movimentação</span>
+                      <span className="shrink-0 whitespace-nowrap text-[10px] font-bold text-rose-500 uppercase">Sem Movimentação</span>
                     </div>
                     <div className="flex items-center justify-between">
                       <p className="text-xs text-slate-500 truncate">{p.client}</p>
@@ -1378,7 +1378,7 @@ export default function Page() {
             </div>
             
             {churnRiskProcesses.length > 0 && (
-              <button className="w-full mt-4 py-2 text-xs font-bold text-blue-600 hover:bg-blue-50 rounded-lg transition-colors">
+              <button className="min-h-[44px] w-full mt-4 py-2 text-xs font-bold text-blue-600 hover:bg-blue-50 rounded-lg transition-colors md:min-h-0">
                 Ver todos os riscos
               </button>
             )}
@@ -1414,9 +1414,9 @@ export default function Page() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.4 }}
-            className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm"
+            className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm sm:p-6"
           >
-            <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center justify-between mb-4 sm:mb-6">
               <h3 className="text-lg font-bold text-slate-900">Atividades Recentes</h3>
               <div className="p-2 bg-blue-50 rounded-lg text-blue-500">
                 <Clock size={20} />
@@ -1441,12 +1441,12 @@ export default function Page() {
                       <p className="text-sm font-medium text-slate-900 truncate">
                         <span className="font-bold">{log.performer?.name || 'Sistema'}</span> {actionTranslations[log.action]?.toLowerCase()} em <span className="font-bold">{tableTranslations[log.table_name] || log.table_name}</span>
                       </p>
-                      <p className="text-xs text-slate-500 mt-0.5">
+                      <p className="mt-0.5 break-words text-xs text-slate-500">
                         ID do registro: #{log.record_id} • {new Date(log.performed_at).toLocaleString('pt-BR')}
                       </p>
                     </div>
 
-                    <div className="text-xs font-medium text-slate-400 whitespace-nowrap">
+                    <div className="shrink-0 text-xs font-medium text-slate-400 whitespace-nowrap">
                       {new Date(log.performed_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
                     </div>
                   </div>

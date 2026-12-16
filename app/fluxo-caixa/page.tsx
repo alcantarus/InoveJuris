@@ -75,7 +75,7 @@ const StatCard = ({ stat, isVisible, toggleVisibility }: { stat: any, isVisible:
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all duration-300 hover:shadow-lg"
+      className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-300 hover:shadow-lg sm:p-5"
     >
       {/* Blue → cyan accent bar shared by the SYNAPSE KPI cards */}
       <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
@@ -238,7 +238,7 @@ export default function FluxoCaixaPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-10 pb-10">
+      <div className="space-y-6 sm:space-y-8">
         {/* Header Section */}
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div className="min-w-0">
@@ -289,15 +289,15 @@ export default function FluxoCaixaPage() {
         )}
 
         {/* KPI Grid */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4 2xl:grid-cols-7">
           {stats.map((stat, index) => (
             <StatCard key={stat.label} stat={stat} isVisible={isVisible} toggleVisibility={toggleVisibility} />
           ))}
         </div>
 
-        <div className="space-y-8">
+        <div className="space-y-4 sm:space-y-8">
           {/* Daily Flow Chart */}
-          <div className="relative w-full overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="relative w-full overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
             <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h3 className="text-lg font-bold tracking-tight text-slate-900">Fluxo Diário</h3>
@@ -315,9 +315,9 @@ export default function FluxoCaixaPage() {
               </div>
             </div>
             
-            <div className="h-[380px] w-full">
+            <div className="h-[260px] w-full sm:h-[340px] lg:h-[380px]">
               <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                <BarChart data={dailyChartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                <BarChart data={dailyChartData} margin={{ top: 10, right: 4, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f8fafc" />
                   <XAxis 
                     dataKey="name" 
@@ -328,6 +328,7 @@ export default function FluxoCaixaPage() {
                     interval={4}
                   />
                   <YAxis 
+                    width={52}
                     axisLine={false} 
                     tickLine={false} 
                     tick={{ fill: '#94a3b8', fontSize: 11, fontWeight: 600 }} 
@@ -346,15 +347,15 @@ export default function FluxoCaixaPage() {
                     labelStyle={{ marginBottom: '8px', color: '#64748b', fontWeight: 'bold' }}
                     formatter={(value: any) => [formatCurrency(value, isVisible('cashflow_all')), '']}
                   />
-                  <Bar dataKey="Entradas" fill="#10b981" radius={[6, 6, 0, 0]} barSize={12} />
-                  <Bar dataKey="Saídas" fill="#f43f5e" radius={[6, 6, 0, 0]} barSize={12} />
+                  <Bar dataKey="Entradas" fill="#10b981" radius={[6, 6, 0, 0]} maxBarSize={12} />
+                  <Bar dataKey="Saídas" fill="#f43f5e" radius={[6, 6, 0, 0]} maxBarSize={12} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </div>
 
           {/* Accounts Summary (Compact) */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
             <div className="mb-6 flex items-center justify-between">
               <div>
                 <div className="flex items-center gap-2">
@@ -374,7 +375,7 @@ export default function FluxoCaixaPage() {
               </Link>
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
               {data.accounts.length > 0 ? (
                 data.accounts.map((account, idx) => (
                   <motion.button 
@@ -384,22 +385,22 @@ export default function FluxoCaixaPage() {
                     transition={{ delay: idx * 0.1 }}
                     onClick={() => setSelectedAccountId(selectedAccountId === account.id ? 'all' : account.id)}
                     className={cn(
-                      "group relative overflow-hidden rounded-2xl border p-5 text-left transition-all duration-300",
+                      "group relative overflow-hidden rounded-2xl border p-4 text-left transition-all duration-300 sm:p-5",
                       selectedAccountId === account.id 
                         ? "border-blue-600 bg-blue-600 text-white shadow-lg shadow-blue-200/60" 
                         : "border-slate-200 bg-white hover:border-slate-300 hover:shadow-md"
                     )}
                   >
                     <div className="relative z-10 mb-4 flex items-center justify-between">
-                      <div className="flex items-center gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
                         <div className={cn(
-                          "grid h-9 w-9 place-items-center rounded-[10px] transition-colors",
+                          "grid h-9 w-9 shrink-0 place-items-center rounded-[10px] transition-colors",
                           selectedAccountId === account.id ? "bg-white/20 text-white" : "bg-blue-50 text-blue-600"
                         )}>
                           <CreditCard size={18} />
                         </div>
                         <span className={cn(
-                          "font-bold tracking-tight text-sm",
+                          "truncate font-bold tracking-tight text-sm",
                           selectedAccountId === account.id ? "text-white" : "text-slate-900"
                         )}>{account.name}</span>
                       </div>
@@ -411,7 +412,7 @@ export default function FluxoCaixaPage() {
                         selectedAccountId === account.id ? "text-white/70" : "text-slate-500"
                       )}>Saldo</p>
                       <p className={cn(
-                        "text-lg font-extrabold tracking-tight",
+                        "break-words text-lg font-extrabold tracking-tight",
                         selectedAccountId === account.id ? "text-white" : "text-slate-900"
                       )}>
                         {formatCurrency(account.current_balance, isVisible('cashflow_all'))}
@@ -420,7 +421,7 @@ export default function FluxoCaixaPage() {
                   </motion.button>
                 ))
               ) : (
-                <div className="col-span-4 text-center py-8 text-slate-300">
+                <div className="col-span-full text-center py-8 text-slate-300">
                   <p className="text-sm font-bold">Nenhuma conta encontrada</p>
                 </div>
               )}
@@ -431,7 +432,7 @@ export default function FluxoCaixaPage() {
 
         {/* Recent Transactions / Bank Statement */}
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex flex-col justify-between gap-6 border-b border-slate-100 p-6 md:flex-row md:items-center">
+          <div className="flex flex-col justify-between gap-4 border-b border-slate-100 p-4 sm:p-6 md:flex-row md:items-center md:gap-6">
             <div>
               <div className="flex items-center gap-3">
                 <div className="grid h-9 w-9 place-items-center rounded-[10px] bg-blue-50 text-blue-600">
@@ -455,13 +456,13 @@ export default function FluxoCaixaPage() {
               </p>
             </div>
             
-            <div className="flex items-center gap-4">
-              <div className="relative">
+            <div className="flex w-full items-center gap-4 md:w-auto">
+              <div className="relative w-full md:w-auto">
                 <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
                   <Filter size={14} />
                 </div>
                 <select 
-                  className="cursor-pointer appearance-none rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-10 text-sm font-semibold text-slate-700 focus:ring-2 focus:ring-blue-500"
+                  className="min-h-[44px] w-full cursor-pointer appearance-none rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-10 text-sm font-semibold text-slate-700 focus:ring-2 focus:ring-blue-500 md:w-auto"
                   value={selectedAccountId}
                   onChange={(e) => setSelectedAccountId(e.target.value)}
                 >
@@ -481,7 +482,7 @@ export default function FluxoCaixaPage() {
             </div>
           </div>
           
-          <div className="hidden md:block overflow-x-auto">
+          <div className="syn-scroll hidden overflow-x-auto lg:block">
             <table className="w-full text-left border-collapse table-fixed min-w-[800px]">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/50">
@@ -552,7 +553,7 @@ export default function FluxoCaixaPage() {
           </div>
 
           {/* Mobile Card View */}
-          <div className="md:hidden divide-y divide-slate-100">
+          <div className="divide-y divide-slate-100 lg:hidden">
             {statementTransactions.map((transaction) => (
               <div key={transaction.id} className="p-4 space-y-3">
                 <CardField label="Descrição">
@@ -587,7 +588,7 @@ export default function FluxoCaixaPage() {
             )}
           </div>
           
-          <div className="flex items-center justify-center border-t border-slate-100 bg-slate-50/50 p-6">
+          <div className="flex items-center justify-center border-t border-slate-100 bg-slate-50/50 p-4 sm:p-6">
             <Link 
               href="/fluxo-caixa/movimentacoes" 
               className={BTN_OUTLINE}

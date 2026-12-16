@@ -298,8 +298,8 @@ export default function DoencasPage() {
         </div>
 
         <div className="overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
-          <div className="syn-scroll overflow-x-auto">
-            <table className="hidden w-full min-w-[720px] border-collapse text-left md:table">
+          <div className="ij-table-wrap syn-scroll overflow-x-auto">
+            <table className="hidden w-full min-w-[720px] border-collapse text-left lg:table">
               <thead className="border-b border-[#dfe8f3] bg-gradient-to-b from-[#f9fbfe] to-[#f3f7fb]">
                 <tr>
                   <th className="p-4 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6f83a0]">CID</th>
@@ -334,7 +334,7 @@ export default function DoencasPage() {
           </div>
 
           {/* Mobile Card View */}
-          <div className="space-y-3 bg-[#f8fbff] p-3 md:hidden">
+          <div className="space-y-3 bg-[#f8fbff] p-3 lg:hidden">
             {filteredDiseases.map((disease) => (
               <div key={disease.id} className="space-y-3 rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_4px_14px_rgba(20,35,70,.04)] transition-colors hover:bg-[#f6faff]">
                 <CardField label="CID">

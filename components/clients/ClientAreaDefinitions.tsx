@@ -251,7 +251,7 @@ export function ClientAreaDefinitions({ clientId, lawAreaId, lawAreaName, podeEx
       ) : erro ? (
         <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-2 text-xs text-red-700" role="alert">
           <AlertTriangle className="h-4 w-4" /> {erro}
-          <button type="button" className="ml-auto font-bold underline" onClick={() => void carregar()}>Tentar de novo</button>
+          <button type="button" className="ml-auto inline-flex min-h-[40px] shrink-0 items-center font-bold underline md:min-h-0" onClick={() => void carregar()}>Tentar de novo</button>
         </div>
       ) : itens.length === 0 ? (
         <p className="py-3 text-xs text-slate-500">Nenhum campo personalizado nesta área. Crie o primeiro.</p>
@@ -261,7 +261,7 @@ export function ClientAreaDefinitions({ clientId, lawAreaId, lawAreaName, podeEx
             <li key={item.id} className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-semibold text-slate-800">{item.label}</span>
+                  <span className="min-w-0 break-words text-sm font-semibold text-slate-800">{item.label}</span>
                   <code className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">{item.field_key}</code>
                   <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-500">{item.value_type} · {item.cardinality}</span>
                   {item.state === 'active' && <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700"><CheckCircle2 className="h-3 w-3" /> ativo</span>}
@@ -272,22 +272,22 @@ export function ClientAreaDefinitions({ clientId, lawAreaId, lawAreaName, podeEx
               </div>
               <div className="flex shrink-0 flex-wrap items-center gap-1">
                 {item.state === 'draft' && (
-                  <button type="button" className={BTN_ICON} title="Ativar" aria-label={`Ativar ${item.label}`} disabled={ocupado === item.id} onClick={() => void ativar(item)}>
+                  <button type="button" className={`${BTN_ICON} grid h-10 w-10 shrink-0 place-items-center md:h-auto md:w-auto`} title="Ativar" aria-label={`Ativar ${item.label}`} disabled={ocupado === item.id} onClick={() => void ativar(item)}>
                     <CheckCircle2 className="h-4 w-4" />
                   </button>
                 )}
                 {item.state !== 'retired' && (
                   <>
-                    <button type="button" className={BTN_ICON} title="Editar" aria-label={`Editar ${item.label}`} onClick={() => abrirEdicao(item)}>
+                    <button type="button" className={`${BTN_ICON} grid h-10 w-10 shrink-0 place-items-center md:h-auto md:w-auto`} title="Editar" aria-label={`Editar ${item.label}`} onClick={() => abrirEdicao(item)}>
                       <Pencil className="h-4 w-4" />
                     </button>
-                    <button type="button" className={BTN_ICON} title="Retirar (preserva histórico)" aria-label={`Retirar ${item.label}`} onClick={() => { setRetirando(item); setMotivo('') }}>
+                    <button type="button" className={`${BTN_ICON} grid h-10 w-10 shrink-0 place-items-center md:h-auto md:w-auto`} title="Retirar (preserva histórico)" aria-label={`Retirar ${item.label}`} onClick={() => { setRetirando(item); setMotivo('') }}>
                       <X className="h-4 w-4" />
                     </button>
                   </>
                 )}
                 {podeExcluir && (
-                  <button type="button" className={BTN_ICON} title="Ver dependências / excluir" aria-label={`Dependências de ${item.label}`} disabled={ocupado === item.id} onClick={() => void verDependencias(item)}>
+                  <button type="button" className={`${BTN_ICON} grid h-10 w-10 shrink-0 place-items-center md:h-auto md:w-auto`} title="Ver dependências / excluir" aria-label={`Dependências de ${item.label}`} disabled={ocupado === item.id} onClick={() => void verDependencias(item)}>
                     <Trash2 className="h-4 w-4" />
                   </button>
                 )}
@@ -302,7 +302,7 @@ export function ClientAreaDefinitions({ clientId, lawAreaId, lawAreaName, podeEx
           <div className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-2xl bg-white shadow-xl sm:rounded-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
               <h4 id="form-campo-titulo" className="text-sm font-bold text-slate-900">{editando ? 'Editar campo' : 'Novo campo personalizado'} · {lawAreaName}</h4>
-              <button type="button" className={BTN_ICON} onClick={() => setFormAberto(false)} aria-label="Fechar"><X className="h-4 w-4" /></button>
+              <button type="button" className={`${BTN_ICON} grid h-10 w-10 shrink-0 place-items-center md:h-auto md:w-auto`} onClick={() => setFormAberto(false)} aria-label="Fechar"><X className="h-4 w-4" /></button>
             </div>
             <div className="grid gap-4 px-5 py-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
@@ -353,12 +353,12 @@ export function ClientAreaDefinitions({ clientId, lawAreaId, lawAreaName, podeEx
                 <p className="mt-1 text-[10px] text-slate-500">{ajudaDe(SENSIBILIDADES, form.sensitivity)}</p>
               </div>
               <div className="flex flex-col gap-2 text-sm text-slate-700">
-                <label className="flex items-center gap-2"><input type="checkbox" checked={form.is_required} onChange={(e) => setForm({ ...form, is_required: e.target.checked })} /> Preenchimento obrigatório</label>
-                <label className="flex items-center gap-2"><input type="checkbox" checked={form.can_read} onChange={(e) => setForm({ ...form, can_read: e.target.checked })} /> Pode ser visualizado</label>
-                <label className="flex items-center gap-2"><input type="checkbox" checked={form.can_update} onChange={(e) => setForm({ ...form, can_update: e.target.checked })} /> Pode ser alterado</label>
+                <label className="flex min-h-[40px] items-center gap-2 md:min-h-0"><input type="checkbox" checked={form.is_required} onChange={(e) => setForm({ ...form, is_required: e.target.checked })} /> Preenchimento obrigatório</label>
+                <label className="flex min-h-[40px] items-center gap-2 md:min-h-0"><input type="checkbox" checked={form.can_read} onChange={(e) => setForm({ ...form, can_read: e.target.checked })} /> Pode ser visualizado</label>
+                <label className="flex min-h-[40px] items-center gap-2 md:min-h-0"><input type="checkbox" checked={form.can_update} onChange={(e) => setForm({ ...form, can_update: e.target.checked })} /> Pode ser alterado</label>
               </div>
               <div className="flex flex-col gap-2 text-sm text-slate-700">
-                <label className="flex items-center gap-2"><input type="checkbox" checked={form.searchable} onChange={(e) => setForm({ ...form, searchable: e.target.checked })} /> Pode ser usado na busca</label>
+                <label className="flex min-h-[40px] items-center gap-2 md:min-h-0"><input type="checkbox" checked={form.searchable} onChange={(e) => setForm({ ...form, searchable: e.target.checked })} /> Pode ser usado na busca</label>
                 {form.searchable && (
                   <>
                     <select className="rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm" value={form.search_mode} onChange={(e) => setForm({ ...form, search_mode: e.target.value })} aria-label="Como a busca deve encontrar o valor">
@@ -380,8 +380,8 @@ export function ClientAreaDefinitions({ clientId, lawAreaId, lawAreaName, podeEx
       )}
 
       {retirando && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/40 p-4" role="dialog" aria-modal="true" aria-labelledby="retirar-titulo">
-          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-slate-900/40 p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="retirar-titulo">
+          <div className="my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-xl">
             <h4 id="retirar-titulo" className="text-sm font-bold text-slate-900">Retirar “{retirando.label}”?</h4>
             <p className="mt-1 text-xs text-slate-500">O campo deixa de aceitar novos preenchimentos. Valores e auditoria existentes são preservados.</p>
             <label className="mb-1 mt-3 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500" htmlFor="retirar-motivo">Motivo (obrigatório)</label>
@@ -395,8 +395,8 @@ export function ClientAreaDefinitions({ clientId, lawAreaId, lawAreaName, podeEx
       )}
 
       {dependencias && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/40 p-4" role="dialog" aria-modal="true" aria-labelledby="deps-titulo">
-          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-slate-900/40 p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="deps-titulo">
+          <div className="my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-xl">
             <h4 id="deps-titulo" className="flex items-center gap-2 text-sm font-bold text-slate-900"><ShieldAlert className="h-4 w-4 text-amber-600" /> Dependências de “{dependencias.item.label}”</h4>
             <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
               <div className="rounded-xl border border-slate-200 p-2"><div className="text-lg font-black">{dependencias.dados.values}</div>valores</div>

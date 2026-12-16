@@ -16,7 +16,7 @@ export function LeadKpiHeader({ leads }: KpiProps) {
   const conversionRate = total > 0 ? Math.round((atendidio / total) * 100) : 0
   
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+    <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
       <KpiCard title="Leads Ativos" value={activeLeads} icon={Users} color="text-blue-600" />
       <KpiCard title="Taxa de Conversão" value={formatPercent(conversionRate, true, 0)} icon={Target} color="text-emerald-600" />
       <KpiCard title="Tempo Médio Resposta" value="2h" icon={Clock} color="text-amber-600" />
@@ -26,7 +26,7 @@ export function LeadKpiHeader({ leads }: KpiProps) {
 
 function KpiCard({ title, value, icon: Icon, color }: { title: string, value: string | number, icon: any, color: string }) {
   return (
-    <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
+    <div className="rounded-2xl bg-white p-4 sm:p-6 border border-slate-200 shadow-sm flex items-center gap-4">
       <div className={cn("p-3 rounded-xl bg-slate-100", color)}>
         <Icon size={24} />
       </div>

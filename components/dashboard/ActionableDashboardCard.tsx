@@ -26,7 +26,7 @@ export const ActionableDashboardCard: React.FC<ActionableDashboardCardProps> = (
   className
 }) => {
   return (
-    <div className={cn("bg-white p-6 rounded-3xl border border-slate-200 shadow-sm", className)}>
+    <div className={cn("bg-white p-4 rounded-3xl border border-slate-200 shadow-sm sm:p-6", className)}>
       <div className="flex items-center gap-3 mb-6">
         <div className="p-2 bg-slate-100 rounded-xl text-slate-600">
           <Icon size={20} />
@@ -39,14 +39,14 @@ export const ActionableDashboardCard: React.FC<ActionableDashboardCardProps> = (
       ) : (
         <div className="space-y-4">
           {items.map((item) => (
-            <div key={item.id} className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100">
-              <div>
-                <p className="text-sm font-semibold text-slate-900">{item.title}</p>
-                <p className="text-xs text-slate-500">{item.subtitle}</p>
+            <div key={item.id} className="flex flex-col gap-3 p-3 bg-slate-50 rounded-2xl border border-slate-100 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+              <div className="min-w-0">
+                <p className="break-words text-sm font-semibold text-slate-900">{item.title}</p>
+                <p className="break-words text-xs text-slate-500">{item.subtitle}</p>
               </div>
               <button 
                 onClick={item.onAction}
-                className={BTN_OUTLINE}
+                className={`${BTN_OUTLINE} min-h-[44px] shrink-0 sm:min-h-0`}
               >
                 {item.actionLabel}
               </button>

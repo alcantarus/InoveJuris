@@ -283,22 +283,22 @@ export default function ContasBancariasPage() {
           }
         />
 
-        <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-          <div className="flex flex-wrap gap-2 items-center">
-            <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div className="grid w-full grid-cols-1 gap-2 min-[420px]:grid-cols-2 md:w-auto">
+            <div className="flex min-h-[44px] min-w-0 items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2">
               <span className="text-xs text-slate-500 font-medium">De:</span>
               <input 
                 type="date"
-                className="bg-transparent text-sm outline-none text-slate-700"
+                className="w-full min-w-0 bg-transparent text-sm outline-none text-slate-700"
                 value={startDate}
                 onChange={e => setStartDate(e.target.value)}
               />
             </div>
-            <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2">
+            <div className="flex min-h-[44px] min-w-0 items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2">
               <span className="text-xs text-slate-500 font-medium">Até:</span>
               <input 
                 type="date"
-                className="bg-transparent text-sm outline-none text-slate-700"
+                className="w-full min-w-0 bg-transparent text-sm outline-none text-slate-700"
                 value={endDate}
                 onChange={e => setEndDate(e.target.value)}
               />
@@ -316,20 +316,20 @@ export default function ContasBancariasPage() {
           </div>
         ) : null}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-3">
           {accounts.map((account) => (
             <motion.div 
               key={account.id}
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-all hover:shadow-md"
+              className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all hover:shadow-md sm:p-6"
             >
               <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
               <div className="flex items-start justify-between mb-4">
                 <div className="grid h-11 w-11 place-items-center rounded-[10px] bg-blue-50 text-blue-600">
                   <Wallet size={22} />
                 </div>
-                <div className="flex items-center gap-1 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+                <div className="flex items-center gap-1 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-within:opacity-100 transition-opacity">
                   <BtnAcao
                     slug="cashflow.update"
                     type="button"
@@ -352,7 +352,7 @@ export default function ContasBancariasPage() {
               </div>
               
               <div>
-                <h3 className="text-lg font-bold text-slate-900">{account.name}</h3>
+                <h3 className="break-words text-lg font-bold text-slate-900">{account.name}</h3>
                 <p className="text-sm text-slate-500 uppercase font-medium tracking-wider">{account.type}</p>
               </div>
 
@@ -373,13 +373,13 @@ export default function ContasBancariasPage() {
                      </div>
                      <div className="pt-2 border-t border-slate-50 flex justify-between items-end">
                         <span className="text-xs text-slate-400 font-medium uppercase">Saldo Final</span>
-                        <span className="text-xl font-bold text-slate-900">{formatCurrency(account.current_balance, isVisible('cashflow_all'))}</span>
+                        <span className="break-words text-right text-xl font-bold text-slate-900">{formatCurrency(account.current_balance, isVisible('cashflow_all'))}</span>
                      </div>
                    </>
                 ) : (
                     <>
                         <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">Saldo Atual</p>
-                        <p className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">
+                        <p className="mt-1 break-words text-2xl font-extrabold tracking-tight text-slate-900">
                         {formatCurrency(account.current_balance, isVisible('cashflow_all'))}
                         </p>
                     </>
@@ -389,7 +389,7 @@ export default function ContasBancariasPage() {
           ))}
 
           {accounts.length === 0 && (
-            <div className="md:col-span-2 lg:col-span-3 p-12 bg-slate-50 border-2 border-dashed border-slate-200 rounded-2xl text-center">
+            <div className="col-span-full p-8 bg-slate-50 border-2 border-dashed border-slate-200 rounded-2xl text-center sm:p-12">
               <CreditCard className="mx-auto text-slate-300 mb-4" size={48} />
               <h3 className="text-lg font-semibold text-slate-900">Nenhuma conta cadastrada</h3>
               <p className="text-slate-500 mt-1">Cadastre sua primeira conta bancária ou caixa para começar.</p>
@@ -458,7 +458,7 @@ export default function ContasBancariasPage() {
               )}
             </FormSection>
 
-            <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
+            <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
               <button 
                 type="button"
                 onClick={() => setIsModalOpen(false)}

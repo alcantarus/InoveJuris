@@ -33,7 +33,7 @@ import { RoleBadges } from './ParceirosPage'
 // visual da aba Indicador.
 // ---------------------------------------------------------------------------
 const INPUT = 'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10'
-const BTN = 'inline-flex items-center gap-1.5 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700 disabled:opacity-50'
+const BTN = 'inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold md:min-h-0 text-slate-600 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700 disabled:opacity-50'
 const BTN_PRIMARY = 'inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition hover:from-blue-700 hover:to-cyan-600 disabled:opacity-50'
 const CARD = 'relative overflow-hidden rounded-[18px] border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]'
 const LABEL = 'text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
@@ -455,7 +455,7 @@ function ClienteTab({ p, extras }: { p: Parceiro; extras: FichaExtras | null }) 
             text="Quando um contrato for firmado com este cliente, ele aparece aqui com data, valor e situação." />
         ) : (
           <>
-            <div className="syn-scroll hidden overflow-x-auto md:block">
+            <div className="syn-scroll hidden overflow-x-auto xl:block">
               <table className="w-full min-w-[760px] border-collapse text-left">
                 <thead>
                   <tr className={TABLE_HEAD}>
@@ -499,7 +499,7 @@ function ClienteTab({ p, extras }: { p: Parceiro; extras: FichaExtras | null }) 
                 </tbody>
               </table>
             </div>
-            <div className="divide-y divide-[#e8eef5] md:hidden">
+            <div className="divide-y divide-[#e8eef5] xl:hidden">
               {contracts.map((c: any) => (
                 <div key={c.id} className="space-y-3 p-4">
                   <div className="flex items-start justify-between gap-3">
@@ -541,7 +541,7 @@ function ClienteTab({ p, extras }: { p: Parceiro; extras: FichaExtras | null }) 
             text="Quando um processo for vinculado a este cliente, ele aparece aqui com número, área e situação." />
         ) : (
           <>
-            <div className="syn-scroll hidden overflow-x-auto md:block">
+            <div className="syn-scroll hidden overflow-x-auto xl:block">
               <table className="w-full min-w-[760px] border-collapse text-left">
                 <thead>
                   <tr className={TABLE_HEAD}>
@@ -573,7 +573,7 @@ function ClienteTab({ p, extras }: { p: Parceiro; extras: FichaExtras | null }) 
                 </tbody>
               </table>
             </div>
-            <div className="divide-y divide-[#e8eef5] md:hidden">
+            <div className="divide-y divide-[#e8eef5] xl:hidden">
               {processes.map((r: any) => (
                 <div key={r.id} className="space-y-3 p-4">
                   <div className="flex items-start justify-between gap-3">
@@ -634,7 +634,7 @@ function FornecedorTab({ p, extras, clientId, onMsg }: {
             text="Este fornecedor não tem contas a pagar no momento." />
         ) : (
           <>
-            <div className="syn-scroll hidden overflow-x-auto md:block">
+            <div className="syn-scroll hidden overflow-x-auto xl:block">
               <table className="w-full min-w-[640px] border-collapse text-left">
                 <thead>
                   <tr className={TABLE_HEAD}>
@@ -659,7 +659,7 @@ function FornecedorTab({ p, extras, clientId, onMsg }: {
                 </tbody>
               </table>
             </div>
-            <div className="divide-y divide-[#e8eef5] md:hidden">
+            <div className="divide-y divide-[#e8eef5] xl:hidden">
               {payables.map((r: any) => (
                 <div key={r.id} className="space-y-3 p-4">
                   <div className="flex items-start justify-between gap-3">
@@ -1102,7 +1102,7 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
         <span className="flex flex-wrap items-center gap-2">
           {payments.length > 0 && (
             <button type="button" onClick={() => setExpanded(expanded === contract.id ? null : contract.id)}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:underline">
+              className="inline-flex min-h-[40px] items-center gap-1 text-xs font-semibold text-blue-700 hover:underline md:min-h-0">
               <ChevronDown size={14} className={expanded === contract.id ? 'rotate-180 transition-transform' : 'transition-transform'} />
               Histórico ({payments.length})
             </button>
@@ -1111,7 +1111,7 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
             title="Marcação manual de controle. Não altera saldo nem pagamentos — quem manda no saldo é o registro de pagamento."
             onClick={() => void run(`paid-${contract.id}`, () => toggleCommissionPaid(contract.id, row.commissionPaid),
               row.commissionPaid ? 'Marcação manual removida.' : 'Comissão marcada como paga (marcação manual).')}
-            className="text-xs font-semibold text-slate-500 underline-offset-2 hover:text-blue-700 hover:underline disabled:opacity-40">
+            className="inline-flex min-h-[40px] items-center text-xs font-semibold text-slate-500 underline-offset-2 hover:text-blue-700 hover:underline disabled:opacity-40 md:min-h-0">
             {row.commissionPaid ? 'Desmarcar paga (manual)' : 'Marcar como paga (manual)'}
           </BtnAcao>
         </span>
@@ -1149,7 +1149,7 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
           </div>
         </div>
 
-        <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-slate-600">
+        <label className="flex min-h-[40px] cursor-pointer flex-wrap items-center gap-2 text-sm font-semibold text-slate-600 md:min-h-0">
           <input type="checkbox" checked={onlyBalance} onChange={(e) => setOnlyBalance(e.target.checked)}
             className="h-4 w-4 rounded border-slate-300 accent-blue-600" />
           Só com saldo a pagar
@@ -1157,8 +1157,8 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
         </label>
 
         <div className="overflow-hidden rounded-xl border border-[#e3e8f2] bg-white">
-          <div className="hidden overflow-x-auto md:block">
-            <table className="hidden w-full min-w-[800px] border-collapse text-left md:table">
+          <div className="syn-scroll hidden overflow-x-auto xl:block">
+            <table className="hidden w-full min-w-[800px] border-collapse text-left xl:table">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
                   <th className="p-4">Contrato</th>
@@ -1199,7 +1199,7 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
             </table>
           </div>
 
-          <div className="divide-y divide-slate-100 md:hidden">
+          <div className="divide-y divide-slate-100 xl:hidden">
             {visibleContracts.length === 0 ? (
               <div className="p-6 text-center text-sm text-slate-500">
                 {contracts.length === 0 ? 'Nenhum contrato encontrado para este indicador.' : 'Nenhum contrato com saldo a pagar.'}
@@ -1257,7 +1257,7 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
               </p>
             )}
             <BtnAcao slug="indicators.update" type="button" disabled={busy || working} onClick={newFixedLink}
-              className="flex w-full items-center justify-center gap-2 rounded-lg border border-blue-200 bg-white px-4 py-2 font-medium text-blue-700 transition-colors hover:bg-[#f6faff] disabled:cursor-not-allowed disabled:opacity-40">
+              className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-lg border border-blue-200 bg-white px-4 py-2 font-medium text-blue-700 md:min-h-0 transition-colors hover:bg-[#f6faff] disabled:cursor-not-allowed disabled:opacity-40">
               {workingKey === 'fixed-link' ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />}
               Gerar Novo Link Fixo
             </BtnAcao>
@@ -1273,13 +1273,13 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
             </p>
             <div className="flex gap-2">
               <select aria-label="Validade do link temporário" value={tempHours} onChange={(e) => setTempHours(e.target.value)}
-                className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500">
+                className="min-h-[40px] min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm md:min-h-0 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500">
                 <option value="24">24 Horas</option>
                 <option value="48">48 Horas</option>
                 <option value="168">7 Dias</option>
               </select>
               <BtnAcao slug="indicators.update" type="button" disabled={busy || working} onClick={newTempLink}
-                className="flex items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-blue-600 px-4 py-2 font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40">
+                className="flex min-h-[40px] items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-blue-600 px-4 py-2 font-medium text-white md:min-h-0 transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40">
                 {workingKey === 'temp-link' ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
                 Gerar
               </BtnAcao>
@@ -1296,7 +1296,7 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
               </span>
             </p>
             <button type="button" onClick={() => void copyLink(lastGeneratedLink.token)}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-sm font-bold text-white transition-colors hover:bg-blue-700">
+              className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-sm font-bold text-white md:min-h-0 transition-colors hover:bg-blue-700">
               <Copy size={15} /> Copiar link
             </button>
           </div>
@@ -1306,13 +1306,13 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
           <div className="mb-3 flex items-center justify-between gap-3">
             <h4 className="font-semibold text-slate-800">Links Gerados</h4>
             <button type="button" onClick={() => void refreshTokens()}
-              className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 transition-colors hover:bg-[#f6faff] hover:text-blue-700">
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 md:min-h-0 transition-colors hover:bg-[#f6faff] hover:text-blue-700">
               <RefreshCw size={14} /> Atualizar
             </button>
           </div>
           <div className="overflow-hidden rounded-xl border border-[#e3e8f2] bg-white">
-            <div className="hidden md:block">
-              <table className="hidden w-full table-fixed border-collapse text-left md:table">
+            <div className="hidden xl:block">
+              <table className="hidden w-full table-fixed border-collapse text-left xl:table">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
                     <th className="w-[13%] px-2.5 py-3 font-medium">Tipo</th>
@@ -1344,13 +1344,13 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
                         <td className="px-2.5 py-3 text-right align-top">
                           <div className="flex items-center justify-end gap-1">
                             <button type="button" disabled title="Por segurança, o link só pode ser copiado ao gerar. Gere um novo link para copiar."
-                              className="cursor-not-allowed rounded p-1.5 text-slate-300">
+                              className="grid h-10 w-10 cursor-not-allowed place-items-center rounded text-slate-300 md:h-auto md:w-auto md:p-1.5">
                               <Copy size={16} />
                             </button>
                             <BtnAcao slug="indicators.update" type="button" disabled={busy || working}
                               onClick={() => toggleToken(token)}
                               title={token.is_active ? 'Revogar Acesso' : 'Reativar Acesso'}
-                              className={`rounded p-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${token.is_active ? 'text-slate-500 hover:bg-red-50 hover:text-red-600' : 'text-slate-500 hover:bg-emerald-50 hover:text-emerald-600'}`}>
+                              className={`grid h-10 w-10 place-items-center rounded transition-colors disabled:cursor-not-allowed disabled:opacity-40 md:h-auto md:w-auto md:p-1.5 ${token.is_active ? 'text-slate-500 hover:bg-red-50 hover:text-red-600' : 'text-slate-500 hover:bg-emerald-50 hover:text-emerald-600'}`}>
                               {workingKey === `token-${token.id}`
                                 ? <Loader2 size={16} className="animate-spin" />
                                 : token.is_active ? <PowerOff size={16} /> : <Power size={16} />}
@@ -1364,7 +1364,7 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
               </table>
             </div>
 
-            <div className="divide-y divide-slate-100 md:hidden">
+            <div className="divide-y divide-slate-100 xl:hidden">
               {tokens.length === 0 ? (
                 <div className="p-6 text-center text-sm text-slate-500">Nenhum link gerado para este indicador.</div>
               ) : tokens.map((token: any) => {
@@ -1430,19 +1430,19 @@ function CommissionPaymentFields({ contractId, balance, money, disabled, submitt
   return (
     <span className="flex flex-wrap items-center gap-2">
       <input aria-label={`Valor do pagamento do contrato ${contractId}`} inputMode="decimal"
-        className={`${INPUT} w-32`} placeholder="Valor (R$)" value={value} disabled={disabled}
+        className={`${INPUT} min-h-[40px] w-32 min-w-0 flex-1 basis-28 md:min-h-0`} placeholder="Valor (R$)" value={value} disabled={disabled}
         onChange={(e) => setValue(e.target.value)} />
       <button type="button" disabled={disabled} onClick={() => setValue(brlInputValue(balance))}
         title={`Preencher com o saldo inteiro (${money(balance)})`}
-        className="rounded-xl border border-blue-200 px-2.5 py-2 text-xs font-bold text-blue-700 transition-colors hover:bg-[#f6faff] disabled:opacity-40">
+        className="min-h-[40px] rounded-xl border border-blue-200 px-2.5 py-2 text-xs font-bold text-blue-700 md:min-h-0 transition-colors hover:bg-[#f6faff] disabled:opacity-40">
         Saldo inteiro
       </button>
       <input aria-label={`Descrição do pagamento do contrato ${contractId}`}
-        className={`${INPUT} w-44`} placeholder="Descrição (opcional)" value={description} disabled={disabled}
+        className={`${INPUT} min-h-[40px] w-44 min-w-0 flex-1 basis-36 md:min-h-0`} placeholder="Descrição (opcional)" value={description} disabled={disabled}
         onChange={(e) => setDescription(e.target.value)} />
       <BtnAcao slug="indicators.update" type="button" disabled={disabled || !!check.error}
         onClick={() => { onPay(value, description); setValue(''); setDescription('') }}
-        className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-2 text-xs font-bold text-white disabled:opacity-40">
+        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-2 text-xs font-bold text-white disabled:opacity-40 md:min-h-0">
         {submitting && <Loader2 size={14} className="animate-spin" />}
         {submitting ? 'Registrando…' : 'Registrar pagamento'}
       </BtnAcao>

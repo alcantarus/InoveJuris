@@ -152,7 +152,7 @@ export function WorkspaceTabs() {
               role="tab"
               aria-selected={isActive}
               onClick={() => router.push(path)}
-              className="max-w-[150px] truncate"
+              className="flex min-h-[40px] max-w-[120px] items-center truncate xl:max-w-[150px]"
               title={moduleLabel(path)}
             >
               {moduleLabel(path)}
@@ -160,7 +160,7 @@ export function WorkspaceTabs() {
             <button
               type="button"
               onClick={() => close(path)}
-              className="rounded p-0.5 text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-700"
+              className="grid h-6 w-6 shrink-0 place-items-center rounded text-slate-400 transition-colors hover:bg-slate-200 hover:text-slate-700"
               title="Fechar aba"
               aria-label={`Fechar aba ${moduleLabel(path)}`}
             >

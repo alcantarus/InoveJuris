@@ -349,6 +349,7 @@ export function NotificationBell() {
         aria-expanded={open}
         className={cn(
           BTN_ICON,
+          'relative grid h-11 w-11 place-items-center lg:h-9 lg:w-9',
           open && 'bg-[#edf5ff] text-[#2563eb]'
         )}
       >
@@ -361,7 +362,7 @@ export function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-2 w-[380px] max-w-[calc(100vw-2rem)]">
+        <div className="absolute right-0 top-full z-50 mt-2 w-[min(380px,calc(100vw-2rem))]">
           <span className="absolute -top-1.5 right-4 h-3 w-3 rotate-45 rounded-[2px] border-l border-t border-[#e3e8f2] bg-white" />
 
           <div className="overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-xl">
@@ -381,7 +382,7 @@ export function NotificationBell() {
               </button>
             </div>
 
-            <div className="max-h-[420px] overflow-y-auto">
+            <div className="max-h-[min(420px,calc(100dvh-10rem))] overflow-y-auto overscroll-contain">
               {loadingExtras && feed.length === 0 ? (
                 <div className="flex items-center justify-center gap-2 px-4 py-8 text-xs text-slate-500">
                   <Loader2 size={14} className="animate-spin" />

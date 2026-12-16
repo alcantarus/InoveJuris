@@ -25,7 +25,7 @@ export function GlobalPrivacyToggle({ compact = false }: GlobalPrivacyToggleProp
         title={label}
         aria-label={label}
         className={cn(
-          'inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold shadow-sm transition-all',
+          'inline-flex min-h-[40px] items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold shadow-sm transition-all',
           isGloballyHidden
             ? 'border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100'
             : 'border-slate-200 bg-white text-slate-500 hover:border-blue-300 hover:text-blue-600'
@@ -46,7 +46,7 @@ export function GlobalPrivacyToggle({ compact = false }: GlobalPrivacyToggleProp
       aria-label={label}
       aria-pressed={isGloballyHidden}
       className={cn(
-        'inline-flex items-center gap-2 rounded-2xl border px-4 py-2 text-sm font-semibold shadow-sm transition-all active:scale-95',
+        'inline-flex min-h-[44px] items-center gap-2 rounded-2xl border px-4 py-2 text-sm font-semibold shadow-sm transition-all active:scale-95',
         isGloballyHidden
           ? 'border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100'
           : 'border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-600 hover:shadow-md'

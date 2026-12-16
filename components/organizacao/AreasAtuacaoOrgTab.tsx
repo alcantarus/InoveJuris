@@ -168,8 +168,8 @@ export function AreasAtuacaoOrgTab({ organizationId }: { organizationId?: string
       {erro && (
         <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          <div className="flex-1"><div className="font-semibold">Não foi possível carregar</div><div className="text-xs">{erro}</div></div>
-          <button type="button" onClick={() => void carregar()} className="text-xs font-bold underline">Tentar de novo</button>
+          <div className="min-w-0 flex-1"><div className="font-semibold">Não foi possível carregar</div><div className="text-xs">{erro}</div></div>
+          <button type="button" onClick={() => void carregar()} className="inline-flex min-h-[40px] shrink-0 items-center text-xs font-bold underline md:min-h-0">Tentar de novo</button>
         </div>
       )}
 
@@ -218,7 +218,7 @@ export function AreasAtuacaoOrgTab({ organizationId }: { organizationId?: string
             {disponiveis.map((item) => (
               <li key={item.id} className="flex flex-col gap-2 border-t border-slate-100 px-4 py-3 first:border-t-0 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <div className="text-sm font-semibold text-slate-800">{item.name}</div>
+                  <div className="break-words text-sm font-semibold text-slate-800">{item.name}</div>
                   <code className="text-[10px] text-slate-500">{item.code}</code>
                 </div>
                 {podeEscrever && (

@@ -535,7 +535,7 @@ export default function LawyersPage() {
               {filteredLawyers.length} {filteredLawyers.length === 1 ? 'advogado' : 'advogados'}
             </span>
           </div>
-          <div className="flex items-center gap-2 overflow-x-auto border-t border-slate-100 pt-3 pb-0.5">
+          <div className="ij-tabbar flex items-center gap-2 overflow-x-auto border-t border-slate-100 pt-3 pb-0.5">
             {LAWYER_FILTERS.map(({ id, label }) => (
               <button
                 key={id}
@@ -543,7 +543,7 @@ export default function LawyersPage() {
                 onClick={() => setSelectedFilter(id)}
                 aria-pressed={selectedFilter === id}
                 className={cn(
-                  'shrink-0',
+                  'min-h-[40px] shrink-0',
                   selectedFilter === id ? BTN_CHIP_ACTIVE : BTN_CHIP
                 )}
               >
@@ -557,7 +557,7 @@ export default function LawyersPage() {
               <button
                 type="button"
                 onClick={clearFilters}
-                className={cn(BTN_CHIP, 'ml-auto shrink-0')}
+                className={cn(BTN_CHIP, 'ml-auto min-h-[40px] shrink-0')}
               >
                 Limpar
               </button>

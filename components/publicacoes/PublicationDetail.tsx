@@ -77,7 +77,7 @@ const PublicationSummary = React.memo(function PublicationSummary({ publication 
       </div>
 
       <div className="space-y-1 text-sm">
-        <p className="font-mono text-xs font-bold text-slate-800">{publication.processNumber || 'Sem CNJ'}</p>
+        <p className="break-all font-mono text-xs font-bold text-slate-800">{publication.processNumber || 'Sem CNJ'}</p>
         <p className="text-slate-600">
           <strong className="text-slate-800">{publication.court || 'Tribunal não informado'}</strong>
           {publication.unit ? ` · ${publication.unit}` : ''}
@@ -94,7 +94,7 @@ const PublicationSummary = React.memo(function PublicationSummary({ publication 
           <p className="text-xs font-bold text-slate-700 mb-1">Destinatários</p>
           <div className="flex flex-wrap gap-1.5">
             {publication.recipients.slice(0, 8).map((recipient, index) => (
-              <span key={`${recipient.name}-${index}`} className="rounded-full border border-[#e3e8f2] bg-[#f6faff] px-2 py-0.5 text-[11px] text-slate-600">
+              <span key={`${recipient.name}-${index}`} className="max-w-full break-words rounded-full border border-[#e3e8f2] bg-[#f6faff] px-2 py-0.5 text-[11px] text-slate-600">
                 {recipient.lawyer ? `${recipient.lawyer}${recipient.oab ? ` · OAB ${recipient.oab}/${recipient.ufOab || ''}` : ''}` : recipient.name}
               </span>
             ))}
@@ -448,7 +448,7 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
         {publication.decision && (
           <div className="p-3 rounded-xl border border-[#e3e8f2] bg-[#f6faff] text-xs text-slate-600">
             <p className="font-bold text-slate-800">Decisão registrada: {publication.decision}</p>
-            {publication.decisionNotes && <p className="mt-1 whitespace-pre-wrap">{publication.decisionNotes}</p>}
+            {publication.decisionNotes && <p className="mt-1 whitespace-pre-wrap break-words">{publication.decisionNotes}</p>}
             {publication.reviewedAt && <p className="mt-1 text-slate-400">Em {formatDate(publication.reviewedAt)}</p>}
           </div>
         )}
@@ -596,7 +596,7 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
           <button
             type="button"
             onClick={onClose}
-            className={BTN_ICON}
+            className={`${BTN_ICON} grid h-11 w-11 shrink-0 place-items-center`}
             aria-label="Fechar detalhe"
           >
             <X size={16} />

@@ -124,7 +124,7 @@ export function ProcessTable({ processes, lawyers, isVisible, syncingId, onEdit,
   return (
     <div className="overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,0.06),0_2px_6px_rgba(20,35,70,0.04)]">
       {/* Visão desktop */}
-      <div className="syn-scroll hidden overflow-x-auto md:block">
+      <div className="syn-scroll hidden overflow-x-auto lg:block">
         <table className="min-w-[980px] w-full text-left text-sm">
           <thead>
             <tr className="bg-gradient-to-b from-[#f9fbfe] to-[#f3f7fb] text-[9.5px] uppercase tracking-[0.1em] text-[#6f83a0]">
@@ -212,7 +212,7 @@ export function ProcessTable({ processes, lawyers, isVisible, syncingId, onEdit,
       </div>
 
       {/* Visão mobile: cards empilhados, sem rolagem horizontal */}
-      <div className="divide-y divide-[#e8eef5] md:hidden">
+      <div className="divide-y divide-[#e8eef5] lg:hidden">
         {processes.length === 0 ? (
           <div className="p-8 text-center text-sm text-slate-500">{EMPTY_MESSAGE}</div>
         ) : (

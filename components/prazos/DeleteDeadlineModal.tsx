@@ -68,7 +68,7 @@ export function DeleteDeadlineModal({
       isOpen={Boolean(target)}
       onClose={() => { if (!deleting) onClose() }}
       title="Excluir prazo"
-      className="sm:max-w-lg"
+      className="max-w-lg"
     >
       {target && (
         <div className="space-y-4">

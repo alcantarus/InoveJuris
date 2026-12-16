@@ -176,7 +176,7 @@ export default function CalendarioPage() {
                 type="button"
                 onClick={() => setView('calendar')}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition-all',
+                  'inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition-all',
                   view === 'calendar'
                     ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-sm'
                     : 'text-slate-500 hover:bg-[#f6faff] hover:text-blue-700'
@@ -188,7 +188,7 @@ export default function CalendarioPage() {
                 type="button"
                 onClick={() => showList()}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition-all',
+                  'inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition-all',
                   view === 'list'
                     ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-sm'
                     : 'text-slate-500 hover:bg-[#f6faff] hover:text-blue-700'
@@ -252,7 +252,7 @@ export default function CalendarioPage() {
           <span className="absolute left-4 right-4 top-0 z-10 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 border-b border-[#eef2f9]">
             <div className="flex flex-wrap items-center gap-3">
-              <h2 className="text-base font-bold text-slate-900 min-w-[190px] flex items-center gap-2">
+              <h2 className="min-w-0 text-base font-bold text-slate-900 sm:min-w-[190px] flex items-center gap-2">
                 <span className="h-1.5 w-1.5 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500" />
                 {title}
               </h2>
@@ -260,7 +260,7 @@ export default function CalendarioPage() {
                 <button
                   type="button"
                   onClick={() => goToMonth(-1)}
-                  className={BTN_ICON}
+                  className={`${BTN_ICON} grid h-11 w-11 place-items-center`}
                   aria-label="Mês anterior"
                 >
                   <ChevronLeft size={16} />
@@ -275,7 +275,7 @@ export default function CalendarioPage() {
                 <button
                   type="button"
                   onClick={() => goToMonth(1)}
-                  className={BTN_ICON}
+                  className={`${BTN_ICON} grid h-11 w-11 place-items-center`}
                   aria-label="Próximo mês"
                 >
                   <ChevronRight size={16} />
@@ -290,7 +290,7 @@ export default function CalendarioPage() {
                 type="button"
                 onClick={load}
                 title="Atualizar"
-                className={BTN_ICON}
+                className={`${BTN_ICON} grid h-11 w-11 place-items-center`}
               >
                 <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
               </button>
@@ -364,7 +364,7 @@ export default function CalendarioPage() {
 
         {view === 'calendar' && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
+            <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-sm font-bold text-slate-900">
                   {selectedDate
@@ -392,7 +392,7 @@ export default function CalendarioPage() {
                     <div key={item.id} className="relative overflow-hidden rounded-xl border border-[#e8eef5] bg-white p-3 pl-4 transition-colors hover:bg-[#f6faff]">
                       <span aria-hidden="true" className={cn('absolute inset-y-0 left-0 w-1', BUCKET_DOT[item.bucket])} />
                       <div className="flex items-start justify-between gap-2">
-                        <p className="text-sm font-semibold text-slate-800">{item.description}</p>
+                        <p className="break-words text-sm font-semibold text-slate-800">{item.description}</p>
                         <div className="flex items-center gap-1 shrink-0">
                           <span className={cn('syn-pill border text-[10px] font-bold', bucketClasses[item.bucket])}>
                             {BUCKET_LABELS[item.bucket]}
@@ -417,7 +417,7 @@ export default function CalendarioPage() {
                           </BtnAcao>
                         </div>
                       </div>
-                      <p className="text-xs text-slate-500 mt-1">{item.clientName} · {item.processNumber}</p>
+                      <p className="mt-1 break-words text-xs text-slate-500">{item.clientName} · {item.processNumber}</p>
                       <p className="text-[11px] text-slate-400 mt-0.5">{item.responsible} · {item.area}</p>
                       {item.businessDays != null && (
                         <p className="text-[11px] font-bold text-blue-600 mt-1">{item.businessDays} dias úteis</p>
@@ -446,7 +446,7 @@ export default function CalendarioPage() {
               )}
             </div>
 
-            <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
+            <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-sm font-bold text-slate-900">Próximos prazos do mês</h3>
                 <button type="button" onClick={() => showList()} className="text-xs font-bold text-blue-600 hover:underline">
@@ -477,7 +477,7 @@ export default function CalendarioPage() {
               )}
             </div>
 
-            <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
+            <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-sm font-bold text-slate-900">Prazos vencidos pendentes de baixa</h3>
                 <span className="text-xs font-bold text-rose-600">{overdue.length}</span>

@@ -68,7 +68,7 @@ function SortableColumn({ column, tasks, onAddTask, onRename, onDelete, onEditTa
 
   return (
     <motion.div ref={setNodeRef} style={{ ...style, borderTop: `6px solid ${column.color}` }} className={cn(
-      "flex-1 p-4 rounded-2xl border w-[280px] shrink-0 min-h-[400px] bg-white border-slate-200 shadow-sm group/column",
+      "w-[min(280px,82vw)] shrink-0 snap-start p-4 rounded-2xl border min-h-[400px] bg-white border-slate-200 shadow-sm group/column",
       isDragging ? "shadow-xl" : ""
     )}
     initial={{ opacity: 0, y: 20 }}
@@ -76,9 +76,9 @@ function SortableColumn({ column, tasks, onAddTask, onRename, onDelete, onEditTa
     exit={{ opacity: 0, y: -20 }}
     >
       <div {...attributes} {...listeners} className="flex justify-between items-center mb-4 cursor-grab">
-        <h3 className="font-bold text-slate-900 truncate">{column.title}</h3>
+        <h3 className="min-w-0 flex-1 truncate font-bold text-slate-900">{column.title}</h3>
         {column.position !== 1 && (
-          <div className="flex items-center gap-1 lg:opacity-0 lg:group-hover/column:opacity-100 transition-opacity" onPointerDown={(e) => e.stopPropagation()}>
+          <div className="flex items-center gap-1 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/column:opacity-100 transition-opacity" onPointerDown={(e) => e.stopPropagation()}>
             <BtnAcao slug="tasks.update" type="button"
               onClick={() => onRename(column.id, column.title, column.color)}
               className={BTN_ICON}
@@ -164,15 +164,15 @@ function SortableTask({ task, onEdit, onDelete, onComplete }: { task: Task, onEd
     exit={{ opacity: 0, scale: 0.9 }}
     >
       <div className="flex justify-between items-start gap-2">
-        <div className="flex-1">
-          <p className={cn("font-medium text-slate-800 text-sm transition-all", isCompleting ? "line-through text-slate-400" : "")}>{task.title}</p>
+        <div className="min-w-0 flex-1">
+          <p className={cn("break-words font-medium text-slate-800 text-sm transition-all", isCompleting ? "line-through text-slate-400" : "")}>{task.title}</p>
           {dateTimeDisplay && (
             <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
               <Clock size={12} /> {dateTimeDisplay}
             </p>
           )}
         </div>
-        <div className="flex items-center gap-1 opacity-100 lg:opacity-0 lg:group-hover/task:opacity-100 transition-opacity">
+        <div className="flex items-center gap-1 opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/task:opacity-100 transition-opacity">
           <BtnAcao slug="tasks.update" type="button"
             onClick={(e) => { e.stopPropagation(); onEdit(task); }}
             className={BTN_ICON}
@@ -558,7 +558,7 @@ export default function TaskKanban() {
         </button>
       </div>
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-        <div className="flex gap-6 overflow-x-auto pb-4">
+        <div className="ij-scroll-x flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 sm:gap-6 lg:snap-none">
           <SortableContext items={activeColumns.map(c => c.id)} strategy={horizontalListSortingStrategy}>
           {activeColumns.map(column => (
             <SortableColumn 
@@ -583,7 +583,7 @@ export default function TaskKanban() {
           </SortableContext>
           <BtnAcao slug="tasks.update" type="button"
             onClick={() => addColumn('Nova Coluna')}
-            className="p-4 rounded-2xl border-2 border-dashed border-slate-300 w-[280px] shrink-0 flex flex-col items-center justify-center text-slate-500 hover:border-blue-400 hover:text-blue-600 transition-all duration-200 hover:bg-blue-50 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-[min(280px,82vw)] shrink-0 snap-start p-4 rounded-2xl border-2 border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-500 hover:border-blue-400 hover:text-blue-600 transition-all duration-200 hover:bg-blue-50 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Plus size={24} className="mr-2" /> Adicionar Coluna
           </BtnAcao>
@@ -668,7 +668,7 @@ export default function TaskKanban() {
                   key={p}
                   onClick={() => setEditTaskPriority(p)}
                   className={cn(
-                    "flex-1 py-2 px-3 rounded-xl text-xs font-bold uppercase tracking-wider border-2 transition-all",
+                    "min-h-[44px] flex-1 px-3 py-2 rounded-xl text-xs font-bold uppercase tracking-wider border-2 transition-all",
                     editTaskPriority === p 
                       ? p === 'high' ? "bg-rose-50 border-rose-500 text-rose-600" : p === 'medium' ? "bg-amber-50 border-amber-500 text-amber-600" : "bg-blue-50 border-blue-500 text-blue-600"
                       : "bg-white border-slate-100 text-slate-400 hover:border-slate-200"
@@ -711,13 +711,13 @@ export default function TaskKanban() {
           </div>
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">Cor</label>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {['#ef4444', '#f97316', '#f59e0b', '#10b981', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899', '#64748b'].map(color => (
                 <button
                   key={color}
                   onClick={() => setTempColor(color)}
                   className={cn(
-                    "w-8 h-8 rounded-full transition-transform",
+                    "h-10 w-10 rounded-full transition-transform sm:h-8 sm:w-8",
                     tempColor === color ? "scale-125 ring-2 ring-offset-2 ring-slate-400" : "hover:scale-110"
                   )}
                   style={{ backgroundColor: color }}

@@ -22,7 +22,7 @@ export const ModuleHeader = ({ title, description, icon: Icon }: ModuleHeaderPro
           {title}
         </h1>
       </div>
-      <p className="text-sm text-slate-500 sm:text-base">{description}</p>
+      <p className="break-words text-sm text-slate-500 sm:text-base">{description}</p>
     </div>
   );
 };

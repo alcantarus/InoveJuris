@@ -162,11 +162,11 @@ function WhatsappTemplatesMenu({ onClose, onSelect, mobile = false }: { onClose:
   return (
     <div className={cn(
       "z-50 bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden text-left",
-      mobile ? "absolute left-4 right-4 top-16 z-50 w-auto" : "absolute top-11 right-0 w-64 sm:w-72 max-w-[calc(100vw-2rem)]"
+      mobile ? "absolute left-4 right-4 top-16 z-50 max-h-[min(320px,calc(100dvh-8rem))] w-auto overflow-y-auto overscroll-contain" : "absolute top-11 right-0 max-h-[min(320px,calc(100dvh-8rem))] w-64 overflow-y-auto overscroll-contain sm:w-72 max-w-[calc(100vw-2rem)]"
     )}>
       <div className="p-3 bg-slate-50 border-b text-xs font-semibold text-slate-500 uppercase tracking-wider flex justify-between items-center gap-2">
         <span>Templates de Abordagem</span>
-        <button onClick={(e) => { e.stopPropagation(); onClose() }} className="text-slate-400 hover:text-slate-600 min-w-[24px] min-h-[24px]">×</button>
+        <button onClick={(e) => { e.stopPropagation(); onClose() }} className="grid min-h-[40px] min-w-[40px] place-items-center text-slate-400 hover:text-slate-600">×</button>
       </div>
       {whatsappTemplates.map(t => (
         <BtnAcao
@@ -191,7 +191,7 @@ function AgendaMenu({ onClose, onSelect, mobile = false }: { onClose: () => void
     )}>
       <div className="p-3 bg-slate-50 border-b text-xs font-semibold text-slate-500 uppercase tracking-wider flex justify-between items-center gap-2">
         <span>Agendar</span>
-        <button onClick={(e) => { e.stopPropagation(); onClose() }} className="text-slate-400 hover:text-slate-600 min-w-[24px] min-h-[24px]">×</button>
+        <button onClick={(e) => { e.stopPropagation(); onClose() }} className="grid min-h-[40px] min-w-[40px] place-items-center text-slate-400 hover:text-slate-600">×</button>
       </div>
       <BtnAcao slug="leads.update" type="button" onClick={(e) => { e.stopPropagation(); onSelect(0, 'Reunião Hoje') }} className="w-full text-left block p-3 text-sm hover:bg-[#f6faff] border-b text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed">Para Hoje</BtnAcao>
       <BtnAcao slug="leads.update" type="button" onClick={(e) => { e.stopPropagation(); onSelect(1, 'Ligar Amanhã') }} className="w-full text-left block p-3 text-sm hover:bg-[#f6faff] border-b text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed">Ligar Amanhã</BtnAcao>
@@ -267,7 +267,7 @@ function LeadExpandedDetails({ lead, isAnalyzing, onEdit, onDiscard, onGenerateA
                 type="button"
                 onClick={(e) => { e.stopPropagation(); onAdvanceFunnel(lead, stage) }}
                 className={
-                  (lead.funnel_stage || 'Contato') === stage ? BTN_CHIP_ACTIVE : BTN_CHIP
+                  cn('min-h-[40px]', (lead.funnel_stage || 'Contato') === stage ? BTN_CHIP_ACTIVE : BTN_CHIP)
                 }
               >
                 {stage}
@@ -677,7 +677,7 @@ export default function LeadsPage() {
             <button 
               key={f} 
               onClick={() => setFilter(f)}
-              className={cn(BTN_CHIP, filter === f && BTN_CHIP_ACTIVE)}
+              className={cn(BTN_CHIP, 'min-h-[40px]', filter === f && BTN_CHIP_ACTIVE)}
             >
               {f}
               <span className={filter === f ? BTN_CHIP_COUNT_ACTIVE : BTN_CHIP_COUNT}>
@@ -767,7 +767,7 @@ export default function LeadsPage() {
               Ordenados por urgência
             </span>
           </div>
-          <div className="syn-scroll hidden overflow-x-auto md:block">
+          <div className="ij-table-wrap syn-scroll hidden overflow-x-auto lg:block">
             <table className="w-full min-w-[900px] text-left">
               <thead>
                 <tr>
@@ -867,7 +867,7 @@ export default function LeadsPage() {
           </div>
 
           {/* Mobile Card View */}
-          <div className="md:hidden divide-y divide-[#e8eef5]">
+          <div className="divide-y divide-[#e8eef5] lg:hidden">
             {isLoading ? (
               <div className="p-8 text-center text-sm text-slate-500">
                 <div className="animate-spin w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full mx-auto mb-3" />

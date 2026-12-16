@@ -34,7 +34,7 @@ function cn(...classes: any[]) {
 /** SYNAPSE form tokens: tiny uppercase labels and inputs with a soft blue focus ring. */
 const LABEL = 'mb-1 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
 const INPUT =
-  'w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10'
+  'min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10'
 
 const SECTION_ICON =
   'grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
@@ -104,14 +104,14 @@ export const NewTransactionModal = React.memo(function NewTransactionModal({
       type="button"
       onClick={() => setFormData({ ...formData, type })}
       className={cn(
-        'flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition-all',
+        'flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-[11px] font-bold transition-all sm:min-h-0 sm:flex-row sm:gap-2 sm:px-3 sm:text-xs',
         formData.type === type
           ? activeClass
           : 'border-[#e3e8f2] bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50'
       )}
     >
       {icon}
-      <span>{label}</span>
+      <span className="break-words text-center leading-tight">{label}</span>
     </button>
   )
 
@@ -220,7 +220,7 @@ export const NewTransactionModal = React.memo(function NewTransactionModal({
           </div>
         </FormSection>
 
-        <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
+        <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
           <button
             type="button"
             onClick={handleClose}

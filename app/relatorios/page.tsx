@@ -1582,7 +1582,7 @@ function RelatoriosPageContent() {
                 <div className="flex flex-wrap items-center gap-1 rounded-full border border-[#e3e8f2] bg-white p-1 shadow-sm">
                   <button
                     onClick={() => setChildbirthFilter('all')}
-                    className={`px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${
+                    className={`min-h-[40px] px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${
                       childbirthFilter === 'all' 
                         ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
                         : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
@@ -1592,7 +1592,7 @@ function RelatoriosPageContent() {
                   </button>
                   <button
                     onClick={() => setChildbirthFilter('financed')}
-                    className={`px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${
+                    className={`min-h-[40px] px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${
                       childbirthFilter === 'financed' 
                         ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
                         : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
@@ -1602,7 +1602,7 @@ function RelatoriosPageContent() {
                   </button>
                   <button
                     onClick={() => setChildbirthFilter('probono')}
-                    className={`px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${
+                    className={`min-h-[40px] px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${
                       childbirthFilter === 'probono' 
                         ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
                         : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
@@ -1621,7 +1621,7 @@ function RelatoriosPageContent() {
                       type="date"
                       value={recebimentosStartDate}
                       onChange={(e) => setRecebimentosStartDate(e.target.value)}
-                      className="px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs"
+                      className="min-h-[40px] rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs"
                     />
                   </div>
                   <div className="flex items-center gap-1 text-xs font-medium text-slate-600 px-1">
@@ -1630,7 +1630,7 @@ function RelatoriosPageContent() {
                       type="date"
                       value={recebimentosEndDate}
                       onChange={(e) => setRecebimentosEndDate(e.target.value)}
-                      className="px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs"
+                      className="min-h-[40px] rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs"
                     />
                   </div>
                   <div className="flex items-center gap-1 text-xs font-medium text-slate-600 px-1">
@@ -1638,7 +1638,7 @@ function RelatoriosPageContent() {
                     <select
                       value={recebimentosAccountFilter}
                       onChange={(e) => setRecebimentosAccountFilter(e.target.value)}
-                      className="px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs"
+                      className="min-h-[40px] rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs"
                     >
                       <option value="all">Todas</option>
                       {accountsList.map(acc => (
@@ -1653,7 +1653,7 @@ function RelatoriosPageContent() {
                       placeholder="Filtrar por tag..."
                       value={recebimentosTagFilter}
                       onChange={(e) => setRecebimentosTagFilter(e.target.value)}
-                      className="px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs w-28 sm:w-32"
+                      className="min-h-[40px] w-28 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs sm:w-32"
                     />
                   </div>
                 </div>
@@ -1663,7 +1663,7 @@ function RelatoriosPageContent() {
                 <div className="flex flex-wrap items-center gap-1 rounded-full border border-[#e3e8f2] bg-white p-1 shadow-sm">
                   <button
                     onClick={() => setGpsFilter('all')}
-                    className={`px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                    className={`min-h-[40px] px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
                       gpsFilter === 'all' 
                         ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
                         : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
@@ -1673,7 +1673,7 @@ function RelatoriosPageContent() {
                   </button>
                   <button
                     onClick={() => setGpsFilter('paid')}
-                    className={`px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                    className={`min-h-[40px] px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
                       gpsFilter === 'paid' 
                         ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
                         : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
@@ -1683,7 +1683,7 @@ function RelatoriosPageContent() {
                   </button>
                   <button
                     onClick={() => setGpsFilter('unpaid')}
-                    className={`px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                    className={`min-h-[40px] px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
                       gpsFilter === 'unpaid' 
                         ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
                         : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
@@ -1694,7 +1694,7 @@ function RelatoriosPageContent() {
                   <div className="w-px h-5 bg-slate-200 mx-0.5 hidden sm:block"></div>
                   <button
                     onClick={() => setGpsFilter('financed')}
-                    className={`px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                    className={`min-h-[40px] px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
                       gpsFilter === 'financed' 
                         ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
                         : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
@@ -1704,7 +1704,7 @@ function RelatoriosPageContent() {
                   </button>
                   <button
                     onClick={() => setGpsFilter('normal')}
-                    className={`px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                    className={`min-h-[40px] px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
                       gpsFilter === 'normal' 
                         ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
                         : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
@@ -1714,7 +1714,7 @@ function RelatoriosPageContent() {
                   </button>
                   <button
                     onClick={() => setGpsFilter('divergence')}
-                    className={`px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                    className={`min-h-[40px] px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
                       gpsFilter === 'divergence' 
                         ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
                         : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
@@ -1858,7 +1858,7 @@ function RelatoriosPageContent() {
               <div className="space-y-3 rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-sm">
                 <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
                   {/* Search Input */}
-                  <div className="relative flex-1 max-w-md">
+                  <div className="relative w-full flex-1 sm:max-w-md">
                     <input
                       type="text"
                       placeholder="Pesquisar por cliente ou nº do processo..."
@@ -2024,8 +2024,8 @@ function RelatoriosPageContent() {
             })()
           )}
 
-          <div className="syn-scroll overflow-x-auto">
-            <table className="w-full text-left border-collapse hidden md:table">
+          <div className="ij-table-wrap syn-scroll overflow-x-auto">
+            <table className="hidden w-full border-collapse text-left lg:table">
               <thead>
                 <tr className="bg-gradient-to-b from-[#f9fbfe] to-[#f3f7fb] border-b border-[#dfe8f3]">
                   {activeReport === 'gps' ? (
@@ -2141,7 +2141,7 @@ function RelatoriosPageContent() {
             </table>
           </div>
           {/* Mobile Card View */}
-          <div className="md:hidden divide-y divide-[#e8eef5]">
+          <div className="divide-y divide-[#e8eef5] lg:hidden">
             {loading ? (
               <div className="p-8 text-center">
                 <div className="inline-block w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>

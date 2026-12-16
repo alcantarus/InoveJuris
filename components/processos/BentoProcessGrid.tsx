@@ -53,7 +53,7 @@ export function BentoProcessGrid({ processes, onEdit, onDelete, onSync, syncingI
   const showValues = isVisible ? isVisible('process_all') : true
 
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 lg:gap-6">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 sm:gap-5">
       {processes.length === 0 && (
         <div className="col-span-full rounded-2xl border border-dashed border-[#e3e8f2] bg-white p-10 text-center text-sm text-slate-500">
           Nenhum processo encontrado para os filtros selecionados.
@@ -71,7 +71,7 @@ export function BentoProcessGrid({ processes, onEdit, onDelete, onSync, syncingI
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.05 }}
-            className="flex flex-col rounded-2xl border border-[#e3e8f2] bg-white p-5 shadow-[0_10px_30px_rgba(20,35,70,0.06),0_2px_6px_rgba(20,35,70,0.04)] transition-all hover:border-[#cfe2ff] hover:bg-[#f6faff] hover:shadow-lg sm:p-6"
+            className="flex min-w-0 flex-col rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,0.06),0_2px_6px_rgba(20,35,70,0.04)] transition-all hover:border-[#cfe2ff] hover:bg-[#f6faff] hover:shadow-lg sm:p-5"
           >
             <div className="mb-4 flex items-start justify-between">
               <div className="flex min-w-0 items-center gap-3">
@@ -128,12 +128,12 @@ export function BentoProcessGrid({ processes, onEdit, onDelete, onSync, syncingI
               </div>
 
               {process.case_value ? (
-                <div className="flex items-center justify-between rounded-lg border border-[#e8eef5] bg-[#f6faff] p-2 text-sm text-slate-600">
-                  <div className="flex items-center gap-2">
-                    <DollarSign size={16} className="text-emerald-500" />
-                    <span className="text-xs font-medium uppercase text-slate-400">Valor da Causa</span>
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-[#e8eef5] bg-[#f6faff] p-2 text-sm text-slate-600">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <DollarSign size={16} className="shrink-0 text-emerald-500" />
+                    <span className="truncate text-xs font-medium uppercase text-slate-400">Valor da Causa</span>
                   </div>
-                  <span className="font-bold text-slate-900">{formatCurrency(Number(process.case_value), showValues)}</span>
+                  <span className="shrink-0 whitespace-nowrap font-bold text-slate-900">{formatCurrency(Number(process.case_value), showValues)}</span>
                 </div>
               ) : null}
 
@@ -148,7 +148,7 @@ export function BentoProcessGrid({ processes, onEdit, onDelete, onSync, syncingI
               )}
             </div>
 
-            <div className="mt-auto flex items-center justify-between border-t border-[#e8eef5] pt-4">
+            <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-[#e8eef5] pt-4">
               <div className="flex gap-1">
                 <Link
                   href={`/processos/${process.id}`}

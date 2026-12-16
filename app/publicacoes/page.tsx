@@ -169,7 +169,7 @@ export default function PublicacoesPage() {
               type="button"
               onClick={() => load(true)}
               title="Atualizar fila"
-              className={BTN_ICON}
+              className={`${BTN_ICON} grid h-11 w-11 place-items-center`}
             >
               <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
             </BtnAcao>
@@ -249,7 +249,7 @@ export default function PublicacoesPage() {
                     key={option}
                     type="button"
                     onClick={() => setTab(option)}
-                    className={`rounded-full px-3 py-1.5 text-xs font-bold transition-all ${
+                    className={`min-h-[40px] rounded-full px-3 py-1.5 text-xs font-bold transition-all ${
                       active ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'
                     }`}
                   >
@@ -265,7 +265,7 @@ export default function PublicacoesPage() {
             <select
               value={court}
               onChange={e => setCourt(e.target.value)}
-              className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400"
+              className="min-h-[40px] rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400"
             >
               <option value="">Todos os tribunais</option>
               {courts.map(option => <option key={option} value={option}>{option}</option>)}
@@ -273,7 +273,7 @@ export default function PublicacoesPage() {
             <select
               value={source}
               onChange={e => setSource(e.target.value)}
-              className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400"
+              className="min-h-[40px] rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400"
             >
               <option value="">Todas as origens</option>
               {sources.map(option => <option key={option} value={option}>{option}</option>)}

@@ -80,7 +80,7 @@ export default function DashboardLayout({
 
   if (loading || !user || hasPermission === null) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="flex min-h-dvh items-center justify-center bg-slate-50">
         <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
       </div>
     )
@@ -96,9 +96,9 @@ export default function DashboardLayout({
 
   if (hasPermission === false) {
     return (
-      <div className="min-h-screen">
+      <div className="min-h-dvh">
         <Sidebar collapsed={sidebarCollapsed} onToggleCollapsed={toggleSidebar} />
-        <div className={sidebarCollapsed ? 'flex min-h-screen flex-col transition-[margin] duration-300 ease-in-out lg:ml-20' : 'flex min-h-screen flex-col transition-[margin] duration-300 ease-in-out lg:ml-64'}>
+        <div className={sidebarCollapsed ? 'flex min-h-dvh min-w-0 flex-col transition-[margin] duration-300 ease-in-out lg:ml-20' : 'flex min-h-dvh min-w-0 flex-col transition-[margin] duration-300 ease-in-out lg:ml-64'}>
           <main className="flex flex-1 items-center justify-center p-4 pt-20 md:p-6 lg:p-8 lg:pt-8">
             <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
               <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-rose-50 text-rose-600">
@@ -122,11 +122,11 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-dvh">
       <GPSNotificationChecker />
       <SynapseGlyphs />
       <Sidebar collapsed={sidebarCollapsed} onToggleCollapsed={toggleSidebar} />
-      <div className={sidebarCollapsed ? 'flex min-h-screen flex-col transition-[margin] duration-300 ease-in-out lg:ml-20' : 'flex min-h-screen flex-col transition-[margin] duration-300 ease-in-out lg:ml-64'}>
+      <div className={sidebarCollapsed ? 'flex min-h-dvh min-w-0 flex-col transition-[margin] duration-300 ease-in-out lg:ml-20' : 'flex min-h-dvh min-w-0 flex-col transition-[margin] duration-300 ease-in-out lg:ml-64'}>
         <header className="sticky top-0 z-30 hidden h-[62px] items-stretch gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur lg:flex">
           <WorkspaceTabs />
           <div className="ml-auto flex items-center gap-2">

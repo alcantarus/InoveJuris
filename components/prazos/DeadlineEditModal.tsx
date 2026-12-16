@@ -245,7 +245,7 @@ export function DeadlineEditModal({
                 <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-blue-600">
                   <Info size={12} /> Memória de cálculo original
                 </p>
-                <p className="mt-1 whitespace-pre-wrap text-xs text-blue-900">{deadline.calculationMemory}</p>
+                <p className="mt-1 whitespace-pre-wrap break-words text-xs text-blue-900">{deadline.calculationMemory}</p>
               </div>
             )}
 

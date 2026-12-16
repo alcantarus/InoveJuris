@@ -101,8 +101,8 @@ export function DeadlineListView({ items, onEdit, onDelete }: DeadlineListViewPr
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[900px] text-left text-sm hidden md:table">
+    <div className="ij-table-wrap syn-scroll overflow-x-auto">
+      <table className="hidden w-full min-w-[900px] text-left text-sm lg:table">
         <thead>
           <tr className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500">
             <th className="px-4 py-3 font-bold">Vencimento</th>
@@ -142,7 +142,7 @@ export function DeadlineListView({ items, onEdit, onDelete }: DeadlineListViewPr
       </table>
 
       {/* Mobile Card View */}
-      <div className="md:hidden divide-y divide-slate-100">
+      <div className="divide-y divide-slate-100 lg:hidden">
         {items.map(item => (
           <div key={item.id} className="p-4 space-y-3">
             <div className="min-w-0">

@@ -40,7 +40,7 @@ export function Drawer({ isOpen, onClose, title, children, footer }: DrawerProps
               </h3>
               <button
                 onClick={onClose}
-                className={BTN_ICON}
+                className={`${BTN_ICON} grid h-11 w-11 shrink-0 place-items-center`}
                 aria-label="Fechar"
               >
                 <X size={18} />

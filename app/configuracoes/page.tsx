@@ -35,6 +35,7 @@ import { getAppEnv } from '@/lib/env';
 import { normalizeSearchText } from '@/lib/utils';
 import { montarNavTabs } from '@/lib/settings-nav';
 import { BTN_SECONDARY_SM } from '@/lib/button-styles';
+import DashboardLayout from '../dashboard-layout';
 
 const GeneralTab = lazy(() => import('@/components/settings/GeneralTab').then(m => ({ default: m.GeneralTab })));
 const AppearanceTab = lazy(() => import('@/components/settings/AppearanceTab').then(m => ({ default: m.AppearanceTab })));
@@ -117,7 +118,7 @@ export default function SettingsPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <div className="flex min-h-dvh items-center justify-center px-4">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
       </div>
     );
@@ -128,7 +129,7 @@ export default function SettingsPage() {
 
   if (!allowed) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen gap-4">
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-4 text-center">
         <Shield className="h-16 w-16 text-slate-300" />
         <h1 className="text-2xl font-bold text-slate-900">Acesso Negado</h1>
         <p className="text-slate-500">Você não tem permissão para acessar as configurações do sistema.</p>
@@ -160,7 +161,8 @@ export default function SettingsPage() {
   const navTabs = montarNavTabs(availableTabs, filteredTabs, activeTab);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <DashboardLayout>
+    <div className="min-w-0">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <nav className="flex min-w-0 flex-wrap items-center gap-y-1 text-sm text-[#6f83a0]" aria-label="Breadcrumb">
           <Link href="/" className="transition-colors hover:text-[#2563eb]">Dashboard</Link>
@@ -190,7 +192,7 @@ export default function SettingsPage() {
           />
         </div>
         <div className="mt-4 flex md:ml-4 md:mt-0">
-          <div className="relative w-full max-w-xs">
+          <div className="relative w-full sm:max-w-xs">
             <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
               <Search className="h-4 w-4 text-[#6f83a0]" />
             </div>
@@ -260,7 +262,7 @@ export default function SettingsPage() {
                       type="button"
                       onClick={fecharNav}
                       aria-label="Fechar seções"
-                      className="grid h-10 w-10 place-items-center rounded-xl text-slate-500 transition hover:bg-slate-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20"
+                      className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-slate-500 transition hover:bg-slate-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20"
                     >
                       <X className="h-5 w-5" aria-hidden="true" />
                     </button>
@@ -375,5 +377,6 @@ export default function SettingsPage() {
         </main>
       </div>
     </div>
+    </DashboardLayout>
   );
 }

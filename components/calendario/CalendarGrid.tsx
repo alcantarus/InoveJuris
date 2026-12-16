@@ -40,7 +40,7 @@ export function CalendarGrid({ month, byDate, selectedDate, todayKey, onSelectDa
           <div
             key={day}
             className={cn(
-              'py-2.5 text-center text-[10px] font-bold uppercase tracking-wider',
+              'py-2.5 text-center text-[9px] font-bold uppercase tracking-normal sm:text-[10px] sm:tracking-wider',
               index === 0 || index === 6 ? 'text-rose-400 bg-rose-50/40' : 'text-slate-500'
             )}
           >
@@ -68,7 +68,7 @@ export function CalendarGrid({ month, byDate, selectedDate, todayKey, onSelectDa
               onClick={() => onSelectDate(key)}
               title={dayItems.length ? dayItems.map(i => `${i.description} — ${BUCKET_LABELS[i.bucket]}`).join('\n') : undefined}
               className={cn(
-                'relative min-h-[86px] sm:min-h-[108px] p-1 sm:p-1.5 text-left border-b border-r border-slate-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400',
+                'relative min-h-[72px] p-1 sm:min-h-[108px] sm:p-1.5 text-left border-b border-r border-slate-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400',
                 !isCurrentMonth && 'bg-slate-50/70 opacity-55',
                 isCurrentMonth && isWeekend && 'bg-rose-50/30',
                 isSelected ? 'bg-blue-50/80 ring-1 ring-inset ring-blue-300' : 'hover:bg-slate-50',
@@ -90,11 +90,16 @@ export function CalendarGrid({ month, byDate, selectedDate, todayKey, onSelectDa
                 )}
               </span>
 
-              <span className="mt-1 block space-y-1">
+              {dayItems.length > 0 && (
+                <span className={cn('mt-1 inline-flex rounded-full px-1.5 py-0.5 text-[9px] font-extrabold sm:hidden', hasOverdue ? 'bg-rose-100 text-rose-700' : 'bg-blue-100 text-blue-700')}>
+                  {dayItems.length} {dayItems.length === 1 ? 'prazo' : 'prazos'}
+                </span>
+              )}
+              <span className="mt-1 hidden space-y-1 sm:block">
                 {dayItems.slice(0, 3).map(item => (
                   <span
                     key={item.id}
-                    className={cn('block px-1 py-0.5 rounded border text-[10px] font-semibold truncate', bucketClasses[item.bucket])}
+                    className={cn('hidden px-1 py-0.5 rounded border text-[10px] font-semibold truncate sm:block', bucketClasses[item.bucket])}
                   >
                     {item.description}
                   </span>

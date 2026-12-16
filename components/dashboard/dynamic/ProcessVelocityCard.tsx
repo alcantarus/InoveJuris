@@ -57,7 +57,7 @@ export function ProcessVelocityCard() {
   return (
     <>
       <div 
-        className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:shadow-md transition-all"
+        className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:shadow-md transition-all sm:p-6"
         onClick={() => { setIsModalOpen(true); fetchDetails(); }}
       >
         <div className="flex items-center gap-3 mb-4">
@@ -66,7 +66,7 @@ export function ProcessVelocityCard() {
           </div>
           <h3 className="text-lg font-bold text-slate-900">Velocidade Processual</h3>
         </div>
-        <div className="text-3xl font-bold text-slate-900">{loadError ? '—' : `${velocity.toFixed(1)} dias`}</div>
+        <div className="break-words text-2xl font-bold text-slate-900 sm:text-3xl">{loadError ? '—' : `${velocity.toFixed(1)} dias`}</div>
         {loadError && <p className="text-sm text-red-600">Não foi possível carregar: {loadError}</p>}
         <p className="text-sm text-slate-500">Média de tempo desde a última movimentação</p>
       </div>
@@ -84,7 +84,7 @@ export function ProcessVelocityCard() {
             <div className="max-h-[300px] overflow-y-auto space-y-2">
               {details.map((p: any) => (
                 <div key={p.number} className="p-3 bg-slate-50 rounded-lg text-sm">
-                  <p className="font-bold">{p.number} - {p.client}</p>
+                  <p className="break-words font-bold">{p.number} - {p.client}</p>
                   <p className="text-xs text-slate-500">Última atualização: {p.last_update ? new Date(p.last_update).toLocaleDateString() : 'Nunca'}</p>
                 </div>
               ))}

@@ -573,7 +573,7 @@ export default function ProdutosPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <ProductKpi label="Total de Produtos" value={products.length} hint="cadastrados" icon={Briefcase} />
           <ProductKpi label="Áreas do Direito" value={lawAreas.length} hint="categorias" icon={Scale} />
           <ProductKpi label="Resultados da Busca" value={filteredProducts.length} hint="filtrados" icon={Search} />
@@ -611,7 +611,7 @@ export default function ProdutosPage() {
               {filteredProducts.length} {filteredProducts.length === 1 ? 'produto' : 'produtos'}
             </span>
           </div>
-          <div className="flex items-center gap-2 overflow-x-auto border-t border-slate-100 pt-3 pb-0.5">
+          <div className="ij-tabbar flex items-center gap-2 overflow-x-auto border-t border-slate-100 pt-3 pb-0.5">
             <span className="shrink-0 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Área</span>
             {areaChips.map(chip => (
               <button
@@ -620,7 +620,7 @@ export default function ProdutosPage() {
                 onClick={() => setAreaFilter(chip.id)}
                 aria-pressed={areaFilter === chip.id}
                 className={cn(
-                  'shrink-0',
+                  'min-h-[40px] shrink-0',
                   areaFilter === chip.id ? BTN_CHIP_ACTIVE : BTN_CHIP
                 )}
               >
@@ -631,7 +631,7 @@ export default function ProdutosPage() {
               <button
                 type="button"
                 onClick={clearFilters}
-                className={cn(BTN_CHIP, 'ml-auto shrink-0')}
+                className={cn(BTN_CHIP, 'ml-auto min-h-[40px] shrink-0')}
               >
                 Limpar
               </button>
@@ -640,7 +640,7 @@ export default function ProdutosPage() {
         </div>
 
         <div className="bg-white rounded-2xl border border-[#e3e8f2] shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] overflow-hidden">
-          <div className="syn-scroll hidden overflow-x-auto md:block">
+          <div className="ij-table-wrap syn-scroll hidden overflow-x-auto md:block">
             <table className="w-full min-w-[640px] text-left border-collapse">
               <thead className="border-b border-[#dfe8f3] bg-gradient-to-b from-[#f9fbfe] to-[#f3f7fb]">
                 <tr>
@@ -678,7 +678,7 @@ export default function ProdutosPage() {
                         product={product}
                         onEdit={handleOpenModal}
                         onDelete={handleDelete}
-                        className="justify-end md:opacity-0 md:group-hover:opacity-100 transition-opacity"
+                        className="justify-end transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
                       />
                     </td>
                   </motion.tr>

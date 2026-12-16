@@ -99,9 +99,9 @@ export default function ProductivityChart() {
   }
 
   return (
-    <div className="p-6 bg-white rounded-3xl border border-slate-200 shadow-sm">
+    <div className="rounded-3xl bg-white p-4 sm:p-6 border border-slate-200 shadow-sm">
       <h3 className="text-lg font-bold text-slate-900 mb-6">Produtividade (Últimos 7 Dias)</h3>
-      <div className="h-[300px] w-full">
+      <div className="h-[260px] w-full sm:h-[300px]">
         <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
           <AreaChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
             <defs>

@@ -73,7 +73,7 @@ export const ClientSlideOver: React.FC<ClientSlideOverProps> = ({ isOpen, onClos
               {client.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
             </div>
             <div className="min-w-0">
-              <h2 className="truncate text-xl font-extrabold tracking-tight text-slate-900">{client.name}</h2>
+              <h2 className="break-words text-xl font-extrabold tracking-tight text-slate-900">{client.name}</h2>
               <p className="text-xs text-slate-500">{client.type} {client.document ? `· ${client.document}` : ''}</p>
             </div>
           </div>
@@ -155,7 +155,7 @@ export const ClientSlideOver: React.FC<ClientSlideOverProps> = ({ isOpen, onClos
             type="button"
             onClick={() => setShowAreas(v => !v)}
             aria-expanded={showAreas}
-            className="flex w-full items-center justify-between gap-2 text-left"
+            className="flex min-h-[40px] w-full items-center justify-between gap-2 text-left md:min-h-0"
           >
             <span className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">Dados por Área</span>
             <span className="text-xs font-bold text-blue-700">{showAreas ? 'Recolher' : 'Abrir'}</span>

@@ -9,10 +9,10 @@ export const StuckProcessesCard = ({ count, onAction }: { count: number, onActio
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm hover:shadow-md transition-all"
+      className="bg-white p-4 rounded-3xl border border-slate-200 shadow-sm hover:shadow-md transition-all sm:p-6"
     >
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+      <div className="flex items-center justify-between gap-2 mb-4">
+        <h3 className="flex min-w-0 items-center gap-2 text-lg font-bold text-slate-900">
           <AlertTriangle className="text-amber-500" size={20} />
           Processos Estagnados
         </h3>

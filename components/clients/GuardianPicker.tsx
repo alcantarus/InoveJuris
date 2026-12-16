@@ -116,7 +116,7 @@ export function GuardianPicker({
           }}
           onFocus={() => setOpen(true)}
           placeholder={placeholder}
-          className="w-full rounded-xl border border-[#e3e8f2] bg-white py-2.5 pl-9 pr-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
+          className="min-h-[40px] w-full rounded-xl border border-[#e3e8f2] bg-white py-2.5 pl-9 pr-3 text-sm md:min-h-0 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
         />
         {loading && <Loader2 size={15} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-blue-500" />}
       </div>
@@ -144,7 +144,7 @@ export function GuardianPicker({
                     {[formatDocument(client.document), client.email].filter(Boolean).join(' · ') || 'Sem documento/e-mail'}
                   </span>
                 </span>
-                <span className="syn-pill shrink-0 border border-violet-200 bg-violet-50 text-violet-700">
+                <span className="syn-pill hidden shrink-0 border border-violet-200 bg-violet-50 text-violet-700 min-[420px]:inline-flex">
                   <HeartHandshake size={12} /> Vincular
                 </span>
               </button>

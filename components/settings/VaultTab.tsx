@@ -364,8 +364,8 @@ export function VaultTab() {
             {canManage && <button onClick={() => openArchive()} className={BTN_PRIMARY}><KeyRound size={14} /> Arquivar chave</button>}
           </div>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        <div className="ij-table-wrap syn-scroll overflow-x-auto">
+          <table className="w-full min-w-[760px] text-sm">
             <thead><tr className="text-left text-slate-400 border-b border-slate-100 bg-slate-50/60">
               <th className="py-3 px-5 font-semibold">Key ID</th><th className="py-3 px-5 font-semibold">Status</th><th className="py-3 px-5 font-semibold">Fingerprint</th><th className="py-3 px-5 font-semibold">Custódia</th><th className="py-3 px-5 font-semibold">Conferência</th><th className="py-3 px-5 font-semibold">Ações</th>
             </tr></thead>
@@ -421,7 +421,7 @@ export function VaultTab() {
 
       {/* Archive modal */}
       {archiveOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm p-4 md:p-8 overflow-y-auto" onClick={() => setArchiveOpen(false)}>
+        <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-slate-900/50 p-3 backdrop-blur-sm sm:p-4 md:p-8" onClick={() => setArchiveOpen(false)}>
           <div className="max-w-3xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-4 border-b border-slate-100 p-5 md:p-6">
               <div className="flex min-w-0 items-center gap-3">
@@ -526,7 +526,7 @@ export function VaultTab() {
       )}
       {/* Reveal modal */}
       {revealOpen && selected && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm p-4 md:p-8 overflow-y-auto" onClick={() => setRevealOpen(false)}>
+        <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-slate-900/50 p-3 backdrop-blur-sm sm:p-4 md:p-8" onClick={() => setRevealOpen(false)}>
           <form className="max-w-2xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); void doReveal() }}>
             <div className="p-5 md:p-6 border-b border-slate-100 flex items-start justify-between gap-4">
               <div><div className="text-xs font-bold uppercase tracking-wide text-slate-400">Ação sensível · auditada</div><h2 className="text-2xl font-black mt-1 text-slate-900">Revelar chave para restore</h2><p className="text-sm text-slate-500 mt-1">A chave será descriptografada no navegador. Nada é salvo em log.</p></div>
@@ -558,7 +558,7 @@ export function VaultTab() {
 
       {/* Custody modal */}
       {custodyOpen && selected && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm p-4 md:p-8 overflow-y-auto" onClick={() => setCustodyOpen(false)}>
+        <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-slate-900/50 p-3 backdrop-blur-sm sm:p-4 md:p-8" onClick={() => setCustodyOpen(false)}>
           <div className="max-w-xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200" onClick={(e) => e.stopPropagation()}>
             <div className="p-5 border-b border-slate-100 flex items-start justify-between gap-4"><div><div className="text-xs font-bold uppercase tracking-wide text-slate-400">Custódia</div><h2 className="text-xl font-black mt-1">Editar custódia � {selected.key_id}</h2></div><button onClick={() => setCustodyOpen(false)} className={BTN_ICON}><X size={16} className="mx-auto" /></button></div>
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
@@ -596,7 +596,7 @@ export function VaultTab() {
 
       {/* Details modal */}
       {detailsOpen && selected && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm p-4 md:p-8 overflow-y-auto" onClick={() => setDetailsOpen(false)}>
+        <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-slate-900/50 p-3 backdrop-blur-sm sm:p-4 md:p-8" onClick={() => setDetailsOpen(false)}>
           <div className="max-w-2xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200" onClick={(e) => e.stopPropagation()}>
             <div className="p-5 border-b border-slate-100 flex items-start justify-between gap-4"><div><div className="text-xs font-bold uppercase tracking-wide text-slate-400">Detalhes da chave</div><h2 className="text-xl font-black mt-1">Chave {selected.key_id}</h2></div><button onClick={() => setDetailsOpen(false)} className={BTN_ICON}><X size={16} className="mx-auto" /></button></div>
             <div className="p-5 space-y-4">
@@ -621,7 +621,7 @@ export function VaultTab() {
 
       {/* Rotation modal */}
       {rotateOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm p-4 md:p-8 overflow-y-auto" onClick={() => setRotateOpen(false)}>
+        <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-slate-900/50 p-3 backdrop-blur-sm sm:p-4 md:p-8" onClick={() => setRotateOpen(false)}>
           <div className="max-w-2xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200" onClick={(e) => e.stopPropagation()}>
             <div className="p-5 border-b border-slate-100 flex items-start justify-between gap-4"><div><div className="text-xs font-bold uppercase tracking-wide text-slate-400">Rotação guiada</div><h2 className="text-xl font-black mt-1">Rotacionar chave do backup</h2><p className="text-sm text-slate-500 mt-1">Cria nova chave ativa sem quebrar backups antigos.</p></div><button onClick={() => setRotateOpen(false)} className={BTN_ICON}><X size={16} className="mx-auto" /></button></div>
             <div className="p-5 space-y-4 text-sm">

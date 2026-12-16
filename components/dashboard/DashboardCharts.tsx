@@ -97,15 +97,15 @@ export default function DashboardCharts({
         <DeferredBlock minHeight={420}>
 
         {/* Charts Row 1: Revenue & Mix */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-6">
           {/* Revenue Evolution */}
           {can('contracts.read') && (
             <motion.div 
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm lg:col-span-2"
+              className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm sm:p-6 xl:col-span-2"
             >
-              <div className="flex items-center justify-between mb-6">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:mb-6">
                 <div className="flex items-center gap-2">
                   <h3 className="text-lg font-bold text-slate-900">Evolução da Receita (Últimos 6 meses)</h3>
                   <button 
@@ -123,7 +123,7 @@ export default function DashboardCharts({
                   </div>
                 </div>
               </div>
-              <div className={cn("h-[300px] w-full transition-all duration-300", !isVisible('dashboard_revenue_evolution') && "blur-sm pointer-events-none")}>
+              <div className={cn("h-[240px] w-full transition-all duration-300 sm:h-[300px]", !isVisible('dashboard_revenue_evolution') && "blur-sm pointer-events-none")}>
                 <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
                   <AreaChart data={revenueChartData}>
                     <defs>
@@ -133,8 +133,8 @@ export default function DashboardCharts({
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f8fafc" />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }} />
-                    <YAxis axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }} tickFormatter={(value) => formatCurrencyWith(value, n => `R$ ${n/1000}k`)} />
+                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 11 }} minTickGap={16} interval="preserveStartEnd" />
+                    <YAxis width={52} axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 11 }} tickFormatter={(value) => formatCurrencyWith(value, n => `R$ ${n/1000}k`)} />
                     <Tooltip 
                       cursor={{ stroke: '#10b981', strokeWidth: 1 }}
                       contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 25px -5px rgb(0 0 0 / 0.1)' }}
@@ -153,10 +153,10 @@ export default function DashboardCharts({
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: 0.1 }}
-              className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm"
+              className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm sm:p-6"
             >
-              <h3 className="text-lg font-bold text-slate-900 mb-6">Composição de Carteira</h3>
-              <div className="h-[300px] w-full relative">
+              <h3 className="mb-4 text-lg font-bold text-slate-900 sm:mb-6">Composição de Carteira</h3>
+              <div className="relative h-[260px] w-full sm:h-[300px]">
                 <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
                   <PieChart>
                     <Pie
@@ -175,7 +175,7 @@ export default function DashboardCharts({
                     <Tooltip 
                       contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
                     />
-                    <Legend verticalAlign="bottom" height={36} iconType="circle" />
+                    <Legend verticalAlign="bottom" iconType="circle" wrapperStyle={{ fontSize: 12, lineHeight: '18px' }} />
                   </PieChart>
                 </ResponsiveContainer>
                 {mixData.length === 0 && (
@@ -193,16 +193,16 @@ export default function DashboardCharts({
         <DeferredBlock minHeight={420}>
 
         {/* Charts Row 2: Cash Flow & Profitability */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-6">
           {/* Cash Flow Projection */}
           {can('cashflow.read') && (
             <motion.div 
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.15 }}
-              className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm"
+              className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm sm:p-6"
             >
-              <div className="flex items-center justify-between mb-6">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:mb-6">
                 <div className="flex items-center gap-2">
                   <h3 className="text-lg font-bold text-slate-900">Projeção de Fluxo de Caixa (12 Meses)</h3>
                   <button 
@@ -224,12 +224,12 @@ export default function DashboardCharts({
                   </div>
                 </div>
               </div>
-              <div className="h-[300px] w-full">
+              <div className="h-[240px] w-full sm:h-[300px]">
                 <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
                   <BarChart data={cashFlowProjectionData}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} />
-                    <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} tickFormatter={(value) => formatCurrencyWith(value, n => `R$ ${n/1000}k`)} />
+                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 11 }} minTickGap={16} interval="preserveStartEnd" />
+                    <YAxis width={52} axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 11 }} tickFormatter={(value) => formatCurrencyWith(value, n => `R$ ${n/1000}k`)} />
                     <Tooltip 
                       cursor={{ fill: '#f8fafc' }}
                       contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
@@ -248,9 +248,9 @@ export default function DashboardCharts({
             <motion.div 
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm lg:col-span-2"
+              className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm sm:p-6 xl:col-span-2"
             >
-              <div className="flex items-center justify-between mb-6">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:mb-6">
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-violet-50 text-violet-600 rounded-lg">
                     <BarChart3 size={20} />
@@ -268,9 +268,9 @@ export default function DashboardCharts({
                 </div>
                 <p className="text-xs text-slate-500">Volume financeiro total por área de atuação</p>
               </div>
-              <div className="h-[300px] w-full">
+              <div className="h-[240px] w-full sm:h-[300px]">
                 <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                  <BarChart data={profitabilityByArea} layout="vertical" margin={{ left: 40 }}>
+                  <BarChart data={profitabilityByArea} layout="vertical" margin={{ left: 0, right: 8 }}>
                     <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
                     <XAxis type="number" hide />
                     <YAxis 
@@ -279,7 +279,7 @@ export default function DashboardCharts({
                       axisLine={false} 
                       tickLine={false} 
                       tick={{ fill: '#64748b', fontSize: 11, fontWeight: 600 }}
-                      width={100}
+                      width={84}
                     />
                     <Tooltip 
                       cursor={{ fill: '#f8fafc' }}
@@ -303,18 +303,18 @@ export default function DashboardCharts({
         <DeferredBlock minHeight={420}>
 
         {/* Charts Row 3: Distribution */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-6">
           {/* Law Area Distribution */}
           <motion.div 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.15 }}
-            className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm"
+            className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm sm:p-6"
           >
-            <h3 className="text-lg font-bold text-slate-900 mb-6">Contratos por Área</h3>
-            <div className="h-[300px] w-full">
+            <h3 className="mb-4 text-lg font-bold text-slate-900 sm:mb-6">Contratos por Área</h3>
+            <div className="h-[240px] w-full sm:h-[300px]">
               <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                <BarChart data={areaChartData} layout="vertical" margin={{ left: 40 }}>
+                <BarChart data={areaChartData} layout="vertical" margin={{ left: 0, right: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
                   <XAxis type="number" hide />
                   <YAxis 
@@ -322,8 +322,8 @@ export default function DashboardCharts({
                     type="category" 
                     axisLine={false} 
                     tickLine={false} 
-                    tick={{ fill: '#64748b', fontSize: 12 }}
-                    width={100}
+                    tick={{ fill: '#64748b', fontSize: 11 }}
+                    width={84}
                   />
                   <Tooltip 
                     cursor={{ fill: '#f8fafc' }}
@@ -340,12 +340,12 @@ export default function DashboardCharts({
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
-            className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm"
+            className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm sm:p-6"
           >
-            <h3 className="text-lg font-bold text-slate-900 mb-6">Status dos Processos</h3>
-            <div className="h-[300px] w-full">
+            <h3 className="mb-4 text-lg font-bold text-slate-900 sm:mb-6">Status dos Processos</h3>
+            <div className="h-[240px] w-full sm:h-[300px]">
               <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                <BarChart data={statusChartData} layout="vertical" margin={{ left: 40 }}>
+                <BarChart data={statusChartData} layout="vertical" margin={{ left: 0, right: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
                   <XAxis type="number" hide />
                   <YAxis 
@@ -353,8 +353,8 @@ export default function DashboardCharts({
                     type="category" 
                     axisLine={false} 
                     tickLine={false} 
-                    tick={{ fill: '#64748b', fontSize: 12 }}
-                    width={100}
+                    tick={{ fill: '#64748b', fontSize: 11 }}
+                    width={84}
                   />
                   <Tooltip 
                     cursor={{ fill: '#f8fafc' }}
@@ -371,10 +371,10 @@ export default function DashboardCharts({
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.25 }}
-            className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm"
+            className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm sm:p-6"
           >
-            <h3 className="text-lg font-bold text-slate-900 mb-6">Status das Parcelas</h3>
-            <div className="h-[300px] w-full">
+            <h3 className="mb-4 text-lg font-bold text-slate-900 sm:mb-6">Status das Parcelas</h3>
+            <div className="h-[240px] w-full sm:h-[300px]">
               <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
                 <PieChart>
                   <Pie
@@ -393,7 +393,7 @@ export default function DashboardCharts({
                   <Tooltip 
                     contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
                   />
-                  <Legend verticalAlign="bottom" height={36} iconType="circle" />
+                  <Legend verticalAlign="bottom" iconType="circle" wrapperStyle={{ fontSize: 12, lineHeight: '18px' }} />
                 </PieChart>
               </ResponsiveContainer>
             </div>
@@ -405,15 +405,15 @@ export default function DashboardCharts({
         <DeferredBlock minHeight={420}>
 
         {/* Charts Row 4: Efficiency & INSS Success */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-6">
           {/* Efficiency & Performance */}
-          <div className="grid grid-cols-1 gap-6 lg:col-span-2">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 gap-4 sm:gap-6 xl:col-span-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
               <motion.div 
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2 }}
-                className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between"
+                className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between sm:p-6"
               >
                 <div>
                   <h3 className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">Lead Time Médio</h3>
@@ -441,7 +441,7 @@ export default function DashboardCharts({
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.25 }}
-                className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between"
+                className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between sm:p-6"
               >
                 <div>
                   <h3 className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-1">Taxa de Sucesso</h3>
@@ -471,9 +471,9 @@ export default function DashboardCharts({
           <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm"
+            className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm sm:p-6"
           >
-            <div className="flex items-center justify-between mb-6">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:mb-6">
               <h3 className="text-lg font-bold text-slate-900">Taxa de Êxito INSS</h3>
               <div className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-lg">
                 {formatPercent(inssSuccessRate)}
@@ -497,7 +497,7 @@ export default function DashboardCharts({
                   <Tooltip 
                     contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
                   />
-                  <Legend verticalAlign="bottom" height={36} iconType="circle" />
+                  <Legend verticalAlign="bottom" iconType="circle" wrapperStyle={{ fontSize: 12, lineHeight: '18px' }} />
                 </PieChart>
               </ResponsiveContainer>
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">

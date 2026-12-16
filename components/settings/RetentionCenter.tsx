@@ -176,8 +176,8 @@ function ConfirmPurgeDialog({
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm" role="dialog" aria-modal="true">
-      <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/50 p-3 backdrop-blur-sm sm:p-4" role="dialog" aria-modal="true">
+      <div className="max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl bg-white shadow-2xl">
         <div className="flex items-start gap-3 border-b border-rose-100 bg-rose-50 p-5">
           <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-rose-100 text-rose-700">
             <AlertTriangle size={20} />
@@ -188,7 +188,7 @@ function ConfirmPurgeDialog({
               {target === 'audit' ? 'Logs de auditoria' : 'Logs de acesso'} serão apagados permanentemente. Esta ação não pode ser desfeita.
             </p>
           </div>
-          <button type="button" onClick={onCancel} className="rounded-lg p-1 text-rose-400 hover:bg-rose-100 hover:text-rose-700">
+          <button type="button" onClick={onCancel} className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-rose-400 hover:bg-rose-100 hover:text-rose-700">
             <X size={18} />
           </button>
         </div>
@@ -209,7 +209,7 @@ function ConfirmPurgeDialog({
             />
           </div>
 
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button type="button" onClick={onCancel} className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50">
               Cancelar
             </button>

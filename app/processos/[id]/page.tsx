@@ -345,7 +345,7 @@ export default function ProcessoDetalhePage() {
             <div className="flex items-center gap-1 text-xs text-slate-500 flex-wrap">
               <Link href="/processos" className="hover:text-blue-600 hover:underline">Processos</Link>
               <ChevronRight size={12} />
-              <span className="font-mono">{process.number}</span>
+              <span className="break-all font-mono">{process.number}</span>
             </div>
             <div className="flex items-center gap-2 mt-2 flex-wrap">
               <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 break-words">{process.client || 'Cliente não informado'}</h1>
@@ -355,7 +355,7 @@ export default function ProcessoDetalhePage() {
                 </span>
               )}
             </div>
-            <p className="text-sm text-slate-500 mt-1 font-mono">{process.number}</p>
+            <p className="mt-1 break-all text-sm text-slate-500 font-mono">{process.number}</p>
           </div>
           <div className="flex flex-wrap gap-2 shrink-0">
             <Link
@@ -397,12 +397,12 @@ export default function ProcessoDetalhePage() {
         </div>
 
         {/* Dados do processo — modelo 06-processo.md */}
-        <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
           <div className="flex items-center gap-2 mb-4">
             <Scale size={18} className="text-blue-600" />
             <h2 className="text-sm font-bold text-slate-900">Dados do processo</h2>
           </div>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
             <DataField label="Área" value={process.type} icon={Scale} />
             <DataField label="Fase" value={process.phase} icon={History} />
             <DataField label="Vara" value={process.court} icon={Building2} />
@@ -419,7 +419,7 @@ export default function ProcessoDetalhePage() {
           <div className="mt-4">
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Anotações</p>
             <div className="flex items-start gap-3">
-              <p className="flex-1 text-sm text-slate-700 whitespace-pre-wrap bg-slate-50 rounded-xl p-3">
+              <p className="min-w-0 flex-1 break-words text-sm text-slate-700 whitespace-pre-wrap bg-slate-50 rounded-xl p-3">
                 {process.internal_notes || 'Nenhuma anotação registrada.'}
               </p>
               <BtnAcao
@@ -436,7 +436,7 @@ export default function ProcessoDetalhePage() {
         </section>
 
         {/* Próximo prazo com timeline e confirmação */}
-        <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
           <div className="flex items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-2">
               <CalendarClock size={18} className="text-blue-600" />
@@ -501,7 +501,7 @@ export default function ProcessoDetalhePage() {
                 </BtnAcao>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
                 {timeline.map((step, index) => (
                   <div key={step.label} className="relative rounded-xl border border-slate-100 bg-slate-50 p-3">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Passo {index + 1}</p>
@@ -516,7 +516,7 @@ export default function ProcessoDetalhePage() {
               {nextDeadline.calculation_memory && (
                 <div className="mt-4 p-3 rounded-xl border border-blue-100 bg-blue-50/60">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-blue-500 mb-1">Memória de cálculo</p>
-                  <p className="text-xs text-blue-900 whitespace-pre-wrap">{nextDeadline.calculation_memory}</p>
+                  <p className="break-words text-xs text-blue-900 whitespace-pre-wrap">{nextDeadline.calculation_memory}</p>
                 </div>
               )}
             </>
@@ -524,7 +524,7 @@ export default function ProcessoDetalhePage() {
         </section>
 
         {/* Prazos do processo */}
-        <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
           <div className="flex items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-2">
               <Clock size={18} className="text-blue-600" />
@@ -582,7 +582,7 @@ export default function ProcessoDetalhePage() {
                           type="button"
                           onClick={() => handleConfirm(deadline)}
                           disabled={confirmingId === deadline.id}
-                          className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-[10px] font-bold hover:bg-blue-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="min-h-[40px] px-3 py-1 rounded-lg bg-blue-50 text-blue-700 text-[11px] font-bold hover:bg-blue-100 disabled:opacity-50 disabled:cursor-not-allowed md:min-h-0 md:px-2.5 md:text-[10px]"
                         >
                           {confirmingId === deadline.id ? '...' : 'Confirmar'}
                         </BtnAcao>
@@ -596,7 +596,7 @@ export default function ProcessoDetalhePage() {
         </section>
 
         {/* Partes */}
-        <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
           <div className="flex items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-2">
               <User size={18} className="text-blue-600" />

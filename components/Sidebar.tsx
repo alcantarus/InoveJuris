@@ -215,7 +215,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
     <>
       {/* Mobile Header */}
       <div className={cn(
-        "lg:hidden fixed top-0 left-0 right-0 h-16 border-b z-50 flex items-center px-4 justify-between transition-colors",
+        "lg:hidden fixed top-0 left-0 right-0 h-16 border-b z-50 flex items-center gap-2 px-3 sm:px-4 justify-between transition-colors",
         isProduction ? "bg-white border-slate-200" : "bg-amber-50 border-amber-200"
       )}>
         <div className="flex items-center gap-2">
@@ -237,7 +237,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
         </div>
         <div className="flex items-center gap-1">
           <button
-            className={BTN_ICON}
+            className={`${BTN_ICON} grid h-11 w-11 place-items-center`}
             onClick={() => window.dispatchEvent(new Event('open-global-search'))}
             title="Buscar no sistema"
           >
@@ -246,7 +246,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
           <Link
             href="/notificacoes"
             onClick={() => setIsMobileOpen(false)}
-            className={cn(BTN_ICON, 'relative')}
+            className={cn(BTN_ICON, 'relative grid h-11 w-11 place-items-center')}
             title="Notificações"
           >
             <Bell size={22} />
@@ -257,7 +257,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
             )}
           </Link>
           <button 
-            className={BTN_ICON}
+            className={`${BTN_ICON} grid h-11 w-11 place-items-center`}
             onClick={() => setIsMobileOpen(!isMobileOpen)}
           >
             {isMobileOpen ? <X size={24} /> : <Menu size={24} />}
@@ -290,7 +290,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
 
       {/* Sidebar Container */}
       <aside className={cn(
-        "fixed left-0 bottom-0 top-16 w-64 bg-white border-r border-slate-200 z-40 transition-all duration-300 ease-in-out lg:top-0",
+        "fixed left-0 bottom-0 top-16 w-[min(16rem,85vw)] bg-white border-r border-slate-200 z-40 transition-all duration-300 ease-in-out lg:top-0",
         // A gaveta do mobile sempre ocupa a largura cheia; o recolhimento vale
         // apenas no desktop.
         isOpen ? "lg:w-64" : "lg:w-20",
@@ -372,7 +372,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
                         }}
                         title={!isOpen ? item.name : undefined}
                         className={cn(
-                          "relative flex items-center gap-2.5 rounded-[10px] border transition-all duration-200 group",
+                          "relative flex min-h-[44px] items-center gap-2.5 rounded-[10px] border transition-all duration-200 group lg:min-h-0",
                           isOpen
                             ? (item as any).isChild ? "pl-8 pr-2.5 py-1.5 text-xs" : "px-2.5 py-2 text-[12.5px] font-semibold"
                             : "justify-center px-0 py-2.5",
@@ -409,7 +409,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
                 }}
                 title={!isOpen ? 'Sobre' : undefined}
                 className={cn(
-                  "flex items-center gap-2 py-1 w-full rounded-lg transition-all duration-200 group text-slate-600 hover:bg-slate-50 hover:text-slate-900 text-xs",
+                  "flex min-h-[44px] items-center gap-2 py-1 w-full rounded-lg lg:min-h-0 transition-all duration-200 group text-slate-600 hover:bg-slate-50 hover:text-slate-900 text-xs",
                   isOpen ? "px-2" : "justify-center px-0 py-2"
                 )}
               >
@@ -438,13 +438,13 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl"
+              className="relative flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl"
               role="dialog"
               aria-modal="true"
               aria-label="Sobre o InoveJuris"
             >
               {/* Header */}
-              <div className="relative h-36 shrink-0 overflow-hidden bg-gradient-to-br from-[#2563eb] via-[#0ea5e9] to-[#22d3ee]">
+              <div className="relative h-32 shrink-0 sm:h-36 overflow-hidden bg-gradient-to-br from-[#2563eb] via-[#0ea5e9] to-[#22d3ee]">
                 <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-white/20 blur-3xl" />
                 <div className="absolute -bottom-20 -left-12 h-40 w-40 rounded-full bg-blue-950/20 blur-3xl" />
                 <div className="relative z-10 flex h-full items-center justify-between gap-3 px-5 sm:px-8">
@@ -488,7 +488,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
               </div>
 
               {/* Content */}
-              <div className="flex-1 overflow-y-auto bg-[#f7f9fc] p-5 sm:p-7">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#f7f9fc] p-4 sm:p-7">
                 {/* License */}
                 <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-sm sm:p-5">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

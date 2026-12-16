@@ -26,7 +26,7 @@ export function SynapseSubpageHeader({ page, title, description, icon: Icon, act
         <div className="mb-3 flex items-center gap-2">
           <Link
             href="/fluxo-caixa"
-            className={BTN_ICON}
+            className={`${BTN_ICON} inline-flex min-h-[44px] min-w-[44px] items-center justify-center md:min-h-0 md:min-w-0`}
             aria-label="Voltar para Fluxo de Caixa"
           >
             <ArrowLeft size={16} />
@@ -51,7 +51,7 @@ export function SynapseSubpageHeader({ page, title, description, icon: Icon, act
         <p className="text-sm text-slate-500 sm:text-base">{description}</p>
       </div>
       {actions ? (
-        <div className="flex flex-wrap items-center gap-2 self-start md:justify-end md:self-auto">
+        <div className="flex flex-wrap items-center gap-2 self-start [&>*]:min-h-[44px] md:justify-end md:self-auto md:[&>*]:min-h-0">
           {actions}
         </div>
       ) : null}

@@ -119,7 +119,7 @@ export function AuditLogsTab() {
         description="Rastreie todas as atividades importantes realizadas no sistema."
       >
         <div className="flex flex-col sm:flex-row justify-between items-center mb-6 space-y-4 sm:space-y-0 sm:space-x-4">
-          <div className="relative w-full sm:w-96">
+          <div className="relative w-full sm:max-w-sm">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
               <Search className="h-4 w-4 text-slate-600" />
             </div>
@@ -229,7 +229,7 @@ export function AuditLogsTab() {
           )}
         </div>
         
-        <div className="mt-4 flex items-center justify-between">
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-slate-600">
             Mostrando {filteredLogs.length} de {logs.length} registros recentes
           </p>

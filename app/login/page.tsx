@@ -25,7 +25,7 @@ import { Suspense } from 'react'
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#f3f7fb] flex items-center justify-center text-slate-500">Carregando...</div>}>
+    <Suspense fallback={<div className="min-h-dvh bg-[#f3f7fb] flex items-center justify-center text-slate-500">Carregando...</div>}>
       <LoginPageContent />
     </Suspense>
   )
@@ -274,13 +274,13 @@ function AuroraMesh() {
 }
 
   return (
-    <main className="min-h-screen w-full overflow-x-hidden bg-[#04172e] text-slate-900">
-      <div className="relative flex min-h-screen flex-col overflow-x-hidden lg:flex-row">
+    <main className="min-h-dvh w-full overflow-x-hidden bg-[#04172e] text-slate-900">
+      <div className="relative flex min-h-dvh flex-col overflow-x-hidden lg:flex-row">
         {/* Cenário azul-marinho com aurora: atrás de todo o conteúdo. */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_12%_20%,rgba(8,47,73,.9),transparent_45%),linear-gradient(135deg,#04172e_0%,#062849_55%,#031528_100%)]" />
 
         {/* Painel de marca / mensagem institucional */}
-        <section className="relative z-10 flex min-h-[248px] w-full shrink-0 flex-col justify-center px-6 py-9 text-white sm:px-10 lg:min-h-screen lg:w-[50%] lg:px-14 lg:py-16 xl:px-20">
+        <section className="relative z-10 flex min-h-[248px] w-full shrink-0 flex-col justify-center px-6 py-9 text-white sm:px-10 lg:min-h-dvh lg:w-[50%] lg:px-14 lg:py-16 xl:px-20">
           <AuroraMesh />
           <div className="relative z-10 mx-auto w-full max-w-md">
             <div className="flex items-center gap-3">
@@ -301,7 +301,7 @@ function AuroraMesh() {
         </section>
 
         {/* Painel claro amplo com borda esquerda curva (sem cartão isolado). */}
-        <section className="relative z-10 flex w-full flex-1 items-center justify-center rounded-t-[54px] bg-gradient-to-br from-[#f8fcff] via-[#eff6ff] to-[#e4f0fb] px-5 py-10 shadow-[0_-18px_60px_-30px_rgba(2,20,40,.65)] sm:px-10 sm:py-12 lg:-ml-[2rem] lg:min-h-screen lg:w-[54%] lg:rounded-l-[136px] lg:rounded-tr-none lg:px-14 lg:py-16 xl:px-20">
+        <section className="relative z-10 flex w-full flex-1 items-center justify-center rounded-t-[54px] bg-gradient-to-br from-[#f8fcff] via-[#eff6ff] to-[#e4f0fb] px-5 py-10 shadow-[0_-18px_60px_-30px_rgba(2,20,40,.65)] sm:px-10 sm:py-12 lg:-ml-[2rem] lg:min-h-dvh lg:w-[54%] lg:rounded-l-[136px] lg:rounded-tr-none lg:px-14 lg:py-16 xl:px-20">
           <div className="w-full max-w-[520px]">
             <div aria-hidden="true" className="mb-7 h-1 w-14 rounded-full bg-cyan-500 shadow-[0_0_12px_rgba(6,182,212,.45)]" />
 
@@ -390,7 +390,7 @@ function AuroraMesh() {
                             type="button"
                             onClick={() => setShowPassword((v) => !v)}
                             aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                            className={`absolute right-2 top-1/2 -translate-y-1/2 ${BTN_ICON} focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-400/40`}
+                            className={`absolute right-1 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center ${BTN_ICON} focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-400/40`}
                           >
                             {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                           </button>
@@ -445,7 +445,7 @@ function AuroraMesh() {
                         setMfaCode('')
                         setError('')
                       }}
-                      className="w-full text-center text-xs font-semibold text-slate-500 transition-colors hover:text-slate-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-400/40"
+                      className="min-h-[44px] w-full text-center text-xs font-semibold text-slate-500 transition-colors hover:text-slate-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-400/40"
                     >
                       Cancelar e voltar
                     </button>

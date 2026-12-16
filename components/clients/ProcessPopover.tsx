@@ -35,7 +35,7 @@ export function ProcessPopover({ clientId, clientName }: ProcessPopoverProps) {
       setIsOpen(open);
       if (open) fetchProcesses();
     }}>
-      <PopoverTrigger className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "h-8 w-8 p-0")}>
+      <PopoverTrigger className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "h-10 w-10 p-0 md:h-8 md:w-8")}>
         <FileText className="h-4 w-4" />
       </PopoverTrigger>
       <PopoverContent className="w-80">

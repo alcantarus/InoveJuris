@@ -264,7 +264,7 @@ export function IntegrityCheckCard() {
             <div className="flex items-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-bold text-amber-800">
               <AlertTriangle size={14} /> {orphanTotal} registro(s) órfão(s) encontrados
             </div>
-            <table className="w-full text-xs">
+            <div className="ij-table-wrap syn-scroll overflow-x-auto"><table className="w-full min-w-[560px] text-xs">
               <thead className="bg-white text-[10px] uppercase tracking-wide text-slate-400">
                 <tr>
                   <th className="px-4 py-2 text-left font-semibold">Tabela</th>
@@ -283,7 +283,7 @@ export function IntegrityCheckCard() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           </div>
         )}
       </div>

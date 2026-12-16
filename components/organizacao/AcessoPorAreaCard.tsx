@@ -142,7 +142,7 @@ export function AcessoPorAreaCard({ userId, nome, organizationId, organizationNo
           <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700" role="alert">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <div className="flex-1">{erro}</div>
-            <button type="button" className="font-bold underline" onClick={() => void carregar()}>Tentar de novo</button>
+            <button type="button" className="inline-flex min-h-[40px] items-center font-bold underline md:min-h-0" onClick={() => void carregar()}>Tentar de novo</button>
           </div>
         ) : (
           <>
@@ -168,7 +168,7 @@ export function AcessoPorAreaCard({ userId, nome, organizationId, organizationNo
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Áreas habilitadas ({habilitadas.length})</span>
                 {modo === 'selected' && podeEditar && habilitadas.length > 0 && (
-                  <button type="button" className="text-[11px] font-bold text-blue-700 underline"
+                  <button type="button" className="inline-flex min-h-[40px] items-center text-[11px] font-bold text-blue-700 underline md:min-h-0"
                     onClick={() => setSelecionadas(new Set(habilitadas.map((a) => a.id)))}>
                     Marcar todas
                   </button>
@@ -180,10 +180,10 @@ export function AcessoPorAreaCard({ userId, nome, organizationId, organizationNo
                 <ul className="space-y-1">
                   {habilitadas.map((a) => (
                     <li key={a.id}>
-                      <label className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-[#f6faff]">
+                      <label className="flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm md:min-h-0 hover:bg-[#f6faff]">
                         <input type="checkbox" checked={selecionadas.has(a.id)} disabled={modo === 'all_enabled' || !podeEditar}
                           onChange={() => alternar(a.id)} />
-                        <span className="font-medium text-slate-700">{a.name}</span>
+                        <span className="min-w-0 break-words font-medium text-slate-700">{a.name}</span>
                         {a.catalog_code && <code className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500">{a.catalog_code}</code>}
                         {a.catalog_state !== 'active' && (
                           <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">catálogo inativo</span>
@@ -200,7 +200,7 @@ export function AcessoPorAreaCard({ userId, nome, organizationId, organizationNo
                 <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Históricas / desabilitadas ({desabilitadas.length})</span>
                 <ul className="space-y-1">
                   {desabilitadas.map((a) => (
-                    <li key={a.id} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-slate-400">
+                    <li key={a.id} className="flex min-h-[40px] flex-wrap items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-slate-400 md:min-h-0">
                       <input type="checkbox" checked={selecionadas.has(a.id)} disabled readOnly aria-label={`${a.name} (desabilitada)`} />
                       <span>{a.name}</span>
                       <span className="rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">sem novo grant</span>

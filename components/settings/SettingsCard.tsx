@@ -33,7 +33,7 @@ export function SettingsCard({
       } ${className}`}
     >
       <header
-        className={`flex items-start gap-3 border-b px-6 py-5 ${
+        className={`flex flex-wrap items-start gap-3 border-b px-4 py-4 sm:px-6 sm:py-5 ${
           danger ? 'border-red-100 bg-red-50/30' : 'border-[#eef2f8]'
         }`}
       >
@@ -56,10 +56,10 @@ export function SettingsCard({
             </p>
           )}
         </div>
-        {actions && <div className="flex flex-shrink-0 items-center gap-2">{actions}</div>}
+        {actions && <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>}
       </header>
-      <div className="px-6 py-5">{children}</div>
-      {footer && <div className="border-t border-[#eef2f8] bg-[#f8fafd] px-6 py-4">{footer}</div>}
+      <div className="px-4 py-4 sm:px-6 sm:py-5">{children}</div>
+      {footer && <div className="border-t border-[#eef2f8] bg-[#f8fafd] px-4 py-4 sm:px-6">{footer}</div>}
     </section>
   )
 }

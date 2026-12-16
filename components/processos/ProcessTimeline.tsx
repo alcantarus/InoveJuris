@@ -315,11 +315,11 @@ export function ProcessTimeline({
 
       {/* Mapa de 30 dias */}
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="mb-3 flex items-baseline justify-between gap-3">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <h3 className="text-[13px] font-semibold text-slate-800">Atividade dos últimos 30 dias</h3>
           <span className="text-[11px] text-slate-500">Cada cor é uma fonte confirmada</span>
         </div>
-        <div className="grid grid-cols-[repeat(30,minmax(0,1fr))] gap-1">
+        <div className="grid grid-cols-[repeat(30,minmax(0,1fr))] gap-0.5 sm:gap-1">
           {heat.map((day) => {
             const primary = day.sources.includes('djen')
               ? 'djen'
@@ -389,7 +389,7 @@ export function ProcessTimeline({
 
       {/* Timeline */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
           <h3 className="text-[15px] font-semibold text-slate-900">Linha do tempo unificada</h3>
           <div className="flex flex-wrap gap-1.5">
             {counts.map((entry) => (
@@ -397,9 +397,7 @@ export function ProcessTimeline({
                 key={entry.key}
                 type="button"
                 onClick={() => setFilter(entry.key)}
-                className={cn(
-                  filter === entry.key ? BTN_CHIP_ACTIVE : BTN_CHIP
-                )}
+                className={cn(filter === entry.key ? BTN_CHIP_ACTIVE : BTN_CHIP, "min-h-[40px] md:min-h-0")}
               >
                 {entry.label} <span className={filter === entry.key ? BTN_CHIP_COUNT_ACTIVE : BTN_CHIP_COUNT}>{entry.count}</span>
               </button>
@@ -408,7 +406,7 @@ export function ProcessTimeline({
               <button
                 type="button"
                 onClick={() => setSelectedDay(null)}
-                className={BTN_CHIP_ACTIVE}
+                className={`${BTN_CHIP_ACTIVE} min-h-[40px] md:min-h-0`}
               >
                 {formatDate(selectedDay)} <X size={11} />
               </button>
@@ -416,7 +414,7 @@ export function ProcessTimeline({
           </div>
         </div>
 
-        <div className="px-5 py-5">
+        <div className="px-3 py-4 sm:px-5 sm:py-5">
           {items.length === 0 && (
             <p className="py-10 text-center text-sm text-slate-500">
               Nenhum evento encontrado para esse filtro.
@@ -496,9 +494,9 @@ export function ProcessTimeline({
                       <span className="ml-auto text-[11px] text-slate-400">{formatDate(item.date)}</span>
                     </div>
 
-                    <h4 className="text-[14px] font-semibold text-slate-900">{item.title}</h4>
+                    <h4 className="break-words text-[14px] font-semibold text-slate-900">{item.title}</h4>
                     {item.description && (
-                      <p className="mt-1 text-[12.5px] text-slate-600">{item.description}</p>
+                      <p className="mt-1 break-words text-[12.5px] text-slate-600">{item.description}</p>
                     )}
                     {item.excerpt && (
                       <p className="mt-2 rounded-r-lg border-l-[3px] border-sky-200 bg-sky-50 px-3 py-2 text-[12px] italic text-sky-900">

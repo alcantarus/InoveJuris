@@ -56,7 +56,7 @@ export function GPSDashboardCard() {
   }
 
   return (
-    <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:shadow-md transition-all" onClick={handleRedirect}>
+    <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:shadow-md transition-all sm:p-6" onClick={handleRedirect}>
       <div className="flex items-center gap-3 mb-6">
         <div className="p-2 bg-blue-50 text-blue-600 rounded-xl">
           <Calendar size={24} />
@@ -64,7 +64,7 @@ export function GPSDashboardCard() {
         <h3 className="text-lg font-bold text-slate-900">Previsão de Vencimento GPS</h3>
       </div>
       
-      <div className="grid grid-cols-6 gap-2 text-center">
+      <div className="grid grid-cols-3 gap-3 text-center min-[480px]:grid-cols-6 min-[480px]:gap-2 xl:grid-cols-3 2xl:grid-cols-6">
         <div className="flex flex-col items-center gap-1">
           <span className="text-xl font-bold text-rose-600">{counts.hoje}</span>
           <span className="text-[9px] uppercase font-bold text-slate-500">Hoje</span>

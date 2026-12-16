@@ -250,10 +250,10 @@ export default function TodayFocusWidget() {
     }
   };
 
-  if (loading) return <div className="p-6 bg-white rounded-3xl border border-slate-200 shadow-sm flex justify-center"><Loader2 className="animate-spin text-blue-600" /></div>;
+  if (loading) return <div className="rounded-3xl bg-white p-4 sm:p-6 border border-slate-200 shadow-sm flex justify-center"><Loader2 className="animate-spin text-blue-600" /></div>;
 
   return (
-    <div className="p-6 bg-white rounded-3xl border border-slate-200 shadow-sm">
+    <div className="rounded-3xl bg-white p-4 sm:p-6 border border-slate-200 shadow-sm">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-bold text-slate-900">Meu Foco de Hoje</h3>
         <span className="text-xs font-medium text-blue-600 bg-blue-50 px-2 py-1 rounded-full">
@@ -289,7 +289,7 @@ export default function TodayFocusWidget() {
                   </span>
                 </div>
                 
-                <div className="flex items-center gap-1 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
+                <div className="flex items-center gap-1 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity">
                   <button 
                     onClick={() => {
                       setEditingTaskId(task.id);

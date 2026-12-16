@@ -60,7 +60,6 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
   viewportFit: 'cover',
 }
 
@@ -82,7 +81,7 @@ export default async function RootLayout({
   return (
     <html lang="pt-BR" className={cn(jetbrainsMono.variable, playfairDisplay.variable, "font-sans", jakarta.variable)} data-env={appEnv} data-env-ui={envUiLayers.length > 0 ? envUiLayers.join(' ') : undefined}>
       {/* A chave do Gemini nao e mais injetada no cliente. */}
-      <body className="font-sans antialiased bg-slate-50 text-slate-900 overflow-x-hidden" suppressHydrationWarning>
+      <body className="font-sans antialiased bg-slate-50 text-slate-900 overflow-x-clip" suppressHydrationWarning>
         <GeminiLegacyCleanup />
         <ResizeObserverFix />
         <AuthProvider>

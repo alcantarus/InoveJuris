@@ -57,11 +57,11 @@ export function Modal({ isOpen, onClose, title, children, className }: ModalProp
             <div className="flex items-center justify-between gap-3 border-b border-slate-100 p-4 pr-3 shrink-0 sm:p-5">
               <h3 className="flex min-w-0 items-center gap-2.5 pr-2 text-lg font-extrabold leading-tight tracking-tight text-slate-900 break-words sm:text-xl">
                 <span className="h-5 w-1 shrink-0 rounded-full bg-gradient-to-b from-blue-600 to-cyan-500" />
-                <span className="truncate">{title}</span>
+                <span className="min-w-0 break-words">{title}</span>
               </h3>
               <button
                 onClick={onClose}
-                className={BTN_ICON}
+                className={`${BTN_ICON} grid h-11 w-11 shrink-0 place-items-center`}
                 aria-label="Fechar"
               >
                 <X size={18} />

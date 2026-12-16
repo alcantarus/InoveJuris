@@ -1043,7 +1043,33 @@ export function BackupCenterTab() {
   }
 
   const renderLatestTable = (limit = 5) => (
-    <div className="syn-scroll overflow-x-auto">
+    <>
+    {/* Celular: cards empilhados; a tabela de 640px só rolava de lado. */}
+    <div className="divide-y divide-slate-100 md:hidden">
+      {history.slice(0, limit).map((item, index) => (
+        <div key={item.id || `${item.file_name}-${index}`} className="space-y-2 px-1 py-3">
+          <p className="break-all font-mono text-xs font-semibold text-slate-800">{item.file_name || '-'}</p>
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+            <Pill tone={item.type === 'manual' ? 'slate' : 'blue'}>
+              {TYPE_LABELS[String(item.type || '').toLowerCase()] || item.type || '-'}
+            </Pill>
+            <span>{fmtBytes(item.size_bytes)}</span>
+            <span>{item.integrity_verified ? 'SHA-256 OK' : item.sha256 ? 'SHA-256' : 'Sem integridade'}</span>
+            <span>
+              {Array.isArray(item.destinations) && item.destinations.length
+                ? item.destinations.map((d) => (d === 'google_drive' ? 'Drive' : d === 'local' ? 'Local' : d)).join(' + ')
+                : '-'}
+            </span>
+          </div>
+        </div>
+      ))}
+      {history.length === 0 && (
+        <p className="px-3 py-6 text-center text-sm text-slate-500">
+          {historyLoading ? 'Carregando...' : 'Nenhum backup registrado ainda. Solicite o primeiro backup.'}
+        </p>
+      )}
+    </div>
+    <div className="ij-table-wrap syn-scroll hidden overflow-x-auto md:block">
       <table className="w-full min-w-[640px] text-sm">
         <thead className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide">
           <tr>
@@ -1094,6 +1120,7 @@ export function BackupCenterTab() {
         </tbody>
       </table>
     </div>
+    </>
   )
 
   return (
@@ -2157,7 +2184,7 @@ export function BackupCenterTab() {
                 className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm"
                 onClick={closeScheduleEditor}
               />
-              <div className="relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl border border-[#e3e8f2] bg-white shadow-2xl sm:max-w-2xl sm:rounded-2xl">
+              <div className="relative flex max-h-[calc(100dvh-1rem)] w-full flex-col sm:max-h-[calc(100dvh-2rem)] overflow-hidden rounded-t-2xl border border-[#e3e8f2] bg-white shadow-2xl sm:max-w-2xl sm:rounded-2xl">
                 <div className="flex items-start justify-between gap-3 border-b border-slate-100 p-5">
                   <div className="flex min-w-0 items-center gap-3">
                     <span className={SETTINGS_SECTION_ICON}>
@@ -2592,7 +2619,7 @@ export function BackupCenterTab() {
             </div>
           </div>
           {/* Mobile: cards empilhados (a tabela cortava as colunas) */}
-          <div className="md:hidden divide-y divide-slate-100">
+          <div className="divide-y divide-slate-100 lg:hidden">
             {filteredHistory.map((item, index) => (
               <div key={item.id || `${item.file_name}-${index}`} className="p-4 space-y-2">
                 <div className="flex items-start justify-between gap-2">
@@ -2668,7 +2695,7 @@ export function BackupCenterTab() {
             )}
           </div>
           {/* Desktop/tablet: tabela com largura minima e rolagem horizontal */}
-          <div className="syn-scroll hidden md:block overflow-x-auto">
+          <div className="ij-table-wrap syn-scroll hidden overflow-x-auto lg:block">
             <table className="w-full min-w-[960px] text-sm">
               <thead className="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide">
                 <tr>

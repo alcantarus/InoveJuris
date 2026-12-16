@@ -683,7 +683,7 @@ export default function ProcessosPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-8">
+      <div className="space-y-6 sm:space-y-8">
         <ModuleHeader 
           icon={Scale}
           title="Processos" 
@@ -758,7 +758,7 @@ export default function ProcessosPage() {
                   onClick={() => setDisplayMode('table')}
                   title="Visão em tabela"
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all",
+                    "inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all md:min-h-0",
                     displayMode === 'table' ? "bg-white text-blue-700 shadow-sm" : "text-slate-500 hover:text-slate-700"
                   )}
                 >
@@ -768,7 +768,7 @@ export default function ProcessosPage() {
                   onClick={() => setDisplayMode('cards')}
                   title="Visão em cards"
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all",
+                    "inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all md:min-h-0",
                     displayMode === 'cards' ? "bg-white text-blue-700 shadow-sm" : "text-slate-500 hover:text-slate-700"
                   )}
                 >
@@ -809,7 +809,7 @@ export default function ProcessosPage() {
             <select
               value={areaFilter}
               onChange={(e) => setAreaFilter(e.target.value)}
-              className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400"
+              className="min-h-[40px] max-w-full rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400 md:min-h-0"
             >
               <option value="">Todas as áreas</option>
               {areaOptions.map(area => <option key={area} value={area}>{area}</option>)}
@@ -817,7 +817,7 @@ export default function ProcessosPage() {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400"
+              className="min-h-[40px] max-w-full rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400 md:min-h-0"
             >
               <option value="">Todas as situações</option>
               {statusOptions.map(status => <option key={status} value={status}>{status}</option>)}
@@ -825,7 +825,7 @@ export default function ProcessosPage() {
             <select
               value={responsibleFilter}
               onChange={(e) => setResponsibleFilter(e.target.value)}
-              className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400"
+              className="min-h-[40px] max-w-full rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400 md:min-h-0"
             >
               <option value="">Todos os responsáveis</option>
               {responsibleOptions.map(name => <option key={name} value={name}>{name}</option>)}
@@ -841,7 +841,7 @@ export default function ProcessosPage() {
                   type="button"
                   onClick={() => setUrgencyFilter(chip.id)}
                   className={cn(
-                    "rounded-full px-3 py-1.5 text-xs font-bold transition-all",
+                    "min-h-[40px] rounded-full px-3 py-1.5 text-xs font-bold transition-all md:min-h-0",
                     urgencyFilter === chip.id ? "bg-white text-blue-700 shadow-sm" : "text-slate-500 hover:text-slate-700"
                   )}
                 >
@@ -849,7 +849,7 @@ export default function ProcessosPage() {
                 </button>
               ))}
             </div>
-            <span className="ml-auto text-xs font-semibold text-slate-500">
+            <span className="ml-auto whitespace-nowrap text-xs font-semibold text-slate-500">
               {filteredProcesses.length} {filteredProcesses.length === 1 ? 'processo' : 'processos'}
             </span>
             {(searchTerm || areaFilter || statusFilter || responsibleFilter || urgencyFilter !== 'all') && (
@@ -862,7 +862,7 @@ export default function ProcessosPage() {
                   setResponsibleFilter('')
                   setUrgencyFilter('all')
                 }}
-                className={BTN_CHIP}
+                className={`${BTN_CHIP} min-h-[40px] md:min-h-0`}
               >
                 Limpar filtros
               </button>

@@ -246,8 +246,18 @@ export function StorageTab() {
           </div>
           <span className="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[9.5px] font-black uppercase tracking-wide text-blue-700">últimos 5</span>
         </div>
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full text-[11.5px]">
+        <div className="mt-3 divide-y divide-[#f1f5fa] sm:hidden">
+          {(status?.recent_files || []).map((f) => (
+            <div key={f.id} className="space-y-1 py-2.5">
+              <p className="break-all text-xs font-semibold text-slate-800">{f.name}</p>
+              <p className="text-[11px] text-slate-500">
+                <span className="capitalize">{f.module}</span> · {formatarBytes(f.size)} · {new Date(f.created_at).toLocaleDateString('pt-BR')}
+              </p>
+            </div>
+          ))}
+        </div>
+        <div className="ij-table-wrap syn-scroll mt-3 hidden overflow-x-auto sm:block">
+          <table className="w-full min-w-[560px] text-[11.5px]">
             <thead className="text-[9px] uppercase tracking-[.12em] text-slate-400">
               <tr>
                 <th className="border-b border-[#e3e8f2] p-2 text-left">Arquivo</th>

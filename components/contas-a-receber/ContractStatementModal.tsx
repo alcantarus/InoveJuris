@@ -147,14 +147,14 @@ export function ContractStatementModal({ isOpen, onClose, contractId, contractTi
         </div>
         <div className="bg-white border-b border-slate-100 pb-4">
           <p className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Contrato / Cliente</p>
-          <p className="font-bold text-slate-900">{contractTitle}</p>
+          <p className="break-words font-bold text-slate-900">{contractTitle}</p>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="relative overflow-hidden rounded-2xl border border-emerald-100 bg-emerald-50 p-4">
             <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-emerald-500 to-cyan-500" />
             <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-600">Total Recebido</p>
-            <p className="mt-1 text-xl font-extrabold tracking-tight text-emerald-900">{formatCurrency(totalReceived)}</p>
+            <p className="mt-1 break-words text-xl font-extrabold tracking-tight text-emerald-900">{formatCurrency(totalReceived)}</p>
           </div>
           <div className="relative overflow-hidden rounded-2xl border border-[#e3e8f2] bg-slate-50/60 p-4">
             <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
@@ -228,7 +228,7 @@ export function ContractStatementModal({ isOpen, onClose, contractId, contractTi
           </div>
         )}
 
-        <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex justify-end border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
+        <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex justify-end border-t border-slate-100 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
           <button
             type="button"
             onClick={onClose}

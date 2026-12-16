@@ -36,19 +36,19 @@ export default function DashboardReceivablesCards({
   const countDueToday = Number(metrics.count_due_today || 0)
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6">
       {/* 1. Termômetro de Inadimplência */}
-      <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+      <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 sm:p-6">
         <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
           <AlertTriangle className="text-rose-500" />
           Termômetro de Inadimplência
         </h3>
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-4xl font-bold text-slate-900">{formatPercent(delinquencyPercent)}</p>
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="break-words text-3xl font-bold text-slate-900 sm:text-4xl">{formatPercent(delinquencyPercent)}</p>
             <p className="text-sm text-slate-500">do total a receber em atraso</p>
           </div>
-          <div className="w-24 h-24 rounded-full border-8 border-slate-100 flex items-center justify-center relative">
+          <div className="relative flex h-20 w-20 shrink-0 items-center justify-center rounded-full border-8 border-slate-100 sm:h-24 sm:w-24">
             <div className="absolute inset-0 rounded-full border-8 border-rose-500" style={{ clipPath: `polygon(0 0, 100% 0, 100% 100%, 0 100%)`, transform: `rotate(${delinquencyPercent * 3.6}deg)` }}></div>
             <span className="font-bold text-rose-600">{formatPercent(delinquencyPercent, true, 0)}</span>
           </div>
@@ -56,26 +56,26 @@ export default function DashboardReceivablesCards({
       </div>
 
       {/* 4. Vence Hoje */}
-      <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+      <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 sm:p-6">
         <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
           <Calendar className="text-amber-500" />
           Vence Hoje
         </h3>
-        <p className="text-4xl font-bold text-slate-900">{countDueToday} títulos</p>
-        <p className="text-2xl font-bold text-amber-600">{formatCurrency(totalDueToday)}</p>
+        <p className="break-words text-3xl font-bold text-slate-900 sm:text-4xl">{countDueToday} títulos</p>
+        <p className="break-words text-xl font-bold text-amber-600 sm:text-2xl">{formatCurrency(totalDueToday)}</p>
       </div>
 
       {/* 2. Previsão de Entrada */}
-      <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 lg:col-span-2">
+      <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 sm:p-6 xl:col-span-2">
         <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
           <TrendingUp className="text-emerald-500" />
           Previsão de Entrada (Próximos 15 dias)
         </h3>
-        <div className="h-64">
+        <div className="h-52 sm:h-64">
           <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
             <BarChart data={forecastData}>
-              <XAxis dataKey="date" />
-              <YAxis />
+              <XAxis dataKey="date" tick={{ fontSize: 10 }} minTickGap={24} interval="preserveStartEnd" />
+              <YAxis width={52} tick={{ fontSize: 11 }} tickFormatter={(value: any) => `R$ ${Number(value) >= 1000 ? `${(Number(value) / 1000).toFixed(0)}k` : Number(value)}`} />
               <Tooltip formatter={(value: any) => formatCurrency(Number(value) || 0)} />
               <Bar dataKey="amount" fill="#10b981" radius={[8, 8, 0, 0]} />
             </BarChart>
@@ -84,16 +84,16 @@ export default function DashboardReceivablesCards({
       </div>
 
       {/* 3. Top 5 Clientes Inadimplentes */}
-      <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 lg:col-span-2">
+      <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 sm:p-6 xl:col-span-2">
         <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
           <Users className="text-slate-500" />
           Top 5 Clientes Inadimplentes
         </h3>
         <div className="space-y-4">
           {topDefaultersList.map((d: any, idx) => (
-            <div key={idx} className="flex justify-between items-center p-4 bg-slate-50 rounded-xl">
-              <span className="font-medium text-slate-900">{d.client_name}</span>
-              <span className="font-bold text-rose-600">{formatCurrency(d.total_overdue_amount)}</span>
+            <div key={idx} className="flex justify-between items-center gap-3 p-3 bg-slate-50 rounded-xl sm:p-4">
+              <span className="min-w-0 truncate font-medium text-slate-900">{d.client_name}</span>
+              <span className="shrink-0 whitespace-nowrap font-bold text-rose-600">{formatCurrency(d.total_overdue_amount)}</span>
             </div>
           ))}
         </div>

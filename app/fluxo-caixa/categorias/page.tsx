@@ -220,22 +220,22 @@ export default function CategoriasFinanceirasPage() {
           }
         />
 
-        <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-          <div className="flex flex-wrap gap-2 items-center">
-            <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div className="grid w-full grid-cols-1 gap-2 min-[420px]:grid-cols-2 md:w-auto">
+            <div className="flex min-h-[44px] min-w-0 items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2">
               <span className="text-xs text-slate-500 font-medium">De:</span>
               <input 
                 type="date"
-                className="bg-transparent text-sm outline-none text-slate-700"
+                className="w-full min-w-0 bg-transparent text-sm outline-none text-slate-700"
                 value={startDate}
                 onChange={e => setStartDate(e.target.value)}
               />
             </div>
-            <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2">
+            <div className="flex min-h-[44px] min-w-0 items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2">
               <span className="text-xs text-slate-500 font-medium">Até:</span>
               <input 
                 type="date"
-                className="bg-transparent text-sm outline-none text-slate-700"
+                className="w-full min-w-0 bg-transparent text-sm outline-none text-slate-700"
                 value={endDate}
                 onChange={e => setEndDate(e.target.value)}
               />
@@ -243,10 +243,10 @@ export default function CategoriasFinanceirasPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
           {/* Income Categories */}
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div className="flex items-center gap-3 border-b border-slate-100 p-5">
+            <div className="flex items-center gap-3 border-b border-slate-100 p-4 sm:p-5">
               <div className="grid h-9 w-9 place-items-center rounded-[10px] bg-emerald-50 text-emerald-600">
                 <TrendingUp size={18} />
               </div>
@@ -269,7 +269,7 @@ export default function CategoriasFinanceirasPage() {
                       )}
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+                  <div className="flex items-center gap-1 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-within:opacity-100 transition-opacity">
                     <Link 
                       href={`/fluxo-caixa/movimentacoes?categoryId=${category.id}&startDate=${startDate}&endDate=${endDate}`}
                       className={BTN_ICON}
@@ -290,7 +290,7 @@ export default function CategoriasFinanceirasPage() {
 
           {/* Expense Categories */}
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div className="flex items-center gap-3 border-b border-slate-100 p-5">
+            <div className="flex items-center gap-3 border-b border-slate-100 p-4 sm:p-5">
               <div className="grid h-9 w-9 place-items-center rounded-[10px] bg-rose-50 text-rose-600">
                 <TrendingDown size={18} />
               </div>
@@ -313,7 +313,7 @@ export default function CategoriasFinanceirasPage() {
                       )}
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+                  <div className="flex items-center gap-1 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-within:opacity-100 transition-opacity">
                     <Link 
                       href={`/fluxo-caixa/movimentacoes?categoryId=${category.id}&startDate=${startDate}&endDate=${endDate}`}
                       className={BTN_ICON}
@@ -355,7 +355,7 @@ export default function CategoriasFinanceirasPage() {
 
               <div>
                 <label className={SYNAPSE_LABEL}>Tipo</label>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
                   <button
                     type="button"
                     onClick={() => setFormData({ ...formData, type: 'income' })}
@@ -386,7 +386,7 @@ export default function CategoriasFinanceirasPage() {
               </div>
             </FormSection>
 
-            <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
+            <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
               <button 
                 type="button"
                 onClick={() => setIsModalOpen(false)}

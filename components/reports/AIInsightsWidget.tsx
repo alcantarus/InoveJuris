@@ -87,14 +87,14 @@ export default function AIInsightsWidget() {
 
   if (loading) {
     return (
-      <div className="p-6 bg-gradient-to-br from-blue-50 to-purple-50 rounded-3xl border border-blue-100 shadow-sm flex items-center justify-center min-h-[150px]">
+      <div className="bg-gradient-to-br p-4 sm:p-6 from-blue-50 to-purple-50 rounded-3xl border border-blue-100 shadow-sm flex items-center justify-center min-h-[150px]">
         <Loader2 className="animate-spin text-blue-600" />
       </div>
     );
   }
 
   return (
-    <div className="p-6 bg-gradient-to-br from-blue-50 to-purple-50 rounded-3xl border border-blue-100 shadow-sm relative overflow-hidden">
+    <div className="bg-gradient-to-br p-4 sm:p-6 from-blue-50 to-purple-50 rounded-3xl border border-blue-100 shadow-sm relative overflow-hidden">
       <div className="absolute top-0 right-0 p-4 opacity-10">
         <BrainCircuit size={120} />
       </div>
@@ -107,7 +107,7 @@ export default function AIInsightsWidget() {
           <h3 className="text-lg font-bold text-slate-900">Insight de Produtividade</h3>
         </div>
         
-        <div className="text-slate-700 leading-relaxed text-sm prose prose-sm max-w-none">
+        <div className="prose prose-sm max-w-none break-words text-sm leading-relaxed text-slate-700">
           <ReactMarkdown>{insight || ''}</ReactMarkdown>
         </div>
       </div>

@@ -153,19 +153,19 @@ const CategoryDistributionChart = React.memo(function CategoryDistributionChart(
   visible: boolean
 }) {
   return (
-    <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm overflow-hidden sm:p-6">
       <h3 className="mb-4 flex items-center gap-2 text-base font-bold text-slate-900">
         <span className={cn("grid h-8 w-8 place-items-center rounded-[10px] bg-slate-50", iconColor)}>
           <PieChartIcon size={18} />
         </span>
         {title}
       </h3>
-      <div className="h-64 mb-4">
+      <div className="mb-4 h-52 sm:h-64">
         <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-          <BarChart data={data} layout="vertical" margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+          <BarChart data={data} layout="vertical" margin={{ top: 5, right: 8, left: 0, bottom: 5 }}>
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis type="number" tickFormatter={(value) => visible ? value : '•••'} />
-            <YAxis dataKey="category_name" type="category" width={100} tick={{ fontSize: 10 }} />
+            <YAxis dataKey="category_name" type="category" width={84} tick={{ fontSize: 10 }} />
             <Tooltip formatter={(value: any) => formatCurrency(Number(value || 0), visible)} />
             <Bar dataKey="total_amount" fill={color} />
           </BarChart>
@@ -536,7 +536,7 @@ export default function MovimentacoesPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-8">
+      <div className="space-y-6 sm:space-y-8">
         <SynapseSubpageHeader
           page="Movimentações"
           title="Movimentações"
@@ -566,7 +566,7 @@ export default function MovimentacoesPage() {
 
         {/* Resumo Financeiro */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-          <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
             <div className="flex items-center justify-between gap-3">
               <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">Entradas</p>
@@ -574,9 +574,9 @@ export default function MovimentacoesPage() {
                 <TrendingUp size={18} />
               </span>
             </div>
-            <p className="mt-2 text-2xl font-extrabold tracking-tight text-emerald-600">+{formatCurrency(totalIncome, isVisible('cashflow_all'))}</p>
+            <p className="mt-2 break-words text-xl font-extrabold tracking-tight text-emerald-600 sm:text-2xl">+{formatCurrency(totalIncome, isVisible('cashflow_all'))}</p>
           </div>
-          <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
             <div className="flex items-center justify-between gap-3">
               <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">Saídas</p>
@@ -584,9 +584,9 @@ export default function MovimentacoesPage() {
                 <TrendingDown size={18} />
               </span>
             </div>
-            <p className="mt-2 text-2xl font-extrabold tracking-tight text-rose-600">-{formatCurrency(totalExpense, isVisible('cashflow_all'))}</p>
+            <p className="mt-2 break-words text-xl font-extrabold tracking-tight text-rose-600 sm:text-2xl">-{formatCurrency(totalExpense, isVisible('cashflow_all'))}</p>
           </div>
-          <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
             <div className="flex items-center justify-between gap-3">
               <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">Saldo</p>
@@ -594,12 +594,12 @@ export default function MovimentacoesPage() {
                 <ArrowRightLeft size={18} />
               </span>
             </div>
-            <p className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900">{formatCurrency(totalIncome - totalExpense, isVisible('cashflow_all'))}</p>
+            <p className="mt-2 break-words text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">{formatCurrency(totalIncome - totalExpense, isVisible('cashflow_all'))}</p>
           </div>
         </div>
 
         {/* Gráficos */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <div className="grid grid-cols-1 gap-4 mb-6 sm:gap-6 xl:grid-cols-2">
           <CategoryDistributionChart
             title="Distribuição de Entradas"
             data={processedIncomeData}
@@ -624,27 +624,27 @@ export default function MovimentacoesPage() {
               <input 
                 type="text" 
                 placeholder="Buscar por descrição..." 
-                className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+                className="min-h-[44px] w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
               />
             </div>
             
             <div className="grid grid-cols-2 gap-2 sm:col-span-2 lg:col-span-2 xl:col-span-2">
-              <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 min-w-[160px]">
+              <div className="flex min-h-[44px] min-w-0 items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
                 <span className="text-xs text-slate-500 font-medium">De:</span>
                 <input 
                   type="date"
-                  className="bg-transparent text-sm outline-none text-slate-700 w-full"
+                  className="w-full min-w-0 bg-transparent text-sm outline-none text-slate-700"
                   value={startDate}
                   onChange={e => setStartDate(e.target.value)}
                 />
               </div>
-              <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 min-w-[160px]">
+              <div className="flex min-h-[44px] min-w-0 items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
                 <span className="text-xs text-slate-500 font-medium">Até:</span>
                 <input 
                   type="date"
-                  className="bg-transparent text-sm outline-none text-slate-700 w-full"
+                  className="w-full min-w-0 bg-transparent text-sm outline-none text-slate-700"
                   value={endDate}
                   onChange={e => setEndDate(e.target.value)}
                 />
@@ -652,7 +652,7 @@ export default function MovimentacoesPage() {
             </div>
 
             <select 
-              className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 outline-none focus:border-blue-500"
+              className="min-h-[44px] w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 outline-none focus:border-blue-500"
               value={typeFilter}
               onChange={e => setTypeFilter(e.target.value)}
             >
@@ -663,7 +663,7 @@ export default function MovimentacoesPage() {
             </select>
 
             <select 
-              className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 outline-none focus:border-blue-500"
+              className="min-h-[44px] w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 outline-none focus:border-blue-500"
               value={accountFilter}
               onChange={e => setAccountFilter(e.target.value)}
             >
@@ -674,7 +674,7 @@ export default function MovimentacoesPage() {
             </select>
 
             <select 
-              className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 outline-none focus:border-blue-500"
+              className="min-h-[44px] w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 outline-none focus:border-blue-500"
               value={categoryFilter}
               onChange={e => setCategoryFilter(e.target.value)}
             >
@@ -695,7 +695,7 @@ export default function MovimentacoesPage() {
 
         {/* Transactions Table */}
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="hidden md:block overflow-x-auto w-full">
+          <div className="syn-scroll hidden w-full overflow-x-auto lg:block">
             <table className="w-full text-left border-collapse table-fixed min-w-[800px]">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200">
@@ -759,7 +759,7 @@ export default function MovimentacoesPage() {
           </div>
 
           {/* Mobile Card View */}
-          <div className="md:hidden divide-y divide-slate-100">
+          <div className="divide-y divide-slate-100 lg:hidden">
             {loading ? (
               <div className="p-12 text-center">
                 <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
@@ -899,7 +899,7 @@ export default function MovimentacoesPage() {
             )}
             </FormSection>
 
-            <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
+            <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
               <button 
                 type="button"
                 onClick={() => setIsReclassifyModalOpen(false)}
@@ -944,7 +944,7 @@ export default function MovimentacoesPage() {
               <p className="mt-2 text-xs text-slate-500">Apenas a descrição será alterada. Valor, data, tipo, conta e categoria permanecem inalterados.</p>
             </div>
             </FormSection>
-            <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
+            <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
               <button
                 type="button"
                 onClick={() => setIsEditModalOpen(false)}

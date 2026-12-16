@@ -1308,7 +1308,7 @@ export default function FinanceiroPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-8">
+      <div className="space-y-6 sm:space-y-8">
         <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 text-blue-800 text-sm">
           Recebimentos devem ser feitos exclusivamente no módulo &quot;Contas a Receber&quot;. Estornos podem ser feitos aqui ou em Contas a Receber.
         </div>
@@ -1339,7 +1339,7 @@ export default function FinanceiroPage() {
             </BtnAcao>
           </div>
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <KPICard 
             title="Contratos Ativos" 
             value={contracts.filter(c => c.status === 'Aberto' || c.status === 'Parcial').length} 
@@ -1450,7 +1450,7 @@ export default function FinanceiroPage() {
               <button
                 key={f}
                 onClick={() => setFilter(f)}
-                className={filter === f ? BTN_CHIP_ACTIVE : BTN_CHIP}
+                className={`${filter === f ? BTN_CHIP_ACTIVE : BTN_CHIP} min-h-[40px] md:min-h-0`}
               >
                 {f}
               </button>
@@ -1461,11 +1461,11 @@ export default function FinanceiroPage() {
           </div>
         </div>
 
-        <div className={cn('grid items-start gap-6', selectedContractPanel && 'xl:grid-cols-[minmax(0,1fr)_380px]')}>
+        <div className={cn('grid items-start gap-6', selectedContractPanel && '2xl:grid-cols-[minmax(0,1fr)_380px]')}>
           <div className="min-w-0">
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto -mx-4 sm:mx-0">
-            <table className="w-full text-left border-collapse hidden md:table min-w-[800px]">
+          <div className="syn-scroll overflow-x-auto">
+            <table className="w-full text-left border-collapse hidden lg:table min-w-[800px]">
               <thead>
                 <tr className="bg-slate-50/50 border-b border-slate-200 text-sm text-slate-500">
                   <th className="p-4 font-medium cursor-pointer hover:text-blue-600" onClick={() => requestSort('client')}>
@@ -1758,7 +1758,7 @@ export default function FinanceiroPage() {
                 ))}
               </tbody>
             </table>
-            <div className="md:hidden divide-y divide-slate-100">
+            <div className="divide-y divide-slate-100 lg:hidden">
               {contractListGroups.map(group => (
                 <React.Fragment key={group.key}>
                   {group.meta && (
@@ -1821,9 +1821,9 @@ export default function FinanceiroPage() {
 
                 return (
                   <div key={contract.id} className={cn("p-4 space-y-3", group.meta?.rowClass ?? rowColors)}>
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <div className="font-semibold text-slate-900">{contract.clients?.name || 'Cliente não vinculado'}</div>
+                    <div className="flex justify-between items-start gap-3">
+                      <div className="min-w-0">
+                        <div className="break-words font-semibold text-slate-900">{contract.clients?.name || 'Cliente não vinculado'}</div>
                         <ContractNumberBadge
                           contractNumber={contract.contractNumber}
                           processNumber={contract.processNumber}
@@ -1831,7 +1831,7 @@ export default function FinanceiroPage() {
                           className="mt-1"
                         />
                       </div>
-                      <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs font-medium", getContractStatusTone(rowStatus).pill)}>
+                      <span className={cn("inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-1 text-xs font-medium", getContractStatusTone(rowStatus).pill)}>
                         <span className={cn("h-1.5 w-1.5 rounded-full", getContractStatusTone(rowStatus).dot)} />
                         {rowStatus}
                       </span>
@@ -1887,7 +1887,7 @@ export default function FinanceiroPage() {
 
           </div>
           {filteredContracts.length === 0 && (
-            <div className="p-12 text-center">
+            <div className="p-8 text-center sm:p-12">
               <div className="bg-slate-50 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
                 <DollarSign className="text-slate-400" size={24} />
               </div>
@@ -1937,7 +1937,7 @@ export default function FinanceiroPage() {
           ]
 
           return (
-            <div className="rounded-2xl border border-slate-200 bg-white shadow-sm xl:sticky xl:top-6">
+            <div className="rounded-2xl border border-slate-200 bg-white shadow-sm 2xl:sticky 2xl:top-6">
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
                 <div className="flex min-w-0 items-center gap-4">
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-sm font-extrabold text-white">
@@ -2251,9 +2251,9 @@ export default function FinanceiroPage() {
                   </span>
                   <h3 className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-slate-600">Financeiro</h3>
                 </div>
-                <div className="flex gap-4">
+                <div className="flex flex-wrap gap-2 sm:gap-4">
                   <label className={cn(
-                    "flex items-center gap-2 p-3 rounded-xl border border-[#e3e8f2] bg-white cursor-pointer transition-colors hover:border-blue-200 hover:bg-[#f6faff] transition-colors",
+                    "flex min-h-[44px] items-center gap-2 p-3 rounded-xl border border-[#e3e8f2] bg-white cursor-pointer transition-colors hover:border-blue-200 hover:bg-[#f6faff] transition-colors",
                     formData.isProBono ? "bg-yellow-50 border-yellow-200" : "border-slate-200"
                   )}>
                     <input 
@@ -2293,12 +2293,12 @@ export default function FinanceiroPage() {
               </div>
 
               <div className="mb-6 p-4 bg-blue-50/50 border border-blue-100 rounded-xl space-y-4">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <h4 className="text-sm font-semibold text-blue-900 flex items-center gap-2">
                       <CheckCircle2 size={16} className="text-blue-600" />
                       Controle de GPS
                     </h4>
-                    <label className="flex items-center gap-2 cursor-pointer bg-white px-3 py-1 rounded-lg border border-blue-200 shadow-sm hover:bg-blue-50 transition-colors">
+                    <label className="flex min-h-[40px] items-center gap-2 cursor-pointer bg-white px-3 py-1 rounded-lg border border-blue-200 shadow-sm hover:bg-blue-50 transition-colors md:min-h-0">
                       <input 
                         type="checkbox" 
                         className="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500"
@@ -2311,7 +2311,7 @@ export default function FinanceiroPage() {
                   
                   {formData.hasGpsControl && (
                     <div className="animate-in fade-in slide-in-from-top-2 space-y-4 pt-2 border-t border-blue-100/50">
-                      <div className="flex items-center gap-6 py-2">
+                      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 py-2">
                         <label className="flex items-center gap-2 cursor-pointer group">
                           <input 
                             type="checkbox" 
@@ -2506,14 +2506,14 @@ export default function FinanceiroPage() {
                         </div>
                       </div>
                       <div className="flex flex-col gap-3 p-5">
-                        <div className="flex justify-between items-center">
+                        <div className="flex flex-wrap justify-between items-center gap-2">
                           <span className="text-slate-500 text-sm font-medium">Saldo Remanescente</span>
-                          <span className="text-blue-600 font-bold text-lg">{formatCurrency(financialSummary.saldoRemanescente)}</span>
+                          <span className="break-words text-blue-600 font-bold text-lg">{formatCurrency(financialSummary.saldoRemanescente)}</span>
                         </div>
                         <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
                           <div className="bg-blue-600 h-full transition-all" style={{ width: `${Math.min(100, (financialSummary.liquidado / (financialSummary.total || 1)) * 100)}%` }}></div>
                         </div>
-                        <div className="flex justify-between text-[10px] text-slate-400 uppercase font-bold tracking-widest">
+                        <div className="flex flex-wrap justify-between gap-2 text-[10px] text-slate-400 uppercase font-bold tracking-widest">
                           <span>Liquidado: {formatCurrency(financialSummary.liquidado)}</span>
                           <span>Total: {contractInstallments.length} Parcelas</span>
                         </div>
@@ -2521,8 +2521,8 @@ export default function FinanceiroPage() {
                     </div>
                   </div>
 
-                  <div className="overflow-x-auto border border-slate-200 rounded-xl bg-white shadow-sm">
-                    <table className="w-full text-left border-collapse text-sm">
+                  <div className="syn-scroll overflow-x-auto border border-slate-200 rounded-xl bg-white shadow-sm">
+                    <table className="w-full min-w-[640px] text-left border-collapse text-sm">
                       <thead>
                         <tr className="bg-slate-50 border-b border-slate-200">
                           <th className="px-4 py-3 font-semibold text-slate-600">Parcela</th>
@@ -2718,7 +2718,7 @@ export default function FinanceiroPage() {
               />
             </section>
 
-            <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
+            <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
               <button 
                 type="button"
                 onClick={() => setIsModalOpen(false)}
@@ -2741,9 +2741,9 @@ export default function FinanceiroPage() {
       </div>
       {/* Estorno Modal */}
       {estornoModalOpen && estornoIndex !== null && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/60 p-3 backdrop-blur-sm sm:items-center sm:p-4">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/60 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:items-center sm:p-4">
           <div className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-            <button className="flex h-6 w-full shrink-0 items-center justify-center pt-2 sm:hidden" onClick={() => setEstornoModalOpen(false)}>
+            <button className="flex h-10 w-full shrink-0 items-center justify-center pt-2 sm:hidden" aria-label="Fechar" onClick={() => setEstornoModalOpen(false)}>
               <div className="h-1.5 w-12 rounded-full bg-slate-200"></div>
             </button>
             <div className="flex-1 overflow-y-auto px-4 pb-0 pt-4 sm:px-6 sm:pt-6">
@@ -2768,7 +2768,7 @@ export default function FinanceiroPage() {
                     <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
                       Vencimento: {formatDate(installments[estornoIndex].dueDate)}
                     </p>
-                    <p className="text-2xl font-extrabold tracking-tight text-slate-900">
+                    <p className="break-words text-2xl font-extrabold tracking-tight text-slate-900">
                       {formatCurrency(installments[estornoIndex].amountPaid || 0)}
                     </p>
                     <p className="text-xs font-medium text-slate-500">
@@ -2840,9 +2840,9 @@ export default function FinanceiroPage() {
       />
       {/* Maternity Card Modal */}
       {isModalOpen && selectedMaternityClient && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/60 p-3 backdrop-blur-sm sm:items-center sm:p-4">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/60 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:items-center sm:p-4">
           <div className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-            <button className="flex h-6 w-full shrink-0 items-center justify-center pt-2 sm:hidden" onClick={() => {
+            <button className="flex h-10 w-full shrink-0 items-center justify-center pt-2 sm:hidden" aria-label="Fechar" onClick={() => {
               setIsModalOpen(false)
               setSelectedMaternityClient(null)
             }}>
@@ -2873,9 +2873,9 @@ export default function FinanceiroPage() {
       )}
       {/* Cancel Contract Modal */}
       {cancelModalOpen && contractToCancel && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/60 p-3 backdrop-blur-sm sm:items-center sm:p-4">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/60 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:items-center sm:p-4">
           <div className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-            <button className="flex h-6 w-full shrink-0 items-center justify-center pt-2 sm:hidden" onClick={() => setCancelModalOpen(false)}>
+            <button className="flex h-10 w-full shrink-0 items-center justify-center pt-2 sm:hidden" aria-label="Fechar" onClick={() => setCancelModalOpen(false)}>
               <div className="h-1.5 w-12 rounded-full bg-slate-200"></div>
             </button>
             <div className="flex-1 overflow-y-auto px-4 pb-0 pt-4 sm:px-6 sm:pt-6">

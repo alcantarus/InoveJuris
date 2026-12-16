@@ -36,7 +36,7 @@ export const DeadlineAlertCard: React.FC<DeadlineAlertCardProps> = ({ deadlines 
   if (deadlines.length === 0) return null;
 
   return (
-    <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+    <div className="bg-white p-4 rounded-3xl border border-slate-200 shadow-sm sm:p-6">
       <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
         <AlertTriangle className="text-amber-500" size={20} />
         Prazos Próximos
@@ -48,42 +48,42 @@ export const DeadlineAlertCard: React.FC<DeadlineAlertCardProps> = ({ deadlines 
             key={d.id}
             initial={{ opacity: 0, x: -10 }}
             animate={{ opacity: 1, x: 0 }}
-            className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-center justify-between animate-pulse"
+            className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-center justify-between gap-2 animate-pulse"
           >
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 items-center gap-3">
               <AlertCircle className="text-rose-600" size={20} />
               <div>
-                <p className="text-sm font-bold text-rose-900">{d.process_number}</p>
-                <p className="text-xs text-rose-700">{d.client_name}</p>
+                <p className="break-all text-sm font-bold text-rose-900">{d.process_number}</p>
+                <p className="truncate text-xs text-rose-700">{d.client_name}</p>
               </div>
             </div>
-            <span className="text-xs font-bold text-rose-700 bg-rose-100 px-2 py-1 rounded-full">HOJE/AMANHÃ</span>
+            <span className="shrink-0 whitespace-nowrap text-xs font-bold text-rose-700 bg-rose-100 px-2 py-1 rounded-full">HOJE/AMANHÃ</span>
           </motion.div>
         ))}
 
         {buckets.urgent.map(d => (
-          <div key={d.id} className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between">
-            <div className="flex items-center gap-3">
+          <div key={d.id} className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-3">
               <Clock className="text-amber-600" size={20} />
               <div>
-                <p className="text-sm font-bold text-amber-900">{d.process_number}</p>
-                <p className="text-xs text-amber-700">{d.client_name}</p>
+                <p className="break-all text-sm font-bold text-amber-900">{d.process_number}</p>
+                <p className="truncate text-xs text-amber-700">{d.client_name}</p>
               </div>
             </div>
-            <span className="text-xs font-bold text-amber-700">{d.diffDays} dias</span>
+            <span className="shrink-0 whitespace-nowrap text-xs font-bold text-amber-700">{d.diffDays} dias</span>
           </div>
         ))}
 
         {buckets.warning.map(d => (
-          <div key={d.id} className="p-3 bg-blue-50 border border-blue-200 rounded-xl flex items-center justify-between">
-            <div className="flex items-center gap-3">
+          <div key={d.id} className="p-3 bg-blue-50 border border-blue-200 rounded-xl flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-3">
               <Clock className="text-blue-600" size={20} />
               <div>
-                <p className="text-sm font-bold text-blue-900">{d.process_number}</p>
-                <p className="text-xs text-blue-700">{d.client_name}</p>
+                <p className="break-all text-sm font-bold text-blue-900">{d.process_number}</p>
+                <p className="truncate text-xs text-blue-700">{d.client_name}</p>
               </div>
             </div>
-            <span className="text-xs font-bold text-blue-700">{d.diffDays} dias</span>
+            <span className="shrink-0 whitespace-nowrap text-xs font-bold text-blue-700">{d.diffDays} dias</span>
           </div>
         ))}
       </div>

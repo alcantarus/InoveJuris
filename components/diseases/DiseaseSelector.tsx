@@ -53,9 +53,9 @@ export function DiseaseSelector({ selectedDiseases, onDiseaseSelect, onDiseaseRe
     <div className="relative w-full">
       <div className="flex flex-wrap gap-2 mb-2">
         {selectedDiseases.map((disease) => (
-          <span key={disease.id} className="flex items-center gap-1 bg-blue-100 text-blue-800 px-2 py-1 rounded-md text-sm">
+          <span key={disease.id} className="flex max-w-full items-center gap-1 break-words bg-blue-100 text-blue-800 px-2 py-1 rounded-md text-sm">
             {disease.cid_code} - {disease.description}
-            <button onClick={() => onDiseaseRemove(disease.id)} className="hover:text-blue-900">
+            <button onClick={() => onDiseaseRemove(disease.id)} className="grid h-8 w-8 shrink-0 place-items-center hover:text-blue-900" aria-label="Remover doença">
               <X size={14} />
             </button>
           </span>
@@ -80,11 +80,11 @@ export function DiseaseSelector({ selectedDiseases, onDiseaseSelect, onDiseaseRe
           <div className="absolute z-10 w-full bg-white border border-red-200 rounded-lg shadow-lg mt-1 px-4 py-2 text-sm text-red-600">Não foi possível buscar: {searchError}</div>
         )}
         {isOpen && suggestions.length > 0 && (
-          <ul className="absolute z-10 w-full bg-white border border-slate-200 rounded-lg shadow-lg mt-1 max-h-60 overflow-y-auto">
+          <ul className="absolute z-10 mt-1 max-h-[min(15rem,calc(100dvh-10rem))] w-full overflow-y-auto overscroll-contain rounded-lg border border-slate-200 bg-white shadow-lg">
             {suggestions.map((disease) => (
               <li
                 key={disease.id}
-                className="px-4 py-2 hover:bg-slate-100 cursor-pointer text-sm"
+                className="flex min-h-[44px] cursor-pointer items-center break-words px-4 py-2 text-sm hover:bg-slate-100"
                 onClick={() => {
                   onDiseaseSelect(disease)
                   setSearchTerm('')
