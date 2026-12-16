@@ -61,10 +61,10 @@ import {
 
 const LABEL = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
 const INPUT =
-  'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:bg-slate-50'
-const CARD = 'rounded-[18px] border border-slate-200 bg-white p-5 shadow-sm sm:p-6'
+  'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-base text-slate-800 sm:text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:bg-slate-50'
+const CARD = 'rounded-[18px] border border-slate-200 bg-white p-4 shadow-sm sm:p-6'
 const CHIP =
-  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition'
+  'inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition md:min-h-0'
 const CHUNK_SIZE = 5
 
 interface ProcessOption { id: number; number: string; client_id?: number | null }
@@ -681,7 +681,7 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
                       checked={checked}
                       disabled={!template.published}
                       onChange={() => toggleTemplate(template.id)}
-                      className="mt-0.5 h-4 w-4 shrink-0 accent-[#2563eb]"
+                      className="mt-0.5 h-5 w-5 shrink-0 accent-[#2563eb] sm:h-4 sm:w-4"
                     />
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-semibold text-slate-800">
@@ -728,15 +728,15 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
             className={`${INPUT} pl-9`}
           />
           {clientSuggestions.length > 0 && (
-            <ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
+            <ul className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg">
               {clientSuggestions.map((client) => (
                 <li key={client.id}>
                   <button
                     type="button"
                     onClick={() => addClient(client)}
-                    className="flex w-full items-center gap-2 px-3.5 py-2.5 text-left text-sm text-slate-700 hover:bg-[#f3f8ff]"
+                    className="flex min-h-11 w-full items-center gap-2 px-3.5 py-2.5 text-left text-sm text-slate-700 hover:bg-[#f3f8ff]"
                   >
-                    <Plus size={14} className="text-[#2563eb]" /> {client.name}
+                    <Plus size={14} className="shrink-0 text-[#2563eb]" /> <span className="min-w-0 break-words">{client.name}</span>
                   </button>
                 </li>
               ))}
@@ -755,15 +755,15 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
               const clientProcesses = filterByClient(processes, client.id)
               const clientContracts = filterByClient(contracts, client.id)
               return (
-                <fieldset key={client.id} className="rounded-2xl border border-slate-200 p-4">
+                <fieldset key={client.id} className="rounded-2xl border border-slate-200 p-3 sm:p-4">
                   <legend className="sr-only">Dados de {client.name}</legend>
                   <div className="mb-3 flex items-center gap-2">
-                    <strong className="min-w-0 truncate text-sm text-slate-800">{client.name}</strong>
+                    <strong className="min-w-0 break-words text-sm text-slate-800">{client.name}</strong>
                     <button
                       type="button"
                       onClick={() => removeClient(client.id)}
                       aria-label={`Remover ${client.name}`}
-                      className="ml-auto inline-flex items-center gap-1 rounded-full border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-500 hover:border-rose-200 hover:text-rose-600"
+                      className="ml-auto inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-500 hover:border-rose-200 hover:text-rose-600"
                     >
                       <X size={12} /> Remover
                     </button>
@@ -900,7 +900,7 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
               type="checkbox"
               checked={saveToAcervo}
               onChange={(event) => setSaveToAcervo(event.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-[#2563eb]"
+              className="mt-0.5 h-5 w-5 shrink-0 accent-[#2563eb] sm:h-4 sm:w-4"
             />
             <span>
               <strong>Salvar no Acervo</strong>, na pasta de cada cliente
@@ -914,7 +914,7 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
               type="checkbox"
               checked={wantZip}
               onChange={(event) => setWantZip(event.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-[#2563eb]"
+              className="mt-0.5 h-5 w-5 shrink-0 accent-[#2563eb] sm:h-4 sm:w-4"
             />
             <span>
               <strong>Baixar tudo em um arquivo .zip</strong> ao final
@@ -935,7 +935,7 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
               Confira e gere
             </h2>
           </div>
-          <p className="ml-auto text-sm text-slate-500" aria-live="polite">
+          <p className="w-full text-sm text-slate-500 sm:ml-auto sm:w-auto" aria-live="polite">
             {matrix.length === 0
               ? 'Nenhum documento ainda'
               : `${selectedTemplates.length} modelo(s) × ${selectedClients.length} cliente(s) = ${matrix.length} documento(s)`}
@@ -957,9 +957,9 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
             Escolha pelo menos um modelo e um cliente para ver aqui a lista de documentos.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left text-sm">
-              <thead>
+          <div className="md:overflow-x-auto">
+            <table className="block w-full text-left text-sm md:table md:min-w-[760px]">
+              <thead className="hidden md:table-header-group">
                 <tr className="border-b border-slate-100 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
                   <th className="py-2 pr-3">Documento</th>
                   <th className="py-2 pr-3">Nome do arquivo</th>
@@ -967,7 +967,7 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
                   <th className="py-2">Situação</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="block space-y-3 md:table-row-group md:space-y-0 md:divide-y md:divide-slate-100">
                 {matrix.map((item) => {
                   const info = readiness[item.key]
                   const result = results[item.key]
@@ -990,10 +990,10 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
                     result.files.length > 0 &&
                     !result.files.some((file) => file.format === 'pdf')
                   return (
-                    <tr key={item.key} className="align-top">
-                      <td className="py-3 pr-3">
-                        <strong className="block text-slate-800">{item.templateName}</strong>
-                        <span className="text-xs text-slate-500">{item.clientName}</span>
+                    <tr key={item.key} className="block rounded-2xl border border-slate-200 bg-slate-50/50 p-3 align-top md:table-row md:rounded-none md:border-0 md:bg-transparent md:p-0">
+                      <td className="block pb-2 md:table-cell md:py-3 md:pr-3">
+                        <strong className="block break-words text-slate-800">{item.templateName}</strong>
+                        <span className="break-words text-xs text-slate-500">{item.clientName}</span>
                         {minor && (
                           <span className="mt-1 block w-fit rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">
                             {minor}
@@ -1001,25 +1001,28 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
                           </span>
                         )}
                       </td>
-                      <td className="py-3 pr-3">
+                      <td className="block pb-2 md:table-cell md:py-3 md:pr-3">
+                        <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400 md:hidden">Nome do arquivo</span>
                         <input
                           aria-label={`Nome do arquivo de ${item.templateName} para ${item.clientName}`}
                           value={item.fileName}
                           onChange={(event) => setFileName(item, event.target.value)}
-                          className={`${INPUT} min-w-52 py-1.5 text-[13px]`}
+                          className={`${INPUT} min-w-0 py-2 md:min-w-52 md:py-1.5 md:text-[13px]`}
                         />
                         <span className="mt-1 block text-[11px] text-slate-400">
                           {format === 'both' ? '.docx e .pdf' : format === 'pdf' ? '.pdf' : '.docx'}
                         </span>
                       </td>
-                      <td className="py-3 pr-3 text-xs text-slate-500">
+                      <td className="block pb-2 text-xs text-slate-500 md:table-cell md:py-3 md:pr-3">
+                        <span className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400 md:hidden">Onde vai ficar</span>
                         {saveToAcervo ? (
                           <>Acervo › pasta de {item.clientName}</>
                         ) : (
                           'Somente download'
                         )}
                       </td>
-                      <td className="min-w-56 py-3">
+                      <td className="block border-t border-slate-200 pt-3 md:table-cell md:min-w-56 md:border-0 md:py-3">
+                        <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400 md:hidden">Situação</span>
                         {generatingKeys.has(item.key) ? (
                           <span className="flex items-center gap-2 text-slate-500">
                             <Loader2 size={14} className="animate-spin" /> Gerando...
@@ -1070,7 +1073,7 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
                                         void downloadFromPath(file.downloadPath as string, file.fileName)
                                           .catch(() => setGenerateError('Não foi possível baixar o arquivo.'))
                                       }
-                                      className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:border-blue-200"
+                                      className="inline-flex min-h-9 items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:border-blue-200"
                                     >
                                       <Download size={11} /> Baixar {file.format}
                                     </button>
@@ -1084,7 +1087,7 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
                                     type="button"
                                     disabled={retrying.has(item.key)}
                                     onClick={() => void handleRetryAcervo(item, result)}
-                                    className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700 disabled:opacity-50"
+                                    className="inline-flex min-h-9 items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-700 disabled:opacity-50"
                                   >
                                     {retrying.has(item.key) ? (
                                       <Loader2 size={11} className="animate-spin" />
@@ -1171,7 +1174,7 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
                                         )
                                       }
                                     }}
-                                    className={`${INPUT} py-2 text-sm`}
+                                    className={`${INPUT} py-2 sm:text-sm`}
                                     placeholder="Digite aqui"
                                   />
                                   {suggestions.length > 0 && (
@@ -1182,7 +1185,7 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
                                           key={option}
                                           type="button"
                                           onClick={() => setManualValue(item, entry.field, option)}
-                                          className="rounded-full border border-blue-200 bg-white px-2 py-0.5 font-semibold text-blue-700 hover:border-blue-400"
+                                          className="inline-flex min-h-8 items-center rounded-full border border-blue-200 bg-white px-2.5 py-1 font-semibold text-blue-700 hover:border-blue-400"
                                         >
                                           {option}
                                         </button>
@@ -1304,7 +1307,7 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
             onClick={() => void handleGenerate()}
             disabled={!canGenerate || generating || checking || readyItems.length === 0}
             title={canGenerate ? undefined : 'Sem permissão para gerar documentos'}
-            className={`${BTN_PRIMARY} disabled:cursor-not-allowed disabled:opacity-50`}
+            className={`${BTN_PRIMARY} w-full disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto`}
           >
             {generating ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />}
             {generating
@@ -1317,7 +1320,7 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
                 type="button"
                 onClick={() => void handleZip()}
                 disabled={zipping}
-                className={`${CHIP} border-slate-200 bg-white px-4 py-2 text-sm text-slate-700 hover:border-blue-200 disabled:opacity-50`}
+                className={`${CHIP} flex-1 justify-center border-slate-200 bg-white px-4 py-2 text-sm text-slate-700 hover:border-blue-200 disabled:opacity-50 sm:flex-none`}
               >
                 {zipping ? <Loader2 size={14} className="animate-spin" /> : <FileArchive size={14} />}
                 Baixar .zip
@@ -1325,7 +1328,7 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
               <button
                 type="button"
                 onClick={newBatch}
-                className={`${CHIP} border-slate-200 bg-white px-4 py-2 text-sm text-slate-700 hover:border-blue-200`}
+                className={`${CHIP} flex-1 justify-center border-slate-200 bg-white px-4 py-2 text-sm text-slate-700 hover:border-blue-200 sm:flex-none`}
               >
                 <RefreshCw size={14} /> Novo lote
               </button>

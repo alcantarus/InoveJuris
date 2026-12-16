@@ -40,9 +40,9 @@ import { removeDocumentTemplate } from '@/lib/documents/api-client'
 // inputs com foco azul suave e rodapé de ações fixo com gradiente azul → ciano.
 const SYNAPSE_LABEL = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
 const SYNAPSE_INPUT =
-  'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:bg-slate-50'
+  'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-base text-slate-800 sm:text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:bg-slate-50'
 const SYNAPSE_FOOTER =
-  'sticky bottom-0 z-10 -mx-6 -mb-6 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-6 py-3 backdrop-blur'
+  'sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6'
 
 // Função de Limpeza de Tags (String-based State Machine)
 const cleanDuplicateTags = (xmlContent: string): string => {
@@ -636,7 +636,7 @@ export default function DocumentosPage() {
           description="Crie, gerencie e automatize seus documentos jurídicos."
         />
 
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
           <KPICard title="Modelos salvos" value={templates.length} icon={FileText} color="blue" />
           <KPICard title="Clientes cadastrados" value={clients.length} icon={Users} color="emerald" />
           <KPICard title="Categorias de modelos" value={templateCategories.length} icon={FolderOpen} color="amber" />
@@ -651,7 +651,7 @@ export default function DocumentosPage() {
             <button
               onClick={() => setActiveTab('geracao')}
               className={cn(
-                'inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-all',
+                'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-all max-sm:flex-1 sm:min-h-0',
                 shownTab === 'geracao'
                   ? 'border-[#cfe2ff] bg-[#e3eeff] text-[#2563eb] shadow-sm'
                   : 'border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:text-blue-600'
@@ -665,7 +665,7 @@ export default function DocumentosPage() {
             <button
               onClick={() => setActiveTab('gestao')}
               className={cn(
-                'inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-all',
+                'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-all max-sm:flex-1 sm:min-h-0',
                 shownTab === 'gestao'
                   ? 'border-[#cfe2ff] bg-[#e3eeff] text-[#2563eb] shadow-sm'
                   : 'border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:text-blue-600'
@@ -679,7 +679,7 @@ export default function DocumentosPage() {
             onClick={() => setShowLegacy(!showLegacy)}
             aria-pressed={showLegacy}
             className={cn(
-              'ml-auto inline-flex items-center gap-2 rounded-full border border-dashed px-4 py-2 text-sm font-semibold transition-all',
+              'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-dashed px-4 py-2 text-sm font-semibold transition-all max-sm:flex-1 sm:ml-auto sm:min-h-0',
               showLegacy
                 ? 'border-amber-300 bg-amber-50 text-amber-700'
                 : 'border-slate-300 bg-white text-slate-400 hover:text-slate-600'
@@ -697,7 +697,7 @@ export default function DocumentosPage() {
         )}
 
         {!canGenerate && !canSeeTemplates ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm sm:p-12">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm sm:p-12">
             <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full bg-rose-50 text-rose-500">
               <ShieldAlert size={30} />
             </div>
@@ -735,13 +735,13 @@ export default function DocumentosPage() {
                             exit={{ height: 0 }}
                             className="overflow-hidden"
                         >
-                            <div className="p-6 border-t border-slate-100 bg-white">
+                            <div className="border-t border-slate-100 bg-white p-4 sm:p-6">
                                 <div className="max-w-2xl mx-auto text-center">
                                     <p className="text-slate-600 mb-6 text-sm">
                                         Se você está recebendo erros de &quot;Duplicate Tags&quot; ou &quot;Multi Error&quot;, faça o upload do arquivo aqui para limpá-lo automaticamente.
                                     </p>
 
-                                    <div className="border-2 border-dashed border-slate-300 rounded-xl p-8 hover:bg-slate-50 transition-colors cursor-pointer relative">
+                                    <div className="border-2 border-dashed border-slate-300 rounded-xl p-5 hover:bg-slate-50 sm:p-8 transition-colors cursor-pointer relative">
                                         <input 
                                             type="file" 
                                             accept=".docx" 
@@ -768,7 +768,7 @@ export default function DocumentosPage() {
             </div>
 
             {canCreateTemplate ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div className="grid h-10 w-10 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-sm">
@@ -787,14 +787,14 @@ export default function DocumentosPage() {
                   Dicionário de Variáveis
                 </button>
               </div>
-              <div className="relative rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/40 p-6 text-center transition-colors hover:border-blue-300 hover:bg-[#f6faff] sm:p-10">
+              <div className="relative rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/40 p-4 text-center sm:p-6 transition-colors hover:border-blue-300 hover:bg-[#f6faff] sm:p-10">
                 {file ? (
                   <div className="space-y-6">
                     <div className="flex flex-wrap items-center justify-center gap-4">
                       <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#e3eeff] text-[#2563eb]">
                         <FileText size={26} />
                       </div>
-                      <div className="min-w-0 text-left">
+                      <div className="min-w-0 max-w-full text-left">
                         <p className="truncate font-semibold text-slate-900" title={file.name}>{file.name}</p>
                         <p className="text-sm text-slate-500">{(file.size / 1024).toFixed(1)} KB</p>
                       </div>
@@ -861,13 +861,13 @@ export default function DocumentosPage() {
               </div>
             </div>
             ) : (
-              <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-6 text-sm text-slate-500">
+              <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-4 text-sm text-slate-500 sm:p-6">
                 Você pode consultar os modelos salvos, mas não tem permissão para enviar novos modelos.
               </div>
             )}
 
             {file && (
-              <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
                 <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <div className="grid h-10 w-10 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-sm">
@@ -917,7 +917,7 @@ export default function DocumentosPage() {
                         ))}
                       </div>
                     </div>
-                    <div className="flex h-full flex-col items-center justify-center rounded-xl border border-slate-100 bg-slate-50 p-6 text-center">
+                    <div className="flex h-full flex-col items-center justify-center rounded-xl border border-slate-100 bg-slate-50 p-4 text-center sm:p-6">
                       <BookOpen className="mb-3 text-[#2563eb]" size={32} />
                       <h3 className="mb-2 font-semibold text-slate-700">Dicionário de Variáveis</h3>
                       <p className="mb-4 text-sm text-slate-500">
@@ -1001,7 +1001,7 @@ export default function DocumentosPage() {
                       className={cn(SYNAPSE_INPUT, 'bg-slate-50 py-2 pl-10 pr-4 focus:bg-white')}
                     />
                   </div>
-                  <div className="syn-scroll flex gap-2 overflow-x-auto pb-1">
+                  <div className="syn-scroll flex max-w-full gap-2 overflow-x-auto pb-1 [&>*]:shrink-0">
                     {['Todos', ...templateCategories].map(cat => (
                       <button
                         key={cat}
@@ -1044,7 +1044,7 @@ export default function DocumentosPage() {
                             slug="doc_templates.delete"
                             type="button"
                             onClick={() => handleDeleteTemplate(template.id, template.name)}
-                            className={cn(BTN_ICON_DANGER, 'sm:opacity-0 sm:group-hover:opacity-100')}
+                            className={cn(BTN_ICON_DANGER, 'shrink-0 lg:opacity-0 lg:group-hover:opacity-100')}
                             title="Arquivar/apagar modelo"
                           >
                             <Trash2 size={16} />
@@ -1071,12 +1071,12 @@ export default function DocumentosPage() {
             <BatchGenerate onBatchFinished={() => setHistoryRefresh((value) => value + 1)} />
             <GeneratedDocumentsPanel refreshKey={historyRefresh} />
             {showLegacy && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-8">
             {/* Left Column: Selection Steps */}
-            <div className="lg:col-span-2 space-y-8">
+            <div className="space-y-6 sm:space-y-8 lg:col-span-2">
               
               {/* Step 1: Template */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
                 <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <div className={cn('grid h-9 w-9 place-items-center rounded-full text-sm font-bold', selectedTemplateId ? 'bg-emerald-100 text-emerald-700' : 'bg-[#e3eeff] text-[#2563eb]')}>
@@ -1094,7 +1094,7 @@ export default function DocumentosPage() {
 
                 {/* Toolbar: filtros + busca */}
                 <div className="mb-4 flex flex-col gap-3">
-                  <div className="syn-scroll flex gap-2 overflow-x-auto pb-1">
+                  <div className="syn-scroll flex max-w-full gap-2 overflow-x-auto pb-1 [&>*]:shrink-0">
                     {['Todos', ...templateCategories].map(cat => (
                       <button
                         key={cat}
@@ -1199,7 +1199,7 @@ export default function DocumentosPage() {
               </div>
 
               {/* Step 2: Client */}
-              <div className={cn('rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-opacity duration-300', !selectedTemplateId && 'pointer-events-none opacity-50')}>
+              <div className={cn('rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-opacity duration-300 sm:p-6', !selectedTemplateId && 'pointer-events-none opacity-50')}>
                 <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <div className={cn('grid h-9 w-9 place-items-center rounded-full text-sm font-bold', selectedClientId ? 'bg-emerald-100 text-emerald-700' : 'bg-[#e3eeff] text-[#2563eb]')}>
@@ -1256,7 +1256,7 @@ export default function DocumentosPage() {
               </div>
 
               {/* Step 3: Second Client (Optional) */}
-              <div className={cn('rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-opacity duration-300', !selectedClientId && 'pointer-events-none opacity-50')}>
+              <div className={cn('rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-opacity duration-300 sm:p-6', !selectedClientId && 'pointer-events-none opacity-50')}>
                 <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <div className={cn('grid h-9 w-9 place-items-center rounded-full text-sm font-bold', selectedClient2Id ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500')}>

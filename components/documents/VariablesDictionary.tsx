@@ -61,7 +61,7 @@ export function VariablesDictionary({ isOpen, onClose }: VariablesDictionaryProp
             placeholder="Buscar campo (ex: endereço, oab, cpf, mãe...)"
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
-            className="w-full rounded-xl border border-[#e3e8f2] bg-white py-3 pl-10 pr-4 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
+            className="w-full rounded-xl border border-[#e3e8f2] bg-white py-3 pl-10 pr-4 text-base sm:text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
           />
         </div>
 
@@ -77,24 +77,25 @@ export function VariablesDictionary({ isOpen, onClose }: VariablesDictionaryProp
               </p>
               <div className="divide-y divide-slate-100">
                 {categoryFields.map((field) => (
-                  <div key={field.sourceKey} className="group flex items-start justify-between gap-4 p-4 hover:bg-slate-50">
+                  <div key={field.sourceKey} className="group flex items-start justify-between gap-3 p-3 hover:bg-slate-50 sm:gap-4 sm:p-4">
                     <div className="min-w-0">
                       <div className="mb-1 flex flex-wrap items-center gap-2">
                         <span className="font-medium text-slate-900">{field.label}</span>
-                        <code className="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-600">
+                        <code className="break-all rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-600">
                           {`[[${field.sourceKey}]]`}
                         </code>
                       </div>
-                      <p className="m-0 text-xs text-slate-500">No documento fica: {field.example}</p>
+                      <p className="m-0 break-words text-xs text-slate-500">No documento fica: {field.example}</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleCopy(field.sourceKey)}
                       className={
                         BTN_ICON +
+                        ' grid min-h-10 min-w-10 shrink-0 place-items-center' +
                         (copiedTag === field.sourceKey
                           ? ' bg-emerald-100 text-emerald-700'
-                          : ' opacity-0 group-hover:opacity-100 focus:opacity-100')
+                          : ' opacity-100 focus:opacity-100 lg:opacity-0 lg:group-hover:opacity-100')
                       }
                       title="Copiar etiqueta"
                     >

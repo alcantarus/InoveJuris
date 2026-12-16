@@ -155,7 +155,7 @@ function ToolbarButton({
       onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}
       className={
-        'grid h-8 w-8 place-items-center rounded-lg text-sm transition disabled:opacity-35 ' +
+        'grid h-10 w-10 place-items-center rounded-lg text-sm transition disabled:opacity-35 lg:h-8 lg:w-8 ' +
         (active ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100')
       }
     >
@@ -168,9 +168,9 @@ function ToolbarButton({
 const CM_PX = 30
 
 const SELECT_CLASS =
-  'rounded-lg border border-[#e3e8f2] bg-white px-2 py-1.5 text-xs text-slate-800 outline-none focus:border-blue-400'
+  'min-h-10 rounded-lg border border-[#e3e8f2] bg-white px-2 py-2 text-base text-slate-800 outline-none focus:border-blue-400 lg:min-h-0 lg:py-1.5 lg:text-xs'
 const PANEL_INPUT_CLASS =
-  'w-full rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-400'
+  'w-full rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-base text-slate-800 outline-none focus:border-blue-400 sm:text-sm'
 
 /** Valor de margem em cm, aceitando vírgula decimal sem perder a digitação. */
 function MarginInput({
@@ -276,12 +276,12 @@ export function VisualTemplateEditor({
       transformPastedHTML: (html) => cleanPastedHtml(html),
       attributes: {
         class:
-          'min-h-[420px] text-[12pt] leading-[1.5] text-slate-800 outline-none ' +
+          'min-h-[320px] break-words text-[12pt] leading-[1.5] text-slate-800 outline-none sm:min-h-[420px] [&_img]:h-auto [&_img]:max-w-full ' +
           '[&_h1]:text-[14pt] [&_h1]:font-bold [&_h2]:text-[13pt] [&_h2]:font-bold ' +
           '[&_p]:mb-1.5 [&_ul]:mb-1.5 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:mb-1.5 [&_ol]:list-decimal [&_ol]:pl-6 ' +
-          '[&_table]:my-3 [&_table]:w-full [&_table]:border-collapse ' +
-          '[&_td]:border [&_td]:border-slate-400 [&_td]:px-2 [&_td]:py-1.5 [&_td]:align-top ' +
-          '[&_th]:border [&_th]:border-slate-400 [&_th]:bg-slate-100 [&_th]:px-2 [&_th]:py-1.5 [&_th]:text-left [&_th]:align-top',
+          '[&_table]:my-3 [&_table]:w-full [&_table]:max-w-full [&_table]:border-collapse ' +
+          '[&_td]:border [&_td]:border-slate-400 [&_td]:px-1.5 [&_td]:py-1.5 [&_td]:align-top [&_td]:break-words sm:[&_td]:px-2 ' +
+          '[&_th]:border [&_th]:border-slate-400 [&_th]:bg-slate-100 [&_th]:px-1.5 [&_th]:py-1.5 [&_th]:text-left [&_th]:align-top [&_th]:break-words sm:[&_th]:px-2',
       },
     },
     onUpdate: ({ editor: current }) => setDoc(current.getJSON() as EditorNode),
@@ -710,14 +710,14 @@ export function VisualTemplateEditor({
       }}
     >
       {/* Ciclo em linguagem de usuário */}
-      <div className="grid grid-cols-1 gap-2 border-b border-slate-100 bg-slate-50 px-5 py-3 text-[12px] leading-snug text-slate-600 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 border-b border-slate-100 bg-slate-50 px-4 py-3 sm:px-5 text-[12px] leading-snug text-slate-600 sm:grid-cols-3">
         <p className="m-0"><strong className="text-slate-800">Rascunho</strong> — só você vê, pode editar à vontade.</p>
         <p className="m-0"><strong className="text-slate-800">Prévia “Como fica”</strong> — o modelo preenchido com cliente de exemplo.</p>
         <p className="m-0"><strong className="text-slate-800">Publicar</strong> — libera para gerar documentos. Editar depois cria nova versão.</p>
       </div>
 
       {/* Barra superior: visão, cenário, contadores, autosave */}
-      <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 px-5 py-3">
+      <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
         <div className="flex rounded-xl border border-slate-200 bg-slate-50 p-1" role="tablist" aria-label="Visão do modelo">
           {(
             [
@@ -732,7 +732,7 @@ export function VisualTemplateEditor({
               aria-selected={view === value}
               onClick={() => setView(value)}
               className={
-                'rounded-lg px-3.5 py-1.5 text-xs font-bold transition ' +
+                'min-h-11 rounded-lg px-3.5 py-2 text-xs font-bold transition lg:min-h-0 lg:py-1.5 ' +
                 (view === value ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900')
               }
             >
@@ -741,12 +741,12 @@ export function VisualTemplateEditor({
           ))}
         </div>
 
-        <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+        <label className="flex w-full flex-wrap items-center gap-2 text-xs font-semibold text-slate-600 sm:w-auto">
           Cliente de exemplo
           <select
             value={scenario}
             onChange={(event) => setScenario(event.target.value as ExampleScenario)}
-            className="rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-400"
+            className="min-h-11 min-w-0 flex-1 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-base text-slate-800 outline-none focus:border-blue-400 sm:flex-none lg:min-h-0 lg:text-xs"
           >
             {(Object.keys(SCENARIO_LABELS) as ExampleScenario[]).map((key) => (
               <option key={key} value={key}>{SCENARIO_LABELS[key]}</option>
@@ -767,7 +767,7 @@ export function VisualTemplateEditor({
           {wordCount.words} palavra(s) · {wordCount.characters} caractere(s)
         </span>
 
-        <span className="ml-auto text-[11px] text-slate-400" aria-live="polite">
+        <span className="w-full text-[11px] text-slate-400 sm:ml-auto sm:w-auto" aria-live="polite">
           {savedAt
             ? `Rascunho salvo neste navegador às ${savedAt}`
             : 'Rascunho automático neste navegador'}
@@ -775,14 +775,14 @@ export function VisualTemplateEditor({
       </div>
 
       {pendingRestore && (
-        <div className="flex flex-wrap items-center gap-3 border-b border-amber-200 bg-amber-50 px-5 py-2.5 text-xs text-amber-800">
+        <div className="flex flex-wrap items-center gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2.5 sm:px-5 text-xs text-amber-800">
           <span>
             Há um rascunho automático deste modelo salvo neste navegador às{' '}
             {new Date(pendingRestore.savedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.
           </span>
           <button
             type="button"
-            className="rounded-lg bg-amber-600 px-2.5 py-1 font-bold text-white"
+            className="inline-flex min-h-10 items-center rounded-lg bg-amber-600 px-3 py-2 font-bold text-white lg:min-h-0 lg:py-1"
             onClick={() => {
               const restored = withPageSettings(pendingRestore.doc)
               editor?.commands.setContent(restored as never)
@@ -796,7 +796,7 @@ export function VisualTemplateEditor({
           </button>
           <button
             type="button"
-            className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 font-bold"
+            className="inline-flex min-h-10 items-center rounded-lg border border-amber-300 bg-white px-3 py-2 font-bold lg:min-h-0 lg:py-1"
             onClick={() => {
               try { window.localStorage.removeItem(draftKey) } catch { /* sem rascunho */ }
               setPendingRestore(null)
@@ -808,7 +808,7 @@ export function VisualTemplateEditor({
       )}
 
       {/* Toolbar de formatação + inserir + painéis */}
-      <div className="border-b border-slate-100 px-4 py-2">
+      <div className="border-b border-slate-100 px-3 py-2 sm:px-4">
         {view === 'modelo' && (
           <>
             <div className="flex flex-wrap items-center gap-1">
@@ -819,7 +819,7 @@ export function VisualTemplateEditor({
                 onChange={(event) =>
                   applyTextStyle({ fontFamily: event.target.value || null })
                 }
-                className={SELECT_CLASS + ' max-w-[150px]'}
+                className={SELECT_CLASS + ' w-[calc(50%-2px)] min-w-0 sm:w-auto sm:max-w-[150px]'}
                 style={{ fontFamily: currentTextStyle().fontFamily ?? undefined }}
               >
                 <option value="">Fonte padrão</option>
@@ -847,7 +847,7 @@ export function VisualTemplateEditor({
                   </option>
                 ))}
               </select>
-              <span className="mx-1 h-6 w-px bg-slate-200" />
+              <span className="mx-1 hidden h-6 w-px bg-slate-200 sm:block" />
               <ToolbarButton title="Negrito (Ctrl+B)" active={formatActive('bold')} onClick={() => toggleFormat('bold')}>
                 <Bold size={15} />
               </ToolbarButton>
@@ -857,7 +857,7 @@ export function VisualTemplateEditor({
               <ToolbarButton title="Sublinhado (Ctrl+U)" active={formatActive('underline')} onClick={() => toggleFormat('underline')}>
                 <Underline size={15} />
               </ToolbarButton>
-              <span className="mx-1 h-6 w-px bg-slate-200" />
+              <span className="mx-1 hidden h-6 w-px bg-slate-200 sm:block" />
               <ToolbarButton title="Alinhar à esquerda" active={alignActive('left')} onClick={() => editor?.chain().focus().setTextAlign('left').run()}>
                 <AlignLeft size={15} />
               </ToolbarButton>
@@ -870,7 +870,7 @@ export function VisualTemplateEditor({
               <ToolbarButton title="Justificar" active={alignActive('justify')} onClick={() => editor?.chain().focus().setTextAlign('justify').run()}>
                 <AlignJustify size={15} />
               </ToolbarButton>
-              <span className="mx-1 h-6 w-px bg-slate-200" />
+              <span className="mx-1 hidden h-6 w-px bg-slate-200 sm:block" />
               <ToolbarButton title="Título" active={editor?.isActive('heading', { level: 1 })} onClick={() => editor?.chain().focus().toggleHeading({ level: 1 }).run()}>
                 <Heading1 size={16} />
               </ToolbarButton>
@@ -883,7 +883,7 @@ export function VisualTemplateEditor({
               <ToolbarButton title="Lista numerada" active={editor?.isActive('orderedList')} onClick={() => editor?.chain().focus().toggleOrderedList().run()}>
                 <ListOrdered size={15} />
               </ToolbarButton>
-              <span className="mx-1 h-6 w-px bg-slate-200" />
+              <span className="mx-1 hidden h-6 w-px bg-slate-200 sm:block" />
               <ToolbarButton title="Desfazer (Ctrl+Z)" disabled={!editor?.can().undo()} onClick={() => editor?.chain().focus().undo().run()}>
                 <Undo2 size={15} />
               </ToolbarButton>
@@ -906,7 +906,7 @@ export function VisualTemplateEditor({
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => applyStylePreset(preset)}
                   className={
-                    'rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition ' +
+                    'rounded-lg border min-h-10 px-2.5 py-2 text-[11px] font-bold lg:min-h-0 lg:py-1.5 transition ' +
                     (blockAttrs.stylePreset === preset
                       ? 'border-blue-600 bg-blue-600 text-white'
                       : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50')
@@ -915,7 +915,7 @@ export function VisualTemplateEditor({
                   {STYLE_PRESETS[preset].label}
                 </button>
               ))}
-              <span className="mx-1 h-6 w-px bg-slate-200" />
+              <span className="mx-1 hidden h-6 w-px bg-slate-200 sm:block" />
               <select
                 aria-label="Espaçamento entre linhas"
                 title="Espaçamento entre linhas do parágrafo"
@@ -977,7 +977,7 @@ export function VisualTemplateEditor({
                     .run()
                 }
                 className={
-                  'flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition ' +
+                  'flex items-center gap-1.5 rounded-lg border min-h-10 px-2.5 py-2 text-[11px] font-bold lg:min-h-0 lg:py-1.5 transition ' +
                   (blockAttrs.firstLineIndent === true
                     ? 'border-blue-600 bg-blue-600 text-white'
                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50')
@@ -985,18 +985,18 @@ export function VisualTemplateEditor({
               >
                 <IndentIncrease size={13} /> Recuo 1ª linha
               </button>
-              <span className="mx-1 h-6 w-px bg-slate-200" />
+              <span className="mx-1 hidden h-6 w-px bg-slate-200 sm:block" />
               <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Inserir</span>
               <button
                 type="button"
                 title="Tabela simples 3×3 com cabeçalho — clique nas células para escrever e inserir campos"
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => insertNode(createTableNode(3, 3, true))}
-                className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
+                className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white min-h-10 px-2.5 py-2 text-[11px] font-bold lg:min-h-0 lg:py-1.5 text-slate-700 hover:bg-slate-50"
               >
                 <Table2 size={13} /> Tabela 3×3
               </button>
-              <span className="flex items-center gap-1">
+              <span className="flex max-w-full flex-wrap items-center gap-1">
                 <select
                   aria-label="Quem assina"
                   value={signerChoice}
@@ -1014,7 +1014,7 @@ export function VisualTemplateEditor({
                   title="Bloco de assinatura com linha, nome e CPF/OAB do cadastro"
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => insertNode(createSignatureBlockNode(signerChoice))}
-                  className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
+                  className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white min-h-10 px-2.5 py-2 text-[11px] font-bold lg:min-h-0 lg:py-1.5 text-slate-700 hover:bg-slate-50"
                 >
                   <PenLine size={13} /> Assinatura
                 </button>
@@ -1024,7 +1024,7 @@ export function VisualTemplateEditor({
                 title="O texto continua na página seguinte"
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => insertNode(createPageBreakNode())}
-                className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
+                className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white min-h-10 px-2.5 py-2 text-[11px] font-bold lg:min-h-0 lg:py-1.5 text-slate-700 hover:bg-slate-50"
               >
                 <FilePlus2 size={13} /> Quebra de página
               </button>
@@ -1049,7 +1049,7 @@ export function VisualTemplateEditor({
                 else setOpenPanel(openPanel === panel ? null : panel)
               }}
               className={
-                'flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition ' +
+                'flex items-center gap-1.5 rounded-lg border min-h-10 px-2.5 py-2 text-[11px] font-bold lg:min-h-0 lg:py-1.5 transition ' +
                 (openPanel === panel
                   ? 'border-blue-600 bg-blue-600 text-white'
                   : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50')
@@ -1064,7 +1064,7 @@ export function VisualTemplateEditor({
         </div>
 
         {openPanel === 'pagina' && (
-          <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:p-4">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-xs font-bold text-slate-700">Margens</span>
               {(Object.keys(MARGIN_PRESETS) as MarginPreset[]).map((preset) => (
@@ -1074,7 +1074,7 @@ export function VisualTemplateEditor({
                   aria-pressed={marginPresetFor(page) === preset}
                   onClick={() => updatePage(MARGIN_PRESETS[preset].margins)}
                   className={
-                    'rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition ' +
+                    'rounded-lg border min-h-10 px-2.5 py-2 text-[11px] font-bold lg:min-h-0 lg:py-1.5 transition ' +
                     (marginPresetFor(page) === preset
                       ? 'border-blue-600 bg-blue-600 text-white'
                       : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50')
@@ -1118,7 +1118,7 @@ export function VisualTemplateEditor({
                 type="checkbox"
                 checked={page.showPageNumber}
                 onChange={(event) => updatePage({ showPageNumber: event.target.checked })}
-                className="h-4 w-4 accent-blue-600"
+                className="h-5 w-5 shrink-0 accent-blue-600 sm:h-4 sm:w-4"
               />
               Mostrar número de página no rodapé
             </label>
@@ -1129,7 +1129,7 @@ export function VisualTemplateEditor({
         )}
 
         {openPanel === 'localizar' && view === 'modelo' && (
-          <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:p-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="block text-[11px] font-semibold text-slate-600">
                 Localizar
@@ -1178,7 +1178,7 @@ export function VisualTemplateEditor({
                 type="button"
                 disabled={findCount === 0}
                 onClick={findNext}
-                className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 disabled:opacity-40"
+                className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white min-h-10 px-2.5 py-2 text-[11px] font-bold lg:min-h-0 lg:py-1.5 text-slate-700 disabled:opacity-40"
               >
                 <Search size={13} /> Ir para a próxima
               </button>
@@ -1186,7 +1186,7 @@ export function VisualTemplateEditor({
                 type="button"
                 disabled={findCount === 0}
                 onClick={replaceAll}
-                className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-2.5 py-1.5 text-[11px] font-bold text-white disabled:opacity-40"
+                className="flex items-center gap-1.5 rounded-lg bg-blue-600 min-h-10 px-2.5 py-2 text-[11px] font-bold lg:min-h-0 lg:py-1.5 text-white disabled:opacity-40"
               >
                 <Replace size={13} /> Substituir tudo
               </button>
@@ -1199,7 +1199,7 @@ export function VisualTemplateEditor({
         )}
 
         {openPanel === 'atalhos' && (
-          <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:p-4">
             <dl className="m-0 grid grid-cols-1 gap-x-6 gap-y-1.5 text-xs text-slate-700 sm:grid-cols-2 lg:grid-cols-3">
               {[
                 ['Ctrl+B / Ctrl+I / Ctrl+U', 'Negrito, itálico e sublinhado (texto ou etiqueta)'],
@@ -1209,13 +1209,13 @@ export function VisualTemplateEditor({
                 ['Esc', 'Desselecionar a etiqueta e voltar ao texto'],
                 ['Clique na etiqueta', 'Selecionar o campo para vincular ou formatar'],
               ].map(([keys, description]) => (
-                <div key={keys} className="flex items-baseline gap-2">
+                <div key={keys} className="flex min-w-0 items-baseline gap-2">
                   <dt>
                     <kbd className="rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10.5px] font-bold text-slate-700">
                       {keys}
                     </kbd>
                   </dt>
-                  <dd className="m-0">{description}</dd>
+                  <dd className="m-0 min-w-0">{description}</dd>
                 </div>
               ))}
             </dl>
@@ -1225,21 +1225,21 @@ export function VisualTemplateEditor({
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px]">
         {/* Documento / prévia */}
-        <div className="min-w-0 bg-slate-50/70 p-4 sm:p-5">
+        <div className="min-w-0 bg-slate-50/70 p-3 sm:p-5">
           {view === 'modelo' ? (
             <div ref={editorWrapRef} className="relative mx-auto w-full max-w-2xl">
               {floatingStyle && field && (
                 <div
-                  className="absolute z-20 flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-lg"
+                  className="absolute z-20 flex max-w-[calc(100%-16px)] flex-wrap items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-lg"
                   style={floatingStyle}
                 >
-                  <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={deleteSelectedField} className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold text-rose-600 hover:bg-rose-50">
+                  <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={deleteSelectedField} className="flex min-h-10 items-center gap-1 rounded-lg px-2 py-2 text-[11px] font-bold text-rose-600 hover:bg-rose-50 lg:min-h-0 lg:py-1.5">
                     <Trash2 size={13} /> Excluir
                   </button>
-                  <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setPaletteMode('replace')} className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-100">
+                  <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setPaletteMode('replace')} className="flex min-h-10 items-center gap-1 rounded-lg px-2 py-2 text-[11px] font-bold text-slate-700 hover:bg-slate-100 lg:min-h-0 lg:py-1.5">
                     <ArrowLeftRight size={13} /> Trocar campo
                   </button>
-                  <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={duplicateSelectedField} className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-100">
+                  <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={duplicateSelectedField} className="flex min-h-10 items-center gap-1 rounded-lg px-2 py-2 text-[11px] font-bold text-slate-700 hover:bg-slate-100 lg:min-h-0 lg:py-1.5">
                     <Copy size={13} /> Duplicar
                   </button>
                 </div>
@@ -1248,16 +1248,19 @@ export function VisualTemplateEditor({
                 className="relative rounded-md border border-slate-200 bg-white shadow-[0_18px_40px_-24px_rgba(15,23,42,.35)]"
                 style={{
                   fontFamily: '"Times New Roman", Times, serif',
-                  paddingTop: page.marginTopCm * CM_PX,
-                  paddingRight: page.marginRightCm * CM_PX,
-                  paddingBottom: page.marginBottomCm * CM_PX,
-                  paddingLeft: page.marginLeftCm * CM_PX,
+                  // Margem proporcional à tela: no desktop vale o cm da
+                  // página; no celular encolhe para o texto continuar
+                  // editável (a margem do documento gerado não muda).
+                  paddingTop: `clamp(20px, 6vw, ${page.marginTopCm * CM_PX}px)`,
+                  paddingRight: `clamp(14px, 6vw, ${page.marginRightCm * CM_PX}px)`,
+                  paddingBottom: `clamp(20px, 6vw, ${page.marginBottomCm * CM_PX}px)`,
+                  paddingLeft: `clamp(14px, 6vw, ${page.marginLeftCm * CM_PX}px)`,
                 }}
               >
                 {page.headerText.trim() && (
                   <p
-                    className="pointer-events-none absolute inset-x-0 m-0 text-center text-[10pt] text-slate-400"
-                    style={{ top: Math.max(10, (page.marginTopCm * CM_PX) / 2 - 8) }}
+                    className="pointer-events-none absolute inset-x-0 m-0 break-words px-4 text-center text-[10pt] text-slate-400"
+                    style={{ top: `clamp(6px, 3vw, ${Math.max(10, (page.marginTopCm * CM_PX) / 2 - 8)}px)` }}
                   >
                     {page.headerText}
                   </p>
@@ -1265,8 +1268,8 @@ export function VisualTemplateEditor({
                 <EditorContent editor={editor} />
                 {(page.footerText.trim() || page.showPageNumber) && (
                   <div
-                    className="pointer-events-none absolute inset-x-0 text-center text-[10pt] text-slate-400"
-                    style={{ bottom: Math.max(10, (page.marginBottomCm * CM_PX) / 2 - 8) }}
+                    className="pointer-events-none absolute inset-x-0 break-words px-4 text-center text-[10pt] text-slate-400"
+                    style={{ bottom: `clamp(6px, 3vw, ${Math.max(10, (page.marginBottomCm * CM_PX) / 2 - 8)}px)` }}
                   >
                     {page.footerText.trim() && <p className="m-0">{page.footerText}</p>}
                     {page.showPageNumber && <p className="m-0">1</p>}
@@ -1280,11 +1283,11 @@ export function VisualTemplateEditor({
 
           {/* Etiqueta selecionada / pendências */}
           {field && (
-            <div className="mx-auto mt-4 w-full max-w-2xl rounded-xl border border-blue-200 bg-blue-50/70 p-4">
+            <div className="mx-auto mt-4 w-full max-w-2xl rounded-xl border border-blue-200 bg-blue-50/70 p-3 sm:p-4">
               <p className="m-0 text-[10px] font-bold uppercase tracking-[0.12em] text-blue-500">Campo selecionado</p>
               <p className="m-0 mt-1 text-sm font-bold text-slate-800">
                 {field.attrs.label}{' '}
-                <code className="font-mono text-[11px] font-normal text-slate-500">[[{field.attrs.tag}]]</code>
+                <code className="break-all font-mono text-[11px] font-normal text-slate-500">[[{field.attrs.tag}]]</code>
                 {occurrences[field.attrs.tag] > 1 && (
                   <span className="text-xs font-normal text-slate-500"> · aparece {occurrences[field.attrs.tag]}x no modelo</span>
                 )}
@@ -1305,7 +1308,7 @@ export function VisualTemplateEditor({
                     <button
                       type="button"
                       onClick={() => bindTag(field.attrs.tag, { kind: 'catalog', sourceKey: suggestion.field.sourceKey })}
-                      className="flex w-full items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-left text-xs font-bold text-emerald-800 transition hover:bg-emerald-100"
+                      className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-left text-xs font-bold text-emerald-800 transition hover:bg-emerald-100"
                     >
                       <Check size={14} />
                       Vincular a “{suggestion.field.label}” ({suggestion.field.category}) — fica: {suggestion.field.example}
@@ -1315,21 +1318,21 @@ export function VisualTemplateEditor({
                     <button
                       type="button"
                       onClick={() => { setBindTargetTag(field.attrs.tag); setPaletteMode('bind') }}
-                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700"
+                      className="rounded-lg border border-slate-300 bg-white min-h-10 px-2.5 py-2 text-[11px] font-bold lg:min-h-0 lg:py-1.5 text-slate-700"
                     >
                       Buscar outro campo na paleta
                     </button>
                     <button
                       type="button"
                       onClick={() => bindTag(field.attrs.tag, { kind: 'fixed', text: 'Texto fixo' })}
-                      className="rounded-lg border border-violet-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-violet-700"
+                      className="rounded-lg border border-violet-300 bg-white min-h-10 px-2.5 py-2 text-[11px] font-bold lg:min-h-0 lg:py-1.5 text-violet-700"
                     >
                       É texto fixo
                     </button>
                     <button
                       type="button"
                       onClick={() => bindTag(field.attrs.tag, { kind: 'manual', label: field.attrs.tag })}
-                      className="rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-amber-700"
+                      className="rounded-lg border border-amber-300 bg-white min-h-10 px-2.5 py-2 text-[11px] font-bold lg:min-h-0 lg:py-1.5 text-amber-700"
                     >
                       Perguntar na hora de gerar
                     </button>
@@ -1343,7 +1346,7 @@ export function VisualTemplateEditor({
                   <input
                     value={selectedBinding.text}
                     onChange={(event) => bindTag(field.attrs.tag, { kind: 'fixed', text: event.target.value })}
-                    className="mt-1 w-full rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-sm outline-none focus:border-violet-400"
+                    className="mt-1 w-full rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-base outline-none focus:border-violet-400 sm:text-sm"
                   />
                   <span className="mt-1 block font-normal text-slate-400">
                     Grava ao salvar a versão (depende do SQL do editor; se não gravar, a tela avisa).
@@ -1357,7 +1360,7 @@ export function VisualTemplateEditor({
                   <input
                     value={selectedBinding.label}
                     onChange={(event) => bindTag(field.attrs.tag, { kind: 'manual', label: event.target.value })}
-                    className="mt-1 w-full rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-sm outline-none focus:border-amber-400"
+                    className="mt-1 w-full rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-base outline-none focus:border-amber-400 sm:text-sm"
                   />
                   <span className="mt-1 block font-normal text-slate-400">
                     Grava ao salvar a versão (depende do SQL do editor; se não gravar, a tela avisa).
@@ -1368,7 +1371,7 @@ export function VisualTemplateEditor({
           )}
 
           {unboundTags.length > 0 && (
-            <div className="mx-auto mt-4 w-full max-w-2xl rounded-xl border border-rose-200 bg-rose-50/70 p-4">
+            <div className="mx-auto mt-4 w-full max-w-2xl rounded-xl border border-rose-200 bg-rose-50/70 p-3 sm:p-4">
               <p className="m-0 text-xs font-bold text-rose-800">
                 {unboundTags.length} etiqueta(s) sem vínculo — clique numa etiqueta no texto ou use a sugestão:
               </p>
@@ -1377,12 +1380,12 @@ export function VisualTemplateEditor({
                   const tagSuggestion = suggestBinding(tag)
                   return (
                     <li key={tag} className="flex flex-wrap items-center gap-2 text-xs text-slate-700">
-                      <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] font-semibold text-rose-700">[[{tag}]]</code>
+                      <code className="break-all rounded bg-white px-1.5 py-0.5 font-mono text-[11px] font-semibold text-rose-700">[[{tag}]]</code>
                       {tagSuggestion ? (
                         <button
                           type="button"
                           onClick={() => bindTag(tag, { kind: 'catalog', sourceKey: tagSuggestion.field.sourceKey })}
-                          className="rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-1 font-bold text-emerald-800 hover:bg-emerald-100"
+                          className="inline-flex min-h-9 items-center rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 font-bold text-emerald-800 hover:bg-emerald-100"
                         >
                           Vincular a {tagSuggestion.field.label}
                         </button>
@@ -1392,7 +1395,7 @@ export function VisualTemplateEditor({
                       <button
                         type="button"
                         onClick={() => { setBindTargetTag(tag); setPaletteMode('bind') }}
-                        className="rounded-lg border border-slate-300 bg-white px-2 py-1 font-bold text-slate-700"
+                        className="inline-flex min-h-9 items-center rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-bold text-slate-700"
                       >
                         Buscar na paleta
                       </button>
@@ -1405,9 +1408,9 @@ export function VisualTemplateEditor({
         </div>
 
         {/* Paleta + checklist */}
-        <aside className="flex max-h-[860px] min-h-0 flex-col border-t border-slate-100 p-4 xl:border-l xl:border-t-0">
+        <aside className="flex min-h-0 flex-col border-t border-slate-100 p-3 sm:p-4 xl:max-h-[860px] xl:border-l xl:border-t-0">
           <h3 className="m-0 text-sm font-bold text-slate-900">Inserir campo</h3>
-          <div className="mt-2 flex min-h-0 flex-1 flex-col">
+          <div className="mt-2 flex max-h-[480px] min-h-0 flex-1 flex-col xl:max-h-none">
             <FieldPalette
               scenario={scenario}
               mode={paletteMode}

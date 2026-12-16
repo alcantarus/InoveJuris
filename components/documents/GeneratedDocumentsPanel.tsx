@@ -96,7 +96,7 @@ export function GeneratedDocumentsPanel({
 
   return (
     <div className="rounded-[18px] border border-slate-200 bg-white shadow-sm">
-      <div className="flex items-center gap-3 border-b border-slate-100 p-5">
+      <div className="flex items-center gap-3 border-b border-slate-100 p-4 sm:p-5">
         <div className="grid h-10 w-10 place-items-center rounded-[10px] bg-[#e3eeff] text-[#2563eb]">
           <History size={18} />
         </div>
@@ -104,7 +104,7 @@ export function GeneratedDocumentsPanel({
           <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Registro</p>
           <h2 className="text-lg font-bold text-slate-900">Documentos gerados</h2>
         </div>
-        <span className="ml-auto rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600">
+        <span className="ml-auto shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600">
           {documents.length}
         </span>
       </div>
@@ -133,15 +133,15 @@ export function GeneratedDocumentsPanel({
             const acervoPending =
               document.acervo_status != null && document.acervo_status !== 'saved'
             return (
-              <div key={document.id} className="flex flex-wrap items-center gap-3 p-4">
+              <div key={document.id} className="flex flex-wrap items-center gap-2 p-3 sm:gap-3 sm:p-4">
                 <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-500">
                   <FileText size={16} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <strong className="block truncate text-sm text-slate-800">
+                  <strong className="block break-words text-sm text-slate-800">
                     {document.file_name ?? document.template_label ?? 'Documento'}
                   </strong>
-                  <small className="block truncate text-[11px] text-slate-400">
+                  <small className="block break-words text-[11px] text-slate-400">
                     {document.client_name ? `${document.client_name} · ` : ''}
                     {new Date(document.created_at).toLocaleString('pt-BR')}
                     {document.batch_id ? ' · lote' : ''}
@@ -161,11 +161,11 @@ export function GeneratedDocumentsPanel({
                     {STATUS_LABEL[document.status] ?? document.status}
                   </span>
                 )}
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   {canRead && (
                   <a
                     href={document.download_path ?? `/api/documents/${encodeURIComponent(document.id)}`}
-                    className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:border-blue-200"
+                    className="inline-flex min-h-9 items-center gap-1 rounded-full border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:border-blue-200"
                   >
                     <Download size={11} /> Baixar
                   </a>
@@ -174,7 +174,7 @@ export function GeneratedDocumentsPanel({
                     <button
                       type="button"
                       onClick={() => void handleDelete(document)}
-                      className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700"
+                      className="inline-flex min-h-9 items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-semibold text-rose-700"
                       title="Excluir prévia/documento com erro"
                     >
                       <Trash2 size={11} /> Excluir
@@ -185,7 +185,7 @@ export function GeneratedDocumentsPanel({
                       type="button"
                       disabled={retrying.has(document.id)}
                       onClick={() => void handleRetry(document)}
-                      className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700 disabled:opacity-50"
+                      className="inline-flex min-h-9 items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-700 disabled:opacity-50"
                     >
                       {retrying.has(document.id) ? (
                         <Loader2 size={11} className="animate-spin" />

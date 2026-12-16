@@ -39,7 +39,7 @@ import { DocumentPreviewModal, type PreviewFile } from '@/components/documents/D
 
 const LABEL = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
 const INPUT =
-  'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10'
+  'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-base text-slate-800 sm:text-sm outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10'
 
 interface ClientOption { id: number; name: string }
 interface ProcessOption { id: number; number: string; client_id?: number | null }
@@ -358,7 +358,7 @@ export function GenerateDocumentForm() {
   }
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
       <div className="mb-5 flex items-center gap-3">
         <div className="grid h-10 w-10 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-sm">
           <FileText size={18} />
@@ -462,7 +462,7 @@ export function GenerateDocumentForm() {
                 <button
                   type="button"
                   onClick={() => setCheckNonce((current) => current + 1)}
-                  className="rounded-full border border-rose-300 bg-white px-3 py-1.5 text-xs font-bold text-rose-700 hover:border-rose-400"
+                  className="inline-flex min-h-10 items-center rounded-full border border-rose-300 bg-white px-3 py-1.5 text-xs font-bold text-rose-700 hover:border-rose-400"
                 >
                   Conferir de novo
                 </button>
@@ -491,7 +491,7 @@ export function GenerateDocumentForm() {
                   </p>
                 ))}
                 {completionFields.length > 0 ? (
-                  <div className="rounded-2xl border-2 border-amber-300 bg-amber-50/60 p-4">
+                  <div className="rounded-2xl border-2 border-amber-300 bg-amber-50/60 p-3 sm:p-4">
                     <h3 className="flex items-center gap-2 text-sm font-bold text-amber-800">
                       <AlertTriangle size={16} />
                       {completionFields.some(
@@ -545,7 +545,7 @@ export function GenerateDocumentForm() {
                                   void confirmEntries([entry])
                                 }
                               }}
-                              className={`${INPUT} py-2 text-sm`}
+                              className={`${INPUT} py-2 sm:text-sm`}
                               placeholder="Digite aqui"
                             />
                             {suggestions.length > 0 && (
@@ -560,7 +560,7 @@ export function GenerateDocumentForm() {
                                         setCompletionDraft(current, entry.field, option)
                                       )
                                     }
-                                    className="rounded-full border border-blue-200 bg-white px-2 py-0.5 font-semibold text-blue-700 hover:border-blue-400"
+                                    className="inline-flex min-h-8 items-center rounded-full border border-blue-200 bg-white px-2.5 py-1 font-semibold text-blue-700 hover:border-blue-400"
                                   >
                                     {option}
                                   </button>

@@ -58,7 +58,7 @@ export function FieldPalette({
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Buscar: endereço, oab, cpf, mãe..."
           aria-label="Buscar campo"
-          className="w-full rounded-xl border border-[#e3e8f2] bg-white py-2.5 pl-9 pr-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
+          className="min-h-11 w-full rounded-xl border border-[#e3e8f2] bg-white py-2.5 pl-9 pr-3 text-base sm:text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
         />
       </div>
 
@@ -66,18 +66,18 @@ export function FieldPalette({
         <button
           type="button"
           onClick={onInsertConditional}
-          className="rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-left text-xs font-bold text-teal-800 transition hover:bg-teal-100"
+          className="min-h-11 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2.5 text-left text-xs font-bold text-teal-800 transition hover:bg-teal-100"
         >
           Trecho condicional: se menor, responsável assina
           <span className="block font-normal text-teal-700">
             Qualificação e assinatura do responsável; some se o cliente for maior.
           </span>
         </button>
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="grid grid-cols-1 gap-1.5 min-[380px]:grid-cols-2">
           <button
             type="button"
             onClick={onInsertFixed}
-            className="rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-left text-xs font-bold text-violet-800 transition hover:bg-violet-100"
+            className="min-h-11 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2.5 text-left text-xs font-bold text-violet-800 transition hover:bg-violet-100"
           >
             Texto fixo
             <span className="block font-normal text-violet-700">Sempre o mesmo texto.</span>
@@ -85,7 +85,7 @@ export function FieldPalette({
           <button
             type="button"
             onClick={onInsertManual}
-            className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-left text-xs font-bold text-amber-800 transition hover:bg-amber-100"
+            className="min-h-11 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-left text-xs font-bold text-amber-800 transition hover:bg-amber-100"
           >
             Perguntar ao gerar
             <span className="block font-normal text-amber-700">Valor digitado na hora.</span>
@@ -112,10 +112,10 @@ export function FieldPalette({
                   key={field.sourceKey}
                   type="button"
                   onClick={() => onPick(field)}
-                  className="w-full rounded-lg border border-slate-100 bg-white px-3 py-2 text-left transition hover:border-blue-300 hover:bg-blue-50/60"
+                  className="min-h-11 w-full rounded-lg border border-slate-100 bg-white px-3 py-2.5 text-left transition hover:border-blue-300 hover:bg-blue-50/60"
                 >
-                  <span className="block text-[13px] font-semibold text-slate-800">{field.label}</span>
-                  <span className="block truncate text-[11px] text-slate-500">
+                  <span className="block break-words text-[13px] font-semibold text-slate-800">{field.label}</span>
+                  <span className="block break-words text-[11px] text-slate-500">
                     No documento fica: {context[field.sourceKey] || field.example || '—'}
                   </span>
                 </button>

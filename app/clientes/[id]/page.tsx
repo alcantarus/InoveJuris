@@ -216,6 +216,20 @@ export default function ClientProfilePage() {
     fetchClientData()
   }, [clientId])
 
+  // Barra ÚNICA de abas: papéis (painel) + ficha, sem duplicar conteúdo.
+  const onPanelTabsChange = useCallback((tabs: FichaPanelTabDef[]) => {
+    setPanelTabs((prev) => (JSON.stringify(prev) === JSON.stringify(tabs) ? prev : tabs))
+  }, [])
+  const unifiedTabs = useMemo(() => buildUnifiedFichaTabs(
+    panelTabs,
+    { processes: processes.length, contracts: contracts.length, documents: documents.length, interactions: interactions.length },
+    {
+      processes: !permissionsReady || can('processes.read'),
+      contracts: !permissionsReady || can('contracts.read'),
+      documents: !permissionsReady || can('documents.read'),
+    },
+  ), [panelTabs, processes.length, contracts.length, documents.length, interactions.length, permissionsReady, can])
+
   if (loading) {
     return (
       <DashboardLayout>
@@ -418,19 +432,6 @@ export default function ClientProfilePage() {
     .filter((curr) => String(curr.status || '').toLowerCase() !== 'cancelado')
     .reduce((acc, curr) => acc + Number(curr.contractValue || 0), 0)
 
-  // Barra ÚNICA de abas: papéis (painel) + ficha, sem duplicar conteúdo.
-  const onPanelTabsChange = useCallback((tabs: FichaPanelTabDef[]) => {
-    setPanelTabs((prev) => (JSON.stringify(prev) === JSON.stringify(tabs) ? prev : tabs))
-  }, [])
-  const unifiedTabs = useMemo(() => buildUnifiedFichaTabs(
-    panelTabs,
-    { processes: processes.length, contracts: contracts.length, documents: documents.length, interactions: interactions.length },
-    {
-      processes: !permissionsReady || can('processes.read'),
-      contracts: !permissionsReady || can('contracts.read'),
-      documents: !permissionsReady || can('documents.read'),
-    },
-  ), [panelTabs, processes.length, contracts.length, documents.length, interactions.length, permissionsReady, can])
   const TAB_ICONS: Record<string, LucideIcon> = {
     overview: User, cliente: UserCheck, indicador: Coins, fornecedor: Truck,
     responsavel: HeartHandshake, processes: Briefcase, contracts: CreditCard,
@@ -445,7 +446,7 @@ export default function ClientProfilePage() {
         <div className="flex items-center gap-3">
           <button
             onClick={() => router.push('/clientes')}
-            className={BTN_ICON}
+            className={`${BTN_ICON} grid h-10 w-10 shrink-0 place-items-center md:h-auto md:w-auto`}
             title="Voltar para Parceiros"
           >
             <ArrowLeft size={18} />
@@ -580,7 +581,19 @@ export default function ClientProfilePage() {
                 </button>
               </div>
               {processes.length > 0 ? (
-                <div className="syn-scroll overflow-x-auto">
+                <>
+                <div className="divide-y divide-[#e8eef5] sm:hidden">
+                  {processes.map(proc => (
+                    <div key={proc.id} className="space-y-1.5 p-4">
+                      <p className="break-all font-mono text-xs font-semibold text-blue-700">{proc.number}</p>
+                      <p className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+                        {proc.type}
+                        <span className="syn-pill border border-slate-200 bg-slate-100 text-slate-500">{proc.status}</span>
+                      </p>
+                    </div>
+                  ))}
+                </div>
+                <div className="syn-scroll hidden overflow-x-auto sm:block">
                   <table className="w-full min-w-[520px] text-left">
                     <thead className="border-b border-[#dfe8f3] bg-gradient-to-b from-[#f9fbfe] to-[#f3f7fb]">
                       <tr>
@@ -602,6 +615,7 @@ export default function ClientProfilePage() {
                     </tbody>
                   </table>
                 </div>
+                </>
               ) : (
                 <div className="p-8 text-center text-sm text-slate-500">Nenhum processo vinculado a este cliente.</div>
               )}
@@ -618,7 +632,20 @@ export default function ClientProfilePage() {
                 </button>
               </div>
               {contracts.length > 0 ? (
-                <div className="syn-scroll overflow-x-auto">
+                <>
+                <div className="divide-y divide-[#e8eef5] sm:hidden">
+                  {contracts.map(contract => (
+                    <div key={contract.id} className="space-y-1.5 p-4">
+                      <p className="break-words font-semibold text-slate-800">{contract.product}</p>
+                      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
+                        <span>{contract.contractDate ? formatDate(contract.contractDate) : '-'}</span>
+                        <span className="font-semibold text-slate-800">{formatCurrency(contract.contractValue)}</span>
+                        <span className="syn-pill border border-slate-200 bg-slate-100 text-slate-500">{contract.status}</span>
+                      </p>
+                    </div>
+                  ))}
+                </div>
+                <div className="syn-scroll hidden overflow-x-auto sm:block">
                   <table className="w-full min-w-[640px] text-left">
                     <thead className="border-b border-[#dfe8f3] bg-gradient-to-b from-[#f9fbfe] to-[#f3f7fb]">
                       <tr>
@@ -642,6 +669,7 @@ export default function ClientProfilePage() {
                     </tbody>
                   </table>
                 </div>
+                </>
               ) : (
                 <div className="p-8 text-center text-sm text-slate-500">Nenhum contrato encontrado.</div>
               )}
@@ -695,9 +723,9 @@ export default function ClientProfilePage() {
                         <p className="truncate font-semibold text-slate-800">{doc.document_type || 'Documento'}</p>
                         <p className="text-xs text-slate-500">{formatDate(doc.uploaded_at)}</p>
                       </div>
-                      <div className="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                      <div className="flex shrink-0 items-center gap-1 transition-opacity lg:opacity-0 lg:group-hover:opacity-100 lg:focus-within:opacity-100">
                         <button
-                          className={BTN_ICON}
+                          className={`${BTN_ICON} grid h-10 w-10 shrink-0 place-items-center md:h-auto md:w-auto`}
                           title="Abrir/baixar"
                           onClick={(e) => { e.stopPropagation(); window.open(storageUrl(doc.file_url, 'client_documents'), '_blank') }}
                         >
@@ -708,7 +736,7 @@ export default function ClientProfilePage() {
                           onClick={(e: any) => { e?.stopPropagation?.(); void handleDeleteDocument(doc) }}
                           disabled={deletingDocId === doc.id}
                           title="Excluir documento"
-                          className={BTN_ICON_DANGER}
+                          className={`${BTN_ICON_DANGER} grid h-10 w-10 shrink-0 place-items-center md:h-auto md:w-auto`}
                         >
                           {deletingDocId === doc.id ? (
                             <div className="h-4 w-4 animate-spin rounded-full border-2 border-red-500 border-t-transparent" />
@@ -756,7 +784,7 @@ export default function ClientProfilePage() {
                         <span className="font-extrabold text-slate-900">{interaction.type}</span>
                         <span className="text-xs text-slate-500">{formatDate(interaction.date)}</span>
                       </div>
-                      <p className="text-sm text-slate-600">{interaction.notes}</p>
+                      <p className="break-words text-sm text-slate-600">{interaction.notes}</p>
                       {interaction.users?.name && (
                         <p className="mt-2 text-xs text-slate-400">Por {interaction.users.name}</p>
                       )}
@@ -775,17 +803,17 @@ export default function ClientProfilePage() {
 
       {/* Modal Registrar Interação */}
       {showInteractionModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-3 bg-slate-900/50 backdrop-blur-sm sm:p-4">
           <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-2xl overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-xl"
+            className="my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#e3e8f2] bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)]"
           >
             <div className="flex items-center justify-between border-b border-[#e8eef5] p-4 sm:p-6">
               <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Registrar Interação</h2>
               <button 
                 onClick={() => setShowInteractionModal(false)}
-                className={BTN_ICON}
+                className={`${BTN_ICON} grid h-10 w-10 shrink-0 place-items-center md:h-auto md:w-auto`}
               >
                 &times;
               </button>
@@ -857,17 +885,17 @@ export default function ClientProfilePage() {
 
       {/* Modal Vincular Processo */}
       {showLinkProcessModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-3 bg-slate-900/50 backdrop-blur-sm sm:p-4">
           <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-2xl overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-xl"
+            className="my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#e3e8f2] bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)]"
           >
             <div className="flex items-center justify-between border-b border-[#e8eef5] p-4 sm:p-6">
               <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Vincular Processo</h2>
               <button 
                 onClick={() => setShowLinkProcessModal(false)}
-                className={BTN_ICON}
+                className={`${BTN_ICON} grid h-10 w-10 shrink-0 place-items-center md:h-auto md:w-auto`}
               >
                 &times;
               </button>
@@ -912,17 +940,17 @@ export default function ClientProfilePage() {
         </div>
       )}
       {showTagModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-3 bg-slate-900/50 backdrop-blur-sm sm:p-4">
           <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-2xl overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-xl"
+            className="my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#e3e8f2] bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)]"
           >
             <div className="flex items-center justify-between border-b border-[#e8eef5] p-4 sm:p-6">
               <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Adicionar Tag</h2>
               <button 
                 onClick={() => setShowTagModal(false)}
-                className={BTN_ICON}
+                className={`${BTN_ICON} grid h-10 w-10 shrink-0 place-items-center md:h-auto md:w-auto`}
               >
                 &times;
               </button>

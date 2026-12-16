@@ -126,31 +126,31 @@ export function DocumentPreviewModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center p-4" role="dialog" aria-modal="true" aria-label="Previa do documento">
+    <div className="fixed inset-0 z-50 grid place-items-center p-2 sm:p-4" role="dialog" aria-modal="true" aria-label="Previa do documento">
       <div className="absolute inset-0 bg-slate-900/45 backdrop-blur-sm" onClick={onClose} />
 
-      <div className="relative flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-white/40 bg-slate-50 shadow-2xl">
-        <div className="flex items-center gap-3 border-b border-slate-200 bg-white px-5 py-3.5">
-          <div className="grid h-9 w-9 place-items-center rounded-[10px] bg-[#e3eeff] text-[#2563eb]">
+      <div className="relative flex max-h-[calc(100dvh-1rem)] w-full max-w-3xl flex-col overflow-hidden sm:max-h-[90dvh] rounded-2xl border border-white/40 bg-slate-50 shadow-2xl">
+        <div className="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3.5 sm:px-5">
+          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-[#e3eeff] text-[#2563eb]">
             <FileText size={17} />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h3 className="m-0 text-sm font-bold text-slate-900">Previa do documento</h3>
             <p className="m-0 truncate text-[11px] text-slate-500">{file.fileName}</p>
           </div>
-          <button type="button" onClick={onClose} className="ml-auto grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="Fechar">
+          <button type="button" onClick={onClose} className="ml-auto grid h-10 w-10 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="Fechar">
             <X size={17} />
           </button>
         </div>
 
         {missingTags && missingTags.length > 0 && (
-          <p className="m-0 border-b border-rose-200 bg-rose-50 px-5 py-2.5 text-xs font-semibold text-rose-700">
+          <p className="m-0 break-words border-b border-rose-200 bg-rose-50 px-4 py-2.5 sm:px-5 text-xs font-semibold text-rose-700">
             Documento gerado, mas sem valor para: {missingTags.join(', ')}. Confira o cadastro antes de assinar.
           </p>
         )}
 
-        <div className="flex-1 overflow-auto p-5">
-          <div className="mx-auto min-h-[420px] w-full max-w-2xl rounded-md border border-slate-200 bg-white px-9 py-10 shadow-[0_18px_40px_-24px_rgba(15,23,42,.35)]">
+        <div className="flex-1 overflow-auto p-3 sm:p-5">
+          <div className="mx-auto min-h-[320px] w-full max-w-2xl break-words rounded-md border border-slate-200 bg-white px-5 py-6 sm:min-h-[420px] sm:px-9 sm:py-10 shadow-[0_18px_40px_-24px_rgba(15,23,42,.35)]">
             {error ? (
               <p className="text-sm text-rose-600">{error}</p>
             ) : blocks.length === 0 ? (
@@ -174,14 +174,14 @@ export function DocumentPreviewModal({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 border-t border-slate-200 bg-white px-5 py-3">
-          <p className="m-0 mr-auto max-w-[420px] text-[10.5px] leading-snug text-slate-500">
+        <div className="flex flex-wrap items-center gap-3 border-t border-slate-200 bg-white px-4 py-3 sm:px-5">
+          <p className="m-0 w-full text-[10.5px] leading-snug text-slate-500 sm:mr-auto sm:w-auto sm:max-w-[420px]">
             Previa do conteudo. Layout de pagina, imagens e cabecalhos sao preservados apenas no DOCX final.
           </p>
-          <button type="button" onClick={onClose} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600">
+          <button type="button" onClick={onClose} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 sm:min-h-0 sm:flex-none">
             Fechar
           </button>
-          <button type="button" onClick={download} className={BTN_PRIMARY + ' text-xs'}>
+          <button type="button" onClick={download} className={BTN_PRIMARY + ' min-h-11 flex-1 text-xs sm:min-h-0 sm:flex-none'}>
             <Download size={14} /> Baixar DOCX
           </button>
         </div>

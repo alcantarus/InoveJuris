@@ -63,13 +63,13 @@ function ParagraphBlock({ block, compact }: { block: PreviewBlock; compact?: boo
         marginTop: block.spaceBeforePt != null ? `${block.spaceBeforePt}pt` : 0,
         marginBottom:
           block.spaceAfterPt != null ? `${block.spaceAfterPt}pt` : compact ? '2pt' : '6pt',
-        textIndent: block.firstLineIndent ? `${1.25 * CM_PX}px` : undefined,
-        marginLeft: block.indentLeftCm ? `${block.indentLeftCm * CM_PX}px` : undefined,
+        textIndent: block.firstLineIndent ? `clamp(12px, 4vw, ${1.25 * CM_PX}px)` : undefined,
+        marginLeft: block.indentLeftCm ? `clamp(0px, ${block.indentLeftCm * 8}vw, ${block.indentLeftCm * CM_PX}px)` : undefined,
         fontSize: block.heading ? (block.heading === 1 ? '14pt' : '13pt') : '12pt',
         fontWeight: block.heading ? 700 : undefined,
       }}
       className={
-        'text-slate-800 ' +
+        'break-words text-slate-800 ' +
         (block.listItem ? 'pl-5 [text-indent:-1rem] before:content-["•_"]' : '')
       }
     >
@@ -87,7 +87,7 @@ function ParagraphBlock({ block, compact }: { block: PreviewBlock; compact?: boo
 function Block({ block }: { block: PreviewBlock }) {
   if (block.kind === 'table' && block.table) {
     return (
-      <table className="my-3 w-full border-collapse text-[12pt] text-slate-800">
+      <table className="my-3 w-full max-w-full border-collapse text-[11pt] text-slate-800 sm:text-[12pt]">
         <tbody>
           {block.table.rows.map((row, rowIndex) => (
             <tr key={rowIndex}>
@@ -97,7 +97,7 @@ function Block({ block }: { block: PreviewBlock }) {
                   <CellTag
                     key={cellIndex}
                     className={
-                      'border border-slate-400 px-2 py-1.5 align-top ' +
+                      'border border-slate-400 px-1.5 py-1.5 align-top break-words sm:px-2 ' +
                       (cell.header ? 'bg-slate-100 text-left font-bold' : '')
                     }
                   >
@@ -121,11 +121,11 @@ function Block({ block }: { block: PreviewBlock }) {
   if (block.kind === 'signature' && block.signature) {
     const signature = block.signature
     return (
-      <div className="mb-2 mt-10 w-3/5 max-w-sm">
+      <div className="mb-2 mt-10 w-full max-w-sm sm:w-3/5">
         <div className="border-t border-slate-800" />
         <p
           className={
-            'm-0 mt-1.5 text-[12pt] font-bold ' +
+            'm-0 mt-1.5 break-words text-[12pt] font-bold ' +
             (signature.missing ? 'text-rose-700' : 'text-slate-900')
           }
         >
@@ -159,19 +159,21 @@ function Sheet({
 }) {
   return (
     <div
-      className="relative mx-auto min-h-[560px] w-full max-w-2xl rounded-md border border-slate-200 bg-white shadow-[0_18px_40px_-24px_rgba(15,23,42,.35)]"
+      className="relative mx-auto min-h-[380px] w-full max-w-2xl break-words rounded-md border border-slate-200 bg-white shadow-[0_18px_40px_-24px_rgba(15,23,42,.35)] sm:min-h-[560px]"
       style={{
         fontFamily: DEFAULT_FONT,
-        paddingTop: page.marginTopCm * CM_PX,
-        paddingRight: page.marginRightCm * CM_PX,
-        paddingBottom: page.marginBottomCm * CM_PX,
-        paddingLeft: page.marginLeftCm * CM_PX,
+        // Mesma margem proporcional do editor: desktop = cm da página,
+        // celular encolhe para a prévia continuar legível.
+        paddingTop: `clamp(20px, 6vw, ${page.marginTopCm * CM_PX}px)`,
+        paddingRight: `clamp(14px, 6vw, ${page.marginRightCm * CM_PX}px)`,
+        paddingBottom: `clamp(20px, 6vw, ${page.marginBottomCm * CM_PX}px)`,
+        paddingLeft: `clamp(14px, 6vw, ${page.marginLeftCm * CM_PX}px)`,
       }}
     >
       {page.headerText.trim() && (
         <p
-          className="absolute inset-x-0 m-0 text-center text-[10pt] text-slate-500"
-          style={{ top: Math.max(10, (page.marginTopCm * CM_PX) / 2 - 8) }}
+          className="absolute inset-x-0 m-0 break-words px-4 text-center text-[10pt] text-slate-500"
+          style={{ top: `clamp(6px, 3vw, ${Math.max(10, (page.marginTopCm * CM_PX) / 2 - 8)}px)` }}
         >
           {page.headerText}
         </p>
@@ -183,8 +185,8 @@ function Sheet({
       )}
       {(page.footerText.trim() || page.showPageNumber) && (
         <div
-          className="absolute inset-x-0 text-center text-[10pt] text-slate-500"
-          style={{ bottom: Math.max(10, (page.marginBottomCm * CM_PX) / 2 - 8) }}
+          className="absolute inset-x-0 break-words px-4 text-center text-[10pt] text-slate-500"
+          style={{ bottom: `clamp(6px, 3vw, ${Math.max(10, (page.marginBottomCm * CM_PX) / 2 - 8)}px)` }}
         >
           {page.footerText.trim() && <p className="m-0">{page.footerText}</p>}
           {page.showPageNumber && <p className="m-0">{pageNumber}</p>}
