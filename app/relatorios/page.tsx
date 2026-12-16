@@ -35,6 +35,8 @@ import { BtnAcao } from '@/components/BtnAcao'
 import { cn, formatDate, formatCurrency, formatPercent } from '@/lib/utils'
 import { filterEffectiveReceipts } from '@/lib/payments'
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
+import { useAuth } from '@/lib/auth'
+import { buildGpsPaymentPayload } from '@/lib/gps-payment'
 
 interface ChildbirthReportItem {
   id: number
@@ -226,6 +228,7 @@ const ProcessProgressBar = ({ generated, paid }: { generated: boolean, paid: boo
 
 function RelatoriosPageContent() {
   const { isVisible, toggleVisibility } = usePrivacy()
+  const { activeOrganizationId, demoMode } = useAuth()
   const searchParams = useSearchParams()
   const tab = searchParams.get('tab')
   const [activeReport, setActiveReport] = useState<ReportType>('deadlines')
@@ -966,8 +969,6 @@ function RelatoriosPageContent() {
         throw error
       }
 
-      console.log('Supabase data (GPS):', data)
-
       if (data) {
         // Removemos a filtragem que excluía cancelados, pois você deseja que eles apareçam por último.
         
@@ -1302,19 +1303,34 @@ function RelatoriosPageContent() {
 
   const handleRegisterPayment = async () => {
     if (!isSupabaseConfigured || !selectedGps) return
-    
+
+    const validation = buildGpsPaymentPayload({ paymentValue, paymentDate })
+    if (!validation.ok) {
+      alert(validation.error)
+      return
+    }
+    if (!activeOrganizationId) {
+      alert('Organização ativa não identificada. Recarregue a página e tente de novo.')
+      return
+    }
+
     try {
-      const { error } = await supabase
+      // Escopo explícito: environment + organization da sessão. O valor pago
+      // vai para gps_paid_value; gps_value (previsto) não é sobrescrito.
+      const { data, error } = await supabase
         .from('contracts')
-        .update({ 
-          gpsPaid: true, 
-          gps_payment_date: paymentDate,
-          gps_value: paymentValue 
-        })
+        .update(validation.payload)
         .eq('id', selectedGps.id)
+        .eq('environment', demoMode ? 'test' : 'production')
+        .eq('organization_id', activeOrganizationId)
+        .select('id')
 
       if (error) throw error
-      
+      if (!data || data.length !== 1) {
+        alert('Pagamento não registrado: o contrato não foi encontrado neste ambiente e organização. Nada foi alterado.')
+        return
+      }
+
       setIsPaymentModalOpen(false)
       setSelectedGps(null)
       // Refresh data
