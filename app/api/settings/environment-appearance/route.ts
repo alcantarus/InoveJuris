@@ -65,7 +65,7 @@ export async function POST(request: Request) {
 
     // O layout lê a configuração com unstable_cache/tag: invalida para o
     // próximo request já renderizar com o valor novo.
-    revalidateTag(ENV_APPEARANCE_TAG)
+    revalidateTag(ENV_APPEARANCE_TAG, 'max')
 
     await logAccessAudit({
       action: 'SETTINGS_UPDATE',

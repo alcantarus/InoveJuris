@@ -1,4 +1,4 @@
-﻿import type { NextConfig } from 'next';
+import type { NextConfig } from 'next';
 
 // A Content-Security-Policy é gerada por requisição no middleware.ts
 // (CSP por nonce). Aqui ficam apenas os headers estáticos.
@@ -20,9 +20,6 @@ const nextConfig: NextConfig = {
   compiler: {
     removeConsole:
       process.env.NODE_ENV === 'production' ? { exclude: ['error', 'warn'] } : false,
-  },
-  eslint: {
-    ignoreDuringBuilds: true,
   },
   typescript: {
     ignoreBuildErrors: false,
@@ -59,6 +56,7 @@ const nextConfig: NextConfig = {
     ],
   },
   output: 'standalone',
+  turbopack: {},
   transpilePackages: ['motion'],
   webpack: (config, { dev }) => {
     // HMR is disabled in AI Studio via DISABLE_HMR env var.
