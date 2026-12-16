@@ -41,8 +41,8 @@ begin
       v_tem_env := exists(select 1 from information_schema.columns where table_schema='public' and table_name=r.t and column_name='environment');
       if v_tem_env then
         for r2 in execute format(
-          'select environment as env, organization_id as org, count(*) as n from public.%I group by 1,2 order by 1,2', r.t)
-        loop raise notice '%: env=% org=% n=%', r.t, coalesce(r2.env,'(null)'), coalesce(r2.org::text,'NULL'), r2.n; end loop;
+          'select environment::text as env, organization_id as org, count(*) as n from public.%I group by 1,2 order by 1,2', r.t)
+        loop raise notice '%: env=% org=% n=%', r.t, coalesce(r2.env::text,'(null)'), coalesce(r2.org::text,'NULL'), r2.n; end loop;
       else
         for r2 in execute format(
           'select organization_id as org, count(*) as n from public.%I group by 1 order by 1', r.t)

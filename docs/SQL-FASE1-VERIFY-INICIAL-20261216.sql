@@ -105,17 +105,17 @@ begin
     if r.tem_org then
       execute format('select count(*) from public.%I where organization_id is null', r.t)
         into v_sem;
-      raise notice '%: sem_organization_id=%', r.t, v_sem;
+      raise notice '%: sem_organization_id=%', r.t::text, v_sem;
       if r.tem_env then
         for r2 in execute format(
-          'select environment as env, organization_id as org, count(*) as n
+          'select environment::text as env, organization_id as org, count(*) as n
              from public.%I group by 1, 2 order by 1, 2', r.t)
-        loop raise notice '%: env=% org=% n=%', r.t,
-          coalesce(r2.env, '(null)'), coalesce(r2.org::text, 'NULL'), r2.n; end loop;
+        loop raise notice '%: env=% org=% n=%', r.t::text,
+          coalesce(r2.env::text, '(null)'), coalesce(r2.org::text, 'NULL'), r2.n; end loop;
       end if;
     else
       execute format('select count(*) from public.%I', r.t) into v_sem;
-      raise notice '%: SEM coluna organization_id, total=%', r.t, v_sem;
+      raise notice '%: SEM coluna organization_id, total=%', r.t::text, v_sem;
     end if;
   end loop;
 end $$;
