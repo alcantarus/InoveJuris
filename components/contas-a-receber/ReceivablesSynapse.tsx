@@ -587,7 +587,7 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
       {detail && (
         <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40" role="dialog" aria-label="Detalhe da parcela"
           onClick={() => setDetail(null)}>
-          <aside className="h-full w-full max-w-md overflow-y-auto bg-white p-5 shadow-2xl"
+          <aside className="h-full w-full overflow-y-auto bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:max-w-md"
             onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3">
               <div>
