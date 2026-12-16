@@ -34,6 +34,8 @@ import {
   BTN_SECONDARY_SM,
 } from '@/lib/button-styles'
 import { useCan } from '@/lib/use-permission'
+import { isMinorRow, MINOR_REDACTED_NAME } from '@/lib/parceiros/privacy'
+import { safeErrorLabel } from '@/lib/safe-log'
 import { removeDocumentTemplate } from '@/lib/documents/api-client'
 
 // Padrão visual SYNAPSE das telas cadastrais: labels pequenas em caixa alta,
@@ -76,6 +78,7 @@ const cleanDuplicateTags = (xmlContent: string): string => {
 
 export default function DocumentosPage() {
   const canGenerate = useCan('doc_generation.create')
+  const canSeeMinor = useCan('clients.minor.read')
   const canManageTemplates = useCan('doc_templates.read')
   const canCreateTemplate = useCan('doc_templates.create')
   const canSeeTemplates = canManageTemplates || canCreateTemplate
@@ -212,7 +215,7 @@ export default function DocumentosPage() {
 
   const fetchData = async () => {
     const { data: templatesData } = await supabase.from('document_templates').select('*')
-    const { data: clientsData } = await supabase.from('clients').select('*')
+    const { data: clientsData } = await supabase.from('clients').select('id, name, document, "isMinor", "birthDate"')
     return { templatesData, clientsData }
   }
 
@@ -285,19 +288,24 @@ export default function DocumentosPage() {
 
   const filteredClients = useMemo(
     () => clientsWithNames
-      .filter(({ name }) => !normalizedClientSearch || name.includes(normalizedClientSearch))
+      .filter(({ client, name }) =>
+        (!normalizedClientSearch || name.includes(normalizedClientSearch)) &&
+        // A2: busca não casa nome de menor sem clients.minor.read.
+        (canSeeMinor || !normalizedClientSearch || !isMinorRow(client))
+      )
       .map(entry => entry.client),
-    [clientsWithNames, normalizedClientSearch]
+    [clientsWithNames, normalizedClientSearch, canSeeMinor]
   )
 
   const filteredSecondaryClients = useMemo(
     () => clientsWithNames
       .filter(({ client, name }) =>
         client.id !== selectedClientId &&
-        (!normalizedClient2Search || name.includes(normalizedClient2Search))
+        (!normalizedClient2Search || name.includes(normalizedClient2Search)) &&
+        (canSeeMinor || !normalizedClient2Search || !isMinorRow(client))
       )
       .map(entry => entry.client),
-    [clientsWithNames, selectedClientId, normalizedClient2Search]
+    [clientsWithNames, selectedClientId, normalizedClient2Search, canSeeMinor]
   )
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -370,15 +378,12 @@ export default function DocumentosPage() {
     
     try {
       // 1. Upload feito no servidor com service role
-      console.log('Iniciando upload para o Storage...')
       const fileName = `${Date.now()}_${file.name}`
       const { path } = await uploadStorageFile('templates', file, {
         path: fileName,
       })
-      console.log('Upload concluído:', path)
 
       // 2. Save template to DB
-      console.log('Salvando no Banco de Dados...')
       const { data: template, error: templateError } = await supabase
         .from('document_templates')
         .insert({ 
@@ -393,7 +398,6 @@ export default function DocumentosPage() {
         console.error('Erro no Banco de Dados:', templateError)
         throw new Error(`Erro ao salvar no Banco de Dados: ${templateError.message}`)
       }
-      console.log('Salvo no Banco de Dados:', template)
 
       // 3. Save variables mapping if any
       if (tags.length > 0) {
@@ -439,12 +443,17 @@ export default function DocumentosPage() {
   }
 
   const generateDocument = async (templateId: string, clientId: string, client2Id?: string | null) => {
+    // A2: geração legada no navegador também exige clients.minor.read
+    // quando envolve menor — conferido antes de buscar o cadastro completo.
+    const envolvidos = clients.filter(c => String(c.id) === String(clientId) || (client2Id && String(c.id) === String(client2Id)))
+    if (!canSeeMinor && envolvidos.some(c => isMinorRow(c))) {
+      alert('Este documento envolve cadastro de menor de idade. É necessária a permissão de ver cadastro de menor (clients.minor.read) para gerar.')
+      return
+    }
     setIsGenerating(true)
     try {
-      console.log('Iniciando geração de documento...')
       
       // 1. Fetch template and variables
-      console.log('Buscando modelo:', templateId)
       const { data: template, error: templateError } = await supabase
         .from('document_templates')
         .select('*')
@@ -454,7 +463,6 @@ export default function DocumentosPage() {
       if (templateError) throw new Error(`Erro ao buscar modelo: ${templateError.message}`)
       if (!template) throw new Error('Modelo não encontrado')
 
-      console.log('Buscando variáveis do modelo...')
       const { data: vars, error: varsError } = await supabase
         .from('template_variables')
         .select('*')
@@ -467,7 +475,6 @@ export default function DocumentosPage() {
       }
 
       // 2. Fetch client data
-      console.log('Buscando dados do cliente:', clientId)
       const { data: client, error: clientError } = await supabase
         .from('clients')
         .select('*')
@@ -480,7 +487,6 @@ export default function DocumentosPage() {
       // Fetch second client if selected
       let client2 = null
       if (client2Id) {
-        console.log('Buscando dados do segundo cliente:', client2Id)
         const { data: c2, error: c2Error } = await supabase
           .from('clients')
           .select('*')
@@ -491,8 +497,13 @@ export default function DocumentosPage() {
         client2 = c2
       }
 
+      // Rechecagem com o cadastro buscado (a lista da tela pode estar
+      // desatualizada): menor sem clients.minor.read não gera.
+      if (!canSeeMinor && (isMinorRow(client) || isMinorRow(client2))) {
+        throw new Error('Este documento envolve cadastro de menor de idade. É necessária a permissão de ver cadastro de menor (clients.minor.read) para gerar.')
+      }
+
       // 3. Prepare data
-      console.log('Preparando dados para substituição...')
       const templateContext: any = {
         clients: client,
         client2: client2,
@@ -526,16 +537,13 @@ export default function DocumentosPage() {
         })
       }
       
-      console.log('Dados preparados:', templateData)
 
       // 4. Generate doc
-      console.log('Baixando arquivo do template:', template.file_url)
       const response = await fetch(storageUrl(template.file_url, 'templates'))
       if (!response.ok) throw new Error(`Erro ao baixar arquivo do template: ${response.statusText}`)
       
       const arrayBuffer = await response.arrayBuffer()
       
-      console.log('Processando DOCX...')
       
       let doc;
       try {
@@ -551,14 +559,12 @@ export default function DocumentosPage() {
             );
 
             if (filesToClean.length > 0) {
-                console.log(`Executando Limpeza de Tags em ${filesToClean.length} arquivos...`);
                 
                 filesToClean.forEach(filePath => {
                     const docXml = zip.file(filePath)?.asText();
                     if (docXml) {
                         const cleanedXml = cleanDuplicateTags(docXml);
                         if (cleanedXml !== docXml) {
-                            console.log(`Arquivo ${filePath} limpo com sucesso!`);
                             zip.file(filePath, cleanedXml);
                         }
                     }
@@ -581,9 +587,8 @@ export default function DocumentosPage() {
         doc.render()
       } catch (error: any) {
         // Log profundo para debug no console do navegador
-        console.error('ERRO CRÍTICO DOCXTEMPLATER:', error);
+        console.error('Erro ao processar o modelo:', safeErrorLabel(error));
         if (error.properties && error.properties.errors) {
-            console.error('Detalhes dos erros:', JSON.stringify(error.properties.errors, null, 2));
         }
 
         // Tratamento para MultiError (erros de sintaxe de tags)
@@ -606,7 +611,6 @@ export default function DocumentosPage() {
       })
       
       // Download
-      console.log('Iniciando download...')
       const url = URL.createObjectURL(out)
       const a = document.createElement('a')
       a.href = url
@@ -617,7 +621,6 @@ export default function DocumentosPage() {
       document.body.removeChild(a)
       URL.revokeObjectURL(url)
       
-      console.log('Geração concluída com sucesso!')
 
     } catch (error: any) {
       console.error('Erro na geração do documento:', error)
@@ -1242,8 +1245,8 @@ export default function DocumentosPage() {
                         <User size={20} />
                       </div>
                       <div className="min-w-0">
-                        <h3 className={cn('truncate font-semibold', selectedClientId === c.id ? 'text-[#1d4ed8]' : 'text-slate-700')}>{c.name}</h3>
-                        <p className="truncate text-xs text-slate-500">{c.document || 'Sem documento'}</p>
+                        <h3 className={cn('truncate font-semibold', selectedClientId === c.id ? 'text-[#1d4ed8]' : 'text-slate-700')}>{!canSeeMinor && isMinorRow(c) ? MINOR_REDACTED_NAME : c.name}</h3>
+                        <p className="truncate text-xs text-slate-500">{!canSeeMinor && isMinorRow(c) ? 'Cadastro protegido' : (c.document || 'Sem documento')}</p>
                       </div>
                     </button>
                   ))}
@@ -1308,8 +1311,8 @@ export default function DocumentosPage() {
                         <User size={20} />
                       </div>
                       <div className="min-w-0">
-                        <h3 className={cn('truncate font-semibold', selectedClient2Id === c.id ? 'text-[#1d4ed8]' : 'text-slate-700')}>{c.name}</h3>
-                        <p className="truncate text-xs text-slate-500">{c.document || 'Sem documento'}</p>
+                        <h3 className={cn('truncate font-semibold', selectedClient2Id === c.id ? 'text-[#1d4ed8]' : 'text-slate-700')}>{!canSeeMinor && isMinorRow(c) ? MINOR_REDACTED_NAME : c.name}</h3>
+                        <p className="truncate text-xs text-slate-500">{!canSeeMinor && isMinorRow(c) ? 'Cadastro protegido' : (c.document || 'Sem documento')}</p>
                       </div>
                     </button>
                   ))}

@@ -6,6 +6,9 @@ import { authErrorResponse, requireSessionContext, serverCan } from '@/lib/serve
 import { createSmtpTransport, loadSmtpConfig } from '@/lib/smtp-config'
 import { logAccessAudit } from '@/lib/access-audit'
 import { validadeConviteValida } from '@/lib/organizacao/acessos-logic'
+import { requireSameOrigin } from '@/lib/same-origin'
+import { getClientIp, rateLimit } from '@/lib/rate-limit'
+import { safeErrorLabel } from '@/lib/safe-log'
 
 export const runtime = 'nodejs'
 
@@ -34,6 +37,8 @@ function formatDatePt(iso: string | null | undefined): string {
 
 export async function POST(request: Request) {
   try {
+    const originError = requireSameOrigin(request)
+    if (originError) return originError
     const context = await requireSessionContext()
     const body = await request.json().catch(() => ({}))
     const action = typeof body.action === 'string' ? body.action : ''
@@ -47,6 +52,14 @@ export async function POST(request: Request) {
     if (!(await serverCan(context, requiredSlug))) {
       return fail('Acesso negado.', 403)
     }
+    if (WRITE_ACTIONS.has(action)) {
+      const rl = rateLimit(
+        `organization-invites:${context.userId}:${getClientIp(request)}`,
+        30,
+        10 * 60 * 1000
+      )
+      if (!rl.ok) return fail('Muitos convites em pouco tempo. Aguarde alguns minutos.', 429)
+    }
 
     const organizationId =
       typeof body.organization_id === 'string' && UUID_RE.test(body.organization_id.trim())
@@ -59,7 +72,17 @@ export async function POST(request: Request) {
       const { data, error } = await supabase.rpc('app_list_member_invites', payload)
       if (error) return fail('Não foi possível listar os convites.', 500)
       if (!data?.success) return fail(data?.error || 'Acesso negado.', 403)
-      return NextResponse.json({ success: true, invites: data.invites || [] })
+      // A8: token/link de convite só para quem gerencia membros. Quem só
+      // tem users.read lista os convites sem o segredo do link, mesmo que
+      // a RPC devolva o token.
+      const canManage = await serverCan(context, 'members.manage')
+      const invites = (data.invites || []).map((invite: Record<string, unknown>) => {
+        if (canManage || !invite || typeof invite !== 'object') return invite
+        const { token, link, invite_link, url, ...rest } = invite as Record<string, unknown>
+        void token; void link; void invite_link; void url
+        return rest
+      })
+      return NextResponse.json({ success: true, invites })
     }
 
     if (action === 'create') {
@@ -255,10 +278,10 @@ export async function POST(request: Request) {
     const authResponse = authErrorResponse(error)
     if (authResponse) return authResponse
     if (error instanceof ServiceRoleConfigError) {
-      console.error('[organization/invites]', error.message)
+      console.error('[organization/invites]', safeErrorLabel(error))
       return fail('Servidor sem configuração de leitura.', 503)
     }
-    console.error('[organization/invites]', error)
+    console.error('[organization/invites]', safeErrorLabel(error))
     return fail('Falha ao processar a solicitação.', 500)
   }
 }

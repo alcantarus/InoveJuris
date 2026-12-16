@@ -93,8 +93,10 @@ describe('lawyerInScope', () => {
   it('mesmo ambiente e organização: dentro', () => {
     expect(lawyerInScope({ environment: 'test', organization_id: 'org-test' }, scope)).toBe(true)
   })
-  it('legado sem organização no mesmo ambiente: dentro (adotado ao salvar)', () => {
-    expect(lawyerInScope({ environment: 'test', organization_id: null }, scope)).toBe(true)
+  it('órfão sem organização: fora para não-superadmin, dentro só para superadmin (M13, sem adoção)', () => {
+    expect(lawyerInScope({ environment: 'test', organization_id: null }, scope)).toBe(false)
+    expect(lawyerInScope({ environment: 'test', organization_id: null }, { ...scope, isSuperadmin: true })).toBe(true)
+    expect(lawyerInScope({ environment: 'production', organization_id: null }, { ...scope, isSuperadmin: true })).toBe(false)
   })
   it('outra organização ou outro ambiente: fora', () => {
     expect(lawyerInScope({ environment: 'test', organization_id: 'org-prod' }, scope)).toBe(false)

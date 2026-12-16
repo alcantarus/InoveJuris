@@ -46,10 +46,8 @@ export function ContractStatementModal({ isOpen, onClose, contractId, contractTi
       setLoading(false)
       return
     }
-    console.log('Installments found:', installments)
 
     const installmentIds = installments?.map((i: any) => i.id) || []
-    console.log('Installment IDs found:', installmentIds)
 
     // 2. Busca pagamentos para essas parcelas
     const { data: payments, error: payError } = await supabase
@@ -68,7 +66,6 @@ export function ContractStatementModal({ isOpen, onClose, contractId, contractTi
       return
     }
 
-    console.log('Payments found:', payments)
 
     // 3. Mapeia e junta
     const mappedPayments = (payments || []).map((p: any) => ({

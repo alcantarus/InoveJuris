@@ -368,7 +368,6 @@ export default function LeadsPage() {
                 generatedScore = parsed.score || '❄️ Frio';
                 generatedNotes = parsed.notes || description;
             } catch (e) {
-                console.log("JSON parse failed, skipping AI structured response");
             }
         } catch (e) {
             console.error("Gemini skipped:", e);
@@ -404,7 +403,6 @@ export default function LeadsPage() {
       console.error("Erro ao inserir lead:", error);
       alert(`Erro ao registrar lead: ${error.message}`);
     } else {
-      console.log("Lead registrado com sucesso!");
       setName('');
       setWhatsapp('');
       setSubject('');

@@ -13,7 +13,8 @@
 import { createHash } from 'node:crypto'
 import { createServiceRoleClient } from '@/lib/supabase-service'
 import { logAccessAudit } from '@/lib/access-audit'
-import type { SessionContext } from '@/lib/server-auth'
+import { serverCan, type SessionContext } from '@/lib/server-auth'
+import { isMinorRow } from '@/lib/parceiros/privacy'
 import { buildDocumentContext, type DocumentRow } from './context'
 import { loadTemplateFromAcervo, type LoadedTemplate } from './acervo'
 import { renderTemplate, DOCX_MIME } from './render'
@@ -158,6 +159,9 @@ export interface DocumentServiceDeps {
   /** Permissão clients.update conferida pela rota; sem ela, completar dado
    * do cadastro na geração é bloqueado (nada grava sem permissão). */
   canEditClients?: boolean
+  /** A2: clients.minor.read já conferido (testes/rotas). Sem informar, o
+   * serviço confere no servidor — fail-closed — quando há menor envolvido. */
+  canReadMinor?: boolean
 }
 
 function fail(code: string, message: string): never {
@@ -527,6 +531,50 @@ export async function prepareDocument(
     pendencies.push({ code: 'CONTRACT_NOT_FOUND', message: 'Contrato não encontrado.', field: 'contractId' })
   }
 
+  // A2 (auditoria 16/12/2026): documento de menor (principal ou segundo
+  // cliente) exige clients.minor.read, além de doc_generation.create da
+  // rota. Sem a permissão, a preparação para aqui: pendência bloqueante
+  // (lote e avulso), nenhum dado do menor montado em `data`, nome fora da
+  // sugestão de arquivo e readiness sem o bloco do menor/responsável.
+  const minorInvolved = isMinorRow(client as any, referenceDate) || isMinorRow(client2 as any, referenceDate)
+  if (minorInvolved) {
+    const allowed = deps.canReadMinor ?? (await serverCan(ctx, 'clients.minor.read'))
+    if (!allowed) {
+      pendencies.push({
+        code: 'MINOR_READ_REQUIRED',
+        message:
+          'Este documento envolve cadastro de menor de idade. ' +
+          'É necessária a permissão de ver cadastro de menor (clients.minor.read) para gerar.',
+        field: 'clientId',
+      })
+      return {
+        organizationId,
+        environment,
+        input,
+        secondClientId,
+        template,
+        version,
+        client: null,
+        client2: null,
+        process: processRow,
+        contract,
+        data: {},
+        tags: [],
+        bindings: [],
+        missingTags: [],
+        pendencies,
+        representation: null,
+        minor: null,
+        fileNameSuggestion: suggestDocumentFileName(
+          String(template?.name ?? 'Documento'),
+          'Cliente'
+        ),
+        referenceDate,
+        optionalTags: new Set<string>(),
+      }
+    }
+  }
+
   pendencies.push(
     ...validateEntityLinks({
       clientId: input.clientId,
@@ -840,15 +888,11 @@ async function loadGuardians(
     // v_client_guardians nao tem organization_id (risco ja registrado no
     // diagnostico v2); os responsaveis sao reconferidos em clients com
     // organizacao+ambiente logo abaixo.
-    const { data: guardianRows, error: guardianError } = await admin
+    const { data: guardianRows } = await admin
       .from('v_client_guardians')
       .select('relationship_id, client_id, guardian_id, guardian_name, guardian_document, relationship_type, relationship_label, guardianship_type, is_primary, valid_from, valid_until')
       .eq('client_id', clientId)
       .eq('environment', ctx.environment)
-
-    if (guardianError) {
-      throw new Error(`Não foi possível carregar os responsáveis do cliente: ${guardianError.message || 'erro na view v_client_guardians'}`)
-    }
 
     const links = (guardianRows ?? []).map((row: any) => ({
       id: Number(row.relationship_id),

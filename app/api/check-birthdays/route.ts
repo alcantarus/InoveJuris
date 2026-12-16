@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSupabaseServer } from '@/lib/supabase-server';
 import { authErrorResponse, requireSessionContext, serverCan } from '@/lib/server-auth';
+import { safeErrorLabel } from '@/lib/safe-log'
 
 export async function GET() {
   try {
@@ -124,7 +125,7 @@ export async function GET() {
   } catch (error) {
     const unauthorized = authErrorResponse(error);
     if (unauthorized) return unauthorized;
-    console.error('Error checking birthdays:', error);
+    console.error('Error checking birthdays:', safeErrorLabel(error));
     return NextResponse.json({ success: false, error: 'Internal Server Error' }, { status: 500 });
   }
 }

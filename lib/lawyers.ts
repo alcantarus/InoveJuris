@@ -33,8 +33,9 @@ export function buildLawyerPayload(
     is_partner: form.is_partner,
     updated_at: opts.nowIso ?? new Date().toISOString(),
   }
-  // Registro legado sem organização é adotado pela organização da sessão ao
-  // salvar; registro já organizado nunca muda de organização por esta tela.
+  // organization_id só entra na CRIAÇÃO (organização da sessão). Edição
+  // nunca adota registro órfão nem muda registro de organização (M13):
+  // quem chama o PUT simplesmente não passa organizationId.
   if (opts.organizationId) payload.organization_id = opts.organizationId
   return payload
 }
@@ -130,16 +131,18 @@ export function parseLawyerSaveInput(body: unknown, opts: { requireId: boolean }
 
 /**
  * O registro existente pertence ao escopo da sessão?
- * Ambiente tem de ser o da sessão; organização, a da sessão ou nula
- * (legado, adotado ao salvar). Organização de outra empresa: fora.
+ * Ambiente tem de ser o da sessão e organização, a da sessão. Registro
+ * órfão (organization_id nulo, legado) só entra para superadmin — e mesmo
+ * assim sem adoção: salvar não grava organization_id nele (M13).
+ * Organização de outra empresa: fora, inclusive para superadmin nesta rota.
  */
 export function lawyerInScope(
   existing: { environment?: string | null; organization_id?: string | null },
-  scope: { environment: string; organizationId: string }
+  scope: { environment: string; organizationId: string; isSuperadmin?: boolean }
 ): boolean {
   if ((existing.environment || 'production') !== scope.environment) return false
-  if (existing.organization_id && existing.organization_id !== scope.organizationId) return false
-  return true
+  if (!existing.organization_id) return scope.isSuperadmin === true
+  return existing.organization_id === scope.organizationId
 }
 
 /**

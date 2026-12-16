@@ -7,6 +7,9 @@ import {
   serverCan,
 } from '@/lib/server-auth'
 import { logAccessAudit } from '@/lib/access-audit'
+import { requireSameOrigin } from '@/lib/same-origin'
+import { getClientIp, rateLimit } from '@/lib/rate-limit'
+import { safeErrorLabel } from '@/lib/safe-log'
 
 export const runtime = 'nodejs'
 
@@ -20,6 +23,8 @@ function fail(error: string, status = 400) {
 
 export async function POST(request: Request) {
   try {
+    const originError = requireSameOrigin(request)
+    if (originError) return originError
     const context = await requireSessionContext()
     const body = await request.json().catch(() => ({}))
     const action = typeof body.action === 'string' ? body.action : ''
@@ -32,6 +37,14 @@ export async function POST(request: Request) {
     const requiredSlug = WRITE_ACTIONS.has(action) ? 'members.manage' : 'users.read'
     if (!(await serverCan(context, requiredSlug))) {
       return fail('Acesso negado.', 403)
+    }
+    if (WRITE_ACTIONS.has(action)) {
+      const rl = rateLimit(
+        `organization-members:${context.userId}:${getClientIp(request)}`,
+        60,
+        10 * 60 * 1000
+      )
+      if (!rl.ok) return fail('Muitas alterações em pouco tempo. Aguarde alguns minutos.', 429)
     }
 
     if (action === 'list') {
@@ -152,7 +165,7 @@ export async function POST(request: Request) {
     const authResponse = authErrorResponse(error)
     if (authResponse) return authResponse
     if (error instanceof AdminAuthError) return fail(error.message, error.status)
-    console.error('[organization/members]', error)
+    console.error('[organization/members]', safeErrorLabel(error))
     return fail('Falha ao processar a solicitação.', 500)
   }
 }

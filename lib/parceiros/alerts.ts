@@ -6,14 +6,16 @@
 import { birthdayDate, parseDateOnly } from './capacity'
 import type { GuardianEndReason } from './custody'
 
-export type PartnerAlertType = 'aniversario_16' | 'aniversario_18' | 'vinculo_vencendo' | 'menor_sem_responsavel' | 'menor_sem_nascimento'
+export type PartnerAlertType = 'aniversario_16' | 'aniversario_18' | 'vinculo_vencendo' | 'menor_sem_responsavel' | 'menor_sem_nascimento' | 'menor_protegido'
 
 export interface PartnerAlert {
   client_id: number
   type: PartnerAlertType
-  milestone_date: string
-  days_until: number
+  /** null quando redigido para quem não tem clients.minor.read (A2). */
+  milestone_date: string | null
+  days_until: number | null
   message: string
+  minorRedacted?: boolean
 }
 
 export interface AlertPerson {
@@ -83,7 +85,7 @@ export function computePartnerAlerts(people: AlertPerson[], reference: Date = ne
       }
     }
   }
-  return alerts.sort((a, b) => a.days_until - b.days_until)
+  return alerts.sort((a, b) => (a.days_until ?? 0) - (b.days_until ?? 0))
 }
 
 /**
@@ -105,4 +107,29 @@ export function planGuardianSwap(input: {
   }
   const close = start ? new Date(start.getTime() - 86_400_000).toISOString().slice(0, 10) : ''
   return { ok: reasons.every(r => r.startsWith('Recomendado')), reasons, closeValidUntil: close }
+}
+
+/**
+ * A2: alerta de menor para quem não tem `clients.minor.read` não devolve
+ * data-marco (ela revela a data de nascimento), contagem de dias nem o
+ * tipo fino (16 × 18 revela a faixa etária). Sobra o aviso genérico de
+ * cadastro protegido; o alerta completo continua gravado no banco e
+ * visível para quem tem a permissão.
+ */
+export function redactMinorAlerts(
+  alerts: PartnerAlert[],
+  minorClientIds: ReadonlySet<number>,
+  minorAllowed: boolean,
+): PartnerAlert[] {
+  if (minorAllowed) return alerts
+  return alerts.map((alert) => minorClientIds.has(alert.client_id)
+    ? {
+        client_id: alert.client_id,
+        type: 'menor_protegido' as const,
+        milestone_date: null,
+        days_until: null,
+        message: 'Alerta em cadastro protegido (menor de idade).',
+        minorRedacted: true,
+      }
+    : alert)
 }

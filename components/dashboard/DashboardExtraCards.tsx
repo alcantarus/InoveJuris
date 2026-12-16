@@ -28,7 +28,6 @@ export default function DashboardExtraCards({ data, isVisible, toggleVisibility 
   const cycleTimeRef = useRef<HTMLDivElement>(null);
   
   const currentEnv = getAppEnv();
-  console.log(`[Dashboard] Ambiente atual: ${currentEnv}`);
 
   // Calculations
   const newClientsCount = data.clients.filter((c: any) => (!c.rolesKnown || !c.roles || c.roles.includes('cliente')) && new Date(c.created_at).getMonth() === new Date().getMonth()).length;

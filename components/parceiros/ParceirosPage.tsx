@@ -13,6 +13,7 @@ import { ModuleHeader } from '@/components/ModuleHeader'
 import { BtnAcao } from '@/components/BtnAcao'
 import { useAuth } from '@/lib/auth'
 import { fetchParceiros, createParceiro, createPersonFromIndicator, type ParceirosData } from '@/lib/parceiros/api-client'
+import { isMinorRow, MINOR_REDACTED_NAME } from '@/lib/parceiros/privacy'
 import {
   ALL_ROLES, ROLE_LABELS, filterParceiros, tabCounts, computeKpis, ageAlert, ageOn,
   findByDocument, findDuplicates, validateGuardianQuick, validateCPF, validateCNPJ,
@@ -214,7 +215,10 @@ export default function ParceirosPage() {
     () => parceiros.map((p) => ({ p, alert: ageAlert(p.birthDate) })).filter((x) => x.alert), [parceiros])
 
   const visible = useMemo(() => {
+    // A2: busca não casa campo redigido — menor fora do resultado de
+    // busca para quem não tem clients.minor.read.
     const byTabAndSearch = filterParceiros(parceiros, tab, search)
+      .filter((p) => canSeeMinor || !search.trim() || !isMinorRow(p))
     const byStatus = byTabAndSearch.filter((p) => {
       switch (statusFilter) {
         case 'ativos': return /ativ/i.test(p.status || 'Ativo')
@@ -233,7 +237,7 @@ export default function ParceirosPage() {
       default: sorted.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
     }
     return sorted
-  }, [parceiros, tab, search, statusFilter, sort])
+  }, [parceiros, tab, search, statusFilter, sort, canSeeMinor])
 
   const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE))
   const currentPage = Math.min(page, totalPages)
@@ -325,8 +329,8 @@ export default function ParceirosPage() {
                     <li key={p.key} className="flex flex-wrap items-baseline gap-x-2">
                       {p.clientId && canSeeMinor
                         ? <Link href={`/clientes/${p.clientId}`} className="font-bold underline-offset-2 hover:underline">{p.name}</Link>
-                        : <strong>{canSeeMinor ? p.name : maskMinorName(p.name)}</strong>}
-                      <span className="text-xs font-medium">{alert!.label}</span>
+                        : <strong>{canSeeMinor ? p.name : MINOR_REDACTED_NAME}</strong>}
+                      <span className="text-xs font-medium">{canSeeMinor ? alert!.label : 'Alerta em cadastro protegido (menor de idade).'}</span>
                     </li>
                   ))}
                 </ul>
@@ -338,7 +342,7 @@ export default function ParceirosPage() {
                 <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-amber-400 to-orange-400" />
                 <p className="flex items-center gap-2 font-extrabold"><Copy size={16} /> Possível duplicidade de documento</p>
                 <p className="mt-1.5">
-                  {g.map((x) => x.name).join(' × ')} — documento {formatDocument(g[0].document)}.
+                  {g.map((x) => (!canSeeMinor && isMinorRow(x) ? MINOR_REDACTED_NAME : x.name)).join(' × ')} — documento {!canSeeMinor && g.some((x) => isMinorRow(x)) ? 'protegido' : formatDocument(g[0].document)}.
                   Mesclagem é assistida: confira as fichas, escolha o cadastro que fica e peça a mesclagem — nada é unido automaticamente.
                 </p>
               </div>

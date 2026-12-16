@@ -35,14 +35,56 @@ export function clientFolder(name: string, clientId: number | string): string {
   return `${sanitizeSegment(name, 70)} (${sanitizeSegment(String(clientId), 20)})`
 }
 
+/**
+ * Caminho NOVO de upload no Acervo (M10, auditoria 16/12/2026):
+ * `Acervo/<organization_id>/<environment>/...`.
+ *
+ * Antes era `Acervo/<nome da org sanitizado/truncado>/...`: produção e
+ * homologação da mesma organização dividiam pasta (e nome de modelo), e
+ * duas organizações com nome parecido colidiam. O id é único e o ambiente
+ * separa as bases — a mesma regra environment+organization do resto do
+ * sistema. Upload sem organization_id/environment válidos é recusado
+ * aqui, nunca cai na pasta legada compartilhada.
+ *
+ * Leitura do legado não muda: arquivo antigo é localizado pelo índice
+ * `files` (drive_file_id) com conferência de organization+environment,
+ * não pelo caminho — nada precisa ser movido no Drive.
+ */
 export function folderPath(parts: {
+  organizationId: string
+  environment: string
+  module?: string
+  clientName?: string
+  clientId?: number | string
+}): string[] {
+  const organizationId = String(parts.organizationId ?? '').trim()
+  const environment = String(parts.environment ?? '').trim()
+  if (!/^[A-Za-z0-9][A-Za-z0-9-]{0,63}$/.test(organizationId)) {
+    throw new Error('Acervo: organization_id inválido para montar o caminho do upload.')
+  }
+  if (environment !== 'production' && environment !== 'test') {
+    throw new Error('Acervo: environment inválido para montar o caminho do upload.')
+  }
+  // A pasta raiz compartilhada já se chama "InoveJuris"; repetir o nome
+  // geraria InoveJuris/InoveJuris/Acervo. O caminho canônico é <raiz>/Acervo.
+  const out = [STORAGE_FOLDER, organizationId, environment]
+  if (parts.module) out.push(moduleFolder(parts.module))
+  if (parts.clientName && parts.clientId !== undefined) {
+    out.push(clientFolder(parts.clientName, parts.clientId))
+  }
+  return out
+}
+
+/**
+ * Caminho legado `Acervo/<nome da org>/...`, só para reconhecer/localizar
+ * pasta antiga em diagnóstico. Nenhum upload novo usa isto.
+ */
+export function legacyFolderPath(parts: {
   orgName: string
   module?: string
   clientName?: string
   clientId?: number | string
 }): string[] {
-  // A pasta raiz compartilhada já se chama "InoveJuris"; repetir o nome
-  // geraria InoveJuris/InoveJuris/Acervo. O caminho canônico é <raiz>/Acervo.
   const out = [STORAGE_FOLDER, sanitizeSegment(parts.orgName, 70)]
   if (parts.module) out.push(moduleFolder(parts.module))
   if (parts.clientName && parts.clientId !== undefined) {

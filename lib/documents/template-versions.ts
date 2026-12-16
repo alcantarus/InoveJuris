@@ -4,7 +4,7 @@
 // (drive://<files.id>) para o motor gerar; o upload antigo ia para o bucket
 // "templates" do Storage e a rota de versões rejeitava. Aqui o servidor
 // recebe o DOCX (enviado ou regenerado do conteúdo do editor), guarda na
-// pasta Acervo/<Org>/Documentos/Modelos, indexa em `files` e cria a versão
+// pasta Acervo/<organization_id>/<environment>/Documentos/Modelos, indexa em `files` e cria a versão
 // rascunho + bindings na mesma operação lógica.
 //
 // Colunas opcionais (docs/SQL-DOCUMENTOS-EDITOR-20261216.md):
@@ -17,6 +17,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { createServiceRoleClient } from '@/lib/supabase-service'
 import { logAccessAudit } from '@/lib/access-audit'
+import { safeErrorLabel } from '@/lib/safe-log'
 import type { SessionContext } from '@/lib/server-auth'
 import {
   driveConfigFromEnv,
@@ -79,7 +80,7 @@ function dbFail(code: string, message: string, error: unknown): never {
     error && typeof error === 'object'
       ? String((error as { message?: unknown }).message ?? '')
       : String(error ?? '')
-  console.error(`[documents/template-versions] ${code}:`, detail || error)
+  console.error(`[documents/template-versions] ${code}:`, safeErrorLabel(error))
   const reason = detail.trim().slice(0, 300)
   fail(code, reason ? `${message} Motivo: ${reason}` : message)
 }
@@ -94,7 +95,7 @@ async function organizationName(admin: Admin, organizationId: string): Promise<s
   return String(data.name)
 }
 
-/** Upload do DOCX do modelo para Acervo/<Org>/Documentos/Modelos + índice. */
+/** Upload do DOCX do modelo para Acervo/<org_id>/<environment>/Documentos/Modelos + índice. */
 export const saveTemplateFileToAcervo: SaveTemplateFileFn = async (input) => {
   const config = driveConfigFromEnv()
   if (!config) fail('ACERVO_NOT_CONFIGURED', 'Acervo do Google Drive não configurado.')
@@ -102,7 +103,11 @@ export const saveTemplateFileToAcervo: SaveTemplateFileFn = async (input) => {
   const admin = createServiceRoleClient()
   const token = await getAccessToken(config)
   const segments = [
-    ...folderPath({ orgName: input.organizationName, module: 'documentos' }),
+    ...folderPath({
+      organizationId: input.organizationId,
+      environment: input.environment,
+      module: 'documentos',
+    }),
     'Modelos',
   ]
   const { folderId } = await ensureFolderPath(config, segments, token)

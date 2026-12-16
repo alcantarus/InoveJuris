@@ -49,7 +49,9 @@ export function cifrarSegredo(
   env: NodeJS.ProcessEnv = process.env
 ): ValorCifrado {
   const iv = randomBytes(12)
-  const cipher = createCipheriv('aes-256-gcm', chaveMestra(env), iv)
+  // B3: comprimento da tag explícito (16 bytes) nos dois lados; decifrar
+  // recusa tag truncada em vez de aceitar autenticação enfraquecida.
+  const cipher = createCipheriv('aes-256-gcm', chaveMestra(env), iv, { authTagLength: 16 })
   cipher.setAAD(Buffer.from(aad, 'utf8'))
   const ciphertext = Buffer.concat([cipher.update(textoPuro, 'utf8'), cipher.final()])
   return {
@@ -67,7 +69,8 @@ export function decifrarSegredo(
   const decipher = createDecipheriv(
     'aes-256-gcm',
     chaveMestra(env),
-    Buffer.from(valor.iv, 'base64')
+    Buffer.from(valor.iv, 'base64'),
+    { authTagLength: 16 }
   )
   decipher.setAAD(Buffer.from(aad, 'utf8'))
   decipher.setAuthTag(Buffer.from(valor.tag, 'base64'))

@@ -5,6 +5,7 @@ import { NextResponse } from 'next/server'
 import { authErrorResponse, requireSessionContext, serverCan, type SessionContext } from '@/lib/server-auth'
 import { getClientIp, rateLimit } from '@/lib/rate-limit'
 import { DocumentTemplateError } from './types'
+import { isSameOriginRequest } from '@/lib/same-origin'
 
 export function jsonFail(error: string, status = 400): NextResponse {
   return NextResponse.json({ success: false, error }, { status })
@@ -54,8 +55,7 @@ export async function requireDocumentRoute(
   request: Request,
   input: { permission: string; rateKey: string; rateMax: number }
 ): Promise<{ ctx: SessionContext } | { response: NextResponse }> {
-  const origin = request.headers.get('origin')
-  if (origin && origin !== new URL(request.url).origin) {
+  if (!isSameOriginRequest(request)) {
     return { response: jsonFail('Origem inválida.', 403) }
   }
 

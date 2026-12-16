@@ -7,6 +7,15 @@ import {
   serverCan,
 } from '@/lib/server-auth'
 import { isOrganizationAdmin } from '@/lib/org-admins'
+import { requireSameOrigin } from '@/lib/same-origin'
+import { getClientIp, rateLimit } from '@/lib/rate-limit'
+import {
+  sensitiveCeilingMessage,
+  sensitiveSlugsAboveCeiling,
+  sensitiveSlugsIn,
+} from '@/lib/organizacao/sensitive-slugs'
+import { decideSetExpiration } from '@/lib/organizacao/set-expiration'
+import { safeErrorLabel } from '@/lib/safe-log'
 import { logAccessAudit } from '@/lib/access-audit'
 import { createServiceRoleClient } from '@/lib/supabase-service'
 import {
@@ -89,7 +98,7 @@ async function callRpc(name: string, args: Record<string, unknown>, ctx: { envir
   const supabase = await getSupabaseServer(ctx)
   const { data, error } = await supabase.rpc(name, args)
   if (error) {
-    console.error(`[organization/unified] ${name} rpc error`, error)
+    console.error(`[organization/unified] ${name} rpc error`, safeErrorLabel(error))
     return { data: null, failure: fail(error.message || `Não foi possível concluir (${name}).`, 500) }
   }
   if (!data?.success) return { data, failure: fail(data?.error || 'Acesso negado.', 403) }
@@ -98,6 +107,8 @@ async function callRpc(name: string, args: Record<string, unknown>, ctx: { envir
 
 export async function POST(request: Request) {
   try {
+    const originError = requireSameOrigin(request)
+    if (originError) return originError
     const context = await requireSessionContext()
     const body = await request.json().catch(() => ({}))
     const action = typeof body.action === 'string' ? body.action : ''
@@ -120,8 +131,57 @@ export async function POST(request: Request) {
         meta,
       })
 
+    /**
+     * A8: teto de concessão — ninguém concede slug sensível (vault.*,
+     * members.manage, backup.*, users.*, settings.update, audit.delete)
+     * que não tem; superadmin é a exceção. Conferido na rota, antes da
+     * RPC, para a contenção não morar só numa função sem definição aqui.
+     */
+    const ceilingFailure = async (requested: string[]) => {
+      const sensitive = sensitiveSlugsIn(requested)
+      if (sensitive.length === 0) return null
+      const actorSlugs: string[] = []
+      if (context.user?.is_superadmin !== true) {
+        for (const slug of sensitive) {
+          if (await serverCan(context, slug)) actorSlugs.push(slug)
+        }
+      }
+      const blocked = sensitiveSlugsAboveCeiling({
+        requested: sensitive,
+        actorSlugs,
+        isSuperadmin: context.user?.is_superadmin === true,
+      })
+      return blocked.length ? fail(sensitiveCeilingMessage(blocked), 403) : null
+    }
+
+    /** Slugs de um perfil do banco, para o teto valer também via perfil. */
+    const profileSlugs = async (roleId: number): Promise<string[] | null> => {
+      try {
+        const service = createServiceRoleClient()
+        const { data, error } = await service
+          .from('role_permissions')
+          .select('permissions(slug)')
+          .eq('role_id', roleId)
+        if (error) return null
+        return (data ?? [])
+          .map((row: any) => row?.permissions?.slug)
+          .filter((slug: unknown): slug is string => typeof slug === 'string')
+      } catch {
+        return null
+      }
+    }
+
     if (!READ_ACTIONS.has(action) && !WRITE_ACTIONS.has(action)) {
       return fail('Ação inválida.')
+    }
+
+    if (WRITE_ACTIONS.has(action)) {
+      const rl = rateLimit(
+        `organization-unified:${context.userId}:${getClientIp(request)}`,
+        60,
+        10 * 60 * 1000
+      )
+      if (!rl.ok) return fail('Muitas alterações em pouco tempo. Aguarde alguns minutos.', 429)
     }
 
     // Escritórios: criar/editar é restrito às contas explícitas de
@@ -131,7 +191,10 @@ export async function POST(request: Request) {
       if (!isOrganizationAdmin({ id: context.userId, is_superadmin: context.user?.is_superadmin })) {
         return fail('Acesso negado.', 403)
       }
-    } else {
+    } else if (action !== 'set_expiration') {
+      // set_expiration NÃO usa a permissão da organização ativa da sessão:
+      // a checagem é vínculo do ator + members.manage na organização ALVO
+      // (A1), feita no bloco da ação. As demais ações seguem como estavam.
       const requiredSlug = WRITE_ACTIONS.has(action) ? 'members.manage' : 'users.read'
       if (!(await serverCan(context, requiredSlug))) {
         return fail('Acesso negado.', 403)
@@ -181,6 +244,8 @@ export async function POST(request: Request) {
       const name = typeof body.name === 'string' ? body.name.trim() : ''
       if (!name) return fail('Nome do perfil é obrigatório.')
       const environment = body.environment === 'test' ? 'test' : 'production'
+      const ceiling = await ceilingFailure(asKeys(body.keys))
+      if (ceiling) return ceiling
       const r = await callRpc('app_unified_save_profile', {
         p_session_id: sessionId,
         p_id: id,
@@ -224,6 +289,14 @@ export async function POST(request: Request) {
       const userId = asId(body.user_id)
       const roleId = asId(body.role_id)
       if (!organizationId || !userId || !roleId) return fail('Pessoa, escritório ou perfil inválido.')
+      if (context.user?.is_superadmin !== true) {
+        const slugs = await profileSlugs(roleId)
+        if (slugs === null) {
+          return fail('Não foi possível conferir os acessos do perfil. Nada foi aplicado.', 500)
+        }
+        const ceiling = await ceilingFailure(slugs)
+        if (ceiling) return ceiling
+      }
       const r = await callRpc('app_unified_set_member_profile', {
         p_session_id: sessionId,
         p_user_id: userId,
@@ -249,6 +322,8 @@ export async function POST(request: Request) {
       const organizationId = asUuid(body.organization_id)
       const userId = asId(body.user_id)
       if (!organizationId || !userId) return fail('Membro ou escritório inválido.')
+      const ceiling = await ceilingFailure(asKeys(body.allow))
+      if (ceiling) return ceiling
       const r = await callRpc('app_unified_set_access', {
         p_session_id: sessionId,
         p_user_id: userId,
@@ -269,6 +344,8 @@ export async function POST(request: Request) {
       const organizationId = asUuid(body.organization_id)
       const userId = asId(body.user_id)
       if (!organizationId || !userId) return fail('Membro ou escritório inválido.')
+      const ceiling = await ceilingFailure(asKeys(body.allow))
+      if (ceiling) return ceiling
       const r = await callRpc('app_unified_replace_access', {
         p_session_id: sessionId,
         p_user_id: userId,
@@ -306,10 +383,20 @@ export async function POST(request: Request) {
         )
       }
       const alvo = asKeys(body.target_keys)
+      const ceilingAlvo = await ceilingFailure(alvo)
+      if (ceilingAlvo) return ceilingAlvo
       const roleId = body.role_id == null ? null : asId(body.role_id)
       const userIds = Array.isArray(body.user_ids)
         ? Array.from(new Set(body.user_ids.map((v: unknown) => asId(v)).filter((x: number | null): x is number => x != null)))
         : []
+      if (roleId && context.user?.is_superadmin !== true) {
+        const slugs = await profileSlugs(roleId)
+        if (slugs === null) {
+          return fail('Não foi possível conferir os acessos do perfil. Nada foi aplicado.', 500)
+        }
+        const ceilingPerfil = await ceilingFailure(slugs)
+        if (ceilingPerfil) return ceilingPerfil
+      }
       if (userIds.length === 0) return fail('Escolha ao menos uma pessoa.')
       if (userIds.length > 50) return fail('Aplique a no máximo 50 pessoas por vez.')
       // Cadeados do cofre (vault.<area>.*) são slugs dinâmicos do catálogo
@@ -519,16 +606,39 @@ export async function POST(request: Request) {
       if (expiration === undefined) return fail('Data inválida.')
 
       const service = createServiceRoleClient()
-      if (context.user?.is_superadmin !== true) {
-        const { data: vinculo } = await service
+      // A1: vínculo do ATOR e do alvo na organização alvo + members.manage
+      // naquela organização; alvo superadmin só para ator superadmin.
+      // Qualquer erro de consulta nega (fail-closed), nunca libera.
+      const actorIsSuperadmin = context.user?.is_superadmin === true
+      const [vinculos, alvo, permissao] = await Promise.all([
+        service
           .from('user_organizations')
-          .select('id')
-          .eq('user_id', userId)
+          .select('user_id')
           .eq('organization_id', organizationId)
           .eq('is_active', true)
-          .maybeSingle()
-        if (!vinculo) return fail('Essa pessoa não é membro desta organização.', 403)
+          .in('user_id', [context.userId, userId]),
+        service.from('users').select('id, is_superadmin').eq('id', userId).maybeSingle(),
+        actorIsSuperadmin
+          ? Promise.resolve({ data: true, error: null })
+          : service.rpc('user_can_for', {
+              p_user_id: context.userId,
+              p_organization_id: organizationId,
+              p_slug: 'members.manage',
+            }),
+      ])
+      if (vinculos.error || alvo.error || permissao.error) {
+        return fail('Não foi possível conferir o acesso. Tente de novo.', 503)
       }
+      if (!alvo.data) return fail('Pessoa não encontrada.', 404)
+      const membros = new Set((vinculos.data || []).map((v: any) => Number(v.user_id)))
+      const decision = decideSetExpiration({
+        actorIsSuperadmin,
+        actorIsActiveMember: membros.has(context.userId),
+        actorCanManageMembersInTargetOrg: permissao.data === true,
+        targetIsActiveMember: membros.has(userId),
+        targetIsSuperadmin: alvo.data.is_superadmin === true,
+      })
+      if (!decision.ok) return fail(decision.error, decision.status)
       const { data: atualizado, error } = await service
         .from('users')
         .update({ expiration_date: expiration })
@@ -559,6 +669,21 @@ export async function POST(request: Request) {
         return fail('O ambiente não bate com a organização escolhida. Recarregue e confira.')
       }
       const service = createServiceRoleClient()
+      // A8: histórico só de organização da qual o ator é membro ativo
+      // (superadmin à parte). Antes, users.read em qualquer organização
+      // lia a auditoria de acesso de outra trocando o organization_id.
+      if (context.user?.is_superadmin !== true) {
+        const { data: vinculo, error: vinculoError } = await service
+          .from('user_organizations')
+          .select('id')
+          .eq('user_id', context.userId)
+          .eq('organization_id', organizationId)
+          .eq('is_active', true)
+          .maybeSingle()
+        if (vinculoError || !vinculo) {
+          return fail('Você não é membro desta organização.', 403)
+        }
+      }
       const { data, error } = await service
         .from('audit_logs')
         .select('action, new_data, performed_by, environment, created_at')
@@ -591,7 +716,7 @@ export async function POST(request: Request) {
     const authResponse = authErrorResponse(error)
     if (authResponse) return authResponse
     if (error instanceof AdminAuthError) return fail(error.message, error.status)
-    console.error('[organization/unified]', error)
+    console.error('[organization/unified]', safeErrorLabel(error))
     return fail('Falha ao processar a solicitação.', 500)
   }
 }

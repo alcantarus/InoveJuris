@@ -1,4 +1,4 @@
-﻿import { NextResponse, after } from 'next/server'
+import { NextResponse, after } from 'next/server'
 import {
   fetchDjenCommunications,
   normalizeDjenItem,
@@ -7,6 +7,9 @@ import {
 import { createServiceRoleClient, ServiceRoleConfigError } from '@/lib/supabase-service'
 import { authErrorResponse, requireSessionContext, serverCan } from '@/lib/server-auth'
 import { getClientIp, rateLimit as rateLimitRequest } from '@/lib/rate-limit'
+import { classifyDjenPublications } from '@/lib/djen-scope'
+import { safeErrorLabel } from '@/lib/safe-log'
+import { requireSameOrigin } from '@/lib/same-origin'
 
 interface SelectedLawyer {
   id: number
@@ -39,11 +42,6 @@ function chunk<T>(values: T[], size: number): T[][] {
   const result: T[][] = []
   for (let i = 0; i < values.length; i += size) result.push(values.slice(i, i + size))
   return result
-}
-
-function isMissingOrganizationIdColumn(error: any): boolean {
-  const message = String(error?.message || error || '')
-  return /organization_id/i.test(message) && (/42703/.test(message) || /column .*organization_id.* does not exist/i.test(message) || /Could not find the 'organization_id' column/i.test(message))
 }
 
 /** Retentativa curta e limitada; se o 429 persistir, a mensagem orienta aguardar ~1 minuto. */
@@ -100,10 +98,41 @@ export async function POST(req: Request) {
   const startedAt = new Date().toISOString()
 
   try {
+    const originError = requireSameOrigin(req)
+    if (originError) return originError
     const ctx = await requireSessionContext()
     environment = ctx.environment
+    // M4: o rate-limit era importado e nunca aplicado (M7 da auditoria).
+    const rl = rateLimitRequest(`djen-sync:${ctx.userId}:${getClientIp(req)}`, 10, 10 * 60 * 1000)
+    if (!rl.ok) {
+      return NextResponse.json(
+        { error: 'Muitas sincronizações em pouco tempo. Aguarde alguns minutos.' },
+        { status: 429 }
+      )
+    }
     if (!(await serverCan(ctx, 'publicacoes.create'))) {
       return NextResponse.json({ success: false, error: 'Acesso negado.' }, { status: 403 })
+    }
+    if (!ctx.organizationId) {
+      return NextResponse.json(
+        { success: false, error: 'Sua sessão não está vinculada a uma organização. Recarregue a página e tente de novo.' },
+        { status: 403 }
+      )
+    }
+    const organizationId = ctx.organizationId
+    // M7: limite da rota (antes importado e não usado). Sincronização é
+    // pesada e chama o DJEN por advogado: 5/min por pessoa+organização.
+    const limit = rateLimitRequest(
+      `djen-sync:${environment}:${organizationId}:${ctx.userId}:${getClientIp(req)}`,
+      5,
+      60_000
+    )
+    if (!limit.ok) {
+      const retryAfter = Math.max(1, Math.ceil((limit.resetAt - Date.now()) / 1000))
+      return NextResponse.json(
+        { success: false, error: 'Muitas sincronizações em pouco tempo. Aguarde um minuto.' },
+        { status: 429, headers: { 'Retry-After': String(retryAfter) } }
+      )
     }
 
     const body = await req.json()
@@ -145,24 +174,13 @@ export async function POST(req: Request) {
 
     const client = createServiceRoleClient()
 
-    let lawyersQuery = client
+    const { data: lawyerRows, error: lawyerError } = await client
       .from('lawyers')
       .select('id, name, oab_number, uf_oab, environment')
       .eq('environment', environment)
+      .eq('organization_id', organizationId)
       .in('id', lawyerIds)
       .limit(200)
-    if (ctx.organizationId) lawyersQuery = lawyersQuery.eq('organization_id', ctx.organizationId)
-    let { data: lawyerRows, error: lawyerError } = await lawyersQuery
-    if (lawyerError && ctx.organizationId && isMissingOrganizationIdColumn(lawyerError)) {
-      const retry = await client
-        .from('lawyers')
-        .select('id, name, oab_number, uf_oab, environment')
-        .eq('environment', environment)
-        .in('id', lawyerIds)
-        .limit(200)
-      lawyerRows = retry.data as any
-      lawyerError = retry.error as any
-    }
 
     if (lawyerError) {
       throw new Error(`Não foi possível consultar os advogados cadastrados: ${lawyerError.message}`)
@@ -215,13 +233,9 @@ export async function POST(req: Request) {
       process_number: commonFilters.processNumber || null,
       lawyer_oabs: lawyerOabs,
       environment,
-      ...(ctx.organizationId ? { organization_id: ctx.organizationId } : {}),
+      organization_id: organizationId,
     }
-    let logInsert = await client.from('publication_sync_log').insert(logPayload).select('id').single()
-    if (logInsert.error && ctx.organizationId && isMissingOrganizationIdColumn(logInsert.error)) {
-      const { organization_id: _org, ...fallbackPayload } = logPayload
-      logInsert = await client.from('publication_sync_log').insert(fallbackPayload).select('id').single()
-    }
+    const logInsert = await client.from('publication_sync_log').insert(logPayload).select('id').single()
     logId = logInsert.data?.id != null ? Number(logInsert.data.id) : null
 
     const seenExternalIds = new Set<string>()
@@ -271,13 +285,9 @@ export async function POST(req: Request) {
 
     let processRows: any[]
     try {
-      processRows = (await fetchAllProcesses(client, environment, ctx.organizationId)).rows
+      processRows = (await fetchAllProcesses(client, environment, organizationId)).rows
     } catch (processError: any) {
-      if (ctx.organizationId && isMissingOrganizationIdColumn(processError)) {
-        processRows = (await fetchAllProcesses(client, environment, null)).rows
-      } else {
-        throw new Error(`Não foi possível consultar os processos: ${processError.message}`)
-      }
+      throw new Error(`Não foi possível consultar os processos: ${processError.message}`)
     }
 
     const processByNumber = new Map<string, number>()
@@ -288,47 +298,43 @@ export async function POST(req: Request) {
       }
     })
 
-    const existingById = new Map<string, number>()
+    // M7: existentes são lidos SEM filtro de organização de propósito —
+    // só para saber o que NÃO tocar. Publicação de outra organização
+    // (mesmo environment) é pulada, nunca reatribuída pelo upsert.
+    const existingRows: Array<{ id: number; external_id: string; organization_id: string | null }> = []
     for (const group of chunk(normalized.map(item => item.external_id), 200)) {
-      let existingQuery = client
+      const { data, error } = await client
         .from('publications')
-        .select('id, external_id')
+        .select('id, external_id, organization_id')
         .eq('environment', environment)
         .eq('source', 'DJEN')
         .in('external_id', group)
-      if (ctx.organizationId) existingQuery = existingQuery.eq('organization_id', ctx.organizationId)
-      let { data, error } = await existingQuery
-      if (error && ctx.organizationId && isMissingOrganizationIdColumn(error)) {
-        const retry = await client
-          .from('publications')
-          .select('id, external_id')
-          .eq('environment', environment)
-          .eq('source', 'DJEN')
-          .in('external_id', group)
-        data = retry.data as any
-        error = retry.error as any
-      }
-
       if (error) throw error
-      ;(data || []).forEach((row: any) => {
-        existingById.set(String(row.external_id), Number(row.id))
-      })
+      existingRows.push(...(data || []))
     }
+    const actions = classifyDjenPublications(
+      normalized.map(item => String(item.external_id)),
+      existingRows,
+      organizationId
+    )
+    const actionByExternalId = new Map(actions.map(action => [action.externalId, action]))
 
     const now = new Date().toISOString()
-    const toUpsert: any[] = []
-    let insertedCount = 0
-    let updatedCount = 0
+    const toInsert: any[] = []
+    const toUpdate: Array<{ id: number; row: Record<string, unknown> }> = []
+    let skippedOtherOrganization = 0
 
     normalized.forEach(item => {
+      const action = actionByExternalId.get(String(item.external_id))
+      if (!action || action.kind === 'skip_other_organization') {
+        skippedOtherOrganization += 1
+        return
+      }
       const processId = item.process_number ? (processByNumber.get(item.process_number) || null) : null
 
-      if (existingById.has(item.external_id)) updatedCount += 1
-      else insertedCount += 1
-
-      // Upsert em lotes pela chave única (source, external_id, environment).
       // Só campos de fonte entram no payload: status, decisão, responsável,
       // leitura, prazo e importância permanecem sob controle humano.
+      // organization_id só nasce no insert; update nunca o carrega (M7).
       const row: Record<string, unknown> = {
         source: 'DJEN',
         external_id: item.external_id,
@@ -351,28 +357,47 @@ export async function POST(req: Request) {
         synced_at: item.synced_at,
         updated_at: now,
       }
-      if (ctx.organizationId) row.organization_id = ctx.organizationId
-      toUpsert.push(row)
+      if (action.kind === 'insert') {
+        toInsert.push({ ...row, organization_id: organizationId })
+      } else {
+        toUpdate.push({ id: action.id, row })
+      }
     })
 
-    for (const group of chunk(toUpsert, 200)) {
-      const { error } = await client
-        .from('publications')
-        .upsert(group, { onConflict: 'source,external_id,environment' })
-      if (error) {
-        if (ctx.organizationId && isMissingOrganizationIdColumn(error)) {
-          const fallbackGroup = group.map((row) => {
-            const { organization_id: _org, ...rest } = row as Record<string, unknown>
-            return rest
-          })
-          const { error: retryError } = await client
-            .from('publications')
-            .upsert(fallbackGroup, { onConflict: 'source,external_id,environment' })
-          if (retryError) throw retryError
-          continue
-        }
-        throw error
+    let insertedCount = 0
+    for (const group of chunk(toInsert, 200)) {
+      const { data, error } = await client.from('publications').insert(group).select('id')
+      if (!error) {
+        insertedCount += data?.length || 0
+        continue
       }
+      // Corrida com outra organização inserindo o mesmo external_id entre
+      // a leitura e a escrita: insert (não upsert) falha em vez de mover
+      // a publicação. Reprocessa linha a linha pulando só o conflito.
+      for (const row of group) {
+        const single = await client.from('publications').insert(row).select('id')
+        if (!single.error) {
+          insertedCount += single.data?.length || 0
+        } else if (String((single.error as any).code || '') === '23505') {
+          skippedOtherOrganization += 1
+        } else {
+          throw single.error
+        }
+      }
+    }
+
+    let updatedCount = 0
+    for (const entry of toUpdate) {
+      const { data, error } = await client
+        .from('publications')
+        .update(entry.row)
+        .eq('id', entry.id)
+        .eq('organization_id', organizationId)
+        .eq('environment', environment)
+        .eq('source', 'DJEN')
+        .select('id')
+      if (error) throw error
+      updatedCount += data?.length || 0
     }
 
     const result = {
@@ -383,7 +408,8 @@ export async function POST(req: Request) {
       pagesFetched,
       inserted: insertedCount,
       updated: updatedCount,
-      skipped: rawFetched - normalized.length,
+      skipped: rawFetched - normalized.length + skippedOtherOrganization,
+      skippedOtherOrganization,
       matchedProcesses: normalized.filter(item => item.process_number && processByNumber.has(item.process_number)).length,
       rateLimitRemaining,
       lawyersSelected: lawyerIds.length,
@@ -419,7 +445,7 @@ export async function POST(req: Request) {
             .eq('id', logId)
           if (logError) throw logError
         } catch (logError) {
-          console.error('[djen-sync] erro ao registrar conclusão:', logError)
+          console.error('[djen-sync] erro ao registrar conclusão:', safeErrorLabel(logError))
         }
       })
     }
@@ -436,7 +462,7 @@ export async function POST(req: Request) {
       )
     }
 
-    console.error('[djen-sync] erro:', error)
+    console.error('[djen-sync] erro:', safeErrorLabel(error))
     const message = isMissingTable(error)
       ? 'A tabela de Publicações ainda não existe. Aplique a migration 20261118120000_create_publications.sql no Supabase.'
       : (error?.message || 'Erro interno na sincronização com o DJEN.')
@@ -456,7 +482,7 @@ export async function POST(req: Request) {
             .eq('id', logId)
           if (logError) throw logError
         } catch (logError) {
-          console.error('[djen-sync] erro ao registrar falha:', logError)
+          console.error('[djen-sync] erro ao registrar falha:', safeErrorLabel(logError))
         }
       })
     }

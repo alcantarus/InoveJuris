@@ -15,9 +15,11 @@ import {
   BACKUP_NOT_RESTORED_NOTICE,
   BACKUP_TABLES,
   BACKUP_USER_SAFE_COLUMNS,
-  TABLES_WITHOUT_ENVIRONMENT,
   sanitizeBackupRows,
 } from '@/lib/backup-tables'
+import { backupTableReadPlan, fetchAllPages } from '@/lib/backup-generate'
+import { sha256Hex } from '@/lib/backup-restore'
+import { requireSameOrigin } from '@/lib/same-origin'
 import { CLIENT_COLUMNS_SEM_SENHA_INSS } from '@/lib/parceiros/privacy'
 import { createSmtpTransport, loadSmtpConfig } from '@/lib/smtp-config'
 import {
@@ -30,7 +32,7 @@ import type { DriveUploadResult } from '@/lib/google-drive'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
 
-const BACKUP_VERSION = 4
+const BACKUP_VERSION = 5
 
 type Supabase = ReturnType<typeof createServiceRoleClient>
 
@@ -64,34 +66,92 @@ function isMissingColumn(error: any): boolean {
   return /(does not exist|schema cache|column)/.test(message)
 }
 
+/**
+ * M8: leitura paginada conferindo o total exato e fail-closed de escopo.
+ * Sem fallback que remove filtro: tabela escopada cuja coluna falta no
+ * banco vira erro da tabela (manifesto + _error.json), nunca dado de outro
+ * ambiente/organização no ZIP. Junção sem escopo próprio só entra pelos
+ * pais já escopados.
+ */
+async function fetchScopedIds(
+  supabase: Supabase,
+  table: string,
+  environment: string,
+  organizationId: string
+): Promise<Array<string | number>> {
+  const { rows } = await fetchAllPages(async (from, to) => {
+    const { data, error, count } = await supabase
+      .from(table)
+      .select('id', { count: 'exact' })
+      .eq('environment', environment)
+      .eq('organization_id', organizationId)
+      .order('id', { ascending: true })
+      .range(from, to)
+    return { data: (data ?? []) as Array<{ id: string | number }>, error, count }
+  })
+  return rows.map((row) => row.id)
+}
+
 async function fetchTable(
   supabase: Supabase,
   table: string,
   environment: string,
-  organizationId: string | null
+  organizationId: string
 ): Promise<FetchTableResult> {
-  let withEnvironment = !TABLES_WITHOUT_ENVIRONMENT.has(table)
-  let withOrganization = Boolean(organizationId)
+  const plan = backupTableReadPlan(table)
+  const columns = table === 'users'
+    ? BACKUP_USER_SAFE_COLUMNS.join(', ')
+    : table === 'clients'
+      ? CLIENT_COLUMNS_SEM_SENHA_INSS
+      : '*'
+  try {
+    const readPages = (parentChunk: Array<string | number> | null) =>
+      fetchAllPages(async (from, to) => {
+        let query = supabase.from(table).select(columns, { count: 'exact' })
+        if (plan.filterEnvironment) query = query.eq('environment', environment)
+        if (plan.filterOrganization) {
+          query = query.eq('organization_id', organizationId)
+        }
+        if (plan.parent && parentChunk) {
+          query = query.in(plan.parent.foreignKey, parentChunk as any[])
+        }
+        const { data, error, count } = await query
+          .order(plan.orderBy, { ascending: true })
+          .range(from, to)
+        return { data: (data ?? []) as any[], error, count }
+      })
 
-  for (let attempt = 0; attempt < 3; attempt++) {
-    // users/clients nunca com select('*'): allowlist explícita sem hash de
-    // senha, segredo MFA ou senha do Meu INSS (contenção Fase 0).
-    const columns = table === 'users'
-      ? BACKUP_USER_SAFE_COLUMNS.join(', ')
-      : table === 'clients'
-        ? CLIENT_COLUMNS_SEM_SENHA_INSS
-        : '*'
-    let query = supabase.from(table).select(columns)
-    if (withEnvironment) query = query.eq('environment', environment)
-    if (withOrganization && organizationId) query = query.eq('organization_id', organizationId)
-    const { data, error } = await query
-    if (!error) return { data: data ?? [], error: null, filteredEnvironment: withEnvironment, filteredOrganization: withOrganization }
-    const message = `${error.message ?? ''} ${(error as any).details ?? ''}`.toLowerCase()
-    if (withOrganization && isMissingColumn(error) && message.includes('organization_id')) { withOrganization = false; continue }
-    if (withEnvironment && isMissingColumn(error) && message.includes('environment')) { withEnvironment = false; continue }
-    return { data: [], error: new Error(error.message || `Falha ao ler ${table}`), filteredEnvironment: withEnvironment, filteredOrganization: withOrganization }
+    let rows: any[]
+    if (plan.parent) {
+      // Junção pelos pais do escopo, em lotes (URL do PostgREST tem teto).
+      const parentIds = await fetchScopedIds(
+        supabase,
+        plan.parent.parentTable,
+        environment,
+        organizationId
+      )
+      rows = []
+      for (let i = 0; i < parentIds.length; i += 500) {
+        const chunk = await readPages(parentIds.slice(i, i + 500))
+        rows.push(...chunk.rows)
+      }
+    } else {
+      rows = (await readPages(null)).rows
+    }
+    return {
+      data: rows,
+      error: null,
+      filteredEnvironment: plan.filterEnvironment || Boolean(plan.parent),
+      filteredOrganization: plan.filterOrganization || Boolean(plan.parent),
+    }
+  } catch (error) {
+    return {
+      data: [],
+      error: error instanceof Error ? error : new Error(`Falha ao ler ${table}`),
+      filteredEnvironment: plan.filterEnvironment,
+      filteredOrganization: plan.filterOrganization,
+    }
   }
-  return { data: [], error: new Error(`Nao foi possivel montar a consulta de ${table}`), filteredEnvironment: withEnvironment, filteredOrganization: withOrganization }
 }
 
 async function insertBackupLog(supabase: Supabase, row: Record<string, unknown>) {
@@ -112,7 +172,7 @@ async function upsertBackupStatus(supabase: Supabase, environment: string, organ
 }
 
 async function generateZip(
-  supabase: Supabase, environment: string, organizationId: string | null, warnings: string[]
+  supabase: Supabase, environment: string, organizationId: string, warnings: string[]
 ): Promise<{ buffer: Buffer; sha256: string; manifest: any }> {
   const archive = archiver('zip', { zlib: { level: 9 } })
   const archivePromise = streamToBuffer(archive)
@@ -123,6 +183,8 @@ async function generateZip(
     organization_id: organizationId,
     format: 'zip-json',
     tables: [] as Array<any>,
+    // false se qualquer tabela falhou: ZIP parcial nunca se finge completo.
+    complete: true,
     // O que este ZIP não reconstrói (organizações/acessos/segredos): aviso
     // dentro do próprio arquivo, não só na tela.
     not_restored: [...BACKUP_NOT_RESTORED],
@@ -133,6 +195,7 @@ async function generateZip(
   for (const table of BACKUP_TABLES) {
     const result = await fetchTable(supabase, table, environment, organizationId)
     if (result.error) {
+      manifest.complete = false
       warnings.push(`${table}: ${result.error.message}`)
       archive.append(JSON.stringify({ error: result.error.message }), { name: `${table}_error.json` })
       continue
@@ -140,10 +203,12 @@ async function generateZip(
     // Segunda barreira: mesmo que a consulta mude um dia, segredo não entra
     // no ZIP (users por allowlist; clients sem inssPassword).
     const { rows, removedColumns } = sanitizeBackupRows(table, result.data)
-    archive.append(JSON.stringify(rows, null, 2), { name: `${table}.json` })
-    manifest.tables.push({ table, rows: rows.length, filtered_environment: result.filteredEnvironment, filtered_organization: result.filteredOrganization, removed_sensitive_columns: removedColumns })
-    if (!result.filteredEnvironment) warnings.push(`${table}: sem coluna environment; o conteudo pode incluir outros ambientes.`)
-    if (organizationId && !result.filteredOrganization) warnings.push(`${table}: sem coluna organization_id; o conteudo pode incluir outras organizacoes.`)
+    const content = JSON.stringify(rows, null, 2)
+    archive.append(content, { name: `${table}.json` })
+    // A6/M8: hash por tabela no manifesto; o restore confere hash e
+    // contagem antes de gravar qualquer linha.
+    manifest.tables.push({ table, rows: rows.length, sha256: sha256Hex(content), filtered_environment: result.filteredEnvironment, filtered_organization: result.filteredOrganization, removed_sensitive_columns: removedColumns })
+    if (!result.filteredOrganization) warnings.push(`${table}: organization_id ainda nao confirmado nesta tabela; filtrado so por environment (ver manifesto).`)
   }
   archive.append(JSON.stringify(manifest, null, 2), { name: '_manifest.json' })
   archive.finalize()
@@ -155,6 +220,8 @@ async function generateZip(
 export async function POST(request: Request) {
   let admin: AdminContext | null = null
   try {
+    const originError = requireSameOrigin(request)
+    if (originError) return originError
     const rl = rateLimit(`backup-generate:${getClientIp(request)}`, 10, 10 * 60 * 1000)
     if (!rl.ok) return NextResponse.json({ error: 'Muitas tentativas. Aguarde alguns minutos.' }, { status: 429 })
     admin = await requireAdminContext('settings')
@@ -177,6 +244,14 @@ export async function POST(request: Request) {
     const requestedFormat = body?.format === 'dump' ? 'dump' : 'zip'
     const appEnv = admin.environment
     const organizationId = admin.organizationId
+    if (!organizationId) {
+      // Fail-closed (M8): sem organização ativa não há escopo para filtrar;
+      // backup sem organization_id misturaria escritórios no mesmo ZIP.
+      return NextResponse.json(
+        { error: 'Sessão sem organização ativa. Entre na organização para gerar o backup dela.' },
+        { status: 403 }
+      )
+    }
     const supabase = createServiceRoleClient()
     const warnings: string[] = []
 
@@ -246,12 +321,16 @@ export async function POST(request: Request) {
       } else {
         try {
           const transporter = createSmtpTransport(smtp)
+          // M8: o ZIP integral NUNCA vai como anexo em claro (e-mail não é
+          // cofre). O e-mail é só o aviso com hash e link do Drive; o
+          // arquivo sai pelo download autenticado ou pelo Drive. Para
+          // anexo, só com cifra (backup cifrado do agente local).
+          warnings.push('email: ZIP não anexado por segurança (backup em claro não vai por e-mail); enviado só o aviso com SHA-256.')
           await transporter.sendMail({
             from: smtp.from_email || smtp.user,
             to: smtp.user,
             subject: `Backup do Sistema - ${new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })}`,
-            text: `Backup gerado em ${new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}. Ambiente: ${appEnv}. Formato: ${format}. SHA-256: ${sha256}${drive.uploaded && drive.link ? `\nGoogle Drive: ${drive.link}` : ''}`,
-            attachments: [{ filename: fileName, content: buffer }],
+            text: `Backup gerado em ${new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}. Ambiente: ${appEnv}. Formato: ${format}. Arquivo: ${fileName}. SHA-256: ${sha256}. O arquivo não vai anexado por segurança: baixe pelo sistema (Configurações > Backup)${drive.uploaded && drive.link ? ` ou pelo Google Drive: ${drive.link}` : ''}.`,
           })
           emailSent = true
         } catch (emailError) {

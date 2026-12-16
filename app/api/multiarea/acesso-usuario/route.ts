@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { authErrorResponse, requireSessionContext, serverCan } from '@/lib/server-auth'
 import { createServiceRoleClient } from '@/lib/supabase-service'
 import { MODOS_ACESSO, isAuthorizedSuperadmin, mapearErroRpc, validarIdsAreas } from '@/lib/multiarea'
+import { requireSameOrigin } from '@/lib/same-origin'
+import { getClientIp, rateLimit } from '@/lib/rate-limit'
 
 export const runtime = 'nodejs'
 
@@ -21,10 +23,16 @@ function fail(error: string, status = 400) {
  */
 export async function POST(request: Request) {
   try {
+    const originError = requireSameOrigin(request)
+    if (originError) return originError
     const ctx = await requireSessionContext()
     const body = await request.json().catch(() => ({}))
     const action = typeof body.action === 'string' ? body.action : ''
     if (!ACOES.has(action)) return fail('Ação inválida.')
+    if (action === 'save') {
+      const rl = rateLimit(`multiarea-acesso:${ctx.userId}:${getClientIp(request)}`, 60, 10 * 60 * 1000)
+      if (!rl.ok) return fail('Muitas alterações em pouco tempo. Aguarde alguns minutos.', 429)
+    }
     if (!ctx.organizationId) return fail('Sessão sem organização ativa.', 403)
     if (body.organization_id !== undefined && body.organization_id !== ctx.organizationId) {
       return fail('A organização selecionada difere da organização da sessão. Entre na organização correta.', 409)

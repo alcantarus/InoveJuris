@@ -275,7 +275,6 @@ export default function ProdutosPage() {
         alert('Erro ao atualizar produto.')
       } else {
         // Update diseases
-        console.log('Updating diseases for product:', editingProduct.id, selectedDiseases);
         const currentEnv = getAppEnv();
         const { error: deleteError } = await supabase.from('product_diseases')
           .delete()

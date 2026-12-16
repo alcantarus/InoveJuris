@@ -123,6 +123,8 @@ function deps(admin: any) {
       mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       fileId: '91235717-11fa-4782-89ae-d8118e15d530',
     })),
+    // Cenários de menor deste arquivo são de quem TEM clients.minor.read (A2).
+    canReadMinor: true,
   } as any
 }
 

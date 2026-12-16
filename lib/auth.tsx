@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { AppEnv } from './env'
+import { safeNextPath } from './safe-next'
 import { getSessionOrganizationId, markSessionReady, setSessionToken } from './session-token'
 
 const AUTH_ENDPOINT = '/api/auth/session'
@@ -371,8 +372,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       // Retorno pós-login (ex.: /convite/<token>), só para caminho interno.
-      const nextParam = new URLSearchParams(window.location.search).get('next') || ''
-      const nextPath = nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : '/'
+      const nextPath = safeNextPath(new URLSearchParams(window.location.search).get('next'))
       window.location.assign(nextPath)
       return { success: true }
     } catch (err: any) {

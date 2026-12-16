@@ -250,7 +250,6 @@ export function MarketingTab() {
         setTemplates(templatesRes.data || []);
         setMessages(messagesRes.data || []);
         if (messagesRes.data && messagesRes.data.length > 0) {
-          console.log('Mensagens carregadas:', messagesRes.data.length);
         }
       }
     } catch (error) {

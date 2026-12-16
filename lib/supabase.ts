@@ -11,7 +11,7 @@ const getValidUrl = (url: string | undefined, fallback: string, name: string) =>
       new URL(url);
       return url;
     } catch (e) {
-      console.error(`[Supabase] Variável de ambiente ${name} inválida: ${url}. Usando fallback.`);
+      console.error(`[Supabase] Variável de ambiente ${name} inválida. Usando fallback.`);
     }
   }
   return fallback;

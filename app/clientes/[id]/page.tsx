@@ -45,6 +45,7 @@ import { DadosPorArea } from '@/components/parceiros/DadosPorArea'
 import { ParceiroFichaPanel, type FichaPanelTabDef, type FichaTab } from '@/components/parceiros/ParceiroFichaPanel'
 import { buildUnifiedFichaTabs, panelTabForUnified } from '@/components/parceiros/parceiros-logic'
 import { maskMinorName } from '@/components/parceiros/parceiros-logic'
+import { isMinorRow, MINOR_REDACTED_NAME } from '@/lib/parceiros/privacy'
 import {
   BTN_ICON,
   BTN_ICON_DANGER,
@@ -158,11 +159,29 @@ export default function ClientProfilePage() {
       if (!isSupabaseConfigured || !clientId) return
 
       try {
-        // Fetch Client — colunas explícitas, sem inssPassword: a senha do Meu
-        // INSS nunca vem para o navegador; só sai pelo Cofre auditado.
+        // A2: sonda mínima primeiro (só o que decide a trava). Esta página
+        // só usa nome/isMinor do cadastro — documento, endereço, telefone e
+        // nascimento não vêm mais para o navegador daqui. Menor sem
+        // clients.minor.read: nem o nome é buscado, e processos/contratos/
+        // interações/documentos/tags também não são carregados.
+        const { data: probe, error: probeError } = await supabase
+          .from('clients')
+          .select('id, status, type, "birthDate", "isMinor"')
+          .eq('id', clientId)
+          .single()
+
+        if (probeError) throw probeError
+
+        if (isMinorRow(probe) && !canSeeMinor) {
+          setClient({ ...probe, name: MINOR_REDACTED_NAME })
+          setProcesses([]); setContracts([]); setInteractions([])
+          setDocuments([]); setTags([])
+          return
+        }
+
         const { data: clientData, error: clientError } = await supabase
           .from('clients')
-          .select('id, name, email, phone, address, "addressNumber", "addressComplement", neighborhood, city, uf, cep, status, type, document, "civilStatus", profession, "birthDate", "isMinor"')
+          .select('id, name, status, type, "birthDate", "isMinor"')
           .eq('id', clientId)
           .single()
 
@@ -214,7 +233,9 @@ export default function ClientProfilePage() {
     }
 
     fetchClientData()
-  }, [clientId])
+    // canSeeMinor entra na dependência: quando as permissões terminam de
+    // carregar, a ficha recarrega liberando (ou mantendo) a trava do menor.
+  }, [clientId, canSeeMinor])
 
   // Barra ÚNICA de abas: papéis (painel) + ficha, sem duplicar conteúdo.
   const onPanelTabsChange = useCallback((tabs: FichaPanelTabDef[]) => {
@@ -252,7 +273,10 @@ export default function ClientProfilePage() {
   }
 
   const handleGenerateOnboardingLink = async () => {
-    console.log('Iniciando geração de link de onboarding para clientId:', clientId);
+    if (isMinorRow(client) && !canSeeMinor) {
+      alert('Cadastro de menor protegido: é necessária a permissão de ver cadastro de menor (clients.minor.read).')
+      return
+    }
     try {
       const token = crypto.randomUUID()
       const expiresAt = new Date()
@@ -264,18 +288,12 @@ export default function ClientProfilePage() {
           expires_at: expiresAt.toISOString(),
           environment: getAppEnv()
       };
-      console.log('Dados para inserir:', dataToInsert);
 
-      const { data, error } = await supabase
+      const { error } = await supabase
         .from('client_onboarding_tokens')
         .insert([dataToInsert])
 
-      if (error) {
-        console.error('Erro detalhado do Supabase:', error);
-        throw error;
-      }
-
-      console.log('Inserção bem-sucedida:', data);
+      if (error) throw error;
 
       const url = `${window.location.origin}/onboarding/${token}`
       await navigator.clipboard.writeText(url)
@@ -426,7 +444,7 @@ export default function ClientProfilePage() {
   }
 
   // Contratos cancelados nao entram no valor total exibido no resumo.
-  const minorMasked = Boolean(client?.isMinor) && !canSeeMinor
+  const minorMasked = isMinorRow(client) && !canSeeMinor
   const displayName = minorMasked ? maskMinorName(client.name) : client.name
   const totalContractValue = contracts
     .filter((curr) => String(curr.status || '').toLowerCase() !== 'cancelado')

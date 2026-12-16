@@ -17,6 +17,7 @@ import {
   ArrowRight,
 } from 'lucide-react'
 import { useAuth, Organization } from '@/lib/auth'
+import { safeNextPath } from '@/lib/safe-next'
 import { AppEnv } from '@/lib/env'
 import { cn } from '@/lib/utils'
 import { BTN_ICON, BTN_SECONDARY_SM } from '@/lib/button-styles'
@@ -54,8 +55,7 @@ function LoginPageContent() {
 
   // Retorno pós-login (ex.: /convite/<token>). Só aceita caminho interno,
   // evitando open redirect.
-  const nextParam = searchParams.get('next') || ''
-  const nextPath = nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : '/'
+  const nextPath = safeNextPath(searchParams.get('next'))
 
   useEffect(() => {
     if (searchParams.get('reason') === 'timeout') {

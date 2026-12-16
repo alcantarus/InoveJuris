@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { getAppEnv } from '@/lib/env';
 import { getTodayBR } from '@/lib/utils';
 import { BtnAcao } from '@/components/BtnAcao';
+import { safeErrorLabel } from '@/lib/safe-log';
 import { BTN_PRIMARY } from '@/lib/button-styles';
 
 export default function GlobalActionCenter() {
@@ -42,7 +43,6 @@ export default function GlobalActionCenter() {
       return;
     }
     
-    console.log('User ID para salvar tarefa:', currentUser.id);
 
     const taskData = {
       title,
@@ -56,7 +56,6 @@ export default function GlobalActionCenter() {
       kanban_column_id: null // Placeholder, will be updated below
     };
     
-    console.log('Saving task with data:', JSON.stringify(taskData, null, 2));
 
     setLoading(true);
     try {
@@ -83,7 +82,7 @@ export default function GlobalActionCenter() {
         .insert(taskData);
 
       if (error) {
-        console.error('Error saving task:', JSON.stringify(error, null, 2));
+        console.error('Error saving task:', safeErrorLabel(error));
         toast.error(`Erro ao salvar tarefa: ${error.message}`);
       } else {
         toast.success('Compromisso criado com sucesso!');

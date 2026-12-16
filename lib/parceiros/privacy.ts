@@ -162,3 +162,61 @@ export function stripInssPasswordFromWrite<T>(payload: T): T {
   }
   return payload
 }
+
+/**
+ * A2 (auditoria 16/12/2026): redação de menor na listagem de Parceiros.
+ * Sem `clients.minor.read`, nenhum campo identificador sai — inclusive o
+ * nome (antes visível) e a idade derivada em `capacity`. Sobra só a
+ * existência do cadastro protegido, com papéis/estado para a operação.
+ */
+export const MINOR_REDACTED_NAME = 'Menor de idade (cadastro protegido)'
+
+export function redactMinorPerson<T extends Record<string, any>>(person: T): T {
+  const capacity = person.capacity && typeof person.capacity === 'object'
+    ? { ...person.capacity, age: null, warnings: [] }
+    : person.capacity
+  return {
+    ...person,
+    name: MINOR_REDACTED_NAME,
+    document: null,
+    document_normalized: null,
+    email: null,
+    phone: null,
+    birthDate: null,
+    capacity,
+    minorRedacted: true,
+  }
+}
+
+/**
+ * Busca não pode casar campo redigido: sem `clients.minor.read`, menor não
+ * aparece em resultado de busca (nome/documento/e-mail são justamente os
+ * campos pesquisados — devolver a linha redigida viraria oráculo de
+ * existência por CPF/nome). Sem termo de busca, a listagem mostra o
+ * cadastro protegido redigido.
+ */
+export function excludeMinorsFromSearch<T extends { capacity?: { isMinor?: boolean } | null; isMinor?: boolean | null }>(
+  people: T[],
+  search: string | undefined,
+  minorAllowed: boolean,
+): T[] {
+  if (minorAllowed || !search?.trim()) return people
+  return people.filter((p) => !(p.capacity?.isMinor ?? p.isMinor))
+}
+
+/** Menor pela flag OU pela data de nascimento (flag desatualizada não libera). */
+export function isMinorRow(
+  row: { isMinor?: boolean | null; birthDate?: string | null; capacity_status?: string | null; emancipation_date?: string | null } | null | undefined,
+  reference: Date = new Date(),
+): boolean {
+  if (!row) return false
+  if (row.capacity_status === 'emancipado') return false
+  if (row.isMinor) return true
+  if (!row.birthDate) return false
+  const birth = new Date(`${String(row.birthDate).slice(0, 10)}T12:00:00Z`)
+  if (Number.isNaN(birth.getTime())) return false
+  const eighteenth = new Date(Date.UTC(
+    birth.getUTCFullYear() + 18, birth.getUTCMonth(), birth.getUTCDate(), 12,
+  ))
+  return reference.getTime() < eighteenth.getTime()
+}

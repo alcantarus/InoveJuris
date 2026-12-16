@@ -15,6 +15,8 @@ import {
   normalizarCodigo,
   normalizarTexto,
 } from '@/lib/multiarea'
+import { requireSameOrigin } from '@/lib/same-origin'
+import { getClientIp, rateLimit } from '@/lib/rate-limit'
 
 export const runtime = 'nodejs'
 
@@ -36,9 +38,15 @@ function fail(error: string, status = 400) {
  */
 export async function POST(request: Request) {
   try {
+    const originError = requireSameOrigin(request)
+    if (originError) return originError
     const body = await request.json().catch(() => ({}))
     const action = typeof body.action === 'string' ? body.action : ''
     if (!ACOES.has(action)) return fail('Ação inválida.')
+    if (action !== 'list') {
+      const rl = rateLimit(`multiarea-catalogo:${getClientIp(request)}`, 60, 10 * 60 * 1000)
+      if (!rl.ok) return fail('Muitas alterações em pouco tempo. Aguarde alguns minutos.', 429)
+    }
 
     if (action === 'list') {
       const ctx = await requireSessionContext()

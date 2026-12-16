@@ -10,7 +10,8 @@ import { activeRoles, canEndRole, isPartnerRole, UI_PARTNER_ROLES, type PartnerR
 import { findDuplicate, normalizeDocument, validateDocument } from './document'
 import { deriveCapacity, validateGuardianPerson } from './capacity'
 import { evaluateSharedCustody, type GuardianEndReason } from './custody'
-import { computePartnerAlerts } from './alerts'
+import { computePartnerAlerts, redactMinorAlerts } from './alerts'
+import { excludeMinorsFromSearch, isMinorRow, redactMinorPerson } from './privacy'
 import { validatePartnerPayable, validateSupplierProfile, type SupplierProfileInput } from './supplier'
 
 export class PartnerError extends Error {
@@ -88,13 +89,11 @@ function present(row: any, map: Map<number, PartnerRole[]> | null) {
 }
 
 /**
- * F6: clients.minor.read só é exigida depois que o slug existe (SQL F6);
- * antes disso não bloqueamos o que hoje funciona. Superadmin passa em
- * serverCan. Retorna true se pode ver dados de menor.
+ * A2 (auditoria 16/12/2026): fail-closed. Erro, slug ausente ou RPC fora
+ * do ar NEGAM (serverCan já é fail-closed; superadmin passa). Antes, erro
+ * na consulta do slug liberava o cadastro de menor para qualquer pessoa.
  */
-export async function canReadMinor(db: Db, ctx: SessionContext): Promise<boolean> {
-  const { data, error } = await db.from('permissions').select('id').eq('slug', 'clients.minor.read').limit(1)
-  if (error || !data?.length) return true
+export async function canReadMinor(ctx: SessionContext): Promise<boolean> {
   return serverCan(ctx, 'clients.minor.read')
 }
 
@@ -131,11 +130,12 @@ export async function listParceiros(ctx: SessionContext, options: {
     people = people.filter(p => p.roles.some((r: PartnerRole) => options.roles!.includes(r)))
   }
 
-  const minorAllowed = await canReadMinor(db, ctx)
+  const minorAllowed = await canReadMinor(ctx)
   if (!minorAllowed) {
-    people = people.map(p => p.capacity.isMinor
-      ? { ...p, document: null, document_normalized: null, email: null, phone: null, birthDate: null, minorRedacted: true }
-      : p)
+    // Busca não casa campo redigido (nome/documento/e-mail): menor fora do
+    // resultado de busca; na listagem, cadastro protegido redigido (A2).
+    people = excludeMinorsFromSearch(people, options.search, minorAllowed)
+    people = people.map(p => p.capacity.isMinor ? redactMinorPerson(p) : p)
   }
 
   const total = people.length
@@ -157,7 +157,7 @@ export async function getParceiro(ctx: SessionContext, id: number) {
   const map = await rolesMap(db, ctx, [id])
   const person = present(data, map)
   if (person.capacity.isMinor) {
-    if (!(await canReadMinor(db, ctx))) throw new PartnerError('Sem permissão clients.minor.read para ver cadastro de menor.', 403)
+    if (!(await canReadMinor(ctx))) throw new PartnerError('Sem permissão clients.minor.read para ver cadastro de menor.', 403)
     await logAccessAudit({
       action: 'parceiros.minor.read', resource: 'clients', resourceId: String(id),
       actorId: ctx.userId, environment, organizationId, ok: true,
@@ -196,14 +196,39 @@ export async function createParceiro(ctx: SessionContext, input: CreateParceiroI
 
   // Dedupe por documento normalizado no escopo: reaproveita, nunca duplica.
   if (doc.normalized) {
-    const { data: existing } = await db.from('clients').select(PERSON_COLUMNS)
+    // document_normalized (SQL F1 + trigger) casa CPF formatado ou não;
+    // pré-SQL, degrada para ilike no documento como era.
+    let { data: existing, error: existingError } = await db.from('clients').select(PERSON_COLUMNS)
       .eq('organization_id', organizationId).eq('environment', environment)
-      .ilike('document', `%${doc.normalized}%`).limit(20)
+      .eq('document_normalized', doc.normalized).limit(20)
+    if (existingError && isMissingRelation(existingError)) {
+      const fallback = await db.from('clients').select(PERSON_COLUMNS)
+        .eq('organization_id', organizationId).eq('environment', environment)
+        .ilike('document', `%${doc.normalized}%`).limit(20)
+      existing = fallback.data
+      existingError = fallback.error
+    }
+    if (existingError) throw new PartnerError('Falha ao conferir documento já cadastrado.', 503)
     const dup = findDuplicate(
       { name, document: input.document, documentType: input.documentType, birthDate: input.birthDate },
       (existing || []).map((r: any) => ({ ...r, birthDate: r.birthDate })),
     )
     if (dup.kind === 'exact_document') {
+      // M14: dedupe não é atalho de leitura. Sem clients.read (ou, para
+      // menor, sem clients.minor.read) o retorno é mínimo — só o id para
+      // conceder papel — sem nome/documento/contato e sem o 403 que
+      // viraria oráculo de existência de menor.
+      const existingRow = (existing || []).find((r: any) => Number(r.id) === Number(dup.person.id))
+      const existingIsMinor = isMinorRow(existingRow)
+      const canRead = await serverCan(ctx, 'clients.read')
+      const canReadThis = canRead && (!existingIsMinor || (await canReadMinor(ctx)))
+      if (!canReadThis) {
+        return {
+          person: { id: dup.person.id, redacted: true, ...(existingIsMinor ? { minorRedacted: true } : {}) },
+          reused: true,
+          warning: 'Documento já cadastrado: cadastro existente reaproveitado. Conceda o papel se necessário.',
+        }
+      }
       const person = await getParceiro(ctx, dup.person.id)
       return { person, reused: true, warning: 'Documento já cadastrado: cadastro existente reaproveitado. Conceda o papel se necessário.' }
     }
@@ -230,7 +255,7 @@ export async function createParceiro(ctx: SessionContext, input: CreateParceiroI
   if (error) throw new PartnerError(`Falha ao criar parceiro: ${error.message}`, 503)
 
   if (ready) {
-    for (const role of roles) await grantRole(ctx, created.id, role, input.source || 'cadastro')
+    for (const role of roles) await grantRole(ctx, created.id, role, input.source || 'cadastro', { justCreated: true })
   }
 
   let indicatorId: number | null = null
@@ -250,14 +275,26 @@ export async function createParceiro(ctx: SessionContext, input: CreateParceiroI
     await upsertSupplierProfile(ctx, created.id, input.supplier)
   }
 
-  return { person: await getParceiro(ctx, created.id), reused: false, indicator_id: indicatorId }
+  // Retorno do cadastro recém-criado sem reler pela trava de menor: quem
+  // cadastrou menor sem clients.minor.read recebe o cadastro redigido,
+  // não um 403 depois de já ter gravado.
+  const createdPerson = present(created, await rolesMap(db, ctx, [created.id]))
+  const person = createdPerson.capacity.isMinor && !(await canReadMinor(ctx))
+    ? redactMinorPerson(createdPerson)
+    : createdPerson
+  return { person, reused: false, indicator_id: indicatorId }
 }
 
-export async function grantRole(ctx: SessionContext, clientId: number, role: PartnerRole, source = 'manual') {
+export async function grantRole(
+  ctx: SessionContext, clientId: number, role: PartnerRole, source = 'manual',
+  opts: { justCreated?: boolean } = {},
+) {
   const db = createServiceRoleClient()
   const { organizationId, environment } = scopeOf(ctx)
   requireSchema(await partnerSchemaReady(db))
-  await getParceiro(ctx, clientId)
+  // Fora do cadastro recém-criado, conceder papel em menor exige
+  // clients.minor.read (getParceiro aplica a trava e audita a leitura).
+  if (!opts.justCreated) await getParceiro(ctx, clientId)
   const { error } = await db.from('client_roles').insert({
     organization_id: organizationId, environment, client_id: clientId, role,
     source, created_by: ctx.userId, updated_by: ctx.userId,
@@ -436,7 +473,7 @@ export async function listPartnerAlerts(ctx: SessionContext) {
   const db = createServiceRoleClient()
   const { organizationId, environment } = scopeOf(ctx)
   const { data: people, error } = await db.from('clients')
-    .select('id, name, "birthDate", "isMinor"')
+    .select('id, "birthDate", "isMinor"')
     .eq('organization_id', organizationId).eq('environment', environment)
     .or('"isMinor".eq.true,"birthDate".not.is.null').limit(2000)
   if (error) throw new PartnerError('Falha ao calcular alertas.', 503)
@@ -447,7 +484,7 @@ export async function listPartnerAlerts(ctx: SessionContext) {
   for (const link of links || []) guardianCount.set(link.client_id, (guardianCount.get(link.client_id) || 0) + 1)
 
   const alerts = computePartnerAlerts((people || []).map((p: any) => ({
-    id: p.id, name: p.name, birthDate: p.birthDate, isMinor: p.isMinor,
+    id: p.id, birthDate: p.birthDate, isMinor: p.isMinor,
     activeGuardianCount: guardianCount.get(p.id) || 0,
   })))
 
@@ -460,7 +497,13 @@ export async function listPartnerAlerts(ctx: SessionContext) {
       { onConflict: 'organization_id,environment,client_id,alert_type,milestone_date', ignoreDuplicates: true },
     )
   }
-  return alerts
+  // A2: sem clients.minor.read, alerta de menor sai redigido (sem
+  // data-marco/dias/tipo fino). O registro interno acima guarda o alerta
+  // completo no escopo organization+environment.
+  const minorIds = new Set<number>(
+    (people || []).filter((p: any) => isMinorRow(p)).map((p: any) => Number(p.id)),
+  )
+  return redactMinorAlerts(alerts, minorIds, await canReadMinor(ctx))
 }
 
 export type { GuardianEndReason }

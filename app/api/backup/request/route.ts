@@ -15,6 +15,7 @@ import {
 } from '@/lib/backup-preferences'
 import { logAccessAudit } from '@/lib/access-audit'
 import { getClientIp, rateLimit } from '@/lib/rate-limit'
+import { requireSameOrigin } from '@/lib/same-origin'
 
 export const dynamic = 'force-dynamic'
 
@@ -108,6 +109,8 @@ async function readPreferences(
  */
 export async function POST(request: Request) {
   try {
+    const originError = requireSameOrigin(request)
+    if (originError) return originError
     const rl = rateLimit(`backup-request:${getClientIp(request)}`, 30, 10 * 60 * 1000)
     if (!rl.ok) return NextResponse.json({ error: 'Muitas tentativas. Aguarde alguns minutos.' }, { status: 429 })
     const admin = await requireAdminContext('settings')

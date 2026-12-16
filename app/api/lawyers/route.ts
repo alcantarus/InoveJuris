@@ -3,6 +3,9 @@ import { authErrorResponse, requireSessionContext, serverCan, type SessionContex
 import { createServiceRoleClient } from '@/lib/supabase-service'
 import { readLimitedJson } from '@/lib/read-limited-json'
 import { buildLawyerPayload, lawyerInScope, parseLawyerSaveInput, type LawyerSaveInput } from '@/lib/lawyers'
+import { isSameOriginRequest } from '@/lib/same-origin'
+import { getClientIp, rateLimit } from '@/lib/rate-limit'
+import { safeErrorLabel } from '@/lib/safe-log'
 
 // Cadastro de advogados no servidor (16/12/2026).
 //
@@ -33,7 +36,7 @@ function handleError(error: unknown) {
   const auth = authErrorResponse(error)
   if (auth) return auth
   if (error instanceof LawyerError) return json({ success: false, error: error.message }, error.status)
-  console.error('[api/lawyers]', error)
+  console.error('[api/lawyers]', safeErrorLabel(error))
   return json({ success: false, error: 'Erro interno ao salvar o advogado.' }, 500)
 }
 
@@ -46,6 +49,13 @@ async function requireLawyerPermission(slug: string): Promise<SessionContext & {
     throw new LawyerError('Você não tem permissão para esta ação em Advogados.', 403)
   }
   return ctx as SessionContext & { organizationId: string }
+}
+
+/** M3/M4: mutação só same-origin e com teto por IP. */
+function guardLawyerMutation(request: Request) {
+  if (!isSameOriginRequest(request)) throw new LawyerError('Origem inválida.', 403)
+  const rl = rateLimit(`lawyers:${getClientIp(request)}`, 120, 10 * 60 * 1000)
+  if (!rl.ok) throw new LawyerError('Muitas alterações em pouco tempo. Aguarde alguns minutos.', 429)
 }
 
 async function readBody(request: Request): Promise<unknown> {
@@ -104,11 +114,17 @@ export async function GET() {
     const ctx = await requireLawyerPermission('lawyers.read')
     const db = createServiceRoleClient()
 
-    const { data: lawyers, error: lawyersError } = await db
+    // M13: órfão (organization_id nulo) só aparece para superadmin;
+    // para os demais, só advogados da organização da sessão.
+    const isSuperadmin = ctx.user?.is_superadmin === true
+    let lawyersQuery = db
       .from('lawyers')
       .select('*')
       .eq('environment', ctx.environment)
-      .or(`organization_id.eq.${ctx.organizationId},organization_id.is.null`)
+    lawyersQuery = isSuperadmin
+      ? lawyersQuery.or(`organization_id.eq.${ctx.organizationId},organization_id.is.null`)
+      : lawyersQuery.eq('organization_id', ctx.organizationId)
+    const { data: lawyers, error: lawyersError } = await lawyersQuery
       .order('created_at', { ascending: false })
     if (lawyersError) throw lawyersError
 
@@ -149,17 +165,24 @@ export async function GET() {
     }
 
     const byId = new Map(users.map((u) => [Number(u.id), u]))
-    const lawyersOut = (lawyers || []).map((lawyer: any) => ({
-      ...lawyer,
-      // Nome exibido: o do registro escopado. users.name só como reserva
-      // para registro antigo sem nome próprio (antes do backfill).
-      name: lawyer.name || (lawyer.user_id && byId.has(Number(lawyer.user_id))
-        ? byId.get(Number(lawyer.user_id)).name
-        : lawyer.name),
-      users: lawyer.user_id && byId.has(Number(lawyer.user_id))
-        ? { name: byId.get(Number(lawyer.user_id)).name, email: byId.get(Number(lawyer.user_id)).email }
-        : null,
-    }))
+    // M13: nome/e-mail do usuário vinculado só saem se ele pertence a esta
+    // organização (vínculo ativo ou organização padrão). Vinculado de fora
+    // (ex.: órfão legado) não vaza identidade para esta sessão.
+    const inOrg = (u: any) => memberIds.has(Number(u.id)) || u.organization_id === ctx.organizationId
+    const lawyersOut = (lawyers || []).map((lawyer: any) => {
+      const linked = lawyer.user_id ? byId.get(Number(lawyer.user_id)) : null
+      const linkedVisible = linked && inOrg(linked) ? linked : null
+      return {
+        ...lawyer,
+        // Nome exibido: o do registro escopado. users.name só como reserva
+        // para registro antigo sem nome próprio (antes do backfill) e só
+        // quando o vinculado é desta organização.
+        name: lawyer.name || (linkedVisible ? linkedVisible.name : lawyer.name),
+        users: linkedVisible
+          ? { name: linkedVisible.name, email: linkedVisible.email }
+          : null,
+      }
+    })
     const selectableUsers = users
       .filter((u) => memberIds.has(Number(u.id)) || u.organization_id === ctx.organizationId)
       .map((u) => ({ id: u.id, name: u.name, email: u.email }))
@@ -172,6 +195,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    guardLawyerMutation(request)
     const ctx = await requireLawyerPermission('lawyers.create')
     const parsed = parseLawyerSaveInput(await readBody(request), { requireId: false })
     if (!parsed.ok) throw new LawyerError(parsed.error, 400)
@@ -187,7 +211,7 @@ export async function POST(request: Request) {
         .select('id')
         .eq('environment', ctx.environment)
         .eq('user_id', input.userId)
-        .or(`organization_id.eq.${ctx.organizationId},organization_id.is.null`)
+        .eq('organization_id', ctx.organizationId)
         .limit(1)
       if (error) throw error
       if (existing?.length) throw new LawyerError('Este usuário já está cadastrado como advogado.', 409)
@@ -228,6 +252,7 @@ export async function POST(request: Request) {
 
 export async function PUT(request: Request) {
   try {
+    guardLawyerMutation(request)
     const ctx = await requireLawyerPermission('lawyers.update')
     const parsed = parseLawyerSaveInput(await readBody(request), { requireId: true })
     if (!parsed.ok) throw new LawyerError(parsed.error, 400)
@@ -240,7 +265,7 @@ export async function PUT(request: Request) {
       .eq('id', input.id)
       .maybeSingle()
     if (existingError) throw existingError
-    if (!existing || !lawyerInScope(existing, ctx)) {
+    if (!existing || !lawyerInScope(existing, { ...ctx, isSuperadmin: ctx.user?.is_superadmin === true })) {
       throw new LawyerError(
         'Nada foi atualizado: o registro não foi encontrado neste ambiente/organização. Recarregue a lista e tente de novo.',
         404
@@ -267,8 +292,9 @@ export async function PUT(request: Request) {
         color_code: input.colorCode,
         is_partner: input.isPartner,
       },
-      // Legado sem organização é adotado pela organização da sessão.
-      { organizationId: existing.organization_id ? undefined : ctx.organizationId }
+      // M13: edição nunca adota órfão — organization_id não entra no
+      // payload; órfão editado por superadmin continua órfão até backfill.
+      {}
     )
     let query = db
       .from('lawyers')

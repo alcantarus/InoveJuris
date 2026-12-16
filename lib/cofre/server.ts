@@ -12,7 +12,8 @@
  */
 import { createServiceRoleClient } from '@/lib/supabase-service'
 import { serverCan, type SessionContext } from '@/lib/server-auth'
-import { PartnerError } from '@/lib/parceiros/server'
+import { PartnerError, canReadMinor } from '@/lib/parceiros/server'
+import { isMinorRow, MINOR_REDACTED_NAME } from '@/lib/parceiros/privacy'
 import {
   INSS_ROTULO, INSS_SYSTEM_KEY, MASCARA, avisosMudancaNivel, chaveDoCampo,
   codigoDaArea, ehPrevidenciario, isNivelCuidado, modoAcessoEfetivo, podeVirarVariavel,
@@ -45,10 +46,16 @@ async function requireCofreSchema(db: Db) {
 
 async function assertClientInScope(db: Db, ctx: SessionContext, clientId: number) {
   const { organizationId, environment } = scopeOf(ctx)
-  const { data, error } = await db.from('clients').select('id, name')
+  const { data, error } = await db.from('clients').select('id, name, "isMinor", "birthDate"')
     .eq('organization_id', organizationId).eq('environment', environment).eq('id', clientId).maybeSingle()
   if (error) throw new PartnerError('Falha ao conferir o parceiro.', 503)
   if (!data) throw new PartnerError('Parceiro não encontrado neste escopo (organização/ambiente).', 404)
+  // A2: cofre/dados por área de menor exigem clients.minor.read, além do
+  // cadeado da área. Vale para listar, revelar, copiar, gravar, remover,
+  // migrar/limpar legado e consentimento (todos passam por aqui).
+  if (isMinorRow(data) && !(await canReadMinor(ctx))) {
+    throw new PartnerError('Sem permissão clients.minor.read para acessar dados de menor.', 403)
+  }
   return data as { id: number; name: string }
 }
 
@@ -316,6 +323,11 @@ export async function gravarValor(ctx: SessionContext, clientId: number, input: 
     nivel = def.nivel as NivelCuidado
     label = def.label
   }
+  // M5: valor já cifrado continua cofre mesmo se o campo foi rebaixado
+  // para sensível/normal — gravar exige o cadeado e continua cifrando,
+  // nunca zera o ciphertext em texto puro sem vault.<area>.update.
+  const existente = await acharValor(db, ctx, clientId, area.codigo, input)
+  if (existente?.ciphertext) nivel = 'cofre'
   if (nivel === 'cofre') {
     if (!(await serverCan(ctx, slugCofreMexer(area.codigo)))) {
       throw new PartnerError(`Sem permissão para mexer no cofre de ${area.nome}.`, 403)
@@ -348,7 +360,6 @@ export async function gravarValor(ctx: SessionContext, clientId: number, input: 
     payload.consent_source = String(input.consentimentoFonte || 'confirmado na ficha').slice(0, 200)
   }
 
-  const existente = await acharValor(db, ctx, clientId, area.codigo, input)
   let gravado: ValorRow | null = null
   if (existente) {
     const { data, error } = await db.from('partner_area_values').update(payload)
@@ -380,8 +391,22 @@ export async function removerValor(ctx: SessionContext, clientId: number, input:
   const area = await areaVisivelOuErro(db, ctx, input.areaCode)
   const row = await acharValor(db, ctx, clientId, area.codigo, input)
   if (!row) throw new PartnerError('Não há valor guardado neste campo.', 404)
-  if (row.ciphertext && !(await serverCan(ctx, slugCofreMexer(area.codigo)))) {
-    throw new PartnerError(`Sem permissão para mexer no cofre de ${area.nome}.`, 403)
+  // M5: remover nunca é ação de somente-leitura. Valor cifrado ou campo
+  // de cofre exige o cadeado vault.<area>.update; valor normal/sensível
+  // exige clients.update.
+  let nivel: NivelCuidado = 'cofre'
+  if (!input.systemKey) {
+    const defs = await defsAtivas(db, ctx)
+    const def = defs.find((d: any) => Number(d.id) === Number(input.defId))
+    if (!def || def.area_code !== area.codigo) throw new PartnerError('Campo não encontrado nesta área.', 404)
+    nivel = def.nivel as NivelCuidado
+  }
+  if (row.ciphertext || nivel === 'cofre') {
+    if (!(await serverCan(ctx, slugCofreMexer(area.codigo)))) {
+      throw new PartnerError(`Sem permissão para mexer no cofre de ${area.nome}.`, 403)
+    }
+  } else if (!(await serverCan(ctx, 'clients.update'))) {
+    throw new PartnerError('Sem permissão para editar o cadastro (clients.update).', 403)
   }
   const { organizationId, environment } = scopeOf(ctx)
   const { data, error } = await db.from('partner_area_values').delete()
@@ -590,9 +615,15 @@ export async function historicoCofre(ctx: SessionContext, filtros: {
   const clientIds = [...new Set(rows.map((r: any) => Number(r.client_id)).filter(Boolean))]
   const clientes = new Map<number, string>()
   if (clientIds.length) {
-    const { data: cs } = await db.from('clients').select('id, name')
+    const { data: cs } = await db.from('clients').select('id, name, "isMinor", "birthDate"')
       .eq('organization_id', organizationId).eq('environment', environment).in('id', clientIds)
-    for (const c of cs || []) clientes.set(Number(c.id), String(c.name))
+    const minorAllowed = await canReadMinor(ctx)
+    for (const c of cs || []) {
+      clientes.set(
+        Number(c.id),
+        !minorAllowed && isMinorRow(c) ? MINOR_REDACTED_NAME : String(c.name),
+      )
+    }
   }
   return {
     historico: rows.map((r: any) => ({
