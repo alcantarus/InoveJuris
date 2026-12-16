@@ -4,20 +4,35 @@ import {
   CATALOGO_SLUGS,
   MINOR_SLUG,
   PRESETS,
+  alvoParaLote,
+  alvoSemCofre,
   aplicarAVarios,
   aplicarCadeado,
   aplicarNivel,
+  aplicarValores,
   alvoDoPreset,
   cadeadosDe,
+  compararPresets,
   diffAcesso,
+  distribuicaoPreset,
   efetivoDe,
   emailDuplicado,
+  estadoInicialAcessos,
   excecoesExplicitas,
+  filtrarHistorico,
+  fraseConsequencia,
+  fraseMudancas,
+  ganhosSensiveis,
+  menorLigadoHoje,
   nivelDaArea,
   perfilBancoDoPreset,
+  perfilFoiAjustado,
   previaMenu,
+  resumoAreas,
   resumoFrase,
+  rotuloPerfil,
   slugsDoNivel,
+  traduzirHistorico,
   validadeConviteValida,
 } from '@/lib/organizacao/acessos-logic'
 
@@ -64,7 +79,15 @@ describe('mapeamento nível ↔ slugs existentes', () => {
 
   it('Sócio tem excluir e comissões; Advogado/Assistente não escrevem comissão', () => {
     const socio = alvoDoPreset(PRESETS.find((p) => p.id === 'socio')!)
-    expect(cadeadosDe(socio)).toEqual({ valores: true, comissoes: true, menor: false, excluirAlguma: true })
+    expect(cadeadosDe(socio)).toEqual({
+      valoresEstado: 'operate',
+      valores: true,
+      comissoesEstado: 'on',
+      comissoes: true,
+      menor: false,
+      excluirEstado: 'on',
+      excluirAlguma: true,
+    })
     for (const id of ['advogado', 'assistente', 'leitura']) {
       const alvo = alvoDoPreset(PRESETS.find((p) => p.id === id)!)
       expect(cadeadosDe(alvo).comissoes).toBe(false)
@@ -139,20 +162,204 @@ describe('equivalência do acesso efetivo (ninguém perde/ganha em silêncio)', 
 })
 
 describe('cadeados sensíveis', () => {
-  it('valores liga/desliga o Financeiro inteiro; menor nunca entra', () => {
-    const base = alvoDoPreset(PRESETS.find((p) => p.id === 'assistente')!)
-    const comValores = aplicarCadeado(base, 'valores', true)
-    expect(nivelDaArea(comValores, area('financeiro')).nivel).toBe('operate')
-    const semValores = aplicarCadeado(comValores, 'valores', false)
-    expect(nivelDaArea(semValores, area('financeiro')).nivel).toBe('none')
-    expect(semValores).not.toContain(MINOR_SLUG)
+  it('F1: valores tem 3 estados — só ver não é "ver e mexer" e desligar não zera o Só vê', () => {
+    const advogado = alvoDoPreset(PRESETS.find((p) => p.id === 'advogado')!)
+    // Advogado só VÊ valores: estado 'read', nunca 'operate'.
+    expect(cadeadosDe(advogado).valoresEstado).toBe('read')
+    expect(cadeadosDe(advogado).valores).toBe(true)
+    const assistente = alvoDoPreset(PRESETS.find((p) => p.id === 'assistente')!)
+    expect(cadeadosDe(assistente).valoresEstado).toBe('none')
+    expect(cadeadosDe(assistente).valores).toBe(false)
+    // Ligar = mexer; desligar volta para Só vê (consulta preservada).
+    const mexendo = aplicarCadeado(assistente, 'valores', true)
+    expect(cadeadosDe(mexendo).valoresEstado).toBe('operate')
+    const soVendo = aplicarCadeado(mexendo, 'valores', false)
+    expect(cadeadosDe(soVendo).valoresEstado).toBe('read')
+    expect(soVendo).toContain('receivables.read')
+    expect(soVendo).toContain('cashflow.read')
+    expect(soVendo).not.toContain('receivables.create')
+    // Desligar de novo não zera quem só vê; zerar é escolha "Não vê" explícita.
+    expect(cadeadosDe(aplicarCadeado(soVendo, 'valores', false)).valoresEstado).toBe('read')
+    expect(cadeadosDe(aplicarValores(soVendo, 'none')).valoresEstado).toBe('none')
+    expect(soVendo).not.toContain(MINOR_SLUG)
     expect(cadeadosDe([MINOR_SLUG]).menor).toBe(false)
+  })
+
+  it('F1: comissões e excluir parciais são indeterminados, não "ligados"', () => {
+    expect(cadeadosDe(['indicators.read', 'indicators.create']).comissoesEstado).toBe('parcial')
+    expect(cadeadosDe(['indicators.read', 'indicators.create']).comissoes).toBe(false)
+    expect(cadeadosDe(['indicators.delete']).comissoesEstado).toBe('parcial')
+    const ligadas = aplicarCadeado(['clients.read', 'indicators.read'], 'comissoes', true)
+    expect(cadeadosDe(ligadas).comissoesEstado).toBe('on')
+    // Ligar comissões não concede excluir comissão (cadeado separado).
+    expect(ligadas).not.toContain('indicators.delete')
+    expect(cadeadosDe(aplicarCadeado(ligadas, 'comissoes', false)).comissoesEstado).toBe('off')
+
+    const parcial = [
+      ...aplicarNivel([], area('contratos'), 'operate', true),
+      ...aplicarNivel([], area('documentos'), 'operate', false),
+    ]
+    expect(cadeadosDe(parcial).excluirEstado).toBe('parcial')
+    expect(cadeadosDe(aplicarCadeado(parcial, 'excluir', true)).excluirEstado).toBe('on')
+    const desligado = aplicarCadeado(parcial, 'excluir', false)
+    expect(cadeadosDe(desligado).excluirEstado).toBe('off')
+    expect(desligado.some((s) => s.endsWith('.delete'))).toBe(false)
   })
 
   it('excluir só liga onde já pode mexer', () => {
     const base = alvoDoPreset(PRESETS.find((p) => p.id === 'leitura')!)
     const alvo = aplicarCadeado(base, 'excluir', true)
     expect(alvo.some((s) => s.endsWith('.delete'))).toBe(false)
+  })
+
+  it('F9: menor ligado hoje é detectado para o selo, e nunca entra no alvo', () => {
+    expect(menorLigadoHoje(['clients.read', MINOR_SLUG])).toBe(true)
+    expect(menorLigadoHoje(['clients.read'])).toBe(false)
+    for (const preset of PRESETS) expect(alvoDoPreset(preset)).not.toContain(MINOR_SLUG)
+  })
+})
+
+describe('F2: confirmação sempre que ganha sensível, de qualquer origem', () => {
+  const assistente = () => alvoDoPreset(PRESETS.find((p) => p.id === 'assistente')!)
+
+  it('perfil pronto que concede valores/comissões/excluir/usuários é detectado', () => {
+    const socio = alvoDoPreset(PRESETS.find((p) => p.id === 'socio')!)
+    const ids = ganhosSensiveis(assistente(), socio).map((g) => g.id)
+    expect(ids).toEqual(expect.arrayContaining(['valores', 'comissoes', 'excluir', 'usuarios']))
+  })
+
+  it('área: subir Financeiro para Só vê já é ganho de valores; Usuários idem', () => {
+    const soVeValores = aplicarNivel(assistente(), area('financeiro'), 'read', false)
+    expect(ganhosSensiveis(assistente(), soVeValores).map((g) => g.id)).toEqual(['valores'])
+    const veUsuarios = aplicarNivel(assistente(), area('usuarios'), 'read', false)
+    expect(ganhosSensiveis(assistente(), veUsuarios).map((g) => g.id)).toContain('usuarios')
+  })
+
+  it('cadeado e cofre: excluir e vault.* são ganhos sensíveis', () => {
+    const comExcluir = aplicarCadeado(assistente(), 'excluir', true)
+    expect(ganhosSensiveis(assistente(), comExcluir).map((g) => g.id)).toContain('excluir')
+    const comCofre = [...assistente(), 'vault.previdenciario.read']
+    expect(ganhosSensiveis(assistente(), comCofre).map((g) => g.id)).toEqual(['cofre'])
+    const comComissoes = aplicarCadeado(assistente(), 'comissoes', true)
+    expect(ganhosSensiveis(assistente(), comComissoes).map((g) => g.id)).toContain('comissoes')
+  })
+
+  it('sem ganho sensível não pede confirmação (rebaixar, área comum, já tinha)', () => {
+    const leitura = alvoDoPreset(PRESETS.find((p) => p.id === 'leitura')!)
+    expect(ganhosSensiveis(assistente(), leitura)).toEqual([])
+    const socio = alvoDoPreset(PRESETS.find((p) => p.id === 'socio')!)
+    expect(ganhosSensiveis(socio, socio)).toEqual([])
+    const mexeProcessos = aplicarNivel(assistente(), area('processos'), 'operate', false)
+    expect(ganhosSensiveis(assistente(), mexeProcessos)).toEqual([])
+  })
+})
+
+describe('F3: cofre fora do aplicar-a-vários', () => {
+  it('lote nunca concede cofre e preserva o cofre de hoje de cada pessoa', () => {
+    const montado = [...alvoDoPreset(PRESETS.find((p) => p.id === 'socio')!), 'vault.previdenciario.update', 'vault.previdenciario.read']
+    expect(alvoSemCofre(montado).some((s) => s.startsWith('vault.'))).toBe(false)
+    const semCofreHoje = alvoParaLote(montado, ['clients.read'])
+    expect(semCofreHoje.some((s) => s.startsWith('vault.'))).toBe(false)
+    const comCofreHoje = alvoParaLote(montado, ['clients.read', 'vault.trabalhista.read'])
+    expect(comCofreHoje).toContain('vault.trabalhista.read')
+    expect(comCofreHoje).not.toContain('vault.previdenciario.read')
+    expect(comCofreHoje).not.toContain(MINOR_SLUG)
+  })
+
+  it('conferência de vários em frases, sem contagem solta', () => {
+    const atual = alvoDoPreset(PRESETS.find((p) => p.id === 'assistente')!)
+    const alvo = alvoParaLote(alvoDoPreset(PRESETS.find((p) => p.id === 'financeiro')!), atual)
+    const frase = fraseMudancas('Ana Souza', atual, alvo)
+    expect(frase).toContain('Ana passa a poder')
+    expect(frase).toContain('mexer em Financeiro')
+    expect(frase).not.toMatch(/\d+ (ganha|perde)/)
+    expect(fraseMudancas('Ana Souza', atual, atual)).toContain('mesmo acesso de hoje')
+  })
+})
+
+describe('F4/F5: reset de escopo e perfil ajustado', () => {
+  it('F4: estado inicial não carrega pessoa, alvo nem vários', () => {
+    expect(estadoInicialAcessos()).toEqual({
+      membroId: null, presetId: null, alvo: [], alvoBasePreset: [], varios: [], busca: '',
+    })
+    // Cada reset é um objeto novo: mutar um não contamina o próximo.
+    const a = estadoInicialAcessos()
+    a.varios.push(1)
+    expect(estadoInicialAcessos().varios).toEqual([])
+  })
+
+  it('F5: ajuste manual vira "{perfil} (ajustado)"; sem ajuste, rótulo puro', () => {
+    const preset = PRESETS.find((p) => p.id === 'advogado')!
+    const base = alvoDoPreset(preset, ['slug.desconhecido'])
+    expect(perfilFoiAjustado(base, base)).toBe(false)
+    expect(rotuloPerfil(preset, false)).toBe('Advogado')
+    const ajustado = aplicarNivel(base, area('relatorios'), 'operate', false)
+    expect(perfilFoiAjustado(ajustado, base)).toBe(true)
+    expect(rotuloPerfil(preset, true)).toBe('Advogado (ajustado)')
+    // Voltar exatamente à base desfaz o "(ajustado)".
+    expect(perfilFoiAjustado([...base].reverse(), base)).toBe(false)
+  })
+})
+
+describe('mockup: frases, barrinha, comparar, resumo e histórico', () => {
+  it('frase de consequência por área × nível traz o nome da pessoa', () => {
+    expect(fraseConsequencia('financeiro', 'read', 'Ana Souza')).toContain('Ana vê os valores')
+    expect(fraseConsequencia('financeiro', 'operate', 'Ana Souza')).toContain('vê e mexe')
+    expect(fraseConsequencia('usuarios', 'operate', 'Ana Souza')).toContain('mudar o acesso de outras pessoas')
+    expect(fraseConsequencia('parceiros', 'personalizado', 'Ana Souza')).toContain('mantido como está')
+  })
+
+  it('barrinha do perfil soma as 8 áreas', () => {
+    for (const preset of PRESETS) {
+      const d = distribuicaoPreset(preset)
+      expect(d.mexe + d.ve + d.naoVe).toBe(d.total)
+      expect(d.total).toBe(AREAS.length)
+    }
+    expect(distribuicaoPreset(PRESETS.find((p) => p.id === 'socio')!)).toEqual({ mexe: 8, ve: 0, naoVe: 0, total: 8 })
+  })
+
+  it('comparar 2 perfis destaca diferenças e inclui cadeados', () => {
+    const linhas = compararPresets(
+      PRESETS.find((p) => p.id === 'assistente')!,
+      PRESETS.find((p) => p.id === 'financeiro')!
+    )
+    const valores = linhas.find((l) => l.id === 'cadeado-valores')!
+    expect(valores).toMatchObject({ a: 'Não vê', b: 'Vê e mexe', diferente: true, cadeado: true })
+    expect(linhas.find((l) => l.id === 'cadeado-menor')).toMatchObject({ a: 'Desligado', b: 'Desligado', diferente: false })
+    expect(linhas.find((l) => l.id === 'cadeado-cofre')!.diferente).toBe(false)
+    expect(linhas.filter((l) => l.diferente).length).toBeGreaterThan(0)
+    const iguais = compararPresets(PRESETS[0], PRESETS[0])
+    expect(iguais.every((l) => !l.diferente)).toBe(true)
+  })
+
+  it('resumo lateral agrupa áreas por Pode mexer / Só vê / Não vê', () => {
+    const resumo = resumoAreas(alvoDoPreset(PRESETS.find((p) => p.id === 'assistente')!))
+    expect(resumo.mexe).toContain('Parceiros')
+    expect(resumo.ve).toContain('Processos')
+    expect(resumo.naoVe).toContain('Financeiro')
+    expect(resumo.mexe.length + resumo.ve.length + resumo.naoVe.length + resumo.personalizado.length).toBe(AREAS.length)
+  })
+
+  it('histórico traduzido e filtrado pela pessoa em foco', () => {
+    const itens = [
+      {
+        action: 'access.apply', performed_by: 9, created_at: '2026-12-16T10:00:00Z',
+        new_data: { user_id: 1, ganha: ['receivables.read', 'cashflow.read'], perde: ['processes.update'] },
+      },
+      {
+        action: 'access.apply_failed', performed_by: 9, created_at: '2026-12-16T11:00:00Z',
+        new_data: { user_id: 2, restaurado: true },
+      },
+    ]
+    const nomeDe = (id: number) => ({ 1: 'Ana', 2: 'Bia', 9: 'Al' } as Record<number, string>)[id] || `Pessoa ${id}`
+    const linha = traduzirHistorico(itens[0], nomeDe)
+    expect(linha).toContain('Ana passou a poder')
+    expect(linha).toContain('aplicado por Al')
+    expect(linha).not.toContain('receivables.read')
+    expect(linha).not.toMatch(/\+\d+ ganha/)
+    expect(traduzirHistorico(itens[1], nomeDe)).toContain('restaurado e conferido')
+    expect(filtrarHistorico(itens, 1)).toEqual([itens[0]])
+    expect(filtrarHistorico(itens, null)).toEqual(itens)
   })
 })
 

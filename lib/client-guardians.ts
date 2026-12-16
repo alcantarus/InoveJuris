@@ -4,6 +4,7 @@
 import { supabase } from '@/lib/supabase'
 import { getAppEnv, type AppEnv } from '@/lib/env'
 import { getSessionOrganizationId } from '@/lib/session-token'
+import { rpcScoped } from '@/lib/rpc-scope'
 
 export type RelationshipType = 'pai' | 'mae' | 'tutor' | 'curador' | 'outro'
 
@@ -158,12 +159,12 @@ export async function saveClientGuardians(
     valid_until: link.valid_until || null,
   }))
 
-  const { error } = await supabase.rpc('save_client_guardians', {
+  const { error } = await rpcScoped(supabase, 'save_client_guardians', {
     p_client_id: clientId,
     p_environment: env,
     p_guardians: payload,
     p_edited_by: editedBy ?? null,
-  })
+  }, { p_organization_id: getSessionOrganizationId() })
 
   return { error: error ? (error.message || String(error)) : null }
 }

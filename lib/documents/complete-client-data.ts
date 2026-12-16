@@ -48,9 +48,13 @@ export interface SavedClientField {
   clientName: string
   column: string
   label: string
+  /** Valor efetivamente gravado (normalizado), para a tela conferir. */
+  value?: string
 }
 
 export interface CompletionTarget {
+  /** Chave do campo na tela (tag/sourceKey), para replaceFrom. */
+  key: string
   /** clients | client2 | responsavel | responsavel2 | menor */
   owner: string
   clientId: number
@@ -176,6 +180,18 @@ export interface PersistCompletionsInput {
   /** Origem para auditoria: lote e/ou modelo. */
   batchId?: string | null
   templateId?: string | null
+  /**
+   * Correção de valor já confirmado/gravado nesta tela: chave do campo ->
+   * valor anterior confirmado. Só substitui se o cadastro ainda tiver
+   * exatamente esse valor; qualquer outro conteúdo existente é preservado.
+   */
+  replaceFrom?: Record<string, string>
+  /**
+   * Confirmar na tela: campo já preenchido com outro valor é erro legível
+   * (nunca sucesso fingido). Na geração, mantém o comportamento antigo de
+   * não sobrescrever e seguir com o documento.
+   */
+  strictExisting?: boolean
 }
 
 /**
@@ -211,6 +227,7 @@ export async function persistCompletedClientData(
             : Number(input.guardianClientIds[1])
     if (!Number.isInteger(clientId) || clientId <= 0) continue
     targets.set(`${clientId}:${mapped.column}`, {
+      key,
       owner: mapped.owner,
       clientId,
       column: mapped.column,
@@ -248,26 +265,59 @@ export async function persistCompletedClientData(
 
     for (const field of fields) {
       const existing = current[field.column]
-      if (existing !== null && existing !== undefined && String(existing).trim() !== '') {
-        continue // já preenchido: não sobrescreve (idempotente no retry)
+      const existingText =
+        existing === null || existing === undefined ? '' : String(existing).trim()
+      if (existingText !== '' && existingText === field.value) {
+        // Já gravado com este valor (confirmar gravou; gerar confere):
+        // idempotente, conta como salvo para a tela não fingir pendência.
+        saved.push({
+          clientId,
+          clientName,
+          column: field.column,
+          label: field.label,
+          value: field.value,
+        })
+        continue
       }
-      // Update condicional: se alguém preencheu entre a leitura e a escrita,
-      // a condição falha e nada é sobrescrito.
-      const { data: updated, error: updateError } = await input.admin
+      const replaceFrom = (input.replaceFrom?.[field.key] ?? '').trim()
+      const replacing = existingText !== '' && replaceFrom !== '' && existingText === replaceFrom
+      if (existingText !== '' && !replacing) {
+        if (input.strictExisting) {
+          fail(
+            `${field.label} já está preenchido no cadastro de ${clientName} com outro valor e não foi sobrescrito. Confira a ficha do cliente.`
+          )
+        }
+        continue // geração: não sobrescreve dado existente
+      }
+      // Update condicional: vazio, ou exatamente o valor anterior confirmado
+      // que a pessoa está corrigindo. Se mudou no meio do caminho, 0 linhas.
+      let query = input.admin
         .from('clients')
         .update({ [field.column]: field.value })
         .eq('id', clientId)
         .eq('organization_id', input.organizationId)
         .eq('environment', input.environment)
-        .or(`${field.column}.is.null,${field.column}.eq.`)
-        .select('id')
+      query = replacing
+        ? query.eq(field.column, existing)
+        : query.or(`${field.column}.is.null,${field.column}.eq.`)
+      const { data: updated, error: updateError } = await query.select('id')
       if (updateError) {
         fail(
           `Não foi possível salvar ${field.label} no cadastro de ${clientName}. O documento não foi gerado; tente de novo.`
         )
       }
-      if (!updated || updated.length === 0) continue // preenchido no meio do caminho
-      saved.push({ clientId, clientName, column: field.column, label: field.label })
+      if (!updated || updated.length === 0) {
+        fail(
+          `Não foi possível salvar ${field.label} no cadastro de ${clientName}: o registro mudou ou saiu do escopo. Nada foi gravado; confira a ficha e tente de novo.`
+        )
+      }
+      saved.push({
+        clientId,
+        clientName,
+        column: field.column,
+        label: field.label,
+        value: field.value,
+      })
     }
 
     const savedHere = saved.filter((item) => item.clientId === clientId)

@@ -16,6 +16,13 @@
  * - Fornecedor e responsável usam hoje os mesmos slugs de clientes
  *   (`clients.*`): as subáreas são ligadas e a tela diz isso, em vez de fingir
  *   um controle que o banco não tem.
+ * - Cadeado Valores tem TRÊS estados (Não vê / Só vê / Pode mexer), derivados
+ *   do nível do Financeiro: só ver valores nunca é chamado de "ver e mexer",
+ *   e desligar o "mexer" volta para "Só vê", sem zerar a consulta.
+ * - Ganhar valores, comissões, excluir, Usuários ou cofre exige confirmação
+ *   venha de onde vier (perfil pronto, área ou cadeado): `ganhosSensiveis`.
+ * - Cofre (`vault.*`) nunca entra em aplicar-a-vários: no lote cada pessoa
+ *   mantém o cofre que já tem e ninguém ganha cofre novo (`alvoParaLote`).
  */
 
 export const MINOR_SLUG = 'clients.minor.read'
@@ -34,6 +41,62 @@ export const FRASE_NIVEL: Record<Nivel, string> = {
   none: 'Não vê esta área no menu e não abre as telas dela.',
   read: 'Vê e consulta, mas não cria, não edita e não exclui.',
   operate: 'Vê, cria e edita. Excluir continua sendo um cadeado separado.',
+}
+
+/**
+ * Frase de consequência por área × nível, com o nome da pessoa: é o que a
+ * tela mostra embaixo de cada área para a escolha se explicar sozinha.
+ */
+const CONSEQUENCIA: Record<string, Record<Nivel, string>> = {
+  parceiros: {
+    none: '{nome} não vê clientes, indicadores, fornecedores nem responsáveis.',
+    read: '{nome} consulta parceiros e comissões, mas não cadastra nem edita ninguém.',
+    operate: '{nome} cadastra e edita clientes, fornecedores e responsáveis. Comissões e excluir são cadeados separados.',
+  },
+  documentos: {
+    none: '{nome} não vê documentos nem modelos, e não gera documento nenhum.',
+    read: '{nome} abre e consulta documentos e modelos, mas não cria nem gera.',
+    operate: '{nome} cria e edita documentos e modelos, e gera documentos a partir dos modelos.',
+  },
+  processos: {
+    none: '{nome} não vê processos nem publicações.',
+    read: '{nome} consulta processos e publicações, mas não cadastra nem edita.',
+    operate: '{nome} cadastra e edita processos e publicações.',
+  },
+  contratos: {
+    none: '{nome} não vê os contratos do escritório.',
+    read: '{nome} consulta contratos, mas não cria nem edita.',
+    operate: '{nome} cria e edita contratos.',
+  },
+  financeiro: {
+    none: '{nome} não vê contas a receber nem fluxo de caixa: nenhum valor do escritório.',
+    read: '{nome} vê os valores (contas a receber e fluxo de caixa), mas não lança nem edita nada.',
+    operate: '{nome} vê e mexe nos valores: lança e edita contas a receber e fluxo de caixa.',
+  },
+  agenda: {
+    none: '{nome} não vê calendário, prazos nem tarefas.',
+    read: '{nome} consulta calendário, prazos e tarefas, mas não cria nem edita.',
+    operate: '{nome} cria e edita compromissos, prazos e tarefas.',
+  },
+  relatorios: {
+    none: '{nome} não vê relatórios.',
+    read: '{nome} consulta relatórios, mas não gera novos.',
+    operate: '{nome} consulta e gera relatórios.',
+  },
+  usuarios: {
+    none: '{nome} não vê usuários, organizações, configurações nem auditoria.',
+    read: '{nome} vê quem entra e as configurações, mas não altera nada disso.',
+    operate: '{nome} mexe em usuários e organizações: pode mudar o acesso de outras pessoas.',
+  },
+}
+
+export function fraseConsequencia(areaId: string, nivel: NivelDerivado, nome: string): string {
+  const primeiro = nome.trim().split(/\s+/)[0] || 'A pessoa'
+  if (nivel === 'personalizado') {
+    return `O acesso de ${primeiro} aqui não cabe num nível só e foi mantido como está. Escolher um nível substitui só esta área, com conferência.`
+  }
+  const frase = CONSEQUENCIA[areaId]?.[nivel] || FRASE_NIVEL[nivel]
+  return frase.replaceAll('{nome}', primeiro)
 }
 
 /** Slugs existentes por prefixo (catálogo real; CRUD varia por módulo). */
@@ -493,21 +556,75 @@ export function efetivoDe(
   return Array.from(eff).sort()
 }
 
+/** Estado de um cadeado liga/desliga: parcial é indeterminado, nunca "ligado". */
+export type EstadoCadeado = 'off' | 'parcial' | 'on'
+
 export type Cadeados = {
+  /**
+   * Valores em 3 estados, derivado do nível do Financeiro: 'none' não vê
+   * valor nenhum, 'read' só vê, 'operate' vê e mexe. 'personalizado' é
+   * estado real que não cabe num nível (não é achatado).
+   */
+  valoresEstado: NivelDerivado
+  /** Tem algum acesso a valores (só ver já conta). Nunca leia como "mexe". */
   valores: boolean
+  /** Comissões: 'on' cria e edita; 'parcial' só parte da escrita ligada. */
+  comissoesEstado: EstadoCadeado
   comissoes: boolean
   menor: false
+  /** Excluir: 'on' em todas as áreas em que pode mexer; 'parcial' em parte. */
+  excluirEstado: EstadoCadeado
   excluirAlguma: boolean
 }
 
 export function cadeadosDe(efetivo: Iterable<string>): Cadeados {
   const eff = new Set(efetivo)
+  const financeiro = AREAS.find((a) => a.id === 'financeiro')!
+  const valoresEstado = nivelDaArea(eff, financeiro).nivel
+  const escritaComissoes = ['indicators.create', 'indicators.update']
+  const comissoesPresentes = escritaComissoes.filter((s) => eff.has(s))
+  const comissoesEstado: EstadoCadeado =
+    comissoesPresentes.length === escritaComissoes.length
+      ? 'on'
+      : comissoesPresentes.length > 0 || eff.has('indicators.delete')
+        ? 'parcial'
+        : 'off'
+  const excluirPresentes = CATALOGO_SLUGS.filter((s) => s.endsWith('.delete') && eff.has(s))
+  const excluirEsperados = AREAS.flatMap((area) =>
+    nivelDaArea(eff, area).nivel === 'operate' ? slugsExcluir(area) : []
+  )
+  // 'on' = excluir ligado em toda área em que pode mexer. Exclusão extra
+  // fora das áreas (ex.: advogados, no perfil Sócio) não torna parcial.
+  const excluirEstado: EstadoCadeado =
+    excluirPresentes.length === 0
+      ? 'off'
+      : excluirEsperados.length > 0 && excluirEsperados.every((s) => eff.has(s))
+        ? 'on'
+        : 'parcial'
   return {
-    valores: ['receivables.read', 'cashflow.read'].some((s) => eff.has(s)),
-    comissoes: ['indicators.create', 'indicators.update', 'indicators.delete'].some((s) => eff.has(s)),
+    valoresEstado,
+    valores: valoresEstado !== 'none',
+    comissoesEstado,
+    comissoes: comissoesEstado === 'on',
     menor: false,
-    excluirAlguma: CATALOGO_SLUGS.some((s) => s.endsWith('.delete') && eff.has(s)),
+    excluirEstado,
+    excluirAlguma: excluirPresentes.length > 0,
   }
+}
+
+/** Hoje o cadastro de menor está ligado para esta pessoa? (selo F9) */
+export function menorLigadoHoje(efetivo: Iterable<string>): boolean {
+  return new Set(efetivo).has(MINOR_SLUG)
+}
+
+/**
+ * Cadeado Valores no modelo de 3 estados: é o nível do Financeiro.
+ * Trocar para 'read' mantém a consulta e tira a escrita/exclusão;
+ * 'none' só acontece por escolha explícita de "Não vê".
+ */
+export function aplicarValores(alvoAtual: Iterable<string>, nivel: Nivel): string[] {
+  const financeiro = AREAS.find((a) => a.id === 'financeiro')!
+  return aplicarNivel(alvoAtual, financeiro, nivel, nivel === 'operate' ? undefined : false)
 }
 
 /** Liga/desliga cadeado sensível sobre o alvo, preservando o resto. */
@@ -518,16 +635,20 @@ export function aplicarCadeado(
 ): string[] {
   const alvo = new Set(alvoAtual)
   if (cadeado === 'valores') {
-    const financeiro = AREAS.find((a) => a.id === 'financeiro')!
-    return aplicarNivel(alvo, financeiro, ligado ? 'operate' : 'none', ligado ? undefined : false)
+    // Ligar = pode mexer nos valores. Desligar = volta para "Só vê":
+    // quem só consultava continua consultando (não zera o Financeiro).
+    // Para não ver valor nenhum, a escolha é o "Não vê" do 3 estados.
+    if (ligado) return aplicarValores(alvo, 'operate')
+    return cadeadosDe(alvo).valoresEstado === 'none' ? Array.from(alvo).sort() : aplicarValores(alvo, 'read')
   }
   if (cadeado === 'comissoes') {
-    const escrita = ['indicators.create', 'indicators.update', 'indicators.delete']
+    // Criar/editar comissões. Excluir comissão continua no cadeado excluir.
+    const escrita = ['indicators.create', 'indicators.update']
     if (ligado) {
       alvo.add('indicators.read')
       for (const s of escrita) alvo.add(s)
     } else {
-      for (const s of escrita) alvo.delete(s)
+      for (const s of [...escrita, 'indicators.delete']) alvo.delete(s)
     }
   }
   if (cadeado === 'excluir') {
@@ -539,6 +660,11 @@ export function aplicarCadeado(
           else alvo.delete(s)
         }
       }
+    }
+    if (!ligado) {
+      // Desligar é desligar: some também exclusão solta em área
+      // personalizada, para o cadeado não continuar aceso pela metade.
+      for (const s of CATALOGO_SLUGS) if (s.endsWith('.delete')) alvo.delete(s)
     }
   }
   alvo.delete(MINOR_SLUG)
@@ -682,4 +808,308 @@ export async function aplicarAVarios<T extends { userId: number; atual: string[]
     }
   }
   return resultados
+}
+
+/* ------------------------------------------------------------------ */
+/* Confirmação de ganhos sensíveis (F2), lote sem cofre (F3),          */
+/* perfil ajustado (F5), comparar, resumo em frases e histórico.      */
+/* ------------------------------------------------------------------ */
+
+export type GanhoSensivel = {
+  id: 'valores' | 'comissoes' | 'excluir' | 'usuarios' | 'cofre'
+  rotulo: string
+  detalhe: string
+  slugs: string[]
+}
+
+const SENSIVEIS: Array<{
+  id: GanhoSensivel['id']
+  rotulo: string
+  detalhe: string
+  teste: (slug: string) => boolean
+}> = [
+  {
+    id: 'valores',
+    rotulo: 'Valores do escritório',
+    detalhe: 'passa a ver (ou mexer em) contas a receber e fluxo de caixa',
+    teste: (s) => s.startsWith('receivables.') || s.startsWith('cashflow.'),
+  },
+  {
+    id: 'comissoes',
+    rotulo: 'Comissões de indicadores',
+    detalhe: 'passa a criar, editar ou excluir indicadores e comissões',
+    teste: (s) => ['indicators.create', 'indicators.update', 'indicators.delete'].includes(s),
+  },
+  {
+    id: 'excluir',
+    rotulo: 'Excluir registros',
+    detalhe: 'passa a poder apagar registros',
+    teste: (s) => s.endsWith('.delete'),
+  },
+  {
+    id: 'usuarios',
+    rotulo: 'Usuários e organizações',
+    detalhe: 'passa a ver ou mexer em quem entra no sistema e no acesso dos outros',
+    teste: (s) => s.startsWith('users.') || s === 'members.manage',
+  },
+  {
+    id: 'cofre',
+    rotulo: 'Cofre de segredos',
+    detalhe: 'passa a revelar (ou trocar) segredos guardados na ficha, com registro de cada revelação',
+    teste: (s) => ehSlugCofre(s),
+  },
+]
+
+/**
+ * O que o alvo GANHA de sensível em relação à referência. A tela confirma
+ * sempre que isto não é vazio — venha o ganho de perfil pronto, de ajuste
+ * por área ou de cadeado. Ganhar só ver valores já conta como ganho.
+ */
+export function ganhosSensiveis(referencia: Iterable<string>, alvo: Iterable<string>): GanhoSensivel[] {
+  const ref = new Set(referencia)
+  const ganhos = Array.from(new Set(alvo)).filter((s) => !ref.has(s) && s !== MINOR_SLUG)
+  return SENSIVEIS.flatMap((def) => {
+    const slugs = ganhos.filter(def.teste).sort()
+    return slugs.length ? [{ id: def.id, rotulo: def.rotulo, detalhe: def.detalhe, slugs }] : []
+  })
+}
+
+/** Alvo sem nenhum slug de cofre (o lote nunca concede cofre). */
+export function alvoSemCofre(alvo: Iterable<string>): string[] {
+  return Array.from(new Set(alvo)).filter((s) => !ehSlugCofre(s) && s !== MINOR_SLUG).sort()
+}
+
+/**
+ * Alvo de UMA pessoa dentro do aplicar-a-vários: o acesso montado sem o
+ * cofre, mais o cofre que ESTA pessoa já tem hoje (preservado, nunca
+ * concedido nem retirado em lote).
+ */
+export function alvoParaLote(alvoMontado: Iterable<string>, atualDaPessoa: Iterable<string>): string[] {
+  const cofreDeHoje = Array.from(new Set(atualDaPessoa)).filter(ehSlugCofre)
+  return Array.from(new Set([...alvoSemCofre(alvoMontado), ...cofreDeHoje])).sort()
+}
+
+/** Barrinha do cartão de perfil pronto: quantas áreas em cada nível. */
+export function distribuicaoPreset(preset: Preset): { mexe: number; ve: number; naoVe: number; total: number } {
+  const niveis = AREAS.map((a) => preset.niveis[a.id] || 'none')
+  return {
+    mexe: niveis.filter((n) => n === 'operate').length,
+    ve: niveis.filter((n) => n === 'read').length,
+    naoVe: niveis.filter((n) => n === 'none').length,
+    total: AREAS.length,
+  }
+}
+
+/** O alvo ainda é exatamente o perfil pronto, ou foi ajustado à mão? (F5) */
+export function perfilFoiAjustado(alvo: Iterable<string>, alvoBaseDoPerfil: Iterable<string>): boolean {
+  const a = new Set(Array.from(alvo).filter((s) => s !== MINOR_SLUG))
+  const b = new Set(Array.from(alvoBaseDoPerfil).filter((s) => s !== MINOR_SLUG))
+  return a.size !== b.size || Array.from(a).some((s) => !b.has(s))
+}
+
+export function rotuloPerfil(preset: Preset, ajustado: boolean): string {
+  return ajustado ? `${preset.rotulo} (ajustado)` : preset.rotulo
+}
+
+export type LinhaComparacao = {
+  id: string
+  rotulo: string
+  a: string
+  b: string
+  diferente: boolean
+  cadeado?: boolean
+}
+
+function rotuloValores(estado: NivelDerivado): string {
+  if (estado === 'operate') return 'Vê e mexe'
+  if (estado === 'read') return 'Só vê'
+  if (estado === 'personalizado') return 'Personalizado'
+  return 'Não vê'
+}
+function rotuloCadeado(estado: EstadoCadeado, ligado: string): string {
+  if (estado === 'on') return ligado
+  if (estado === 'parcial') return 'Em parte'
+  return 'Desligado'
+}
+
+/** Comparar dois perfis prontos lado a lado, incluindo os cadeados. */
+export function compararPresets(a: Preset, b: Preset): LinhaComparacao[] {
+  const alvoA = alvoDoPreset(a)
+  const alvoB = alvoDoPreset(b)
+  const cadA = cadeadosDe(alvoA)
+  const cadB = cadeadosDe(alvoB)
+  const linhas: LinhaComparacao[] = AREAS.map((area) => {
+    const na = ROTULO_NIVEL_ACESSO[a.niveis[area.id] || 'none']
+    const nb = ROTULO_NIVEL_ACESSO[b.niveis[area.id] || 'none']
+    return { id: area.id, rotulo: area.rotulo, a: na, b: nb, diferente: na !== nb }
+  })
+  const cadeados: Array<[string, string, string, string]> = [
+    ['valores', 'Cadeado · Valores do escritório', rotuloValores(cadA.valoresEstado), rotuloValores(cadB.valoresEstado)],
+    ['comissoes', 'Cadeado · Comissões', rotuloCadeado(cadA.comissoesEstado, 'Cria e edita'), rotuloCadeado(cadB.comissoesEstado, 'Cria e edita')],
+    ['excluir', 'Cadeado · Excluir registros', rotuloCadeado(cadA.excluirEstado, 'Pode excluir'), rotuloCadeado(cadB.excluirEstado, 'Pode excluir')],
+    ['menor', 'Cadeado · Cadastro de menor', 'Desligado', 'Desligado'],
+    ['cofre', 'Cadeado · Cofre de segredos', 'Trancado (pessoa a pessoa)', 'Trancado (pessoa a pessoa)'],
+  ]
+  for (const [id, rotulo, va, vb] of cadeados) {
+    linhas.push({ id: `cadeado-${id}`, rotulo, a: va, b: vb, diferente: va !== vb, cadeado: true })
+  }
+  return linhas
+}
+
+/** Chips do resumo lateral: áreas agrupadas pelo que a pessoa consegue. */
+export function resumoAreas(alvo: Iterable<string>): {
+  mexe: string[]
+  ve: string[]
+  naoVe: string[]
+  personalizado: string[]
+} {
+  const eff = Array.from(alvo)
+  const out = { mexe: [] as string[], ve: [] as string[], naoVe: [] as string[], personalizado: [] as string[] }
+  for (const area of AREAS) {
+    const { nivel } = nivelDaArea(eff, area)
+    if (nivel === 'operate') out.mexe.push(area.rotulo)
+    else if (nivel === 'read') out.ve.push(area.rotulo)
+    else if (nivel === 'personalizado') out.personalizado.push(area.rotulo)
+    else out.naoVe.push(area.rotulo)
+  }
+  return out
+}
+
+const ORDEM_NIVEL: Record<NivelDerivado, number> = { none: 0, read: 1, operate: 2, personalizado: 1 }
+
+/**
+ * Mudanças em frases de gente (sem contagem solta): o que a pessoa passa a
+ * poder e o que deixa de poder, área por área e cadeado por cadeado.
+ */
+export function frasesMudancas(
+  atual: Iterable<string>,
+  alvo: Iterable<string>
+): { ganha: string[]; perde: string[] } {
+  const antes = Array.from(atual)
+  const depois = Array.from(alvo)
+  const ganha: string[] = []
+  const perde: string[] = []
+  for (const area of AREAS) {
+    const de = nivelDaArea(antes, area).nivel
+    const para = nivelDaArea(depois, area).nivel
+    if (de === para) continue
+    if (para === 'personalizado') {
+      ganha.push(`ter ajuste personalizado em ${area.rotulo}`)
+    } else if (de === 'personalizado' || ORDEM_NIVEL[para] > ORDEM_NIVEL[de]) {
+      ganha.push(
+        para === 'operate'
+          ? `mexer em ${area.rotulo}`
+          : para === 'read'
+            ? `ver ${area.rotulo}`
+            : `deixar de ver ${area.rotulo}`
+      )
+      if (para === 'none') perde.push(ganha.pop()!.replace('deixar de ver', 'ver'))
+    } else {
+      perde.push(
+        para === 'none'
+          ? `ver ${area.rotulo}`
+          : `mexer em ${area.rotulo} (passa a só ver)`
+      )
+    }
+  }
+  const cadAntes = cadeadosDe(antes)
+  const cadDepois = cadeadosDe(depois)
+  if (cadAntes.comissoesEstado !== 'on' && cadDepois.comissoesEstado === 'on') {
+    ganha.push('criar e editar comissões de indicadores')
+  }
+  if (cadAntes.comissoesEstado === 'on' && cadDepois.comissoesEstado !== 'on') {
+    perde.push('criar e editar comissões de indicadores')
+  }
+  if (!cadAntes.excluirAlguma && cadDepois.excluirAlguma) ganha.push('excluir registros onde pode mexer')
+  if (cadAntes.excluirAlguma && !cadDepois.excluirAlguma) perde.push('excluir registros')
+  const cofreAntes = antes.filter(ehSlugCofre)
+  const cofreDepois = depois.filter(ehSlugCofre)
+  if (cofreDepois.some((s) => !cofreAntes.includes(s))) ganha.push('usar o cofre de segredos liberado para ela')
+  if (cofreAntes.some((s) => !cofreDepois.includes(s))) perde.push('usar parte do cofre de segredos')
+  if (antes.includes(MINOR_SLUG) && !depois.includes(MINOR_SLUG)) {
+    perde.push('ver o cadastro de menor (cadeado desligado para todo mundo)')
+  }
+  return { ganha, perde }
+}
+
+/** Uma frase só com as mudanças, para conferência e relatório. */
+export function fraseMudancas(nome: string, atual: Iterable<string>, alvo: Iterable<string>): string {
+  const primeiro = nome.trim().split(/\s+/)[0] || nome
+  const { ganha, perde } = frasesMudancas(atual, alvo)
+  const partes: string[] = []
+  if (ganha.length) partes.push(`${primeiro} passa a poder ${juntar(ganha)}`)
+  if (perde.length) partes.push(`${primeiro} deixa de poder ${juntar(perde)}`)
+  if (partes.length === 0) return `${primeiro} continua com o mesmo acesso de hoje.`
+  return partes.join('; ') + '.'
+}
+
+export type ItemHistorico = {
+  action: string
+  performed_by: number | null
+  created_at: string
+  new_data: Record<string, unknown> | null
+}
+
+/** Histórico só da pessoa em foco, quando há uma selecionada. */
+export function filtrarHistorico<T extends ItemHistorico>(itens: T[], userId: number | null): T[] {
+  if (userId == null) return itens
+  return itens.filter((h) => Number(h.new_data?.user_id) === userId)
+}
+
+function listaTraduzida(slugs: unknown, limite = 4): string {
+  if (!Array.isArray(slugs) || slugs.length === 0) return ''
+  const traduzidos = slugs.map((s) => traduzirSlug(String(s)))
+  const visiveis = traduzidos.slice(0, limite)
+  const resto = traduzidos.length - visiveis.length
+  return juntar(visiveis) + (resto > 0 ? ` e mais ${resto} ${resto === 1 ? 'permissão' : 'permissões'}` : '')
+}
+
+/** Uma linha do histórico em linguagem simples, sem slug nem contagem solta. */
+export function traduzirHistorico(item: ItemHistorico, nomeDe: (userId: number) => string): string {
+  const meta = item.new_data || {}
+  const alvoId = Number(meta.user_id)
+  const quem = Number.isFinite(alvoId) && alvoId > 0 ? nomeDe(alvoId) : 'uma pessoa'
+  const por = item.performed_by ? `, aplicado por ${nomeDe(Number(item.performed_by))}` : ''
+  if (item.action === 'access.apply') {
+    const ganha = listaTraduzida(meta.ganha)
+    const perde = listaTraduzida(meta.perde)
+    const partes: string[] = []
+    if (ganha) partes.push(`passou a poder ${ganha}`)
+    if (perde) partes.push(`deixou de poder ${perde}`)
+    const detalhe = partes.length ? `: ${quem} ${partes.join('; ')}` : ` de ${quem}, sem mudança de permissão`
+    return `Acesso atualizado${detalhe}${por}.`
+  }
+  if (item.action === 'access.apply_failed') {
+    const restaurado = meta.restaurado === true
+    return `A atualização do acesso de ${quem} não deu certo${por}. ${
+      restaurado
+        ? 'O acesso anterior foi restaurado e conferido.'
+        : 'Confira o acesso desta pessoa antes de tentar de novo.'
+    }`
+  }
+  if (item.action === 'access.replace') return `Acesso de ${quem} foi substituído${por}.`
+  if (item.action === 'access.set_expiration') {
+    const validade = typeof meta.expiration_date === 'string' ? meta.expiration_date : null
+    return validade
+      ? `Validade do login de ${quem} definida para ${validade.split('-').reverse().join('/')}${por}.`
+      : `Validade do login de ${quem} foi removida (sem vencimento)${por}.`
+  }
+  return `Mudança de acesso registrada para ${quem}${por}.`
+}
+
+/**
+ * Estado inicial da seleção do painel. Trocar de organização volta para
+ * exatamente isto: nenhuma pessoa, alvo, vários ou resultado da
+ * organização anterior atravessa a troca (F4).
+ */
+export type EstadoSelecaoAcessos = {
+  membroId: number | null
+  presetId: string | null
+  alvo: string[]
+  alvoBasePreset: string[]
+  varios: number[]
+  busca: string
+}
+export function estadoInicialAcessos(): EstadoSelecaoAcessos {
+  return { membroId: null, presetId: null, alvo: [], alvoBasePreset: [], varios: [], busca: '' }
 }

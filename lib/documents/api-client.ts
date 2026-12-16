@@ -488,3 +488,33 @@ export async function retryAcervoSave(generatedDocumentId: string): Promise<Batc
     )
   )
 }
+
+export interface SavedClientFieldResult {
+  clientId: number
+  clientName: string
+  column: string
+  label: string
+  value?: string
+}
+
+/**
+ * Botão "Confirmar e gravar no cadastro": grava NA HORA, no clique, com
+ * retorno conferido pelo servidor. Não depende de gerar o documento depois.
+ * Erro volta legível (DocumentsApiError) e nada é marcado como confirmado.
+ */
+export async function saveCompletedClientData(input: {
+  templateId: string
+  clientId: number
+  secondClientId?: number | null
+  values: Record<string, string>
+  replaceFrom?: Record<string, string>
+}): Promise<{ saved: SavedClientFieldResult[] }> {
+  return ensureJson(
+    await fetch('/api/documents/complete-client-data', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+      credentials: 'same-origin',
+    })
+  )
+}

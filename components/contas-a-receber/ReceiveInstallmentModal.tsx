@@ -9,6 +9,9 @@ import { formatCurrency, formatDate, getTodayBR } from '@/lib/utils'
 import { toast } from 'react-hot-toast'
 import { Check, History, Wallet, X } from 'lucide-react'
 import { BTN_PRIMARY_FOOTER, BTN_SECONDARY } from '@/lib/button-styles'
+import { getAppEnv } from '@/lib/env'
+import { getSessionOrganizationId } from '@/lib/session-token'
+import { rpcScoped } from '@/lib/rpc-scope'
 
 const PAYMENT_METHODS = [
   'Dinheiro',
@@ -120,7 +123,7 @@ export const ReceiveInstallmentModal = React.memo(function ReceiveInstallmentMod
     const isPartial = valor < saldo - 0.01
     setProcessing(true)
     try {
-      const { error } = await supabase.rpc('rpc_receber_parcela_com_metodo', {
+      const { error } = await rpcScoped(supabase, 'rpc_receber_parcela_com_metodo', {
         p_installment_id: installment.id,
         p_amount_paid: valor,
         p_date: getTodayBR(),
@@ -131,7 +134,7 @@ export const ReceiveInstallmentModal = React.memo(function ReceiveInstallmentMod
         p_user_id: userId,
         p_interest: 0,
         p_fine: 0,
-      })
+      }, { p_environment: getAppEnv(), p_organization_id: getSessionOrganizationId() })
       if (error) {
         toast.error(error.message || 'Erro ao processar pagamento')
         console.error(error)

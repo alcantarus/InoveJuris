@@ -840,11 +840,15 @@ async function loadGuardians(
     // v_client_guardians nao tem organization_id (risco ja registrado no
     // diagnostico v2); os responsaveis sao reconferidos em clients com
     // organizacao+ambiente logo abaixo.
-    const { data: guardianRows } = await admin
+    const { data: guardianRows, error: guardianError } = await admin
       .from('v_client_guardians')
       .select('relationship_id, client_id, guardian_id, guardian_name, guardian_document, relationship_type, relationship_label, guardianship_type, is_primary, valid_from, valid_until')
       .eq('client_id', clientId)
       .eq('environment', ctx.environment)
+
+    if (guardianError) {
+      throw new Error(`Não foi possível carregar os responsáveis do cliente: ${guardianError.message || 'erro na view v_client_guardians'}`)
+    }
 
     const links = (guardianRows ?? []).map((row: any) => ({
       id: Number(row.relationship_id),

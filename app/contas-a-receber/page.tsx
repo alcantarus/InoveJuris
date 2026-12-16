@@ -23,6 +23,9 @@ import { ReceiveInstallmentModal, type LastPaymentSelection } from '@/components
 import { ReceiptModal } from '@/components/receipts/ReceiptModal'
 import type { ReceiptData } from '@/lib/receipt'
 import { groupReceivables, type StatusGroupKey } from './_lib/receivableGrouping'
+import { getAppEnv } from '@/lib/env'
+import { getSessionOrganizationId } from '@/lib/session-token'
+import { rpcScoped, selectViewScoped } from '@/lib/rpc-scope'
 
 const PAYMENT_METHODS = [
   'Dinheiro',
@@ -437,7 +440,7 @@ export default function ContasAReceberPage() {
     batchProcessingRef.current = true
     setBatchProcessing(true)
     try {
-      const { error } = await supabase.rpc('rpc_receber_parcela_com_metodo', {
+      const { error } = await rpcScoped(supabase, 'rpc_receber_parcela_com_metodo', {
         p_installment_id: current.id,
         p_amount_paid: valor,
         p_date: getTodayBR(),
@@ -450,7 +453,7 @@ export default function ContasAReceberPage() {
         p_user_id: user.id,
         p_interest: 0,
         p_fine: 0,
-      })
+      }, { p_environment: getAppEnv(), p_organization_id: getSessionOrganizationId() })
 
       if (error) throw error
 
@@ -967,10 +970,11 @@ export default function ContasAReceberPage() {
 
   const fetchContracts = React.useCallback(async () => {
     setLoading(true)
-    const { data: summaryData, error: summaryError } = await supabase
-      .from('contract_receivables_summary')
-      .select(`*`)
-      .order('processNumber', { ascending: true })
+    const { data: summaryData, error: summaryError } = await selectViewScoped((withOrg) => {
+      let q = supabase.from('contract_receivables_summary').select(`*`).eq('environment', getAppEnv())
+      if (withOrg) q = q.eq('organization_id', getSessionOrganizationId())
+      return q.order('processNumber', { ascending: true })
+    }, getSessionOrganizationId())
 
     if (summaryError) {
       toast.error('Erro ao buscar contratos')

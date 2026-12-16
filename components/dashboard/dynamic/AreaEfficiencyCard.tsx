@@ -6,18 +6,24 @@ import { BarChart3, Loader2 } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils'
 import { usePrivacyVersion } from '@/lib/usePrivacyVersion'
 import { Modal } from '@/components/Modal'
+import { getAppEnv } from '@/lib/env'
+import { getSessionOrganizationId } from '@/lib/session-token'
+import { selectViewScoped } from '@/lib/rpc-scope'
 
 export function AreaEfficiencyCard() {
   usePrivacyVersion()
   const [efficiency, setEfficiency] = useState<any[]>([])
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   const fetchEfficiency = async () => {
     setLoading(true)
-    const { data, error } = await supabase
-      .from('vw_area_efficiency')
-      .select('law_area, average_ticket')
+    const { data, error } = await selectViewScoped((withOrg) => {
+      let q = supabase.from('vw_area_efficiency').select('law_area, average_ticket').eq('environment', getAppEnv())
+      if (withOrg) q = q.eq('organization_id', getSessionOrganizationId())
+      return q
+    }, getSessionOrganizationId())
 
     if (error) {
       console.warn('Erro ao buscar eficiência por área (vw_area_efficiency):', {
@@ -26,8 +32,10 @@ export function AreaEfficiencyCard() {
         hint: error.hint,
         code: error.code,
       })
+      setLoadError(error.message || 'Erro ao buscar eficiência por área.')
       setEfficiency([])
     } else {
+      setLoadError(null)
       setEfficiency(data || [])
     }
     setLoading(false)
@@ -70,7 +78,10 @@ export function AreaEfficiencyCard() {
               <span className="font-bold text-slate-900">{formatCurrency(Number(area.average_ticket) || 0)}</span>
             </div>
           ))}
-          {efficiency.length === 0 && !loading && (
+          {loadError && !loading && (
+            <div className="text-sm text-red-600">Não foi possível carregar: {loadError}</div>
+          )}
+          {efficiency.length === 0 && !loading && !loadError && (
             <div className="text-sm text-slate-500">Sem dados disponíveis.</div>
           )}
         </div>

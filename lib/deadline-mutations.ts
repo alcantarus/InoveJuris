@@ -4,6 +4,8 @@
 
 import { supabase } from '@/lib/supabase'
 import { getAppEnv } from '@/lib/env'
+import { getSessionOrganizationId } from '@/lib/session-token'
+import { rpcScoped } from '@/lib/rpc-scope'
 
 export interface DeadlineEditTarget {
   id: string | number
@@ -69,7 +71,7 @@ function rpcError(error: any, fallback: string): string {
 }
 
 export async function createDeadlineRecord(input: CreateInput): Promise<{ id?: number; error?: string }> {
-  const { data, error } = await supabase.rpc('create_process_deadline', {
+  const { data, error } = await rpcScoped(supabase, 'create_process_deadline', {
     p_process_id: input.processId,
     p_deadline_at: input.deadlineDate,
     p_description: input.description.trim(),
@@ -79,14 +81,14 @@ export async function createDeadlineRecord(input: CreateInput): Promise<{ id?: n
     p_environment: getAppEnv(),
     p_created_by: input.userId ?? null,
     p_source: input.source || 'prazos',
-  })
+  }, { p_organization_id: getSessionOrganizationId() })
 
   if (error) return { error: rpcError(error, 'Não foi possível criar o prazo.') }
   return { id: (data as any)?.id != null ? Number((data as any).id) : undefined }
 }
 
 export async function updateDeadlineRecord(input: UpdateInput): Promise<{ error?: string }> {
-  const { error } = await supabase.rpc('update_process_deadline', {
+  const { error } = await rpcScoped(supabase, 'update_process_deadline', {
     p_id: Number(input.deadline.id),
     p_environment: getAppEnv(),
     p_deadline_at: input.deadlineDate,
@@ -96,7 +98,7 @@ export async function updateDeadlineRecord(input: UpdateInput): Promise<{ error?
     p_justification: input.justification ?? null,
     p_edited_by: input.userId ?? null,
     p_source: input.source || 'prazos',
-  })
+  }, { p_organization_id: getSessionOrganizationId() })
 
   return error ? { error: rpcError(error, 'Não foi possível salvar o prazo.') } : {}
 }
@@ -105,11 +107,11 @@ export async function confirmDeadlineRecord(
   deadlineId: string | number,
   userId?: number | null
 ): Promise<{ error?: string }> {
-  const { error } = await supabase.rpc('confirm_process_deadline', {
+  const { error } = await rpcScoped(supabase, 'confirm_process_deadline', {
     p_id: Number(deadlineId),
     p_environment: getAppEnv(),
     p_edited_by: userId ?? null,
-  })
+  }, { p_organization_id: getSessionOrganizationId() })
 
   return error ? { error: rpcError(error, 'Não foi possível confirmar o prazo.') } : {}
 }
@@ -120,13 +122,13 @@ export async function deleteDeadlineRecord(
   userId?: number | null,
   source = 'processos'
 ): Promise<{ error?: string }> {
-  const { error } = await supabase.rpc('delete_process_deadline', {
+  const { error } = await rpcScoped(supabase, 'delete_process_deadline', {
     p_id: Number(deadlineId),
     p_environment: getAppEnv(),
     p_edited_by: userId ?? null,
     p_reason: reason,
     p_source: source,
-  })
+  }, { p_organization_id: getSessionOrganizationId() })
 
   return error ? { error: rpcError(error, 'Não foi possível excluir o prazo.') } : {}
 }

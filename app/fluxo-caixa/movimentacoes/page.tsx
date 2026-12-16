@@ -41,6 +41,8 @@ import { Modal } from '@/components/Modal'
 import { NewTransactionModal, type NewTransactionData } from '@/components/cashflow/NewTransactionModal'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { getAppEnv } from '@/lib/env'
+import { getSessionOrganizationId } from '@/lib/session-token'
+import { rpcScoped } from '@/lib/rpc-scope'
 import { useAuth } from '@/lib/auth'
 import { formatDate, formatCurrency, removeAccents } from '@/lib/utils'
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
@@ -264,31 +266,37 @@ export default function MovimentacoesPage() {
         query,
         supabase.from('bank_accounts').select('*').order('name'),
         supabase.from('financial_categories').select('*').order('name'),
-        supabase.rpc('get_financial_summary', {
+        rpcScoped(supabase, 'get_financial_summary', {
           p_start_date: startDate || '1900-01-01',
           p_end_date: endDate || '2100-01-01',
           p_account_id: accountFilter === 'all' ? null : Number(accountFilter),
           p_category_id: categoryFilter === 'all' ? null : Number(categoryFilter),
           p_environment: getAppEnv()
-        }),
-        supabase.rpc('get_financial_chart_data', {
+        }, { p_organization_id: getSessionOrganizationId() }),
+        rpcScoped(supabase, 'get_financial_chart_data', {
           p_start_date: startDate || '1900-01-01',
           p_end_date: endDate || '2100-01-01',
           p_type: 'income',
           p_environment: getAppEnv()
-        }),
-        supabase.rpc('get_financial_chart_data', {
+        }, { p_organization_id: getSessionOrganizationId() }),
+        rpcScoped(supabase, 'get_financial_chart_data', {
           p_start_date: startDate || '1900-01-01',
           p_end_date: endDate || '2100-01-01',
           p_type: 'expense',
           p_environment: getAppEnv()
-        })
+        }, { p_organization_id: getSessionOrganizationId() })
       ])
       
       setTransactions(transRes.data || [])
       setAccounts(accRes.data || [])
       setCategories(catRes.data || [])
 
+      const rpcError = summaryRes.error || incomeRes.error || expenseRes.error
+      if (rpcError) {
+        // Sem fingir zero: o resumo/gráfico não carregou.
+        console.error('Erro ao buscar resumo financeiro:', rpcError.message || rpcError)
+        alert(`Erro ao buscar o resumo financeiro: ${rpcError.message || 'tente novamente.'}`)
+      }
       const summaryData = summaryRes.data || []
       setTotalIncome(Number(summaryData.find((s: any) => s.transaction_type === 'income')?.total_amount || 0))
       setTotalExpense(Number(summaryData.find((s: any) => s.transaction_type === 'expense')?.total_amount || 0))

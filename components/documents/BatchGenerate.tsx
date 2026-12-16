@@ -25,6 +25,7 @@ import {
   generateBatch,
   listDocumentTemplates,
   retryAcervoSave,
+  saveCompletedClientData,
   type BatchFormat,
   type BatchItemInput,
   type BatchReadinessItem,
@@ -129,6 +130,11 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
 
   const [readiness, setReadiness] = useState<Record<string, BatchReadinessItem>>({})
   const [checking, setChecking] = useState(false)
+  const [confirmSaving, setConfirmSaving] = useState<Record<string, boolean>>({})
+  const [confirmError, setConfirmError] = useState<Record<string, string>>({})
+  const [savedRegistryValues, setSavedRegistryValues] = useState<
+    Record<string, Record<string, string>>
+  >({})
   const [checkError, setCheckError] = useState('')
   const [format, setFormat] = useState<BatchFormat>('docx')
   const [saveToAcervo, setSaveToAcervo] = useState(true)
@@ -349,29 +355,78 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
     }))
   }
 
+  // Confirmar GRAVA NA HORA no cadastro (botão promete isso): só marca como
+  // confirmado depois que o servidor confere a gravação. Erro é legível e
+  // nada fica confirmado fingindo que salvou.
+  async function confirmManualValues(
+    item: MatrixItem,
+    fields: Array<{ field: string; label: string; savesToRegistry: boolean }>
+  ) {
+    const pending = fields.filter(
+      (entry) =>
+        (item.manualValues[entry.field] ?? '').trim() !== '' &&
+        !isValueConfirmed(item, entry.field)
+    )
+    if (pending.length === 0 || confirmSaving[item.key]) return
+    const registry = pending.filter((entry) => entry.savesToRegistry)
+    setConfirmSaving((current) => ({ ...current, [item.key]: true }))
+    setConfirmError((current) => ({ ...current, [item.key]: '' }))
+    try {
+      if (registry.length > 0) {
+        const values: Record<string, string> = {}
+        const replaceFrom: Record<string, string> = {}
+        for (const entry of registry) {
+          values[entry.field] = (item.manualValues[entry.field] ?? '').trim()
+          const previous = savedRegistryValues[item.key]?.[entry.field]
+          if (previous) replaceFrom[entry.field] = previous
+        }
+        const result = await saveCompletedClientData({
+          templateId: item.templateId,
+          clientId: item.clientId,
+          secondClientId: item.extras.secondClientId ?? null,
+          values,
+          replaceFrom,
+        })
+        if (result.saved.length === 0) {
+          throw new Error('O servidor não confirmou a gravação no cadastro.')
+        }
+        setSavedRegistryValues((current) => ({
+          ...current,
+          [item.key]: { ...current[item.key], ...values },
+        }))
+      }
+      const next = confirmAllCompletionValues(item, pending)
+      setOverrides((current) => ({
+        ...current,
+        [item.key]: { ...current[item.key], ...next },
+      }))
+    } catch (err) {
+      setConfirmError((current) => ({
+        ...current,
+        [item.key]:
+          err instanceof Error
+            ? `Não gravou no cadastro: ${err.message}`
+            : 'Não gravou no cadastro. Tente de novo.',
+      }))
+    } finally {
+      setConfirmSaving((current) => ({ ...current, [item.key]: false }))
+    }
+  }
+
   function confirmManualValue(
     item: MatrixItem,
     field: string,
     label: string,
     savesToRegistry: boolean
   ) {
-    if (!(item.manualValues[field] ?? '').trim()) return
-    const next = confirmCompletionValue(item, { field, label, savesToRegistry })
-    setOverrides((current) => ({
-      ...current,
-      [item.key]: { ...current[item.key], ...next },
-    }))
+    void confirmManualValues(item, [{ field, label, savesToRegistry }])
   }
 
   function confirmAllManualValues(
     item: MatrixItem,
     fields: Array<{ field: string; label: string; savesToRegistry: boolean }>
   ) {
-    const next = confirmAllCompletionValues(item, fields)
-    setOverrides((current) => ({
-      ...current,
-      [item.key]: { ...current[item.key], ...next },
-    }))
+    void confirmManualValues(item, fields)
   }
 
   function setFileName(item: MatrixItem, value: string) {
@@ -1062,6 +1117,11 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
                                 )}
                               </p>
                             ))}
+                            {confirmError[item.key] && (
+                              <p className="rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+                                {confirmError[item.key]}
+                              </p>
+                            )}
                             {completionFields.map((entry) => {
                               const draft = item.manualValues[entry.field] ?? ''
                               const confirmed = isValueConfirmed(item, entry.field)
@@ -1137,14 +1197,16 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
                                   )}
                                   {confirmed ? (
                                     <p className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
-                                      <CheckCircle2 size={14} /> Confirmado — pode corrigir acima;
-                                      se mudar, confirme de novo.
+                                      <CheckCircle2 size={14} />{' '}
+                                      {entry.savesToRegistry
+                                        ? 'Gravado no cadastro ✓ — pode corrigir acima; se mudar, confirme de novo.'
+                                        : 'Confirmado — pode corrigir acima; se mudar, confirme de novo.'}
                                     </p>
                                   ) : (
                                     <>
                                       <button
                                         type="button"
-                                        disabled={draft.trim() === ''}
+                                        disabled={draft.trim() === '' || confirmSaving[item.key]}
                                         onClick={() =>
                                           confirmManualValue(
                                             item,
@@ -1156,7 +1218,9 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
                                         className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:from-slate-300 disabled:to-slate-300 disabled:text-slate-600"
                                       >
                                         <CheckCircle2 size={16} />{' '}
-                                        {confirmButtonLabel(entry.savesToRegistry)}
+                                        {confirmSaving[item.key]
+                                          ? 'Gravando no cadastro…'
+                                          : confirmButtonLabel(entry.savesToRegistry)}
                                       </button>
                                       {draft.trim() === '' && (
                                         <p className="text-center text-[11px] font-semibold text-amber-700">

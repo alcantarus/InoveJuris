@@ -13,6 +13,7 @@
 // fornecedor fica em estado vazio honesto até a tabela existir.
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { getAppEnv } from '@/lib/env'
+import { rpcScoped, selectViewScoped } from '@/lib/rpc-scope'
 import { getSessionOrganizationId } from '@/lib/session-token'
 import { saveClientGuardians, type GuardianLink } from '@/lib/client-guardians'
 import { generatePortalToken, hashPortalToken, isMissingTokenHashColumn } from '@/lib/portal-indicador'
@@ -46,12 +47,22 @@ export async function fetchParceiros(): Promise<ParceirosData> {
     supabase.from('clients').select('id,name,document,phone,email,type,status,birthDate,isMinor,address,addressNumber,addressComplement,neighborhood,city,uf,cep,civilStatus,nationality,profession,pisNisNit').order('name').limit(2000),
     supabase.from('indicators').select('id,name,cpf,phone,email,pixKey,data_nascimento').order('name').limit(2000),
     trySelect('client_roles'),
-    supabase.from('v_client_guardians').select('*').eq('environment', getAppEnv()).limit(2000),
-    supabase.from('vw_indicator_commission_status').select('total_commission,total_paid,remaining_balance').limit(2000),
+    selectViewScoped((withOrg) => {
+      let q = supabase.from('v_client_guardians').select('*').eq('environment', getAppEnv())
+      if (withOrg) q = q.eq('organization_id', getSessionOrganizationId())
+      return q.limit(2000)
+    }, getSessionOrganizationId()),
+    selectViewScoped((withOrg) => {
+      let q = supabase.from('vw_indicator_commission_status').select('total_commission,total_paid,remaining_balance').eq('environment', getAppEnv())
+      if (withOrg) q = q.eq('organization_id', getSessionOrganizationId())
+      return q.limit(2000)
+    }, getSessionOrganizationId()),
     trySelect('partner_supplier_profiles'),
     trySelect('partner_payables'),
   ])
   if (clientsRes.error) throw new Error(clientsRes.error.message || 'Erro ao carregar parceiros.')
+  if (guardiansRes.error) warnings.push(`Responsáveis não carregados: ${guardiansRes.error.message || 'erro na view v_client_guardians'}`)
+  if (commissionRes.error) warnings.push(`Comissões não carregadas: ${commissionRes.error.message || 'erro na view vw_indicator_commission_status'}`)
   if (!rolesRes.available) warnings.push('Papéis ainda não ativados no banco (client_roles): mostrando clientes e indicadores do cadastro atual.')
   if (!suppliersRes.available) warnings.push('Fornecedores ainda não ativados no banco: a aba fica vazia até a estrutura ser criada.')
   const parceiros = mergeParceiros({
@@ -94,7 +105,7 @@ export async function grantRole(clientId: number, role: ParceiroRole, source = '
   if (await tryBackend(`/api/parceiros/${clientId}/roles`, { method: 'POST', body: JSON.stringify({ role, source }) })) {
     return { error: null }
   }
-  const rpc = await supabase.rpc('grant_client_role', { p_client_id: clientId, p_environment: getAppEnv(), p_role: role, p_source: source })
+  const rpc = await rpcScoped(supabase, 'grant_client_role', { p_client_id: clientId, p_environment: getAppEnv(), p_role: role, p_source: source }, { p_organization_id: getSessionOrganizationId() })
   if (!rpc.error) return { error: null }
   const { error } = await supabase.from('client_roles').insert([{ client_id: clientId, role, source, valid_from: new Date().toISOString().slice(0, 10) }])
   if (!error) return { error: null }
@@ -105,7 +116,7 @@ export async function endRole(clientId: number, role: ParceiroRole, reason: stri
   if (await tryBackend(`/api/parceiros/${clientId}/roles`, { method: 'DELETE', body: JSON.stringify({ role, reason }) })) {
     return { error: null }
   }
-  const rpc = await supabase.rpc('end_client_role', { p_client_id: clientId, p_environment: getAppEnv(), p_role: role, p_reason: reason })
+  const rpc = await rpcScoped(supabase, 'end_client_role', { p_client_id: clientId, p_environment: getAppEnv(), p_role: role, p_reason: reason }, { p_organization_id: getSessionOrganizationId() })
   if (!rpc.error) return { error: null }
   const { error } = await supabase.from('client_roles')
     .update({ valid_until: new Date().toISOString().slice(0, 10) })
@@ -212,7 +223,11 @@ export async function fetchFichaExtras(p: Parceiro) {
     p.clientId ? scoped(supabase.from('processes').select('id,number,type,status,court,phase,comarca,tribunal,distribution_date')).eq('client_id', p.clientId).order('distribution_date', { ascending: false, nullsFirst: false }).limit(100) : Promise.resolve({ data: [] }),
     p.clientId ? scoped(supabase.from('contracts').select('id,contractDate,contractValue,amountReceived,status,product,processNumber,paymentMethod,indicator_id,commissionValue,commissionPercent,indicators(name)')).eq('client_id', p.clientId).order('contractDate', { ascending: false }).limit(100) : Promise.resolve({ data: [] }),
     p.indicatorId ? supabase.from('contracts').select('id,client_id,clients(name),contractDate,contractValue,base_comissao,commissionValue,commissionPercent,commissionPaid,status').eq('indicator_id', p.indicatorId).eq('environment', getAppEnv()).order('contractDate', { ascending: false }).limit(100) : Promise.resolve({ data: [] }),
-    p.indicatorId ? supabase.from('vw_indicator_commission_status').select('*').eq('indicator_id', p.indicatorId) : Promise.resolve({ data: [] }),
+    p.indicatorId ? selectViewScoped((withOrg) => {
+      let q = supabase.from('vw_indicator_commission_status').select('*').eq('indicator_id', p.indicatorId).eq('environment', getAppEnv())
+      if (withOrg) q = q.eq('organization_id', organizationId)
+      return q
+    }, organizationId) : Promise.resolve({ data: [] }),
     p.indicatorId ? fetchIndicatorTokens(p.indicatorId).then((r) => ({ data: r.tokens })) : Promise.resolve({ data: [] }),
     p.indicatorId ? fetchCommissionPayments(p.indicatorId).then((r) => ({ data: r.payments })) : Promise.resolve({ data: [] }),
     p.clientId ? trySelect('partner_payables', '*', 100).then(async (r) => r.available ? scoped(supabase.from('partner_payables').select('*')).eq('client_id', p.clientId).order('due_date', { ascending: true, nullsFirst: false }).limit(100) : { data: [], unavailable: true }) : Promise.resolve({ data: [] }),
@@ -312,14 +327,14 @@ export async function swapGuardians(input: {
     valid_from: link.valid_from || null,
     valid_until: link.valid_until || null,
   }))
-  const v2 = await supabase.rpc('save_client_guardians_v2', {
+  const v2 = await rpcScoped(supabase, 'save_client_guardians_v2', {
     p_client_id: input.clientId,
     p_environment: getAppEnv(),
     p_guardians: payload,
     p_edited_by: input.userId ?? null,
     p_end_reason: input.endReason ?? 'troca_guarda',
     p_proof_document_id: null,
-  })
+  }, { p_organization_id: getSessionOrganizationId() })
   if (!v2.error) return { error: null, usedV2: true }
   const missingFn = /does not exist|schema cache|PGRST202|42883/i.test(String(v2.error.message || ''))
   if (!missingFn) return { error: v2.error.message || String(v2.error), usedV2: false }
@@ -340,12 +355,12 @@ export async function registerCommissionPayment(input: {
   contractId: number; indicatorId: number; amount: number; description?: string | null
 }): Promise<{ error: string | null }> {
   if (!input.amount || input.amount <= 0) return { error: 'Informe um valor válido' }
-  const { error } = await supabase.rpc('app_register_commission_payment', {
+  const { error } = await rpcScoped(supabase, 'app_register_commission_payment', {
     p_contract_id: input.contractId,
     p_indicator_id: input.indicatorId,
     p_amount: input.amount,
     p_description: input.description?.trim() || null,
-  })
+  }, { p_environment: getAppEnv(), p_organization_id: getSessionOrganizationId() })
   return { error: error ? error.message || 'Erro ao registrar pagamento.' : null }
 }
 

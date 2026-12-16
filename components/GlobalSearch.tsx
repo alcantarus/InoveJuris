@@ -6,6 +6,8 @@ import { Search, FileText, User, Briefcase, DollarSign, Loader2, Scale } from 'l
 import { motion, AnimatePresence } from 'motion/react'
 import { supabase } from '@/lib/supabase'
 import { getAppEnv } from '@/lib/env'
+import { getSessionOrganizationId } from '@/lib/session-token'
+import { rpcScoped } from '@/lib/rpc-scope'
 
 export function GlobalSearch() {
   const [isOpen, setIsOpen] = useState(false)
@@ -40,10 +42,10 @@ export function GlobalSearch() {
       setLoading(true)
       try {
         // Buscar todos os resultados usando o RPC accent-insensitive
-        const { data, error } = await supabase.rpc('search_all', { 
+        const { data, error } = await rpcScoped(supabase, 'search_all', {
           p_term: query,
           p_environment: getAppEnv()
-        })
+        }, { p_organization_id: getSessionOrganizationId() })
         
         if (error) throw error
         

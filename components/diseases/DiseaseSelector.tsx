@@ -4,6 +4,9 @@ import React, { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { X, Search } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { getAppEnv } from '@/lib/env'
+import { getSessionOrganizationId } from '@/lib/session-token'
+import { rpcScoped } from '@/lib/rpc-scope'
 
 interface Disease {
   id: string
@@ -21,6 +24,7 @@ export function DiseaseSelector({ selectedDiseases, onDiseaseSelect, onDiseaseRe
   const [searchTerm, setSearchTerm] = useState('')
   const [suggestions, setSuggestions] = useState<Disease[]>([])
   const [isOpen, setIsOpen] = useState(false)
+  const [searchError, setSearchError] = useState<string | null>(null)
 
   useEffect(() => {
     if (searchTerm.length <= 1) {
@@ -29,9 +33,11 @@ export function DiseaseSelector({ selectedDiseases, onDiseaseSelect, onDiseaseRe
 
     let cancelled = false
     const timer = setTimeout(async () => {
-      const { data } = await supabase
-        .rpc('search_diseases', { p_term: searchTerm, p_limit: 5 })
+      const { data, error } = await rpcScoped(supabase, 'search_diseases',
+        { p_term: searchTerm, p_limit: 5 },
+        { p_environment: getAppEnv(), p_organization_id: getSessionOrganizationId() })
       if (!cancelled) {
+        setSearchError(error ? (error.message || 'Erro ao buscar doenças.') : null)
         setSuggestions(data || [])
         setIsOpen(true)
       }
@@ -70,6 +76,9 @@ export function DiseaseSelector({ selectedDiseases, onDiseaseSelect, onDiseaseRe
             }
           }}
         />
+        {searchError && isOpen && (
+          <div className="absolute z-10 w-full bg-white border border-red-200 rounded-lg shadow-lg mt-1 px-4 py-2 text-sm text-red-600">Não foi possível buscar: {searchError}</div>
+        )}
         {isOpen && suggestions.length > 0 && (
           <ul className="absolute z-10 w-full bg-white border border-slate-200 rounded-lg shadow-lg mt-1 max-h-60 overflow-y-auto">
             {suggestions.map((disease) => (

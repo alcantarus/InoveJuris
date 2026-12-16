@@ -2,6 +2,13 @@ import { createClient } from '@supabase/supabase-js'
 import { defaultUrlProd } from './supabase'
 import { getServiceRoleKey } from './supabase-service'
 import { AppEnv } from './env'
+import {
+  injectsEnvironment,
+  injectsOrganization,
+  requiresOrganization,
+  scopeServerWritePayload,
+  tenantScopeMissingMessage,
+} from './tenant-scope'
 
 export type SupabaseServerContext = {
   /**
@@ -12,26 +19,20 @@ export type SupabaseServerContext = {
   environment: AppEnv
   /**
    * Tenant ativo. `null`/omitido só é aceito para operações globais
-   * explícitas (ex.: `users`, `organizations`, `user_sessions`).
+   * explícitas (ex.: `users`, `organizations`, `user_sessions`, catálogo,
+   * membership). Tabela tenant-scoped sem organizationId lança erro
+   * (fail-closed): service_role bypassa RLS, então consultar sem org aqui
+   * era leitura/escrita cross-org sem rede de proteção.
    */
   organizationId?: string | null
 }
 
-const GLOBAL_TABLES = new Set([
-  'users',
-  'user_sessions',
-  'geo_cache',
-  'organizations',
-  'permissions',
-  'client_onboarding_tokens',
-])
-
-// Tabelas sem organization_id (ou com tratamento especial). Evita erro de coluna inexistente
-// ao injetar org automaticamente. Manter pequena e documentada; preferir adicionar coluna org.
-const NO_ORG_INJECTION_TABLES = new Set<string>([
-  // adicionar apenas exceções comprovadas
-])
-
+// Fase 1 — Frente B: mesma classificação e semântica do Proxy do navegador
+// (lib/tenant-scope.ts). Antes este Proxy tinha outra lista de globais
+// (injetava environment onde pode não existir coluna), injetava
+// organization_id em toda tabela não-global (inclusive sem a coluna, ex.
+// audit_logs → 400 potencial) e respeitava environment/organization_id do
+// chamador no insert/upsert enquanto o cliente sobrescrevia.
 export const getSupabaseServer = async (ctx: SupabaseServerContext) => {
   // O parâmetro é obrigatório no tipo; a checagem em runtime protege
   // chamadores JS/legados que consigam contornar o TypeScript.
@@ -46,80 +47,57 @@ export const getSupabaseServer = async (ctx: SupabaseServerContext) => {
 
   const client = createClient(defaultUrlProd, getServiceRoleKey())
 
-  // Proxy que intercepta queries para isolamento lógico.
-  // A5: quando organizationId é fornecido, injeta filtro/injeção de org em tabelas tenant-scoped.
   return new Proxy({} as any, {
     get: (_target, prop) => {
       if (prop === 'from') {
         return (table: string) => {
-          const queryBuilder = client.from(table)
-
-          if (GLOBAL_TABLES.has(table)) {
-            return queryBuilder
+          if (requiresOrganization(table) && !currentOrgId) {
+            throw new Error(
+              `getSupabaseServer: ${tenantScopeMissingMessage(table)} ` +
+                'Informe ctx.organizationId ou restrinja a operação a tabelas globais.'
+            )
           }
 
-          const injectOrg = currentOrgId && !NO_ORG_INJECTION_TABLES.has(table)
+          const queryBuilder = client.from(table)
+          const withScopeFilters = (q: any) => {
+            let scoped = q
+            if (injectsEnvironment(table)) scoped = scoped.eq('environment', currentEnv)
+            if (injectsOrganization(table) && currentOrgId) {
+              scoped = scoped.eq('organization_id', currentOrgId)
+            }
+            return scoped
+          }
 
           return new Proxy(queryBuilder, {
             get: (qbTarget: any, qbProp) => {
               if (qbProp === 'select') {
-                return (...args: any[]) => {
-                  let q = qbTarget.select(...args).eq('environment', currentEnv)
-                  if (injectOrg) q = q.eq('organization_id', currentOrgId)
-                  return q
-                }
+                return (...args: any[]) => withScopeFilters(qbTarget.select(...args))
               }
               if (qbProp === 'update') {
-                return (...args: any[]) => {
-                  let q = qbTarget.update(...args).eq('environment', currentEnv)
-                  if (injectOrg) q = q.eq('organization_id', currentOrgId)
-                  return q
-                }
+                return (data: any, ...args: any[]) =>
+                  withScopeFilters(
+                    qbTarget.update(
+                      scopeServerWritePayload(table, data, currentEnv, currentOrgId),
+                      ...args
+                    )
+                  )
               }
               if (qbProp === 'delete') {
-                return (...args: any[]) => {
-                  let q = qbTarget.delete(...args).eq('environment', currentEnv)
-                  if (injectOrg) q = q.eq('organization_id', currentOrgId)
-                  return q
-                }
+                return (...args: any[]) => withScopeFilters(qbTarget.delete(...args))
               }
               if (qbProp === 'insert') {
-                return (data: any, ...args: any[]) => {
-                  let newData = data
-                  if (Array.isArray(data)) {
-                    newData = data.map((item) => ({
-                      ...item,
-                      environment: item?.environment ?? currentEnv,
-                      ...(injectOrg && item?.organization_id == null ? { organization_id: currentOrgId } : {}),
-                    }))
-                  } else {
-                    newData = {
-                      ...data,
-                      environment: data?.environment ?? currentEnv,
-                      ...(injectOrg && data?.organization_id == null ? { organization_id: currentOrgId } : {}),
-                    }
-                  }
-                  return qbTarget.insert(newData, ...args)
-                }
+                return (data: any, ...args: any[]) =>
+                  qbTarget.insert(
+                    scopeServerWritePayload(table, data, currentEnv, currentOrgId),
+                    ...args
+                  )
               }
               if (qbProp === 'upsert') {
-                return (data: any, ...args: any[]) => {
-                  let newData = data
-                  if (Array.isArray(data)) {
-                    newData = data.map((item) => ({
-                      ...item,
-                      environment: item?.environment ?? currentEnv,
-                      ...(injectOrg && item?.organization_id == null ? { organization_id: currentOrgId } : {}),
-                    }))
-                  } else {
-                    newData = {
-                      ...data,
-                      environment: data?.environment ?? currentEnv,
-                      ...(injectOrg && data?.organization_id == null ? { organization_id: currentOrgId } : {}),
-                    }
-                  }
-                  return qbTarget.upsert(newData, ...args)
-                }
+                return (data: any, ...args: any[]) =>
+                  qbTarget.upsert(
+                    scopeServerWritePayload(table, data, currentEnv, currentOrgId),
+                    ...args
+                  )
               }
 
               const value = Reflect.get(qbTarget, qbProp)

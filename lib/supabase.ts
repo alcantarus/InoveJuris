@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import { getAppEnv } from './env'
 import { getAccessToken, getSessionOrganizationId, getSessionToken, awaitSessionReady } from './session-token'
 import { sanitizeBrowserSelect, stripInssPasswordFromWrite } from './parceiros/privacy'
+import { createTenantGuardProxy } from './tenant-scope'
 
 // Helper to ensure URL is valid or fallback
 const getValidUrl = (url: string | undefined, fallback: string, name: string) => {
@@ -24,54 +25,8 @@ export const defaultKeyProd = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ""
 // We now ONLY use the Production database for both environments (Logical Isolation)
 const clients = new Map<string, any>();
 
-// Somente estas tabelas possuem a coluna organization_id (medido em 26/11/2026).
-// Fora desta lista o Proxy nao injeta o filtro, para nao quebrar consultas.
-const TABELAS_COM_ORGANIZATION_ID = new Set<string>([
-  'bank_accounts',
-  'birthday_messages',
-  'birthday_templates',
-  'client_documents',
-  'client_interactions',
-  'client_onboarding_tokens',
-  'client_relationships',
-  'client_roles',
-  'client_tags',
-  'clients',
-  'partner_alerts',
-  'partner_payables',
-  'partner_supplier_profiles',
-  'shared_custody_waivers',
-  'commission_payments',
-  'contracts',
-  'document_templates',
-  'financial_categories',
-  'financial_transactions',
-  'indicator_tokens',
-  'indicators',
-  'installments',
-  'kanban_boards',
-  'kanban_columns',
-  'law_areas',
-  'lawyers',
-  'legal_contract_workflow',
-  'legal_contracts',
-  'login_attempts',
-  'marketing_logs',
-  'notifications',
-  'payments',
-  'process_deadlines',
-  'processes',
-  'products',
-  'role_permissions',
-  'roles',
-  'system_settings',
-  'tasks',
-  'template_variables',
-  'trusted_devices',
-  'user_roles',
-  'user_sessions',
-  'users',
-]);
+// Classificação de escopo environment+organization: lib/tenant-scope.ts
+// (compartilhada com lib/supabase-server.ts; fail-closed sem organização).
 
 // Token de sessão (F4b-2b / Fase A). Sem token, a requisição sai como hoje.
 // Com token, o Bearer da chave publicável é substituído pelo JWT de sessão.
@@ -162,106 +117,39 @@ export const supabase = new Proxy({} as any, {
     const currentEnv = getAppEnv() // 'production' or 'test'
 
     if (prop === 'from') {
-      return (table: string) => {
-        const queryBuilder = client.from(table)
-        const currentOrg = TABELAS_COM_ORGANIZATION_ID.has(table)
-          ? getSessionOrganizationId()
-          : null
-
-        // The following tables are global or handle isolation differently:
-        // 'users' is shared across environments
-        // 'user_sessions' is global to track all logins
-        // 'geo_cache' is a global IP cache
-        // 'organizations', 'permissions' e 'permission_aliases' são catálogo
-        // global: o Proxy não filtra por ambiente. app_get_rbac() já lê
-        // permissions sem filtro; filtrar só no cliente deixava /usuarios sem
-        // slugs em `test`. permission_aliases só tem legacy_slug/new_slug (não
-        // possui coluna environment) e o filtro gerava 400 no /organizacao.
-        // 'client_onboarding_tokens' e 'indicator_tokens' são tabelas de link
-        // público: o token já limita o registro, e o indicador não tem ambiente
-        // selecionado no navegador.
-        // 'tasks' is currently not partitioned by environment.
-        // Desde a F7 todas as views expoem a coluna 'environment', entao o
-        // filtro abaixo se aplica a todas elas: uma regra unica, sem excecoes.
-        const semEscopoAutomatico =
-          table === 'users' ||
-          table === 'user_sessions' ||
-          table === 'geo_cache' ||
-          table === 'organizations' ||
-          table === 'permissions' ||
-          table === 'permission_aliases' ||
-          table === 'client_onboarding_tokens' ||
-          table === 'indicator_tokens' ||
-          table === 'contract_diseases'
-
-        // Proxy recursivo com duas guardas:
-        // 1. isolamento environment+organization (só nas tabelas escopadas);
-        // 2. contenção de segredo (TODAS as tabelas, inclusive as sem escopo):
-        //    select é reescrito sem clients.inssPassword / users.password /
-        //    users.mfa_secret antes de sair do navegador, e escrita em clients
-        //    nunca carrega inssPassword — senha do Meu INSS só pelo Cofre
-        //    auditado (lib/cofre). Ver lib/parceiros/privacy.ts.
-        const createGuardProxy = (builder: any): any => {
-          return new Proxy(builder, {
-            get: (target, prop) => {
-              const value = Reflect.get(target, prop);
-
-              if (typeof value === 'function') {
-                return (...args: any[]) => {
-                  let result;
-
-                  if (prop === 'insert' || prop === 'upsert') {
-                    const data = table === 'clients' ? stripInssPasswordFromWrite(args[0]) : args[0];
-                    if (semEscopoAutomatico) {
-                      result = target[prop](data, ...args.slice(1));
-                    } else {
-                      const orgField = currentOrg ? { organization_id: currentOrg } : {};
-                      const newData = Array.isArray(data)
-                        ? data.map((item: any) => ({ ...item, environment: currentEnv, ...orgField }))
-                        : { ...data, environment: currentEnv, ...orgField };
-                      result = target[prop](newData, ...args.slice(1));
-                    }
-                  } else if (prop === 'select') {
-                    const columns = sanitizeBrowserSelect(table, args[0]);
-                    result = target[prop](columns, ...args.slice(1));
-                    if (!semEscopoAutomatico) {
-                      result = result.eq('environment', currentEnv);
-                      if (currentOrg) result = result.eq('organization_id', currentOrg);
-                    }
-                  } else if (prop === 'update' || prop === 'delete') {
-                    const payload = prop === 'update' && table === 'clients'
-                      ? stripInssPasswordFromWrite(args[0])
-                      : args[0];
-                    result = prop === 'update'
-                      ? target[prop](payload, ...args.slice(1))
-                      : target[prop](...args);
-                    if (!semEscopoAutomatico) {
-                      result = result.eq('environment', currentEnv);
-                      if (currentOrg) result = result.eq('organization_id', currentOrg);
-                    }
-                  } else {
-                    // For other methods (eq, order, limit, etc.), just execute them
-                    result = value.apply(target, args);
-                  }
-
-                  // If the result is a query builder or filter builder, wrap it again to maintain the proxy chain
-                  if (result && typeof result === 'object' && typeof result.then === 'function') {
-                    return createGuardProxy(result);
-                  }
-
-                  return result;
-                };
-              }
-              return value;
+      return (table: string) =>
+        // Duas guardas, nesta ordem:
+        // 1. isolamento environment+organization fail-closed
+        //    (lib/tenant-scope.ts): tabela tenant-scoped sem organização na
+        //    sessão devolve erro legível e nenhuma requisição sai — antes a
+        //    query ia só com environment (leitura cross-org silenciosa).
+        //    Exceções documentadas em tenant-scope.ts (catálogo global,
+        //    identidade/bootstrap, link público por token, membership).
+        // 2. contenção de segredo da Fase 0 (TODAS as tabelas, inclusive as
+        //    sem escopo): select reescrito sem clients.inssPassword /
+        //    users.password / users.mfa_secret, e escrita em clients nunca
+        //    carrega inssPassword — senha do Meu INSS só pelo Cofre auditado.
+        createTenantGuardProxy(client.from(table), {
+          table,
+          environment: currentEnv,
+          getOrganizationId: getSessionOrganizationId,
+          // Páginas consultam antes de o bootstrap validar a sessão; o
+          // filtro de organização é aplicado na execução, após esta espera.
+          awaitReady: async () => {
+            if (typeof window !== 'undefined' && !getSessionToken() && !getAccessToken()) {
+              await awaitSessionReady()
             }
-          });
-        };
-
-        return createGuardProxy(queryBuilder);
-      }
+          },
+          sanitizeSelect: (t, columns) => sanitizeBrowserSelect(t, columns as any),
+          stripWriteSecrets: (t, data) =>
+            t === 'clients' ? stripInssPasswordFromWrite(data) : data,
+        })
     }
-    
-    // RPC calls should not be intercepted by the environment filter
+
+    // rpc() passa direto: o isolamento é responsabilidade de cada função
+    // (claims do JWT + parâmetros p_environment/p_organization_id). RPC de
+    // negócio nova deve validar organization+environment no banco — ver
+    // diagnóstico Fase 1; não há como injetar escopo genericamente aqui.
     if (prop === 'rpc') {
       return client.rpc.bind(client)
     }

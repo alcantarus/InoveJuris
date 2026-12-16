@@ -11,6 +11,8 @@ import { getAppEnv, type AppEnv } from '@/lib/env'
 import { activeRoles, filterByRoles, type ClientRoleRow, type PartnerRole } from '@/lib/parceiros/roles'
 import { normalizeDocument } from '@/lib/parceiros/document'
 import { sanitizeBrowserSelect, stripSensitiveFields } from '@/lib/parceiros/privacy'
+import { getSessionOrganizationId } from '@/lib/session-token'
+import { rpcScoped } from '@/lib/rpc-scope'
 
 export type { PartnerRole }
 export { filterByRoles }
@@ -147,15 +149,15 @@ export async function getPerson(id: number, env: AppEnv = getAppEnv()): Promise<
 
 /** Concede papel via RPC F1. Pré-SQL retorna erro explícito (não finge). */
 export async function grantClientRole(clientId: number, role: PartnerRole, source = 'manual'): Promise<{ error: string | null }> {
-  const { error } = await supabase.rpc('grant_client_role', {
+  const { error } = await rpcScoped(supabase, 'grant_client_role', {
     p_client_id: clientId, p_environment: getAppEnv(), p_role: role, p_source: source,
-  })
+  }, { p_organization_id: getSessionOrganizationId() })
   return { error: error ? (error.message || String(error)) : null }
 }
 
 export async function endClientRole(clientId: number, role: PartnerRole): Promise<{ error: string | null }> {
-  const { error } = await supabase.rpc('end_client_role', {
+  const { error } = await rpcScoped(supabase, 'end_client_role', {
     p_client_id: clientId, p_environment: getAppEnv(), p_role: role,
-  })
+  }, { p_organization_id: getSessionOrganizationId() })
   return { error: error ? (error.message || String(error)) : null }
 }

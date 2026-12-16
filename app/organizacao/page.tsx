@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import DashboardLayout from '../dashboard-layout'
-import { ModuleHeader } from '@/components/ModuleHeader'
 import {
   Activity, AlertTriangle, ArrowLeft, ArrowRight, Briefcase, Building2, Check, ChevronDown, HelpCircle, KeyRound, MailPlus, Pencil,
   Plus, RotateCcw, Search, Settings2, Shield, ShieldCheck, UserPlus, Users, X, type LucideIcon,
@@ -44,6 +43,7 @@ type Person = {
   is_shared_account?: boolean | null
   mfa_required?: boolean | null
   mfa_enabled?: boolean | null
+  is_superadmin?: boolean | null
   companies?: Array<{
     id: string
     name: string
@@ -53,6 +53,7 @@ type Person = {
     areas_enabled?: number
     access_mode?: string
     is_admin?: boolean
+    is_superadmin?: boolean
   }>
 }
 type OverviewOrganization = {
@@ -98,7 +99,7 @@ const ESTADO_TONE: Record<string, string> = {
 }
 
 function estadoAcesso(expiration?: string | null): { label: string; tone: 'ok' | 'warn' | 'bad' | 'muted' } {
-  if (!expiration) return { label: 'Nunca expira', tone: 'muted' }
+  if (!expiration) return { label: 'Ativa · sem validade', tone: 'ok' }
   const hoje = new Date()
   hoje.setHours(0, 0, 0, 0)
   const data = new Date(expiration)
@@ -331,25 +332,6 @@ const MODULE_IMPACT: Record<string, { entity: string; readSurface: string; note?
   tasks:           { entity: 'tarefas', readSurface: 'o kanban e as tarefas do dashboard', note: 'As chaves tasks.* foram criadas no Lote 3; a RLS de tasks ainda é a legada (allow-all).' },
 }
 
-const PERSONAS: Array<{ label: string; profile: string; keys: string[] }> = [
-  {
-    label: 'Estagiário José', profile: 'Estagiário',
-    keys: ['dashboard.read', 'clients.read', 'clients.create', 'clients.update', 'contracts.read', 'contracts.create', 'contracts.update', 'processes.read', 'prazos.read', 'calendario.read', 'documents.read'],
-  },
-  {
-    label: 'Secretária Maria', profile: 'Secretária',
-    keys: ['dashboard.read', 'clients.read', 'clients.update', 'prazos.read', 'prazos.update', 'calendario.read', 'calendario.update', 'indicators.read', 'documents.read'],
-  },
-  {
-    label: 'Advogado José', profile: 'Advogado',
-    keys: ['dashboard.read', 'clients.read', 'clients.create', 'clients.update', 'lawyers.read', 'lawyers.create', 'lawyers.update', 'processes.read', 'processes.create', 'processes.update', 'contracts.read', 'contracts.create', 'contracts.update', 'receivables.read', 'cashflow.read', 'prazos.read', 'prazos.create', 'prazos.update', 'calendario.read', 'calendario.create', 'calendario.update', 'publicacoes.read', 'documents.read', 'documents.create', 'documents.update', 'indicators.read', 'reports.read'],
-  },
-  {
-    label: 'Anderson · tudo', profile: 'Administrador',
-    keys: (MODULES.flatMap(m => m.actions.map(a => a[1])) as string[]).concat(['indicators.read', 'members.manage', 'backup.create']),
-  },
-]
-
 const FLAG_MAP: Record<string, string> = {
   'dashboard.read': 'canAccessDashboard',
   'clients.read': 'canAccessClients',
@@ -429,6 +411,16 @@ export default function OrganizacaoPage() {
   const [membroAcesso, setMembroAcesso] = useState<number | null>(null)
   const [inviteOpen, setInviteOpen] = useState(false)
   const [inviteHighlight, setInviteHighlight] = useState<string | null>(null)
+  // Confirmações em modal Synapse (nunca window.confirm), nomeando pessoa,
+  // organização e ambiente da ação.
+  const [confirmacao, setConfirmacao] = useState<{
+    titulo: string
+    mensagem: string
+    confirmarLabel: string
+    perigo?: boolean
+    executar: () => Promise<void>
+  } | null>(null)
+  const [confirmando, setConfirmando] = useState(false)
   const [people, setPeople] = useState<Person[]>([])
   const [overview, setOverview] = useState<Overview | null>(null)
   const [mfaBusy, setMfaBusy] = useState<number | null>(null)
@@ -439,7 +431,7 @@ export default function OrganizacaoPage() {
   const [envFilter, setEnvFilter] = useState<'all' | 'prod' | 'demo' | 'none'>('all')
   const [orgFilter, setOrgFilter] = useState<string>('all')
   const [perfilFilter, setPerfilFilter] = useState<string>('all')
-  const [statusFilter, setStatusFilter] = useState<'all' | 'ativos' | 'expirados'>('all')
+  const [statusFilter, setStatusFilter] = useState<'all' | 'ativos' | 'expirando' | 'expirados' | 'administradores'>('all')
   const [loading, setLoading] = useState(true)
   // Perfis: mostra o ambiente ativo por padrão; o toggle revela o outro.
   const [activeEnv, setActiveEnv] = useState<'production' | 'test'>('production')
@@ -480,7 +472,7 @@ export default function OrganizacaoPage() {
   const [step, setStep] = useState(1)
   // Quatro passos: quem é → organização → perfil pronto → conferir e convidar.
   const grupoAtual = Math.min(4, Math.max(1, step))
-  const irParaGrupo = (g: number) => setStep(Math.min(4, Math.max(1, g)))
+  // irParaGrupo é definido mais abaixo, junto da validação por passo.
   const [form, setForm] = useState({
     personId: null as number | null,
     name: '', email: '', password: '',
@@ -975,6 +967,51 @@ export default function OrganizacaoPage() {
     ? (people.find(p => Number(p.id) === Number(form.personId))?.companies || [])
     : []
 
+  // Validação por passo: avançar (Continuar ou tocar numa pílula) só passa
+  // com o passo atual válido. Voltar é sempre livre.
+  const validarPasso = (g: number): string | null => {
+    if (g === 1) {
+      if (!form.name.trim()) return 'Informe o nome completo da pessoa.'
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) return 'Informe um e-mail válido — ele é o login da pessoa.'
+      const dup = emailDuplicado(form.email, people, form.personId)
+      if (dup) return `Este e-mail já é de ${dup.name}. Não crie outra conta: feche e use "Gerenciar acessos" na lista de Pessoas.`
+      if (!form.personId && form.password.length < 12) return 'Defina uma senha com pelo menos 12 caracteres (ou toque em Gerar).'
+      if (form.password && form.password.length < 12) return 'A senha precisa de pelo menos 12 caracteres.'
+      if (!form.neverExpires && !form.expiration_date) return 'Escolha a data de validade ou marque "Sem validade".'
+      return null
+    }
+    if (g === 2) {
+      if (editingMember) return null
+      if (form.companyMode === 'new') {
+        if (!canManageOrganizations) return 'Apenas Administrador e Anderson podem criar organizações.'
+        if (!form.newCompanyName.trim()) return 'Informe o nome da nova organização.'
+        return null
+      }
+      if (!form.companyId) return 'Escolha a organização onde a pessoa vai trabalhar.'
+      return null
+    }
+    if (g === 3) {
+      if (form.profileMode === 'new') {
+        if (!form.newProfileName.trim()) return 'Dê um nome ao perfil novo.'
+        if (effectiveKeys.length === 0) return 'Abra "Ajuste avançado" e escolha o que esse perfil novo pode fazer.'
+        return null
+      }
+      if (!form.profileId) return 'Escolha um perfil pronto para a pessoa.'
+      return null
+    }
+    return null
+  }
+  const irParaGrupo = (g: number) => {
+    const alvo = Math.min(4, Math.max(1, g))
+    if (alvo > grupoAtual) {
+      for (let passo = grupoAtual; passo < alvo; passo += 1) {
+        const erro = validarPasso(passo)
+        if (erro) { toast.error(erro); setStep(passo); return }
+      }
+    }
+    setStep(alvo)
+  }
+
   // Convite da mesma pessoa para outra organização, reaproveitando o
   // assistente: identidade já preenchida, vínculo novo na organização alvo.
   const convidarParaOrganizacao = (person: Person, organizationId: string) => {
@@ -1097,7 +1134,7 @@ export default function OrganizacaoPage() {
     const name = onboardingForm.name.trim()
     if (!name) { toast.error('Informe o nome da organização.'); return }
     const skipAdmin = Boolean(opts?.skipAdmin)
-    if (!skipAdmin && !onboardingForm.adminUserId) { toast.error('Selecione o administrador inicial ou use "Criar sem admin inicial".'); return }
+    if (!skipAdmin && !onboardingForm.adminUserId) { toast.error('Selecione o administrador inicial ou use "Criar sem administrador inicial".'); return }
     setOnboardingSaving(true)
     setOnboardingResult(null)
     try {
@@ -1147,8 +1184,8 @@ export default function OrganizacaoPage() {
         message: !adminLinked
           ? 'Organização criada. Você pode adicionar membros e configurar acessos pelo painel da organização.'
           : adminProfileName
-            ? `Organização criada. Admin inicial vinculado com perfil "${adminProfileName}".`
-            : 'Organização criada e admin vinculado. Nenhum perfil "Administrador" encontrado para atribuição automática; ajuste na aba Acessos.',
+            ? `Organização criada. Administrador inicial vinculado com o perfil "${adminProfileName}".`
+            : 'Organização criada e administrador vinculado. Nenhum perfil "Administrador" encontrado para aplicar automaticamente; ajuste na aba Acessos.',
       })
       toast.success(adminLinked ? 'Organização criada com administrador inicial.' : 'Organização criada.')
     } catch (err) {
@@ -1239,7 +1276,7 @@ export default function OrganizacaoPage() {
           allow,
           deny: [],
         })
-        toast.message('Modo compatível: a remoção de chaves herdadas do perfil exige o SQL da Fase 3.')
+        toast.message('Modo compatível: remover um acesso herdado do perfil ainda depende de uma atualização do banco.')
       }
 
       // 2) Compatibilidade: grava as 12 chaves legadas quando a RPC aceitar.
@@ -1255,7 +1292,7 @@ export default function OrganizacaoPage() {
         /* regra antiga nao se aplica a este usuario */
       }
 
-      toast.success(`Acesso salvo: ${allow.length} ações CRUD · 12 chaves ${legado}.`)
+      toast.success(`Acesso salvo: ${allow.length} acessos atuais · 12 acessos antigos ${legado}.`)
       // O efetivo mudou: descarta o cache de membros para a proxima leitura.
       membersCache.current.clear()
       await loadLegacyTargets()
@@ -1293,17 +1330,21 @@ export default function OrganizacaoPage() {
     void openWizard()
   }
 
-  const removeMember = async (member: Member) => {
-    if (!window.confirm(`Revogar o vínculo de ${member.name} com esta organização? A pessoa continua cadastrada no sistema.`)) return
-    try {
-      await membersApi('remove', { user_id: member.user_id })
-      toast.success('Vínculo revogado.')
-      membersCache.current.delete(selectedCompany)
-      await loadMembers(selectedCompany, { force: true })
-      await load({ silent: true })
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Não foi possível revogar.')
-    }
+  const removeMember = (member: Member) => {
+    const org = companies.find(c => c.id === selectedCompany)
+    setConfirmacao({
+      titulo: 'Revogar vínculo',
+      mensagem: `Revogar o vínculo de ${member.name} com ${org?.name || 'esta organização'} (${org?.is_demo ? 'homologação' : 'produção'})? A pessoa continua cadastrada no sistema e pode ser adicionada de novo depois.`,
+      confirmarLabel: 'Revogar vínculo',
+      perigo: true,
+      executar: async () => {
+        await membersApi('remove', { user_id: member.user_id })
+        toast.success('Vínculo revogado.')
+        membersCache.current.delete(selectedCompany)
+        await loadMembers(selectedCompany, { force: true })
+        await load({ silent: true })
+      },
+    })
   }
 
   const toggleKey = (key: string, kind: 'allow' | 'deny') => {
@@ -1316,29 +1357,11 @@ export default function OrganizacaoPage() {
     }
   }
 
-  const applyPersona = (persona: typeof PERSONAS[number]) => {
-    const company = companies.find(c => c.id === form.companyId)
-    const companyEnv = form.companyMode === 'new' ? (form.newCompanyDemo ? 'test' : 'production') : (company?.is_demo ? 'test' : 'production')
-    const match = profiles.find(p => p.name.toLowerCase() === persona.profile.toLowerCase() && p.environment === companyEnv)
-      || profiles.find(p => p.name.toLowerCase() === persona.profile.toLowerCase())
-    if (match) {
-      set('profileId', match.id)
-      set('profileMode', 'existing')
-      setAllow([])
-      setDeny([])
-      // Se o perfil não tiver exatamente as chaves do preset, aplica diferença como overrides
-      const base = new Set(match.keys || [])
-      const target = new Set(persona.keys)
-      const nextAllow = persona.keys.filter(k => !base.has(k))
-      const nextDeny = (match.keys || []).filter(k => !target.has(k))
-      setAllow(Array.from(new Set(nextAllow)))
-      setDeny(Array.from(new Set(nextDeny)))
-      return
-    }
-    applyPresetKeys(persona.keys)
-  }
-
   const saveAll = async () => {
+    for (let passo = 1; passo <= 3; passo += 1) {
+      const erro = validarPasso(passo)
+      if (erro) { toast.error(erro); setStep(passo); return }
+    }
     if (!editingMember && form.companyMode === 'new' && !canManageOrganizations) {
       toast.error('Apenas Administrador e Anderson podem criar organizações.')
       return
@@ -1502,12 +1525,42 @@ export default function OrganizacaoPage() {
           deny: Array.from(new Set([...denyPayload, MINOR_SLUG])),
         })
       }
+      // Perfil Administrador trabalha em todas as áreas jurídicas: grava
+      // all_enabled quando a organização é a da sessão (a API de áreas só
+      // grava nela). Fora da sessão, avisa sem fingir sucesso.
+      const avisosAreas: string[] = []
+      const gravarTodasAreas = async (orgId: string, nomePerfil: string) => {
+        if (!nomePerfil.toLowerCase().includes('administrador')) return
+        const orgNome = companies.find(c => c.id === orgId)?.name || 'a organização'
+        if (orgId !== activeOrganizationId) {
+          avisosAreas.push(`As áreas de ${form.name.trim()} em ${orgNome} ainda não foram liberadas: entre nessa organização no sistema e abra "Gerenciar acessos" para marcar "Todas as áreas".`)
+          return
+        }
+        try {
+          await postJson('/api/multiarea/acesso-usuario', {
+            action: 'save',
+            user_id: userId,
+            organization_id: orgId,
+            access_mode: 'all_enabled',
+            law_area_ids: [],
+          })
+        } catch (err) {
+          avisosAreas.push(`Não foi possível liberar todas as áreas em ${orgNome}: ${err instanceof Error ? err.message : 'falha na gravação'}. Ajuste em "Gerenciar acessos".`)
+        }
+      }
+      await gravarTodasAreas(organizationId, profileName)
+      for (const orgId of extras) {
+        const perfilExtraNome = profiles.find(p => p.id === (lotePerfis[orgId] ?? profileId))?.name || profileName
+        await gravarTodasAreas(orgId, perfilExtraNome)
+      }
+
       setLoteOrgs([])
       setLotePerfis({})
 
       toast.success(extras.length
         ? `Pessoa, organização, perfil e permissões salvos · +${extras.length} organização(ões) no mesmo convite.`
         : 'Pessoa, organização, perfil e permissões salvos em uma única operação.')
+      if (avisosAreas.length) toast.warning(avisosAreas.join(' '), { duration: 12000 })
       setWizard(false)
       membersCache.current.delete(organizationId)
       await load({ silent: true })
@@ -1529,9 +1582,19 @@ export default function OrganizacaoPage() {
     if (envFilter === 'none' && (prod || demo)) return false
     if (orgFilter !== 'all' && !(p.companies || []).some(c => c.id === orgFilter)) return false
     if (perfilFilter !== 'all' && !(p.companies || []).some(c => c.profile === perfilFilter)) return false
-    const expirado = Boolean(p.expiration_date && new Date(p.expiration_date) < new Date())
+    const diasParaExpirar = (() => {
+      if (!p.expiration_date) return null
+      const hoje = new Date(); hoje.setHours(0, 0, 0, 0)
+      const data = new Date(p.expiration_date)
+      if (Number.isNaN(data.getTime())) return null
+      data.setHours(0, 0, 0, 0)
+      return Math.round((data.getTime() - hoje.getTime()) / 86400000)
+    })()
+    const expirado = diasParaExpirar !== null && diasParaExpirar < 0
     if (statusFilter === 'ativos' && expirado) return false
+    if (statusFilter === 'expirando' && !(diasParaExpirar !== null && diasParaExpirar >= 0 && diasParaExpirar <= 30)) return false
     if (statusFilter === 'expirados' && !expirado) return false
+    if (statusFilter === 'administradores' && !(p.is_superadmin || (p.companies || []).some(c => c.is_admin || c.is_superadmin))) return false
     return true
   })
 
@@ -1589,24 +1652,53 @@ export default function OrganizacaoPage() {
     }
   }
 
+  const limparFiltrosPessoas = () => {
+    setSearch('')
+    setEnvFilter('all')
+    setOrgFilter('all')
+    setPerfilFilter('all')
+    setStatusFilter('all')
+  }
+  const filtrosPessoasAtivos = Boolean(search.trim()) || envFilter !== 'all' || orgFilter !== 'all' || perfilFilter !== 'all' || statusFilter !== 'all'
+
+  // Organização em foco para a pessoa: a filtrada, senão a selecionada,
+  // senão a primeira do vínculo. Ações nunca caem na companies[0] à toa.
+  const orgPreferida = (p: Person) => {
+    const empresas = p.companies || []
+    return empresas.find(c => orgFilter !== 'all' && c.id === orgFilter)
+      || empresas.find(c => c.id === selectedCompany)
+      || empresas[0]
+  }
+  const ehAdministrador = (p: Person, c?: NonNullable<Person['companies']>[number]) =>
+    Boolean(p.is_superadmin || c?.is_admin || c?.is_superadmin)
+
   const areasDaPessoa = (p: Person): { label: string; detalhe: string } => {
     const empresas = p.companies || []
-    if (empresas.length === 0) return { label: '—', detalhe: 'Sem vínculo com organização' }
-    const preferida = empresas.find(c => c.id === selectedCompany) || empresas[0]
-    if (preferida.access_mode === 'all_enabled') {
-      return { label: 'Todas', detalhe: `${preferida.name}: todas as ${preferida.areas_enabled ?? 0} áreas habilitadas` }
+    if (empresas.length === 0) return { label: 'Sem vínculo', detalhe: 'Sem vínculo com organização' }
+    const ambiente = (c: NonNullable<Person['companies']>[number]) => c.is_demo ? 'homologação' : 'produção'
+    const textoDe = (c: NonNullable<Person['companies']>[number]) => {
+      if (ehAdministrador(p, c) || c.access_mode === 'all_enabled') return 'todas as áreas'
+      if (c.areas_enabled == null || !(c.areas_granted ?? 0)) return 'áreas não configuradas'
+      return `trabalha em ${c.areas_granted} de ${c.areas_enabled} áreas`
     }
-    if (preferida.areas_enabled == null) return { label: '—', detalhe: `${preferida.name}: acesso por área não carregado` }
+    const detalhe = empresas.map(c => `${c.name} (${ambiente(c)}): ${textoDe(c)}`).join(' · ')
+    const preferida = orgPreferida(p) || empresas[0]
+    if (ehAdministrador(p, preferida) || preferida.access_mode === 'all_enabled') {
+      return { label: 'Todas as áreas', detalhe }
+    }
+    if (preferida.areas_enabled == null || !(preferida.areas_granted ?? 0)) {
+      return { label: 'Áreas não configuradas', detalhe }
+    }
     return {
-      label: `${preferida.areas_granted ?? 0} de ${preferida.areas_enabled}`,
-      detalhe: empresas.map(c => `${c.name}: ${c.access_mode === 'all_enabled' ? 'todas' : `${c.areas_granted ?? 0} de ${c.areas_enabled ?? 0}`}`).join(' · '),
+      label: `Trabalha em ${preferida.areas_granted} de ${preferida.areas_enabled} áreas`,
+      detalhe,
     }
   }
 
   // Gerenciar acessos leva direto ao painel de Acessos, já na organização da
   // pessoa (produção ou homologação explícitas no topo do painel).
   const abrirAcessos = async (person: Person) => {
-    const org = (person.companies || [])[0]
+    const org = orgPreferida(person)
     if (!org) {
       toast.error('Esta pessoa ainda não tem organização. Convide-a para uma organização primeiro.')
       return
@@ -1617,8 +1709,8 @@ export default function OrganizacaoPage() {
     await loadMembers(org.id, { force: true })
   }
 
-  const alterarValidade = async (person: Person, modo: 'renovar' | 'desativar') => {
-    const org = (person.companies || [])[0]
+  const alterarValidade = (person: Person, modo: 'renovar' | 'desativar') => {
+    const org = orgPreferida(person)
     if (!org) {
       toast.error('Esta pessoa ainda não tem organização para conferir a validade.')
       return
@@ -1626,75 +1718,98 @@ export default function OrganizacaoPage() {
     const hoje = new Date()
     hoje.setHours(0, 0, 0, 0)
     let novaData: string
+    let mensagem: string
     if (modo === 'renovar') {
       const base = person.expiration_date ? new Date(person.expiration_date) : hoje
       const inicio = base.getTime() > hoje.getTime() ? base : hoje
       const fim = new Date(inicio.getTime() + 90 * 86400000)
       novaData = fim.toISOString().slice(0, 10)
-      if (!window.confirm(`Renovar o acesso de ${person.name} por mais 90 dias, até ${fim.toLocaleDateString('pt-BR')}?`)) return
+      mensagem = `Renovar o acesso de ${person.name} em ${org.name} (${org.is_demo ? 'homologação' : 'produção'}) por mais 90 dias, até ${fim.toLocaleDateString('pt-BR')}?`
     } else {
       const ontem = new Date(hoje.getTime() - 86400000)
       novaData = ontem.toISOString().slice(0, 10)
-      if (!window.confirm(`Desativar o login de ${person.name}? A pessoa não consegue mais entrar. O cadastro e os vínculos continuam guardados e dá para renovar depois.`)) return
+      mensagem = `Desativar o login de ${person.name} (vínculo em ${org.name}, ${org.is_demo ? 'homologação' : 'produção'})? A pessoa não consegue mais entrar. O cadastro e os vínculos continuam guardados e dá para renovar depois.`
     }
-    try {
-      await unified('set_expiration', {
-        user_id: person.id,
-        organization_id: org.id,
-        environment: org.is_demo ? 'test' : 'production',
-        expiration_date: novaData,
-      })
-      toast.success(modo === 'renovar' ? `Acesso de ${person.name} renovado.` : `Login de ${person.name} desativado.`)
-      await load({ silent: true })
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Não foi possível alterar a validade.')
-    }
+    setConfirmacao({
+      titulo: modo === 'renovar' ? 'Renovar acesso' : 'Desativar login',
+      mensagem,
+      confirmarLabel: modo === 'renovar' ? 'Renovar por 90 dias' : 'Desativar login',
+      perigo: modo === 'desativar',
+      executar: async () => {
+        await unified('set_expiration', {
+          user_id: person.id,
+          organization_id: org.id,
+          environment: org.is_demo ? 'test' : 'production',
+          expiration_date: novaData,
+        })
+        toast.success(modo === 'renovar' ? `Acesso de ${person.name} renovado.` : `Login de ${person.name} desativado.`)
+        await load({ silent: true })
+      },
+    })
   }
 
-  const entrarNaOrganizacao = async (empresa: Company) => {
+  // MFA: ligar é direto; desligar e resetar (celular perdido) confirmam em
+  // modal nomeando pessoa, organização e ambiente.
+  const mfaComConfirmacao = (person: Person, action: 'admin_set_required' | 'admin_reset') => {
+    if (action === 'admin_set_required' && !person.mfa_required) {
+      void mfaAction(person, action)
+      return
+    }
+    const org = orgPreferida(person)
+    const onde = org ? ` em ${org.name} (${org.is_demo ? 'homologação' : 'produção'})` : ''
+    setConfirmacao({
+      titulo: action === 'admin_reset' ? 'Desligar código do celular' : 'Parar de pedir código do celular',
+      mensagem: action === 'admin_reset'
+        ? `Desligar o código do celular de ${person.name}${onde} para ela cadastrar outro aparelho? Até cadastrar, o login não pede código.`
+        : `O login de ${person.name}${onde} vai parar de pedir o código do celular ao entrar. Continuar?`,
+      confirmarLabel: action === 'admin_reset' ? 'Desligar para recadastrar' : 'Parar de pedir código',
+      perigo: true,
+      executar: async () => { await mfaAction(person, action) },
+    })
+  }
+
+  const entrarNaOrganizacao = (empresa: Company) => {
     if (empresa.id === activeOrganizationId) {
       toast.info('Você já está nesta organização.')
       return
     }
     // A troca de sessão é uma ação operacional explícita, não a forma de
     // administrar outra organização. Administrar é feito pelo painel.
-    const ok = window.confirm(
-      `Usar ${empresa.name} como organização ativa? As operações do sistema (clientes, processos, prazos) passam a ser desta organização até você trocar de novo.`
-    )
-    if (!ok) return
-    const resultado = await switchOrganization(empresa.id, { reload: false })
-    if (!resultado.success) {
-      toast.error(resultado.error || 'Não foi possível entrar na organização.')
-      return
-    }
-    // Reaplica a configuração de aparência da organização escolhida e só
-    // então recarrega, para o sistema já abrir pintado corretamente.
-    document.documentElement.dataset.env = empresa.is_demo ? 'test' : 'production'
-    try { localStorage.setItem('inovejuris.active_org_env', empresa.is_demo ? 'test' : 'production') } catch { /* opcional */ }
-    document.cookie = `app_env=${empresa.is_demo ? 'test' : 'production'}; path=/; max-age=31536000; SameSite=Lax`
-    window.location.reload()
-  }
-
-  const abrirAreasDaOrganizacao = async (empresa: Company) => {
-    // Administrar áreas não troca a sessão: a organização do painel é passada
-    // explicitamente e a rota autoriza pelo vínculo do usuário.
-    setSelectedCompany(empresa.id)
-    setAreasOrgFoco(empresa.id)
-    setTab('areas')
+    setConfirmacao({
+      titulo: 'Usar esta organização no sistema',
+      mensagem: `Usar ${empresa.name} (${empresa.is_demo ? 'homologação' : 'produção'}) como organização ativa? As operações do sistema (clientes, processos, prazos) passam a ser desta organização até você trocar de novo.`,
+      confirmarLabel: 'Usar esta organização',
+      executar: async () => {
+        const resultado = await switchOrganization(empresa.id, { reload: false })
+        if (!resultado.success) {
+          throw new Error(resultado.error || 'Não foi possível entrar na organização.')
+        }
+        // Reaplica a configuração de aparência da organização escolhida e só
+        // então recarrega, para o sistema já abrir pintado corretamente.
+        document.documentElement.dataset.env = empresa.is_demo ? 'test' : 'production'
+        try { localStorage.setItem('inovejuris.active_org_env', empresa.is_demo ? 'test' : 'production') } catch { /* opcional */ }
+        document.cookie = `app_env=${empresa.is_demo ? 'test' : 'production'}; path=/; max-age=31536000; SameSite=Lax`
+        window.location.reload()
+      },
+    })
   }
 
   return (
     <DashboardLayout>
       <div className="space-y-4 pb-24 lg:pb-6">
-        <ModuleHeader
-          title="Usuários & Organizações"
-          description="Quem entra, em qual organização e o que cada pessoa pode ver e mexer."
-          icon={Users}
-        />
-
-        <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-3 text-sm text-blue-900 sm:p-4">
-          <b>Um lugar só.</b> Cadastre a pessoa, escolha a organização e um perfil pronto, ajuste
-          por área e confira o menu dela antes de aplicar. Produção e homologação nunca se misturam.
+        <div className="overflow-hidden rounded-3xl bg-gradient-to-r from-blue-700 via-blue-600 to-cyan-500 px-5 py-6 text-white shadow-[0_18px_40px_-18px_rgba(37,99,235,.65)] sm:px-7">
+          <div className="flex items-start gap-3.5">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/15 text-white ring-1 ring-white/25">
+              <Users size={22} />
+            </span>
+            <div className="min-w-0">
+              <h1 className="break-words text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">Usuários &amp; Organizações</h1>
+              <p className="mt-1 max-w-2xl text-sm leading-relaxed text-blue-50">
+                Quem entra no sistema, em qual organização trabalha e o que cada pessoa pode ver e fazer.
+                Produção e homologação ficam sempre separadas.
+              </p>
+            </div>
+          </div>
         </div>
 
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-3">
@@ -1702,9 +1817,9 @@ export default function OrganizacaoPage() {
             <div className="flex flex-wrap items-center gap-1.5">
               {([
                 ['pessoas', 'Pessoas', Users],
-                ['convites', 'Convites', MailPlus],
                 ['empresas', 'Organizações', Building2],
                 ['acessos', 'Acessos', ShieldCheck],
+                ['convites', 'Convites', MailPlus],
               ] as const).map(([id, label, Icon]) => {
                 const ativo = tab === id
                 return (
@@ -1713,9 +1828,9 @@ export default function OrganizacaoPage() {
                     type="button"
                     aria-current={ativo ? 'page' : undefined}
                     onClick={() => setTab(id)}
-                    className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-colors sm:px-3.5 ${
+                    className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[13px] font-semibold transition sm:px-3.5 ${
                       ativo
-                        ? 'border-blue-200 bg-blue-50 text-blue-700 shadow-sm'
+                        ? 'border-transparent bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_10px_22px_-10px_rgba(37,99,235,.7)]'
                         : 'border-[#e3e8f2] bg-white text-slate-500 hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700'
                     }`}
                   >
@@ -1728,9 +1843,9 @@ export default function OrganizacaoPage() {
                 aria-expanded={mostrarAvancado}
                 aria-controls="organizacao-avancado"
                 onClick={() => setMostrarAvancado(v => !v)}
-                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-colors sm:px-3.5 ${
+                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[13px] font-semibold transition sm:px-3.5 ${
                   AVANCADAS.some(x => x[0] === tab)
-                    ? 'border-amber-200 bg-amber-50 text-amber-700'
+                    ? 'border-transparent bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_10px_22px_-10px_rgba(37,99,235,.7)]'
                     : 'border-dashed border-[#e3e8f2] bg-white text-slate-500 hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700'
                 }`}
               >
@@ -1749,9 +1864,9 @@ export default function OrganizacaoPage() {
                       type="button"
                       aria-current={ativo ? 'page' : undefined}
                       onClick={() => setTab(id)}
-                      className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[12px] font-semibold transition-colors ${
+                      className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[12px] font-semibold transition ${
                         ativo
-                          ? 'border-amber-200 bg-amber-50 text-amber-800'
+                          ? 'border-transparent bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_10px_22px_-10px_rgba(37,99,235,.7)]'
                           : 'border-[#e3e8f2] bg-white text-slate-500 hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700'
                       }`}
                     >
@@ -1768,314 +1883,285 @@ export default function OrganizacaoPage() {
               </div>
             )}
           </div>
-          <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:flex-row lg:ml-auto">
-            {tab === 'pessoas' && (
-              <button
-                type="button"
-                onClick={() => { setTab('convites'); setInviteOpen(true) }}
-                className={BTN_SECONDARY + ' w-full sm:w-auto'}
-              >
-                <MailPlus size={16} /> Convidar
-              </button>
-            )}
-            {(tab !== 'empresas' || canManageOrganizations) && (
-            <BtnAcao
-              slug="members.manage"
-              onClick={() => {
-                if (tab === 'empresas') openOnboarding()
-                else if (tab === 'convites') setInviteOpen(true)
-                else openWizard()
-              }}
-              className={BTN_PRIMARY + ' w-full sm:w-auto'}
-            >
-              {tab === 'convites' ? <MailPlus size={16} /> : <Plus size={16} />}
-              {tab === 'empresas' ? 'Nova organização' : tab === 'convites' ? 'Convidar' : 'Novo usuário'}
-            </BtnAcao>
-            )}
-          </div>
+          {!AVANCADAS.some(x => x[0] === tab) && (
+            <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:flex-row lg:ml-auto">
+              {tab === 'pessoas' && (
+                <button
+                  type="button"
+                  onClick={() => { setTab('convites'); setInviteOpen(true) }}
+                  className={BTN_SECONDARY + ' w-full sm:w-auto'}
+                >
+                  <MailPlus size={16} /> Convidar
+                </button>
+              )}
+              {(tab !== 'empresas' || canManageOrganizations) && (
+                <BtnAcao
+                  slug="members.manage"
+                  onClick={() => {
+                    if (tab === 'empresas') openOnboarding()
+                    else if (tab === 'convites') setInviteOpen(true)
+                    else openWizard()
+                  }}
+                  className={BTN_PRIMARY + ' w-full sm:w-auto'}
+                >
+                  {tab === 'convites' ? <MailPlus size={16} /> : <Plus size={16} />}
+                  {tab === 'empresas' ? 'Nova organização' : tab === 'convites' ? 'Convidar' : 'Novo usuário'}
+                </BtnAcao>
+              )}
+            </div>
+          )}
         </div>
 
         {loading && <div className="text-sm text-slate-500">Carregando…</div>}
 
         {tab === 'pessoas' && !loading && (
-          <div className="overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white">
-            <div className="border-b border-[#eef2f9] p-3">
-              <div className="flex flex-wrap gap-1.5 pb-2 text-[11px] font-bold" aria-label="Resumo de pessoas (toque para filtrar)">
-                <button type="button" onClick={() => { setStatusFilter('all'); setPerfilFilter('all') }} className="rounded-full border border-[#e3e8f2] bg-[#f9fbfe] px-2.5 py-1 text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-700">{resumoPessoas.total} pessoas</button>
-                <button type="button" onClick={() => setStatusFilter('ativos')} aria-pressed={statusFilter === 'ativos'} className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-emerald-700 transition-colors hover:border-emerald-400">{resumoPessoas.ativos} ativas</button>
-                <button type="button" onClick={() => setStatusFilter('ativos')} className={`rounded-full border px-2.5 py-1 transition-colors hover:border-amber-400 ${resumoPessoas.expirando > 0 ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-[#e3e8f2] bg-white text-slate-500'}`}>{resumoPessoas.expirando} expirando em 30 dias</button>
-                <button type="button" onClick={() => setPerfilFilter(resumoPessoas.perfis.find(x => x.toLowerCase().includes('administrador')) || 'all')} className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-blue-700 transition-colors hover:border-blue-400">{resumoPessoas.administradores} administradores</button>
-                {resumoPessoas.expirados > 0 && (
-                  <button type="button" onClick={() => setStatusFilter('expirados')} aria-pressed={statusFilter === 'expirados'} className="rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-red-700 transition-colors hover:border-red-400">{resumoPessoas.expirados} expiradas</button>
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5" aria-label="Resumo de pessoas (toque para filtrar)">
+              {([
+                { id: 'total', rotulo: 'Pessoas no total', valor: resumoPessoas.total, ativo: !filtrosPessoasAtivos, acao: limparFiltrosPessoas, faixa: 'from-blue-600 to-cyan-500' },
+                { id: 'ativos', rotulo: 'Ativas', valor: resumoPessoas.ativos, ativo: statusFilter === 'ativos', acao: () => setStatusFilter('ativos'), faixa: 'from-emerald-500 to-teal-400' },
+                { id: 'expirando', rotulo: 'Expirando em 30 dias', valor: resumoPessoas.expirando, ativo: statusFilter === 'expirando', acao: () => setStatusFilter('expirando'), faixa: 'from-amber-500 to-orange-400' },
+                { id: 'administradores', rotulo: 'Administradores', valor: resumoPessoas.administradores, ativo: statusFilter === 'administradores', acao: () => setStatusFilter('administradores'), faixa: 'from-violet-600 to-blue-500' },
+                { id: 'expirados', rotulo: 'Expiradas', valor: resumoPessoas.expirados, ativo: statusFilter === 'expirados', acao: () => setStatusFilter('expirados'), faixa: 'from-red-500 to-rose-400' },
+              ] as const).map(kpi => (
+                <button
+                  key={kpi.id}
+                  type="button"
+                  aria-pressed={kpi.ativo}
+                  onClick={kpi.acao}
+                  className={`overflow-hidden rounded-2xl border bg-white text-left shadow-[0_10px_26px_-14px_rgba(20,35,70,.28)] transition hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-14px_rgba(20,35,70,.35)] ${kpi.ativo ? 'border-blue-400 ring-2 ring-blue-500/25' : 'border-[#e3e8f2]'}`}
+                >
+                  <span className={`block h-1.5 bg-gradient-to-r ${kpi.faixa}`} />
+                  <span className="block p-3.5">
+                    <span className="block text-[26px] font-black leading-none tracking-tight text-slate-900">{kpi.valor}</span>
+                    <span className="mt-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">{kpi.rotulo}</span>
+                    {kpi.ativo && <span className="mt-1 block text-[10px] font-bold text-blue-600">Filtro ligado</span>}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            <div className="rounded-2xl border border-[#e3e8f2] bg-white p-3 shadow-[0_10px_26px_-18px_rgba(20,35,70,.3)] sm:p-4">
+              <div>
+                <label htmlFor="pessoas-busca" className={SYNAPSE_LABEL}>Buscar</label>
+                <div className="flex min-w-0 items-center gap-2 rounded-full border border-[#e3e8f2] bg-white px-3 py-2 transition-colors focus-within:border-blue-300">
+                  <Search size={16} className="shrink-0 text-slate-400" />
+                  <input
+                    id="pessoas-busca"
+                    value={search}
+                    onChange={e => setSearch(e.target.value)}
+                    placeholder="Buscar por nome ou e-mail…"
+                    className="w-full min-w-0 text-sm outline-none"
+                  />
+                </div>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
+                <div>
+                  <label htmlFor="pessoas-ambiente" className={SYNAPSE_LABEL}>Ambiente</label>
+                  <select
+                    id="pessoas-ambiente"
+                    value={envFilter}
+                    onChange={e => setEnvFilter(e.target.value as typeof envFilter)}
+                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-2.5 py-2 text-xs text-slate-700"
+                  >
+                    <option value="all">Todos os ambientes</option>
+                    <option value="prod">Produção (pode também ter homologação)</option>
+                    <option value="demo">Somente homologação</option>
+                    <option value="none">Sem organização em nenhum ambiente</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="pessoas-organizacao" className={SYNAPSE_LABEL}>Organização</label>
+                  <select
+                    id="pessoas-organizacao"
+                    value={orgFilter}
+                    onChange={e => setOrgFilter(e.target.value)}
+                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-2.5 py-2 text-xs text-slate-700"
+                  >
+                    <option value="all">Todas as organizações</option>
+                    {companies.map(c => <option key={c.id} value={c.id}>{c.name} · {c.is_demo ? 'Homologação' : 'Produção'}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="pessoas-perfil" className={SYNAPSE_LABEL}>Perfil</label>
+                  <select
+                    id="pessoas-perfil"
+                    value={perfilFilter}
+                    onChange={e => setPerfilFilter(e.target.value)}
+                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-2.5 py-2 text-xs text-slate-700"
+                  >
+                    <option value="all">Todos os perfis</option>
+                    {resumoPessoas.perfis.map(x => <option key={x} value={x}>{x}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="pessoas-estado" className={SYNAPSE_LABEL}>Estado</label>
+                  <select
+                    id="pessoas-estado"
+                    value={statusFilter}
+                    onChange={e => setStatusFilter(e.target.value as typeof statusFilter)}
+                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-2.5 py-2 text-xs text-slate-700"
+                  >
+                    <option value="all">Qualquer estado</option>
+                    <option value="ativos">Ativas</option>
+                    <option value="expirando">Expirando em 30 dias</option>
+                    <option value="expirados">Expiradas</option>
+                    <option value="administradores">Administradores</option>
+                  </select>
+                </div>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                <span>Mostrando <b className="text-slate-800">{filteredPeople.length}</b> de {people.length} pessoa(s)</span>
+                {filtrosPessoasAtivos && (
+                  <button type="button" onClick={limparFiltrosPessoas} className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 font-bold text-blue-700 transition-colors hover:bg-blue-100">
+                    <RotateCcw size={12} /> Limpar filtros
+                  </button>
                 )}
-                <button type="button" onClick={() => setTab('empresas')} className="rounded-full border border-[#e3e8f2] bg-white px-2.5 py-1 text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-700">{resumoPessoas.organizacoes} organizações</button>
-              </div>
-              <div className="flex min-w-0 items-center gap-2 rounded-full border border-[#e3e8f2] bg-white px-3 py-1.5 transition-colors focus-within:border-blue-300">
-                <Search size={16} className="shrink-0 text-slate-400" />
-                <input
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  placeholder="Buscar pessoa…"
-                  aria-label="Buscar pessoa"
-                  className="w-full min-w-0 text-sm outline-none"
-                />
-              </div>
-              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <select
-                  value={envFilter}
-                  onChange={e => setEnvFilter(e.target.value as typeof envFilter)}
-                  aria-label="Filtrar por ambiente"
-                  className="w-full rounded-xl border border-[#e3e8f2] px-2 py-1.5 text-xs"
-                >
-                  <option value="all">Todos os ambientes</option>
-                  <option value="prod">Pode entrar em Produção</option>
-                  <option value="demo">Somente Homologação</option>
-                  <option value="none">Sem acesso a ambiente</option>
-                </select>
-                <select
-                  value={orgFilter}
-                  onChange={e => setOrgFilter(e.target.value)}
-                  aria-label="Filtrar por organização"
-                  className="w-full rounded-xl border border-[#e3e8f2] px-2 py-1.5 text-xs"
-                >
-                  <option value="all">Todas as organizações</option>
-                  {companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
-                <select
-                  value={perfilFilter}
-                  onChange={e => setPerfilFilter(e.target.value)}
-                  aria-label="Filtrar por perfil"
-                  className="w-full rounded-xl border border-[#e3e8f2] px-2 py-1.5 text-xs"
-                >
-                  <option value="all">Todos os perfis</option>
-                  {resumoPessoas.perfis.map(x => <option key={x} value={x}>{x}</option>)}
-                </select>
-                <select
-                  value={statusFilter}
-                  onChange={e => setStatusFilter(e.target.value as typeof statusFilter)}
-                  aria-label="Filtrar por estado"
-                  className="w-full rounded-xl border border-[#e3e8f2] px-2 py-1.5 text-xs"
-                >
-                  <option value="all">Qualquer estado</option>
-                  <option value="ativos">Ativos</option>
-                  <option value="expirados">Expirados</option>
-                </select>
               </div>
             </div>
 
-            <div className="hidden overflow-x-auto md:block">
-              <table className="w-full min-w-[820px] text-sm">
-                <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
-                  <tr>
-                    <th className="p-3 text-left">Pessoa</th>
-                    <th className="p-3 text-left">Organização</th>
-                    <th className="p-3 text-left">Perfil</th>
-                    <th className="p-3 text-left">Áreas</th>
-                    <th className="p-3 text-left">Estado</th>
-                    <th className="p-3 text-right">Ações</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredPeople.map(p => {
-                    const perfil = perfilDaPessoa(p)
-                    const areas = areasDaPessoa(p)
-                    const estado = estadoAcesso(p.expiration_date)
-                    return (
-                      <tr key={p.id} className="border-t border-[#eef2f9] transition-colors hover:bg-[#f6faff]">
-                        <td className="p-3">
-                          <div className="flex items-center gap-2.5">
-                            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-blue-100 text-[11px] font-black text-blue-700" aria-hidden="true">{iniciais(p.name)}</span>
-                            <div className="min-w-0">
-                              <button type="button" onClick={() => { setOrgNova(''); setFicha360(p) }} className="text-left font-semibold text-slate-900 transition-colors hover:text-blue-700 hover:underline">{p.name}</button>
-                              <div className="break-all text-xs text-slate-500">{p.email}</div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="p-3 text-xs text-slate-600">
-                          {(p.companies || []).length === 0 && <span className="text-slate-400">Sem vínculo</span>}
-                          <div className="flex flex-wrap gap-1">
-                            {(p.companies || []).map(c => (
-                              <span key={c.id} title={`${c.name} · ${c.is_demo ? 'Homologação' : 'Produção'}`} className={`inline-block max-w-[14rem] rounded-full border px-2 py-0.5 align-top text-[10px] font-semibold ${c.is_demo ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`}>
-                                {c.name}
-                              </span>
-                            ))}
-                          </div>
-                        </td>
-                        <td className="p-3 text-xs text-slate-700">
-                          <span className="inline-flex rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700" title={perfil.detalhe}>{perfil.label}</span>
-                          <div className="mt-1 max-w-[16rem] text-[10px] leading-snug text-slate-400">{perfil.detalhe}</div>
-                        </td>
-                        <td className="p-3 text-xs">
-                          <span
-                            title={areas.detalhe}
-                            className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold ${
-                              areas.label === 'Todas'
-                                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                                : areas.label === '—'
-                                  ? 'border-slate-200 bg-slate-50 text-slate-500'
-                                  : 'border-[#e3e8f2] bg-[#f9fbfe] text-slate-600'
-                            }`}
-                          >
-                            {areas.label === 'Todas' ? 'Todas as áreas' : areas.label === '—' ? 'Sem áreas' : `${areas.label} áreas`}
-                          </span>
-                          <div className="mt-1 max-w-[14rem] text-[10px] leading-snug text-slate-400">{areas.detalhe}</div>
-                        </td>
-                        <td className="p-3">
-                          <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold ${ESTADO_TONE[estado.tone]}`}>{estado.label}</span>
-                        </td>
-                        <td className="p-3">
-                          <div className="flex items-center justify-end gap-2">
-                            <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Código no celular</span>
-                            {p.mfa_enabled ? (
-                              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700"><ShieldCheck size={11} /> Ativa</span>
-                            ) : p.mfa_required ? (
-                              <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700"><Shield size={11} /> Pendente</span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-500">Desligada</span>
-                            )}
-                            <button
-                              type="button"
-                              role="switch"
-                              aria-checked={Boolean(p.mfa_required)}
-                              aria-label={`Código no celular de ${p.name}`}
-                              onClick={() => void mfaAction(p, 'admin_set_required')}
-                              disabled={mfaBusy === p.id}
-                              title={p.mfa_required ? 'Ligado: pede o código do celular ao entrar. Clique para desligar.' : 'Desligado: entrar não pede código. Clique para ligar.'}
-                              className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${p.mfa_required ? 'bg-blue-600' : 'bg-slate-300'}`}
-                            >
-                              <span className={`absolute h-4 w-4 rounded-full bg-white shadow-sm transition-all ${p.mfa_required ? 'left-[18px]' : 'left-0.5'}`} />
-                            </button>
-                            {(p.mfa_enabled || p.mfa_required) && (
-                              <button
-                                type="button"
-                                onClick={() => void mfaAction(p, 'admin_reset')}
-                                disabled={mfaBusy === p.id}
-                                title="Celular perdido: desligar o código para cadastrar outro"
-                                className={BTN_ICON_DANGER}
-                              >
-                                <RotateCcw size={15} />
-                              </button>
-                            )}
-                            <button onClick={() => void abrirAcessos(p)} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-blue-50 px-2 py-1 text-xs font-bold text-blue-700 transition-colors hover:bg-blue-100">
-                              <ShieldCheck size={14} /> Gerenciar acessos
-                            </button>
-                            {p.expiration_date && (
-                              <button onClick={() => void alterarValidade(p, 'renovar')} className="whitespace-nowrap rounded-lg px-2 py-1 text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-50">
-                                Renovar
-                              </button>
-                            )}
-                            {estado.tone !== 'bad' && (
-                              <button onClick={() => void alterarValidade(p, 'desativar')} className="whitespace-nowrap rounded-lg px-2 py-1 text-xs font-bold text-red-600 transition-colors hover:bg-red-50">
-                                Desativar
-                              </button>
-                            )}
-                            <button onClick={() => void openWizard(p)} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 transition-colors hover:bg-slate-50" title="Editar nome, e-mail, validade e perfil base">
-                              <Pencil size={13} /> Editar pessoa
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
+            <div className="hidden grid-cols-[minmax(200px,1.35fr)_minmax(140px,1fr)_minmax(130px,0.9fr)_minmax(150px,1fr)_minmax(170px,1.05fr)_auto] gap-3 px-4 text-[10px] font-extrabold uppercase tracking-[0.12em] text-slate-400 lg:grid">
+              <span>Pessoa</span><span>Organização</span><span>Perfil</span><span>Áreas</span><span>Código no celular</span><span className="text-right">Ações</span>
             </div>
 
-            <div className="divide-y divide-[#eef2f9] md:hidden">
+            <div className="space-y-2.5">
               {filteredPeople.map(p => {
-                const prod = (p.companies || []).some(c => !c.is_demo)
-                const demo = (p.companies || []).some(c => c.is_demo)
                 const perfil = perfilDaPessoa(p)
                 const areas = areasDaPessoa(p)
                 const estado = estadoAcesso(p.expiration_date)
+                const org = orgPreferida(p)
+                const superadmin = Boolean(p.is_superadmin || (p.companies || []).some(c => c.is_superadmin))
+                const administrador = ehAdministrador(p, org)
                 return (
-                  <div key={p.id} className="space-y-2 p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-blue-100 text-[11px] font-black text-blue-700" aria-hidden="true">{iniciais(p.name)}</span>
-                        <div className="min-w-0">
-                          <button type="button" onClick={() => { setOrgNova(''); setFicha360(p) }} className="break-words text-left font-semibold text-slate-900 transition-colors hover:text-blue-700 hover:underline">{p.name}</button>
-                          <p className="break-all text-xs text-slate-500">{p.email}</p>
-                        </div>
+                  <article
+                    key={p.id}
+                    className="grid gap-3 rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_26px_-16px_rgba(20,35,70,.32)] transition hover:border-blue-200 lg:grid-cols-[minmax(200px,1.35fr)_minmax(140px,1fr)_minmax(130px,0.9fr)_minmax(150px,1fr)_minmax(170px,1.05fr)_auto] lg:items-center"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-[12px] font-black text-white shadow-[0_10px_20px_-10px_rgba(37,99,235,.8)]" aria-hidden="true">{iniciais(p.name)}</span>
+                      <div className="min-w-0">
+                        <button type="button" onClick={() => { setOrgNova(''); setFicha360(p) }} className="break-words text-left font-bold leading-snug text-slate-900 transition-colors hover:text-blue-700 hover:underline">{p.name}</button>
+                        <div className="break-all text-xs text-slate-500">{p.email}</div>
+                        <span className={`mt-1 inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold ${ESTADO_TONE[estado.tone]}`}>{estado.label}</span>
                       </div>
-                      <div className="flex shrink-0 flex-col items-end gap-1.5">
-                        <button onClick={() => void abrirAcessos(p)} className={BTN_TILE_INFO + ' whitespace-nowrap'}>
-                          <ShieldCheck size={14} /> Gerenciar acessos
+                    </div>
+                    <div className="min-w-0">
+                      <span className="mb-1 block text-[10px] font-extrabold uppercase tracking-wide text-slate-400 lg:hidden">Organização</span>
+                      {(p.companies || []).length === 0 && <span className="text-xs text-slate-400">Sem vínculo</span>}
+                      <div className="flex flex-wrap gap-1">
+                        {(p.companies || []).map(c => (
+                          <span key={c.id} title={`${c.name} · ${c.is_demo ? 'Homologação' : 'Produção'}`} className={`inline-block max-w-full break-words rounded-full border px-2 py-0.5 text-[10px] font-semibold ${c.is_demo ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`}>
+                            {c.name} · {c.is_demo ? 'Homologação' : 'Produção'}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="min-w-0">
+                      <span className="mb-1 block text-[10px] font-extrabold uppercase tracking-wide text-slate-400 lg:hidden">Perfil</span>
+                      <div className="flex flex-wrap gap-1">
+                        <span className="inline-flex rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700" title={perfil.detalhe}>{perfil.label}</span>
+                        {superadmin ? (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-[10px] font-extrabold text-violet-700"><ShieldCheck size={11} /> Superadmin</span>
+                        ) : administrador ? (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-[10px] font-extrabold text-violet-700"><ShieldCheck size={11} /> Administrador</span>
+                        ) : null}
+                      </div>
+                      <div className="mt-1 text-[10px] leading-snug text-slate-400">{perfil.detalhe}</div>
+                    </div>
+                    <div className="min-w-0">
+                      <span className="mb-1 block text-[10px] font-extrabold uppercase tracking-wide text-slate-400 lg:hidden">Áreas</span>
+                      <span
+                        title={areas.detalhe}
+                        className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                          areas.label === 'Todas as áreas'
+                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                            : areas.label === 'Áreas não configuradas' || areas.label === 'Sem vínculo'
+                              ? 'border-amber-200 bg-amber-50 text-amber-700'
+                              : 'border-[#e3e8f2] bg-[#f9fbfe] text-slate-600'
+                        }`}
+                      >
+                        {areas.label}
+                      </span>
+                      <div className="mt-1 text-[10px] leading-snug text-slate-400">{areas.detalhe}</div>
+                    </div>
+                    <div className="min-w-0">
+                      <span className="mb-1 block text-[10px] font-extrabold uppercase tracking-wide text-slate-400 lg:hidden">Código no celular</span>
+                      <p className="text-[11px] font-semibold leading-snug text-slate-600">
+                        {p.mfa_required || p.mfa_enabled ? 'Pede um código do celular ao entrar' : 'Não pede código do celular ao entrar'}
+                      </p>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                        {p.mfa_enabled ? (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700"><ShieldCheck size={11} /> Ativa</span>
+                        ) : p.mfa_required ? (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700"><Shield size={11} /> Pendente de cadastro</span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-500">Desligada</span>
+                        )}
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={Boolean(p.mfa_required)}
+                          aria-label={`Código no celular de ${p.name}`}
+                          onClick={() => mfaComConfirmacao(p, 'admin_set_required')}
+                          disabled={mfaBusy === p.id}
+                          title={p.mfa_required ? 'Ligado: pede o código do celular ao entrar. Clique para desligar.' : 'Desligado: entrar não pede código. Clique para ligar.'}
+                          className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${p.mfa_required ? 'bg-blue-600' : 'bg-slate-300'}`}
+                        >
+                          <span className={`absolute h-4 w-4 rounded-full bg-white shadow-sm transition-all ${p.mfa_required ? 'left-[18px]' : 'left-0.5'}`} />
                         </button>
-                        <div className="flex flex-wrap justify-end gap-1">
-                          {p.expiration_date && (
-                            <button onClick={() => void alterarValidade(p, 'renovar')} className="rounded-lg px-2 py-1 text-xs font-bold text-emerald-700 hover:bg-emerald-50">Renovar</button>
-                          )}
-                          {estado.tone !== 'bad' && (
-                            <button onClick={() => void alterarValidade(p, 'desativar')} className="rounded-lg px-2 py-1 text-xs font-bold text-red-600 hover:bg-red-50">Desativar</button>
-                          )}
-                          <button onClick={() => void openWizard(p)} className="rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-50">Editar pessoa</button>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Código no celular</span>
-                          {p.mfa_enabled ? (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">Ativa</span>
-                          ) : p.mfa_required ? (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">Pendente</span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-500">Desligada</span>
-                          )}
+                        {(p.mfa_enabled || p.mfa_required) && (
                           <button
                             type="button"
-                            role="switch"
-                            aria-checked={Boolean(p.mfa_required)}
-                            aria-label={`Código no celular de ${p.name}`}
-                            onClick={() => void mfaAction(p, 'admin_set_required')}
+                            onClick={() => mfaComConfirmacao(p, 'admin_reset')}
                             disabled={mfaBusy === p.id}
-                            title={p.mfa_required ? 'Ligado: pede o código do celular ao entrar. Clique para desligar.' : 'Desligado: entrar não pede código. Clique para ligar.'}
-                            className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${p.mfa_required ? 'bg-blue-600' : 'bg-slate-300'}`}
+                            title="Celular perdido: desligar o código para cadastrar outro"
+                            aria-label={`Desligar código do celular de ${p.name} para cadastrar outro`}
+                            className={BTN_ICON_DANGER}
                           >
-                            <span className={`absolute h-4 w-4 rounded-full bg-white shadow-sm transition-all ${p.mfa_required ? 'left-[18px]' : 'left-0.5'}`} />
+                            <RotateCcw size={15} />
                           </button>
-                          {(p.mfa_enabled || p.mfa_required) && (
-                            <button
-                              type="button"
-                              onClick={() => void mfaAction(p, 'admin_reset')}
-                              disabled={mfaBusy === p.id}
-                              title="Celular perdido: desligar o código para cadastrar outro"
-                              className={BTN_ICON_DANGER}
-                            >
-                              <RotateCcw size={15} />
-                            </button>
-                          )}
-                        </div>
+                        )}
                       </div>
                     </div>
-                    <div className="flex flex-wrap gap-1">
-                      {prod && <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">● Produção</span>}
-                      {demo && <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">● Homologação</span>}
-                      {!prod && !demo && <span className="inline-flex items-center gap-1 rounded-full border border-[#e3e8f2] bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-500">Sem acesso</span>}
+                    <div className="flex flex-wrap items-center gap-1.5 lg:flex-col lg:items-end">
+                      <button onClick={() => void abrirAcessos(p)} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-blue-50 px-2.5 py-1.5 text-xs font-bold text-blue-700 transition-colors hover:bg-blue-100">
+                        <ShieldCheck size={14} /> Gerenciar acessos
+                      </button>
+                      <div className="flex flex-wrap items-center gap-1">
+                        {p.expiration_date && (
+                          <button onClick={() => alterarValidade(p, 'renovar')} className="whitespace-nowrap rounded-lg px-2 py-1 text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-50">
+                            Renovar
+                          </button>
+                        )}
+                        {estado.tone !== 'bad' && (
+                          <button onClick={() => alterarValidade(p, 'desativar')} className="whitespace-nowrap rounded-lg px-2 py-1 text-xs font-bold text-red-600 transition-colors hover:bg-red-50">
+                            Desativar
+                          </button>
+                        )}
+                        <button onClick={() => void openWizard(p, org?.id)} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 transition-colors hover:bg-slate-50" title="Editar nome, e-mail, validade e perfil">
+                          <Pencil size={13} /> Editar pessoa
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex flex-wrap gap-1">
-                      {(p.companies || []).length === 0 && <span className="text-xs text-slate-400">Sem vínculo</span>}
-                      {(p.companies || []).map(c => (
-                        <span key={c.id} className={`max-w-full break-words rounded-full border px-2 py-0.5 text-[10px] font-semibold ${c.is_demo ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`}>
-                          {c.name}
-                        </span>
-                      ))}
-                    </div>
-                    <div className="flex flex-wrap gap-1">
-                      <span className="rounded-full border border-[#e3e8f2] bg-[#f9fbfe] px-2 py-0.5 text-[10px] font-bold text-slate-600" title={perfil.detalhe}>{perfil.label}</span>
-                      <span className="rounded-full border border-[#e3e8f2] bg-white px-2 py-0.5 text-[10px] font-bold text-slate-600" title={areas.detalhe}>
-                        {areas.label === '—' ? 'sem áreas' : `Áreas: ${areas.label}`}
-                      </span>
-                      <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${ESTADO_TONE[estado.tone]}`}>{estado.label}</span>
-                    </div>
-                  </div>
+                  </article>
                 )
               })}
               {filteredPeople.length === 0 && (
-                <p className="p-6 text-center text-sm text-slate-500">Nenhuma pessoa encontrada.</p>
+                <div className="rounded-2xl border border-dashed border-[#c9d6ee] bg-white p-8 text-center shadow-[0_10px_26px_-18px_rgba(20,35,70,.3)]">
+                  <p className="text-sm font-bold text-slate-800">Nenhuma pessoa encontrada com esses filtros.</p>
+                  <p className="mt-1 text-xs text-slate-500">Confira a busca, o ambiente, a organização, o perfil e o estado — ou limpe tudo e veja a lista inteira.</p>
+                  <button type="button" onClick={limparFiltrosPessoas} className={`${BTN_SECONDARY} mt-4`}>
+                    <RotateCcw size={15} /> Limpar filtros
+                  </button>
+                </div>
               )}
             </div>
-            <div className="border-t border-[#eef2f9] bg-blue-50/50 p-3 text-[11px] leading-relaxed text-blue-900">
-              <b>Como ler:</b> a coluna <b>Áreas</b> mostra quantas áreas a pessoa acessa em relação às habilitadas na organização dela.
-              <b> Todas</b> acompanha automaticamente áreas habilitadas no futuro. A coluna <b>Perfil</b> é o ponto de partida; exceções individuais aparecem no assistente.
+
+            <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-3.5 text-[12px] leading-relaxed text-blue-900">
+              <b>Como ler esta lista:</b> cada cartão é uma pessoa. <b>Organização</b> mostra onde ela trabalha e se é produção ou homologação.
+              <b> Perfil</b> é o ponto de partida do que ela pode fazer. <b>Áreas</b> mostra em quantas áreas jurídicas ela trabalha —
+              administrador e superadmin trabalham em <b>todas as áreas</b>, inclusive as habilitadas no futuro.
+              <b> Código no celular</b> diz se o login pede um código do aparelho ao entrar.
             </div>
           </div>
         )}
@@ -2123,55 +2209,60 @@ export default function OrganizacaoPage() {
                 return (
                   <article
                     key={c.id}
-                    className={`group rounded-2xl border p-4 transition ${active && orgDrawerOpen ? 'border-blue-300 bg-blue-50/40 ring-1 ring-blue-500/20' : 'border-[#e3e8f2] bg-white shadow-[0_4px_14px_rgba(20,35,70,.04)] hover:border-blue-200 hover:bg-[#f6faff]'}`}
+                    className={`group overflow-hidden rounded-2xl border bg-white shadow-[0_14px_32px_-16px_rgba(20,35,70,.35)] transition hover:-translate-y-0.5 hover:shadow-[0_20px_38px_-16px_rgba(20,35,70,.4)] ${active && orgDrawerOpen ? 'border-blue-400 ring-2 ring-blue-500/25' : 'border-[#e3e8f2] hover:border-blue-200'}`}
                   >
+                    <span className={`block h-1.5 bg-gradient-to-r ${c.is_demo ? 'from-amber-500 to-orange-400' : 'from-blue-600 to-cyan-500'}`} />
+                    <div className="p-4">
                     <button
                       type="button"
-                      onClick={() => { setSelectedCompany(c.id); setOrgDrawerOpen(true) }}
+                      onClick={() => { setSelectedCompany(c.id); setOrgTab('pessoas'); setOrgDrawerOpen(true) }}
                       className="w-full text-left"
                     >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="break-words text-sm font-bold text-slate-900">{c.name}</span>
-                            <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${c.is_demo ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`}>
-                              {c.is_demo ? 'Homologação' : 'Produção'}
-                            </span>
-                          </div>
-                          <p className="mt-1 text-xs text-slate-500">
-                            {[(c as any).documento, [(c as any).cidade, (c as any).uf].filter(Boolean).join('/')].filter(Boolean).join(' · ') || 'Sem dados cadastrais'}
-                          </p>
-                        </div>
-                        <span className="shrink-0 rounded-lg bg-blue-50 px-2 py-1 text-xs font-bold text-blue-700">{totalMembros}</span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="break-words text-[15px] font-extrabold tracking-tight text-slate-900">{c.name}</span>
+                        <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${c.is_demo ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`}>
+                          {c.is_demo ? 'Homologação' : 'Produção'}
+                        </span>
                       </div>
+                      <p className="mt-1 text-xs text-slate-500">
+                        {[(c as any).documento, [(c as any).cidade, (c as any).uf].filter(Boolean).join('/')].filter(Boolean).join(' · ') || 'Sem dados cadastrais'}
+                      </p>
                     </button>
                     <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-                      <div className="rounded-xl bg-[#f9fbfe] p-2"><div className="text-lg font-black text-slate-900">{totalMembros}</div><div className="text-[10px] text-slate-500">membros</div></div>
-                      <div className="rounded-xl bg-[#f9fbfe] p-2"><div className="text-lg font-black text-slate-900">{totalAdmins}</div><div className="text-[10px] text-slate-500">admins</div></div>
-                      <div className="rounded-xl bg-[#f9fbfe] p-2"><div className="text-lg font-black text-slate-900">{totalAreas}</div><div className="text-[10px] text-slate-500">áreas habilitadas</div></div>
+                      <div className="rounded-xl bg-[#f9fbfe] p-2.5"><div className="text-lg font-black text-slate-900">{totalMembros}</div><div className="text-[10px] font-semibold text-slate-500">pessoas</div></div>
+                      <div className="rounded-xl bg-[#f9fbfe] p-2.5"><div className="text-lg font-black text-slate-900">{totalAdmins}</div><div className="text-[10px] font-semibold text-slate-500">administradores</div></div>
+                      <div className="rounded-xl bg-[#f9fbfe] p-2.5"><div className="text-lg font-black text-slate-900">{totalAreas}</div><div className="text-[10px] font-semibold text-slate-500">áreas habilitadas</div></div>
                     </div>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <button
                         type="button"
+                        onClick={() => { setOrgFilter(c.id); setTab('pessoas') }}
+                        className="rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-2 text-xs font-bold text-white shadow-[0_10px_22px_-10px_rgba(37,99,235,.7)] transition hover:opacity-95"
+                      >
+                        Ver pessoas
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setSelectedCompany(c.id); setTab('convites'); setInviteOpen(true) }}
+                        className="rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-[#f6faff] hover:text-blue-700"
+                      >
+                        Convidar para cá
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setSelectedCompany(c.id); setOrgTab('areas'); setOrgDrawerOpen(true) }}
+                        className="rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-[#f6faff] hover:text-blue-700"
+                      >
+                        Áreas
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => { setSelectedCompany(c.id); setOrgTab('pessoas'); setOrgDrawerOpen(true) }}
-                        className="rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-2 text-xs font-bold text-white transition hover:opacity-95"
+                        className="rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-[#f6faff] hover:text-blue-700"
                       >
                         Abrir painel
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => { setSelectedCompany(c.id); setOrgDrawerOpen(true) }}
-                        className="rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-[#f6faff] hover:text-blue-700"
-                      >
-                        Gerenciar membros
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void abrirAreasDaOrganizacao(c)}
-                        className="rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-[#f6faff] hover:text-blue-700"
-                      >
-                        Áreas habilitadas
-                      </button>
+                    </div>
                     </div>
                   </article>
                 )
@@ -2187,8 +2278,8 @@ export default function OrganizacaoPage() {
               <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
                 <h2 className="text-sm font-black text-slate-900">Como o ambiente é decidido</h2>
                 <ul className="mt-3 space-y-2 text-xs text-slate-600">
-                  <li className="rounded-xl bg-[#f9fbfe] p-2"><b>Organização de demonstração</b> → <b>homologação</b>: dados de teste, separados dos reais.</li>
-                  <li className="rounded-xl bg-[#f9fbfe] p-2"><b>Demais organizações</b> → <b>produção</b>: os dados reais do escritório.</li>
+                  <li className="rounded-xl bg-[#f9fbfe] p-2"><b>Organização de homologação</b>: dados de teste, separados dos reais.</li>
+                  <li className="rounded-xl bg-[#f9fbfe] p-2"><b>Organização de produção</b>: os dados reais do escritório.</li>
                   <li className="rounded-xl bg-[#f9fbfe] p-2">O ambiente vem do vínculo da pessoa com a organização, nunca de um campo digitado.</li>
                 </ul>
               </div>
@@ -2209,7 +2300,11 @@ export default function OrganizacaoPage() {
                           {drawerCompany.is_demo ? 'Homologação' : 'Produção'}
                         </span>
                       </div>
-                      <p className="mt-1 text-xs text-slate-500 break-all">ID: {drawerCompany.id}</p>
+                      <p className="mt-1 text-xs text-slate-500">
+                        {drawerCompany.is_demo
+                          ? 'Ambiente de homologação: dados de teste, separados dos reais.'
+                          : 'Ambiente de produção: os dados reais do escritório.'}
+                      </p>
                     </div>
                     <button onClick={() => setOrgDrawerOpen(false)} className={BTN_ICON}><X size={20} /></button>
                   </div>
@@ -2246,15 +2341,15 @@ export default function OrganizacaoPage() {
                       <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
                         <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Documento</dt><dd className="text-slate-800">{(drawerCompany as any).documento || '-'}</dd></div>
                         <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Cidade/UF</dt><dd className="text-slate-800">{[(drawerCompany as any).cidade, (drawerCompany as any).uf].filter(Boolean).join('/') || '-'}</dd></div>
-                        <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Ambiente</dt><dd className="text-slate-800">{drawerCompany.is_demo ? 'Homologação/Demo' : 'Produção'}</dd></div>
-                        <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Membros</dt><dd className="text-slate-800">{overview?.organizations.find(o => o.id === drawerCompany.id)?.members ?? drawerCompany.members ?? members.length}</dd></div>
+                        <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Ambiente</dt><dd className="text-slate-800">{drawerCompany.is_demo ? 'Homologação' : 'Produção'}</dd></div>
+                        <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Pessoas</dt><dd className="text-slate-800">{overview?.organizations.find(o => o.id === drawerCompany.id)?.members ?? drawerCompany.members ?? members.length}</dd></div>
                         <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Administradores</dt><dd className="text-slate-800">{overview?.organizations.find(o => o.id === drawerCompany.id)?.admins ?? '—'}</dd></div>
                         <div><dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Áreas habilitadas</dt><dd className="text-slate-800">{overview?.organizations.find(o => o.id === drawerCompany.id)?.areas_enabled ?? '—'}</dd></div>
                       </dl>
                       <div className="mt-3 flex flex-wrap gap-2">
                         <button
                           type="button"
-                          onClick={() => void abrirAreasDaOrganizacao(drawerCompany)}
+                          onClick={() => setOrgTab('areas')}
                           className={BTN_OUTLINE}
                         >
                           <Briefcase size={13} /> Áreas habilitadas
@@ -2269,7 +2364,7 @@ export default function OrganizacaoPage() {
                           </button>
                         ) : (
                           <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">
-                            <Check size={12} /> Contexto operacional atual
+                            <Check size={12} /> Você está usando esta organização agora
                           </span>
                         )}
                       </div>
@@ -2287,11 +2382,11 @@ export default function OrganizacaoPage() {
                     <div className="overflow-hidden rounded-2xl border border-[#e3e8f2]">
                       <div className="flex flex-col gap-2 border-b border-[#eef2f9] bg-[#f9fbfe] p-4 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                          <b className="text-sm text-slate-900">Membros</b>
-                          <p className="text-xs text-slate-500">{members.length} membro(s) vinculados</p>
+                          <b className="text-sm text-slate-900">Pessoas nesta organização</b>
+                          <p className="text-xs text-slate-500">{members.length} pessoa(s) com acesso aqui</p>
                         </div>
                         <BtnAcao slug="members.manage" onClick={openMemberPicker} className={BTN_PRIMARY}>
-                          <UserPlus size={15} /> Adicionar membro
+                          <UserPlus size={15} /> Adicionar pessoa
                         </BtnAcao>
                       </div>
                       <div className="divide-y divide-[#eef2f9]">
@@ -2301,11 +2396,10 @@ export default function OrganizacaoPage() {
                               <p className="break-words font-semibold text-slate-900">{m.name}</p>
                               <p className="break-all text-xs text-slate-500">{m.email}</p>
                               <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
-                                <span className="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">{m.profile || m.role_key}</span>
-                                <span>{m.keys.length} chaves</span>
-                                <span className="text-slate-300">·</span>
-                                <span>{m.overrides.length} exceções</span>
+                                <span className="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">{m.profile || 'Sem perfil definido'}</span>
+                                {m.is_superadmin && <span className="rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-[10px] font-extrabold text-violet-700">Superadmin</span>}
                               </p>
+                              <p className="mt-1 text-[11px] leading-snug text-slate-500">{resumirAcesso(m.keys, MODULOS_RESUMO).frase}</p>
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
                               {m.is_superadmin && !user?.is_superadmin ? (
@@ -2323,7 +2417,7 @@ export default function OrganizacaoPage() {
                             </div>
                           </div>
                         ))}
-                        {members.length === 0 && <p className="p-6 text-center text-sm text-slate-500">Nenhum membro nesta organização.</p>}
+                        {members.length === 0 && <p className="p-6 text-center text-sm text-slate-500">Nenhuma pessoa nesta organização ainda.</p>}
                       </div>
                     </div>
                     </>)}
@@ -2345,13 +2439,11 @@ export default function OrganizacaoPage() {
                               <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400">pessoas nesta organização</div>
                             </div>
                           </div>
-                          <button type="button" onClick={() => void abrirAreasDaOrganizacao(drawerCompany)} className={`${BTN_OUTLINE} mt-3`}>
-                            <Briefcase size={13} /> Gerenciar áreas desta organização
-                          </button>
                           <p className="mt-2 text-[11px] text-slate-500">
                             Depois, na ficha de cada pessoa, você decide quem usa cada área: Herdar, Liberar ou Bloquear.
                           </p>
                         </div>
+                        <AreasAtuacaoOrgTab organizationId={drawerCompany.id} />
                         <div className="rounded-2xl border border-[#e3e8f2] bg-[#f9fbfe] p-4 text-xs text-slate-600">
                           <b className="text-slate-800">Duas camadas:</b> a organização define o que existe; a pessoa define o que ela pode. Uma área liberada para a pessoa continua invisível se estiver desligada aqui.
                         </div>
@@ -2362,7 +2454,7 @@ export default function OrganizacaoPage() {
                       <div className="space-y-3">
                         <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
                           <b className="text-sm text-slate-900">Organização é a pasta</b>
-                          <p className="mt-1 text-xs text-slate-600">Produção e Demonstração nunca se misturam. A mesma pessoa pode ser administradora numa e assistente na outra.</p>
+                          <p className="mt-1 text-xs text-slate-600">Produção e homologação nunca se misturam. A mesma pessoa pode ser administradora numa e assistente na outra.</p>
                         </div>
                         <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
                           <b className="text-sm text-slate-900">Pessoa é quem entra</b>
@@ -2370,11 +2462,11 @@ export default function OrganizacaoPage() {
                         </div>
                         <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
                           <b className="text-sm text-slate-900">Acesso é a ficha dentro da pasta</b>
-                          <p className="mt-1 text-xs text-slate-600">Perfil, áreas e módulos valem só ali. Nada se soma entre organizações: o que é permitido na Alcantara não é permitido na Demonstração por causa disso.</p>
+                          <p className="mt-1 text-xs text-slate-600">Perfil, áreas e módulos valem só ali. Nada se soma entre organizações: o que é permitido numa organização não vale na outra por causa disso.</p>
                         </div>
                         <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
                           <b className="text-sm text-slate-900">O ambiente vem da organização</b>
-                          <p className="mt-1 text-xs text-slate-600">Organização de demonstração grava em homologação; organização real grava em produção. Você não escolhe o ambiente na mão.</p>
+                          <p className="mt-1 text-xs text-slate-600">Organização de homologação grava no ambiente de teste; organização de produção grava nos dados reais. Você não escolhe o ambiente na mão.</p>
                         </div>
                         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
                           <b>Regra de ouro:</b> antes de editar, confira o endereço no topo do assistente: <b>Pessoa › Organização</b>. Se não é a organização certa, troque ali mesmo.
@@ -2393,8 +2485,8 @@ export default function OrganizacaoPage() {
           <div className="space-y-3">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <h2 className="text-xl font-black tracking-tight text-slate-900">Perfis &amp; RBAC</h2>
-                <p className="text-sm text-slate-500">Um perfil é o ponto de partida. Exceções são por pessoa.</p>
+                <h2 className="text-xl font-black tracking-tight text-slate-900">Perfis prontos</h2>
+                <p className="text-sm text-slate-500">Um perfil pronto é o ponto de partida do que a pessoa pode fazer. Ajustes individuais são feitos na ficha de cada pessoa.</p>
                 <p className="mt-1 text-xs text-slate-500">
                   {showAllEnvs
                     ? 'Mostrando perfis de todos os ambientes'
@@ -2540,13 +2632,23 @@ export default function OrganizacaoPage() {
               : 'Em Homologação, a cobertura de RLS deste recurso ainda é parcial; o efeito principal é em UI/API.')
           }
           const impactSubjectName = impactMember?.name || impactProfile?.name || '—'
-          const impactSubjectProfile = impactMember ? (impactProfile?.name || impactMember.profile || impactMember.role_key) : 'perfil base'
+          const impactSubjectProfile = impactMember ? (impactProfile?.name || impactMember.profile || 'sem perfil definido') : 'perfil base'
           const impactStateLabel = impactOverride
             ? (impactOverride.allow ? 'Exceção: permitir' : 'Exceção: negar')
             : impactProfile?.keys.includes(impactKey) ? 'Herdado do perfil' : 'Sem acesso'
 
           return (
-            <div className="space-y-5">
+            <div className="space-y-4">
+              <div>
+                <h2 className="text-xl font-black tracking-tight text-slate-900">Quem pode o quê</h2>
+                <p className="mt-1 max-w-2xl text-sm text-slate-500">
+                  Veja, módulo a módulo, o que cada perfil e cada pessoa podem ver e fazer — e o que muda se um acesso for ligado ou desligado.
+                  O detalhe técnico fica recolhido no fim desta tela.
+                </p>
+              </div>
+              <details className="rounded-2xl border border-dashed border-[#c9d6ee] bg-[#f9fbfe] p-4">
+                <summary className="cursor-pointer text-sm font-bold text-slate-700">Detalhe técnico (cobertura, ações de criar/editar/excluir, proteção no banco e códigos)</summary>
+                <div className="mt-4 space-y-5">
               <div className="grid grid-cols-2 gap-3 xl:grid-cols-6">
                 <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4"><div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Módulos</div><div className="mt-1 text-2xl font-black">{MODULES.length}</div><div className="text-xs text-slate-500">mapeados na matriz</div></div>
                 <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4"><div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Ações CRUD</div><div className="mt-1 text-2xl font-black">{total}</div><div className="text-xs text-slate-500">permissões de ação</div></div>
@@ -2653,7 +2755,7 @@ export default function OrganizacaoPage() {
                         <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Colaborador simulado</div>
                         {members.length > 0 ? (
                           <select className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm" value={impactMember?.user_id ?? ''} onChange={e => setImpactMemberId(Number(e.target.value))}>
-                            {members.map(m => <option key={m.user_id} value={m.user_id} className="text-slate-900">{m.name} · {m.profile || m.role_key}</option>)}
+                            {members.map(m => <option key={m.user_id} value={m.user_id} className="text-slate-900">{m.name} · {m.profile || 'sem perfil definido'}</option>)}
                           </select>
                         ) : (
                           <select className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm" value={impactProfile?.id ?? ''} onChange={e => setImpactProfileId(Number(e.target.value))}>
@@ -2737,7 +2839,7 @@ export default function OrganizacaoPage() {
                           <div key={m.user_id} className="flex items-center justify-between gap-2 py-2">
                             <div className="min-w-0">
                               <div className="truncate text-xs font-semibold text-slate-800">{m.name}</div>
-                              <div className="truncate text-[11px] text-slate-500">{m.profile || m.role_key}</div>
+                              <div className="truncate text-[11px] text-slate-500">{m.profile || 'sem perfil definido'}</div>
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
                               <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${has ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>{status}</span>
@@ -2775,24 +2877,45 @@ export default function OrganizacaoPage() {
                   </div>
                 </div>
               </div>
+                </div>
+              </details>
             </div>
           )
         })()}
 
         {tab === 'catalogo' && !loading && (
-          <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
-            <p className="mb-3 text-xs text-slate-500">{permissions.length} permissões no catálogo (legadas + CRUD).</p>
-            <div className="flex flex-wrap gap-2">
-              {permissions.map(p => <span key={p.slug} className="rounded-full border border-[#e3e8f2] bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700">{p.slug}</span>)}
+          <div className="space-y-3">
+            <div>
+              <h2 className="text-xl font-black tracking-tight text-slate-900">Lista de acessos</h2>
+              <p className="mt-1 max-w-2xl text-sm text-slate-500">
+                Tudo o que pode ser liberado para uma pessoa, em linguagem simples. O código pequeno embaixo de cada item é só para conferência técnica.
+              </p>
             </div>
+            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              {permissions.map(p => (
+                <div key={p.slug} className="rounded-2xl border border-[#e3e8f2] bg-white p-3.5 shadow-[0_10px_26px_-18px_rgba(20,35,70,.3)] transition hover:border-blue-200 hover:bg-[#f6faff]">
+                  <p className="text-[13px] font-semibold leading-snug text-slate-800">{p.description || 'Acesso do sistema'}</p>
+                  <p className="mt-1 font-mono text-[10px] text-slate-400">{p.slug}</p>
+                </div>
+              ))}
+            </div>
+            {permissions.length === 0 && (
+              <p className="rounded-xl border border-dashed border-[#e3e8f2] bg-white p-6 text-center text-sm text-slate-500">Nenhum acesso carregado.</p>
+            )}
           </div>
         )}
 
         {tab === 'acesso' && !loading && (
           <div className="space-y-3">
+            <div>
+              <h2 className="text-xl font-black tracking-tight text-slate-900">Acesso antigo</h2>
+              <p className="mt-1 max-w-2xl text-sm text-slate-500">
+                O jeito anterior de liberar acessos, mantido para ninguém perder o que já tinha. Para o dia a dia, use Pessoas e Acessos.
+              </p>
+            </div>
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-              As 12 chaves valem <b>somente na homologação</b> e são o mecanismo anterior ao catálogo CRUD.
-              Elas continuam aqui para você não perder o &ldquo;Definir acesso&rdquo; enquanto a Fase 3 não é concluída.
+              Estes 12 acessos antigos valem <b>somente na homologação</b> e são o mecanismo anterior à lista atual de acessos.
+              Eles continuam aqui para você não perder o &ldquo;Definir acesso&rdquo; enquanto a transição não é concluída.
             </div>
             <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
               <div className="flex flex-wrap items-center gap-3">
@@ -2850,16 +2973,16 @@ export default function OrganizacaoPage() {
             <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <b className="text-sm">Equivalência CRUD</b>
+                  <b className="text-sm">O que cada acesso antigo libera hoje</b>
                   <p className="text-[11px] text-slate-500">
-                    Cada chave legada acende as ações correspondentes. Chaves sem origem (30) são exclusivas do CRUD.
+                    Cada acesso antigo acende os acessos atuais correspondentes. Alguns acessos atuais não têm equivalente antigo.
                   </p>
                 </div>
                 <button
                   onClick={() => syncFromCrud(legacyCrudKeys)}
                   className={BTN_OUTLINE + ' w-full shrink-0 sm:w-auto'}
                 >
-                  ↔ Sincronizar legado ← CRUD
+                  ↔ Atualizar a partir da lista atual
                 </button>
               </div>
               <div className="mt-3 grid gap-2 md:grid-cols-2">
@@ -2880,7 +3003,7 @@ export default function OrganizacaoPage() {
                 })}
               </div>
               <div className="mt-4 border-t border-slate-100 pt-3">
-                <b className="text-xs">Ações CRUD sem origem legada</b>
+                <b className="text-xs">Acessos atuais sem equivalente antigo</b>
                 <div className="mt-2 flex flex-wrap gap-1">
                   {Array.from(new Set(aliases.map(a => a.new_slug)))
                     .filter(k => !aliases.some(a => a.new_slug === k && a.legacy_slug.startsWith('p')))
@@ -2905,7 +3028,7 @@ export default function OrganizacaoPage() {
               const org = areasOrgFoco ? companies.find(c => c.id === areasOrgFoco) : null
               return org?.is_demo ? (
                 <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs font-bold text-amber-900">
-                  <span className="rounded-full border border-amber-400 bg-amber-200/60 px-2 py-0.5 uppercase tracking-wide">Demonstração</span>
+                  <span className="rounded-full border border-amber-400 bg-amber-200/60 px-2 py-0.5 uppercase tracking-wide">Homologação</span>
                   Áreas de {org.name}
                   {org.id !== activeOrganizationId && <span className="font-normal text-amber-800/80">· outro contexto: alterações exigem “Usar esta organização no sistema”.</span>}
                 </div>
@@ -3021,11 +3144,11 @@ export default function OrganizacaoPage() {
             <div className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)]">
               <SynapseModalHeader
                 title="Nova organização"
-                description="Crie a organização, opcionalmente vincule um admin inicial e aplique padrões."
+                description="Crie a organização e, se quiser, já deixe uma pessoa como administradora inicial."
                 onClose={() => setOnboardingOpen(false)}
               />
               <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-[#e3e8f2] bg-[#f9fbfe] p-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {['Organização', 'Admin inicial', 'Confirmação'].map((label, i) => (
+                {['Organização', 'Administrador inicial', 'Confirmação'].map((label, i) => (
                   <div key={label} className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-center text-[11px] font-bold sm:flex-1 ${onboardingStep === i + 1 ? 'border-blue-200 bg-blue-50 text-blue-700' : onboardingStep > i + 1 ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-[#e3e8f2] bg-white text-slate-400'}`}>
                     {i + 1} · {label}
                   </div>
@@ -3056,10 +3179,19 @@ export default function OrganizacaoPage() {
                           </div>
                         )
                       })()}
-                      <label className="flex items-center gap-2 text-sm text-slate-700">
-                        <input type="checkbox" className="accent-blue-600" checked={onboardingForm.isDemo} onChange={e => setOnboardingForm(p => ({ ...p, isDemo: e.target.checked }))} />
-                        Organização de homologação/demo
-                      </label>
+<div>
+                        <span className={SYNAPSE_LABEL}>Ambiente da organização</span>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          <button type="button" aria-pressed={!onboardingForm.isDemo} onClick={() => setOnboardingForm(p => ({ ...p, isDemo: false }))} className={`rounded-2xl border p-3 text-left transition ${!onboardingForm.isDemo ? 'border-emerald-400 bg-emerald-50 ring-2 ring-emerald-500/20' : 'border-[#e3e8f2] bg-white hover:border-emerald-200'}`}>
+                            <span className="block text-sm font-extrabold text-slate-900">Produção</span>
+                            <span className="mt-0.5 block text-[11px] leading-snug text-slate-500">Os dados reais do escritório. É aqui que a equipe trabalha no dia a dia.</span>
+                          </button>
+                          <button type="button" aria-pressed={onboardingForm.isDemo} onClick={() => setOnboardingForm(p => ({ ...p, isDemo: true }))} className={`rounded-2xl border p-3 text-left transition ${onboardingForm.isDemo ? 'border-amber-400 bg-amber-50 ring-2 ring-amber-500/20' : 'border-[#e3e8f2] bg-white hover:border-amber-200'}`}>
+                            <span className="block text-sm font-extrabold text-slate-900">Homologação</span>
+                            <span className="mt-0.5 block text-[11px] leading-snug text-slate-500">Ambiente de teste, com dados separados. Serve para treinar e experimentar sem tocar nos dados reais.</span>
+                          </button>
+                        </div>
+                      </div>
                       <div className="grid gap-3 sm:grid-cols-3">
                         <div>
                           <label className={SYNAPSE_LABEL} htmlFor="onboarding-doc">CPF/CNPJ</label>
@@ -3081,8 +3213,8 @@ export default function OrganizacaoPage() {
                   </>
                 )}
                 {onboardingStep === 2 && (
-                  <FormSection title="Admin inicial" icon={Users}>
-                    <p className="text-sm text-slate-600">Selecione um usuário existente para ser o admin inicial da organização. Se preferir, você pode pular esta etapa e criar a organização agora.</p>
+                  <FormSection title="Administrador inicial" icon={Users}>
+                    <p className="text-sm text-slate-600">Escolha uma pessoa já cadastrada para ser a administradora inicial da organização. Se preferir, pule esta etapa e crie a organização agora.</p>
                     <div>
                       <label className={SYNAPSE_LABEL} htmlFor="onboarding-admin">Usuário administrador</label>
                       <select
@@ -3097,7 +3229,7 @@ export default function OrganizacaoPage() {
                         ))}
                       </select>
                     </div>
-                    <p className="text-xs text-slate-500">O usuário receberá vínculo na nova organização. O perfil Administrador será aplicado automaticamente quando encontrado.</p>
+                    <p className="text-xs text-slate-500">A pessoa entra na nova organização já com o perfil Administrador, quando ele existir neste ambiente.</p>
                   </FormSection>
                 )}
                 {onboardingStep === 3 && (
@@ -3108,8 +3240,8 @@ export default function OrganizacaoPage() {
                     </div>
                     <div className="text-xs text-slate-600">
                       <div><b>Organização:</b> {onboardingForm.name}</div>
-                      <div><b>Ambiente:</b> {onboardingForm.isDemo ? 'Homologação/demo' : 'Produção'}</div>
-                      <div><b>Admin inicial:</b> {people.find(p => p.id === onboardingForm.adminUserId)?.name || '-'}</div>
+                      <div><b>Ambiente:</b> {onboardingForm.isDemo ? 'Homologação' : 'Produção'}</div>
+                      <div><b>Administrador inicial:</b> {people.find(p => p.id === onboardingForm.adminUserId)?.name || '-'}</div>
                     </div>
                   </div>
                 )}
@@ -3128,7 +3260,7 @@ export default function OrganizacaoPage() {
                   {onboardingStep === 2 && (
                     <>
                       <BtnAcao slug="members.manage" onClick={() => void saveOnboarding({ skipAdmin: true })} disabled={onboardingSaving} className={BTN_OUTLINE + ' w-full sm:w-auto'}>
-                        {onboardingSaving ? 'Criando...' : 'Criar sem admin inicial'}
+                        {onboardingSaving ? 'Criando...' : 'Criar sem administrador inicial'}
                       </BtnAcao>
                       <BtnAcao slug="members.manage" onClick={() => void saveOnboarding()} disabled={onboardingSaving} className={BTN_PRIMARY_FOOTER}>
                         {onboardingSaving ? 'Salvando...' : 'Salvar'}
@@ -3216,22 +3348,24 @@ export default function OrganizacaoPage() {
                     />
                   </div>
                 </FormSection>
-                <div className={`rounded-lg border p-3 text-xs ${officeDemo ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-[#e3e8f2] bg-slate-50 text-slate-600'}`}>
-                  <label className="flex items-center gap-2 text-sm font-semibold">
-                    <input type="checkbox" className="accent-blue-600" checked={officeDemo} onChange={e => setOfficeDemo(e.target.checked)} />
-                    É homologação (demonstração)
-                  </label>
-                  <p className="mt-2">
-                    {officeDemo
-                      ? 'Organização de homologação: os vínculos ficam restritos ao ambiente de teste.'
-                      : 'Organização de produção: pode receber vínculos de produção.'}
+                <div>
+                        <span className={SYNAPSE_LABEL}>Ambiente da organização</span>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          <button type="button" aria-pressed={!officeDemo} onClick={() => setOfficeDemo(false)} className={`rounded-2xl border p-3 text-left transition ${!officeDemo ? 'border-emerald-400 bg-emerald-50 ring-2 ring-emerald-500/20' : 'border-[#e3e8f2] bg-white hover:border-emerald-200'}`}>
+                            <span className="block text-sm font-extrabold text-slate-900">Produção</span>
+                            <span className="mt-0.5 block text-[11px] leading-snug text-slate-500">Os dados reais do escritório. É aqui que a equipe trabalha no dia a dia.</span>
+                          </button>
+                          <button type="button" aria-pressed={officeDemo} onClick={() => setOfficeDemo(true)} className={`rounded-2xl border p-3 text-left transition ${officeDemo ? 'border-amber-400 bg-amber-50 ring-2 ring-amber-500/20' : 'border-[#e3e8f2] bg-white hover:border-amber-200'}`}>
+                            <span className="block text-sm font-extrabold text-slate-900">Homologação</span>
+                            <span className="mt-0.5 block text-[11px] leading-snug text-slate-500">Ambiente de teste, com dados separados. Serve para treinar e experimentar sem tocar nos dados reais.</span>
+                          </button>
+                        </div>
+                      </div>
+                {officeEditingId && (
+                  <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs font-semibold text-amber-900">
+                    Alterar o ambiente de uma organização já existente muda o selo de ambiente exibido para as pessoas vinculadas.
                   </p>
-                  {officeEditingId && (
-                    <p className="mt-2 font-semibold">
-                      Alterar o ambiente de uma organização já existente afeta o selo de ambiente exibido para as pessoas vinculadas.
-                    </p>
-                  )}
-                </div>
+                )}
               </div>
               <div className="sticky bottom-0 z-10 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-4">
                 <button onClick={() => setOfficeOpen(false)} className={BTN_SECONDARY}>
@@ -3265,7 +3399,7 @@ export default function OrganizacaoPage() {
                           <div className="min-w-0">
                             <div className="truncate font-bold text-slate-900">{org.name}</div>
                             <div className="text-[11px] text-slate-500">
-                              {org.is_demo ? 'Demonstração' : 'Produção'}{org.is_admin ? ' · administrador' : ''}
+                              {org.is_demo ? 'Homologação' : 'Produção'}{org.is_admin ? ' · administrador' : ''}
                             </div>
                           </div>
                         </div>
@@ -3302,7 +3436,7 @@ export default function OrganizacaoPage() {
                           <select value={orgNova} onChange={e => setOrgNova(e.target.value)} className={SYNAPSE_INPUT}>
                             <option value="">Escolha a organização…</option>
                             {disponiveis.map(c => (
-                              <option key={c.id} value={c.id}>{c.name} · {c.is_demo ? 'Demonstração' : 'Produção'}</option>
+                              <option key={c.id} value={c.id}>{c.name} · {c.is_demo ? 'Homologação' : 'Produção'}</option>
                             ))}
                           </select>
                           <button
@@ -3330,6 +3464,38 @@ export default function OrganizacaoPage() {
           </div>
         )}
 
+        {confirmacao && (
+          <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-slate-900/60 p-3 sm:p-6" role="alertdialog" aria-modal="true" aria-label={confirmacao.titulo}>
+            <div className="my-auto w-full max-w-md overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl">
+              <SynapseModalHeader title={confirmacao.titulo} onClose={() => { if (!confirmando) setConfirmacao(null) }} />
+              <p className="px-4 py-4 text-sm leading-relaxed text-slate-600 sm:px-6">{confirmacao.mensagem}</p>
+              <div className="flex flex-col-reverse gap-2 border-t border-[#e3e8f2] bg-[#f9fbfe] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end sm:px-6 sm:py-4">
+                <button type="button" disabled={confirmando} onClick={() => setConfirmacao(null)} className={`${BTN_SECONDARY} disabled:cursor-not-allowed disabled:opacity-40`}>
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  disabled={confirmando}
+                  onClick={async () => {
+                    setConfirmando(true)
+                    try {
+                      await confirmacao.executar()
+                      setConfirmacao(null)
+                    } catch (err) {
+                      toast.error(err instanceof Error ? err.message : 'Não foi possível concluir.')
+                    } finally {
+                      setConfirmando(false)
+                    }
+                  }}
+                  className={`${confirmacao.perigo ? 'inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_10px_22px_-10px_rgba(220,38,38,.7)] transition hover:opacity-95' : BTN_PRIMARY_FOOTER} disabled:cursor-not-allowed disabled:opacity-40`}
+                >
+                  {confirmando ? 'Aguarde…' : confirmacao.confirmarLabel}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {wizard && (
           <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/60 p-3 sm:p-6">
             <div className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)]">
@@ -3344,7 +3510,7 @@ export default function OrganizacaoPage() {
                     <span className="text-white/40">›</span>
                     <span className="text-base font-black tracking-tight">{orgDoAssistente.name}</span>
                     <span className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${orgDoAssistente.is_demo ? 'border-amber-300/40 bg-amber-300/15 text-amber-200' : 'border-emerald-300/40 bg-emerald-300/15 text-emerald-200'}`}>
-                      {orgDoAssistente.is_demo ? 'Demonstração' : 'Produção'}
+                      {orgDoAssistente.is_demo ? 'Homologação' : 'Produção'}
                     </span>
                     {organizacoesDaPessoa.length > 1 && (
                       <div className="flex flex-wrap items-center gap-1.5 sm:ml-auto">
@@ -3460,7 +3626,7 @@ export default function OrganizacaoPage() {
                         <label className={SYNAPSE_LABEL} htmlFor="wizard-expiration">Data de Expiração de Acesso</label>
                         <label className="flex cursor-pointer items-center gap-2">
                           <input type="checkbox" className="accent-blue-600" checked={form.neverExpires} onChange={e => set('neverExpires', e.target.checked)} />
-                          <span className="text-xs font-medium text-slate-500">Nunca expira</span>
+                          <span className="text-xs font-medium text-slate-500">Sem validade (não vence)</span>
                         </label>
                       </div>
                       <input
@@ -3502,7 +3668,7 @@ export default function OrganizacaoPage() {
                         </label>
                       </div>
                       <p className="mt-1 text-xs text-slate-400">
-                        Usuários vinculados à organização demo já recebem limite 20 e travas de conta compartilhada automaticamente.
+                        Pessoas vinculadas a uma organização de homologação já recebem limite de sessões e travas de conta compartilhada automaticamente.
                       </p>
                     </div>
                   </FormSection>
@@ -3553,7 +3719,7 @@ export default function OrganizacaoPage() {
                                     <label key={c.id} className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${on ? 'border-teal-500 bg-teal-50 text-teal-800' : 'border-[#e3e8f2] text-slate-600 hover:bg-[#f6faff]'}`}>
                                       <input type="checkbox" checked={on} onChange={() => alternarLote(c.id, form.profileId)} />
                                       <span className="min-w-0 truncate">{c.name}</span>
-                                      <span className={`ml-auto rounded-full px-1.5 py-0.5 text-[9px] font-bold ${c.is_demo ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}`}>{c.is_demo ? 'Demo' : 'Prod'}</span>
+                                      <span className={`ml-auto rounded-full px-1.5 py-0.5 text-[9px] font-bold ${c.is_demo ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}`}>{c.is_demo ? 'Homologação' : 'Produção'}</span>
                                     </label>
                                   )
                                 })}
@@ -3571,7 +3737,7 @@ export default function OrganizacaoPage() {
                           <p>
                             O acesso a ambiente segue a organização vinculada:{' '}
                             <b>{shouldRestrict ? 'Homologação' : 'Produção'}</b>
-                            {shouldRestrict ? ' (base de demonstração)' : ''}.
+                            {shouldRestrict ? ' (ambiente de teste)' : ''}.
                           </p>
                           {shouldRestrict && (
                             <p className="mt-2 font-semibold">
@@ -3588,7 +3754,7 @@ export default function OrganizacaoPage() {
                         </label>
                         <label className="flex items-center gap-2 pb-2 text-sm sm:items-end">
                           <input type="checkbox" checked={form.newCompanyDemo} onChange={e => set('newCompanyDemo', e.target.checked)} />
-                          É homologação (demonstração)
+                          É homologação (ambiente de teste)
                         </label>
                       </div>
                     )}
@@ -3598,56 +3764,66 @@ export default function OrganizacaoPage() {
                 {grupoAtual === 3 && (
                   <div className="space-y-4">
                     <div>
-                      <p className="text-sm text-slate-600">Comece por um perfil recomendado e ajuste só o necessário. O perfil base define o padrão; na próxima etapa você aplica exceções.</p>
-                      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                        {PERSONAS.map(persona => {
-                          const company = companies.find(c => c.id === form.companyId)
-                          const companyEnv = form.companyMode === 'new' ? (form.newCompanyDemo ? 'test' : 'production') : (company?.is_demo ? 'test' : 'production')
-                          const match = profiles.find(p => p.name.toLowerCase() === persona.profile.toLowerCase() && p.environment === companyEnv)
-                            || profiles.find(p => p.name.toLowerCase() === persona.profile.toLowerCase())
-                          const active = Boolean(match && form.profileId === match.id && allow.length === 0 && deny.length === 0)
-                          return (
-                            <button
-                              key={persona.label}
-                              type="button"
-                              onClick={() => applyPersona(persona)}
-                              className={`rounded-2xl border p-3 text-left transition ${active ? 'border-blue-300 bg-blue-50 ring-2 ring-blue-500/20' : 'border-[#e3e8f2] bg-white hover:border-blue-200 hover:bg-[#f6faff]'}`}
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="text-sm font-bold text-slate-900">{persona.profile}</span>
-                                <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${active ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-400'}`}>{active ? 'Aplicado' : 'Aplicar'}</span>
-                              </div>
-                              <p className="mt-1 text-xs text-slate-500">{persona.label}</p>
-                              <div className="mt-2 flex flex-wrap gap-1">
-                                <span className="rounded-full border border-[#e3e8f2] bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-600">{persona.keys.length} chaves</span>
-                                {match && <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${envBadgeClass(match.environment)}`}>{ENV_LABEL[match.environment] ?? match.environment}</span>}
-                              </div>
-                            </button>
-                          )
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="rounded-xl border border-[#e3e8f2] bg-[#f9fbfe] p-3">
-                      <div className="flex flex-wrap gap-2">
-                        <button onClick={() => set('profileMode', 'existing')} className={`flex-1 rounded-lg border px-3 py-2 text-sm sm:flex-none sm:px-4 ${form.profileMode === 'existing' ? 'border-emerald-500 bg-white' : 'border-[#e3e8f2] bg-slate-50'}`}>Perfil existente</button>
-                        <button onClick={() => set('profileMode', 'new')} className={`flex-1 rounded-lg border px-3 py-2 text-sm sm:flex-none sm:px-4 ${form.profileMode === 'new' ? 'border-violet-500 bg-white' : 'border-[#e3e8f2] bg-slate-50'}`}>+ Criar perfil</button>
-                      </div>
-                      <div className="mt-3">
-                        {form.profileMode === 'existing' ? (
-                          <select className={SYNAPSE_INPUT} value={form.profileId ?? ''} onChange={e => { set('profileId', e.target.value ? Number(e.target.value) : null); setAllow([]); setDeny([]) }}>
-                            {form.profileId == null && <option value="">— selecione um perfil —</option>}
-                            {profileOptions.map(p => <option key={p.id} value={p.id}>{p.name} · {ENV_LABEL[p.environment] ?? p.environment} ({p.keys.length} permissões)</option>)}
-                          </select>
-                        ) : (
-                          <div className="grid gap-3 md:grid-cols-2">
-                            <label className={SYNAPSE_LABEL}>Nome do perfil
-                              <input className={SYNAPSE_INPUT} value={form.newProfileName} onChange={e => set('newProfileName', e.target.value)} placeholder="Ex.: Coordenador" />
-                            </label>
-                            <label className={SYNAPSE_LABEL}>Descrição
-                              <input className={SYNAPSE_INPUT} value={form.newProfileDescription} onChange={e => set('newProfileDescription', e.target.value)} />
-                            </label>
+                      <p className="text-sm text-slate-600">
+                        Escolha um <b>perfil pronto</b>: ele já vem com o conjunto certo de acessos para cada função.
+                        Se precisar de um ajuste fino, ele fica recolhido em &ldquo;Ajuste avançado&rdquo;, logo abaixo.
+                      </p>
+                      {(() => {
+                        const company = companies.find(c => c.id === form.companyId)
+                        const companyEnv = form.companyMode === 'new' ? (form.newCompanyDemo ? 'test' : 'production') : (company?.is_demo ? 'test' : 'production')
+                        const doAmbiente = profiles.filter(p => p.environment === companyEnv)
+                        const opcoes = doAmbiente.length ? doAmbiente : profileOptions
+                        const comAtual = form.profileId && !opcoes.some(p => p.id === form.profileId)
+                          ? [...opcoes, ...profiles.filter(p => p.id === form.profileId)]
+                          : opcoes
+                        return (
+                          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            {comAtual.map(perfil => {
+                              const ativo = form.profileMode === 'existing' && form.profileId === perfil.id
+                              return (
+                                <button
+                                  key={perfil.id}
+                                  type="button"
+                                  aria-pressed={ativo}
+                                  onClick={() => { set('profileMode', 'existing'); set('profileId', perfil.id); setAllow([]); setDeny([]) }}
+                                  className={`rounded-2xl border p-4 text-left shadow-[0_10px_26px_-18px_rgba(20,35,70,.35)] transition hover:-translate-y-0.5 ${ativo ? 'border-blue-400 bg-blue-50/60 ring-2 ring-blue-500/25' : 'border-[#e3e8f2] bg-white hover:border-blue-200 hover:bg-[#f6faff]'}`}
+                                >
+                                  <span className="flex items-center justify-between gap-2">
+                                    <span className="text-sm font-extrabold text-slate-900">{perfil.name}</span>
+                                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${ativo ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white' : 'bg-slate-100 text-slate-500'}`}>{ativo ? 'Escolhido' : 'Escolher'}</span>
+                                  </span>
+                                  <span className="mt-1.5 block text-xs leading-relaxed text-slate-600">{resumirAcesso(perfil.keys, MODULOS_RESUMO).frase}</span>
+                                  {perfil.description && <span className="mt-1 block text-[11px] leading-snug text-slate-400">{perfil.description}</span>}
+                                  <span className={`mt-2 inline-block rounded-full border px-2 py-0.5 text-[10px] font-semibold ${envBadgeClass(perfil.environment)}`}>{ENV_LABEL[perfil.environment] ?? perfil.environment}</span>
+                                </button>
+                              )
+                            })}
+                            {comAtual.length === 0 && (
+                              <p className="rounded-xl border border-dashed border-[#e3e8f2] p-4 text-sm text-slate-500 sm:col-span-2">
+                                Nenhum perfil pronto neste ambiente ainda. Crie um perfil novo abaixo.
+                              </p>
+                            )}
                           </div>
+                        )
+                      })()}
+                      <div className="mt-3">
+                        {form.profileMode === 'new' ? (
+                          <div className="rounded-2xl border border-violet-200 bg-violet-50/50 p-4">
+                            <div className="grid gap-3 md:grid-cols-2">
+                              <label className={SYNAPSE_LABEL}>Nome do perfil novo
+                                <input className={SYNAPSE_INPUT} value={form.newProfileName} onChange={e => set('newProfileName', e.target.value)} placeholder="Ex.: Coordenador" />
+                              </label>
+                              <label className={SYNAPSE_LABEL}>Descrição
+                                <input className={SYNAPSE_INPUT} value={form.newProfileDescription} onChange={e => set('newProfileDescription', e.target.value)} placeholder="Para quem é este perfil" />
+                              </label>
+                            </div>
+                            <p className="mt-2 text-[11px] text-slate-500">Depois abra &ldquo;Ajuste avançado&rdquo; e escolha o que este perfil pode fazer.</p>
+                            <button type="button" onClick={() => set('profileMode', 'existing')} className="mt-2 text-xs font-bold text-blue-700 underline">Voltar aos perfis prontos</button>
+                          </div>
+                        ) : (
+                          <button type="button" onClick={() => set('profileMode', 'new')} className="text-xs font-bold text-blue-700 underline">
+                            + Criar um perfil novo em vez de usar um pronto
+                          </button>
                         )}
                       </div>
                     </div>
@@ -3655,11 +3831,15 @@ export default function OrganizacaoPage() {
                 )}
 
                 {grupoAtual === 3 && (
-                  <div className="space-y-4">
+                  <details className="rounded-2xl border border-dashed border-[#c9d6ee] bg-[#f9fbfe] p-4">
+                    <summary className="cursor-pointer text-sm font-bold text-slate-700">
+                      Ajuste avançado <span className="font-semibold text-slate-400">(só se o perfil pronto não bastar)</span>
+                    </summary>
+                    <div className="mt-4 space-y-4">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div>
-                        <p className="text-sm text-slate-600">Defina o acesso por pacote no modo simples, ou ajuste ação por ação no modo avançado.</p>
-                        <p className="text-xs text-slate-500">Perfil base: <b className="text-slate-700">{selectedProfile?.name || (form.profileMode === 'new' ? form.newProfileName || 'Novo perfil' : 'Sem perfil')}</b> · {effectiveKeys.length} permissões efetivas</p>
+                        <p className="text-sm text-slate-600">Ajuste por pacote no modo simples, ou ação por ação no modo avançado. Isso vale só para esta pessoa, nesta organização.</p>
+                        <p className="text-xs text-slate-500">Perfil escolhido: <b className="text-slate-700">{selectedProfile?.name || (form.profileMode === 'new' ? form.newProfileName || 'Perfil novo' : 'Nenhum ainda')}</b></p>
                       </div>
                       <div className="inline-flex rounded-xl bg-slate-100 p-1 text-sm font-semibold">
                         <button type="button" onClick={() => setPermMode('simple')} className={`rounded-lg px-3 py-2 ${permMode === 'simple' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>Modo simples</button>
@@ -3795,7 +3975,7 @@ export default function OrganizacaoPage() {
                               <div key={id} className="flex flex-col gap-2 rounded-xl border border-[#eef2f9] p-3 sm:flex-row sm:items-center sm:justify-between">
                                 <div className="min-w-0">
                                   <b className="text-sm text-slate-800">{org?.name || id}</b>
-                                  <div className="text-[11px] text-slate-500">{org?.is_demo ? 'Demonstração' : 'Produção'}</div>
+                                  <div className="text-[11px] text-slate-500">{org?.is_demo ? 'Homologação' : 'Produção'}</div>
                                 </div>
                                 <select
                                   aria-label={`Perfil em ${org?.name || id}`}
@@ -3814,73 +3994,107 @@ export default function OrganizacaoPage() {
                         </div>
                       </div>
                     )}
-                  </div>
+                    </div>
+                  </details>
                 )}
-
-                {grupoAtual === 4 && (
+                {grupoAtual === 4 && (() => {
+                  const orgEscolhida = form.companyMode === 'new' && !editingMember
+                    ? null
+                    : companies.find(c => c.id === (editingMember ? (editingCompanyId || form.companyId) : form.companyId))
+                  const orgNome = form.companyMode === 'new' && !editingMember ? (form.newCompanyName || 'Nova organização') : (orgEscolhida?.name || '—')
+                  const orgAmbiente = form.companyMode === 'new' && !editingMember
+                    ? (form.newCompanyDemo ? 'homologação' : 'produção')
+                    : (orgEscolhida?.is_demo ? 'homologação' : 'produção')
+                  const perfilNome = form.profileMode === 'new' ? (form.newProfileName || 'Perfil novo') : (selectedProfile?.name || 'Sem perfil')
+                  const ehAdmin = perfilNome.toLowerCase().includes('administrador')
+                  const pessoaAtual = form.personId ? people.find(p => Number(p.id) === Number(form.personId)) : undefined
+                  const vinculoAtual = pessoaAtual?.companies?.find(c => c.id === orgEscolhida?.id)
+                  const areasTexto = ehAdmin
+                    ? 'Todas as áreas jurídicas — inclusive as que forem habilitadas no futuro.'
+                    : vinculoAtual
+                      ? areasDaPessoa(pessoaAtual as Person).label === 'Todas as áreas'
+                        ? 'Todas as áreas jurídicas.'
+                        : `${areasDaPessoa(pessoaAtual as Person).label} em ${orgNome}. Para mudar, use "Gerenciar acessos" depois de salvar.`
+                      : 'Áreas ainda não configuradas. Depois de salvar, abra "Gerenciar acessos" na lista de Pessoas e escolha as áreas dela.'
+                  const codigoTexto = pessoaAtual?.mfa_enabled
+                    ? 'Pede um código do celular ao entrar (já cadastrado).'
+                    : pessoaAtual?.mfa_required
+                      ? 'Vai pedir um código do celular ao entrar (ainda falta cadastrar o aparelho).'
+                      : 'Não pede código do celular ao entrar. Dá para ligar depois, na lista de Pessoas.'
+                  const validadeTexto = form.neverExpires
+                    ? 'Ativa · sem validade — o acesso não vence.'
+                    : form.expiration_date
+                      ? `Vale até ${new Date(`${form.expiration_date}T12:00:00`).toLocaleDateString('pt-BR')}. Depois dessa data, a pessoa não consegue mais entrar.`
+                      : 'Sem data definida.'
+                  const linhas: Array<[string, string]> = [
+                    ['Pessoa', `${form.name || '—'} · ${form.email || '—'}`],
+                    ['Organização', `${orgNome} (${orgAmbiente})`],
+                    ['Perfil', perfilNome],
+                    ['Áreas jurídicas', areasTexto],
+                    ['Código no celular', codigoTexto],
+                    ['Validade do acesso', validadeTexto],
+                  ]
+                  if (!editingMember && loteOrgs.length > 0) {
+                    linhas.push(['Também entra em', loteOrgs.map(id => {
+                      const o = companies.find(c => c.id === id)
+                      return o ? `${o.name} (${o.is_demo ? 'homologação' : 'produção'})` : id
+                    }).join(' · ')])
+                  }
+                  return (
                   <div className="space-y-4">
-                    <div className="grid gap-4 xl:grid-cols-[1.1fr,0.9fr]">
-                      <div className="space-y-4">
-                        <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
-                          <h3 className="text-sm font-semibold text-slate-900">Resumo humano</h3>
-                          <p className="mt-1 text-xs text-slate-500">Revise o efeito real antes de salvar.</p>
-                          <div className="mt-3 space-y-2">
-                            <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-700">
-                              <p><b>Pessoa:</b> {form.name} · {form.email}</p>
-                              <p><b>Escritório:</b> {form.companyMode === 'new' ? form.newCompanyName : companies.find(c => c.id === form.companyId)?.name}</p>
-                              <p><b>Perfil base:</b> {form.profileMode === 'new' ? form.newProfileName : selectedProfile ? `${selectedProfile.name} · ${ENV_LABEL[selectedProfile.environment] ?? selectedProfile.environment}` : '—'}</p>
-                            </div>
-                            <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
-                              <div className="font-semibold">Em uma frase</div>
-                              <div className="mt-1">{resumirAcesso(effectiveKeys, MODULOS_RESUMO).frase}</div>
-                            </div>
-                            {humanSummary.map((g, i) => (
-                              <div key={i} className={`rounded-lg border p-3 text-xs ${g.tone === 'ok' ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : g.tone === 'warn' ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-red-200 bg-red-50 text-red-900'}`}>
-                                <div className="font-semibold">{g.title}</div>
-                                <div className="mt-1 opacity-90">{g.text}</div>
-                              </div>
-                            ))}
+                    <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_26px_-18px_rgba(20,35,70,.3)]">
+                      <h3 className="text-sm font-extrabold text-slate-900">Confira antes de salvar</h3>
+                      <p className="mt-1 text-xs text-slate-500">É exatamente isto que vai ficar valendo para esta pessoa, nesta organização.</p>
+                      <dl className="mt-3 divide-y divide-[#eef2f9]">
+                        {linhas.map(([rotulo, valor]) => (
+                          <div key={rotulo} className="grid gap-0.5 py-2.5 sm:grid-cols-[170px,1fr] sm:gap-3">
+                            <dt className="text-[11px] font-extrabold uppercase tracking-wide text-slate-400">{rotulo}</dt>
+                            <dd className="text-sm font-semibold leading-snug text-slate-800">{valor}</dd>
                           </div>
+                        ))}
+                      </dl>
+                      <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
+                        <div className="text-[11px] font-extrabold uppercase tracking-wide text-emerald-700">O que ela vai poder fazer</div>
+                        <div className="mt-1 leading-relaxed">{resumirAcesso(effectiveKeys, MODULOS_RESUMO).frase}</div>
+                      </div>
+                      {humanSummary.length > 0 && (
+                        <div className="mt-3 space-y-2">
+                          {humanSummary.map((g, i) => (
+                            <div key={i} className={`rounded-xl border p-3 text-xs ${g.tone === 'ok' ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : g.tone === 'warn' ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-red-200 bg-red-50 text-red-900'}`}>
+                              <div className="font-bold">{g.title}</div>
+                              <div className="mt-0.5 opacity-90">{g.text}</div>
+                            </div>
+                          ))}
                         </div>
+                      )}
+                    </div>
 
-                        {consistencyWarnings.length > 0 && (
-                          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-                            <div className="flex items-center gap-2 text-sm font-semibold text-amber-900"><AlertTriangle size={16} /> Avisos antes de salvar</div>
-                            <div className="mt-2 space-y-2">
-                              {consistencyWarnings.map(w => (
-                                <div key={w.id} className="text-xs text-amber-900/90">{w.text}</div>
-                              ))}
-                            </div>
-                          </div>
+                    {consistencyWarnings.length > 0 && (
+                      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
+                        <div className="flex items-center gap-2 text-sm font-bold text-amber-900"><AlertTriangle size={16} /> Avisos antes de salvar</div>
+                        <div className="mt-2 space-y-2">
+                          {consistencyWarnings.map(w => (
+                            <div key={w.id} className="text-xs text-amber-900/90">{w.text}</div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <details className="rounded-2xl border border-dashed border-[#c9d6ee] bg-[#f9fbfe] p-4">
+                      <summary className="cursor-pointer text-sm font-bold text-slate-700">Prévia do menu que ela vai ver</summary>
+                      <div className="mt-3 rounded-xl border border-[#e3e8f2] bg-white p-3">
+                        {MENU_KEYS.filter(m => effectiveKeys.includes(m.key)).map(m => (
+                          <div key={m.key} className="mb-1 rounded-lg bg-[#f9fbfe] px-3 py-1.5 text-xs font-semibold text-slate-700">{m.label}</div>
+                        ))}
+                        {MENU_KEYS.filter(m => effectiveKeys.includes(m.key)).length === 0 && (
+                          <div className="text-xs text-slate-400">Nenhum item de menu visível com este perfil.</div>
                         )}
                       </div>
-
-                      <div className="space-y-4">
-                        <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
-                          <p className="text-xs font-semibold text-slate-600">Prévia do menu</p>
-                          <div className="mt-2 rounded-lg border border-[#e3e8f2] bg-slate-50 p-3">
-                            {MENU_KEYS.filter(m => effectiveKeys.includes(m.key)).map(m => (
-                              <div key={m.key} className="mb-1 rounded bg-white px-3 py-1.5 text-xs shadow-sm">{m.label}</div>
-                            ))}
-                            {MENU_KEYS.filter(m => effectiveKeys.includes(m.key)).length === 0 && (
-                              <div className="text-xs text-slate-400">Nenhum item de menu visível.</div>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="rounded-2xl bg-[#0f1b2e] p-4 text-slate-100 shadow-[0_10px_30px_rgba(20,35,70,.18)]">
-                          <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Impacto</p>
-                          <div className="mt-3 grid grid-cols-3 gap-3 text-center">
-                            <div><div className="text-2xl font-extrabold text-emerald-400">{effectiveKeys.length}</div><div className="text-[11px] text-slate-400">efetivas</div></div>
-                            <div><div className="text-2xl font-extrabold text-blue-400">+{allow.length}</div><div className="text-[11px] text-slate-400">exceções</div></div>
-                            <div><div className="text-2xl font-extrabold text-red-400">{deny.length}</div><div className="text-[11px] text-slate-400">negações</div></div>
-                          </div>
-                          <p className="mt-3 text-[11px] text-slate-400">O vermelho bloqueia mesmo se o perfil base permitir. As alterações só valem após salvar.</p>
-                        </div>
-                      </div>
-                    </div>
+                    </details>
                   </div>
-                )}
+                  )
+                })()}
+
               </div>
 
               <div className="flex shrink-0 flex-col gap-2 border-t border-slate-100 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">

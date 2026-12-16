@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { BtnAcao } from '@/components/BtnAcao'
 import { toast } from 'sonner'
 import {
@@ -17,7 +17,10 @@ import {
 import { Modal } from '@/components/Modal'
 import { cn, formatDate, getTodayBR } from '@/lib/utils'
 import { getAppEnv } from '@/lib/env'
-import { getSupabase } from '@/lib/supabase'
+import { supabase } from '@/lib/supabase'
+import { getSessionOrganizationId, awaitSessionReady } from '@/lib/session-token'
+import { isMissingOrganizationColumnError } from '@/lib/tenant-scope'
+import { createDeadlineRecord, deleteDeadlineRecord } from '@/lib/deadline-mutations'
 import { useAuth } from '@/lib/auth'
 import {
   addBusinessDays,
@@ -133,19 +136,68 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
     setNotes('')
   }, [publication?.id])
 
+  // Trava contra clique duplo/retry: criar prazo duas vezes para a mesma
+  // publicação é o defeito que esta frente fecha (junto da conferência de
+  // deadline_id já vinculado, refeita no banco antes de criar).
+  const creatingDeadlineRef = useRef(false)
+
+  /**
+   * Update em publications com escopo explícito environment + organization.
+   * publications ainda pode não ter a coluna organization_id no banco
+   * (pré-SQL da Fase 1): nesse caso — e só nesse — refaz sem o filtro de
+   * org, mantendo id+environment, em vez de quebrar a triagem com 400.
+   * Retorno conferido: exatamente 1 linha, senão é erro (nada de sucesso
+   * fingido).
+   */
+  const updatePublication = async (
+    payload: Record<string, any>,
+    organizationId: string | null,
+  ): Promise<void> => {
+    const env = getAppEnv()
+    const publicationId = publication?.id
+    if (publicationId == null) throw new Error('Publicação não selecionada.')
+    const run = async (withOrg: boolean) => {
+      let query = supabase
+        .from('publications')
+        .update(payload)
+        .eq('id', publicationId)
+        .eq('environment', env)
+      if (withOrg && organizationId) query = query.eq('organization_id', organizationId)
+      return query.select('id')
+    }
+    let { data, error } = await run(true)
+    if (error && organizationId && isMissingOrganizationColumnError(error)) {
+      ;({ data, error } = await run(false))
+    }
+    if (error) throw error
+    if (!data || data.length !== 1) {
+      throw new Error(
+        'A publicação não foi atualizada: nenhum registro foi alterado neste ambiente/organização. Recarregue a fila e tente de novo.',
+      )
+    }
+  }
+
   // Registra a leitura uma única vez por publicação.
   useEffect(() => {
     if (!publication || publication.readAt) return
-    void getSupabase()
-      .from('publications')
-      .update({ read_at: new Date().toISOString() })
-      .eq('id', publication.id)
-      .eq('environment', getAppEnv())
+    void (async () => {
+      await awaitSessionReady()
+      try {
+        await updatePublication(
+          { read_at: new Date().toISOString() },
+          getSessionOrganizationId(),
+        )
+      } catch (error: any) {
+        // Leitura é registro auxiliar: não bloqueia a triagem, mas também
+        // não finge que gravou.
+        console.warn('[publicacoes] não foi possível registrar a leitura:', error?.message || error)
+      }
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [publication?.id])
 
   if (!publication) return null
 
-  const client = getSupabase()
   const env = getAppEnv()
 
   const changeDays = (value: string) => {
@@ -157,14 +209,21 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
   const updateDecision = async (payload: Record<string, any>, successMessage: string) => {
     setSaving(true)
     try {
-      const { error } = await client.from('publications').update({
-        updated_at: new Date().toISOString(),
-        ...('reviewed_by' in payload
-          ? {}
-          : { reviewed_by: user?.id ?? null, reviewed_at: new Date().toISOString() }),
-        ...payload,
-      }).eq('id', publication.id).eq('environment', env)
-      if (error) throw error
+      await awaitSessionReady()
+      const organizationId = getSessionOrganizationId()
+      if (!organizationId) {
+        throw new Error('Sessão sem organização ativa. Selecione uma organização ou faça login novamente; nenhuma decisão foi registrada.')
+      }
+      await updatePublication(
+        {
+          updated_at: new Date().toISOString(),
+          ...('reviewed_by' in payload
+            ? {}
+            : { reviewed_by: user?.id ?? null, reviewed_at: new Date().toISOString() }),
+          ...payload,
+        },
+        organizationId,
+      )
       toast.success(successMessage)
       onChanged()
       onClose()
@@ -222,60 +281,139 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
       toast.error('A criação do prazo exige confirmação expressa: descreva a justificativa.')
       return
     }
-
+    if (creatingDeadlineRef.current) return
+    creatingDeadlineRef.current = true
     setSaving(true)
+    let createdDeadlineId: number | null = null
     try {
+      await awaitSessionReady()
+      const organizationId = getSessionOrganizationId()
+      if (!organizationId) {
+        throw new Error('Sessão sem organização ativa. Selecione uma organização ou faça login novamente; nenhum prazo foi criado.')
+      }
       const businessDays = Math.min(Math.max(Number(days) || 1, 1), 60)
       const selectedProcess = processes.find(option => String(option.id) === processId)
 
-      const { data: inserted, error: deadlineError } = await client.from('process_deadlines').insert([{
-        process_id: Number(processId),
-        deadline_date: deadlineDate,
+      // Anti-duplicação em retry/re-triagem: confere no banco (não só na
+      // tela) se esta publicação já tem prazo vinculado. Com vínculo, não
+      // cria outro — reabrir a triagem não apaga o vínculo de propósito.
+      const readCurrent = async (withOrg: boolean) => {
+        let query = supabase
+          .from('publications')
+          .select('id, deadline_id, status')
+          .eq('id', publication.id)
+          .eq('environment', env)
+        if (withOrg) query = query.eq('organization_id', organizationId)
+        return query.maybeSingle()
+      }
+      let current = await readCurrent(true)
+      if (current.error && isMissingOrganizationColumnError(current.error)) {
+        current = await readCurrent(false)
+      }
+      if (current.error) throw current.error
+      if (!current.data) {
+        throw new Error('Publicação não encontrada neste ambiente/organização. Recarregue a fila.')
+      }
+      if (current.data.deadline_id != null || publication.deadlineId != null) {
+        toast.error('Esta publicação já possui um prazo vinculado; nenhum prazo novo foi criado.', {
+          description: 'Para criar outro, exclua ou desvincule o prazo existente antes.',
+        })
+        onChanged()
+        return
+      }
+
+      // Criação pela RPC transacional existente (mesma das telas de
+      // Processos/Prazos/Calendário), não mais insert cru sem organization.
+      const created = await createDeadlineRecord({
+        processId: Number(processId),
+        deadlineDate,
         description: description.trim() || 'Prazo por publicação',
-        status: 'Pendente',
-        environment: env,
-        notification_date: publication.publicationDate || null,
-        publication_date: publication.publicationDate || null,
-        count_start_date: publication.publicationDate || null,
-        business_days: businessDays,
-        calculation_memory: buildCalculationMemory(
+        responsibleId: lawyerId ? Number(lawyerId) : null,
+        businessDays,
+        calculationMemory: buildCalculationMemory(
           publication.publicationDate,
           businessDays,
           deadlineDate,
           publication.source
         ),
-        responsible_id: lawyerId ? Number(lawyerId) : null,
-        confirmed_at: new Date().toISOString(),
-        confirmed_by: user?.id ?? null,
-        justification: justification.trim(),
-      }]).select('id').single()
+        userId: user?.id ?? null,
+        source: 'publicacoes',
+      })
+      if (created.error) throw new Error(created.error)
+      if (created.id == null) {
+        throw new Error('O prazo pode ter sido criado, mas o retorno não trouxe o id para vincular à publicação. Confira os prazos do processo antes de tentar de novo.')
+      }
+      createdDeadlineId = created.id
 
-      if (deadlineError) throw deadlineError
+      // Campos próprios da publicação + organization/environment explícitos,
+      // retorno conferido (1 linha). A RPC não recebe organization_id; este
+      // update escopado é quem grava/confere o tenant do prazo.
+      const { data: stamped, error: stampError } = await supabase
+        .from('process_deadlines')
+        .update({
+          organization_id: organizationId,
+          environment: env,
+          notification_date: publication.publicationDate || null,
+          publication_date: publication.publicationDate || null,
+          count_start_date: publication.publicationDate || null,
+          confirmed_at: new Date().toISOString(),
+          confirmed_by: user?.id ?? null,
+          justification: justification.trim(),
+        })
+        .eq('id', createdDeadlineId)
+        .eq('environment', env)
+        .eq('organization_id', organizationId)
+        .select('id')
+      if (stampError) throw stampError
+      if (!stamped || stamped.length !== 1) {
+        throw new Error('O prazo foi criado, mas não foi possível gravar os dados da publicação nele neste escopo.')
+      }
 
-      const { error: publicationError } = await client.from('publications').update({
-        status: 'Triada',
-        decision: 'Prazo criado',
-        decision_notes: justification.trim(),
-        importance: importance.trim() || `${businessDays} dia(s)`,
-        suggested_days: businessDays,
-        responsible_id: lawyerId ? Number(lawyerId) : null,
-        process_id: Number(processId),
-        process_number: selectedProcess?.number ? selectedProcess.number.replace(/\D/g, '') : publication.processNumberRaw,
-        deadline_id: inserted?.id ?? null,
-        reviewed_by: user?.id ?? null,
-        reviewed_at: new Date().toISOString(),
-        read_at: publication.readAt || new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      }).eq('id', publication.id).eq('environment', env)
-
-      if (publicationError) throw publicationError
+      await updatePublication(
+        {
+          status: 'Triada',
+          decision: 'Prazo criado',
+          decision_notes: justification.trim(),
+          importance: importance.trim() || `${businessDays} dia(s)`,
+          suggested_days: businessDays,
+          responsible_id: lawyerId ? Number(lawyerId) : null,
+          process_id: Number(processId),
+          process_number: selectedProcess?.number ? selectedProcess.number.replace(/\D/g, '') : publication.processNumberRaw,
+          deadline_id: createdDeadlineId,
+          reviewed_by: user?.id ?? null,
+          reviewed_at: new Date().toISOString(),
+          read_at: publication.readAt || new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        },
+        organizationId,
+      )
+      // Vínculo gravado: a partir daqui não há compensação.
+      createdDeadlineId = null
 
       toast.success('Prazo criado após confirmação expressa.')
       onChanged()
       onClose()
     } catch (error: any) {
-      toast.error('Não foi possível criar o prazo.', { description: error?.message })
+      // Compensação: prazo criado sem vínculo viraria órfão e o retry
+      // duplicaria. Exclui pela RPC; se nem isso der, diz o id para
+      // vincular/excluir manualmente — nunca finge que nada aconteceu.
+      if (createdDeadlineId != null) {
+        const compensation = await deleteDeadlineRecord(
+          createdDeadlineId,
+          'Compensação: falha ao vincular prazo à publicação',
+          user?.id ?? null,
+          'publicacoes',
+        )
+        toast.error('Não foi possível concluir a criação do prazo.', {
+          description: compensation.error
+            ? `${error?.message || ''} O prazo ${createdDeadlineId} foi criado mas não vinculado e não pôde ser excluído automaticamente (${compensation.error}). Vincule ou exclua esse prazo manualmente antes de tentar de novo.`
+            : `${error?.message || ''} O prazo criado sem vínculo foi excluído; pode tentar de novo sem duplicar.`,
+        })
+      } else {
+        toast.error('Não foi possível criar o prazo.', { description: error?.message })
+      }
     } finally {
+      creatingDeadlineRef.current = false
       setSaving(false)
     }
   }

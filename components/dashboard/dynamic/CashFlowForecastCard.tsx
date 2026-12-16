@@ -6,6 +6,9 @@ import { TrendingUp, Loader2 } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils'
 import { usePrivacyVersion } from '@/lib/usePrivacyVersion'
 import { Modal } from '@/components/Modal'
+import { getAppEnv } from '@/lib/env'
+import { getSessionOrganizationId } from '@/lib/session-token'
+import { selectViewScoped } from '@/lib/rpc-scope'
 
 export function CashFlowForecastCard() {
   usePrivacyVersion()
@@ -13,12 +16,15 @@ export function CashFlowForecastCard() {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [details, setDetails] = useState<any[]>([])
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
     async function fetchForecast() {
-      const { data, error } = await supabase
-        .from('vw_cash_flow_forecast')
-        .select('expected_amount')
+      const { data, error } = await selectViewScoped((withOrg) => {
+        let q = supabase.from('vw_cash_flow_forecast').select('expected_amount').eq('environment', getAppEnv())
+        if (withOrg) q = q.eq('organization_id', getSessionOrganizationId())
+        return q
+      }, getSessionOrganizationId())
 
       if (error) {
         console.warn('Erro ao buscar previsão de fluxo de caixa (vw_cash_flow_forecast):', {
@@ -27,9 +33,10 @@ export function CashFlowForecastCard() {
           hint: error.hint,
           code: error.code,
         })
-        setForecast(0)
+        setLoadError(error.message || 'Erro ao buscar previsão de fluxo de caixa.')
         return
       }
+      setLoadError(null)
 
       const totalForecast = (data || []).reduce((acc: number, curr: any) => acc + (Number(curr.expected_amount) || 0), 0)
       setForecast(totalForecast)
@@ -39,10 +46,13 @@ export function CashFlowForecastCard() {
 
   const fetchDetails = async () => {
     setLoading(true)
-    const { data, error } = await supabase
-      .from('vw_cash_flow_forecast')
-      .select('installment_id, contract_id, due_date, amount, paid_amount, status, expected_amount')
-      .limit(10)
+    const { data, error } = await selectViewScoped((withOrg) => {
+      let q = supabase.from('vw_cash_flow_forecast')
+        .select('installment_id, contract_id, due_date, amount, paid_amount, status, expected_amount')
+        .eq('environment', getAppEnv())
+      if (withOrg) q = q.eq('organization_id', getSessionOrganizationId())
+      return q.limit(10)
+    }, getSessionOrganizationId())
 
     if (error) {
       console.warn('Erro ao buscar detalhes da previsão de fluxo de caixa (vw_cash_flow_forecast):', {
@@ -70,7 +80,8 @@ export function CashFlowForecastCard() {
           </div>
           <h3 className="text-lg font-bold text-slate-900">Previsão de Fluxo (30 dias)</h3>
         </div>
-        <div className="text-3xl font-bold text-slate-900">{formatCurrency(forecast)}</div>
+        <div className="text-3xl font-bold text-slate-900">{loadError ? '—' : formatCurrency(forecast)}</div>
+        {loadError && <p className="text-sm text-red-600">Não foi possível carregar: {loadError}</p>}
         <p className="text-sm text-slate-500">Receita esperada com probabilidade ajustada</p>
       </div>
 

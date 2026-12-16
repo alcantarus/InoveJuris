@@ -178,3 +178,46 @@ describe('completar dado na geração grava no cadastro', () => {
     expect(() => normalizeCompletionValue('email', 'E-mail', 'sem-arroba')).toThrow(/inválido/)
   })
 })
+
+describe('confirmar grava na hora (sem depender de gerar)', () => {
+  it('grava nacionalidade e profissão e devolve o valor conferido', async () => {
+    const admin = createFakeAdmin(tables())
+    const saved = await persistCompletedClientData(input(admin))
+    expect(saved.map((s) => [s.column, s.value])).toEqual([
+      ['nationality', 'brasileira'],
+      ['profession', 'advogado'],
+    ])
+    const row = admin.tables.clients.find((r: any) => r.id === 10 && r.environment === 'test')
+    expect(row.nationality).toBe('brasileira')
+    expect(row.profession).toBe('advogado')
+  })
+
+  it('corrigir após confirmar substitui só o valor anterior confirmado', async () => {
+    const admin = createFakeAdmin(tables())
+    await persistCompletedClientData(input(admin))
+    const saved = await persistCompletedClientData(
+      input(admin, {
+        manualValues: { nacionalidade: 'angolana' },
+        replaceFrom: { nacionalidade: 'brasileira' },
+      })
+    )
+    expect(saved[0].value).toBe('angolana')
+    const row = admin.tables.clients.find((r: any) => r.id === 10 && r.environment === 'test')
+    expect(row.nationality).toBe('angolana')
+  })
+
+  it('valor diferente já no cadastro bloqueia com erro legível, sem sobrescrever', async () => {
+    const admin = createFakeAdmin(tables())
+    await persistCompletedClientData(input(admin))
+    await expect(
+      persistCompletedClientData(input(admin, { manualValues: { nacionalidade: 'angolana' }, strictExisting: true }))
+    ).rejects.toThrow(/já está preenchido/)
+  })
+
+  it('gerar depois de confirmar é idempotente com o mesmo valor', async () => {
+    const admin = createFakeAdmin(tables())
+    await persistCompletedClientData(input(admin))
+    const saved = await persistCompletedClientData(input(admin))
+    expect(saved).toHaveLength(2)
+  })
+})

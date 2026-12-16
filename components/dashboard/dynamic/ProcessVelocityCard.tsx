@@ -2,18 +2,24 @@ import React, { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Activity, Loader2 } from 'lucide-react'
 import { Modal } from '@/components/Modal'
+import { getAppEnv } from '@/lib/env'
+import { getSessionOrganizationId } from '@/lib/session-token'
+import { selectViewScoped } from '@/lib/rpc-scope'
 
 export function ProcessVelocityCard() {
   const [velocity, setVelocity] = useState(0)
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [details, setDetails] = useState<any[]>([])
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
     async function fetchVelocity() {
-      const { data, error } = await supabase
-        .from('vw_process_velocity')
-        .select('days_since_last_movement')
+      const { data, error } = await selectViewScoped((withOrg) => {
+        let q = supabase.from('vw_process_velocity').select('days_since_last_movement').eq('environment', getAppEnv())
+        if (withOrg) q = q.eq('organization_id', getSessionOrganizationId())
+        return q
+      }, getSessionOrganizationId())
 
       if (error) {
         console.warn('Erro ao buscar velocidade processual (vw_process_velocity):', {
@@ -22,9 +28,10 @@ export function ProcessVelocityCard() {
           hint: error.hint,
           code: error.code,
         })
-        setVelocity(0)
+        setLoadError(error.message || 'Erro ao buscar velocidade processual.')
         return
       }
+      setLoadError(null)
 
       const rows = data || []
       const avgVelocity = rows.length
@@ -59,7 +66,8 @@ export function ProcessVelocityCard() {
           </div>
           <h3 className="text-lg font-bold text-slate-900">Velocidade Processual</h3>
         </div>
-        <div className="text-3xl font-bold text-slate-900">{velocity.toFixed(1)} dias</div>
+        <div className="text-3xl font-bold text-slate-900">{loadError ? '—' : `${velocity.toFixed(1)} dias`}</div>
+        {loadError && <p className="text-sm text-red-600">Não foi possível carregar: {loadError}</p>}
         <p className="text-sm text-slate-500">Média de tempo desde a última movimentação</p>
       </div>
 

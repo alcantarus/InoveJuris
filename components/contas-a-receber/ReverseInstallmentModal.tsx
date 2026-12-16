@@ -7,6 +7,9 @@ import { Modal } from '@/components/Modal'
 import { supabase } from '@/lib/supabase'
 import { toast } from 'react-hot-toast'
 import { BTN_DANGER, BTN_SECONDARY } from '@/lib/button-styles'
+import { getAppEnv } from '@/lib/env'
+import { getSessionOrganizationId } from '@/lib/session-token'
+import { rpcScoped } from '@/lib/rpc-scope'
 
 interface Props {
   isOpen: boolean
@@ -75,14 +78,16 @@ export const ReverseInstallmentModal = React.memo(function ReverseInstallmentMod
     if (processing || !reason || !accountId) return
     setProcessing(true)
     try {
-      const { error } = await supabase.rpc(
+      const { error } = await rpcScoped(
+        supabase,
         collapseMode ? 'process_installment_estorno_colapso' : 'process_installment_estorno',
         {
           p_installment_id: installmentId,
           p_reason: reason,
           p_account_id: Number(accountId),
           p_user_id: userId || null,
-        }
+        },
+        { p_environment: getAppEnv(), p_organization_id: getSessionOrganizationId() }
       )
       if (error) {
         toast.error(error.message || 'Erro ao estornar parcela')

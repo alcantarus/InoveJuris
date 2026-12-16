@@ -52,6 +52,9 @@ import { BTN_CHIP, BTN_CHIP_ACTIVE, BTN_DANGER, BTN_DANGER_SOFT, BTN_ICON, BTN_I
 import { groupContracts, type StatusGroupKey } from './_lib/contractGrouping'
 import { ReceiptModal } from '@/components/receipts/ReceiptModal'
 import type { ReceiptData } from '@/lib/receipt'
+import { getAppEnv } from '@/lib/env'
+import { getSessionOrganizationId } from '@/lib/session-token'
+import { rpcScoped } from '@/lib/rpc-scope'
 
 interface Contract {
   id: number
@@ -1039,12 +1042,12 @@ export default function FinanceiroPage() {
       // 1. Call RPC for transactional estorno
       if (isSupabaseConfigured) {
         try {
-          const { data: rpcData, error: rpcError } = await supabase.rpc('process_installment_estorno', {
+          const { data: rpcData, error: rpcError } = await rpcScoped(supabase, 'process_installment_estorno', {
             p_installment_id: inst.id,
             p_reason: `${estornoReason} - ${estornoObs} (por ${user?.name})`,
             p_account_id: Number(accountId),
             p_user_id: user?.id || null
-          })
+          }, { p_environment: getAppEnv(), p_organization_id: getSessionOrganizationId() })
 
           if (rpcError) throw rpcError
 

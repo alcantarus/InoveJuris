@@ -3,12 +3,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { CheckCircle2, Download, FileText, Loader2, ShieldAlert, AlertTriangle } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
+import { getAppEnv } from '@/lib/env'
+import { getSessionOrganizationId } from '@/lib/session-token'
+import { selectViewScoped } from '@/lib/rpc-scope'
 import {
   DocumentsApiError,
   checkBatchReadiness,
   generateDocumentFile,
   listDocumentTemplates,
   retryAcervoSave,
+  saveCompletedClientData,
   type BatchReadinessItem,
   type DocumentTemplateSummary,
   type DocumentVersionSummary,
@@ -17,7 +21,6 @@ import {
   completionFieldsFor,
   confirmAllCompletionValues,
   confirmButtonLabel,
-  confirmCompletionValue,
   confirmedManualValues,
   emptyCompletionState,
   fillablePendencies,
@@ -61,6 +64,9 @@ export function GenerateDocumentForm() {
   // Conferência de prontidão (mesma do lote): campo faltante só entra no
   // documento/cadastro depois do clique em Confirmar; digitar é rascunho.
   const [completion, setCompletion] = useState<CompletionState>(emptyCompletionState)
+  const [confirmSaving, setConfirmSaving] = useState(false)
+  const [confirmError, setConfirmError] = useState('')
+  const [savedRegistryValues, setSavedRegistryValues] = useState<Record<string, string>>({})
   const [readiness, setReadiness] = useState<BatchReadinessItem | null>(null)
   const [checking, setChecking] = useState(false)
   const [checkError, setCheckError] = useState('')
@@ -80,14 +86,19 @@ export function GenerateDocumentForm() {
     }
 
     ;(async () => {
-      const [{ data: client }, { data: links }] = await Promise.all([
+      const [{ data: client }, { data: links, error: linksError }] = await Promise.all([
         supabase.from('clients').select('id, birthDate, isMinor').eq('id', id).maybeSingle(),
-        supabase
-          .from('v_client_guardians')
-          .select('guardian_name, guardian_document, relationship_label, guardianship_type, is_primary')
-          .eq('client_id', id)
-          .order('is_primary', { ascending: false }),
+        selectViewScoped((withOrg) => {
+          let q = supabase
+            .from('v_client_guardians')
+            .select('guardian_name, guardian_document, relationship_label, guardianship_type, is_primary')
+            .eq('client_id', id)
+            .eq('environment', getAppEnv())
+          if (withOrg) q = q.eq('organization_id', getSessionOrganizationId())
+          return q.order('is_primary', { ascending: false })
+        }, getSessionOrganizationId()),
       ])
+      if (linksError) console.error('Erro ao buscar responsáveis do cliente:', linksError.message || linksError)
       if (!alive) return
 
       const primary = (links ?? [])[0]
@@ -233,10 +244,59 @@ export function GenerateDocumentForm() {
     state: completion,
   })
 
+  // Confirmar GRAVA NA HORA no cadastro: só marca confirmado depois que o
+  // servidor confere a gravação; erro legível e nada confirmado no escuro.
+  async function confirmEntries(
+    entries: Array<{ field: string; label: string; savesToRegistry: boolean }>
+  ) {
+    const pending = entries.filter(
+      (entry) =>
+        (completion.manualValues[entry.field] ?? '').trim() !== '' &&
+        !isValueConfirmed(completion, entry.field)
+    )
+    if (pending.length === 0 || confirmSaving || !selectedVersion || !clientId) return
+    const registry = pending.filter((entry) => entry.savesToRegistry)
+    setConfirmSaving(true)
+    setConfirmError('')
+    try {
+      if (registry.length > 0) {
+        const values: Record<string, string> = {}
+        const replaceFrom: Record<string, string> = {}
+        for (const entry of registry) {
+          values[entry.field] = (completion.manualValues[entry.field] ?? '').trim()
+          if (savedRegistryValues[entry.field]) {
+            replaceFrom[entry.field] = savedRegistryValues[entry.field]
+          }
+        }
+        const result = await saveCompletedClientData({
+          templateId: selectedVersion.template_id,
+          clientId: Number(clientId),
+          values,
+          replaceFrom,
+        })
+        if (result.saved.length === 0) {
+          throw new Error('O servidor não confirmou a gravação no cadastro.')
+        }
+        setSavedRegistryValues((current) => ({ ...current, ...values }))
+      }
+      setCompletion((current) => confirmAllCompletionValues(current, pending))
+    } catch (err) {
+      setConfirmError(
+        err instanceof Error
+          ? `Não gravou no cadastro: ${err.message}`
+          : 'Não gravou no cadastro. Tente de novo.'
+      )
+    } finally {
+      setConfirmSaving(false)
+    }
+  }
+
   function resetCompletion() {
     // Trocar modelo/cliente zera rascunho e confirmações: valor confirmado
     // para um cliente nunca pode vazar para outro documento.
     setCompletion(emptyCompletionState())
+    setSavedRegistryValues({})
+    setConfirmError('')
     setReadiness(null)
     setCheckError('')
     setMissingTags([])
@@ -443,6 +503,11 @@ export function GenerateDocumentForm() {
                       vai gravar e clique em Confirmar em cada campo — digitar sozinho não grava
                       nada e o documento só gera depois de confirmar.
                     </p>
+                    {confirmError && (
+                      <p className="mt-3 rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+                        {confirmError}
+                      </p>
+                    )}
                     <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
                       {completionFields.map((entry) => {
                         const draft = completion.manualValues[entry.field] ?? ''
@@ -475,9 +540,7 @@ export function GenerateDocumentForm() {
                                 // Enter confirma este campo; nunca gera o documento.
                                 if (event.key === 'Enter') {
                                   event.preventDefault()
-                                  setCompletion((current) =>
-                                    confirmCompletionValue(current, entry)
-                                  )
+                                  void confirmEntries([entry])
                                 }
                               }}
                               className={`${INPUT} py-2 text-sm`}
@@ -522,23 +585,25 @@ export function GenerateDocumentForm() {
                             )}
                             {confirmed ? (
                               <p className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
-                                <CheckCircle2 size={14} /> Confirmado — pode corrigir acima; se
-                                mudar, confirme de novo.
+                                <CheckCircle2 size={14} />{' '}
+                                {entry.savesToRegistry
+                                  ? 'Gravado no cadastro ✓ — pode corrigir acima; se mudar, confirme de novo.'
+                                  : 'Confirmado — pode corrigir acima; se mudar, confirme de novo.'}
                               </p>
                             ) : (
                               <>
                                 <button
                                   type="button"
-                                  disabled={draft.trim() === ''}
+                                  disabled={draft.trim() === '' || confirmSaving}
                                   onClick={() =>
-                                    setCompletion((current) =>
-                                      confirmCompletionValue(current, entry)
-                                    )
+                                    void confirmEntries([entry])
                                   }
                                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:from-slate-300 disabled:to-slate-300 disabled:text-slate-600"
                                 >
                                   <CheckCircle2 size={16} />{' '}
-                                  {confirmButtonLabel(entry.savesToRegistry)}
+                                  {confirmSaving
+                                    ? 'Gravando no cadastro…'
+                                    : confirmButtonLabel(entry.savesToRegistry)}
                                 </button>
                                 {draft.trim() === '' && (
                                   <p className="text-center text-[11px] font-semibold text-amber-700">
@@ -560,9 +625,7 @@ export function GenerateDocumentForm() {
                       <button
                         type="button"
                         onClick={() =>
-                          setCompletion((current) =>
-                            confirmAllCompletionValues(current, completionFields)
-                          )
+                          void confirmEntries(completionFields)
                         }
                         className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border-2 border-blue-300 bg-white px-4 py-2.5 text-sm font-bold text-blue-700 hover:border-blue-500"
                       >
