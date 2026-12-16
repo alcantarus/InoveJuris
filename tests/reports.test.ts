@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseReportPage } from '@/lib/reports'
+import { idFilterArg, parseReportPage } from '@/lib/reports'
 
 describe('relatórios agregados (Fase 2 item 3.2)', () => {
   it('total e linhas da mesma fonte, com totais numéricos', () => {
@@ -12,6 +12,14 @@ describe('relatórios agregados (Fase 2 item 3.2)', () => {
     expect(page?.rows).toHaveLength(2)
     expect(page?.totals.total_amount).toBeCloseTo(12345.67)
     expect(page?.totals.total_pendente).toBe(900)
+  })
+
+  it('id de conta UUID vai como veio, sem Number() virar NaN', () => {
+    const uuid = '11111111-2222-4333-8444-555555555555'
+    expect(idFilterArg(uuid)).toBe(uuid)
+    expect(idFilterArg('all')).toBeNull()
+    expect(idFilterArg('')).toBeNull()
+    expect(idFilterArg(null)).toBeNull()
   })
 
   it('recusa ou resposta inesperada vira null, nunca total inventado', () => {

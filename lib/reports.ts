@@ -19,5 +19,14 @@ export function parseReportPage(data: any): ReportPage | null {
   return { rows, totalCount: Number(data.total_count ?? rows.length), totals }
 }
 
+/**
+ * Id de conta/categoria vai para o banco EXATAMENTE como veio da lista
+ * (UUID). Converter com Number() vira NaN e o filtro some em silêncio —
+ * ou estoura 22P02 quando o parâmetro espera outro tipo.
+ */
+export function idFilterArg(filter: string | null | undefined): string | null {
+  return !filter || filter === 'all' ? null : filter
+}
+
 export const REPORTS_V2_MISSING_MESSAGE =
   'Relatórios agregados ainda não aplicados no banco (Fase 2 Lote 3). Totais exibidos são parciais até rodar o SQL do lote.'

@@ -168,6 +168,9 @@ export const ReceiveInstallmentModal = React.memo(function ReceiveInstallmentMod
       )
       onSuccess({ account, category, method, amount: valor, date: getTodayBR() })
       onClose()
+    } catch (err: any) {
+      toast.error(err?.message || 'Erro ao processar pagamento. Nada foi gravado.')
+      console.error(err)
     } finally {
       setProcessing(false)
     }

@@ -64,6 +64,24 @@ export function forecastInstallmentBalance(
 export const CASHFLOW_HOME_UNAVAILABLE_MESSAGE =
   'Os indicadores do caixa estão parciais: a função app_cashflow_home ainda não foi aplicada no banco (SQL da Fase 2, Lote 1). Os valores abaixo somam só as transações exibidas.'
 
+/**
+ * Distingue função ausente de erro de chamada/recusa da função: o banner
+ * não pode dizer "não aplicada" quando ela existe e recusou por escopo
+ * ou permissão (success:false) ou a chamada falhou por outro motivo.
+ */
+export function cashflowHomeErrorMessage(error: any, data: unknown): string {
+  const code = String(error?.code || '')
+  const message = String(error?.message || '')
+  if (code === 'PGRST202' || code === '42883' || /could not find the function|function .* does not exist/i.test(message)) {
+    return CASHFLOW_HOME_UNAVAILABLE_MESSAGE
+  }
+  const recusado = data && typeof data === 'object' && (data as any).success === false
+    ? String((data as any).error || '')
+    : ''
+  const motivo = recusado || message
+  return `Os indicadores do caixa estão parciais: a consulta ao banco falhou${motivo ? ` (${motivo})` : ''}. Os valores abaixo somam só as transações exibidas.`
+}
+
 export interface AccountBalance {
   accountId: number
   previousBalance: number

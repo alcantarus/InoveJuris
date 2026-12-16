@@ -26,15 +26,28 @@ export function newIdempotencyKey(): string {
 }
 
 export function buildReceberParcelaArgs(input: ReceberParcelaInput) {
+  // bank_accounts.id e financial_categories.id são bigint no banco real
+  // (confirmado no SQL corretivo que abortou). O UUID do erro 22P02 vinha
+  // de outro parâmetro bigint: p_user_id recebia o id de sessão (UUID,
+  // muda a cada sessão) sem conversão. Agora todo id bigint é convertido
+  // e validado aqui; userId não numérico vira null, nunca UUID cru.
+  const idBigint = (valor: number | string, rotulo: string): number => {
+    const n = Number(valor)
+    if (!Number.isInteger(n) || n <= 0) {
+      throw new Error(`${rotulo} inválido para o recebimento. Nada foi gravado.`)
+    }
+    return n
+  }
+  const userIdNumber = input.userId != null ? Number(input.userId) : NaN
   return {
-    p_installment_id: Number(input.installmentId),
+    p_installment_id: idBigint(input.installmentId, 'Parcela'),
     p_amount_paid: Number(input.amount),
     p_date: input.date,
     p_description: input.description || '',
-    p_account_id: Number(input.accountId),
-    p_category_id: Number(input.categoryId),
+    p_account_id: idBigint(input.accountId, 'Conta'),
+    p_category_id: idBigint(input.categoryId, 'Categoria'),
     p_payment_method: input.paymentMethod,
-    p_user_id: input.userId != null ? Number(input.userId) : null,
+    p_user_id: Number.isFinite(userIdNumber) ? userIdNumber : null,
     p_interest: 0,
     p_fine: 0,
     p_idempotency_key: input.idempotencyKey,

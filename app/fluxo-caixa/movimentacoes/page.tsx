@@ -266,8 +266,8 @@ export default function MovimentacoesPage() {
 
       if (startDate) query = query.gte('date', startDate)
       if (endDate) query = query.lte('date', endDate)
-      if (accountFilter !== 'all') query = query.eq('account_id', Number(accountFilter))
-      if (categoryFilter !== 'all') query = query.eq('category_id', Number(categoryFilter))
+      if (accountFilter !== 'all') query = query.eq('account_id', accountFilter)
+      if (categoryFilter !== 'all') query = query.eq('category_id', categoryFilter)
       if (typeFilter !== 'all') query = query.eq('type', typeFilter)
       if (searchTerm.trim()) query = query.ilike('description', `%${searchTerm.trim()}%`)
 
@@ -278,8 +278,8 @@ export default function MovimentacoesPage() {
         rpcScoped(supabase, 'get_financial_summary', {
           p_start_date: startDate || '1900-01-01',
           p_end_date: endDate || '2100-01-01',
-          p_account_id: accountFilter === 'all' ? null : Number(accountFilter),
-          p_category_id: categoryFilter === 'all' ? null : Number(categoryFilter),
+          p_account_id: accountFilter === 'all' ? null : accountFilter,
+          p_category_id: categoryFilter === 'all' ? null : categoryFilter,
           p_environment: getAppEnv()
         }, { p_organization_id: getSessionOrganizationId() }),
         rpcScoped(supabase, 'get_financial_chart_data', {

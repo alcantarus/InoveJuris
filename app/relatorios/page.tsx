@@ -40,7 +40,7 @@ import { buildGpsPaymentPayload } from '@/lib/gps-payment'
 import { commissionReportStatus } from '@/lib/commission-report'
 import { TruncationNotice } from '@/components/TruncationNotice'
 import { FINANCIAL_LIST_CAP, applyCap, truncationMessage } from '@/lib/truncation'
-import { parseReportPage } from '@/lib/reports'
+import { idFilterArg, parseReportPage } from '@/lib/reports'
 
 interface ChildbirthReportItem {
   id: number
@@ -393,7 +393,7 @@ function RelatoriosPageContent() {
           p_environment: demoMode ? 'test' : 'production',
           p_organization_id: activeOrganizationId,
           p_start: recebimentosStartDate, p_end: recebimentosEndDate,
-          p_account_id: recebimentosAccountFilter !== 'all' ? Number(recebimentosAccountFilter) : null,
+          p_account_id: idFilterArg(recebimentosAccountFilter),
           p_tag: recebimentosTagFilter || '',
           p_limit: FINANCIAL_LIST_CAP, p_offset: 0,
         })
@@ -456,7 +456,7 @@ function RelatoriosPageContent() {
         .lte('payment_date', recebimentosEndDate)
 
       if (recebimentosAccountFilter !== 'all') {
-        query = query.eq('account_id', Number(recebimentosAccountFilter))
+        query = query.eq('account_id', recebimentosAccountFilter)
       }
 
       const { data, error } = await query.limit(FINANCIAL_LIST_CAP + 1)

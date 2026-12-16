@@ -5,7 +5,7 @@ import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
 import { TruncationNotice } from '@/components/TruncationNotice'
 import { partialKpiMessage } from '@/lib/truncation'
-import { CASHFLOW_HOME_UNAVAILABLE_MESSAGE, parseCashflowHome, type CashflowHome } from '@/lib/cashflow-home'
+import { cashflowHomeErrorMessage, parseCashflowHome, type CashflowHome } from '@/lib/cashflow-home'
 import { getAppEnv } from '@/lib/env'
 import { getSessionOrganizationId } from '@/lib/session-token'
 import { 
@@ -136,7 +136,7 @@ export default function FluxoCaixaPage() {
   const [mounted, setMounted] = useState(false)
   const { user, activeOrganizationId, demoMode } = useAuth()
   const [home, setHome] = useState<CashflowHome | null>(null)
-  const [homeUnavailable, setHomeUnavailable] = useState(false)
+  const [homeUnavailable, setHomeUnavailable] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [selectedAccountId, setSelectedAccountId] = useState<string | 'all'>('all')
   const [data, setData] = useState({
@@ -171,7 +171,7 @@ export default function FluxoCaixaPage() {
         ])
         const parsedHome = homeRes.error ? null : parseCashflowHome(homeRes.data)
         setHome(parsedHome)
-        setHomeUnavailable(!parsedHome)
+        setHomeUnavailable(parsedHome ? null : cashflowHomeErrorMessage(homeRes.error, homeRes.data))
 
         setData({
           accounts: accountsRes.data || [],
@@ -313,7 +313,7 @@ export default function FluxoCaixaPage() {
         )}
 
         {homeUnavailable && (
-          <TruncationNotice message={CASHFLOW_HOME_UNAVAILABLE_MESSAGE} />
+          <TruncationNotice message={homeUnavailable} />
         )}
         {!home && data.transactions.length >= 100 && (
           <TruncationNotice message={partialKpiMessage(100)} />
