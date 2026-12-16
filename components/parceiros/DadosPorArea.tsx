@@ -36,6 +36,7 @@ const ROTULO_ACAO: Record<string, string> = {
 export function DadosPorArea({ clientId, clientName }: { clientId: number; clientName: string }) {
   const [secoes, setSecoes] = useState<SecaoArea[] | null>(null)
   const [cofreDisponivel, setCofreDisponivel] = useState(true)
+  const [areasHabilitadas, setAreasHabilitadas] = useState<number | null>(null)
   const [erro, setErro] = useState('')
   const [historico, setHistorico] = useState<HistoricoCofreItem[] | null>(null)
   const [filtroAcao, setFiltroAcao] = useState('')
@@ -48,6 +49,7 @@ export function DadosPorArea({ clientId, clientName }: { clientId: number; clien
       const data = await fetchDadosPorArea(clientId)
       setSecoes(data.secoes)
       setCofreDisponivel(data.cofreDisponivel)
+      setAreasHabilitadas(data.areasHabilitadas)
       setErro('')
     } catch (e: any) {
       setSecoes([])
@@ -83,10 +85,15 @@ export function DadosPorArea({ clientId, clientName }: { clientId: number; clien
     return (
       <div className={`${CARD} p-6 text-center`}>
         <Lock className="mx-auto text-blue-500" size={22} />
-        <p className="mt-2 text-sm font-bold text-slate-700">Nenhuma área liberada para você nesta ficha</p>
+        <p className="mt-2 text-sm font-bold text-slate-700">
+          {areasHabilitadas === 0
+            ? 'Nenhuma área de atuação habilitada neste ambiente'
+            : 'Nenhuma área liberada para você nesta ficha'}
+        </p>
         <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-slate-500">
-          Os dados por área (Previdenciário, Criminal, Tributário…) só aparecem para quem tem
-          acesso à área. Peça a liberação em Usuários &amp; Organizações.
+          {areasHabilitadas === 0
+            ? 'As seções (Previdenciário, Criminal, Tributário…) nascem das áreas habilitadas da organização neste ambiente. Habilite as áreas em Usuários & Organizações para o cofre aparecer aqui.'
+            : 'Os dados por área (Previdenciário, Criminal, Tributário…) só aparecem para quem tem acesso à área. Peça a liberação em Usuários & Organizações.'}
         </p>
       </div>
     )

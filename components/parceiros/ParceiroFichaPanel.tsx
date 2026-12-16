@@ -25,7 +25,6 @@ import {
   type Parceiro, type ParceiroRole,
 } from './parceiros-logic'
 import { RoleBadges } from './ParceirosPage'
-import { DadosPorArea } from './DadosPorArea'
 
 // ---------------------------------------------------------------------------
 // Skin Synapse da ficha: Plus Jakarta Sans (fonte global do sistema), fundo
@@ -39,7 +38,7 @@ const BTN_PRIMARY = 'inline-flex items-center justify-center gap-2 rounded-xl bg
 const CARD = 'relative overflow-hidden rounded-[18px] border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]'
 const LABEL = 'text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
 const TABLE_HEAD = 'border-b border-[#dfe8f3] bg-gradient-to-b from-[#f9fbfe] to-[#f3f7fb] text-left text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6f83a0]'
-type FichaTab = 'dados' | 'areas' | ParceiroRole | 'historico'
+type FichaTab = 'dados' | ParceiroRole | 'historico'
 
 /** Data (com ou sem hora) sempre em pt-BR, sem deslocar o dia pelo fuso. */
 const formatDateOnlyBR = (value?: string | null) => {
@@ -192,7 +191,6 @@ export function ParceiroFichaPanel({ clientId }: { clientId: number }) {
     if (p.roles.includes('responsavel') || p.isMinor) {
       t.push({ id: 'responsavel', label: 'Responsável', icon: HeartHandshake, count: p.guardianOf.length + p.guardians.length })
     }
-    t.push({ id: 'areas', label: 'Dados por Área', icon: ShieldCheck })
     t.push({ id: 'historico', label: 'Histórico de papéis', icon: History, count: p.roleHistory.length || undefined })
     return t
   }, [p, extras])
@@ -343,7 +341,6 @@ export function ParceiroFichaPanel({ clientId }: { clientId: number }) {
             swap={swap} setSwap={setSwap} busy={busy} clientId={clientId}
             onSwap={swapGuardian} onMsg={setMsg} />
         )}
-        {tab === 'areas' && <DadosPorArea clientId={clientId} clientName={p.name} />}
         {tab === 'historico' && <HistoricoTab p={p} />}
       </div>
     </section>

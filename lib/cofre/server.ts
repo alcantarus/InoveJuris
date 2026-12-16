@@ -15,7 +15,7 @@ import { serverCan, type SessionContext } from '@/lib/server-auth'
 import { PartnerError } from '@/lib/parceiros/server'
 import {
   INSS_ROTULO, INSS_SYSTEM_KEY, MASCARA, avisosMudancaNivel, chaveDoCampo,
-  codigoDaArea, ehPrevidenciario, isNivelCuidado, podeVirarVariavel,
+  codigoDaArea, ehPrevidenciario, isNivelCuidado, modoAcessoEfetivo, podeVirarVariavel,
   secoesVisiveis, slugCofreMexer, slugCofreVer, variavelDoCampo,
   type AreaVisivel, type NivelCuidado,
 } from './logic'
@@ -61,6 +61,7 @@ async function assertClientInScope(db: Db, ctx: SessionContext, clientId: number
 export async function areasDaPessoa(db: Db, ctx: SessionContext): Promise<{
   habilitadas: AreaVisivel[]
   visiveis: AreaVisivel[]
+  ehAdministrador: boolean
 }> {
   const { organizationId, environment } = scopeOf(ctx)
   const [areas, catalogo] = await Promise.all([
@@ -75,20 +76,21 @@ export async function areasDaPessoa(db: Db, ctx: SessionContext): Promise<{
     const cat: any = a.catalog_area_id ? catPorId.get(a.catalog_area_id) : null
     return { id: Number(a.id), nome: String(a.name), codigo: codigoDaArea(String(a.name), cat?.code) }
   })
-  if (ctx.user?.is_superadmin === true) return { habilitadas, visiveis: habilitadas }
+  if (ctx.user?.is_superadmin === true) return { habilitadas, visiveis: habilitadas, ehAdministrador: true }
 
-  const { data: vinculo } = await db.from('user_organizations').select('id')
+  const { data: vinculo } = await db.from('user_organizations').select('id, is_admin, is_superadmin')
     .eq('user_id', ctx.userId).eq('organization_id', organizationId).eq('is_active', true).maybeSingle()
-  if (!vinculo) return { habilitadas, visiveis: [] }
+  if (!vinculo) return { habilitadas, visiveis: [], ehAdministrador: false }
   const [acesso, grants] = await Promise.all([
     db.from('organization_member_area_access').select('access_mode').eq('membership_id', vinculo.id).maybeSingle(),
     db.from('organization_member_area_grants').select('law_area_id, environment').eq('membership_id', vinculo.id),
   ])
-  const modo = acesso.data?.access_mode === 'all_enabled' ? 'all_enabled' : 'selected'
+  const ehAdministrador = Boolean((vinculo as any).is_admin || (vinculo as any).is_superadmin)
+  const modo = modoAcessoEfetivo({ isAdmin: ehAdministrador, accessMode: acesso.data?.access_mode })
   const ids = (grants.data || [])
     .filter((g: any) => !g.environment || g.environment === environment)
     .map((g: any) => Number(g.law_area_id))
-  return { habilitadas, visiveis: secoesVisiveis(habilitadas, modo, ids) }
+  return { habilitadas, visiveis: secoesVisiveis(habilitadas, modo, ids), ehAdministrador }
 }
 
 async function nomesDeUsuarios(db: Db, ids: Array<number | null | undefined>) {
@@ -145,7 +147,7 @@ async function defsAtivas(db: Db, ctx: SessionContext) {
 export async function getDadosPorArea(ctx: SessionContext, clientId: number, db: Db = createServiceRoleClient()) {
   await requireCofreSchema(db)
   await assertClientInScope(db, ctx, clientId)
-  const { visiveis } = await areasDaPessoa(db, ctx)
+  const { visiveis, habilitadas, ehAdministrador } = await areasDaPessoa(db, ctx)
   const [defs, valores] = await Promise.all([defsAtivas(db, ctx), valoresDoCliente(db, ctx, clientId)])
   const nomes = await nomesDeUsuarios(db, valores.flatMap((v) => [v.consent_by, v.updated_by]))
 
@@ -203,7 +205,7 @@ export async function getDadosPorArea(ctx: SessionContext, clientId: number, db:
     }
     secoes.push({ area, canVaultRead, canVaultUpdate, campos })
   }
-  return { secoes, cofreDisponivel: cofreDisponivel() }
+  return { secoes, cofreDisponivel: cofreDisponivel(), areasHabilitadas: habilitadas.length, ehAdministrador }
 }
 
 async function areaVisivelOuErro(db: Db, ctx: SessionContext, areaCode: string): Promise<AreaVisivel> {

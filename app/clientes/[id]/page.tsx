@@ -37,6 +37,7 @@ import { usePrivacyVersion } from '@/lib/usePrivacyVersion'
 import { motion } from 'motion/react'
 import { BtnAcao } from '@/components/BtnAcao'
 import { ClientAreaSections } from '@/components/clients/ClientAreaSections'
+import { DadosPorArea } from '@/components/parceiros/DadosPorArea'
 import { ParceiroFichaPanel } from '@/components/parceiros/ParceiroFichaPanel'
 import { maskMinorName } from '@/components/parceiros/parceiros-logic'
 import {
@@ -527,7 +528,17 @@ export default function ClientProfilePage() {
         {/* Tab Content */}
         <div className="mt-6">
           {activeTab === 'areas' && (
-            <ClientAreaSections clientId={Number(clientId)} />
+            <div className="space-y-6">
+              {/* Cofre por área (mockup aprovado): seções por área, Senha do
+                  Meu INSS, campos personalizados por nível e histórico. */}
+              <DadosPorArea clientId={Number(clientId)} clientName={displayName} />
+              <div>
+                <h3 className="mb-3 text-sm font-extrabold tracking-tight text-slate-900">
+                  Campos personalizados já existentes por área
+                </h3>
+                <ClientAreaSections clientId={Number(clientId)} />
+              </div>
+            </div>
           )}
           {activeTab === 'overview' && (
             <div className="grid grid-cols-1 gap-6 md:grid-cols-3">

@@ -48,9 +48,14 @@ async function req(url: string, init?: RequestInit) {
 
 export async function fetchDadosPorArea(clientId: number): Promise<{
   secoes: SecaoArea[]; cofreDisponivel: boolean
+  areasHabilitadas: number; ehAdministrador: boolean
 }> {
   const data = await req(`/api/parceiros/${clientId}/dados-area`)
-  return { secoes: data.secoes || [], cofreDisponivel: Boolean(data.cofreDisponivel) }
+  return {
+    secoes: data.secoes || [], cofreDisponivel: Boolean(data.cofreDisponivel),
+    areasHabilitadas: Number(data.areasHabilitadas ?? (data.secoes || []).length),
+    ehAdministrador: Boolean(data.ehAdministrador),
+  }
 }
 
 const post = (clientId: number, body: Record<string, unknown>) =>

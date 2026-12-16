@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   avisosMudancaNivel, chaveDoCampo, chaveProibidaEmDocumento, codigoDaArea,
-  mascarar, metadadosSegredo, podeVirarVariavel, secoesVisiveis,
+  mascarar, metadadosSegredo, modoAcessoEfetivo, podeVirarVariavel, secoesVisiveis,
   slugCofreMexer, slugCofreVer, variavelDoCampo,
 } from '@/lib/cofre/logic'
 import { aadDoSegredo, cifrarSegredo, cofreDisponivel, decifrarSegredo } from '@/lib/cofre/crypto'
@@ -26,6 +26,13 @@ describe('seções por área: sem permissão, a seção não existe', () => {
   })
   it('all_enabled: todas as habilitadas', () => {
     expect(secoesVisiveis(areas, 'all_enabled', [])).toHaveLength(3)
+  })
+  it('administrador/superadmin vê todas as habilitadas sem backfill de grants', () => {
+    expect(modoAcessoEfetivo({ isAdmin: true, accessMode: 'selected' })).toBe('all_enabled')
+    expect(modoAcessoEfetivo({ isSuperadmin: true })).toBe('all_enabled')
+    expect(modoAcessoEfetivo({ accessMode: 'selected' })).toBe('selected')
+    expect(modoAcessoEfetivo({})).toBe('selected')
+    expect(secoesVisiveis(areas, modoAcessoEfetivo({ isAdmin: true }), [])).toHaveLength(3)
   })
   it('código da área vem do catálogo ou do nome sem acento', () => {
     expect(codigoDaArea('Previdenciário', 'previdenciario')).toBe('previdenciario')

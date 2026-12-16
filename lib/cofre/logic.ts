@@ -131,6 +131,16 @@ export type AreaVisivel = { id: number; nome: string; codigo: string }
  * all_enabled = todas as habilitadas; selected = só os grants).
  * Sem permissão na área, a seção não existe — nem o nome aparece.
  */
+/** Administrador/superadmin enxerga todas as áreas habilitadas, sem depender
+ * de backfill de grants. Revelar segredo continua exigindo o cadeado
+ * vault.<area>.read — ver a seção não abre o cofre. */
+export function modoAcessoEfetivo(entrada: {
+  isSuperadmin?: boolean; isAdmin?: boolean; accessMode?: string | null
+}): 'all_enabled' | 'selected' {
+  if (entrada.isSuperadmin || entrada.isAdmin) return 'all_enabled'
+  return entrada.accessMode === 'all_enabled' ? 'all_enabled' : 'selected'
+}
+
 export function secoesVisiveis(
   areasHabilitadas: AreaVisivel[],
   modo: 'all_enabled' | 'selected',
