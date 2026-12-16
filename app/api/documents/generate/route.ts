@@ -97,6 +97,7 @@ export async function POST(request: Request) {
         'Content-Type': DOCX_MIME,
         'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(result.fileName)}`,
         'Cache-Control': 'private, no-store',
+        'X-Document-Id': result.documentId,
         'X-Missing-Tags': result.missingTags.join(','),
       },
     })

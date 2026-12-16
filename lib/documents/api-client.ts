@@ -62,6 +62,7 @@ export interface GeneratedFile {
   blob: Blob
   fileName: string
   missingTags: string[]
+  documentId: string | null
 }
 
 export class DocumentsApiError extends Error {
@@ -173,8 +174,9 @@ export async function generateDocumentFile(input: GenerateInput): Promise<Genera
   const match = disposition.match(/filename\*=UTF-8''([^;]+)/i)
   const fileName = match ? decodeURIComponent(match[1]) : 'documento.docx'
   const missingTags = (response.headers.get('X-Missing-Tags') || '').split(',').filter(Boolean)
+  const documentId = response.headers.get('X-Document-Id')
 
-  return { blob: await response.blob(), fileName, missingTags }
+  return { blob: await response.blob(), fileName, missingTags, documentId }
 }
 
 export interface GeneratedDocumentSummary {

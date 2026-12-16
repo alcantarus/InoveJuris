@@ -11,6 +11,7 @@ import {
   type DocumentVersionSummary,
 } from '@/lib/documents/api-client'
 import { BTN_PRIMARY } from '@/lib/button-styles'
+import { uploadStorageFile } from '@/lib/storage-client'
 import { ageAt } from '@/lib/documents/representation'
 import { DocumentPreviewModal, type PreviewFile } from '@/components/documents/DocumentPreviewModal'
 
@@ -141,6 +142,29 @@ export function GenerateDocumentForm() {
 
       setMissingTags(file.missingTags)
       setPreview({ blob: file.blob, fileName: file.fileName })
+
+      // Destino canonico: Acervo do cliente. O download da previa e secundario.
+      if (file.documentId) {
+        try {
+          const docx = new File([file.blob], file.fileName, {
+            type: file.blob.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          })
+          const uploaded = await uploadStorageFile('templates', docx, {
+            clientId: String(clientId),
+            path: file.fileName,
+          })
+          const attachResponse = await fetch(`/api/documents/${file.documentId}/attach`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ storagePath: uploaded.path }),
+          })
+          if (!attachResponse.ok) {
+            setError('Documento gerado, mas nao foi possivel salvar no Acervo. Use a previa para baixar e tente novamente.')
+          }
+        } catch {
+          setError('Documento gerado, mas nao foi possivel salvar no Acervo. Use a previa para baixar e tente novamente.')
+        }
+      }
     } catch (err) {
       setError(
         err instanceof DocumentsApiError
