@@ -7,6 +7,8 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['tests/**/*.test.ts'],
+    // components/**: lógica pura junto da tela (batch-logic, editor) também
+    // precisa rodar na suíte, senão o teste existe mas nunca executa.
+    include: ['tests/**/*.test.ts', 'components/**/*.test.ts'],
   },
 })

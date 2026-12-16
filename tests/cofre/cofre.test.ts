@@ -12,7 +12,7 @@ import {
 import { normalizeBindingInputs, sanitizeManualValues, applyBindings } from '@/lib/documents/bindings'
 
 const CHAVE_TESTE = Buffer.alloc(32, 7).toString('base64')
-const env = { COFRE_CHAVE_MESTRA: CHAVE_TESTE } as NodeJS.ProcessEnv
+const env = { NODE_ENV: 'test', COFRE_CHAVE_MESTRA: CHAVE_TESTE } as NodeJS.ProcessEnv
 
 describe('seções por área: sem permissão, a seção não existe', () => {
   const areas = [
@@ -106,8 +106,8 @@ describe('criptografia do cofre', () => {
     expect(() => decifrarSegredo(cifrado, outro, env)).toThrow()
   })
   it('sem chave, cofre indisponível (nunca texto puro)', () => {
-    expect(cofreDisponivel({} as NodeJS.ProcessEnv)).toBe(false)
-    expect(() => cifrarSegredo('x', aad, {} as NodeJS.ProcessEnv)).toThrow(/COFRE_CHAVE_MESTRA/)
+    expect(cofreDisponivel({ NODE_ENV: 'test' } as NodeJS.ProcessEnv)).toBe(false)
+    expect(() => cifrarSegredo('x', aad, { NODE_ENV: 'test' } as NodeJS.ProcessEnv)).toThrow(/COFRE_CHAVE_MESTRA/)
     expect(cofreDisponivel(env)).toBe(true)
   })
 })

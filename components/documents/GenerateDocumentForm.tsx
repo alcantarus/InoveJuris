@@ -1,16 +1,33 @@
 'use client'
 
-import React, { useEffect, useMemo, useState } from 'react'
-import { Download, FileText, Loader2, ShieldAlert, AlertTriangle } from 'lucide-react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { CheckCircle2, Download, FileText, Loader2, ShieldAlert, AlertTriangle } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import {
   DocumentsApiError,
+  checkBatchReadiness,
   generateDocumentFile,
   listDocumentTemplates,
   retryAcervoSave,
+  type BatchReadinessItem,
   type DocumentTemplateSummary,
   type DocumentVersionSummary,
 } from '@/lib/documents/api-client'
+import {
+  completionFieldsFor,
+  confirmAllCompletionValues,
+  confirmButtonLabel,
+  confirmCompletionValue,
+  confirmedManualValues,
+  emptyCompletionState,
+  fillablePendencies,
+  isNationalityField,
+  isValueConfirmed,
+  setCompletionDraft,
+  singleGenerateBlockReason,
+  suggestNationalityDemonyms,
+  type CompletionState,
+} from '@/components/documents/batch-logic'
 import { BTN_PRIMARY } from '@/lib/button-styles'
 import { ageAt } from '@/lib/documents/representation'
 import { DocumentPreviewModal, type PreviewFile } from '@/components/documents/DocumentPreviewModal'
@@ -39,6 +56,15 @@ export function GenerateDocumentForm() {
   const [error, setError] = useState('')
   const [missingTags, setMissingTags] = useState<string[]>([])
   const [preview, setPreview] = useState<PreviewFile | null>(null)
+
+  // Conferência de prontidão (mesma do lote): campo faltante só entra no
+  // documento/cadastro depois do clique em Confirmar; digitar é rascunho.
+  const [completion, setCompletion] = useState<CompletionState>(emptyCompletionState)
+  const [readiness, setReadiness] = useState<BatchReadinessItem | null>(null)
+  const [checking, setChecking] = useState(false)
+  const [checkError, setCheckError] = useState('')
+  const [checkNonce, setCheckNonce] = useState(0)
+  const checkSeq = useRef(0)
 
   const [guardian, setGuardian] = useState<{ nome: string; cpf: string | null; relacao: string; compartilhada: boolean } | null>(null)
   const [minor, setMinor] = useState<{ idade: number | null; isMinor: boolean } | null>(null)
@@ -138,12 +164,93 @@ export function GenerateDocumentForm() {
     [versions, templates]
   )
 
+  const selectedVersion = useMemo(
+    () => published.find((version) => version.id === versionId) ?? null,
+    [published, versionId]
+  )
+  const confirmedValues = confirmedManualValues(completion)
+  const confirmedSignature = JSON.stringify(confirmedValues)
+
+  // Confere a prontidão ao escolher modelo publicado + cliente (e ao mudar
+  // processo/contrato ou confirmar um valor). Só valor confirmado vai na
+  // conferência; rascunho digitado não grava nem completa pendência.
+  useEffect(() => {
+    if (!selectedVersion || !clientId) {
+      setReadiness(null)
+      setChecking(false)
+      setCheckError('')
+      return
+    }
+    const seq = ++checkSeq.current
+    setChecking(true)
+    const timer = setTimeout(() => {
+      void (async () => {
+        try {
+          const confirmed = JSON.parse(confirmedSignature) as Record<string, string>
+          const response = await checkBatchReadiness([
+            {
+              templateId: selectedVersion.template_id,
+              clientId: Number(clientId),
+              processId: processId ? Number(processId) : null,
+              contractId: contractId ? Number(contractId) : null,
+              manualValues: confirmed,
+              confirmedFields: Object.keys(confirmed),
+            },
+          ])
+          if (seq !== checkSeq.current) return
+          setReadiness(response.items[0] ?? null)
+          setCheckError('')
+        } catch (err) {
+          if (seq !== checkSeq.current) return
+          setReadiness(null)
+          setCheckError(
+            err instanceof Error
+              ? `Não foi possível conferir os dados: ${err.message}`
+              : 'Não foi possível conferir os dados.'
+          )
+        } finally {
+          if (seq === checkSeq.current) setChecking(false)
+        }
+      })()
+    }, 400)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedVersion?.id, clientId, processId, contractId, confirmedSignature, checkNonce])
+
+  const completionFields = readiness
+    ? completionFieldsFor(readiness.pendencies, completion.confirmedMeta)
+    : []
+  const structuralPendencies = readiness
+    ? readiness.pendencies.filter(
+        (pendency) => !fillablePendencies(readiness.pendencies).includes(pendency)
+      )
+    : []
+  const blockReason = singleGenerateBlockReason({
+    selected: Boolean(versionId && clientId),
+    checking,
+    pendencies: readiness ? readiness.pendencies : null,
+    state: completion,
+  })
+
+  function resetCompletion() {
+    // Trocar modelo/cliente zera rascunho e confirmações: valor confirmado
+    // para um cliente nunca pode vazar para outro documento.
+    setCompletion(emptyCompletionState())
+    setReadiness(null)
+    setCheckError('')
+    setMissingTags([])
+  }
+
   async function handleGenerate() {
     setError('')
     setMissingTags([])
 
     if (!versionId || !clientId) {
       setError('Selecione o modelo e o cliente.')
+      return
+    }
+    if (blockReason) {
+      setError(blockReason)
       return
     }
 
@@ -156,6 +263,10 @@ export function GenerateDocumentForm() {
         clientId: Number(clientId),
         processId: processId ? Number(processId) : null,
         contractId: contractId ? Number(contractId) : null,
+        // Só o confirmado gera/grava; o servidor exige confirmedFields
+        // para atualizar o cadastro (complete-client-data).
+        manualValues: confirmedValues,
+        confirmedFields: Object.keys(confirmedValues),
         saveToAcervo: true,
       })
 
@@ -198,7 +309,7 @@ export function GenerateDocumentForm() {
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="md:col-span-2">
           <label className={LABEL}>Modelo publicado</label>
-          <select className={INPUT} value={versionId} onChange={(event) => setVersionId(event.target.value)}>
+          <select className={INPUT} value={versionId} onChange={(event) => { setVersionId(event.target.value); resetCompletion() }}>
             <option value="">Selecione o modelo...</option>
             {published.map((version) => (
               <option key={version.id} value={version.id}>
@@ -210,7 +321,7 @@ export function GenerateDocumentForm() {
 
         <div>
           <label className={LABEL}>Cliente principal</label>
-          <select className={INPUT} value={clientId} onChange={(event) => { setClientId(event.target.value); setProcessId(''); setContractId('') }}>
+          <select className={INPUT} value={clientId} onChange={(event) => { setClientId(event.target.value); setProcessId(''); setContractId(''); resetCompletion() }}>
             <option value="">Selecione o cliente...</option>
             {clients.map((client) => (
               <option key={client.id} value={client.id}>{client.name}</option>
@@ -267,11 +378,202 @@ export function GenerateDocumentForm() {
           </div>
         )}
 
-        <div className="flex items-end">
-          <button type="button" onClick={handleGenerate} disabled={busy} className={BTN_PRIMARY + ' w-full'}>
+        {versionId && clientId && (checking || checkError || readiness) && (
+          <div className="md:col-span-2">
+            {checking && !readiness ? (
+              <p className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-500">
+                <Loader2 size={15} className="animate-spin" /> Conferindo os dados do cliente
+                para este modelo...
+              </p>
+            ) : checkError ? (
+              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">
+                <span className="flex items-start gap-2">
+                  <ShieldAlert size={16} className="mt-0.5 shrink-0" /> {checkError} Sem conferir,
+                  não dá para gerar.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setCheckNonce((current) => current + 1)}
+                  className="rounded-full border border-rose-300 bg-white px-3 py-1.5 text-xs font-bold text-rose-700 hover:border-rose-400"
+                >
+                  Conferir de novo
+                </button>
+              </div>
+            ) : readiness ? (
+              <div className="space-y-3">
+                {structuralPendencies.map((pendency) => (
+                  <p
+                    key={pendency.code + pendency.message}
+                    className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800"
+                  >
+                    <AlertTriangle size={15} className="mt-0.5 shrink-0" /> {pendency.message}
+                  </p>
+                ))}
+                {completionFields.length > 0 ? (
+                  <div className="rounded-2xl border-2 border-amber-300 bg-amber-50/60 p-4">
+                    <h3 className="flex items-center gap-2 text-sm font-bold text-amber-800">
+                      <AlertTriangle size={16} />
+                      {completionFields.some(
+                        (entry) => !isValueConfirmed(completion, entry.field)
+                      )
+                        ? 'Falta completar'
+                        : 'Completado e confirmado ✓'}
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-amber-800">
+                      Este modelo precisa de dados que faltam no cadastro. Digite, confira o que
+                      vai gravar e clique em Confirmar em cada campo — digitar sozinho não grava
+                      nada e o documento só gera depois de confirmar.
+                    </p>
+                    <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+                      {completionFields.map((entry) => {
+                        const draft = completion.manualValues[entry.field] ?? ''
+                        const confirmed = isValueConfirmed(completion, entry.field)
+                        const suggestions = isNationalityField(entry.field, entry.label)
+                          ? suggestNationalityDemonyms(draft)
+                          : []
+                        return (
+                          <div
+                            key={entry.field}
+                            className={`space-y-2 rounded-xl border-2 bg-white p-3 ${
+                              confirmed
+                                ? 'border-emerald-300 bg-emerald-50/70'
+                                : 'border-amber-400'
+                            }`}
+                          >
+                            <label className={LABEL} htmlFor={`single-${entry.field}`}>
+                              {entry.label}
+                              {confirmed ? ' — confirmado ✓' : ' — falta confirmar'}
+                            </label>
+                            <input
+                              id={`single-${entry.field}`}
+                              value={draft}
+                              onChange={(event) =>
+                                setCompletion((current) =>
+                                  setCompletionDraft(current, entry.field, event.target.value)
+                                )
+                              }
+                              onKeyDown={(event) => {
+                                // Enter confirma este campo; nunca gera o documento.
+                                if (event.key === 'Enter') {
+                                  event.preventDefault()
+                                  setCompletion((current) =>
+                                    confirmCompletionValue(current, entry)
+                                  )
+                                }
+                              }}
+                              className={`${INPUT} py-2 text-sm`}
+                              placeholder="Digite aqui"
+                            />
+                            {suggestions.length > 0 && (
+                              <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                                No documento, nacionalidade é o gentílico. Usar:
+                                {suggestions.map((option) => (
+                                  <button
+                                    key={option}
+                                    type="button"
+                                    onClick={() =>
+                                      setCompletion((current) =>
+                                        setCompletionDraft(current, entry.field, option)
+                                      )
+                                    }
+                                    className="rounded-full border border-blue-200 bg-white px-2 py-0.5 font-semibold text-blue-700 hover:border-blue-400"
+                                  >
+                                    {option}
+                                  </button>
+                                ))}
+                              </p>
+                            )}
+                            {draft.trim() !== '' && (
+                              <p className="text-[11px] leading-relaxed text-slate-500">
+                                {entry.savesToRegistry ? (
+                                  <>
+                                    Isto vai gravar no cadastro:{' '}
+                                    <strong className="text-slate-700">
+                                      {entry.label} = {draft.trim()}
+                                    </strong>
+                                    . No documento vai sair: “{draft.trim()}”.
+                                  </>
+                                ) : (
+                                  <>
+                                    No documento vai sair: “{draft.trim()}”. Não grava no
+                                    cadastro.
+                                  </>
+                                )}
+                              </p>
+                            )}
+                            {confirmed ? (
+                              <p className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+                                <CheckCircle2 size={14} /> Confirmado — pode corrigir acima; se
+                                mudar, confirme de novo.
+                              </p>
+                            ) : (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={draft.trim() === ''}
+                                  onClick={() =>
+                                    setCompletion((current) =>
+                                      confirmCompletionValue(current, entry)
+                                    )
+                                  }
+                                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:from-slate-300 disabled:to-slate-300 disabled:text-slate-600"
+                                >
+                                  <CheckCircle2 size={16} />{' '}
+                                  {confirmButtonLabel(entry.savesToRegistry)}
+                                </button>
+                                {draft.trim() === '' && (
+                                  <p className="text-center text-[11px] font-semibold text-amber-700">
+                                    Digite o valor acima e confirme neste botão — digitar sozinho
+                                    não grava nada.
+                                  </p>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        )
+                      })}
+                    </div>
+                    {completionFields.filter(
+                      (entry) =>
+                        (completion.manualValues[entry.field] ?? '').trim() !== '' &&
+                        !isValueConfirmed(completion, entry.field)
+                    ).length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCompletion((current) =>
+                            confirmAllCompletionValues(current, completionFields)
+                          )
+                        }
+                        className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border-2 border-blue-300 bg-white px-4 py-2.5 text-sm font-bold text-blue-700 hover:border-blue-500"
+                      >
+                        <CheckCircle2 size={15} /> Confirmar todos
+                      </button>
+                    )}
+                  </div>
+                ) : structuralPendencies.length === 0 ? (
+                  <p className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm font-semibold text-emerald-700">
+                    <CheckCircle2 size={15} /> Pronto para gerar — nenhum dado faltando.
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        )}
+
+        <div className="flex flex-col items-stretch justify-end gap-2">
+          <button
+            type="button"
+            onClick={handleGenerate}
+            disabled={busy || Boolean(versionId && clientId && blockReason)}
+            className={BTN_PRIMARY + ' w-full disabled:cursor-not-allowed disabled:opacity-50'}
+          >
             {busy ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
             {busy ? 'Gerando...' : 'Gerar e baixar'}
           </button>
+          {versionId && clientId && blockReason && !busy && (
+            <p className="text-center text-xs font-semibold text-amber-700">{blockReason}</p>
+          )}
         </div>
       </div>
 

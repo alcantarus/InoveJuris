@@ -29,19 +29,38 @@ export interface ClientExtras {
   lawyerId?: number | null
 }
 
-export interface MatrixItem {
-  key: string
-  templateId: string
-  templateName: string
-  clientId: number
-  clientName: string
-  extras: ClientExtras
+/**
+ * Estado de completar campo faltante, compartilhado entre o lote
+ * (BatchGenerate) e a geração avulsa (GenerateDocumentForm): digitar é só
+ * rascunho; nada grava no cadastro nem entra no documento sem o clique
+ * explícito em Confirmar. Corrigir depois de confirmar reabre a confirmação.
+ */
+export interface CompletionState {
   /** Rascunho digitado na conferência; NÃO grava nem gera sem confirmar. */
   manualValues: Record<string, string>
   /** Valores confirmados explicitamente (botão Confirmar). Só estes geram/gravam. */
   confirmedValues: Record<string, string>
   /** Rótulo/origem dos campos confirmados, para continuar editáveis após confirmar. */
   confirmedMeta: Record<string, { label: string; savesToRegistry: boolean }>
+}
+
+export function emptyCompletionState(): CompletionState {
+  return { manualValues: {}, confirmedValues: {}, confirmedMeta: {} }
+}
+
+export interface CompletionField {
+  field: string
+  label: string
+  savesToRegistry: boolean
+}
+
+export interface MatrixItem extends CompletionState {
+  key: string
+  templateId: string
+  templateName: string
+  clientId: number
+  clientName: string
+  extras: ClientExtras
   fileName: string
 }
 
@@ -164,22 +183,22 @@ export interface Pendency {
 }
 
 /** Confirmado = rascunho igual ao valor confirmado (editar reabre a confirmação). */
-export function isValueConfirmed(item: MatrixItem, field: string): boolean {
-  const draft = (item.manualValues[field] ?? '').trim()
-  return draft !== '' && draft === (item.confirmedValues[field] ?? '').trim()
+export function isValueConfirmed(state: CompletionState, field: string): boolean {
+  const draft = (state.manualValues[field] ?? '').trim()
+  return draft !== '' && draft === (state.confirmedValues[field] ?? '').trim()
 }
 
 /** Campos digitados (ou alterados após confirmar) aguardando confirmação. */
-export function unconfirmedFields(item: MatrixItem): string[] {
-  const fields = new Set([...Object.keys(item.manualValues), ...Object.keys(item.confirmedValues)])
+export function unconfirmedFields(state: CompletionState): string[] {
+  const fields = new Set([...Object.keys(state.manualValues), ...Object.keys(state.confirmedValues)])
   return [...fields].filter((field) => {
-    const draft = (item.manualValues[field] ?? '').trim()
-    return draft !== '' && !isValueConfirmed(item, field)
+    const draft = (state.manualValues[field] ?? '').trim()
+    return draft !== '' && !isValueConfirmed(state, field)
   })
 }
 
-export function hasUnconfirmedValues(item: MatrixItem): boolean {
-  return unconfirmedFields(item).length > 0
+export function hasUnconfirmedValues(state: CompletionState): boolean {
+  return unconfirmedFields(state).length > 0
 }
 
 /**
@@ -187,12 +206,50 @@ export function hasUnconfirmedValues(item: MatrixItem): boolean {
  * depois de confirmar, o valor antigo NÃO é enviado: a pendência volta e
  * nada gera/grava com valor velho ou não confirmado.
  */
-export function confirmedManualValues(item: MatrixItem): Record<string, string> {
+export function confirmedManualValues(state: CompletionState): Record<string, string> {
   const values: Record<string, string> = {}
-  for (const field of Object.keys(item.confirmedValues)) {
-    if (isValueConfirmed(item, field)) values[field] = item.confirmedValues[field]
+  for (const field of Object.keys(state.confirmedValues)) {
+    if (isValueConfirmed(state, field)) values[field] = state.confirmedValues[field]
   }
   return values
+}
+
+/** Digitar só mexe no rascunho: não confirma, não grava, não gera. */
+export function setCompletionDraft(
+  state: CompletionState,
+  field: string,
+  value: string
+): CompletionState {
+  return { ...state, manualValues: { ...state.manualValues, [field]: value } }
+}
+
+/** Clique em Confirmar: congela o rascunho (aparado) como valor confirmado. */
+export function confirmCompletionValue(
+  state: CompletionState,
+  entry: CompletionField
+): CompletionState {
+  const value = (state.manualValues[entry.field] ?? '').trim()
+  if (!value) return state
+  return {
+    manualValues: { ...state.manualValues, [entry.field]: value },
+    confirmedValues: { ...state.confirmedValues, [entry.field]: value },
+    confirmedMeta: {
+      ...state.confirmedMeta,
+      [entry.field]: { label: entry.label, savesToRegistry: entry.savesToRegistry },
+    },
+  }
+}
+
+export function confirmAllCompletionValues(
+  state: CompletionState,
+  fields: CompletionField[]
+): CompletionState {
+  return fields.reduce((current, entry) => confirmCompletionValue(current, entry), state)
+}
+
+/** Texto do botão: diz explicitamente se o clique grava no cadastro. */
+export function confirmButtonLabel(savesToRegistry: boolean): string {
+  return savesToRegistry ? 'Confirmar e gravar no cadastro' : 'Confirmar valor'
 }
 
 const NATIONALITY_DEMONYMS: Record<string, [string, string]> = {
@@ -250,9 +307,82 @@ export function isNationalityField(field: string, label?: string): boolean {
     normalizeText(`${field} ${label ?? ''}`).includes('nacionalidade')
 }
 
-/** Pendências que a pessoa pode completar na hora (têm campo). */
+/**
+ * Códigos de pendência que a pessoa completa digitando na conferência.
+ * Pendência estrutural (processo de outro cliente, menor sem responsável,
+ * modelo não publicado...) também traz `field` no servidor, mas NÃO é
+ * caixinha de digitar: é bloqueio com mensagem, nunca campo completável.
+ */
+const FILLABLE_PENDENCY_CODES = new Set(['MANUAL_VALUE_REQUIRED', 'MISSING_TAG', 'UNMAPPED_TAG'])
+
+/** Pendências que a pessoa pode completar na hora digitando e confirmando. */
 export function fillablePendencies(pendencies: Pendency[]): Pendency[] {
-  return pendencies.filter((pendency) => Boolean(pendency.field))
+  return pendencies.filter(
+    (pendency) => Boolean(pendency.field) && FILLABLE_PENDENCY_CODES.has(pendency.code)
+  )
+}
+
+/**
+ * Campos da conferência: pendências preenchíveis + já confirmados (continuam
+ * editáveis antes de gerar; editar reabre a confirmação), sem duplicar.
+ */
+export function completionFieldsFor(
+  pendencies: Pendency[],
+  confirmedMeta: CompletionState['confirmedMeta']
+): CompletionField[] {
+  const fields: CompletionField[] = []
+  const seen = new Set<string>()
+  for (const pendency of fillablePendencies(pendencies)) {
+    const field = pendency.field as string
+    if (seen.has(field)) continue
+    seen.add(field)
+    fields.push({
+      field,
+      label: pendency.fieldLabel || pendency.message,
+      savesToRegistry: Boolean(pendency.savesToRegistry),
+    })
+  }
+  for (const [field, meta] of Object.entries(confirmedMeta)) {
+    if (seen.has(field)) continue
+    seen.add(field)
+    fields.push({ field, label: meta.label, savesToRegistry: meta.savesToRegistry })
+  }
+  return fields
+}
+
+/**
+ * Por que a geração avulsa está bloqueada (null = pode gerar). Espelha o
+ * lote: valor digitado sem confirmar ou pendência preenchível não
+ * completada nunca gera; pendência estrutural bloqueia com a mensagem do
+ * servidor (ele bloquearia de qualquer forma), exceto BIRTH_DATE_MISSING,
+ * que o servidor trata como não bloqueante na geração avulsa.
+ * `pendencies: null` = conferência ainda não feita ou falhou: não gera no
+ * escuro, para campo faltante nunca passar despercebido.
+ */
+export function singleGenerateBlockReason(input: {
+  selected: boolean
+  checking: boolean
+  pendencies: Pendency[] | null
+  state: CompletionState
+}): string | null {
+  if (!input.selected) return 'Selecione o modelo e o cliente.'
+  if (input.checking) return 'Conferindo os dados...'
+  if (input.pendencies === null) {
+    return 'Não foi possível conferir os dados. Tente de novo antes de gerar.'
+  }
+  if (hasUnconfirmedValues(input.state)) {
+    return 'Confira e clique em Confirmar nos valores digitados antes de gerar.'
+  }
+  const fillable = fillablePendencies(input.pendencies)
+  if (fillable.some((pendency) => !isValueConfirmed(input.state, pendency.field as string))) {
+    return 'Complete e confirme os campos que faltam antes de gerar.'
+  }
+  const structural = input.pendencies.filter(
+    (pendency) =>
+      !FILLABLE_PENDENCY_CODES.has(pendency.code) && pendency.code !== 'BIRTH_DATE_MISSING'
+  )
+  if (structural.length > 0) return structural[0].message
+  return null
 }
 
 export function summarizeReadiness(

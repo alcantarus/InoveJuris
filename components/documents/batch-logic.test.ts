@@ -2,17 +2,26 @@ import { describe, expect, it } from 'vitest'
 import {
   DOCUMENT_KITS,
   buildMatrix,
+  completionFieldsFor,
+  confirmAllCompletionValues,
+  confirmButtonLabel,
+  confirmCompletionValue,
   confirmedManualValues,
+  emptyCompletionState,
+  fillablePendencies,
   filterByClient,
   hasUnconfirmedValues,
   isValueConfirmed,
   matchKitTemplates,
   minorLabel,
+  setCompletionDraft,
+  singleGenerateBlockReason,
   suggestFileName,
   suggestNationalityDemonyms,
   summarizeReadiness,
   unconfirmedFields,
   uniqueZipName,
+  type Pendency,
 } from './batch-logic'
 
 const templates = [
@@ -103,6 +112,99 @@ describe('matriz do lote', () => {
     expect(suggestNationalityDemonyms('angola')).toEqual(['Angolano', 'Angolana'])
     expect(suggestNationalityDemonyms('Angolano')).toEqual([])
     expect(suggestNationalityDemonyms('Brasil')).toEqual(['Brasileiro', 'Brasileira'])
+  })
+
+  it('pendência estrutural com field não vira caixinha de completar', () => {
+    const pendencies: Pendency[] = [
+      { code: 'MISSING_TAG', message: 'Falta nacionalidade', field: 'cliente.nacionalidade', fieldLabel: 'Nacionalidade', savesToRegistry: true },
+      { code: 'MANUAL_VALUE_REQUIRED', message: 'Preencha: Valor', field: 'valor_manual', fieldLabel: 'Valor' },
+      { code: 'PROCESS_CLIENT_MISMATCH', message: 'Processo de outro cliente', field: 'processId' },
+      { code: 'GUARDIAN_REQUIRED', message: 'Menor sem responsável', field: 'clientId' },
+      { code: 'TEMPLATE_NOT_PUBLISHED', message: 'Sem versão publicada', field: 'templateId' },
+    ]
+    expect(fillablePendencies(pendencies).map((p) => p.field)).toEqual([
+      'cliente.nacionalidade',
+      'valor_manual',
+    ])
+    // Confirmado continua editável mesmo sem pendência; sem duplicar campo.
+    const fields = completionFieldsFor(pendencies, {
+      'cliente.nacionalidade': { label: 'Nacionalidade', savesToRegistry: true },
+      profissao: { label: 'Profissão', savesToRegistry: true },
+    })
+    expect(fields.map((f) => f.field)).toEqual([
+      'cliente.nacionalidade',
+      'valor_manual',
+      'profissao',
+    ])
+    expect(fields[0].savesToRegistry).toBe(true)
+    expect(fields[1].savesToRegistry).toBe(false)
+  })
+
+  it('avulso: digitar não confirma; Confirmar congela; corrigir reabre', () => {
+    const entry = { field: 'nacionalidade', label: 'Nacionalidade', savesToRegistry: true }
+    let state = setCompletionDraft(emptyCompletionState(), 'nacionalidade', ' Angolano ')
+    expect(isValueConfirmed(state, 'nacionalidade')).toBe(false)
+    expect(confirmedManualValues(state)).toEqual({})
+
+    state = confirmCompletionValue(state, entry)
+    expect(state.manualValues.nacionalidade).toBe('Angolano')
+    expect(confirmedManualValues(state)).toEqual({ nacionalidade: 'Angolano' })
+    expect(state.confirmedMeta.nacionalidade).toEqual({
+      label: 'Nacionalidade',
+      savesToRegistry: true,
+    })
+
+    state = setCompletionDraft(state, 'nacionalidade', 'Angolana')
+    expect(hasUnconfirmedValues(state)).toBe(true)
+    expect(confirmedManualValues(state)).toEqual({})
+
+    // Confirmar vazio não confirma nada; Confirmar todos ignora vazio.
+    const empty = confirmCompletionValue(emptyCompletionState(), entry)
+    expect(confirmedManualValues(empty)).toEqual({})
+    const all = confirmAllCompletionValues(
+      setCompletionDraft(emptyCompletionState(), 'nacionalidade', 'Brasileiro'),
+      [entry, { field: 'profissao', label: 'Profissão', savesToRegistry: true }]
+    )
+    expect(confirmedManualValues(all)).toEqual({ nacionalidade: 'Brasileiro' })
+    expect(confirmButtonLabel(true)).toBe('Confirmar e gravar no cadastro')
+    expect(confirmButtonLabel(false)).toBe('Confirmar valor')
+  })
+
+  it('avulso: gerar bloqueado sem conferir, sem completar ou sem confirmar', () => {
+    const pendencies: Pendency[] = [
+      { code: 'MISSING_TAG', message: 'Falta nacionalidade', field: 'nacionalidade', fieldLabel: 'Nacionalidade', savesToRegistry: true },
+    ]
+    const base = { selected: true, checking: false, pendencies, state: emptyCompletionState() }
+    expect(singleGenerateBlockReason({ ...base, selected: false })).toMatch(/Selecione/)
+    expect(singleGenerateBlockReason({ ...base, checking: true })).toMatch(/Conferindo/)
+    expect(singleGenerateBlockReason({ ...base, pendencies: null })).toMatch(/conferir/)
+    expect(singleGenerateBlockReason(base)).toMatch(/Complete e confirme/)
+
+    const drafted = setCompletionDraft(emptyCompletionState(), 'nacionalidade', 'Angolano')
+    expect(singleGenerateBlockReason({ ...base, state: drafted })).toMatch(/Confirmar/)
+
+    const confirmed = confirmCompletionValue(drafted, {
+      field: 'nacionalidade',
+      label: 'Nacionalidade',
+      savesToRegistry: true,
+    })
+    // Mesmo se a conferência antiga ainda lista a pendência, confirmado libera.
+    expect(singleGenerateBlockReason({ ...base, state: confirmed })).toBeNull()
+    expect(singleGenerateBlockReason({ ...base, pendencies: [], state: confirmed })).toBeNull()
+
+    // Estrutural bloqueia com a mensagem do servidor; nascimento faltante, não.
+    expect(
+      singleGenerateBlockReason({
+        ...base,
+        pendencies: [{ code: 'PROCESS_CLIENT_MISMATCH', message: 'Processo de outro cliente', field: 'processId' }],
+      })
+    ).toBe('Processo de outro cliente')
+    expect(
+      singleGenerateBlockReason({
+        ...base,
+        pendencies: [{ code: 'BIRTH_DATE_MISSING', message: 'Sem nascimento', field: 'clientId' }],
+      })
+    ).toBeNull()
   })
 
   it('resume prontidão e evita nome repetido no zip', () => {
