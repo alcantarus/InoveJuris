@@ -23,7 +23,7 @@ import {
 import { Modal } from '@/components/Modal'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { getAppEnv } from '@/lib/env'
-import { getSessionOrganizationId } from '@/lib/session-token'
+import { awaitSessionReady, getSessionOrganizationId } from '@/lib/session-token'
 import { checkFinancialDelete } from '@/lib/financial-delete'
 import { parseCategoryTotals } from '@/lib/cashflow-home'
 import { useAuth } from '@/lib/auth'
@@ -155,6 +155,7 @@ export default function CategoriasFinanceirasPage() {
         setLoading(false)
         return
       }
+      await awaitSessionReady()
       const organizationId = getSessionOrganizationId()
       if (!organizationId) {
         setLoadError('Organização ativa não identificada na sessão. Saia e entre novamente para ver as categorias.')

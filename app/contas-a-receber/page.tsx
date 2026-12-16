@@ -15,6 +15,7 @@ import { toast } from 'react-hot-toast'
 import { CurrencyInput } from '@/components/CurrencyInput'
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
 import { ContractStatementModal } from '@/components/contas-a-receber/ContractStatementModal'
+import { ReceivablesSynapse } from '@/components/contas-a-receber/ReceivablesSynapse'
 import { ContractNumberBadge } from '@/components/ui/ContractNumberBadge'
 import { BtnAcao } from '@/components/BtnAcao'
 import { BTN_CHIP, BTN_CHIP_ACTIVE, BTN_DANGER, BTN_DANGER_SOFT, BTN_ICON, BTN_OUTLINE, BTN_PRIMARY, BTN_PRIMARY_FOOTER, BTN_SECONDARY, BTN_TILE_DANGER, BTN_TILE_INFO, BTN_TILE_SUCCESS } from '@/lib/button-styles'
@@ -24,7 +25,7 @@ import { ReceiptModal } from '@/components/receipts/ReceiptModal'
 import type { ReceiptData } from '@/lib/receipt'
 import { groupReceivables, type StatusGroupKey } from './_lib/receivableGrouping'
 import { getAppEnv } from '@/lib/env'
-import { getSessionOrganizationId } from '@/lib/session-token'
+import { awaitSessionReady, getSessionOrganizationId } from '@/lib/session-token'
 import { isMissingRpcSignature, selectViewScoped } from '@/lib/rpc-scope'
 import {
   buildReceberParcelaArgs,
@@ -932,6 +933,7 @@ export default function ContasAReceberPage() {
   }
 
   const fetchLookups = React.useCallback(async () => {
+    await awaitSessionReady()
     const [accountsRes, categoriesRes] = await Promise.all([
       supabase.from('bank_accounts').select('id, name'),
       supabase.from('financial_categories').select('id, name').eq('type', 'income')
@@ -941,6 +943,7 @@ export default function ContasAReceberPage() {
   }, [])
 
   const fetchDashboardMetrics = React.useCallback(async () => {
+    await awaitSessionReady()
     const today = new Date();
     const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().split('T')[0];
     const todayStr = today.toISOString().split('T')[0];
@@ -990,6 +993,7 @@ export default function ContasAReceberPage() {
   }, []);
 
   const fetchContracts = React.useCallback(async () => {
+    await awaitSessionReady()
     setLoading(true)
     const { data: summaryData, error: summaryError } = await selectViewScoped((withOrg) => {
       let q = supabase.from('contract_receivables_summary').select(`*`).eq('environment', getAppEnv())
@@ -1127,64 +1131,14 @@ export default function ContasAReceberPage() {
             </BtnAcao>
           </div>
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <KPICard 
-            title="Total a Receber" 
-            value={formatCurrency(receivableKpis.totalToReceive, isVisible('receivable_total'))} 
-            icon={DollarSign} 
-            color="blue" 
-            isVisible={isVisible('receivable_total')}
-            onToggleVisibility={() => toggleVisibility('receivable_total')}
-          />
-          <KPICard 
-            title="Total em Atraso" 
-            value={formatCurrency(receivableKpis.totalOverdue, isVisible('receivable_overdue'))} 
-            icon={AlertCircle} 
-            color="rose" 
-            isVisible={isVisible('receivable_overdue')}
-            onToggleVisibility={() => toggleVisibility('receivable_overdue')}
-          />
-          <KPICard 
-            title="Recebido este Mês" 
-            value={formatCurrency(receivedThisMonth, isVisible('receivable_monthly'))} 
-            icon={CheckCircle2} 
-            color="emerald" 
-            isVisible={isVisible('receivable_monthly')}
-            onToggleVisibility={() => toggleVisibility('receivable_monthly')}
-          />
-          <KPICard 
-            title="Previsão (próximos 30 dias)" 
-            value={formatCurrency(forecast30d, isVisible('receivable_forecast'))} 
-            icon={Calendar} 
-            color="amber" 
-            isVisible={isVisible('receivable_forecast')}
-            onToggleVisibility={() => toggleVisibility('receivable_forecast')}
-          />
-          <KPICard 
-            title="Total Recebido" 
-            value={formatCurrency(receivableKpis.totalReceived, isVisible('receivable_summary_received'))} 
-            icon={CheckCircle2} 
-            color="emerald" 
-            isVisible={isVisible('receivable_summary_received')}
-            onToggleVisibility={() => toggleVisibility('receivable_summary_received')}
-          />
-          <KPICard 
-            title="A Receber" 
-            value={formatCurrency(receivableKpis.totalOpen, isVisible('receivable_summary_to_receive'))} 
-            icon={Clock} 
-            color="blue" 
-            isVisible={isVisible('receivable_summary_to_receive')}
-            onToggleVisibility={() => toggleVisibility('receivable_summary_to_receive')}
-          />
-          <KPICard 
-            title="Total de Parcelas" 
-            value={!selectedContract ? contracts.length : installments.length} 
-            icon={FileText} 
-            color="slate" 
-            isVisible={isVisible('receivable_summary_total_installments')}
-            onToggleVisibility={() => toggleVisibility('receivable_summary_total_installments')}
-          />
-        </div>
+        <ReceivablesSynapse
+          bankAccounts={bankAccounts}
+          financialCategories={financialCategories}
+          userId={user?.id || null}
+          isVisible={isVisible}
+          onChanged={() => { fetchContracts(); fetchDashboardMetrics() }}
+        />
+        <h2 className="pt-2 text-base font-extrabold text-[#16263f]">Contratos</h2>
         {/* Toolbar SYNAPSE: busca, agrupamento, filtros e exportação */}
         <div className="space-y-3 rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">

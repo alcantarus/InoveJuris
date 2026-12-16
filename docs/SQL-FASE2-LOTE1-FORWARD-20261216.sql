@@ -154,18 +154,23 @@ begin
   return jsonb_build_object('success', true, 'accounts', coalesce((
     select jsonb_agg(jsonb_build_object(
       'account_id', a.id,
-      'previous_balance', coalesce(a.initial_balance,0) + coalesce(m.prev_change,0),
+      'previous_balance',
+        coalesce(a.current_balance,0) - coalesce(m.after_change,0)
+        - coalesce(m.period_income,0) + coalesce(m.period_expense,0),
       'period_income', coalesce(m.period_income,0),
       'period_expense', coalesce(m.period_expense,0),
-      'final_balance', coalesce(a.initial_balance,0) + coalesce(m.prev_change,0)
-                       + coalesce(m.period_income,0) - coalesce(m.period_expense,0))
+      'final_balance', coalesce(a.current_balance,0) - coalesce(m.after_change,0))
       order by a.name)
     from public.bank_accounts a
     left join lateral (
       select
-        sum(case when p_start is not null and t.date < p_start then ch.change else 0 end) as prev_change,
-        sum(case when (p_start is null or t.date >= p_start) and ch.change > 0 then ch.change else 0 end) as period_income,
-        sum(case when (p_start is null or t.date >= p_start) and ch.change < 0 then -ch.change else 0 end) as period_expense
+        sum(case when t.date > v_end then ch.change else 0 end) as after_change,
+        sum(case when t.date <= v_end
+                  and (p_start is null or t.date >= p_start)
+                  and ch.change > 0 then ch.change else 0 end) as period_income,
+        sum(case when t.date <= v_end
+                  and (p_start is null or t.date >= p_start)
+                  and ch.change < 0 then -ch.change else 0 end) as period_expense
       from public.financial_transactions t
       cross join lateral (select case
         when t.account_id = a.id and t.type = 'income' then t.amount
@@ -174,7 +179,6 @@ begin
         else 0 end as change) ch
       where t.environment = p_environment
         and t.organization_id = p_organization_id
-        and t.date <= v_end
         and (t.account_id = a.id or t.destination_account_id = a.id)
     ) m on true
     where a.environment = p_environment

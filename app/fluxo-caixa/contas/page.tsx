@@ -26,7 +26,7 @@ import { motion } from 'motion/react'
 import { Modal } from '@/components/Modal'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { getAppEnv } from '@/lib/env'
-import { getSessionOrganizationId } from '@/lib/session-token'
+import { awaitSessionReady, getSessionOrganizationId } from '@/lib/session-token'
 import { checkFinancialDelete } from '@/lib/financial-delete'
 import { parseAccountBalances, runningBalancesDesc, toCsv, type AccountBalance } from '@/lib/cashflow-home'
 import { useAuth } from '@/lib/auth'
@@ -137,8 +137,6 @@ export default function ContasBancariasPage() {
   const { user } = useAuth()
   const [mounted, setMounted] = useState(false)
   const [accounts, setAccounts] = useState<BankAccount[]>([])
-  /** Saldo atual por conta vindo da RPC (sem período, até hoje). */
-  const [balances, setBalances] = useState<Map<number, AccountBalance> | null>(null)
   /** Saldos do período filtrado, quando há filtro de datas. */
   const [periodBalances, setPeriodBalances] = useState<Map<number, AccountBalance> | null>(null)
   const [balancesError, setBalancesError] = useState<string | null>(null)
@@ -183,6 +181,7 @@ export default function ContasBancariasPage() {
         setLoading(false)
         return
       }
+      await awaitSessionReady()
       const organizationId = getSessionOrganizationId()
       if (!organizationId) {
         setLoadError('Organização ativa não identificada na sessão. Saia e entre novamente para ver as contas.')
@@ -202,23 +201,19 @@ export default function ContasBancariasPage() {
         setAccounts((accountsData || []) as BankAccount[])
         setLoadError(null)
 
-        // Saldo atual sempre da RPC agregada (sem baixar o histórico).
-        const current = await fetchBalances(organizationId, null, getTodayBR())
-        if (current.map) {
-          setBalances(current.map)
-          setBalancesError(null)
-        } else {
-          console.error('app_cashflow_account_balances indisponível:', current.error)
-          setBalances(null)
-          setBalancesError(
-            'O saldo calculado pelo banco não carregou; os cartões mostram o saldo gravado de cada conta.',
-          )
-        }
-
+        // Saldo atual é o saldo gravado (bank_accounts.current_balance),
+        // mantido pelo trigger trigger_update_balance — a mesma fonte da
+        // tela principal do Fluxo de Caixa e do app_cashflow_home.
+        // Recalcular por initial_balance + transações diverge do gravado
+        // (agendadas futuras já entram no trigger, reclassificação/edição
+        // antiga pode não ter migrado saldo, initial_balance não é
+        // necessariamente a abertura). A RPC agregada serve só ao
+        // período filtrado, ancorada no saldo gravado.
         if (startDate || endDate) {
           const period = await fetchBalances(organizationId, startDate || null, endDate || getTodayBR())
           if (period.map) {
             setPeriodBalances(period.map)
+            setBalancesError(null)
           } else {
             console.error('app_cashflow_account_balances (período) indisponível:', period.error)
             setPeriodBalances(null)
@@ -226,6 +221,7 @@ export default function ContasBancariasPage() {
           }
         } else {
           setPeriodBalances(null)
+          setBalancesError(null)
         }
       } catch (error: any) {
         console.error('Error fetching accounts:', error)
@@ -238,10 +234,10 @@ export default function ContasBancariasPage() {
     fetchAccounts()
   }, [startDate, endDate, fetchBalances])
 
-  /** Saldo atual da conta: RPC quando disponível, senão o saldo gravado. */
+  /** Saldo atual da conta: sempre o saldo gravado, como na tela antiga. */
   const currentBalanceOf = useCallback(
-    (account: BankAccount) => balances?.get(account.id)?.finalBalance ?? Number(account.current_balance || 0),
-    [balances],
+    (account: BankAccount) => Number(account.current_balance || 0),
+    [],
   )
 
   const totalBalance = useMemo(

@@ -441,6 +441,7 @@ export default function MovimentacoesPage() {
       // Paginação real (Fase 2 Lote 5): filtros e total no servidor,
       // página estável por data+id. KPI continua vindo do resumo agregado.
       // Escopo environment+organization explícito, além do guard da sessão.
+      await awaitSessionReady()
       const environment = getAppEnv()
       const organizationId = getSessionOrganizationId()
       const { from, to } = pageRange(page, PAGE_SIZE)
