@@ -20,7 +20,7 @@ interface Client {
   status: string
   type: string
   document: string | null
-  inssPassword?: string
+  // Sem inssPassword de propósito: senha do Meu INSS nunca vem ao navegador.
   civilStatus?: string
   profession?: string
   birthDate?: string | null

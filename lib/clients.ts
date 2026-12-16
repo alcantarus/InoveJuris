@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabase'
 import { getAppEnv, type AppEnv } from '@/lib/env'
 import { activeRoles, filterByRoles, type ClientRoleRow, type PartnerRole } from '@/lib/parceiros/roles'
 import { normalizeDocument } from '@/lib/parceiros/document'
+import { sanitizeBrowserSelect, stripSensitiveFields } from '@/lib/parceiros/privacy'
 
 export type { PartnerRole }
 export { filterByRoles }
@@ -66,7 +67,8 @@ export async function fetchRolesForPeople(
 function toPerson(row: any, rolesMap: Map<number, PartnerRole[]> | null): Person {
   const rolesKnown = rolesMap !== null
   return {
-    ...row,
+    // Minimização: listagem/picker nunca carrega campo sensível (senha INSS etc.).
+    ...stripSensitiveFields(row),
     document_normalized: row.document_normalized ?? normalizeDocument(row.document),
     roles: rolesKnown ? (rolesMap.get(row.id) || []) : ['cliente'],
     rolesKnown,
@@ -81,7 +83,9 @@ export async function listPeople(options: {
   env?: AppEnv
 } = {}): Promise<Person[]> {
   const env = options.env || getAppEnv()
-  let query = supabase.from('clients').select(options.columns || PERSON_COLUMNS).eq('environment', env).order('name')
+  // Colunas pedidas pelo chamador passam pela mesma guarda do Proxy:
+  // '*' ou inssPassword explícito nunca viram consulta ao banco.
+  let query = supabase.from('clients').select(sanitizeBrowserSelect('clients', options.columns || PERSON_COLUMNS)).eq('environment', env).order('name')
   if (options.search?.trim()) {
     const term = options.search.trim().replace(/[%_,()]/g, ' ')
     query = query.or(`name.ilike.%${term}%,document.ilike.%${term}%,email.ilike.%${term}%`)
@@ -107,7 +111,7 @@ export async function countPeople(options: { roles?: PartnerRole[]; env?: AppEnv
   const env = options.env || getAppEnv()
   if (!options.roles?.length) {
     const { count, error } = await supabase
-      .from('clients').select('*', { count: 'exact', head: true }).eq('environment', env)
+      .from('clients').select('id', { count: 'exact', head: true }).eq('environment', env)
     if (error) throw error
     return count || 0
   }

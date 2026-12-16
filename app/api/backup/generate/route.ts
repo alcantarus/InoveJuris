@@ -1,11 +1,6 @@
 import { NextResponse } from 'next/server'
 import archiver from 'archiver'
 import { createHash } from 'node:crypto'
-import { execFile } from 'node:child_process'
-import { promises as fs } from 'node:fs'
-import os from 'node:os'
-import path from 'node:path'
-import { promisify } from 'node:util'
 import { createServiceRoleClient, ServiceRoleConfigError } from '@/lib/supabase-service'
 import {
   authErrorResponse,
@@ -15,7 +10,15 @@ import {
 } from '@/lib/server-auth'
 import { logAccessAudit } from '@/lib/access-audit'
 import { getClientIp, rateLimit } from '@/lib/rate-limit'
-import { BACKUP_TABLES, TABLES_WITHOUT_ENVIRONMENT } from '@/lib/backup-tables'
+import {
+  BACKUP_NOT_RESTORED,
+  BACKUP_NOT_RESTORED_NOTICE,
+  BACKUP_TABLES,
+  BACKUP_USER_SAFE_COLUMNS,
+  TABLES_WITHOUT_ENVIRONMENT,
+  sanitizeBackupRows,
+} from '@/lib/backup-tables'
+import { CLIENT_COLUMNS_SEM_SENHA_INSS } from '@/lib/parceiros/privacy'
 import { createSmtpTransport, loadSmtpConfig } from '@/lib/smtp-config'
 import {
   driveLogSuffix,
@@ -27,8 +30,7 @@ import type { DriveUploadResult } from '@/lib/google-drive'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
 
-const execFileAsync = promisify(execFile)
-const BACKUP_VERSION = 3
+const BACKUP_VERSION = 4
 
 type Supabase = ReturnType<typeof createServiceRoleClient>
 
@@ -72,7 +74,14 @@ async function fetchTable(
   let withOrganization = Boolean(organizationId)
 
   for (let attempt = 0; attempt < 3; attempt++) {
-    let query = supabase.from(table).select('*')
+    // users/clients nunca com select('*'): allowlist explícita sem hash de
+    // senha, segredo MFA ou senha do Meu INSS (contenção Fase 0).
+    const columns = table === 'users'
+      ? BACKUP_USER_SAFE_COLUMNS.join(', ')
+      : table === 'clients'
+        ? CLIENT_COLUMNS_SEM_SENHA_INSS
+        : '*'
+    let query = supabase.from(table).select(columns)
     if (withEnvironment) query = query.eq('environment', environment)
     if (withOrganization && organizationId) query = query.eq('organization_id', organizationId)
     const { data, error } = await query
@@ -102,49 +111,6 @@ async function upsertBackupStatus(supabase: Supabase, environment: string, organ
   return error ?? null
 }
 
-async function canRunPgDump(): Promise<string | null> {
-  const cmd = process.platform === 'win32' ? 'where' : 'which'
-  const bin = process.platform === 'win32' ? 'pg_dump' : 'pg_dump'
-  try {
-    const { stdout } = await execFileAsync(cmd, [bin])
-    const line = stdout.split(/\r?\n/).map(s => s.trim()).find(Boolean)
-    return line || null
-  } catch {
-    // common Windows install path
-    if (process.platform === 'win32') {
-      for (const p of [
-        'C:\\Program Files\\PostgreSQL\\18\\bin\\pg_dump.exe',
-        'C:\\Program Files\\PostgreSQL\\17\\bin\\pg_dump.exe',
-        'C:\\Program Files\\PostgreSQL\\16\\bin\\pg_dump.exe',
-        'C:\\Program Files\\PostgreSQL\\15\\bin\\pg_dump.exe',
-      ]) {
-        try { await fs.access(p); return p } catch { /* next */ }
-      }
-    }
-    return null
-  }
-}
-
-async function generatePgDump(fileName: string, warnings: string[]): Promise<{ buffer: Buffer; sha256: string } | null> {
-  const dbUrl = process.env.DATABASE_URL || process.env.SUPABASE_DB_URL || process.env.DIRECT_URL || process.env.POSTGRES_URL || process.env.DB_URL_POOLER
-  if (!dbUrl) { warnings.push('pg_dump: DATABASE_URL/SUPABASE_DB_URL/DIRECT_URL/DB_URL_POOLER não configurada; usando fallback ZIP.'); return null }
-  const pgDumpPath = await canRunPgDump()
-  if (!pgDumpPath) { warnings.push('pg_dump: binário não encontrado no servidor; usando fallback ZIP. A Vercel serverless não possui pg_dump; use um worker/VPS ou o local-agent.js.'); return null }
-  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'inovejuris-backup-'))
-  const outPath = path.join(tmpDir, fileName)
-  try {
-    await execFileAsync(pgDumpPath, ['-Fc', '-f', outPath, dbUrl], { timeout: 10 * 60 * 1000, maxBuffer: 10 * 1024 * 1024 })
-    const buffer = await fs.readFile(outPath)
-    const sha256 = createHash('sha256').update(buffer).digest('hex')
-    return { buffer, sha256 }
-  } catch (e: any) {
-    warnings.push(`pg_dump: falha (${e.message || 'erro'}); usando fallback ZIP.`)
-    return null
-  } finally {
-    try { await fs.rm(tmpDir, { recursive: true, force: true }) } catch { /* ignore */ }
-  }
-}
-
 async function generateZip(
   supabase: Supabase, environment: string, organizationId: string | null, warnings: string[]
 ): Promise<{ buffer: Buffer; sha256: string; manifest: any }> {
@@ -157,6 +123,10 @@ async function generateZip(
     organization_id: organizationId,
     format: 'zip-json',
     tables: [] as Array<any>,
+    // O que este ZIP não reconstrói (organizações/acessos/segredos): aviso
+    // dentro do próprio arquivo, não só na tela.
+    not_restored: [...BACKUP_NOT_RESTORED],
+    notice: BACKUP_NOT_RESTORED_NOTICE,
     warnings,
   }
 
@@ -167,8 +137,11 @@ async function generateZip(
       archive.append(JSON.stringify({ error: result.error.message }), { name: `${table}_error.json` })
       continue
     }
-    archive.append(JSON.stringify(result.data, null, 2), { name: `${table}.json` })
-    manifest.tables.push({ table, rows: result.data.length, filtered_environment: result.filteredEnvironment, filtered_organization: result.filteredOrganization })
+    // Segunda barreira: mesmo que a consulta mude um dia, segredo não entra
+    // no ZIP (users por allowlist; clients sem inssPassword).
+    const { rows, removedColumns } = sanitizeBackupRows(table, result.data)
+    archive.append(JSON.stringify(rows, null, 2), { name: `${table}.json` })
+    manifest.tables.push({ table, rows: rows.length, filtered_environment: result.filteredEnvironment, filtered_organization: result.filteredOrganization, removed_sensitive_columns: removedColumns })
     if (!result.filteredEnvironment) warnings.push(`${table}: sem coluna environment; o conteudo pode incluir outros ambientes.`)
     if (organizationId && !result.filteredOrganization) warnings.push(`${table}: sem coluna organization_id; o conteudo pode incluir outras organizacoes.`)
   }
@@ -228,17 +201,16 @@ export async function POST(request: Request) {
     let sha256 = ''
 
     if (requestedFormat === 'dump') {
-      const dump = await generatePgDump(fileName, warnings)
-      if (dump) {
-        buffer = dump.buffer
-        sha256 = dump.sha256
-      } else {
-        format = 'zip'
-        fileName = backupFileName('zip')
-        const zip = await generateZip(supabase, appEnv, organizationId, warnings)
-        buffer = zip.buffer
-        sha256 = zip.sha256
-      }
+      // Contenção Fase 0: pg_dump puro exportava o banco inteiro sem filtro
+      // de environment/organization e com hash de senha, segredo MFA e senha
+      // do Meu INSS, para download/e-mail/Drive. Dump completo só pelo agente
+      // local cifrado (.dump.enc); aqui, sempre o ZIP sanitizado.
+      warnings.push('dump: formato desativado nesta rota por segurança (exportava segredos sem filtro); gerado ZIP sanitizado. Dump completo é o backup cifrado do agente local.')
+      format = 'zip'
+      fileName = backupFileName('zip')
+      const zip = await generateZip(supabase, appEnv, organizationId, warnings)
+      buffer = zip.buffer
+      sha256 = zip.sha256
     } else {
       const zip = await generateZip(supabase, appEnv, organizationId, warnings)
       buffer = zip.buffer

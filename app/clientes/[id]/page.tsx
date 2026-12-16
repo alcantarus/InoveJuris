@@ -151,10 +151,11 @@ export default function ClientProfilePage() {
       if (!isSupabaseConfigured || !clientId) return
 
       try {
-        // Fetch Client
+        // Fetch Client — colunas explícitas, sem inssPassword: a senha do Meu
+        // INSS nunca vem para o navegador; só sai pelo Cofre auditado.
         const { data: clientData, error: clientError } = await supabase
           .from('clients')
-          .select('*')
+          .select('id, name, email, phone, address, "addressNumber", "addressComplement", neighborhood, city, uf, cep, status, type, document, "civilStatus", profession, "birthDate", "isMinor"')
           .eq('id', clientId)
           .single()
 

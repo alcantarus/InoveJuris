@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import PizZip from 'pizzip'
 import { supabase } from '@/lib/supabase'
+import { isCancelledContractStatus } from '@/lib/documents/contract-status'
 import { BTN_PRIMARY } from '@/lib/button-styles'
 import {
   checkBatchReadiness,
@@ -65,7 +66,7 @@ const CHIP =
 const CHUNK_SIZE = 5
 
 interface ProcessOption { id: number; number: string; client_id?: number | null }
-interface ContractOption { id: number; contractValue: number | null; client_id?: number | null }
+interface ContractOption { id: number; contractValue: number | null; status?: string | null; client_id?: number | null }
 interface NamedOption { id: number; name: string }
 
 function saveBlob(blob: Blob, fileName: string) {
@@ -151,7 +152,7 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
             listDocumentTemplates(),
             supabase.from('clients').select('id, name').order('name').limit(500),
             loadLinked<ProcessOption>('processes', 'id, number', 'number'),
-            loadLinked<ContractOption>('contracts', 'id, contractValue', 'id'),
+            loadLinked<ContractOption>('contracts', 'id, contractValue, status', 'id'),
             loadNamed('products', 'id, name'),
             loadNamed('lawyers', 'id, name'),
           ])
@@ -745,9 +746,14 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
                         onChange={(event) => setExtra(client.id, 'contractId', event.target.value)}
                       >
                         <option value="">Nenhum</option>
-                        {clientContracts.rows.map((contract) => (
-                          <option key={contract.id} value={contract.id}>CT-{contract.id}</option>
-                        ))}
+                        {clientContracts.rows.map((contract) => {
+                          const cancelled = isCancelledContractStatus(contract.status)
+                          return (
+                            <option key={contract.id} value={contract.id} disabled={cancelled}>
+                              CT-{contract.id}{cancelled ? ' — Cancelado (não gera documento)' : ''}
+                            </option>
+                          )
+                        })}
                       </select>
                       {!clientContracts.filtered && (
                         <p className="mt-1 text-[11px] text-slate-400">
@@ -1043,7 +1049,17 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
                             )}
                             {blocking.map((pendency) => (
                               <p key={pendency.code + pendency.message} className="text-xs text-slate-600">
-                                {pendency.message}
+                                {pendency.message}{' '}
+                                {pendency.code.startsWith('SHARED_CUSTODY') && (
+                                  <a
+                                    href={`/clientes/${item.clientId}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="font-semibold text-blue-700 underline underline-offset-2 hover:text-blue-800"
+                                  >
+                                    Abrir ficha do cliente
+                                  </a>
+                                )}
                               </p>
                             ))}
                             {completionFields.map((entry) => {

@@ -1,13 +1,29 @@
 import { NextResponse } from 'next/server'
 import { createServiceRoleClient } from '@/lib/supabase-service'
 import { readLimitedJson } from '@/lib/read-limited-json'
+import { getClientIp, rateLimit } from '@/lib/rate-limit'
+import {
+  PORTAL_RATE_LIMIT, hashPortalToken, isMissingTokenHashColumn,
+  isPortalLinkExpired, isValidPortalTokenFormat, portalRateLimitKeys,
+} from '@/lib/portal-indicador'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-function respond(body: Record<string, unknown>, status = 200) {
-  return NextResponse.json(body, { status, headers: { 'Cache-Control': 'private, no-store, max-age=0', Pragma: 'no-cache' } })
+function respond(body: Record<string, unknown>, status = 200, extraHeaders: Record<string, string> = {}) {
+  return NextResponse.json(body, {
+    status,
+    headers: { 'Cache-Control': 'private, no-store, max-age=0', Pragma: 'no-cache', ...extraHeaders },
+  })
 }
+
+// Mensagem única para token inexistente, revogado ou fora de escopo: a
+// resposta não revela se o link já existiu.
+const INVALID_LINK = 'Este link é inválido ou foi revogado. Peça um novo link ao escritório.'
+const EXPIRED_LINK = 'Este link expirou. Peça um novo link ao escritório.'
+const LOAD_FAILED = 'Não foi possível carregar o portal. Tente novamente em instantes.'
+
+const LINK_COLUMNS = 'id, indicator_id, expires_at, is_active, environment, organization_id, indicators(name, organization_id, environment)'
 
 export async function POST(request: Request) {
   const origin = request.headers.get('origin')
@@ -19,24 +35,85 @@ export async function POST(request: Request) {
   if (!parsed.ok && parsed.reason === 'too_large') return respond({ success: false, error: 'Solicitação excede o limite.' }, 413)
   const body = parsed.ok ? parsed.value : null
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    return respond({ success: false, error: 'Token inválido.' }, 400)
+    return respond({ success: false, error: INVALID_LINK }, 400)
   }
   const input = body as Record<string, unknown>
   const token = input.token
-  if (Object.keys(input).length !== 1 || typeof token !== 'string' || token.length < 16 || token.length > 256 || /\s/.test(token)) {
-    return respond({ success: false, error: 'Token inválido.' }, 400)
+  if (Object.keys(input).length !== 1 || !isValidPortalTokenFormat(token)) {
+    return respond({ success: false, error: INVALID_LINK }, 400)
+  }
+
+  // Rate-limit antes de qualquer consulta, por IP e por IP+token (chave com
+  // o hash, nunca o token em claro). Vale igual para token válido ou não,
+  // então o 429 também não revela existência do link.
+  const tokenHash = await hashPortalToken(token)
+  const keys = portalRateLimitKeys(getClientIp(request), tokenHash)
+  const perIpAndToken = rateLimit(keys.perIpAndToken, PORTAL_RATE_LIMIT.perIpAndToken, PORTAL_RATE_LIMIT.windowMs)
+  const perIp = rateLimit(keys.perIp, PORTAL_RATE_LIMIT.perIp, PORTAL_RATE_LIMIT.windowMs)
+  if (!perIpAndToken.ok || !perIp.ok) {
+    const resetAt = Math.max(perIpAndToken.ok ? 0 : perIpAndToken.resetAt, perIp.ok ? 0 : perIp.resetAt)
+    const retryAfterSeconds = Math.max(1, Math.ceil((resetAt - Date.now()) / 1000))
+    const minutes = Math.max(1, Math.ceil(retryAfterSeconds / 60))
+    return respond(
+      { success: false, error: `Muitas tentativas de acesso. Aguarde ${minutes} ${minutes === 1 ? 'minuto' : 'minutos'} e tente novamente.` },
+      429,
+      { 'Retry-After': String(retryAfterSeconds) },
+    )
   }
 
   const db = createServiceRoleClient()
-  const { data: link, error: tokenError } = await db.from('indicator_tokens')
-    .select('id, indicator_id, expires_at, is_active, environment, organization_id, indicators(name, organization_id, environment)')
-    .eq('token', token).maybeSingle()
-  if (tokenError || !link || link.is_active !== true) return respond({ success: false, error: 'Token inválido ou revogado.' }, 404)
-  if (link.expires_at && new Date(link.expires_at).getTime() <= Date.now()) return respond({ success: false, error: 'Este link expirou.' }, 410)
+
+  // Busca pelo hash. Linha legada (token em claro, pré-SQL ou inserida por
+  // tela antiga) continua valendo: cai para a busca legada e migra no uso.
+  // Se a coluna token_hash ainda não existe, só o caminho legado roda.
+  let hashColumnAvailable = true
+  let link: any = null
+  let matchedLegacy = false
+  const byHash = await db.from('indicator_tokens')
+    .select(LINK_COLUMNS)
+    .eq('token_hash', tokenHash).maybeSingle()
+  if (byHash.error && isMissingTokenHashColumn(byHash.error)) {
+    hashColumnAvailable = false
+  } else if (byHash.error) {
+    console.error('[api/public/indicator-portal] falha ao validar o link:', byHash.error.code || 'unknown')
+    return respond({ success: false, error: LOAD_FAILED }, 503)
+  } else {
+    link = byHash.data
+  }
+
+  if (!link) {
+    const byLegacyToken = await db.from('indicator_tokens')
+      .select(LINK_COLUMNS)
+      .eq('token', token).maybeSingle()
+    if (byLegacyToken.error) {
+      console.error('[api/public/indicator-portal] falha ao validar o link:', byLegacyToken.error.code || 'unknown')
+      return respond({ success: false, error: LOAD_FAILED }, 503)
+    }
+    link = byLegacyToken.data
+    matchedLegacy = Boolean(link)
+  }
+
+  if (!link || link.is_active !== true) return respond({ success: false, error: INVALID_LINK }, 404)
+  if (isPortalLinkExpired(link.expires_at)) return respond({ success: false, error: EXPIRED_LINK }, 410)
 
   const indicator = Array.isArray(link.indicators) ? link.indicators[0] : link.indicators
   if (!indicator || !link.indicator_id || indicator.organization_id !== link.organization_id || indicator.environment !== link.environment) {
-    return respond({ success: false, error: 'Escopo do link inválido.' }, 404)
+    return respond({ success: false, error: INVALID_LINK }, 404)
+  }
+
+  // Migração no uso: link legado que acabou de provar posse vira hash e o
+  // token em claro sai do banco. Falha aqui não quebra o acesso de quem já
+  // tem o link — fica registrada para a próxima tentativa/SQL resolver.
+  if (matchedLegacy && hashColumnAvailable) {
+    const migrated = await db.from('indicator_tokens')
+      .update({ token_hash: tokenHash, token: null })
+      .eq('id', link.id)
+      .eq('organization_id', link.organization_id)
+      .eq('environment', link.environment)
+      .eq('token', token)
+    if (migrated.error) {
+      console.error('[api/public/indicator-portal] não foi possível migrar o link legado para hash:', migrated.error.code || 'unknown')
+    }
   }
 
   const touch = await db.from('indicator_tokens')
@@ -63,7 +140,7 @@ export async function POST(request: Request) {
 
   if (viewResult.error || paymentResult.error || contractResult.error) {
     console.error('[api/public/indicator-portal] falha ao carregar projeção:', viewResult.error?.code || paymentResult.error?.code || contractResult.error?.code || 'unknown')
-    return respond({ success: false, error: 'Não foi possível carregar o portal.' }, 503)
+    return respond({ success: false, error: LOAD_FAILED }, 503)
   }
 
   const contracts = new Map((contractResult.data || []).map((row: any) => [String(row.id), row.status]))

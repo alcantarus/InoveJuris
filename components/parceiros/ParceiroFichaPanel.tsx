@@ -991,6 +991,9 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
   const [onlyBalance, setOnlyBalance] = useState(false)
   const [expanded, setExpanded] = useState<number | null>(null)
   const [workingKey, setWorkingKey] = useState<string | null>(null)
+  // Link recém-gerado: por segurança o token em claro não fica gravado nem
+  // volta na listagem — só existe aqui, nesta sessão, para copiar agora.
+  const [lastGeneratedLink, setLastGeneratedLink] = useState<{ token: string; kind: 'fixed' | 'temporary' } | null>(null)
   const flight = React.useRef(new SingleFlight())
   useEffect(() => { setTokens(extras?.tokens || []) }, [extras?.tokens])
 
@@ -1011,7 +1014,7 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
       await navigator.clipboard.writeText(portalLink(window.location.origin, token))
       onMsg('Link copiado para a área de transferência!')
     } catch {
-      onMsg('Não foi possível copiar automaticamente. Copie o link da lista.')
+      onMsg('Não foi possível copiar automaticamente. Use o botão Copiar do link recém-gerado, logo abaixo.')
     }
   }
   const refreshTokens = async () => {
@@ -1043,13 +1046,13 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
     )) return
     void run('fixed-link', async () => {
       const r = await generateFixedPortalLink(indicatorId)
-      if (!r.error && r.token) await copyLink(r.token)
+      if (!r.error && r.token) { setLastGeneratedLink({ token: r.token, kind: 'fixed' }); await copyLink(r.token) }
       return r
     }, 'Novo link fixo gerado com sucesso.', refreshTokens)
   }
   const newTempLink = () => void run('temp-link', async () => {
     const r = await generateTempPortalLink(indicatorId, tempLinkExpiry(parseInt(tempHours, 10)))
-    if (!r.error && r.token) await copyLink(r.token)
+    if (!r.error && r.token) { setLastGeneratedLink({ token: r.token, kind: 'temporary' }); await copyLink(r.token) }
     return r
   }, 'Link temporário gerado com sucesso.', refreshTokens)
   const toggleToken = (token: any) => {
@@ -1225,10 +1228,9 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
             {currentFixed ? (
               <div className="mb-3 flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
                 <span className="text-sm font-semibold text-emerald-800">Link fixo ativo desde {formatDateBR(currentFixed.created_at)}</span>
-                <button type="button" onClick={() => void copyLink(currentFixed.token)} title="Copiar Link"
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-100">
-                  <Copy size={14} /> Copiar
-                </button>
+                <span className="shrink-0 text-right text-[11px] font-medium leading-tight text-emerald-700">
+                  Por segurança, o link só pode<br />ser copiado ao gerar um novo
+                </span>
               </div>
             ) : (
               <p className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800">
@@ -1265,6 +1267,21 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
             </div>
           </div>
         </div>
+
+        {lastGeneratedLink && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3">
+            <p className="text-sm font-semibold text-blue-900">
+              Link {lastGeneratedLink.kind === 'fixed' ? 'fixo' : 'temporário'} recém-gerado — copie e envie agora.
+              <span className="block text-xs font-medium text-blue-700">
+                Por segurança ele não fica visível depois: no banco só fica a versão protegida (hash).
+              </span>
+            </p>
+            <button type="button" onClick={() => void copyLink(lastGeneratedLink.token)}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-sm font-bold text-white transition-colors hover:bg-blue-700">
+              <Copy size={15} /> Copiar link
+            </button>
+          </div>
+        )}
 
         <div>
           <div className="mb-3 flex items-center justify-between gap-3">
@@ -1307,8 +1324,8 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
                         </td>
                         <td className="px-2.5 py-3 text-right align-top">
                           <div className="flex items-center justify-end gap-1">
-                            <button type="button" onClick={() => void copyLink(token.token)} title="Copiar Link"
-                              className="rounded p-1.5 text-slate-500 transition-colors hover:bg-[#f6faff] hover:text-blue-700">
+                            <button type="button" disabled title="Por segurança, o link só pode ser copiado ao gerar. Gere um novo link para copiar."
+                              className="cursor-not-allowed rounded p-1.5 text-slate-300">
                               <Copy size={16} />
                             </button>
                             <BtnAcao slug="indicators.update" type="button" disabled={busy || working}
@@ -1352,9 +1369,9 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
                     </div>
                     <MobileField label="Ações">
                       <div className="grid grid-cols-2 gap-2">
-                        <button type="button" onClick={() => void copyLink(token.token)} title="Copiar Link"
-                          className="flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-slate-50 px-2 py-2 text-xs font-medium text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700">
-                          <Copy size={16} className="shrink-0" /> Copiar Link
+                        <button type="button" disabled title="Por segurança, o link só pode ser copiado ao gerar. Gere um novo link para copiar."
+                          className="flex min-h-[40px] cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-slate-50 px-2 py-2 text-xs font-medium text-slate-400">
+                          <Copy size={16} className="shrink-0" /> Copiar ao gerar
                         </button>
                         <BtnAcao slug="indicators.update" type="button" disabled={busy || working}
                           onClick={() => toggleToken(token)}

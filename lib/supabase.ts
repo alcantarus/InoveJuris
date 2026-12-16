@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { getAppEnv } from './env'
 import { getAccessToken, getSessionOrganizationId, getSessionToken, awaitSessionReady } from './session-token'
+import { sanitizeBrowserSelect, stripInssPasswordFromWrite } from './parceiros/privacy'
 
 // Helper to ensure URL is valid or fallback
 const getValidUrl = (url: string | undefined, fallback: string, name: string) => {
@@ -182,41 +183,62 @@ export const supabase = new Proxy({} as any, {
         // 'tasks' is currently not partitioned by environment.
         // Desde a F7 todas as views expoem a coluna 'environment', entao o
         // filtro abaixo se aplica a todas elas: uma regra unica, sem excecoes.
-        if (
-          table === 'users' || 
-          table === 'user_sessions' || 
-          table === 'geo_cache' || 
+        const semEscopoAutomatico =
+          table === 'users' ||
+          table === 'user_sessions' ||
+          table === 'geo_cache' ||
           table === 'organizations' ||
           table === 'permissions' ||
           table === 'permission_aliases' ||
           table === 'client_onboarding_tokens' ||
           table === 'indicator_tokens' ||
           table === 'contract_diseases'
-        ) {
-          return queryBuilder
-        }
 
-        // For all other tables, we use a recursive Proxy to ensure the environment filter is always injected
-        const createEnvProxy = (builder: any): any => {
+        // Proxy recursivo com duas guardas:
+        // 1. isolamento environment+organization (só nas tabelas escopadas);
+        // 2. contenção de segredo (TODAS as tabelas, inclusive as sem escopo):
+        //    select é reescrito sem clients.inssPassword / users.password /
+        //    users.mfa_secret antes de sair do navegador, e escrita em clients
+        //    nunca carrega inssPassword — senha do Meu INSS só pelo Cofre
+        //    auditado (lib/cofre). Ver lib/parceiros/privacy.ts.
+        const createGuardProxy = (builder: any): any => {
           return new Proxy(builder, {
             get: (target, prop) => {
               const value = Reflect.get(target, prop);
-              
+
               if (typeof value === 'function') {
                 return (...args: any[]) => {
                   let result;
-                  
+
                   if (prop === 'insert' || prop === 'upsert') {
-                    const data = args[0];
-                    const orgField = currentOrg ? { organization_id: currentOrg } : {};
-                    const newData = Array.isArray(data)
-                      ? data.map((item: any) => ({ ...item, environment: currentEnv, ...orgField }))
-                      : { ...data, environment: currentEnv, ...orgField };
-                    result = target[prop](newData, ...args.slice(1));
-                  } else if (prop === 'select' || prop === 'update' || prop === 'delete') {
-                    // Inject environment filter immediately after the action method
-                    result = target[prop](...args).eq('environment', currentEnv);
-                    if (currentOrg) result = result.eq('organization_id', currentOrg);
+                    const data = table === 'clients' ? stripInssPasswordFromWrite(args[0]) : args[0];
+                    if (semEscopoAutomatico) {
+                      result = target[prop](data, ...args.slice(1));
+                    } else {
+                      const orgField = currentOrg ? { organization_id: currentOrg } : {};
+                      const newData = Array.isArray(data)
+                        ? data.map((item: any) => ({ ...item, environment: currentEnv, ...orgField }))
+                        : { ...data, environment: currentEnv, ...orgField };
+                      result = target[prop](newData, ...args.slice(1));
+                    }
+                  } else if (prop === 'select') {
+                    const columns = sanitizeBrowserSelect(table, args[0]);
+                    result = target[prop](columns, ...args.slice(1));
+                    if (!semEscopoAutomatico) {
+                      result = result.eq('environment', currentEnv);
+                      if (currentOrg) result = result.eq('organization_id', currentOrg);
+                    }
+                  } else if (prop === 'update' || prop === 'delete') {
+                    const payload = prop === 'update' && table === 'clients'
+                      ? stripInssPasswordFromWrite(args[0])
+                      : args[0];
+                    result = prop === 'update'
+                      ? target[prop](payload, ...args.slice(1))
+                      : target[prop](...args);
+                    if (!semEscopoAutomatico) {
+                      result = result.eq('environment', currentEnv);
+                      if (currentOrg) result = result.eq('organization_id', currentOrg);
+                    }
                   } else {
                     // For other methods (eq, order, limit, etc.), just execute them
                     result = value.apply(target, args);
@@ -224,9 +246,9 @@ export const supabase = new Proxy({} as any, {
 
                   // If the result is a query builder or filter builder, wrap it again to maintain the proxy chain
                   if (result && typeof result === 'object' && typeof result.then === 'function') {
-                    return createEnvProxy(result);
+                    return createGuardProxy(result);
                   }
-                  
+
                   return result;
                 };
               }
@@ -235,7 +257,7 @@ export const supabase = new Proxy({} as any, {
           });
         };
 
-        return createEnvProxy(client.from(table));
+        return createGuardProxy(queryBuilder);
       }
     }
     

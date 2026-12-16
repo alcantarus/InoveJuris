@@ -15,6 +15,7 @@ import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { getAppEnv } from '@/lib/env'
 import { getSessionOrganizationId } from '@/lib/session-token'
 import { saveClientGuardians, type GuardianLink } from '@/lib/client-guardians'
+import { generatePortalToken, hashPortalToken, isMissingTokenHashColumn } from '@/lib/portal-indicador'
 import {
   mergeParceiros, commissionTotals, onlyDigits, parceiroDadosPayload, swapFixedPortalLink,
   type Parceiro, type ParceiroDadosField, type ParceiroRole,
@@ -216,7 +217,11 @@ export async function fetchFichaExtras(p: Parceiro) {
     p.indicatorId ? fetchCommissionPayments(p.indicatorId).then((r) => ({ data: r.payments })) : Promise.resolve({ data: [] }),
     p.clientId ? trySelect('partner_payables', '*', 100).then(async (r) => r.available ? scoped(supabase.from('partner_payables').select('*')).eq('client_id', p.clientId).order('due_date', { ascending: true, nullsFirst: false }).limit(100) : { data: [], unavailable: true }) : Promise.resolve({ data: [] }),
   ]
-  const [proc, contr, indicated, commission, commissionPayments, tokens, payables] = await Promise.all(jobs)
+  // Ordem dos jobs acima: processos, contratos, contratos indicados,
+  // comissão, tokens do portal, pagamentos de comissão, contas a pagar.
+  // (Tokens e pagamentos já estiveram trocados aqui — P1.3 do diagnóstico;
+  // há teste de regressão em tests/parceiros/ficha-extras.test.ts.)
+  const [proc, contr, indicated, commission, tokens, commissionPayments, payables] = await Promise.all(jobs)
   let referredBy: string | null = null
   const indicatorIds = [...new Set((contr.data || []).map((c: any) => c.indicator_id).filter(Boolean))]
   if (indicatorIds.length) {
@@ -356,16 +361,44 @@ export async function toggleCommissionPaid(contractId: number, currentStatus: bo
   return { error: error ? error.message || 'Erro ao atualizar status da comissão.' : null }
 }
 
-/** Acessos ao portal do indicador, no environment + organization atuais. */
+/**
+ * Acessos ao portal do indicador, no environment + organization atuais.
+ * O token em claro NÃO é buscado: por segurança o link só pode ser copiado
+ * no momento da geração (no banco fica o hash — ver lib/portal-indicador).
+ */
 export async function fetchIndicatorTokens(indicatorId: number): Promise<{ tokens: any[]; error: string | null }> {
   const organizationId = getSessionOrganizationId()
   let query = supabase.from('indicator_tokens')
-    .select('id,token,type,is_active,created_at,expires_at,last_accessed_at,environment,organization_id')
+    .select('id,type,is_active,created_at,expires_at,last_accessed_at,environment,organization_id')
     .eq('indicator_id', indicatorId)
     .eq('environment', getAppEnv())
   if (organizationId) query = query.eq('organization_id', organizationId)
   const { data, error } = await query.order('created_at', { ascending: false })
-  return { tokens: data || [], error: error ? 'Erro ao buscar acessos.' : null }
+  return { tokens: data || [], error: error ? `Erro ao buscar acessos: ${error.message}` : null }
+}
+
+/**
+ * Insere um acesso ao portal gravando só o hash do token; o token em claro
+ * volta para a tela uma única vez (para copiar o link). Pré-SQL (coluna
+ * token_hash ainda não existe) degrada para o insert legado, em que o
+ * banco gera o token — a rota pública migra essa linha para hash no
+ * primeiro uso depois que o SQL rodar. Outro erro qualquer é devolvido,
+ * nunca mascarado pelo fallback.
+ */
+async function insertPortalToken(row: Record<string, unknown>): Promise<{ token: string | null; error: string | null }> {
+  const plainToken = generatePortalToken()
+  const tokenHash = await hashPortalToken(plainToken)
+  const hashed = await supabase.from('indicator_tokens')
+    .insert({ ...row, token: null, token_hash: tokenHash })
+    .select('id').single()
+  if (!hashed.error) return { token: plainToken, error: null }
+  if (!isMissingTokenHashColumn(hashed.error)) return { token: null, error: hashed.error.message }
+  const legacy = await supabase.from('indicator_tokens')
+    .insert(row)
+    .select('token').single()
+  return legacy.error
+    ? { token: null, error: legacy.error.message }
+    : { token: legacy.data.token, error: null }
 }
 
 /** Novo link fixo com compensação: se inserir o novo falhar, o anterior
@@ -388,12 +421,9 @@ export async function generateFixedPortalLink(indicatorId: number): Promise<{ to
       const { error } = await scoped(supabase.from('indicator_tokens').update({ is_active: false })).in('id', ids)
       return { error: error ? error.message : null }
     },
-    insertFixed: async () => {
-      const { data, error } = await supabase.from('indicator_tokens')
-        .insert({ indicator_id: indicatorId, environment, organization_id: organizationId, type: 'fixed', is_active: true })
-        .select('token').single()
-      return error ? { token: null, error: error.message } : { token: data.token, error: null }
-    },
+    insertFixed: () => insertPortalToken({
+      indicator_id: indicatorId, environment, organization_id: organizationId, type: 'fixed', is_active: true,
+    }),
     reactivateIds: async (ids) => {
       const { error } = await scoped(supabase.from('indicator_tokens').update({ is_active: true })).in('id', ids)
       return { error: error ? error.message : null }
@@ -403,20 +433,17 @@ export async function generateFixedPortalLink(indicatorId: number): Promise<{ to
 
 /** Link temporário com validade em horas, no escopo atual. */
 export async function generateTempPortalLink(indicatorId: number, expiresAt: string): Promise<{ token: string | null; error: string | null }> {
-  const { data, error } = await supabase.from('indicator_tokens')
-    .insert({
-      indicator_id: indicatorId,
-      environment: getAppEnv(),
-      organization_id: getSessionOrganizationId(),
-      type: 'temporary',
-      expires_at: expiresAt,
-      is_active: true,
-    })
-    .select('token')
-    .single()
-  return error
-    ? { token: null, error: 'Erro ao gerar link temporário.' }
-    : { token: data.token, error: null }
+  const result = await insertPortalToken({
+    indicator_id: indicatorId,
+    environment: getAppEnv(),
+    organization_id: getSessionOrganizationId(),
+    type: 'temporary',
+    expires_at: expiresAt,
+    is_active: true,
+  })
+  return result.error
+    ? { token: null, error: `Erro ao gerar link temporário: ${result.error}` }
+    : result
 }
 
 /** Revoga ou reativa um acesso ao portal, no escopo atual. */

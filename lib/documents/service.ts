@@ -25,6 +25,13 @@ import {
 import { DOCUMENT_CATALOG, CATALOG_BY_SOURCE } from './catalog'
 import { formatCpfCnpj, formatDateBR } from './format'
 import { resolveRepresentation, type RepresentationContext } from './representation'
+import { isCancelledContractStatus } from './contract-status'
+import {
+  waiverIsActive,
+  type SharedCustodyWaiver,
+} from '@/lib/parceiros/custody'
+
+export { isCancelledContractStatus }
 import { DocumentTemplateError } from './types'
 import {
   applyBindings,
@@ -120,7 +127,15 @@ export interface DocumentLoadCache {
   rows: Map<string, Promise<DocumentRow | null>>
   bindings: Map<string, Promise<TemplateBinding[]>>
   templates: Map<string, Promise<LoadedTemplate>>
-  guardians: Map<string, Promise<{ links: any[]; partiesById: Map<number, DocumentRow> }>>
+  guardians: Map<
+    string,
+    Promise<{
+      links: any[]
+      partiesById: Map<number, DocumentRow>
+      waivers: SharedCustodyWaiver[]
+      waiverCheckFailed: boolean
+    }>
+  >
   organizationName: Promise<string> | null
 }
 
@@ -204,11 +219,14 @@ export interface PreparedDocument {
   optionalTags: ReadonlySet<string>
 }
 
+
 /**
  * Vinculo processo/contrato x cliente (e 2o cliente). Processo/contrato de
  * outro cliente dentro da mesma organizacao e erro juridico silencioso:
  * bloqueia com mensagem clara. Sem client_id vinculado tambem bloqueia,
- * porque nao ha como conferir.
+ * porque nao ha como conferir. Contrato Cancelado tambem bloqueia
+ * (contencao Fase 0): nao gera documento a partir dele, nem no lote nem
+ * avulso — a pendencia entra na prontidao/matriz e no servidor.
  */
 export function validateEntityLinks(input: {
   clientId: number
@@ -247,6 +265,16 @@ export function validateEntityLinks(input: {
   }
 
   if (input.contract) {
+    if (isCancelledContractStatus(input.contract.status)) {
+      pendencies.push({
+        code: 'CONTRACT_CANCELLED',
+        message:
+          'Este contrato está cancelado, então não dá para gerar documento a partir dele. ' +
+          'Escolha outro contrato ou tire o contrato da seleção.',
+        field: 'contractId',
+      })
+    }
+
     const owner = input.contract.client_id == null ? null : Number(input.contract.client_id)
     if (!owner) {
       pendencies.push({
@@ -299,6 +327,44 @@ export function validateEntityLinks(input: {
   }
 
   return pendencies
+}
+
+/**
+ * Escopo da dispensa de guarda (D5) pelo modelo: procuração ou contrato
+ * quando o nome/categoria diz isso; nos demais documentos só dispensa
+ * geral (sem escopo) libera — dispensa de procuração não libera contrato
+ * nem documento genérico silenciosamente.
+ */
+export function sharedCustodyScopeForTemplate(
+  template: DocumentRow | null
+): 'procuracao' | 'contrato' | undefined {
+  const text = `${String(template?.name ?? '')} ${String(template?.category ?? '')}`
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+  if (text.includes('procuracao')) return 'procuracao'
+  if (text.includes('contrato')) return 'contrato'
+  return undefined
+}
+
+/** Primeira dispensa vigente que vale para este documento, ou null. */
+export function pickSharedCustodyWaiver(
+  waivers: SharedCustodyWaiver[],
+  scope: 'procuracao' | 'contrato' | undefined,
+  reference: Date
+): SharedCustodyWaiver | null {
+  const onDate = [
+    reference.getFullYear(),
+    String(reference.getMonth() + 1).padStart(2, '0'),
+    String(reference.getDate()).padStart(2, '0'),
+  ].join('-')
+  return (
+    waivers.find(
+      (waiver) =>
+        (!waiver.scope || waiver.scope === scope) &&
+        waiverIsActive(waiver, onDate, scope)
+    ) ?? null
+  )
 }
 
 function minorInfo(
@@ -578,17 +644,34 @@ export async function prepareDocument(
   let minor: MinorInfo | null = null
   if (client) {
     const guardians = await loadGuardians(ctx, input.clientId, admin, cache)
+    const custodyScope = sharedCustodyScopeForTemplate(template)
     representation = resolveRepresentation({
       menor: { ...(client as any), isMinorFlag: Boolean(client.isMinor) },
       links: guardians.links,
       partiesById: guardians.partiesById,
       reference: referenceDate,
       legacyRepresentative: client.legalRepresentative ? String(client.legalRepresentative) : null,
+      sharedCustodyWaiver: pickSharedCustodyWaiver(guardians.waivers, custodyScope, referenceDate),
+      sharedCustodyScope: custodyScope,
     })
     minor = minorInfo(client, representation)
 
     for (const issue of representation.issues.filter((item) => item.level === 'error')) {
       pendencies.push({ code: issue.code, message: issue.message, field: 'clientId' })
+    }
+    if (
+      guardians.waiverCheckFailed &&
+      representation.issues.some((item) => item.code === 'SHARED_CUSTODY_SECOND_MISSING')
+    ) {
+      // Sem conseguir conferir a dispensa, não libera no escuro: o item já
+      // está bloqueado acima e esta mensagem explica o que fazer.
+      pendencies.push({
+        code: 'SHARED_CUSTODY_WAIVER_CHECK_FAILED',
+        message:
+          'Não foi possível conferir se já existe dispensa registrada para a guarda compartilhada. ' +
+          'Confira de novo; se continuar, avise o suporte antes de gerar.',
+        field: 'clientId',
+      })
     }
     if (Boolean(client.isMinor) && representation.menor.idade === null) {
       pendencies.push({
@@ -743,7 +826,12 @@ async function loadGuardians(
   clientId: number,
   admin: ReturnType<typeof createServiceRoleClient>,
   cache?: DocumentLoadCache
-): Promise<{ links: any[]; partiesById: Map<number, DocumentRow> }> {
+): Promise<{
+  links: any[]
+  partiesById: Map<number, DocumentRow>
+  waivers: SharedCustodyWaiver[]
+  waiverCheckFailed: boolean
+}> {
   const key = `guardians:${clientId}`
   const cached = cache?.guardians.get(key)
   if (cached) return cached
@@ -784,7 +872,25 @@ async function loadGuardians(
     const partiesById = new Map<number, DocumentRow>(
       (guardianClients ?? []).map((row: any) => [Number(row.id), row as DocumentRow])
     )
-    return { links, partiesById }
+
+    // Dispensas de guarda compartilhada (D5) deste cliente, sempre no
+    // escopo organization_id + environment da sessão. Erro na consulta
+    // não libera nada: volta waiverCheckFailed e a prontidão bloqueia
+    // com mensagem legível se a guarda estiver incompleta.
+    const { data: waiverRows, error: waiverError } = await admin
+      .from('shared_custody_waivers')
+      .select('id, client_id, reason, scope, valid_from, valid_until, created_by, created_at')
+      .eq('organization_id', ctx.organizationId)
+      .eq('environment', ctx.environment)
+      .eq('client_id', clientId)
+      .order('created_at', { ascending: false })
+
+    return {
+      links,
+      partiesById,
+      waivers: waiverError ? [] : ((waiverRows ?? []) as SharedCustodyWaiver[]),
+      waiverCheckFailed: Boolean(waiverError),
+    }
   })()
 
   cache?.guardians.set(key, promise)

@@ -30,6 +30,7 @@ import {
 } from '@/components/documents/batch-logic'
 import { BTN_PRIMARY } from '@/lib/button-styles'
 import { ageAt } from '@/lib/documents/representation'
+import { isCancelledContractStatus } from '@/lib/documents/contract-status'
 import { DocumentPreviewModal, type PreviewFile } from '@/components/documents/DocumentPreviewModal'
 
 const LABEL = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
@@ -38,7 +39,7 @@ const INPUT =
 
 interface ClientOption { id: number; name: string }
 interface ProcessOption { id: number; number: string; client_id?: number | null }
-interface ContractOption { id: number; contractValue: number | null; client_id?: number | null }
+interface ContractOption { id: number; contractValue: number | null; status?: string | null; client_id?: number | null }
 
 export function GenerateDocumentForm() {
   const [templates, setTemplates] = useState<DocumentTemplateSummary[]>([])
@@ -123,7 +124,7 @@ export function GenerateDocumentForm() {
           listDocumentTemplates(),
           supabase.from('clients').select('id, name').order('name').limit(500),
           loadLinked('processes', 'id, number'),
-          loadLinked('contracts', 'id, contractValue'),
+          loadLinked('contracts', 'id, contractValue, status'),
         ])
         if (!alive) return
 
@@ -343,9 +344,14 @@ export function GenerateDocumentForm() {
           <label className={LABEL}>Contrato (opcional)</label>
           <select className={INPUT} value={contractId} onChange={(event) => setContractId(event.target.value)}>
             <option value="">Nenhum</option>
-            {visibleContracts.map((contract) => (
-              <option key={contract.id} value={contract.id}>CT-{contract.id}</option>
-            ))}
+            {visibleContracts.map((contract) => {
+              const cancelled = isCancelledContractStatus(contract.status)
+              return (
+                <option key={contract.id} value={contract.id} disabled={cancelled}>
+                  CT-{contract.id}{cancelled ? ' — Cancelado (não gera documento)' : ''}
+                </option>
+              )
+            })}
           </select>
         </div>
 
@@ -406,7 +412,20 @@ export function GenerateDocumentForm() {
                     key={pendency.code + pendency.message}
                     className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800"
                   >
-                    <AlertTriangle size={15} className="mt-0.5 shrink-0" /> {pendency.message}
+                    <AlertTriangle size={15} className="mt-0.5 shrink-0" />
+                    <span>
+                      {pendency.message}{' '}
+                      {pendency.code.startsWith('SHARED_CUSTODY') && clientId && (
+                        <a
+                          href={`/clientes/${clientId}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-semibold text-blue-700 underline underline-offset-2 hover:text-blue-800"
+                        >
+                          Abrir ficha do cliente
+                        </a>
+                      )}
+                    </span>
                   </p>
                 ))}
                 {completionFields.length > 0 ? (

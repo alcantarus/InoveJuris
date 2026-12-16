@@ -3,7 +3,13 @@ import { NextResponse } from 'next/server';
 import AdmZip from 'adm-zip';
 import { authErrorResponse, requireSuperadminContext } from '@/lib/server-auth';
 import { createServiceRoleClient, ServiceRoleConfigError } from '@/lib/supabase-service';
-import { RESTORE_ALLOWED_TABLES, RESTORE_ORDER } from '@/lib/backup-tables';
+import {
+  BACKUP_NOT_RESTORED,
+  BACKUP_NOT_RESTORED_NOTICE,
+  RESTORE_ALLOWED_TABLES,
+  RESTORE_ORDER,
+  sanitizeBackupRows,
+} from '@/lib/backup-tables';
 import { logAccessAudit } from '@/lib/access-audit';
 import { getClientIp, rateLimit } from '@/lib/rate-limit';
 
@@ -13,6 +19,10 @@ import { getClientIp, rateLimit } from '@/lib/rate-limit';
  */
 const BLOCKED_TABLES = new Set([
   'users',
+  'organizations',
+  'user_organizations',
+  'member_invites',
+  'user_mfa_recovery_codes',
   'user_sessions',
   'login_challenges',
   'trusted_devices',
@@ -259,7 +269,18 @@ export async function POST(request: Request) {
           continue;
         }
 
-        const { error } = await supabase.from(tableName).upsert(normalized.rows);
+        // ZIP antigo pode trazer segredo (ex.: clients.inssPassword de antes
+        // da contenção): nunca volta para o banco pelo restore, nem
+        // sobrescreve o legado já migrado/limpo pelo Cofre.
+        const { rows: safeRows, removedColumns } = sanitizeBackupRows(tableName, normalized.rows);
+        if (removedColumns.length) {
+          skipped.push({
+            table: tableName,
+            reason: `Colunas sensíveis removidas antes de gravar: ${removedColumns.join(', ')}.`,
+          });
+        }
+
+        const { error } = await supabase.from(tableName).upsert(safeRows);
 
         if (error) {
           console.error(`Error restoring ${tableName}:`, error);
@@ -268,7 +289,7 @@ export async function POST(request: Request) {
           results.push({
             table: tableName,
             status: 'success',
-            count: normalized.rows.length,
+            count: safeRows.length,
           });
         }
       } catch (e: any) {
@@ -307,6 +328,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       message: 'Importacao concluida',
+      // Restore de dados não recria organização nem acesso de ninguém.
+      notice: BACKUP_NOT_RESTORED_NOTICE,
+      not_restored: [...BACKUP_NOT_RESTORED],
       environment: admin.environment,
       organization_id: admin.organizationId,
       results,

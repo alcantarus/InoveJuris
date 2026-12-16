@@ -126,13 +126,31 @@ describe('resolveRepresentation', () => {
     expect(ctx.issues.some((issue) => issue.code === 'ASSISTED_MUST_SIGN')).toBe(true)
   })
 
-  it('avisa guarda compartilhada sem o segundo responsavel', () => {
+  it('bloqueia guarda compartilhada sem o segundo responsavel (D5)', () => {
     const ctx = resolveRepresentation({
       menor: menor(),
       links: [link({ guardianship_type: 'guarda compartilhada' })],
       reference,
     })
 
-    expect(ctx.issues.some((issue) => issue.code === 'SHARED_CUSTODY_SECOND_MISSING')).toBe(true)
+    const issue = ctx.issues.find((item) => item.code === 'SHARED_CUSTODY_SECOND_MISSING')
+    expect(issue?.level).toBe('error')
+  })
+
+  it('dispensa registrada libera guarda compartilhada com um responsavel', () => {
+    const ctx = resolveRepresentation({
+      menor: menor(),
+      links: [link({ guardianship_type: 'guarda compartilhada' })],
+      reference,
+      sharedCustodyWaiver: {
+        client_id: 1,
+        reason: 'Pai falecido, certidão anexada',
+        scope: null,
+        valid_from: '2026-01-01',
+        valid_until: null,
+      },
+    })
+
+    expect(ctx.issues.some((issue) => issue.code === 'SHARED_CUSTODY_SECOND_MISSING')).toBe(false)
   })
 })

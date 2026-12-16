@@ -321,13 +321,17 @@ export function commissionRowState(contract: CommissionContractRow, status?: Com
 }
 
 export interface PortalTokenRow {
-  id: string; token: string; type?: string | null; is_active?: boolean | null
+  // token em claro não vem mais da listagem (só o hash fica no banco);
+  // o link só é copiável no momento da geração.
+  id: string; token?: string | null; type?: string | null; is_active?: boolean | null
   created_at?: string | null; expires_at?: string | null; last_accessed_at?: string | null
   [k: string]: any
 }
-/** Status do acesso ao portal: Ativo, Revogado ou Expirado. */
+/** Status do acesso ao portal: Ativo, Revogado ou Expirado (qualquer tipo
+ *  com expires_at vencido expira — mesma regra da rota pública). */
 export function portalTokenStatus(token: PortalTokenRow, now = new Date()) {
-  const isExpired = token.type === 'temporary' && !!token.expires_at && now > new Date(token.expires_at)
+  const expiry = token.expires_at ? new Date(token.expires_at).getTime() : null
+  const isExpired = expiry !== null && (!Number.isFinite(expiry) || now.getTime() >= expiry)
   return {
     label: !token.is_active ? 'Revogado' : isExpired ? 'Expirado' : 'Ativo',
     colorClass: !token.is_active
@@ -381,9 +385,11 @@ export function groupPaymentsByContract(payments: CommissionPaymentRow[]): Map<n
   return grouped
 }
 
-/** Link fixo ativo atual do portal (o que vale agora), se existir. */
-export function activeFixedToken(tokens: PortalTokenRow[]): PortalTokenRow | null {
-  return (tokens || []).find((token) => token.type === 'fixed' && token.is_active) || null
+/** Link fixo ativo e não expirado do portal (o que vale agora), se existir. */
+export function activeFixedToken(tokens: PortalTokenRow[], now = new Date()): PortalTokenRow | null {
+  return (tokens || []).find(
+    (token) => token.type === 'fixed' && token.is_active && !portalTokenStatus(token, now).isExpired,
+  ) || null
 }
 
 /** Validação do pagamento antes da RPC: > 0 e nunca acima do saldo exibido.

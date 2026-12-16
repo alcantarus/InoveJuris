@@ -50,6 +50,7 @@ import {
   SETTINGS_SECTION_ICON,
 } from './SettingsForm'
 import { useAuth } from '@/lib/auth'
+import { BACKUP_NOT_RESTORED_NOTICE } from '@/lib/backup-tables'
 import { useSettings } from '../providers/SettingsProvider'
 import { toast } from 'sonner'
 import {
@@ -2802,6 +2803,9 @@ export function BackupCenterTab() {
               <div className="mt-5 p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-900">
                 <b>Proteção:</b> antes de restaurar, o agente gera um backup de segurança
                 pré-restore. Se algo falhar, há ponto de retorno.
+              </div>
+              <div className="mt-3 p-4 rounded-xl bg-slate-50 border border-[#e3e8f2] text-sm text-slate-700">
+                <b>O que o backup de dados não reconstrói:</b> {BACKUP_NOT_RESTORED_NOTICE}
               </div>
 
               <div className="mt-5 border-t border-slate-100 pt-4">
