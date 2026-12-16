@@ -25,7 +25,13 @@ import type { ReceiptData } from '@/lib/receipt'
 import { groupReceivables, type StatusGroupKey } from './_lib/receivableGrouping'
 import { getAppEnv } from '@/lib/env'
 import { getSessionOrganizationId } from '@/lib/session-token'
-import { rpcScoped, selectViewScoped } from '@/lib/rpc-scope'
+import { isMissingRpcSignature, selectViewScoped } from '@/lib/rpc-scope'
+import {
+  buildReceberParcelaArgs,
+  newIdempotencyKey,
+  parseReceberParcelaResult,
+  RECEBER_V2_MISSING_MESSAGE,
+} from '@/lib/receber-parcela'
 import { forecastInstallmentBalance, parseCashflowHome } from '@/lib/cashflow-home'
 
 const PAYMENT_METHODS = [
@@ -222,6 +228,9 @@ export default function ContasAReceberPage() {
   const [batchCategory, setBatchCategory] = useState('')
   const [batchMethod, setBatchMethod] = useState('')
   const [batchQueue, setBatchQueue] = useState<number[]>([])
+  // Chave de idempotência por item da fila, gerada ao montar o lote:
+  // retomar após erro não duplica quem já foi recebido (sequencial seguro).
+  const [batchKeys, setBatchKeys] = useState<Record<number, string>>({})
   const [batchStep, setBatchStep] = useState(0)
   const [batchAmount, setBatchAmount] = useState(0)
   const [batchDescription, setBatchDescription] = useState('')
@@ -386,6 +395,7 @@ export default function ContasAReceberPage() {
     }
 
     setBatchQueue(eligible.map(i => i.id))
+    setBatchKeys(Object.fromEntries(eligible.map(i => [i.id, newIdempotencyKey()])))
     setBatchStep(0)
     setBatchSuccessCount(0)
     setBatchErrorCount(0)
@@ -441,22 +451,22 @@ export default function ContasAReceberPage() {
     batchProcessingRef.current = true
     setBatchProcessing(true)
     try {
-      const { error } = await rpcScoped(supabase, 'rpc_receber_parcela_com_metodo', {
-        p_installment_id: current.id,
-        p_amount_paid: valor,
-        p_date: getTodayBR(),
-        p_description:
-          batchDescription ||
-          `Recebimento em lote - parcela ${getInstallmentLabel(current)}`,
-        p_account_id: batchAccount,
-        p_category_id: batchCategory,
-        p_payment_method: batchMethod,
-        p_user_id: user.id,
-        p_interest: 0,
-        p_fine: 0,
-      }, { p_environment: getAppEnv(), p_organization_id: getSessionOrganizationId() })
+      const organizationId = getSessionOrganizationId()
+      if (!organizationId) throw new Error('Organização ativa não identificada na sessão. Nada foi gravado.')
+      const { data, error } = await supabase.rpc('app_receber_parcela_v2',
+        buildReceberParcelaArgs({
+          installmentId: current.id, amount: valor, date: getTodayBR(),
+          description: batchDescription ||
+            `Recebimento em lote - parcela ${getInstallmentLabel(current)}`,
+          accountId: batchAccount, categoryId: batchCategory,
+          paymentMethod: batchMethod, userId: user.id,
+          idempotencyKey: batchKeys[current.id] || newIdempotencyKey(),
+          environment: getAppEnv(), organizationId,
+        }))
 
-      if (error) throw error
+      if (error) throw new Error(isMissingRpcSignature(error) ? RECEBER_V2_MISSING_MESSAGE : (error.message || 'Erro ao receber esta parcela.'))
+      const parsed = parseReceberParcelaResult(data)
+      if (!parsed.ok) throw new Error(parsed.error)
 
       const nextSuccess = batchSuccessCount + 1
       setBatchSuccessCount(nextSuccess)

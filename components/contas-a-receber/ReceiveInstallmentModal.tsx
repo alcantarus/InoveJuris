@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { BtnAcao } from '@/components/BtnAcao'
 import { Modal } from '@/components/Modal'
 import { CurrencyInput } from '@/components/CurrencyInput'
@@ -11,7 +11,13 @@ import { Check, History, Wallet, X } from 'lucide-react'
 import { BTN_PRIMARY_FOOTER, BTN_SECONDARY } from '@/lib/button-styles'
 import { getAppEnv } from '@/lib/env'
 import { getSessionOrganizationId } from '@/lib/session-token'
-import { rpcScoped } from '@/lib/rpc-scope'
+import { isMissingRpcSignature } from '@/lib/rpc-scope'
+import {
+  buildReceberParcelaArgs,
+  newIdempotencyKey,
+  parseReceberParcelaResult,
+  RECEBER_V2_MISSING_MESSAGE,
+} from '@/lib/receber-parcela'
 
 const PAYMENT_METHODS = [
   'Dinheiro',
@@ -91,6 +97,12 @@ export const ReceiveInstallmentModal = React.memo(function ReceiveInstallmentMod
   const [description, setDescription] = useState('')
   const [history, setHistory] = useState<any[]>([])
   const [processing, setProcessing] = useState(false)
+  // Chave da operação: nasce ao abrir o modal e acompanha o recebimento.
+  // Repetir o envio devolve o mesmo resultado, sem duplicar lançamento.
+  const idempotencyKeyRef = useRef('')
+  useEffect(() => {
+    if (isOpen) idempotencyKeyRef.current = newIdempotencyKey()
+  }, [isOpen, installment?.id])
 
   useEffect(() => {
     if (!isOpen || !installment?.id) return
@@ -121,29 +133,38 @@ export const ReceiveInstallmentModal = React.memo(function ReceiveInstallmentMod
     }
 
     const isPartial = valor < saldo - 0.01
+    const organizationId = getSessionOrganizationId()
+    if (!organizationId) {
+      toast.error('Organização ativa não identificada na sessão. Nada foi gravado.')
+      return
+    }
+    if (!idempotencyKeyRef.current) idempotencyKeyRef.current = newIdempotencyKey()
     setProcessing(true)
     try {
-      const { error } = await rpcScoped(supabase, 'rpc_receber_parcela_com_metodo', {
-        p_installment_id: installment.id,
-        p_amount_paid: valor,
-        p_date: getTodayBR(),
-        p_description: description,
-        p_account_id: account,
-        p_category_id: category,
-        p_payment_method: method,
-        p_user_id: userId,
-        p_interest: 0,
-        p_fine: 0,
-      }, { p_environment: getAppEnv(), p_organization_id: getSessionOrganizationId() })
+      const { data, error } = await supabase.rpc('app_receber_parcela_v2',
+        buildReceberParcelaArgs({
+          installmentId: installment.id, amount: valor, date: getTodayBR(),
+          description, accountId: account, categoryId: category,
+          paymentMethod: method, userId,
+          idempotencyKey: idempotencyKeyRef.current,
+          environment: getAppEnv(), organizationId,
+        }))
       if (error) {
-        toast.error(error.message || 'Erro ao processar pagamento')
+        toast.error(isMissingRpcSignature(error) ? RECEBER_V2_MISSING_MESSAGE : (error.message || 'Erro ao processar pagamento'))
         console.error(error)
         return
       }
+      const parsed = parseReceberParcelaResult(data)
+      if (!parsed.ok) {
+        toast.error(parsed.error)
+        return
+      }
       toast.success(
-        isPartial
-          ? 'Pagamento parcial processado com desdobramento!'
-          : 'Pagamento processado com sucesso!'
+        parsed.result.excessAmount > 0
+          ? 'Pagamento processado! Excedente registrado como parcela quitada vinculada.'
+          : isPartial
+            ? 'Pagamento parcial processado com desdobramento!'
+            : 'Pagamento processado com sucesso!'
       )
       onSuccess({ account, category, method, amount: valor, date: getTodayBR() })
       onClose()
