@@ -1,43 +1,25 @@
 'use client'
 
+// Dashboard na cara Synapse aprovada por Al em 16/12/2026 (mockup
+// inovejuris-dashboard-synapse-mockup), fiel à composição aprovada:
+// hero resumo do dia, 4 KPIs clicáveis, abas pill Visão geral / Financeiro /
+// Agenda da semana, recebimentos 6/12 meses, próximos prazos, processos por
+// área, publicações recentes e estado vazio modelo. Dados reais pelas
+// consultas existentes; o cliente Supabase aplica environment+organization
+// da sessão de forma fail-closed (lib/tenant-scope.ts). Nenhum número
+// inventado: sem dado, o bloco mostra estado vazio ou aviso honesto.
+
 import { contractLookup } from '@/lib/record-links'
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import dynamic from 'next/dynamic'
 import DashboardLayout from './dashboard-layout'
-import { cn, formatDate, formatCurrency, formatCurrencyWith, formatPercent, formatPercentValue, getTodayBR } from '@/lib/utils'
+import { cn, formatDate, formatCurrency, formatPercent, getTodayBR } from '@/lib/utils'
 import { forecastInstallmentBalance } from '@/lib/cashflow-home'
-import { AutoResizeText } from '@/components/ui/AutoResizeText'
-import { 
-  Users, 
-  FileText, 
-  TrendingUp, 
-  AlertCircle,
-  Clock,
-  Calendar,
-  CheckCircle2,
-  ArrowUpRight,
-  ArrowDownRight,
-  PieChart as PieChartIcon,
-  TrendingDown,
-  AlertOctagon,
-  DollarSign,
-  Database,
-  Heart,
-  Filter,
-  Target,
-  Zap,
-  RotateCcw,
-  Sparkles,
-  BrainCircuit,
-  ShieldAlert,
-  AlertTriangle,
-  Scale,
-  Loader2,
-  Eye,
-  EyeOff,
-  Newspaper,
-  CalendarClock,
-  Briefcase
+import {
+  Users, FileText, TrendingUp, AlertTriangle, Clock, Calendar, CheckCircle2,
+  ArrowUpRight, DollarSign, Database, Heart, Target, Zap, RotateCcw, Scale,
+  Loader2, Eye, EyeOff, Newspaper, CalendarClock, Briefcase, Search,
+  ChevronRight, LayoutDashboard, MoreHorizontal, Inbox, Wallet,
 } from 'lucide-react'
 import { motion } from 'motion/react'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
@@ -59,45 +41,25 @@ import BirthdayWidget from '@/components/dashboard/BirthdayWidget'
 import { BirthdayChecker } from '@/components/BirthdayChecker'
 import TaskKanban from '@/components/tasks/TaskKanban'
 
-// Recharts fica em um chunk separado: o dashboard carrega primeiro e os
-// gráficos entram depois, sem bloquear a primeira renderização (especialmente
-// em celular). O placeholder soma a altura dos quatro blocos de gráficos.
 const DashboardCharts = dynamic(() => import('@/components/dashboard/DashboardCharts'), {
   ssr: false,
-  loading: () => (
-    <div className="animate-pulse rounded-2xl bg-slate-100/70" style={{ minHeight: 1680 }} />
-  ),
+  loading: () => <div className="animate-pulse rounded-[18px] bg-slate-100/70" style={{ minHeight: 840 }} />,
 })
 
-// Derivações puras fora do componente: podem ser reaproveitadas entre renders
-// sem segurar closures desnecessárias.
 function getReceivablesForDays(installments: any[], contractsById: Map<string, any>, days: number) {
-  const today = new Date();
-  today.setHours(0,0,0,0);
-  const futureDate = new Date();
-  futureDate.setDate(today.getDate() + days);
-  futureDate.setHours(23,59,59,999);
-
+  const today = new Date(); today.setHours(0, 0, 0, 0)
+  const futureDate = new Date(); futureDate.setDate(today.getDate() + days); futureDate.setHours(23, 59, 59, 999)
   return installments
     .filter((i: any) => {
-      const contract = contractsById.get(i.contract_id);
-      if (!contract || contract.isProBono) return false;
-      
-      const [year, month, day] = i.dueDate.split('-').map(Number);
-      const dueDateLocal = new Date(year, month - 1, day);
-      dueDateLocal.setHours(0,0,0,0);
-
-      // Regra única de previstas (Fase 2 item 1.2): inclui Estornado,
-      // fora contrato Cancelado, saldo nunca negativo.
-      return forecastInstallmentBalance(i, contract.status) > 0 && dueDateLocal >= today && dueDateLocal <= futureDate;
+      const contract = contractsById.get(i.contract_id)
+      if (!contract || contract.isProBono || !i.dueDate) return false
+      const [y, m, d] = String(i.dueDate).split('-').map(Number)
+      const due = new Date(y, m - 1, d)
+      return forecastInstallmentBalance(i, contract.status) > 0 && due >= today && due <= futureDate
     })
-    .reduce((acc: number, i: any) => acc + forecastInstallmentBalance(i, contractsById.get(i.contract_id)?.status), 0);
+    .reduce((acc: number, i: any) => acc + forecastInstallmentBalance(i, contractsById.get(i.contract_id)?.status), 0)
 }
 
-// Memoização dos cards e widgets: mudanças de estado da página (privacidade,
-// insight, filtro) não precisam re-renderizar quem não depende delas.
-// Nos cards com callback de navegação, o comparador ignora a função porque ela
-// sempre executa a mesma ação — uma arrow function nova não invalida o memo.
 const MemoTodayFocusWidget = React.memo(TodayFocusWidget)
 const MemoGPSDashboardCard = React.memo(GPSDashboardCard)
 const MemoProcessVelocityCard = React.memo(ProcessVelocityCard)
@@ -111,214 +73,173 @@ const MemoLiquidityGapCard = React.memo(LiquidityGapCard, (a, b) => a.gap === b.
 const MemoStuckProcessesCard = React.memo(StuckProcessesCard, (a, b) => a.count === b.count)
 const MemoDefaultRiskCard = React.memo(DefaultRiskCard, (a, b) => a.riskAmount === b.riskAmount && a.count === b.count)
 
-const StatCard = ({ label, value, change, trend, icon: Icon, color, bg }: any) => {
-  const { isVisible, toggleVisibility } = usePrivacy();
-  const envUi = useEnvUi();
-  const textContainerRef = useRef<HTMLDivElement>(null);
+const CARD = 'relative overflow-hidden rounded-[18px] border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]'
+const MICRO = 'text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
+const CTA = 'inline-flex min-h-[40px] items-center justify-center gap-2 rounded-[12px] bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition hover:brightness-105 active:scale-[.98]'
+
+function Filete() {
+  return <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
+}
+
+function Pill({ tone, children }: { tone: 'verde' | 'ambar' | 'azul' | 'cinza' | 'vermelho'; children: React.ReactNode }) {
+  const tones = {
+    verde: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+    ambar: 'border-amber-200 bg-amber-50 text-amber-700',
+    azul: 'border-blue-200 bg-blue-50 text-blue-700',
+    cinza: 'border-slate-200 bg-slate-50 text-slate-600',
+    vermelho: 'border-rose-200 bg-rose-50 text-rose-700',
+  }
+  const dots = { verde: 'bg-emerald-500', ambar: 'bg-amber-500', azul: 'bg-blue-500', cinza: 'bg-slate-400', vermelho: 'bg-rose-500' }
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="syn-card group relative overflow-hidden p-5 transition-all hover:shadow-lg"
-    >
-      <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
-      <div className="flex items-start justify-between mb-4">
-        <div className={cn("p-3 rounded-2xl", bg, color)}>
-          <Icon size={24} />
-        </div>
-        <button 
-          onClick={() => toggleVisibility(label)}
-          className={BTN_ICON}
-        >
-          {isVisible(label) ? <Eye size={18} /> : <EyeOff size={18} />}
-        </button>
-      </div>
-      <div className="mb-1 flex flex-wrap items-center gap-2">
-        <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">{label}</p>
-        {envUi.kpiStamp && (
-          <span className="rounded-full border border-amber-200 bg-amber-50 px-1.5 py-px text-[7.5px] font-extrabold uppercase tracking-[0.08em] text-amber-700">
-            Simulado
-          </span>
-        )}
-      </div>
-      <div className="text-3xl font-bold text-slate-900 tracking-tight overflow-hidden whitespace-nowrap" ref={textContainerRef}>
-        <AutoResizeText 
-          text={isVisible(label) ? value : '••••••'}
-          className="text-3xl font-bold text-slate-900 tracking-tight"
-          containerRef={textContainerRef}
-        />
-      </div>
-      <p className={cn("text-sm font-medium mt-2 flex items-center gap-1", trend === 'up' ? 'text-emerald-600' : trend === 'down' ? 'text-rose-600' : 'text-slate-500')}>
-        {trend === 'up' ? <ArrowUpRight size={16} /> : trend === 'down' ? <ArrowDownRight size={16} /> : null}
-        {isVisible(label) ? change : '••••••'}
-      </p>
-    </motion.div>
-  );
-};
+    <span className={cn('inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-bold', tones[tone])}>
+      <span className={cn('h-1.5 w-1.5 rounded-full', dots[tone])} />{children}
+    </span>
+  )
+}
 
-const MemoStatCard = React.memo(StatCard)
-
-const SectionHeader = ({ id, title, subtitle }: { id: string; title: string; subtitle?: string }) => (
-  <div id={id} className="scroll-mt-28 pt-2">
-    <div className="flex items-center gap-3">
-      <div className="h-8 w-1 rounded-full bg-blue-600" />
-      <div>
-        <h2 className="text-xl font-bold text-slate-900">{title}</h2>
-        {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
+function EstadoVazio({ icon: Icon, titulo, texto, acao }: { icon: any; titulo: string; texto: string; acao?: React.ReactNode }) {
+  return (
+    <div className="flex flex-col items-center justify-center px-4 py-10 text-center">
+      <div className="grid h-[72px] w-[72px] place-items-center rounded-full border-2 border-dashed border-[#c9d9ee]">
+        <span className="grid h-10 w-10 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white"><Icon size={18} /></span>
       </div>
+      <p className="mt-4 text-sm font-extrabold text-[#16263f]">{titulo}</p>
+      <p className="mt-1 max-w-sm text-xs leading-relaxed text-[#6f83a0]">{texto}</p>
+      {acao && <div className="mt-4">{acao}</div>}
     </div>
-  </div>
-)
+  )
+}
+
+function KpiCard({ label, value, pill, pillTone, note, icon: Icon, href, privacyKey }: any) {
+  const { isVisible, toggleVisibility } = usePrivacy()
+  const envUi = useEnvUi()
+  const visible = isVisible(privacyKey || label)
+  return (
+    <motion.a href={href} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
+      className={cn(CARD, 'group block min-h-[40px] p-4 transition-shadow hover:shadow-[0_16px_36px_rgba(20,35,70,.10)] sm:p-5')}>
+      <Filete />
+      <div className="flex items-start justify-between gap-2">
+        <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white"><Icon size={17} /></span>
+        <span className="flex items-center gap-1 text-slate-300 transition-colors group-hover:text-blue-600">
+          <button type="button" aria-label={visible ? `Ocultar ${label}` : `Mostrar ${label}`}
+            onClick={(e) => { e.preventDefault(); toggleVisibility(privacyKey || label) }}
+            className="grid min-h-[40px] min-w-[40px] place-items-center rounded-[10px] text-slate-400 hover:bg-[#f6faff] hover:text-blue-600 md:min-h-0 md:min-w-0 md:p-1.5">
+            {visible ? <Eye size={15} /> : <EyeOff size={15} />}
+          </button>
+          <ArrowUpRight size={15} />
+        </span>
+      </div>
+      <p className="mt-3 truncate text-[21px] font-extrabold leading-none tracking-tight text-[#16263f] sm:text-[26px]">{visible ? value : '••••••'}</p>
+      <p className={cn(MICRO, 'mt-2 flex flex-wrap items-center gap-2')}>
+        {label}
+        {envUi.kpiStamp && <span className="rounded-full border border-amber-200 bg-amber-50 px-1.5 py-px text-[7.5px] font-extrabold uppercase tracking-[0.08em] text-amber-700">Simulado</span>}
+      </p>
+      <p className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] text-[#6f83a0]">
+        {pill && <Pill tone={pillTone || 'azul'}>{visible ? pill : '••••'}</Pill>}
+        <span className="min-w-0">{visible ? note : '••••••'}</span>
+      </p>
+    </motion.a>
+  )
+}
+
+type Aba = 'visao' | 'financeiro' | 'agenda'
 
 export default function Page() {
   const [mounted, setMounted] = useState(false)
+  const [aba, setAba] = useState<Aba>('visao')
+  const [mesesGrafico, setMesesGrafico] = useState<6 | 12>(6)
+  const [buscaPrazo, setBuscaPrazo] = useState('')
+  const [erros, setErros] = useState<string[]>([])
   const { user, can } = useAuth()
   const { settings } = useSettings()
   const { isVisible, toggleVisibility } = usePrivacy()
-  const [aiInsight, setAiInsight] = useState<string | null>(null)
-  const [isGeneratingInsight, setIsGeneratingInsight] = useState(false)
+  const [parecer, setParecer] = useState<string | null>(null)
+  const [gerandoParecer, setGerandoParecer] = useState(false)
   const [greeting, setGreeting] = useState('')
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      const hour = new Date().getHours()
-      if (hour < 12) setGreeting('Bom dia')
-      else if (hour < 18) setGreeting('Boa tarde')
-      else setGreeting('Boa noite')
-    }, 0)
-    return () => clearTimeout(timer)
+    const hour = new Date().getHours()
+    setGreeting(hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite')
   }, [])
 
-  const [data, setData] = useState<{ 
-    clients: any[], 
-    processes: any[], 
-    installments: any[], 
-    contracts: any[],
-    auditLogs: any[],
-    transactions: any[],
-    deadlines: any[]
-  }>({
-    clients: [],
-    processes: [],
-    installments: [],
-    contracts: [],
-    auditLogs: [],
-    transactions: [],
-    deadlines: []
-  })
+  const [data, setData] = useState<{
+    clients: any[]; processes: any[]; installments: any[]; contracts: any[]
+    auditLogs: any[]; transactions: any[]; deadlines: any[]; publications: any[]
+    publicationsPendentes: number
+  }>({ clients: [], processes: [], installments: [], contracts: [], auditLogs: [], transactions: [], deadlines: [], publications: [], publicationsPendentes: 0 })
 
-  const [filters, setFilters] = useState({
-    lawArea: 'all',
-    contractType: 'all' // 'all', 'normal', 'pro-bono', 'financed'
-  })
-
-  // Indices em memoria: varias derivacoes abaixo precisam cruzar contratos,
-  // processos e clientes. Um Map por lista evita .find() aninhado (O(n*m)).
-  const contractsById = useMemo(
-    () => new Map<string, any>(data.contracts.map((c: any) => [c.id, c])),
-    [data.contracts]
-  )
+  const contractsById = useMemo(() => new Map<string, any>(data.contracts.map((c: any) => [c.id, c])), [data.contracts])
   const findContract = useMemo(() => contractLookup<any>(data.contracts), [data.contracts])
-  const clientsById = useMemo(
-    () => new Map<string, any>(data.clients.map((c: any) => [c.id, c])),
-    [data.clients]
-  )
+  const clientsById = useMemo(() => new Map<string, any>(data.clients.map((c: any) => [c.id, c])), [data.clients])
 
-  const generateRuleBasedInsight = useCallback(() => {
-    setIsGeneratingInsight(true)
-    
-    const activeProcessesCount = data.processes.filter((p: any) => p.status !== 'Arquivado').length
+  const gerarParecer = useCallback(() => {
+    setGerandoParecer(true)
     const monthlyGoal = settings.dashboard_goals?.monthly_revenue || 150000
-    const currentMonthRevenue = data.transactions
-      .filter((t: any) => {
-        const tDate = new Date(t.date + 'T00:00:00')
-        const today = new Date()
-        return t.type === 'income' && 
-               tDate.getMonth() === today.getMonth() && 
-               tDate.getFullYear() === today.getFullYear()
-      })
+    const now = new Date()
+    const receitaMes = data.transactions
+      .filter((t: any) => t.type === 'income' && t.date?.startsWith(now.toISOString().slice(0, 7)))
       .reduce((acc: number, t: any) => acc + (Number(t.amount) || 0), 0)
-    
     const stuckInProtocol = data.contracts.filter(c => c.inssProtocol && !c.inssDeferred && !c.processNumber).length
     const stuckInJudicial = data.contracts.filter(c => !c.inssProtocol && c.processNumber && c.status === 'Aberto').length
     const todayStr = getTodayBR()
-    const overdueInstallments = data.installments.filter(i => i.dueDate < todayStr && (Number(i.amount) || 0) > (Number(i.amountPaid) || 0)).length
-    
-    const successfulProcesses = data.processes.filter((p: any) => p.status === 'Êxito').length
-    const totalProcesses = data.processes.length
-    const winRate = totalProcesses > 0 ? (successfulProcesses / totalProcesses) * 100 : 0
-
-    let insight = ""
-    
-    // Revenue Insight
-    if (currentMonthRevenue < monthlyGoal) {
-      const diff = monthlyGoal - currentMonthRevenue
-      insight += `📉 **Atenção Financeira:** Estamos a ${formatCurrency(diff, isVisible('dashboard_insight'))} da meta mensal. Foque em cobrar os ${overdueInstallments} pagamentos em atraso hoje.\n\n`
+    const overdue = data.installments.filter(i => i.dueDate < todayStr && forecastInstallmentBalance(i, contractsById.get(i.contract_id)?.status) > 0).length
+    const successful = data.processes.filter((p: any) => p.status === 'Êxito').length
+    const winRate = data.processes.length > 0 ? (successful / data.processes.length) * 100 : 0
+    const linhas: string[] = []
+    if (receitaMes < monthlyGoal) {
+      linhas.push(`Atenção financeira: faltam ${formatCurrency(monthlyGoal - receitaMes, isVisible('dashboard_insight'))} para a meta mensal. Há ${overdue} parcela(s) em atraso para cobrar.`)
     } else {
-      insight += "🚀 **Excelente Resultado:** Meta mensal atingida! Aproveite para antecipar o planejamento do próximo mês.\n\n"
+      linhas.push('Meta mensal atingida. Vale antecipar o planejamento do próximo mês.')
     }
-
-    // Bottleneck Insight
-    if (stuckInProtocol > 5) {
-      insight += `⚠️ **Gargalo Operacional:** ${stuckInProtocol} contratos parados no INSS. Sugiro um mutirão de Mandados de Segurança esta semana.\n\n`
-    } else if (stuckInJudicial > 5) {
-      insight += `⚖️ **Judicial:** ${stuckInJudicial} processos sem movimentação recente. Verifique se há necessidade de peticionar.\n\n`
+    if (stuckInProtocol > 5) linhas.push(`Gargalo operacional: ${stuckInProtocol} contratos parados no INSS. Considere um mutirão de Mandados de Segurança esta semana.`)
+    else if (stuckInJudicial > 5) linhas.push(`Judicial: ${stuckInJudicial} contratos com processo aberto sem conclusão. Verifique se há necessidade de peticionar.`)
+    linhas.push(`Taxa de êxito atual de ${formatPercent(winRate)} sobre ${data.processes.length} processo(s) registrados.`)
+    if (data.processes.filter((p: any) => p.status !== 'Arquivado').length === 0) {
+      linhas.push('Nenhum processo ativo no momento: é hora de focar em prospecção.')
     }
-
-    // Strategic Insight
-    if (winRate < 65) {
-      insight += `🔍 **Estratégia:** Nossa taxa de êxito (${formatPercent(winRate)}) está abaixo da média. Que tal revisar os critérios de entrada de novas ações?\n`
-    } else {
-      insight += `⭐ **Qualidade:** Taxa de êxito de ${formatPercent(winRate)} está ótima! Continue mantendo o padrão de qualidade nas petições.\n`
-    }
-
-    if (activeProcessesCount === 0) {
-      insight += "\n💡 **Dica:** Nenhum processo ativo? É hora de focar total na prospecção e marketing jurídico."
-    }
-
-    setAiInsight(insight)
-    setIsGeneratingInsight(false)
-  }, [data.processes, data.transactions, data.contracts, data.installments, settings.dashboard_goals?.monthly_revenue, isVisible])
+    setParecer(linhas.join('\n\n'))
+    setGerandoParecer(false)
+  }, [data, settings.dashboard_goals?.monthly_revenue, isVisible, contractsById])
 
   useEffect(() => {
-    if (mounted && data.processes.length > 0 && !aiInsight && !isGeneratingInsight) {
-      const timer = setTimeout(() => {
-        generateRuleBasedInsight()
-      }, 0)
+    if (mounted && data.processes.length > 0 && !parecer && !gerandoParecer) {
+      const timer = setTimeout(gerarParecer, 0)
       return () => clearTimeout(timer)
     }
-  }, [mounted, data.processes.length, aiInsight, generateRuleBasedInsight, isGeneratingInsight])
+  }, [mounted, data.processes.length, parecer, gerarParecer, gerandoParecer])
 
   useEffect(() => {
+    let cancelado = false
     const fetchData = async () => {
-      if (!isSupabaseConfigured) {
-        setMounted(true)
-        return
-      }
-
+      if (!isSupabaseConfigured) { setMounted(true); return }
       try {
-        // Sete consultas uteis (antes eram 12; cinco nao eram usadas na tela).
-        // Colunas explicitas evitam baixar campos nao exibidos, como JSONs grandes.
-        const [clientsRes, processesRes, installmentsRes, contractsRes, auditRes, transactionsRes, deadlinesRes] = await Promise.all([
+        const [clientsRes, processesRes, installmentsRes, contractsRes, auditRes, transactionsRes, deadlinesRes, publicationsRes, publicationsCountRes] = await Promise.all([
           supabase.from('clients').select('id, name'),
           supabase.from('processes').select('id, number, client, client_id, type, status, deadline_date, created_at, last_update'),
           supabase.from('installments').select('id, contract_id, installmentNumber, dueDate, status, amount, amountPaid'),
           supabase.from('contracts').select('id, client_id, processNumber, lawArea, isProBono, isFinanced, inssProtocol, inssDeferred, status, contractValue, amountReceivable'),
           supabase.from('audit_logs').select('id, action, table_name, record_id, performed_at, performer:performed_by(name)').order('performed_at', { ascending: false }).limit(5),
-          supabase.from('financial_transactions').select('date, type, amount').eq('type', 'income'),
-          supabase.from('process_deadlines').select('id, process_id, deadline_date, description'),
+          supabase.from('financial_transactions').select('date, type, amount'),
+          supabase.from('process_deadlines').select('id, process_id, deadline_date, description, status'),
+          supabase.from('publications').select('id, process_id, process_number, document_type, communication_type, source, court, publication_date, suggested_days, status, created_at').order('publication_date', { ascending: false }).order('id', { ascending: false }).limit(5),
+          supabase.from('publications').select('id', { count: 'exact', head: true }).eq('status', 'A triar'),
         ])
+        if (cancelado) return
+        const falhas = [
+          ['clientes', clientsRes.error], ['processos', processesRes.error],
+          ['parcelas', installmentsRes.error], ['contratos', contractsRes.error],
+          ['auditoria', auditRes.error], ['movimentações', transactionsRes.error],
+          ['prazos', deadlinesRes.error], ['publicações', publicationsRes.error],
+        ].filter(([, e]: any) => e).map(([nome, e]: any) => `${nome}: ${e.message || 'falha na consulta'}`)
+        setErros(falhas)
 
         const processList = processesRes.data || []
         const contractList = contractsRes.data || []
         const clientList = clientsRes.data || []
-        const processById = new Map<string, any>(
-          processList.map((p: any) => [p.id, p] as const)
-        )
+        const processById = new Map<string, any>(processList.map((p: any) => [p.id, p] as const))
         const lookup = contractLookup<any>(contractList)
-        const clientById = new Map<string, any>(
-          clientList.map((c: any) => [c.id, c] as const)
-        )
+        const clientById = new Map<string, any>(clientList.map((c: any) => [c.id, c] as const))
+        const hoje = new Date(getTodayBR() + 'T00:00:00').getTime()
 
         setData({
           clients: clientList,
@@ -327,40 +248,37 @@ export default function Page() {
           contracts: contractList,
           auditLogs: auditRes.data || [],
           transactions: transactionsRes.data || [],
-          deadlines: [
-            ...Array.from(new Map((deadlinesRes.data || []).map((d: any) => {
-              const process = processById.get(d.process_id)
-              const linkedId = process?.client_id ?? lookup(process)?.client_id
-              const client = clientById.get(linkedId)
-              
-              const mappedDeadline = {
-                ...d,
-                process_number: process ? process.number : 'N/A',
-                client_name: client ? client.name : (process ? process.client : 'Sem cliente'),
-                days_remaining: Math.ceil((new Date(d.deadline_date + 'T00:00:00').getTime() - new Date(getTodayBR() + 'T00:00:00').getTime()) / (1000 * 60 * 60 * 24))
-              };
-              return [d.id, mappedDeadline];
-            })).values())
-          ]
+          publications: (publicationsRes.data || []).map((p: any) => {
+            const process = processById.get(p.process_id)
+            const contract = process ? lookup(process) : null
+            const client = clientById.get(process?.client_id ?? contract?.client_id)
+            return { ...p, client_name: client?.name || process?.client || '', area: contract?.lawArea || '' }
+          }),
+          publicationsPendentes: publicationsCountRes.count ?? (publicationsRes.data || []).filter((p: any) => p.status === 'A triar').length,
+          deadlines: Array.from(new Map((deadlinesRes.data || []).map((d: any) => {
+            const process = processById.get(d.process_id)
+            const contract = process ? lookup(process) : null
+            const client = clientById.get(process?.client_id ?? contract?.client_id)
+            return [d.id, {
+              ...d,
+              process_number: process ? process.number : 'Sem processo',
+              client_name: client ? client.name : (process ? process.client : 'Sem cliente'),
+              area: contract?.lawArea || '',
+              days_remaining: Math.ceil((new Date(d.deadline_date + 'T00:00:00').getTime() - hoje) / 86400000),
+            }]
+          })).values()),
         })
-      } catch (error) {
-        console.error('Error fetching dashboard data:', error)
+      } catch (error: any) {
+        if (!cancelado) setErros([`Não foi possível carregar o painel: ${error?.message || 'erro inesperado'}`])
       }
-      setMounted(true)
+      if (!cancelado) setMounted(true)
     }
-
     fetchData()
-
-    // Um único canal com cinco listeners. Antes eram cinco canais
-    // independentes, cada um com seu próprio polling de realtime.list_changes.
-    // Vários eventos em sequência geravam várias buscas completas (12 consultas
-    // cada). O debounce converge isso em uma única atualização (7 consultas).
     let refreshTimer: ReturnType<typeof setTimeout> | null = null
     const scheduleFetch = () => {
       if (refreshTimer) clearTimeout(refreshTimer)
       refreshTimer = setTimeout(() => { void fetchData() }, 400)
     }
-
     const channel = supabase
       .channel('dashboard-changes')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'processes' }, scheduleFetch)
@@ -368,301 +286,152 @@ export default function Page() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'installments' }, scheduleFetch)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'financial_transactions' }, scheduleFetch)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'process_deadlines' }, scheduleFetch)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'publications' }, scheduleFetch)
       .subscribe()
-
-    return () => {
-      if (refreshTimer) clearTimeout(refreshTimer)
-      supabase.removeChannel(channel)
-    }
+    return () => { cancelado = true; if (refreshTimer) clearTimeout(refreshTimer); supabase.removeChannel(channel) }
   }, [])
 
-  // --- Filtering Logic ---
-  const filteredContracts = useMemo(() => data.contracts.filter((c: any) => {
-    const matchesArea = filters.lawArea === 'all' || c.lawArea === filters.lawArea
-    const matchesType = filters.contractType === 'all' || 
-      (filters.contractType === 'pro-bono' && c.isProBono) ||
-      (filters.contractType === 'financed' && c.isFinanced) ||
-      (filters.contractType === 'normal' && !c.isProBono && !c.isFinanced)
-    return matchesArea && matchesType
-  }), [data.contracts, filters.lawArea, filters.contractType])
-
-  const filteredProcesses = useMemo(() => data.processes.filter((p: any) => {
-    // Try to link process to contract to filter by area/type
-    const contract = findContract(p)
-    if (!contract) return filters.lawArea === 'all' && filters.contractType === 'all'
-    
-    const matchesArea = filters.lawArea === 'all' || contract.lawArea === filters.lawArea
-    const matchesType = filters.contractType === 'all' || 
-      (filters.contractType === 'pro-bono' && contract.isProBono) ||
-      (filters.contractType === 'financed' && contract.isFinanced) ||
-      (filters.contractType === 'normal' && !contract.isProBono && !contract.isFinanced)
-    return matchesArea && matchesType
-  }), [data.processes, findContract, filters.lawArea, filters.contractType])
-
-  // --- KPI Calculations ---
-  const activeProcesses = filteredProcesses.filter((p: any) => p.status !== 'Arquivado').length
-
-  // --- Pipeline de Receita Futura ---
-  const activeProcessesList = filteredProcesses.filter((p: any) => p.status !== 'Arquivado' && p.status !== 'Encerrado')
-  const totalGrossValue = activeProcessesList.reduce((acc: number, p: any) => {
-    const contract = findContract(p)
-    return acc + (Number(contract?.contractValue) || 0)
-  }, 0)
-
+  // --- Derivações (mesmas regras do Dashboard anterior) ---
+  const activeProcessesList = useMemo(() => data.processes.filter((p: any) => p.status !== 'Arquivado' && p.status !== 'Encerrado'), [data.processes])
+  const activeProcesses = activeProcessesList.length
+  const totalGrossValue = activeProcessesList.reduce((acc: number, p: any) => acc + (Number(findContract(p)?.contractValue) || 0), 0)
   const successfulProcessesCount = data.processes.filter((p: any) => p.status === 'Êxito').length
-  const totalProcessesCount = data.processes.length
-  const currentWinRate = totalProcessesCount > 0 ? (successfulProcessesCount / totalProcessesCount) * 100 : 0
+  const currentWinRate = data.processes.length > 0 ? (successfulProcessesCount / data.processes.length) * 100 : 0
   const estimatedFutureRevenue = totalGrossValue * (currentWinRate / 100)
 
-  // Top 3 areas
-  const areaRevenue: Record<string, number> = {}
-  activeProcessesList.forEach((p: any) => {
-    const contract = findContract(p)
-    const area = contract?.lawArea || 'Não Informado'
-    areaRevenue[area] = (areaRevenue[area] || 0) + (Number(contract?.contractValue) || 0)
-  })
-  const topAreas = Object.entries(areaRevenue)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 3)
-    .map(([name, value]) => ({ 
-      name, 
-      percent: totalGrossValue > 0 ? (value / totalGrossValue) * 100 : 0 
-    }))
-
-  // 4. Law Area Distribution
   const areaCounts = useMemo(() => {
     const counts: Record<string, number> = {}
-    filteredContracts.forEach((c: any) => {
-      const area = c.lawArea || 'Não Informado'
+    activeProcessesList.forEach((p: any) => {
+      const area = findContract(p)?.lawArea || 'Não informado'
       counts[area] = (counts[area] || 0) + 1
     })
-    return counts
-  }, [filteredContracts])
-  
-  // Monthly Goal from Settings
-  const monthlyGoal = settings.dashboard_goals?.monthly_revenue || 150000
-  const currentMonthRevenue = data.transactions
-    .filter((t: any) => {
-      const today = new Date()
-      const tDate = new Date(t.date)
-      return tDate.getMonth() === today.getMonth() && tDate.getFullYear() === today.getFullYear()
-    })
-    .reduce((acc: number, t: any) => acc + (Number(t.amount) || 0), 0)
-  
-  const goalProgress = Math.min((currentMonthRevenue / monthlyGoal) * 100, 100)
+    return Object.entries(counts).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value)
+  }, [activeProcessesList, findContract])
 
-  // INSS Success Rate
-  const inssContracts = filteredContracts.filter(c => c.inssProtocol)
+  const monthlyGoal = settings.dashboard_goals?.monthly_revenue || 150000
+  const mesAtual = new Date().toISOString().slice(0, 7)
+  const currentMonthRevenue = data.transactions
+    .filter((t: any) => t.type === 'income' && t.date?.startsWith(mesAtual))
+    .reduce((acc: number, t: any) => acc + (Number(t.amount) || 0), 0)
+  const currentMonthExpense = data.transactions
+    .filter((t: any) => t.type === 'expense' && t.date?.startsWith(mesAtual))
+    .reduce((acc: number, t: any) => acc + (Number(t.amount) || 0), 0)
+  const goalProgress = monthlyGoal > 0 ? Math.min((currentMonthRevenue / monthlyGoal) * 100, 100) : 0
+
+  const inssContracts = data.contracts.filter(c => c.inssProtocol)
   const inssSuccessCount = inssContracts.filter(c => c.inssDeferred).length
   const inssFailCount = inssContracts.filter(c => !c.inssDeferred && c.inssProtocol).length
   const inssSuccessRate = inssContracts.length > 0 ? (inssSuccessCount / inssContracts.length) * 100 : 0
-
   const inssSuccessData = [
     { name: 'Deferidos', value: inssSuccessCount },
     { name: 'Indeferidos', value: inssFailCount },
   ].filter(d => d.value > 0)
+  const stuckInProtocol = data.contracts.filter(c => c.inssProtocol && !c.inssDeferred && !c.processNumber).length
+  const stuckInJudicial = data.contracts.filter(c => !c.inssProtocol && c.processNumber && c.status === 'Aberto').length
 
-  // Operational Bottlenecks (Stuck in Protocol)
-  const stuckInProtocol = filteredContracts.filter(c => c.inssProtocol && !c.inssDeferred && !c.processNumber).length
-  const stuckInJudicial = filteredContracts.filter(c => !c.inssProtocol && c.processNumber && c.status === 'Aberto').length
-
-  // Profitability by Area
-  const profitabilityByArea = useMemo(() => Object.entries(areaCounts).map(([name]) => {
-    const value = filteredContracts
-      .filter(c => c.lawArea === name)
-      .reduce((acc, c) => acc + Number(c.contractValue || 0), 0)
-    return { name, value }
-  }).sort((a, b) => b.value - a.value), [areaCounts, filteredContracts])
+  const profitabilityByArea = useMemo(() => {
+    const totals: Record<string, number> = {}
+    data.contracts.forEach((c: any) => {
+      const area = c.lawArea || 'Não informado'
+      totals[area] = (totals[area] || 0) + Number(c.contractValue || 0)
+    })
+    return Object.entries(totals).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value)
+  }, [data.contracts])
 
   const totalReceivable = useMemo(() => data.installments
-    .filter((t: any) => {
-      const contract = contractsById.get(t.contract_id)
-      if (!contract) return false
-      const matchesArea = filters.lawArea === 'all' || contract.lawArea === filters.lawArea
-      const matchesType = filters.contractType === 'all' || 
-        (filters.contractType === 'pro-bono' && contract.isProBono) ||
-        (filters.contractType === 'financed' && contract.isFinanced) ||
-        (filters.contractType === 'normal' && !contract.isProBono && !contract.isFinanced)
-      return matchesArea && matchesType && ['Aberto', 'Parcial', 'Prorrogada', 'Atrasada'].includes(t.status)
-    })
-    .reduce((acc: number, t: any) => acc + (Number(t.amount) || 0) - (Number(t.amountPaid) || 0), 0),
-    [data.installments, data.contracts, filters.lawArea, filters.contractType])
+    .filter((t: any) => contractsById.has(t.contract_id))
+    .reduce((acc: number, t: any) => acc + forecastInstallmentBalance(t, contractsById.get(t.contract_id)?.status), 0),
+    [data.installments, contractsById])
 
-  const totalReceived = data.transactions
-    .filter((t: any) => {
-      const tDate = new Date(t.date + 'T00:00:00')
-      const today = new Date()
-      return t.type === 'income' && 
-             tDate.getMonth() === today.getMonth() && 
-             tDate.getFullYear() === today.getFullYear()
-    })
-    .reduce((acc: number, t: any) => acc + (Number(t.amount) || 0), 0)
-  
-  const proBonoContracts = filteredContracts.filter((c: any) => c.isProBono)
-  const proBonoCount = proBonoContracts.length
+  const proBonoContracts = data.contracts.filter((c: any) => c.isProBono)
   const socialImpactValue = proBonoContracts.reduce((acc: number, c: any) => acc + Number(c.contractValue || 0), 0)
-
-  const financedContracts = filteredContracts.filter((c: any) => c.isFinanced)
-  const financedCount = financedContracts.length
+  const financedContracts = data.contracts.filter((c: any) => c.isFinanced)
   const financedBalance = financedContracts.reduce((acc: number, c: any) => acc + Number(c.amountReceivable || 0), 0)
+  const averageTicket = data.contracts.length > 0
+    ? data.contracts.reduce((acc: number, c: any) => acc + Number(c.contractValue || 0), 0) / data.contracts.length : 0
 
-  const averageTicket = filteredContracts.length > 0 
-    ? filteredContracts.reduce((acc: number, c: any) => acc + Number(c.contractValue || 0), 0) / filteredContracts.length 
-    : 0
-
-  // Operational Efficiency
-  const winRate = filteredProcesses.length > 0
-    ? (filteredProcesses.filter(p => {
+  const winRate = data.processes.length > 0
+    ? (data.processes.filter(p => {
         const s = p.status?.toLowerCase() || ''
-        return s.includes('favorável') || 
-               s.includes('concluído') || 
-               s.includes('procedente') || 
-               s.includes('acordo') ||
-               s.includes('deferido') ||
-               s.includes('ganho') ||
-               s.includes('êxito')
-      }).length / filteredProcesses.length) * 100
-    : 0
+        return ['favorável', 'concluído', 'procedente', 'acordo', 'deferido', 'ganho', 'êxito'].some(k => s.includes(k))
+      }).length / data.processes.length) * 100 : 0
+  const archived = data.processes.filter(p => p.status === 'Arquivado' && p.created_at && p.last_update)
+  const leadTime = archived.length > 0
+    ? archived.reduce((acc, p) => acc + (new Date(p.last_update).getTime() - new Date(p.created_at).getTime()) / 86400000, 0) / archived.length : 0
 
-  const leadTime = filteredProcesses
-    .filter(p => p.status === 'Arquivado' && p.created_at && p.last_update)
-    .reduce((acc, p) => {
-      const start = new Date(p.created_at).getTime()
-      const end = new Date(p.last_update).getTime()
-      return acc + (end - start) / (1000 * 60 * 60 * 24)
-    }, 0) / (filteredProcesses.filter(p => p.status === 'Arquivado').length || 1)
-
+  const todayStr = getTodayBR()
   const overdueInstallmentsRaw = useMemo(() => data.installments.filter((i: any) => {
     const contract = contractsById.get(i.contract_id)
-    if (!contract) return false
-    const matchesArea = filters.lawArea === 'all' || contract.lawArea === filters.lawArea
-    const matchesType = filters.contractType === 'all' || 
-      (filters.contractType === 'pro-bono' && contract.isProBono) ||
-      (filters.contractType === 'financed' && contract.isFinanced) ||
-      (filters.contractType === 'normal' && !contract.isProBono && !contract.isFinanced)
-    
-    if (!matchesArea || !matchesType) return false
-
-    const dueDate = new Date(i.dueDate)
-    const dueDateLocal = new Date(dueDate.getTime() + dueDate.getTimezoneOffset() * 60000)
-    dueDateLocal.setHours(0,0,0,0)
-    const today = new Date()
-    today.setHours(0,0,0,0)
-    
-    return (i.status === 'Atrasada') || (['Aberto', 'Parcial', 'Prorrogada'].includes(i.status) && dueDateLocal < today)
-  }), [data.installments, data.contracts, filters.lawArea, filters.contractType])
-
-  const overdueTotal = overdueInstallmentsRaw.reduce((acc: number, i: any) => acc + (Number(i.amount) || 0) - (Number(i.amountPaid) || 0), 0)
+    if (!contract || !i.dueDate) return false
+    return forecastInstallmentBalance(i, contract.status) > 0 && (i.status === 'Atrasada' || i.dueDate < todayStr)
+  }), [data.installments, contractsById, todayStr])
+  const overdueTotal = overdueInstallmentsRaw.reduce((acc: number, i: any) => acc + forecastInstallmentBalance(i, contractsById.get(i.contract_id)?.status), 0)
   const defaultRate = totalReceivable > 0 ? (overdueTotal / totalReceivable) * 100 : 0
-
-  // --- Charts Data ---
-
-  // 1. Mix de Contratos (Donut)
-  const mixData = [
-    { name: 'Normal', value: filteredContracts.filter(c => !c.isProBono && !c.isFinanced).length },
-    { name: 'Pro Bono', value: filteredContracts.filter(c => c.isProBono).length },
-    { name: 'Financiado', value: filteredContracts.filter(c => c.isFinanced).length },
-  ].filter(d => d.value > 0)
-
-  // 2. Cash Flow Projection (Next 12 Months)
-  const next12Months = useMemo(() => [...Array(12)].map((_, i) => {
-    const d = new Date()
-    d.setMonth(d.getMonth() + i)
-    return d
-  }), [])
-
-  const cashFlowProjectionData = useMemo(() => next12Months.map(date => {
-    const monthStr = date.toLocaleString('pt-BR', { month: 'short' })
-    const monthIso = date.toISOString().slice(0, 7)
-
-    const recurring = data.installments
-      .filter((i: any) => {
-        const contract = contractsById.get(i.contract_id)
-        return i.dueDate?.startsWith(monthIso) && contract && !contract.isProBono
-      })
-      .reduce((acc: number, i: any) => acc + (Number(i.amount) || 0), 0)
-
-    // Assuming success fees are estimated or tracked separately, here we just mock or use a specific category
-    const successFees = data.contracts
-      .filter((c: any) => c.status === 'Aberto' && c.lawArea === 'Previdenciário') // Example logic
-      .length * 500 // Mock value for projection
-
-    return { 
-      name: monthStr.charAt(0).toUpperCase() + monthStr.slice(1), 
-      recorrente: recurring,
-      exito: successFees 
-    }
-  }), [next12Months, data.installments, data.contracts])
-
-  // 3. Revenue Evolution (Filtered)
-  const last6Months = useMemo(() => [...Array(6)].map((_, i) => {
-    const d = new Date()
-    d.setMonth(d.getMonth() - i)
-    return d
-  }).reverse(), [])
-
-  const revenueChartData = useMemo(() => last6Months.map(date => {
-    const monthStr = date.toLocaleString('pt-BR', { month: 'short' })
-    const monthIso = date.toISOString().slice(0, 7)
-
-    const total = data.transactions
-      .filter((t: any) => t.date && t.date.startsWith(monthIso))
-      .reduce((acc: number, t: any) => acc + (Number(t.amount) || 0), 0)
-
-    return { name: monthStr.charAt(0).toUpperCase() + monthStr.slice(1), receita: total }
-  }), [last6Months, data.transactions])
-
-  const areaChartData = useMemo(() => Object.entries(areaCounts)
-    .map(([name, value]) => ({ name, value }))
-    .sort((a, b) => b.value - a.value), [areaCounts])
-
-  // 5. Process Status Distribution
-  const statusCounts = useMemo(() => {
-    const counts: Record<string, number> = {}
-    filteredProcesses.forEach((p: any) => {
-      const status = p.status || 'Não Informado'
-      counts[status] = (counts[status] || 0) + 1
-    })
-    return counts
-  }, [filteredProcesses])
-  const statusChartData = useMemo(() => Object.entries(statusCounts)
-    .map(([name, value]) => ({ name, value }))
-    .sort((a, b) => b.value - a.value), [statusCounts])
-
-  // 6. Installment Status Distribution
-  const instStatusCounts = useMemo(() => {
-    const counts: Record<string, number> = {}
-    data.installments.forEach((i: any) => {
-      const status = i.status || 'Aberto'
-      counts[status] = (counts[status] || 0) + 1
-    })
-    return counts
-  }, [data.installments])
-  const instStatusChartData = useMemo(() => Object.entries(instStatusCounts)
-    .map(([name, value]) => ({ name, value }))
-    .sort((a, b) => b.value - a.value), [instStatusCounts])
-
-  // 7. Churn Risk (Processes with no update in 30 days)
-  const churnRiskProcesses = filteredProcesses.filter(p => {
-    if (!p.last_update) return true // If no update, it's a risk
-    const lastUpdate = new Date(p.last_update).getTime()
-    const diff = (new Date().getTime() - lastUpdate) / (1000 * 60 * 60 * 24)
-    return diff > 30 && p.status !== 'Arquivado'
-  }).slice(0, 5)
-
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-
   const overdueList = useMemo(() => overdueInstallmentsRaw.map((i: any) => {
     const contract = contractsById.get(i.contract_id)
-    const client = clientsById.get(contract?.client_id)
-    return {
-      ...i,
-      clientName: client?.name || 'Cliente não identificado',
-      contractId: contract?.id
-    }
-  }).sort((a: any, b: any) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime()).slice(0, 5),
+    return { ...i, clientName: clientsById.get(contract?.client_id)?.name || 'Cliente não identificado', saldo: forecastInstallmentBalance(i, contract?.status) }
+  }).sort((a: any, b: any) => String(a.dueDate).localeCompare(String(b.dueDate))).slice(0, 5),
   [overdueInstallmentsRaw, contractsById, clientsById])
+
+  const aReceberMes = useMemo(() => data.installments
+    .filter((i: any) => i.dueDate?.startsWith(mesAtual) && contractsById.has(i.contract_id))
+    .reduce((acc: number, i: any) => acc + forecastInstallmentBalance(i, contractsById.get(i.contract_id)?.status), 0),
+    [data.installments, contractsById, mesAtual])
+
+  const deadlinesOrdenados = useMemo(() => [...data.deadlines]
+    .filter((d: any) => d.days_remaining >= 0)
+    .sort((a: any, b: any) => a.days_remaining - b.days_remaining), [data.deadlines])
+  const deadlinesHoje = deadlinesOrdenados.filter((d: any) => d.days_remaining === 0)
+  const deadlinesSemana = deadlinesOrdenados.filter((d: any) => d.days_remaining <= 7)
+  const deadlinesVencidos = data.deadlines.filter((d: any) => d.days_remaining < 0)
+  const deadlinesFiltrados = deadlinesOrdenados.filter((d: any) => {
+    const q = buscaPrazo.trim().toLowerCase()
+    if (!q) return true
+    return [d.client_name, d.process_number, d.description, d.area].join(' ').toLowerCase().includes(q)
+  }).slice(0, 6)
+
+  const mixData = [
+    { name: 'Normal', value: data.contracts.filter(c => !c.isProBono && !c.isFinanced).length },
+    { name: 'Pro bono', value: proBonoContracts.length },
+    { name: 'Financiado', value: financedContracts.length },
+  ].filter(d => d.value > 0)
+
+  const revenueChartData = useMemo(() => [...Array(mesesGrafico)].map((_, idx) => {
+    const date = new Date(); date.setDate(1); date.setMonth(date.getMonth() - (mesesGrafico - 1 - idx))
+    const monthIso = date.toISOString().slice(0, 7)
+    const total = data.transactions
+      .filter((t: any) => t.type === 'income' && t.date?.startsWith(monthIso))
+      .reduce((acc: number, t: any) => acc + (Number(t.amount) || 0), 0)
+    const name = date.toLocaleString('pt-BR', { month: 'short' }).replace('.', '')
+    return { name: name.charAt(0).toUpperCase() + name.slice(1), receita: total }
+  }), [mesesGrafico, data.transactions])
+  const maxReceita = Math.max(...revenueChartData.map(d => d.receita), 0)
+
+  const cashFlowProjectionData = useMemo(() => [...Array(12)].map((_, idx) => {
+    const date = new Date(); date.setDate(1); date.setMonth(date.getMonth() + idx)
+    const monthIso = date.toISOString().slice(0, 7)
+    const recorrente = data.installments
+      .filter((i: any) => i.dueDate?.startsWith(monthIso) && contractsById.has(i.contract_id) && !contractsById.get(i.contract_id)?.isProBono)
+      .reduce((acc: number, i: any) => acc + forecastInstallmentBalance(i, contractsById.get(i.contract_id)?.status), 0)
+    const name = date.toLocaleString('pt-BR', { month: 'short' }).replace('.', '')
+    return { name: name.charAt(0).toUpperCase() + name.slice(1), recorrente, exito: 0 }
+  }), [data.installments, contractsById])
+
+  const statusChartData = useMemo(() => {
+    const counts: Record<string, number> = {}
+    data.processes.forEach((p: any) => { const s = p.status || 'Não informado'; counts[s] = (counts[s] || 0) + 1 })
+    return Object.entries(counts).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value)
+  }, [data.processes])
+  const instStatusChartData = useMemo(() => {
+    const counts: Record<string, number> = {}
+    data.installments.forEach((i: any) => { const s = i.status || 'Aberto'; counts[s] = (counts[s] || 0) + 1 })
+    return Object.entries(counts).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value)
+  }, [data.installments])
+
+  const churnRiskProcesses = activeProcessesList.filter(p => {
+    if (!p.last_update) return true
+    return (Date.now() - new Date(p.last_update).getTime()) / 86400000 > 30
+  }).slice(0, 5)
 
   const { receivables7Days, receivables15Days, receivables30Days } = useMemo(() => ({
     receivables7Days: getReceivablesForDays(data.installments, contractsById, 7),
@@ -670,801 +439,770 @@ export default function Page() {
     receivables30Days: getReceivablesForDays(data.installments, contractsById, 30),
   }), [data.installments, contractsById])
 
-  // Actionable Items
-  const deadlinesToday = data.deadlines.filter((d: any) => {
-    const deadlineDate = new Date(d.deadline_date);
-    const today = new Date();
-    return deadlineDate.toDateString() === today.toDateString();
-  }).map((d: any) => ({
-    id: d.id,
-    title: d.process_number,
-    subtitle: d.client_name || 'Sem cliente',
-    actionLabel: 'Ver',
-    onAction: () => window.location.href = `/processos`
-  }));
-
-  const overdueContracts = data.installments.filter((i: any) => {
-    const dueDate = new Date(i.dueDate);
-    const today = new Date();
-    const nextWeek = new Date();
-    nextWeek.setDate(today.getDate() + 7);
-    return dueDate >= today && dueDate <= nextWeek && (i.status === 'Aberto' || i.status === 'Atrasada');
-  }).map((i: any) => {
-    const contract = contractsById.get(i.contract_id);
-    const client = clientsById.get(contract?.client_id);
-    return {
-      id: i.id,
-      title: client?.name || 'Cliente não identificado',
-      subtitle: `Vencimento: ${new Date(i.dueDate).toLocaleDateString()}`,
-      actionLabel: 'Cobrar',
-      onAction: () => alert(`Cobrar cliente ${client?.name}`)
-    };
-  });
-
-  const upcomingHearings = data.processes.filter((p: any) => p.type === 'Audiência' && new Date(p.deadline_date) >= new Date()).map((p: any) => ({
-    id: p.id,
-    title: p.number,
-    subtitle: `Data: ${new Date(p.deadline_date).toLocaleDateString()}`,
-    actionLabel: 'Ver',
-    onAction: () => window.location.href = `/processos`
-  }));
-
   const tableTranslations: Record<string, string> = {
-    'users': 'Usuários',
-    'clients': 'Clientes',
-    'processes': 'Processos',
-    'contracts': 'Contratos',
-    'installments': 'Financeiro',
-    'products': 'Produtos',
-    'indicators': 'Indicadores',
-    'bank_accounts': 'Contas Bancárias',
-    'financial_categories': 'Categorias Financeiras',
-    'financial_transactions': 'Fluxo de Caixa'
+    users: 'Usuários', clients: 'Clientes', processes: 'Processos', contracts: 'Contratos',
+    installments: 'Financeiro', products: 'Produtos', indicators: 'Indicadores',
+    bank_accounts: 'Contas bancárias', financial_categories: 'Categorias financeiras',
+    financial_transactions: 'Fluxo de caixa',
   }
+  const actionTranslations: Record<string, string> = { INSERT: 'Inclusão', UPDATE: 'Alteração', DELETE: 'Exclusão' }
 
-  const actionTranslations: Record<string, string> = {
-    'INSERT': 'Inclusão',
-    'UPDATE': 'Alteração',
-    'DELETE': 'Exclusão'
-  }
+  const nomeMes = new Date().toLocaleString('pt-BR', { month: 'long' })
+  const heroTitulo = deadlinesHoje.length > 0 || data.publicationsPendentes > 0
+    ? `${deadlinesHoje.length} prazo(s) vencem hoje e ${data.publicationsPendentes} publicação(ões) aguardam leitura.`
+    : 'Nenhuma pendência urgente para hoje.'
+  const heroTexto = deadlinesHoje.length > 0 || data.publicationsPendentes > 0
+    ? 'Comece pelos prazos de hoje, depois leia as publicações novas. O restante do escritório está resumido abaixo.'
+    : 'Prazos e publicações estão em dia. Aproveite para avançar nos processos e no financeiro.'
 
-  const stats = [
-    { label: 'Processos Ativos', value: activeProcesses.toString(), change: '+12% vs mês anterior', trend: 'up', icon: FileText, color: 'bg-blue-500', show: can('processes.read') },
-    { label: 'Ticket Médio', value: formatCurrency(averageTicket), change: 'Meta: R$ 5.000,00', trend: 'neutral', icon: DollarSign, color: 'bg-violet-500', show: can('contracts.read') },
-    { label: 'Impacto Social', value: formatCurrency(socialImpactValue), change: `${proBonoCount} contratos`, trend: 'neutral', icon: Heart, color: 'bg-rose-500', show: can('contracts.read') },
-    { label: 'Financiados', value: financedCount.toString(), change: `Saldo: ${formatCurrency(financedBalance)}`, trend: 'neutral', icon: TrendingUp, color: 'bg-blue-500', show: can('contracts.read') },
-    { label: 'Taxa de Sucesso', value: `${winRate.toFixed(1)}%`, change: 'Meta: 65%', trend: winRate >= 65 ? 'up' : 'down', icon: CheckCircle2, color: 'bg-emerald-500', show: can('indicators.read') },
-    { label: 'Inadimplência', value: `${defaultRate.toFixed(1)}%`, change: 'Meta: < 5%', trend: defaultRate < 5 ? 'up' : 'down', icon: AlertOctagon, color: 'bg-amber-500', show: can('contracts.read') },
-  ].filter(s => s.show !== false)
-
-  // Retorno condicional movido para depois de todos os hooks: as derivações
-  // acima rodam com listas vazias enquanto carrega, o que é barato e mantém
-  // a ordem dos hooks estável entre renders.
   if (!mounted) {
     return (
       <DashboardLayout>
-        <div className="animate-pulse space-y-8">
-          <div className="h-10 w-48 bg-slate-200 rounded-lg" />
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            {[1, 2, 3, 4].map(i => <div key={i} className="h-32 bg-slate-100 rounded-2xl" />)}
+        <div className="animate-pulse space-y-5">
+          <div className="h-36 rounded-3xl bg-slate-200/70" />
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            {[1, 2, 3, 4].map(i => <div key={i} className="h-36 rounded-[18px] bg-slate-100" />)}
           </div>
+          <div className="h-72 rounded-[18px] bg-slate-100" />
         </div>
       </DashboardLayout>
     )
   }
 
+  const abas: { id: Aba; label: string; icon: any }[] = [
+    { id: 'visao', label: 'Visão geral', icon: LayoutDashboard },
+    { id: 'financeiro', label: 'Financeiro', icon: Wallet },
+    { id: 'agenda', label: 'Agenda da semana', icon: Calendar },
+  ]
+
   return (
     <DashboardLayout>
-      <div className="space-y-6 sm:space-y-8">
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-700 via-blue-600 to-cyan-500 p-4 text-white sm:p-6 shadow-[0_18px_40px_-16px_rgba(37,99,235,.45)]">
-          <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
-          <div className="relative flex flex-col justify-between gap-5 md:flex-row md:items-end">
-          <div>
-            <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/80">
-              InoveJuris · SYNAPSE
-            </div>
-            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-              {greeting}, {user?.name?.split(' ')[0] || 'Doutor(a)'} 👋
-            </h1>
-            <p className="mt-1 flex items-center gap-2 text-sm text-white/90">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-300" />
-              Visão em tempo real do seu escritório
+      <div className="space-y-4 sm:space-y-5">
+        {/* Cabeçalho da página */}
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0">
+            <p className={MICRO}>Início <span className="mx-1 text-slate-300">›</span> Painel</p>
+            <h1 className="mt-1 text-[22px] font-extrabold tracking-tight text-[#16263f] sm:text-[26px]">Painel do escritório</h1>
+            <p className="mt-0.5 text-[13px] text-[#6f83a0]">
+              {greeting}{user?.name ? `, ${user.name.split(' ')[0]}` : ''} · {new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })} · visão do dia em um lugar só
             </p>
           </div>
-          
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <MemoBirthdayChecker />
-
-            {/* Filtros (state `filters` mantido para as views que o utilizam) */}
-
-            <button 
-              onClick={generateRuleBasedInsight}
-              disabled={isGeneratingInsight}
-              className="flex min-h-[44px] items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-bold text-blue-700 shadow-sm transition-all hover:bg-blue-50 active:scale-95"
-            >
-              {isGeneratingInsight ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
-              Gerar Insights
-            </button>
-          </div>
+            {can('processes.read') && <a href="/processos" className={CTA}>+ Novo processo</a>}
           </div>
         </div>
 
         {!isSupabaseConfigured && (
-          <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-center gap-3 text-amber-800">
-            <AlertTriangle className="text-amber-500 shrink-0" size={20} />
-            <p className="text-sm">
-              <strong>Supabase não configurado:</strong> Configure as variáveis de ambiente no painel do AI Studio.
-            </p>
+          <div className="flex items-center gap-3 rounded-[18px] border border-amber-200 bg-amber-50 p-4 text-amber-800">
+            <AlertTriangle className="shrink-0 text-amber-500" size={20} />
+            <p className="text-sm"><strong>Banco não configurado:</strong> configure as variáveis de ambiente do sistema.</p>
+          </div>
+        )}
+        {erros.length > 0 && (
+          <div className="rounded-[18px] border border-amber-200 bg-amber-50 p-4 text-amber-800" role="alert">
+            <p className="flex items-center gap-2 text-sm font-bold"><AlertTriangle size={16} /> Parte do painel não carregou</p>
+            <ul className="mt-1 list-disc pl-5 text-xs leading-relaxed">
+              {erros.map(e => <li key={e}>{e}</li>)}
+            </ul>
+            <p className="mt-1 text-xs">Os blocos afetados podem estar vazios ou parciais. Recarregue a página; se persistir, avise o administrador.</p>
           </div>
         )}
 
-        <SectionHeader id="visao-geral" title="Visão geral" subtitle="Acesso rápido, prazos e indicadores do escritório" />
-
-        {/* Quick Actions */}
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-8">
-          {[
-            { label: 'Novo Cliente', icon: Users, href: '/clientes', color: 'text-blue-600', bg: 'bg-blue-50', border: 'border-blue-100', show: can('clients.read') },
-            { label: 'Novo Processo', icon: FileText, href: '/processos', color: 'text-blue-600', bg: 'bg-blue-50', border: 'border-blue-100', show: can('processes.read') },
-            { label: 'Publicações', icon: Newspaper, href: '/publicacoes', color: 'text-sky-600', bg: 'bg-sky-50', border: 'border-sky-100', show: can('publicacoes.read') },
-            { label: 'Prazos', icon: CalendarClock, href: '/prazos', color: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-100', show: can('prazos.read') },
-            { label: 'Lançar Receita', icon: DollarSign, href: '/contas-a-receber', color: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-100', show: can('receivables.read') },
-            { label: 'Nova Despesa', icon: TrendingDown, href: '/fluxo-caixa', color: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-100', show: can('cashflow.read') },
-            { label: 'Contratos', icon: Briefcase, href: '/contratos', color: 'text-teal-600', bg: 'bg-teal-50', border: 'border-teal-100', show: can('contracts.read') },
-            { label: 'Relatórios', icon: PieChartIcon, href: '/relatorios', color: 'text-violet-600', bg: 'bg-violet-50', border: 'border-violet-100', show: can('reports.read') },
-          ].filter(a => a.show !== false).map((action, i) => (
-            <motion.a
-              key={action.label}
-              href={action.href}
-              title={action.label}
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: i * 0.05 }}
-              className={cn(BTN_OUTLINE, "min-w-0")}
-            >
-              <div className={cn("shrink-0 rounded-md p-0.5", action.bg, action.color)}>
-                <action.icon size={14} />
-              </div>
-              <span className="truncate text-xs font-semibold text-slate-700">{action.label}</span>
-            </motion.a>
-          ))}
-        </div>
-
-        {/* Deadline Radar */}
-        {can('prazos.read') && (
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm sm:p-6"
-          >
-            <div className="flex items-center justify-between mb-4 sm:mb-6">
-              <h3 className="text-lg font-bold text-slate-900">Radar de Prazos</h3>
-              <div className="flex gap-2">
-                <span className="flex items-center gap-1 text-[10px] font-bold text-rose-600 uppercase tracking-tighter">
-                  <div className="w-1.5 h-1.5 rounded-full bg-rose-600 animate-pulse" /> Crítico
-                </span>
-              </div>
+        {/* Hero resumo do dia */}
+        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 to-cyan-500 p-5 text-white shadow-[0_18px_40px_-16px_rgba(37,99,235,.45)] sm:p-6">
+          <span className="pointer-events-none absolute -right-14 -top-20 h-56 w-56 rounded-full border-[28px] border-white/10" />
+          <div className="relative flex flex-col justify-between gap-5 md:flex-row md:items-center">
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/80">Resumo de hoje</p>
+              <h2 className="mt-1.5 text-[19px] font-extrabold leading-snug tracking-tight sm:text-[22px]">{heroTitulo}</h2>
+              <p className="mt-1.5 max-w-xl text-[13px] leading-relaxed text-white/90">{heroTexto}</p>
             </div>
-            
-            <div className="grid grid-cols-[minmax(0,1fr),auto] gap-4 px-2 sm:px-4 mb-2">
-              <span className="font-serif italic text-[11px] uppercase tracking-widest opacity-50">Processo / Cliente</span>
-              <span className="font-serif italic text-[11px] uppercase tracking-widest opacity-50 text-right">Prazo</span>
-            </div>
-
-            <div className="space-y-1 max-h-[400px] overflow-y-auto custom-scrollbar pr-2">
-              {data.deadlines.length === 0 && <p className="text-sm text-slate-500 px-4">Nenhum prazo pendente.</p>}
-              {data.deadlines.slice(0, 10).sort((a: any, b: any) => {
-                  const dateA = new Date(a.deadline_date || a.dueDate || 0).getTime();
-                  const dateB = new Date(b.deadline_date || b.dueDate || 0).getTime();
-                  return dateA - dateB;
-                }).map((d: any) => {
-                const deadlineDate = new Date(d.deadline_date || d.dueDate || 0);
-                const today = new Date();
-                const diffTime = deadlineDate.getTime() - today.getTime();
-                const daysRemaining = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-                const isCritical = daysRemaining <= 1;
-                const progress = Math.min(100, Math.max(0, (30 - daysRemaining) / 30 * 100));
-                
-                return (
-                  <div 
-                    key={d.id} 
-                    className={cn(
-                      "group cursor-pointer p-4 rounded-xl border transition-all hover:shadow-md",
-                      isCritical ? "bg-rose-50 border-rose-200 hover:border-rose-400" : "bg-white border-slate-100 hover:border-slate-300"
-                    )}
-                    onClick={() => window.location.href = `/processos/${d.process_id}`}
-                  >
-                    <div className="flex justify-between items-center gap-2 mb-2">
-                      <span className={cn("min-w-0 break-all text-sm font-bold", isCritical ? "text-rose-900" : "text-slate-900")}>
-                        {d.process_number}
-                      </span>
-                      <span className={cn(
-                        "shrink-0 whitespace-nowrap text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-tighter",
-                        isCritical ? "bg-rose-200 text-rose-800" : "bg-slate-100 text-slate-600"
-                      )}>
-                        {daysRemaining} {daysRemaining === 1 ? 'dia' : 'dias'}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-500 mb-1 truncate">{d.client_name}</p>
-                    <p className="text-xs font-medium text-slate-700 mb-3 truncate">{d.description}</p>
-                    <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                      <div 
-                        className={cn("h-full transition-all duration-500", isCritical ? "bg-rose-500" : "bg-blue-500")} 
-                        style={{ width: `${progress}%` }} 
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </motion.div>
-        )}
-
-        {/* Business Pulse */}
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-6">
-          {/* Left Column: Goal & Metrics */}
-          <div className="xl:col-span-2 space-y-4 sm:space-y-6">
-            {/* Monthly Goal Card */}
-            {can('contracts.read') && (
-              <motion.div 
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="bg-white p-4 rounded-3xl border border-slate-200 shadow-sm relative overflow-hidden sm:p-6"
-              >
-                <div className="absolute top-0 right-0 p-6 opacity-5 pointer-events-none">
-                  <Target size={180} />
-                </div>
-                
-                <div className="flex flex-col gap-3 mb-6 relative z-10 sm:flex-row sm:items-center sm:justify-between sm:mb-8">
-                  <div>
-                    <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                      <Target className="text-blue-600" size={20} />
-                      Meta Mensal
-                      <button 
-                        onClick={() => toggleVisibility('dashboard_goal')}
-                        className={`ml-2 ${BTN_ICON}`}
-                      >
-                        {isVisible('dashboard_goal') ? <Eye size={18} /> : <EyeOff size={18} />}
-                      </button>
-                    </h3>
-                    <p className="text-slate-500 text-sm mt-1">Progresso baseado em recebimentos reais</p>
-                  </div>
-                  <div className="sm:text-right">
-                    <span className="text-2xl font-bold text-slate-900 tracking-tight sm:text-3xl">
-                      {isVisible('dashboard_goal') ? `${goalProgress.toFixed(1)}%` : '•••%'}
-                    </span>
-                    <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">da meta de {formatCurrency(monthlyGoal, isVisible('dashboard_goal'))}</p>
-                  </div>
-                </div>
-
-                <div className="relative h-6 bg-slate-100 rounded-full overflow-hidden mb-4">
-                  <motion.div 
-                    initial={{ width: 0 }}
-                    animate={{ width: `${goalProgress}%` }}
-                    transition={{ duration: 1.5, ease: "easeOut" }}
-                    className={cn(
-                      "h-full transition-all duration-1000 relative",
-                      goalProgress > 100 ? "bg-emerald-500" : goalProgress > 80 ? "bg-emerald-500" : goalProgress > 40 ? "bg-blue-500" : "bg-amber-500"
-                    )}
-                  >
-                    <div className="absolute inset-0 bg-white/20 animate-[shimmer_2s_infinite]" style={{ backgroundImage: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.5), transparent)' }} />
-                  </motion.div>
-                  {/* Markers */}
-                  <div className="absolute inset-0 flex justify-between px-1">
-                    <div className="w-0.5 h-full bg-white/50" style={{ left: '25%' }} />
-                    <div className="w-0.5 h-full bg-white/50" style={{ left: '50%' }} />
-                    <div className="w-0.5 h-full bg-white/50" style={{ left: '75%' }} />
-                  </div>
-                </div>
-
-                <div className="flex justify-between text-xs font-bold text-slate-400 uppercase tracking-wider">
-                  <span>R$ 0</span>
-                  <span>{formatCurrency(monthlyGoal * 0.5, isVisible('dashboard_goal'))}</span>
-                  <span>{formatCurrency(monthlyGoal, isVisible('dashboard_goal'))}</span>
-                </div>
-              </motion.div>
-            )}
-
-            {/* Key Metrics Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
-              {stats.map((stat, i) => (
-                <MemoStatCard key={stat.label} {...stat} />
-              ))}
-            </div>
-          </div>
-
-          {/* Right Column: AI Insights */}
-          <motion.div 
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="bg-gradient-to-br from-slate-900 to-slate-800 p-4 rounded-3xl shadow-xl text-white relative overflow-hidden flex flex-col sm:p-6"
-          >
-            <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
-              <Sparkles size={150} />
-            </div>
-            
-            <div className="flex items-center justify-between mb-6 relative z-10">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-blue-500/20 rounded-lg border border-blue-500/30">
-                  <BrainCircuit size={20} className="text-blue-400" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold tracking-wider uppercase text-blue-200">Parecer Virtual</h3>
-                  <p className="text-[10px] text-blue-400 font-mono uppercase tracking-widest">System Analysis Active</p>
-                </div>
-              </div>
-              <button 
-                onClick={generateRuleBasedInsight}
-                disabled={isGeneratingInsight}
-                className="grid min-h-[44px] min-w-[44px] place-items-center bg-white/5 hover:bg-white/10 rounded-lg border border-white/10 transition-all active:scale-95 md:min-h-0 md:min-w-0 md:p-2"
-              >
-                {isGeneratingInsight ? <Loader2 size={16} className="animate-spin text-blue-300" /> : <RotateCcw size={16} className="text-blue-300" />}
-              </button>
-            </div>
-
-            <div className="relative z-10 flex-1 overflow-y-auto custom-scrollbar font-mono text-xs">
-              {aiInsight ? (
-                <div className="text-blue-100 leading-relaxed whitespace-pre-wrap">
-                  {aiInsight.split('\n').map((line, i) => (
-                    <p key={i} className="mb-3 last:mb-0 border-l-2 border-blue-500/30 pl-3">{line}</p>
-                  ))}
-                </div>
-              ) : (
-                <div className="flex flex-col items-center justify-center h-full py-8 gap-4 opacity-50">
-                  <Sparkles size={32} />
-                  <p className="text-[10px] font-mono uppercase tracking-widest">Aguardando dados...</p>
-                </div>
+            <div className="flex shrink-0 flex-wrap gap-2 md:flex-col md:items-stretch">
+              {can('prazos.read') && (
+                <a href="/prazos" className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-[12px] bg-white px-4 py-2 text-sm font-bold text-blue-700 transition hover:bg-blue-50 md:flex-none">
+                  <Clock size={16} /> Ver prazos de hoje
+                </a>
+              )}
+              {can('documents.read') && (
+                <a href="/documentos" className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-[12px] border border-white/50 bg-white/10 px-4 py-2 text-sm font-bold text-white transition hover:bg-white/20 md:flex-none">
+                  <FileText size={16} /> Gerar documento
+                </a>
               )}
             </div>
-            
-            <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-[10px] font-mono text-slate-500 uppercase tracking-wider">
-              <span>Status: Online</span>
-              <span className="flex items-center gap-1.5 text-emerald-500">
-                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                Live Feed
-              </span>
-            </div>
-          </motion.div>
-        </div>
+          </div>
+        </section>
 
-        <SectionHeader id="prioridades" title="Prioridades de hoje" subtitle="Indicadores que exigem atenção imediata" />
-
-        {/* Actionable Insights */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-          <MemoTodayFocusWidget />
-          <MemoLiquidityGapCard gap={totalReceivable - overdueTotal} isVisible={isVisible('dashboard_liquidity')} toggleVisibility={() => toggleVisibility('dashboard_liquidity')} />
-          <MemoStuckProcessesCard count={stuckInProtocol + stuckInJudicial} onAction={() => window.location.href = '/processos'} />
-          <MemoDefaultRiskCard riskAmount={overdueTotal} count={overdueInstallmentsRaw.length} onAction={() => window.location.href = '/contas-a-receber'} />
-          <MemoGPSDashboardCard />
-          <MemoProcessVelocityCard />
-          <MemoCashFlowForecastCard />
-          <MemoAreaEfficiencyCard />
-        </div>
-
-        {/* Task Kanban — o título é renderizado pelo próprio componente */}
-        <div className="bg-white p-3 rounded-3xl border border-slate-200 shadow-sm sm:p-6">
-          <MemoTaskKanban />
-        </div>
-
-        {/* Bottlenecks (Prioritized) */}
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6">
+        {/* KPIs */}
+        <section className="grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="Indicadores do escritório">
           {can('processes.read') && (
-            <motion.a 
-              href="/processos"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm hover:border-rose-300 transition-colors sm:p-6"
-            >
-              <div className="flex items-center gap-3 mb-6">
-                <div className="p-2 bg-rose-50 text-rose-600 rounded-lg">
-                  <Zap size={20} />
-                </div>
-                <h3 className="text-lg font-bold text-slate-900">Gargalos INSS</h3>
-              </div>
-              
-              <div className="space-y-4">
-                <div className="flex items-center justify-between p-4 bg-rose-50 rounded-xl border border-rose-100">
-                  <div>
-                    <p className="text-xs font-bold text-rose-600 uppercase tracking-wider">Aguardando Impulso</p>
-                    <h4 className="text-2xl font-bold text-rose-700">{stuckInProtocol}</h4>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-[10px] text-rose-500 font-medium leading-tight">Contratos parados em<br/>&quot;Protocolo&quot; sem processo</p>
-                  </div>
-                </div>
-                
-                <div className="p-4 bg-slate-50 rounded-xl border border-slate-100">
-                  <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Ação Recomendada</p>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    Considere impetrar Mandado de Segurança para os protocolos com mais de 45 dias sem resposta.
-                  </p>
-                </div>
-              </div>
-            </motion.a>
+            <KpiCard label="Processos ativos" value={String(activeProcesses)} icon={FileText} href="/processos"
+              pill={stuckInProtocol + stuckInJudicial > 0 ? `${stuckInProtocol + stuckInJudicial} aguardando andamento` : 'Em andamento'}
+              pillTone={stuckInProtocol + stuckInJudicial > 0 ? 'ambar' : 'verde'}
+              note={`${data.processes.length} no total`} />
           )}
-
-          {can('processes.read') && (
-            <motion.a 
-              href="/processos"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm hover:border-blue-300 transition-colors sm:p-6"
-            >
-              <div className="flex items-center gap-3 mb-6">
-                <div className="p-2 bg-blue-50 text-blue-600 rounded-lg">
-                  <Scale size={20} />
-                </div>
-                <h3 className="text-lg font-bold text-slate-900">Gargalos na Justiça</h3>
-              </div>
-              
-              <div className="space-y-4">
-                <div className="flex items-center justify-between p-4 bg-blue-50 rounded-xl border border-blue-100">
-                  <div>
-                    <p className="text-xs font-bold text-blue-600 uppercase tracking-wider">Aguardando Andamento</p>
-                    <h4 className="text-2xl font-bold text-blue-700">{stuckInJudicial}</h4>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-[10px] text-blue-500 font-medium leading-tight">Contratos com processo<br/>aberto sem conclusão</p>
-                  </div>
-                </div>
-                
-                <div className="p-4 bg-slate-50 rounded-xl border border-slate-100">
-                  <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Ação Recomendada</p>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    Verifique os processos parados há mais de 30 dias na mesma fase.
-                  </p>
-                </div>
-              </div>
-            </motion.a>
+          {can('prazos.read') && (
+            <KpiCard label="Prazos esta semana" value={String(deadlinesSemana.length)} icon={CalendarClock} href="/prazos"
+              pill={deadlinesHoje.length > 0 ? `${deadlinesHoje.length} vencem hoje` : 'Nenhum vence hoje'}
+              pillTone={deadlinesHoje.length > 0 ? 'ambar' : 'verde'}
+              note={deadlinesVencidos.length > 0 ? `${deadlinesVencidos.length} vencido(s)` : 'nenhum vencido'} />
           )}
-        </div>
+          {can('receivables.read') && (
+            <KpiCard label={`A receber em ${nomeMes}`} value={formatCurrency(aReceberMes)} icon={DollarSign} href="/contas-a-receber"
+              privacyKey="dashboard_a_receber_mes"
+              pill={overdueTotal > 0 ? `${formatCurrency(overdueTotal, isVisible('dashboard_a_receber_mes'))} em atraso` : 'Sem atraso'}
+              pillTone={overdueTotal > 0 ? 'ambar' : 'verde'}
+              note={`${formatCurrency(receivables30Days, isVisible('dashboard_a_receber_mes'))} nos próximos 30 dias`} />
+          )}
+          {can('publicacoes.read') && (
+            <KpiCard label="Publicações novas" value={String(data.publicationsPendentes)} icon={Newspaper} href="/publicacoes"
+              pill={data.publicationsPendentes > 0 ? 'Leitura pendente' : 'Tudo lido'}
+              pillTone={data.publicationsPendentes > 0 ? 'azul' : 'verde'}
+              note="aguardando triagem" />
+          )}
+        </section>
 
-        <SectionHeader id="financeiro" title="Financeiro" subtitle="Atrasos, recebimentos e projeções" />
+        {/* Abas pill */}
+        <nav className="flex flex-wrap gap-2" aria-label="Seções do painel">
+          {abas.map(({ id, label, icon: Icon }) => (
+            <button key={id} type="button" onClick={() => setAba(id)} aria-pressed={aba === id}
+              className={cn('inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition',
+                aba === id
+                  ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
+                  : 'border border-[#e3e8f2] bg-white text-[#6f83a0] hover:border-blue-200 hover:text-blue-700')}>
+              <Icon size={15} /> {label}
+            </button>
+          ))}
+        </nav>
 
-        {/* Lists Row */}
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6">
-          {/* Upcoming Deadlines */}
-          
-          {/* Overdue Installments */}
-          {can('contracts.read') && (
-            <motion.div 
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
-              className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:p-6"
-            >
-              <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-lg font-bold text-slate-900">Parcelas em Atraso</h3>
-                  <button 
-                    onClick={(e) => { e.preventDefault(); toggleVisibility('dashboard_overdue'); }} 
-                    className={BTN_ICON}
-                    title={isVisible('dashboard_overdue') ? "Ocultar valor" : "Mostrar valor"}
-                  >
-                    {isVisible('dashboard_overdue') ? <Eye size={16} /> : <EyeOff size={16} />}
-                  </button>
-                </div>
-                <div className="p-2 bg-rose-50 rounded-lg text-rose-500">
-                  <AlertOctagon size={20} />
-                </div>
-              </div>
-              
-              <div className="flex-1 space-y-0">
-                <div className="grid grid-cols-[minmax(0,1fr),auto] gap-4 px-2 sm:px-4 mb-2">
-                  <span className="font-serif italic text-[11px] uppercase tracking-widest opacity-50">Cliente / Parcela</span>
-                  <span className="font-serif italic text-[11px] uppercase tracking-widest opacity-50 text-right">Valor</span>
-                </div>
-                {overdueList.length > 0 ? (
-                  overdueList.map((i: any) => (
-                    <div key={i.id} className="grid grid-cols-[minmax(0,1fr),auto] gap-3 items-center px-2 py-3 sm:gap-4 sm:px-4 border-b border-rose-100 hover:bg-rose-900 hover:text-rose-50 transition-colors cursor-pointer rounded-lg">
+        {aba === 'visao' && (
+          <div className="space-y-4 sm:space-y-5">
+            <div className="grid grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-3">
+              <div className="space-y-4 sm:space-y-5 xl:col-span-2">
+                {/* Recebimentos */}
+                {can('cashflow.read') && (
+                  <section className={cn(CARD, 'p-4 sm:p-5')}>
+                    <Filete />
+                    <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <p className="truncate text-sm font-semibold">{i.clientName}</p>
-                        <p className="text-xs opacity-70">Parcela {i.installmentNumber} • Venceu em {formatDate(i.dueDate)}</p>
+                        <h3 className="text-base font-extrabold text-[#16263f]">Recebimentos</h3>
+                        <p className="mt-0.5 text-xs text-[#6f83a0]">Valores recebidos por mês</p>
                       </div>
-                      <div className="whitespace-nowrap text-sm font-bold font-mono">
-                        {formatCurrency((Number(i.amount) || 0) - (Number(i.amountPaid) || 0), isVisible('dashboard_overdue'))}
+                      <div className="flex rounded-full bg-[#edf2f9] p-1" role="group" aria-label="Período do gráfico">
+                        {([6, 12] as const).map(m => (
+                          <button key={m} type="button" onClick={() => setMesesGrafico(m)} aria-pressed={mesesGrafico === m}
+                            className={cn('min-h-[40px] rounded-full px-3 py-1.5 text-xs font-bold transition md:min-h-0',
+                              mesesGrafico === m ? 'bg-white text-blue-700 shadow-sm' : 'text-[#6f83a0] hover:text-blue-700')}>
+                            {m} meses
+                          </button>
+                        ))}
                       </div>
                     </div>
-                  ))
-                ) : (
-                  <div className="flex flex-col items-center justify-center py-12 text-slate-400 gap-2">
-                    <CheckCircle2 size={32} className="text-emerald-400" />
-                    <p className="text-sm font-medium">Nenhuma parcela em atraso</p>
-                  </div>
+                    {maxReceita > 0 ? (
+                      <div className="mt-5 flex h-[168px] items-end gap-2 sm:gap-3" role="img"
+                        aria-label={`Recebimentos dos últimos ${mesesGrafico} meses`}>
+                        {revenueChartData.map(d => {
+                          const destaque = d.receita >= maxReceita * 0.85 && d.receita > 0
+                          return (
+                            <div key={d.name} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1.5 self-stretch">
+                              <span className="hidden whitespace-nowrap text-[10px] font-bold text-[#6f83a0] sm:block">
+                                {isVisible('dashboard_recebimentos') ? formatCurrency(d.receita) : '•••'}
+                              </span>
+                              <div title={`${d.name}: ${formatCurrency(d.receita, isVisible('dashboard_recebimentos'))}`}
+                                className={cn('w-full max-w-12 rounded-t-[8px] transition-all duration-500',
+                                  destaque ? 'bg-gradient-to-t from-blue-600 to-cyan-500' : 'bg-[#dbe7f6]')}
+                                style={{ height: `${Math.max(3, (d.receita / maxReceita) * 100)}%` }} />
+                              <span className={MICRO}>{d.name}</span>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    ) : (
+                      <EstadoVazio icon={Wallet} titulo="Nenhum recebimento no período"
+                        texto="Quando houver recebimentos registrados, o gráfico aparece aqui mês a mês."
+                        acao={can('receivables.read') ? <a href="/contas-a-receber" className={CTA}>Ver contas a receber</a> : undefined} />
+                    )}
+                  </section>
+                )}
+
+                {/* Próximos prazos */}
+                {can('prazos.read') && (
+                  <section className={cn(CARD, 'p-4 sm:p-5')}>
+                    <Filete />
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <h3 className="text-base font-extrabold text-[#16263f]">Próximos prazos</h3>
+                        <p className="mt-0.5 text-xs text-[#6f83a0]">Ordenados pelo vencimento. Toque em uma linha para abrir o processo.</p>
+                      </div>
+                      <a href="/prazos" className="inline-flex min-h-[40px] items-center gap-1 text-sm font-bold text-blue-700 hover:underline md:min-h-0">
+                        Ver todos <ChevronRight size={15} />
+                      </a>
+                    </div>
+                    <label className="mt-4 flex min-h-[40px] items-center gap-2 rounded-[12px] border border-[#e3e8f2] bg-[#f9fbfe] px-3 focus-within:border-blue-400 focus-within:ring-4 focus-within:ring-blue-500/10">
+                      <Search size={15} className="shrink-0 text-slate-400" />
+                      <input value={buscaPrazo} onChange={e => setBuscaPrazo(e.target.value)}
+                        placeholder="Buscar nos prazos…" aria-label="Buscar nos prazos"
+                        className="w-full bg-transparent py-2 text-base outline-none placeholder:text-slate-400 sm:text-sm" />
+                    </label>
+                    {deadlinesFiltrados.length === 0 ? (
+                      <EstadoVazio icon={CheckCircle2}
+                        titulo={buscaPrazo ? 'Nenhum prazo encontrado' : 'Nenhum prazo pendente'}
+                        texto={buscaPrazo ? `Nenhum prazo encontrado para “${buscaPrazo}”.` : 'Quando um prazo novo for cadastrado, ele aparece aqui ordenado pelo vencimento.'}
+                        acao={<a href="/calendario" className={CTA}>Abrir calendário</a>} />
+                    ) : (
+                      <>
+                        <div className="mt-4 hidden overflow-x-auto md:block">
+                          <table className="w-full text-left text-[13px]">
+                            <thead>
+                              <tr className="bg-[#f9fbfe]">
+                                <th className={cn(MICRO, 'rounded-l-[10px] px-3 py-2.5')}>Processo</th>
+                                <th className={cn(MICRO, 'px-3 py-2.5')}>Área</th>
+                                <th className={cn(MICRO, 'px-3 py-2.5')}>Vence</th>
+                                <th className={cn(MICRO, 'rounded-r-[10px] px-3 py-2.5')}>Situação</th>
+                                <th className="w-8" />
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {deadlinesFiltrados.map((d: any) => (
+                                <tr key={d.id} onClick={() => { window.location.href = `/processos/${d.process_id}` }}
+                                  className="cursor-pointer border-b border-[#e8eef5] transition-colors last:border-0 hover:bg-[#f6faff]">
+                                  <td className="max-w-[320px] px-3 py-3">
+                                    <p className="truncate font-bold text-[#16263f]">{d.client_name}</p>
+                                    <p className="truncate text-xs text-[#6f83a0]">{d.process_number}{d.description ? ` · ${d.description}` : ''}</p>
+                                  </td>
+                                  <td className="whitespace-nowrap px-3 py-3 text-[#556a80]">{d.area || '—'}</td>
+                                  <td className="whitespace-nowrap px-3 py-3 font-semibold tabular-nums text-[#16263f]">
+                                    {d.days_remaining === 0 ? 'Hoje' : d.days_remaining === 1 ? 'Amanhã' : formatDate(d.deadline_date)}
+                                  </td>
+                                  <td className="px-3 py-3">
+                                    {d.days_remaining === 0 ? <Pill tone="ambar">Vence hoje</Pill>
+                                      : d.days_remaining <= 2 ? <Pill tone="azul">Em preparo</Pill>
+                                      : <Pill tone="cinza">Programado</Pill>}
+                                  </td>
+                                  <td className="px-2 py-3 text-slate-300"><ChevronRight size={15} /></td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                        <div className="mt-4 space-y-3 md:hidden">
+                          {deadlinesFiltrados.map((d: any) => (
+                            <a key={d.id} href={`/processos/${d.process_id}`}
+                              className="block min-h-[40px] rounded-[14px] border border-[#e3e8f2] bg-white p-3.5">
+                              <p className="truncate text-sm font-bold text-[#16263f]">{d.client_name}</p>
+                              <p className="truncate border-b border-[#e8eef5] pb-2.5 text-xs text-[#6f83a0]">{d.process_number}{d.description ? ` · ${d.description}` : ''}</p>
+                              <dl className="mt-2.5 space-y-1.5 text-xs">
+                                <div className="flex items-center justify-between gap-3"><dt className={MICRO}>Área</dt><dd className="font-semibold text-[#16263f]">{d.area || '—'}</dd></div>
+                                <div className="flex items-center justify-between gap-3"><dt className={MICRO}>Vence</dt>
+                                  <dd className="font-semibold tabular-nums text-[#16263f]">{d.days_remaining === 0 ? 'Hoje' : d.days_remaining === 1 ? 'Amanhã' : formatDate(d.deadline_date)}</dd></div>
+                                <div className="flex items-center justify-between gap-3"><dt className={MICRO}>Situação</dt>
+                                  <dd>{d.days_remaining === 0 ? <Pill tone="ambar">Vence hoje</Pill> : d.days_remaining <= 2 ? <Pill tone="azul">Em preparo</Pill> : <Pill tone="cinza">Programado</Pill>}</dd></div>
+                              </dl>
+                            </a>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </section>
                 )}
               </div>
-            </motion.div>
-          )}
 
-          {/* Upcoming Payments */}
-          {can('contracts.read') && (
-            <motion.div 
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.35 }}
-              className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:p-6"
-            >
-              <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-lg font-bold text-slate-900">Recebimentos Futuros</h3>
-                  <button 
-                    onClick={() => toggleVisibility('dashboard_upcoming')} 
-                    className={BTN_ICON}
-                  >
-                    {isVisible('dashboard_upcoming') ? <Eye size={16} /> : <EyeOff size={16} />}
-                  </button>
-                </div>
-                <div className="p-2 bg-emerald-50 rounded-lg text-emerald-500">
-                  <DollarSign size={20} />
-                </div>
-              </div>
-              
-              <div className="space-y-4">
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-slate-600">Próximos 7 dias:</span>
-                  <span className="text-sm font-bold font-mono">{formatCurrency(receivables7Days, isVisible('dashboard_upcoming'))}</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-slate-600">Próximos 15 dias:</span>
-                  <span className="text-sm font-bold font-mono">{formatCurrency(receivables15Days, isVisible('dashboard_upcoming'))}</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-slate-600">Próximos 30 dias:</span>
-                  <span className="text-sm font-bold font-mono">{formatCurrency(receivables30Days, isVisible('dashboard_upcoming'))}</span>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </div>
+              <div className="space-y-4 sm:space-y-5">
+                {/* Processos por área */}
+                {can('processes.read') && (
+                  <section className={cn(CARD, 'p-4 sm:p-5')}>
+                    <Filete />
+                    <h3 className="text-base font-extrabold text-[#16263f]">Processos por área</h3>
+                    <p className="mt-0.5 text-xs text-[#6f83a0]">{activeProcesses} processo(s) ativo(s) no total</p>
+                    {areaCounts.length === 0 ? (
+                      <EstadoVazio icon={Briefcase} titulo="Nenhum processo ativo"
+                        texto="Cadastre o primeiro processo para ver a distribuição por área aqui."
+                        acao={<a href="/processos" className={CTA}>Novo processo</a>} />
+                    ) : (
+                      <ul className="mt-3 divide-y divide-[#e8eef5]">
+                        {areaCounts.slice(0, 6).map(area => (
+                          <li key={area.name} className="py-3 first:pt-1 last:pb-0">
+                            <div className="flex items-baseline justify-between gap-3">
+                              <span className="min-w-0 truncate text-sm font-bold text-[#16263f]">{area.name}</span>
+                              <span className="shrink-0 text-sm font-bold tabular-nums text-[#16263f]">
+                                {area.value} <span className="font-semibold text-[#6f83a0]">· {activeProcesses > 0 ? Math.round((area.value / activeProcesses) * 100) : 0}%</span>
+                              </span>
+                            </div>
+                            <div className="mt-2 h-[7px] overflow-hidden rounded-full bg-[#edf2f9]">
+                              <motion.div initial={{ width: 0 }} animate={{ width: `${areaCounts[0].value > 0 ? (area.value / areaCounts[0].value) * 100 : 0}%` }}
+                                transition={{ duration: 0.7 }} className="h-full rounded-full bg-gradient-to-r from-blue-600 to-cyan-500" />
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </section>
+                )}
 
-        {/* Actionable Dashboard */}
-        <div className="grid grid-cols-1 gap-6">
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:p-6"
-          >
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-2">
-                <h3 className="text-lg font-bold text-slate-900">Pipeline de Receita Futura</h3>
-                <button 
-                  onClick={(e) => { e.preventDefault(); toggleVisibility('pipeline_revenue'); }} 
-                  className={BTN_ICON}
-                  title={isVisible('pipeline_revenue') ? "Ocultar valor" : "Mostrar valor"}
-                >
-                  {isVisible('pipeline_revenue') ? <Eye size={16} /> : <EyeOff size={16} />}
-                </button>
-              </div>
-              <div className="p-2 bg-blue-50 rounded-lg text-blue-600">
-                <Target size={20} />
-              </div>
-            </div>
+                {/* Publicações recentes */}
+                {can('publicacoes.read') && (
+                  <section className={cn(CARD, 'p-4 sm:p-5')}>
+                    <Filete />
+                    <div className="flex items-start justify-between gap-3">
+                      <h3 className="text-base font-extrabold text-[#16263f]">Publicações recentes</h3>
+                      <a href="/publicacoes" className="inline-flex min-h-[40px] items-center gap-1 text-sm font-bold text-blue-700 hover:underline md:min-h-0">
+                        Ver todas <ChevronRight size={15} />
+                      </a>
+                    </div>
+                    {data.publications.length === 0 ? (
+                      <EstadoVazio icon={Inbox} titulo="Nenhuma publicação nova"
+                        texto="Quando uma publicação chegar, ela aparece aqui para leitura e triagem."
+                        acao={<a href="/publicacoes" className={cn(BTN_OUTLINE, 'min-h-[40px]')}>Ver histórico</a>} />
+                    ) : (
+                      <ul className="mt-2 divide-y divide-[#e8eef5]">
+                        {data.publications.slice(0, 3).map((p: any) => (
+                          <li key={p.id}>
+                            <a href="/publicacoes" className="group flex min-h-[40px] items-start gap-3 py-3">
+                              <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] bg-[#edf5ff] text-blue-700"><Newspaper size={16} /></span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-sm font-bold text-[#16263f] group-hover:text-blue-700">
+                                  {p.document_type || p.communication_type || 'Publicação'}{p.client_name ? ` — ${p.client_name}` : ''}
+                                </span>
+                                <span className="mt-0.5 block truncate text-xs text-[#6f83a0]">
+                                  {[p.source, p.court, p.suggested_days ? `gera prazo de ${p.suggested_days} dias` : 'sem prazo novo'].filter(Boolean).join(' · ')}
+                                </span>
+                              </span>
+                              <span className="shrink-0 text-[11px] font-semibold text-slate-400">
+                                {p.publication_date ? formatDate(p.publication_date) : ''}
+                              </span>
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </section>
+                )}
 
-            <div className="flex-1 space-y-6">
-              <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Êxito Estimado ({formatPercent(currentWinRate)})</p>
-                <h4 className="break-words text-2xl font-bold text-blue-600 tracking-tight sm:text-3xl">
-                  {formatCurrency(estimatedFutureRevenue, isVisible('pipeline_revenue'))}
-                </h4>
-                <p className="text-xs text-slate-500 mt-1">
-                  De um total bruto de <span className="font-bold">{formatCurrency(totalGrossValue, isVisible('pipeline_revenue'))}</span> em lide.
-                </p>
-              </div>
-
-              <div className="space-y-3">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Distribuição por Área</p>
-                <div className="space-y-2">
-                  {topAreas.length > 0 ? topAreas.map((area, idx) => (
-                    <div key={idx} className="space-y-1">
-                      <div className="flex justify-between text-[10px] font-bold">
-                        <span className="min-w-0 flex-1 truncate text-slate-700">{area.name}</span>
-                        <span className="text-slate-500">{area.percent.toFixed(0)}%</span>
-                      </div>
-                      <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-                        <motion.div 
-                          initial={{ width: 0 }}
-                          animate={{ width: `${area.percent}%` }}
-                          transition={{ duration: 1, delay: 0.5 + (idx * 0.1) }}
-                          className={cn("h-full rounded-full", idx === 0 ? "bg-blue-500" : idx === 1 ? "bg-cyan-500" : "bg-violet-500")}
-                        />
+                {/* Alerta real */}
+                {can('receivables.read') && overdueInstallmentsRaw.length > 0 && (
+                  <section className="rounded-[18px] border border-amber-200 bg-amber-50 p-4 sm:p-5">
+                    <div className="flex items-start gap-3">
+                      <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] bg-amber-100 text-amber-700"><AlertTriangle size={16} /></span>
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-extrabold text-amber-900">{overdueInstallmentsRaw.length} parcela(s) em atraso</h3>
+                        <p className="mt-0.5 text-xs leading-relaxed text-amber-800">
+                          Somam {formatCurrency(overdueTotal, isVisible('dashboard_overdue'))}. Vale cobrar hoje para não deixar o atraso crescer.
+                        </p>
+                        <a href="/contas-a-receber" className="mt-3 inline-flex min-h-[40px] items-center rounded-[12px] border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-amber-800 transition hover:bg-amber-100">
+                          Ver parcelas
+                        </a>
                       </div>
                     </div>
-                  )) : (
-                    <p className="text-[10px] text-slate-400 italic">Nenhum dado disponível</p>
-                  )}
-                </div>
+                  </section>
+                )}
               </div>
             </div>
 
-            <div className="mt-6 pt-4 border-t border-slate-100">
-              <div className="flex items-center gap-2 text-[10px] font-bold text-emerald-600 bg-emerald-50 p-2 rounded-lg">
-                <TrendingUp size={14} />
-                <span>Patrimônio Jurídico Ativo</span>
+            {/* Acesso rápido */}
+            <section aria-label="Acesso rápido">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8">
+                {[
+                  { label: 'Novo cliente', icon: Users, href: '/clientes', show: can('clients.read') },
+                  { label: 'Novo processo', icon: FileText, href: '/processos', show: can('processes.read') },
+                  { label: 'Publicações', icon: Newspaper, href: '/publicacoes', show: can('publicacoes.read') },
+                  { label: 'Prazos', icon: CalendarClock, href: '/prazos', show: can('prazos.read') },
+                  { label: 'Lançar receita', icon: DollarSign, href: '/contas-a-receber', show: can('receivables.read') },
+                  { label: 'Nova despesa', icon: Wallet, href: '/fluxo-caixa', show: can('cashflow.read') },
+                  { label: 'Contratos', icon: Briefcase, href: '/contratos', show: can('contracts.read') },
+                  { label: 'Relatórios', icon: TrendingUp, href: '/relatorios', show: can('reports.read') },
+                ].filter(a => a.show).map(action => (
+                  <a key={action.label} href={action.href} title={action.label} className={cn(BTN_OUTLINE, 'min-h-[40px] min-w-0')}>
+                    <span className="shrink-0 rounded-md bg-[#edf5ff] p-1 text-blue-700"><action.icon size={14} /></span>
+                    <span className="truncate text-xs font-semibold text-slate-700">{action.label}</span>
+                  </a>
+                ))}
               </div>
-            </div>
-          </motion.div>
-        </div>
+            </section>
 
-        <SectionHeader id="relatorios" title="Análise e relatórios" subtitle="Pareceres, riscos e demonstrativos" />
-
-        {/* AI Insights & Risk Analysis */}
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 sm:gap-6">
-          {/* AI Insight Card */}
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="bg-gradient-to-br from-blue-600 to-violet-700 p-4 rounded-2xl border border-blue-500 shadow-xl xl:col-span-2 text-white relative overflow-hidden sm:p-6"
-          >
-            <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
-              <Sparkles size={120} />
-            </div>
-            
-            <div className="flex items-center justify-between mb-6 relative z-10">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-white/20 backdrop-blur-md rounded-lg">
-                  <BrainCircuit size={20} />
-                </div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-lg font-bold">Parecer Estratégico</h3>
-                  <button 
-                    onClick={(e) => { e.preventDefault(); toggleVisibility('dashboard_insight'); }} 
-                    className={BTN_ICON}
-                    title={isVisible('dashboard_insight') ? "Ocultar valor" : "Mostrar valor"}
-                  >
-                    {isVisible('dashboard_insight') ? <Eye size={16} /> : <EyeOff size={16} />}
-                  </button>
-                </div>
+            {/* Prioridades de hoje */}
+            <section>
+              <h3 className="text-base font-extrabold text-[#16263f]">Prioridades de hoje</h3>
+              <p className="mt-0.5 text-xs text-[#6f83a0]">Indicadores que exigem atenção imediata</p>
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+                <MemoTodayFocusWidget />
+                <MemoLiquidityGapCard gap={totalReceivable - overdueTotal} isVisible={isVisible('dashboard_liquidity')} toggleVisibility={() => toggleVisibility('dashboard_liquidity')} />
+                <MemoStuckProcessesCard count={stuckInProtocol + stuckInJudicial} onAction={() => { window.location.href = '/processos' }} />
+                <MemoDefaultRiskCard riskAmount={overdueTotal} count={overdueInstallmentsRaw.length} onAction={() => { window.location.href = '/contas-a-receber' }} />
+                <MemoGPSDashboardCard />
+                <MemoProcessVelocityCard />
+                <MemoCashFlowForecastCard />
+                <MemoAreaEfficiencyCard />
               </div>
-              <button 
-                onClick={generateRuleBasedInsight}
-                disabled={isGeneratingInsight}
-                className="flex min-h-[40px] shrink-0 items-center gap-2 rounded-lg bg-white/20 px-3 py-1.5 text-xs font-bold backdrop-blur-md transition-all hover:bg-white/30 md:min-h-0"
-              >
-                {isGeneratingInsight ? <div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <RotateCcw size={14} />}
-                Recalcular
-              </button>
-            </div>
+            </section>
 
-            <div className="relative z-10 min-h-[100px]">
-              {aiInsight ? (
-                <div className="prose prose-invert prose-sm max-w-none">
-                  <p className="text-blue-50 leading-relaxed whitespace-pre-wrap">{aiInsight}</p>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center justify-center py-8 gap-3">
-                  <div className="w-8 h-8 border-4 border-white/30 border-t-white rounded-full animate-spin" />
-                  <p className="text-sm font-medium text-blue-100">Gerando insights estratégicos...</p>
-                </div>
-              )}
-            </div>
-          </motion.div>
-
-          {/* Churn Risk Card */}
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm sm:p-6"
-          >
-            <div className="flex items-center justify-between gap-2 mb-4 sm:mb-6">
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="shrink-0 p-2 bg-rose-50 text-rose-600 rounded-lg">
-                  <ShieldAlert size={20} />
-                </div>
-                <h3 className="text-lg font-bold text-slate-900">Risco de Abandono</h3>
-              </div>
-              <span className="shrink-0 whitespace-nowrap text-xs font-bold text-rose-600 bg-rose-50 px-2 py-1 rounded-lg">
-                {churnRiskProcesses.length} Críticos
-              </span>
-            </div>
-
-            <div className="space-y-3">
-              {churnRiskProcesses.length > 0 ? (
-                churnRiskProcesses.map((p: any) => (
-                  <div key={p.id} className="p-3 rounded-xl border border-slate-100 hover:border-rose-200 transition-colors group">
-                    <div className="flex items-center justify-between mb-1">
-                      <p className="text-sm font-bold text-slate-900 truncate flex-1">{p.number}</p>
-                      <span className="shrink-0 whitespace-nowrap text-[10px] font-bold text-rose-500 uppercase">Sem Movimentação</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <p className="text-xs text-slate-500 truncate">{p.client}</p>
-                      <p className="text-[10px] text-slate-400">
-                        {p.last_update ? `${Math.floor((new Date().getTime() - new Date(p.last_update).getTime()) / (1000 * 60 * 60 * 24))} dias` : 'Nunca'}
-                      </p>
-                    </div>
+            {/* Gargalos + parecer */}
+            <div className="grid grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-3">
+              {can('processes.read') && (
+                <a href="/processos" className={cn(CARD, 'block p-4 transition-shadow hover:shadow-[0_16px_36px_rgba(20,35,70,.10)] sm:p-5')}>
+                  <Filete />
+                  <div className="flex items-center gap-3">
+                    <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-rose-50 text-rose-600"><Zap size={17} /></span>
+                    <h3 className="text-base font-extrabold text-[#16263f]">Gargalos no INSS</h3>
                   </div>
-                ))
-              ) : (
-                <div className="flex flex-col items-center justify-center py-12 text-slate-400 gap-2">
-                  <CheckCircle2 size={32} className="text-emerald-400" />
-                  <p className="text-sm font-medium">Todos os processos ativos</p>
-                </div>
+                  <p className="mt-4 text-[26px] font-extrabold leading-none text-rose-700">{stuckInProtocol}</p>
+                  <p className="mt-1.5 text-xs text-[#6f83a0]">contrato(s) parado(s) em protocolo, sem processo</p>
+                  <p className="mt-3 rounded-[12px] border border-[#e3e8f2] bg-[#f9fbfe] p-3 text-xs leading-relaxed text-[#556a80]">
+                    Considere Mandado de Segurança para protocolos com mais de 45 dias sem resposta.
+                  </p>
+                </a>
               )}
+              {can('processes.read') && (
+                <a href="/processos" className={cn(CARD, 'block p-4 transition-shadow hover:shadow-[0_16px_36px_rgba(20,35,70,.10)] sm:p-5')}>
+                  <Filete />
+                  <div className="flex items-center gap-3">
+                    <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-[#edf5ff] text-blue-700"><Scale size={17} /></span>
+                    <h3 className="text-base font-extrabold text-[#16263f]">Gargalos na Justiça</h3>
+                  </div>
+                  <p className="mt-4 text-[26px] font-extrabold leading-none text-blue-700">{stuckInJudicial}</p>
+                  <p className="mt-1.5 text-xs text-[#6f83a0]">contrato(s) com processo aberto sem conclusão</p>
+                  <p className="mt-3 rounded-[12px] border border-[#e3e8f2] bg-[#f9fbfe] p-3 text-xs leading-relaxed text-[#556a80]">
+                    Verifique processos parados há mais de 30 dias na mesma fase.
+                  </p>
+                </a>
+              )}
+              <section className={cn(CARD, 'p-4 sm:p-5')}>
+                <Filete />
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-base font-extrabold text-[#16263f]">Parecer do escritório</h3>
+                  <span className="flex items-center gap-1">
+                    <button type="button" aria-label={isVisible('dashboard_insight') ? 'Ocultar valores do parecer' : 'Mostrar valores do parecer'}
+                      onClick={() => toggleVisibility('dashboard_insight')} className={BTN_ICON}>
+                      {isVisible('dashboard_insight') ? <Eye size={16} /> : <EyeOff size={16} />}
+                    </button>
+                    <button type="button" onClick={gerarParecer} disabled={gerandoParecer}
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[10px] px-2 text-xs font-bold text-blue-700 hover:bg-[#f6faff] md:min-h-0 md:py-1.5">
+                      {gerandoParecer ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />} Recalcular
+                    </button>
+                  </span>
+                </div>
+                {parecer ? (
+                  <div className="mt-3 space-y-3">
+                    {parecer.split('\n\n').map((linha, i) => (
+                      <p key={i} className="border-l-2 border-blue-200 pl-3 text-[13px] leading-relaxed text-[#556a80]">{linha}</p>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-3 flex items-center gap-2 text-sm text-[#6f83a0]"><Loader2 size={15} className="animate-spin" /> Preparando o parecer…</p>
+                )}
+              </section>
             </div>
-            
-            {churnRiskProcesses.length > 0 && (
-              <button className="min-h-[44px] w-full mt-4 py-2 text-xs font-bold text-blue-600 hover:bg-blue-50 rounded-lg transition-colors md:min-h-0">
-                Ver todos os riscos
-              </button>
+
+            {/* Auditoria */}
+            {can('audit.read') && (
+              <section className={cn(CARD, 'p-4 sm:p-5')}>
+                <Filete />
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-base font-extrabold text-[#16263f]">Atividades recentes</h3>
+                    <p className="mt-0.5 text-xs text-[#6f83a0]">Últimas alterações registradas</p>
+                  </div>
+                  <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-[#edf5ff] text-blue-700"><Clock size={17} /></span>
+                </div>
+                {data.auditLogs.length === 0 ? (
+                  <EstadoVazio icon={Database} titulo="Nenhuma atividade registrada"
+                    texto="Quando algo for alterado no sistema, o registro aparece aqui." />
+                ) : (
+                  <ul className="mt-3 divide-y divide-[#e8eef5]">
+                    {data.auditLogs.map((log: any) => (
+                      <li key={log.id} className="flex min-h-[40px] items-center gap-3 py-3">
+                        <span className={cn('grid h-8 w-8 shrink-0 place-items-center rounded-[10px]',
+                          log.action === 'INSERT' ? 'bg-emerald-50 text-emerald-700' : log.action === 'UPDATE' ? 'bg-amber-50 text-amber-700' : 'bg-rose-50 text-rose-700')}>
+                          {log.action === 'INSERT' ? <CheckCircle2 size={15} /> : log.action === 'UPDATE' ? <TrendingUp size={15} /> : <AlertTriangle size={15} />}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm text-[#16263f]">
+                            <strong>{log.performer?.name || 'Sistema'}</strong> · {(actionTranslations[log.action] || log.action).toLowerCase()} em <strong>{tableTranslations[log.table_name] || log.table_name}</strong>
+                          </span>
+                          <span className="block truncate text-xs text-[#6f83a0]">Registro #{log.record_id} · {new Date(log.performed_at).toLocaleString('pt-BR')}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
             )}
-          </motion.div>
-        </div>
-
-        <DashboardCharts
-          user={user}
-          mixData={mixData}
-          revenueChartData={revenueChartData}
-          cashFlowProjectionData={cashFlowProjectionData}
-          profitabilityByArea={profitabilityByArea}
-          areaChartData={areaChartData}
-          statusChartData={statusChartData}
-          instStatusChartData={instStatusChartData}
-          inssSuccessData={inssSuccessData}
-          leadTime={leadTime}
-          winRate={winRate}
-          inssSuccessRate={inssSuccessRate}
-          inssSuccessCount={inssSuccessCount}
-        />
-
-        <SectionHeader id="pessoas" title="Pessoas" subtitle="Aniversariantes e equipe" />
-
-        {/* Aniversariantes (secundário) */}
-        <MemoBirthdayWidget />
-
-        <SectionHeader id="auditoria" title="Auditoria" subtitle="Últimas alterações registradas" />
-
-        {/* Recent Activities Row */}
-        {can('audit.read') && (
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4 }}
-            className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm sm:p-6"
-          >
-            <div className="flex items-center justify-between mb-4 sm:mb-6">
-              <h3 className="text-lg font-bold text-slate-900">Atividades Recentes</h3>
-              <div className="p-2 bg-blue-50 rounded-lg text-blue-500">
-                <Clock size={20} />
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              {data.auditLogs.length > 0 ? (
-                data.auditLogs.map((log: any) => (
-                  <div key={log.id} className="flex items-center gap-4 p-3 hover:bg-slate-50 rounded-xl transition-colors border border-transparent hover:border-slate-100">
-                    <div className={`p-2 rounded-lg shrink-0 ${
-                      log.action === 'INSERT' ? 'bg-emerald-100 text-emerald-700' :
-                      log.action === 'UPDATE' ? 'bg-amber-100 text-amber-700' :
-                      'bg-rose-100 text-rose-700'
-                    }`}>
-                      {log.action === 'INSERT' && <CheckCircle2 size={16} />}
-                      {log.action === 'UPDATE' && <TrendingUp size={16} />}
-                      {log.action === 'DELETE' && <AlertOctagon size={16} />}
-                    </div>
-                    
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-slate-900 truncate">
-                        <span className="font-bold">{log.performer?.name || 'Sistema'}</span> {actionTranslations[log.action]?.toLowerCase()} em <span className="font-bold">{tableTranslations[log.table_name] || log.table_name}</span>
-                      </p>
-                      <p className="mt-0.5 break-words text-xs text-slate-500">
-                        ID do registro: #{log.record_id} • {new Date(log.performed_at).toLocaleString('pt-BR')}
-                      </p>
-                    </div>
-
-                    <div className="shrink-0 text-xs font-medium text-slate-400 whitespace-nowrap">
-                      {new Date(log.performed_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <div className="flex flex-col items-center justify-center py-8 text-slate-400 gap-2">
-                  <Database size={32} className="text-slate-200" />
-                  <p className="text-sm font-medium">Nenhuma atividade registrada</p>
-                </div>
-              )}
-            </div>
-          </motion.div>
+          </div>
         )}
 
+        {aba === 'financeiro' && (
+          <div className="space-y-4 sm:space-y-5">
+            <div className="grid grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-3">
+              {/* Fluxo do mês */}
+              {can('cashflow.read') && (
+                <section className={cn(CARD, 'p-4 sm:p-5 xl:col-span-2')}>
+                  <Filete />
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-base font-extrabold text-[#16263f]">Fluxo do mês</h3>
+                      <p className="mt-0.5 text-xs text-[#6f83a0]">Recebido, a receber e em atraso em {nomeMes}</p>
+                    </div>
+                    <Pill tone={currentMonthRevenue - currentMonthExpense >= 0 ? 'verde' : 'vermelho'}>
+                      {currentMonthRevenue - currentMonthExpense >= 0 ? 'Saldo positivo' : 'Saldo negativo'}
+                    </Pill>
+                  </div>
+                  <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    {[
+                      { label: 'Recebido', value: currentMonthRevenue, tone: 'text-emerald-700' },
+                      { label: 'A receber', value: aReceberMes, tone: 'text-blue-700' },
+                      { label: 'Em atraso', value: overdueTotal, tone: 'text-amber-700' },
+                    ].map(item => (
+                      <div key={item.label} className="rounded-[14px] border border-[#e3e8f2] bg-[#f9fbfe] p-3.5">
+                        <p className={MICRO}>{item.label}</p>
+                        <p className={cn('mt-1.5 truncate text-lg font-extrabold tabular-nums', item.tone)}>
+                          {formatCurrency(item.value, isVisible('dashboard_fluxo_mes'))}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="mt-3 text-xs text-[#6f83a0]">
+                    Saídas do mês: {formatCurrency(currentMonthExpense, isVisible('dashboard_fluxo_mes'))} · saldo do mês: {formatCurrency(currentMonthRevenue - currentMonthExpense, isVisible('dashboard_fluxo_mes'))}
+                  </p>
+                </section>
+              )}
+
+              {/* Meta mensal */}
+              {can('contracts.read') && (
+                <section className={cn(CARD, 'p-4 sm:p-5')}>
+                  <Filete />
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="flex items-center gap-2 text-base font-extrabold text-[#16263f]">
+                        <Target className="text-blue-600" size={18} /> Meta mensal
+                      </h3>
+                      <p className="mt-0.5 text-xs text-[#6f83a0]">Progresso por recebimentos reais</p>
+                    </div>
+                    <button type="button" aria-label={isVisible('dashboard_goal') ? 'Ocultar meta' : 'Mostrar meta'}
+                      onClick={() => toggleVisibility('dashboard_goal')} className={BTN_ICON}>
+                      {isVisible('dashboard_goal') ? <Eye size={16} /> : <EyeOff size={16} />}
+                    </button>
+                  </div>
+                  <p className="mt-4 text-[26px] font-extrabold leading-none text-[#16263f]">
+                    {isVisible('dashboard_goal') ? `${goalProgress.toFixed(1)}%` : '•••%'}
+                  </p>
+                  <p className="mt-1.5 text-xs text-[#6f83a0]">da meta de {formatCurrency(monthlyGoal, isVisible('dashboard_goal'))}</p>
+                  <div className="mt-4 h-3 overflow-hidden rounded-full bg-[#edf2f9]">
+                    <motion.div initial={{ width: 0 }} animate={{ width: `${goalProgress}%` }} transition={{ duration: 0.9 }}
+                      className="h-full rounded-full bg-gradient-to-r from-blue-600 to-cyan-500" />
+                  </div>
+                  <div className="mt-2 flex justify-between text-[11px] font-semibold text-[#6f83a0]">
+                    <span>R$ 0</span><span>{formatCurrency(monthlyGoal, isVisible('dashboard_goal'))}</span>
+                  </div>
+                </section>
+              )}
+            </div>
+
+            {/* Indicadores financeiros */}
+            <section className="grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="Indicadores financeiros">
+              {can('contracts.read') && (
+                <KpiCard label="Ticket médio" value={formatCurrency(averageTicket)} icon={DollarSign} href="/contratos"
+                  privacyKey="dashboard_ticket" pill={`${data.contracts.length} contrato(s)`} pillTone="azul" note="valor médio por contrato" />
+              )}
+              {can('contracts.read') && (
+                <KpiCard label="Impacto social" value={formatCurrency(socialImpactValue)} icon={Heart} href="/contratos"
+                  privacyKey="dashboard_social" pill={`${proBonoContracts.length} pro bono`} pillTone="verde" note="em contratos pro bono" />
+              )}
+              {can('contracts.read') && (
+                <KpiCard label="Financiados" value={String(financedContracts.length)} icon={TrendingUp} href="/contratos"
+                  privacyKey="dashboard_financiados" pill={formatCurrency(financedBalance, isVisible('dashboard_financiados'))} pillTone="azul" note="saldo financiado" />
+              )}
+              {can('contracts.read') && (
+                <KpiCard label="Inadimplência" value={`${defaultRate.toFixed(1)}%`} icon={AlertTriangle} href="/contas-a-receber"
+                  privacyKey="dashboard_inadimplencia" pill={`${overdueInstallmentsRaw.length} parcela(s)`}
+                  pillTone={overdueInstallmentsRaw.length > 0 ? 'ambar' : 'verde'} note="sobre o total a receber" />
+              )}
+            </section>
+
+            <div className="grid grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-2">
+              {can('contracts.read') && (
+                <section className={cn(CARD, 'p-4 sm:p-5')}>
+                  <Filete />
+                  <h3 className="text-base font-extrabold text-[#16263f]">Parcelas em atraso</h3>
+                  {overdueList.length === 0 ? (
+                    <EstadoVazio icon={CheckCircle2} titulo="Nenhuma parcela em atraso"
+                      texto="Quando uma parcela vencer sem pagamento, ela aparece aqui para cobrança." />
+                  ) : (
+                    <ul className="mt-2 divide-y divide-[#e8eef5]">
+                      {overdueList.map((i: any) => (
+                        <li key={i.id}>
+                          <a href="/contas-a-receber" className="flex min-h-[40px] items-center justify-between gap-3 py-3">
+                            <span className="min-w-0">
+                              <span className="block truncate text-sm font-bold text-[#16263f]">{i.clientName}</span>
+                              <span className="block text-xs text-[#6f83a0]">Parcela {i.installmentNumber} · venceu em {formatDate(i.dueDate)}</span>
+                            </span>
+                            <span className="shrink-0 text-sm font-extrabold tabular-nums text-amber-700">
+                              {formatCurrency(i.saldo, isVisible('dashboard_overdue'))}
+                            </span>
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              )}
+              {can('contracts.read') && (
+                <section className={cn(CARD, 'p-4 sm:p-5')}>
+                  <Filete />
+                  <h3 className="text-base font-extrabold text-[#16263f]">Próximos recebimentos</h3>
+                  <ul className="mt-3 space-y-3">
+                    {[
+                      { label: 'Próximos 7 dias', value: receivables7Days },
+                      { label: 'Próximos 15 dias', value: receivables15Days },
+                      { label: 'Próximos 30 dias', value: receivables30Days },
+                    ].map(item => (
+                      <li key={item.label} className="flex min-h-[40px] items-center justify-between gap-3 rounded-[14px] border border-[#e3e8f2] bg-[#f9fbfe] px-3.5 py-2.5">
+                        <span className="text-sm font-semibold text-[#556a80]">{item.label}</span>
+                        <span className="text-sm font-extrabold tabular-nums text-[#16263f]">{formatCurrency(item.value, isVisible('dashboard_upcoming'))}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-4 border-t border-[#e8eef5] pt-4">
+                    <p className={MICRO}>Receita futura estimada</p>
+                    <p className="mt-1.5 text-xl font-extrabold text-blue-700">{formatCurrency(estimatedFutureRevenue, isVisible('pipeline_revenue'))}</p>
+                    <p className="mt-1 text-xs text-[#6f83a0]">
+                      De {formatCurrency(totalGrossValue, isVisible('pipeline_revenue'))} em contratos de processos ativos, pela taxa de êxito atual de {formatPercent(currentWinRate)}.
+                    </p>
+                  </div>
+                </section>
+              )}
+            </div>
+
+            {/* Risco de abandono */}
+            {can('processes.read') && (
+              <section className={cn(CARD, 'p-4 sm:p-5')}>
+                <Filete />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-base font-extrabold text-[#16263f]">Processos sem movimentação</h3>
+                  <Pill tone={churnRiskProcesses.length > 0 ? 'vermelho' : 'verde'}>
+                    {churnRiskProcesses.length > 0 ? `${churnRiskProcesses.length} para olhar` : 'Todos ativos'}
+                  </Pill>
+                </div>
+                {churnRiskProcesses.length === 0 ? (
+                  <EstadoVazio icon={CheckCircle2} titulo="Todos os processos ativos"
+                    texto="Nenhum processo ativo está há mais de 30 dias sem movimentação." />
+                ) : (
+                  <ul className="mt-2 divide-y divide-[#e8eef5]">
+                    {churnRiskProcesses.map((p: any) => (
+                      <li key={p.id}>
+                        <a href={`/processos/${p.id}`} className="flex min-h-[40px] items-center justify-between gap-3 py-3">
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm font-bold text-[#16263f]">{p.number}</span>
+                            <span className="block truncate text-xs text-[#6f83a0]">{p.client || 'Sem cliente'}</span>
+                          </span>
+                          <span className="shrink-0 text-xs font-bold text-rose-600">
+                            {p.last_update ? `${Math.floor((Date.now() - new Date(p.last_update).getTime()) / 86400000)} dias` : 'sem registro'}
+                          </span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )}
+
+            <DashboardCharts
+              user={user}
+              mixData={mixData}
+              revenueChartData={revenueChartData}
+              cashFlowProjectionData={cashFlowProjectionData}
+              profitabilityByArea={profitabilityByArea}
+              areaChartData={areaCounts}
+              statusChartData={statusChartData}
+              instStatusChartData={instStatusChartData}
+              inssSuccessData={inssSuccessData}
+              leadTime={leadTime}
+              winRate={winRate}
+              inssSuccessRate={inssSuccessRate}
+              inssSuccessCount={inssSuccessCount}
+            />
+          </div>
+        )}
+
+        {aba === 'agenda' && (
+          <div className="space-y-4 sm:space-y-5">
+            <section className={cn(CARD, 'p-4 sm:p-5')}>
+              <Filete />
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-base font-extrabold text-[#16263f]">Agenda da semana</h3>
+                  <p className="mt-0.5 text-xs text-[#6f83a0]">Prazos dos próximos 7 dias, agrupados por dia</p>
+                </div>
+                <a href="/calendario" className="inline-flex min-h-[40px] items-center gap-1 text-sm font-bold text-blue-700 hover:underline md:min-h-0">
+                  Abrir calendário <ChevronRight size={15} />
+                </a>
+              </div>
+              {deadlinesSemana.length === 0 ? (
+                <EstadoVazio icon={Calendar} titulo="Semana livre"
+                  texto="Nenhum prazo vence nos próximos 7 dias. Quando houver compromisso, ele aparece aqui por dia."
+                  acao={<a href="/prazos" className={CTA}>Novo compromisso</a>} />
+              ) : (
+                <div className="mt-4 space-y-5">
+                  {Array.from(new Set(deadlinesSemana.map((d: any) => d.deadline_date))).map(dia => (
+                    <div key={dia}>
+                      <p className="flex items-center gap-3">
+                        <span className={MICRO}>
+                          {dia === todayStr ? 'Hoje' : new Date(dia + 'T00:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'numeric' })}
+                        </span>
+                        <span className="h-px flex-1 bg-[#e8eef5]" />
+                      </p>
+                      <ul className="mt-2 divide-y divide-[#e8eef5]">
+                        {deadlinesSemana.filter((d: any) => d.deadline_date === dia).map((d: any) => (
+                          <li key={d.id}>
+                            <a href={`/processos/${d.process_id}`} className="flex min-h-[40px] items-center gap-3 py-3">
+                              <span className="shrink-0 rounded-[10px] bg-[#edf5ff] px-2.5 py-1.5 text-xs font-extrabold tabular-nums text-blue-700">
+                                {formatDate(d.deadline_date)}
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-sm font-bold text-[#16263f]">{d.client_name}</span>
+                                <span className="block truncate text-xs text-[#6f83a0]">{d.description || d.process_number}{d.area ? ` · ${d.area}` : ''}</span>
+                              </span>
+                              {d.days_remaining === 0 ? <Pill tone="ambar">Hoje</Pill> : <Pill tone="azul">Programado</Pill>}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <div className="grid grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-3">
+              <div className="xl:col-span-1"><MemoTodayFocusWidget /></div>
+              <section className={cn(CARD, 'p-3 sm:p-5 xl:col-span-2')}>
+                <Filete />
+                <MemoTaskKanban />
+              </section>
+            </div>
+            <MemoBirthdayWidget />
+          </div>
+        )}
       </div>
+
+      {/* Navegação inferior do celular (mockup aprovado) */}
+      <nav aria-label="Navegação principal"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#e3e8f2] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+        <div className="flex">
+          {[
+            { label: 'Painel', icon: LayoutDashboard, href: '/', ativo: true, show: true },
+            { label: 'Processos', icon: Briefcase, href: '/processos', ativo: false, show: can('processes.read') },
+            { label: 'Prazos', icon: CalendarClock, href: '/prazos', ativo: false, show: can('prazos.read') },
+            { label: 'Publicações', icon: Newspaper, href: '/publicacoes', ativo: false, show: can('publicacoes.read') },
+            { label: 'Mais', icon: MoreHorizontal, href: '/configuracoes', ativo: false, show: true },
+          ].filter(i => i.show).map(item => (
+            <a key={item.label} href={item.href} aria-current={item.ativo ? 'page' : undefined}
+              className={cn('flex min-h-[48px] flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10px] font-bold',
+                item.ativo ? 'text-blue-700' : 'text-[#6f83a0]')}>
+              <item.icon size={20} />
+              <span className="truncate">{item.label}</span>
+            </a>
+          ))}
+        </div>
+      </nav>
       <MemoGlobalActionCenter />
     </DashboardLayout>
   )
