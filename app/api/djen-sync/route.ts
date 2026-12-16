@@ -61,6 +61,39 @@ async function fetchWithRetry(filters: DjenSyncFilters) {
   throw new Error('Não foi possível consultar o DJEN.')
 }
 
+/**
+ * Processos do escopo (environment + organization) paginados de verdade:
+ * páginas de 1.000 com range e total exato, sem teto silencioso. Se o total
+ * mudar durante a leitura, avisa no log em vez de fingir completude.
+ */
+async function fetchAllProcesses(
+  client: ReturnType<typeof createServiceRoleClient>,
+  environment: string,
+  organizationId: string | null,
+): Promise<{ rows: any[]; total: number }> {
+  const pageSize = 1000
+  const rows: any[] = []
+  let total = 0
+  for (let from = 0; ; from += pageSize) {
+    let query = client
+      .from('processes')
+      .select('id, number', { count: 'exact' })
+      .eq('environment', environment)
+      .order('id', { ascending: true })
+      .range(from, from + pageSize - 1)
+    if (organizationId) query = query.eq('organization_id', organizationId)
+    const { data, error, count } = await query
+    if (error) throw error
+    if (from === 0) total = count ?? 0
+    rows.push(...(data || []))
+    if (!data || data.length < pageSize || rows.length >= total) break
+  }
+  if (rows.length !== total) {
+    console.warn(`[djen-sync] processos lidos ${rows.length} de ${total} no escopo ${environment}; total mudou durante a leitura.`)
+  }
+  return { rows, total }
+}
+
 export async function POST(req: Request) {
   let logId: number | null = null
   let environment = 'production'
@@ -236,24 +269,16 @@ export async function POST(req: Request) {
       await sleep(400)
     }
 
-    let processesQuery = client
-      .from('processes')
-      .select('id, number')
-      .eq('environment', environment)
-      .limit(10000)
-    if (ctx.organizationId) processesQuery = processesQuery.eq('organization_id', ctx.organizationId)
-    let { data: processRows, error: processError } = await processesQuery
-    if (processError && ctx.organizationId && isMissingOrganizationIdColumn(processError)) {
-      const retry = await client
-        .from('processes')
-        .select('id, number')
-        .eq('environment', environment)
-        .limit(10000)
-      processRows = retry.data as any
-      processError = retry.error as any
+    let processRows: any[]
+    try {
+      processRows = (await fetchAllProcesses(client, environment, ctx.organizationId)).rows
+    } catch (processError: any) {
+      if (ctx.organizationId && isMissingOrganizationIdColumn(processError)) {
+        processRows = (await fetchAllProcesses(client, environment, null)).rows
+      } else {
+        throw new Error(`Não foi possível consultar os processos: ${processError.message}`)
+      }
     }
-
-    if (processError) throw new Error(`Não foi possível consultar os processos: ${processError.message}`)
 
     const processByNumber = new Map<string, number>()
     ;(processRows || []).forEach((process: any) => {
