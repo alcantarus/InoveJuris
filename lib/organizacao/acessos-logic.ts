@@ -516,6 +516,37 @@ export const slugsCofreDaArea = (codigo: string) => [
 ]
 
 /**
+ * Slugs do cofre existentes no catálogo GLOBAL de permissões.
+ * `public.permissions.slug` é único global (permissions_slug_key):
+ * environment/organization_id na linha são registro de origem, não escopo
+ * do catálogo. O isolamento mora na concessão (vínculo pessoa ×
+ * organização × ambiente), nunca na existência do slug — por isso slug
+ * criado em production vale como catálogo também em homologação.
+ */
+export function slugsCofreDoCatalogo(
+  linhas: Array<{ slug?: unknown }> | null | undefined
+): string[] {
+  return Array.from(
+    new Set(
+      (linhas || [])
+        .map((r) => String(r?.slug ?? ''))
+        .filter(ehSlugCofre)
+    )
+  ).sort()
+}
+
+/** Slugs do cofre pedidos que ainda não existem no catálogo global. */
+export function slugsCofreFaltantes(
+  alvo: Iterable<string>,
+  existentesNoCatalogo: Iterable<string>
+): string[] {
+  const existentes = new Set(existentesNoCatalogo)
+  return Array.from(alvo).filter(
+    (slug) => ehSlugCofre(slug) && !existentes.has(slug)
+  )
+}
+
+/**
  * Liga/desliga o cadeado do cofre de UMA área jurídica sobre o alvo.
  * Ligar concede revelar (.read) e, se mexer, também trocar/cadastrar
  * (.update). Perfil pronto nunca liga isto: é concessão pessoa a pessoa.

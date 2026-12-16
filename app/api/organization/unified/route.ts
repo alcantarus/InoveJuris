@@ -13,8 +13,9 @@ import {
   CATALOGO_SLUGS,
   MINOR_SLUG,
   diffAcesso,
-  ehSlugCofre,
   excecoesExplicitas,
+  slugsCofreDoCatalogo,
+  slugsCofreFaltantes,
 } from '@/lib/organizacao/acessos-logic'
 
 export const runtime = 'nodejs'
@@ -307,28 +308,32 @@ export async function POST(request: Request) {
         : []
       if (userIds.length === 0) return fail('Escolha ao menos uma pessoa.')
       if (userIds.length > 50) return fail('Aplique a no máximo 50 pessoas por vez.')
-      // Cadeados do cofre (vault.<area>.*) são slugs dinâmicos: só entram
-      // como gerenciados os que já existem em permissions neste escopo
-      // (organização + ambiente). Antes do SQL do cofre, conceder cofre
-      // falha com causa legível em vez de fingir sucesso.
+      // Cadeados do cofre (vault.<area>.*) são slugs dinâmicos do catálogo
+      // GLOBAL de permissões: permissions.slug é único global
+      // (permissions_slug_key) e environment/organization_id da linha são
+      // só registro de origem. Filtrar o catálogo por organização/ambiente
+      // escondia slugs criados em production ao liberar em homologação.
+      // O isolamento continua na concessão: app_unified_set_access grava
+      // por pessoa × organização, no ambiente da organização alvo conferido
+      // acima — outra organização não ganha nada. Antes do SQL do cofre,
+      // conceder cofre falha com causa legível em vez de fingir sucesso.
       const service = createServiceRoleClient()
-      const { data: slugsCofreRows } = await service
+      const { data: slugsCofreRows, error: slugsCofreError } = await service
         .from('permissions')
         .select('slug')
-        .eq('organization_id', organizationId)
-        .eq('environment', environment)
         .like('slug', 'vault.%')
-      const slugsCofreExistentes = Array.from(
-        new Set((slugsCofreRows || []).map((r: any) => String(r.slug)).filter(ehSlugCofre))
-      )
-      const cofrePedidoSemSql = alvo.filter(
-        (slug) => ehSlugCofre(slug) && !slugsCofreExistentes.includes(slug)
-      )
+      if (slugsCofreError) {
+        return fail('Não foi possível conferir os cadeados do cofre. Nada foi aplicado.', 500)
+      }
+      const slugsCofreExistentes = slugsCofreDoCatalogo(slugsCofreRows)
+      const cofrePedidoSemSql = slugsCofreFaltantes(alvo, slugsCofreExistentes)
       if (cofrePedidoSemSql.length) {
         return fail(
-          'Cofre por área aguardando SQL: os cadeados vault.* ainda não existem neste ' +
-          'escopo (organização/ambiente). Aplique docs/SQL-COFRE-POR-AREA-FORWARD-20261216.sql ' +
-          'no Supabase e tente de novo. Nada foi aplicado.'
+          'Cofre por área aguardando SQL: os cadeados ' +
+          cofrePedidoSemSql.join(', ') +
+          ' ainda não existem no catálogo de permissões. Aplique ' +
+          'docs/SQL-COFRE-POR-AREA-FORWARD-20261216.sql no Supabase e tente de novo. ' +
+          'Nada foi aplicado.'
         )
       }
       const { allow, deny } = excecoesExplicitas(alvo, slugsCofreExistentes)

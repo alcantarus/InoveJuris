@@ -31,6 +31,8 @@ import {
   resumoAreas,
   resumoFrase,
   rotuloPerfil,
+  slugsCofreDoCatalogo,
+  slugsCofreFaltantes,
   slugsDoNivel,
   traduzirHistorico,
   validadeConviteValida,
@@ -251,6 +253,56 @@ describe('F2: confirmação sempre que ganha sensível, de qualquer origem', () 
     expect(ganhosSensiveis(socio, socio)).toEqual([])
     const mexeProcessos = aplicarNivel(assistente(), area('processos'), 'operate', false)
     expect(ganhosSensiveis(assistente(), mexeProcessos)).toEqual([])
+  })
+})
+
+describe('catálogo global de permissões (slug único)', () => {
+  it('slug vault criado em production existe como catálogo para homologação', () => {
+    // Linhas reais do banco: slug único global, origem production/org A.
+    const catalogo = slugsCofreDoCatalogo([
+      { slug: 'vault.previdenciario.read' },
+      { slug: 'vault.previdenciario.update' },
+      { slug: 'vault.previdenciario.read' },
+      { slug: 'clients.read' },
+      { slug: 'vault.quebrado' },
+      { slug: null },
+    ])
+    expect(catalogo).toEqual([
+      'vault.previdenciario.read',
+      'vault.previdenciario.update',
+    ])
+    // Liberar em homologação (test, outra organização) não falta slug:
+    // a existência é do catálogo; o escopo é da concessão.
+    expect(
+      slugsCofreFaltantes(
+        ['clients.read', 'vault.previdenciario.read', 'vault.previdenciario.update'],
+        catalogo
+      )
+    ).toEqual([])
+  })
+
+  it('só acusa faltante o slug que não existe em lugar nenhum do catálogo', () => {
+    expect(
+      slugsCofreFaltantes(
+        ['vault.previdenciario.read', 'vault.nautico.read'],
+        ['vault.previdenciario.read']
+      )
+    ).toEqual(['vault.nautico.read'])
+  })
+
+  it('exceções explícitas concedem/negam vault existente só no alvo da pessoa', () => {
+    const existentes = slugsCofreDoCatalogo([{ slug: 'vault.previdenciario.read' }])
+    const { allow, deny } = excecoesExplicitas(
+      ['clients.read', 'vault.previdenciario.read'],
+      existentes
+    )
+    expect(allow).toContain('vault.previdenciario.read')
+    expect(deny).not.toContain('vault.previdenciario.read')
+    // Sem o slug no alvo, ele vai como negar explícito — outra pessoa/
+    // organização sem concessão continua sem cofre.
+    const sem = excecoesExplicitas(['clients.read'], existentes)
+    expect(sem.allow).not.toContain('vault.previdenciario.read')
+    expect(sem.deny).toContain('vault.previdenciario.read')
   })
 })
 
