@@ -186,6 +186,8 @@ export const saveGeneratedToAcervo: SaveToAcervoFn = async (input) => {
     {
       organizationSegmentIndex: destino.organizationSegmentIndex,
       organizationId: input.organizationId,
+      markerSeed: destino.markerSeed,
+      folderCache: destino.folderCache,
     }
   )
 

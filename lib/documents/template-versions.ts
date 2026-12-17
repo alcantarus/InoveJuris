@@ -133,6 +133,8 @@ export const saveTemplateFileToAcervo: SaveTemplateFileFn = async (input) => {
     {
       organizationSegmentIndex: destino.organizationSegmentIndex,
       organizationId: input.organizationId,
+      markerSeed: destino.markerSeed,
+      folderCache: destino.folderCache,
     }
   )
   const fileName = `${sanitizeSegment(input.templateName, 90)} - v${input.version}.docx`

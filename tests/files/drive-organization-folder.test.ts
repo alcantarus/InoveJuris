@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
+  chooseFolder,
+  ensureFolder,
   ensureFolderPath,
   ensureOrganizationFolder,
+  folderNameKey,
+  FOLDER_MARKER_PROPERTY,
   ORGANIZATION_FOLDER_PROPERTY,
 } from '@/lib/files/drive'
 
@@ -13,10 +17,18 @@ interface PastaFake {
   name: string
   parents: string[]
   appProperties?: Record<string, string>
+  createdTime?: string
+  trashed?: boolean
+  mimeType?: string
 }
 
-/** Drive falso mínimo: lista por nome+parente, cria e marca appProperties. */
-function driveFake(iniciais: PastaFake[]) {
+/**
+ * Drive falso mínimo com a semântica nova: lista as filhas do pai
+ * (sem filtro de nome), cria, marca appProperties e manda p/ lixeira.
+ * `invisiveis` simula o drive.file: pasta criada por outro cliente
+ * OAuth (legado) não aparece na listagem deste token.
+ */
+function driveFake(iniciais: PastaFake[], invisiveis: string[] = []) {
   const pastas = [...iniciais]
   const chamadas: Array<{ method: string; url: string; body?: any }> = []
   let sequencia = 0
@@ -30,12 +42,31 @@ function driveFake(iniciais: PastaFake[]) {
       json: async () => valor,
       headers: { get: () => null },
     })
-    if (method === 'GET') {
-      const q = decodeURIComponent(new URL(String(url)).searchParams.get('q') || '')
-      const nome = /name = '([^']*)'/.exec(q)?.[1]
+    const caminho = String(url)
+    if (method === 'GET' && caminho.includes('?q=')) {
+      const q = decodeURIComponent(new URL(caminho).searchParams.get('q') || '')
       const pai = /'([^']*)' in parents/.exec(q)?.[1]
       return json({
-        files: pastas.filter((p) => p.name === nome && p.parents.includes(pai || '')),
+        files: pastas
+          .filter((p) => !p.trashed && !invisiveis.includes(p.id))
+          .filter((p) => p.parents.includes(pai || ''))
+          .map((p) => ({ ...p, mimeType: 'application/vnd.google-apps.folder' })),
+      })
+    }
+    if (method === 'GET') {
+      const id = decodeURIComponent(caminho.split('/files/')[1].split('?')[0])
+      const pasta = pastas.find((p) => p.id === id && !invisiveis.includes(p.id))
+      if (!pasta) {
+        return {
+          ok: false, status: 404,
+          json: async () => ({ error: { message: 'File not found' } }),
+          headers: { get: () => null },
+        }
+      }
+      return json({
+        id: pasta.id, name: pasta.name, parents: pasta.parents,
+        trashed: Boolean(pasta.trashed),
+        mimeType: 'application/vnd.google-apps.folder',
       })
     }
     if (method === 'POST') {
@@ -45,14 +76,18 @@ function driveFake(iniciais: PastaFake[]) {
         name: body.name,
         parents: body.parents,
         appProperties: body.appProperties,
+        createdTime: `2026-12-17T19:00:0${sequencia}Z`,
       }
       pastas.push(pasta)
       return json({ id: pasta.id })
     }
     if (method === 'PATCH') {
-      const id = decodeURIComponent(String(url).split('/files/')[1].split('?')[0])
+      const id = decodeURIComponent(caminho.split('/files/')[1].split('?')[0])
       const pasta = pastas.find((p) => p.id === id)
-      if (pasta) pasta.appProperties = { ...pasta.appProperties, ...body.appProperties }
+      if (pasta && body?.appProperties) {
+        pasta.appProperties = { ...pasta.appProperties, ...body.appProperties }
+      }
+      if (pasta && body?.trashed === true) pasta.trashed = true
       return json({ id })
     }
     throw new Error(`método inesperado ${method}`)
@@ -125,5 +160,119 @@ describe('pasta da organização no Drive sem duplicar', () => {
     )
     expect(path).toBe('Acervo/InoveJuris Demonstração/Homologação/Clientes/Maria Silva (7)/Contratos')
     expect(fake.pastas.filter((p) => p.name.includes('(cf4c416b)'))).toHaveLength(0)
+  })
+})
+
+describe('duplicação "Produção (1)" de 17/12/2026', () => {
+  it('chave de nome ignora acento, caixa e forma Unicode', () => {
+    expect(folderNameKey('Produção')).toBe(folderNameKey('Producao'))
+    expect(folderNameKey('PRODUÇÃO')).toBe(folderNameKey('produção'))
+    expect(folderNameKey('Produção'.normalize('NFD'))).toBe(folderNameKey('Produção'))
+    expect(folderNameKey('  Documentos   gerados ')).toBe('documentos gerados')
+  })
+
+  it('variante de acento visível é reaproveitada, nunca nasce segunda', async () => {
+    const fake = driveFake([
+      { id: 'sem-acento', name: 'Producao', parents: ['org'] },
+    ])
+    const id = await ensureFolder('org', 'Produção', 'token', fake.deps)
+    expect(id).toBe('sem-acento')
+    expect(fake.chamadas.filter((c) => c.method === 'POST')).toHaveLength(0)
+  })
+
+  it('duplicadas visíveis convergem para a mais antiga', async () => {
+    const fake = driveFake([
+      { id: 'nova', name: 'Produção', parents: ['org'], createdTime: '2026-12-17T19:28:00Z' },
+      { id: 'antiga', name: 'Produção', parents: ['org'], createdTime: '2026-12-17T18:39:00Z' },
+    ])
+    const id = await ensureFolder('org', 'Produção', 'token', fake.deps)
+    expect(id).toBe('antiga')
+    expect(fake.chamadas.filter((c) => c.method === 'POST')).toHaveLength(0)
+  })
+
+  it('marcador determinístico vence nome e sobrevive a renomear', async () => {
+    const fake = driveFake([
+      { id: 'renomeada', name: 'Produção 2026', parents: ['org'],
+        appProperties: { [FOLDER_MARKER_PROPERTY]: 'chave-1' } },
+      { id: 'homonima', name: 'Produção', parents: ['org'] },
+    ])
+    const id = await ensureFolder('org', 'Produção', 'token', fake.deps, { markerValue: 'chave-1' })
+    expect(id).toBe('renomeada')
+  })
+
+  it('criações simultâneas na mesma instância geram uma pasta só', async () => {
+    const fake = driveFake([])
+    const [a, b] = await Promise.all([
+      ensureFolder('org', 'Produção', 'token', fake.deps, { markerValue: 'k' }),
+      ensureFolder('org', 'Produção', 'token', fake.deps, { markerValue: 'k' }),
+    ])
+    expect(a).toBe(b)
+    expect(fake.pastas.filter((p) => !p.trashed)).toHaveLength(1)
+  })
+
+  it('pasta legada invisível ao drive.file: cria a canônica do app uma vez e reaproveita', async () => {
+    // Produção legada existe no Drive, mas este token não a enxerga.
+    const fake = driveFake(
+      [{ id: 'legada', name: 'Produção', parents: ['org'] }],
+      ['legada']
+    )
+    const primeira = await ensureFolder('org', 'Produção', 'token', fake.deps, { markerValue: 'k' })
+    const segunda = await ensureFolder('org', 'Produção', 'token', fake.deps, { markerValue: 'k' })
+    expect(primeira).not.toBe('legada')
+    expect(segunda).toBe(primeira)
+    expect(fake.pastas.filter((p) => p.id !== 'legada' && !p.trashed)).toHaveLength(1)
+  })
+
+  it('cache de IDs válido evita busca; inválido resolve e atualiza', async () => {
+    const fake = driveFake([
+      { id: 'org', name: 'Alcântara Advocacia', parents: ['acervo'],
+        appProperties: { [ORGANIZATION_FOLDER_PROPERTY]: OUTRA } },
+      { id: 'prod', name: 'Produção', parents: ['org'] },
+    ])
+    const gravados: Array<[string, string]> = []
+    let cacheOrg: string | null = 'org'
+    let cacheProd: string | null = 'prod'
+    let leituras = 0
+    const folderCache = {
+      get: async (pathKey: string) => {
+        // ordem dos segmentos: org, depois Produção
+        leituras += 1
+        return leituras % 2 === 1 ? cacheOrg : cacheProd
+      },
+      put: async (pathKey: string, folderId: string) => {
+        gravados.push([pathKey, folderId])
+      },
+    }
+    const ok = await ensureFolderPath(
+      { clientEmail: '', privateKey: '', rootFolderId: 'acervo' },
+      ['Alcântara Advocacia', 'Produção'],
+      'token', fake.deps,
+      { organizationSegmentIndex: 0, organizationId: OUTRA, folderCache }
+    )
+    expect(ok.folderId).toBe('prod')
+    expect(fake.chamadas.filter((c) => c.method === 'POST')).toHaveLength(0)
+
+    // Cache apontando para pasta apagada/invisível: resolve de novo.
+    cacheOrg = 'sumiu'
+    cacheProd = 'sumiu-tambem'
+    const refeito = await ensureFolderPath(
+      { clientEmail: '', privateKey: '', rootFolderId: 'acervo' },
+      ['Alcântara Advocacia', 'Produção'],
+      'token', fake.deps,
+      { organizationSegmentIndex: 0, organizationId: OUTRA, folderCache }
+    )
+    expect(refeito.folderId).toBe('prod')
+    expect(gravados.length).toBeGreaterThan(0)
+  })
+
+  it('chooseFolder é determinístico sem createdTime (desempate por id)', () => {
+    const escolhida = chooseFolder(
+      [
+        { id: 'b', name: 'Produção' },
+        { id: 'a', name: 'Produção' },
+      ],
+      'Produção'
+    )
+    expect(escolhida?.id).toBe('a')
   })
 })

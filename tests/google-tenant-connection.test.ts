@@ -340,7 +340,7 @@ describe('conectar, trocar, testar, desconectar, pastas', () => {
       if (u.includes('oauth2.googleapis.com/token')) {
         return jsonResponse({ access_token: 'access-1', expires_in: 3600 })
       }
-      if (u.includes('/drive/v3/files?') && (!init || init.method === 'GET')) {
+      if (u.includes('/drive/v3/files?') && (!init || !init.method || init.method === 'GET')) {
         return jsonResponse({ files: [] })
       }
       if (u.includes('/drive/v3/files')) {
@@ -375,9 +375,9 @@ describe('conectar, trocar, testar, desconectar, pastas', () => {
       if (u.includes('oauth2.googleapis.com/token')) {
         return jsonResponse({ access_token: 'token-teste' })
       }
-      if (u.includes('/drive/v3/files?') && (!init || init.method === 'GET')) {
-        if (u.includes("name = 'InoveJuris'")) return jsonResponse({ files: [{ id: 'raiz', name: 'InoveJuris' }] })
-        if (u.includes("name = 'Backups'")) return jsonResponse({ files: [{ id: 'backups-existente', name: 'Backups' }] })
+      if (u.includes('/drive/v3/files?') && (!init || !init.method || init.method === 'GET')) {
+        if (u.includes("'root' in parents")) return jsonResponse({ files: [{ id: 'raiz', name: 'InoveJuris' }] })
+        if (u.includes("'raiz' in parents")) return jsonResponse({ files: [{ id: 'backups-existente', name: 'Backups' }] })
         return jsonResponse({ files: [] })
       }
       throw new Error(`não deveria criar pasta: ${u}`)
@@ -402,9 +402,9 @@ describe('conectar, trocar, testar, desconectar, pastas', () => {
     const fetchFn = async (url: any, init: any) => {
       const u = decodeURIComponent(String(url))
       if (u.includes('oauth2.googleapis.com/token')) return jsonResponse({ access_token: 'token-teste' })
-      if (u.includes('/drive/v3/files?') && (!init || init.method === 'GET')) {
-        if (u.includes("name = 'InoveJuris'")) return jsonResponse({ files: [{ id: 'raiz', name: 'InoveJuris' }] })
-        if (u.includes("name = 'Backups'")) return jsonResponse({ files: [{ id: 'backups-padrao', name: 'Backups' }] })
+      if (u.includes('/drive/v3/files?') && (!init || !init.method || init.method === 'GET')) {
+        if (u.includes("'root' in parents")) return jsonResponse({ files: [{ id: 'raiz', name: 'InoveJuris' }] })
+        if (u.includes("'raiz' in parents")) return jsonResponse({ files: [{ id: 'backups-padrao', name: 'Backups' }] })
         return jsonResponse({ files: [] })
       }
       throw new Error(`não deveria criar pasta: ${u}`)

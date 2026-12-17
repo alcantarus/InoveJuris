@@ -33,7 +33,12 @@ import {
   driveConfigFromEnv,
   getAccessToken,
   type DriveConfig,
+  type FolderIdCache,
 } from '@/lib/files/drive'
+import {
+  getCachedGoogleFolder,
+  putCachedGoogleFolder,
+} from './folder-cache'
 import { folderPath, tenantAcervoSegments } from '@/lib/files/path'
 
 export interface GoogleAcervoDriveDeps {
@@ -49,6 +54,10 @@ export interface GoogleAcervoDriveDeps {
 
 export interface ResolvedGoogleAcervoDrive {
   route: 'tenant' | 'legado'
+  /** Semente do marcador determinístico de pasta (escopo exato). */
+  markerSeed: string
+  /** Cache de IDs de pasta; só na rota tenant (legado não polui o cache). */
+  folderCache?: FolderIdCache
   token: string
   rootFolderId: string
   segments: string[]
@@ -121,8 +130,20 @@ export async function resolveGoogleAcervoDrive(
     if (!status.acervoFolderId) {
       throw new GoogleConnectionError(input.blockedMessage, 'not_connected', 409)
     }
+    const fingerprint = status.googleAccountEmail
     return {
       route: 'tenant',
+      markerSeed: `tenant:${scope.environment}:${scope.organizationId}`,
+      folderCache: {
+        get: async (pathKey) =>
+          (await getCachedGoogleFolder(scope, pathKey, fingerprint))?.folderId ?? null,
+        put: async (pathKey, folderId, parentFolderId, folderName) => {
+          await putCachedGoogleFolder(scope, pathKey, {
+            folderId, parentFolderId, folderName,
+            accountFingerprint: fingerprint,
+          })
+        },
+      },
       token: await getTenantToken(scope),
       rootFolderId: status.acervoFolderId,
       segments: tenantAcervoSegments(pathParts),
@@ -140,6 +161,7 @@ export async function resolveGoogleAcervoDrive(
   }
   return {
     route: 'legado',
+    markerSeed: `legado:${scope.environment}:${scope.organizationId}`,
     token: await (deps.getLegacyToken ?? getAccessToken)(config),
     rootFolderId: config.rootFolderId,
     segments: folderPath(pathParts),

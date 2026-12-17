@@ -26,6 +26,8 @@ import {
   estadoChaveMestraIntegracoes,
   IntegracoesIndisponivelError,
 } from './crypto'
+import { createHash } from 'node:crypto'
+import { ensureFolder, folderNameKey } from '@/lib/files/drive'
 import {
   codigoDiagnosticoDoErroGoogle,
   googleOAuthSafeError,
@@ -990,42 +992,56 @@ async function findOrCreateFolder(
   parentId: string | null,
   deps: GoogleConnectionDeps
 ): Promise<{ id: string; name: string }> {
-  const qParts = [
-    `name = '${name.replace(/'/g, "\\'")}'`,
-    `mimeType = '${DRIVE_FOLDER_MIME}'`,
-    'trashed = false',
-  ]
-  if (parentId) qParts.push(`'${parentId}' in parents`)
-  const q = encodeURIComponent(qParts.join(' and '))
-  const found = await driveJson(
-    scope,
-    `/files?q=${q}&fields=files(id,name)&pageSize=1`,
-    { method: 'GET' },
-    deps
-  )
-  const existing = Array.isArray(found?.files) ? found.files[0] : null
-  if (existing?.id) return { id: String(existing.id), name }
-  const created = await driveJson(
-    scope,
-    '/files?fields=id,name',
-    {
-      method: 'POST',
-      body: JSON.stringify({
-        name,
-        mimeType: DRIVE_FOLDER_MIME,
-        ...(parentId ? { parents: [parentId] } : {}),
-      }),
-    },
-    deps
-  )
-  if (!created?.id) {
+  // Mesma resolução determinística do Acervo (lib/files/drive.ts):
+  // lista as filhas visíveis ao drive.file, compara nome normalizado
+  // (acento/caixa), marcador appProperties por escopo, trava contra
+  // criação simultânea e convergência para a mais antiga. A busca
+  // antiga por `name = '...'` exato duplicava pasta quando a existente
+  // era invisível ao app (criada pelo cliente OAuth legado) ou tinha
+  // variante de nome — caso "Produção (1)" de 17/12/2026.
+  const token = await getGoogleAccessToken(scope, deps)
+  const markerValue = createHash('sha256')
+    .update(
+      `tenant:${scope.environment}:${scope.organizationId}:` +
+      `${parentId || 'root'}/${folderNameKey(name)}`
+    )
+    .digest('hex')
+    .slice(0, 40)
+  try {
+    const id = await ensureFolder(
+      parentId || 'root',
+      name,
+      token,
+      deps.fetchFn ? { fetch: deps.fetchFn } : undefined,
+      { markerValue }
+    )
+    return { id, name }
+  } catch {
     throw new GoogleConnectionError(
-      'O Google Drive não criou a pasta padrão deste escritório.',
+      'O Google Drive recusou a operação de pastas deste escritório. Confira a conexão em Configurações › Integrações › Google.',
       'google_error',
       502
     )
   }
-  return { id: String(created.id), name }
+}
+
+/** Pasta padrão cacheada ainda existe e é visível a este app? */
+async function pastaPadraoValida(
+  scope: GoogleTenantScope,
+  folderId: string,
+  deps: GoogleConnectionDeps
+): Promise<boolean> {
+  try {
+    const meta = await driveJson(
+      scope,
+      `/files/${encodeURIComponent(folderId)}?fields=id,mimeType,trashed`,
+      { method: 'GET' },
+      deps
+    )
+    return meta?.mimeType === DRIVE_FOLDER_MIME && !meta?.trashed
+  } catch {
+    return false
+  }
 }
 
 /**
@@ -1054,14 +1070,33 @@ export async function ensureDefaultGoogleFolders(
     acervo: { id: atual.acervoFolderId, name: atual.acervoFolderName },
     backup: { id: atual.backupFolderId, name: atual.backupFolderName },
   }
-  const alvos = (['acervo', 'backup'] as const).filter((kind) => {
-    if (onlyKind) return kind === onlyKind
+  const alvos: Array<'acervo' | 'backup'> = []
+  for (const kind of ['acervo', 'backup'] as const) {
+    if (onlyKind) {
+      if (kind === onlyKind) alvos.push(kind)
+      continue
+    }
     const escolhida = escolhidas[kind]
-    if (!escolhida.id) return true
-    // Antigo padrão singular: aponta para Backups. Qualquer outra pasta
-    // já escolhida fica exatamente como está.
-    return kind === 'backup' && escolhida.name === 'InoveJuris/Backup'
-  })
+    if (!escolhida.id) {
+      alvos.push(kind)
+      continue
+    }
+    // Antigo padrão singular: aponta para Backups.
+    if (kind === 'backup' && escolhida.name === 'InoveJuris/Backup') {
+      alvos.push(kind)
+      continue
+    }
+    // ID cacheado da pasta PADRÃO é conferido: apagada, na lixeira ou
+    // invisível a este app (drive.file), resolve de novo em vez de
+    // gravar num destino morto. Pasta escolhida pelo escritório fica
+    // exatamente como está.
+    if (
+      escolhida.name === padroes[kind].caminho &&
+      !(await pastaPadraoValida(scope, escolhida.id, deps))
+    ) {
+      alvos.push(kind)
+    }
+  }
   if (alvos.length === 0) return atual
   const root = await findOrCreateFolder(scope, 'InoveJuris', null, deps)
   const patch: Record<string, unknown> = {}

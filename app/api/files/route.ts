@@ -18,6 +18,9 @@ import {
   GoogleConnectionError, scopeFromSessionContext,
 } from '@/lib/google/connection'
 import {
+  getCachedGoogleFolder, putCachedGoogleFolder,
+} from '@/lib/google/folder-cache'
+import {
   ACERVO_MANUAL_PURPOSE, acervoManualDocType, acervoManualRoute,
   COMPROVANTE_DESPESA_DOC_TYPE_LEGADO, COMPROVANTE_DESPESA_DOC_TYPE_TENANT,
   COMPROVANTE_DESPESA_PURPOSE, comprovanteDespesaRoute,
@@ -164,6 +167,7 @@ export async function POST(request: Request) {
     // storage-client cair para o Supabase). Documentos gerados e versões
     // do editor têm chaves próprias no servidor; Backup ainda não.
     let token: string
+    let contaFingerprint: string | null = null
     let rootFolderId: string
     let segmentos: string[]
     let storageRoute: 'tenant' | 'legado' = 'legado'
@@ -199,6 +203,7 @@ export async function POST(request: Request) {
         status = await ensureDefaultGoogleFolders(scope, ctx.userId)
       }
       if (!status.acervoFolderId) return fail(msgSemConexao, 409)
+      contaFingerprint = status.googleAccountEmail
       token = await getGoogleAccessToken(scope)
       rootFolderId = status.acervoFolderId
       // Padrão único do Acervo: nome exato da organização e ambiente
@@ -252,6 +257,22 @@ export async function POST(request: Request) {
           // antes da organização.
           organizationSegmentIndex: storageRoute === 'tenant' ? 0 : 1,
           organizationId: ctx.organizationId,
+          // Marcador determinístico por escopo + cache de IDs conferido:
+          // a mesma pasta nunca nasce duas vezes por busca de nome.
+          markerSeed: `${storageRoute}:${ctx.environment}:${ctx.organizationId}`,
+          folderCache: storageRoute === 'tenant'
+            ? {
+                get: async (pathKey: string) =>
+                  (await getCachedGoogleFolder(escopoRotina, pathKey, contaFingerprint))
+                    ?.folderId ?? null,
+                put: async (pathKey: string, folderId: string, parentFolderId: string, folderName: string) => {
+                  await putCachedGoogleFolder(escopoRotina, pathKey, {
+                    folderId, parentFolderId, folderName,
+                    accountFingerprint: contaFingerprint,
+                  })
+                },
+              }
+            : undefined,
         }
       )
       const uploadUrl = await createResumableSession(

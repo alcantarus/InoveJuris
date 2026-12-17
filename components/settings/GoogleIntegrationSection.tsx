@@ -353,6 +353,14 @@ export function GoogleIntegrationSection() {
   const [carregandoOpcoes, setCarregandoOpcoes] = useState(false);
   const [pastaEscolhida, setPastaEscolhida] = useState('');
   const [pastaManual, setPastaManual] = useState('');
+  const [migracao, setMigracao] = useState<{
+    migraveis: number;
+    migrados: number;
+    restantes: number;
+    pulados: number;
+    falhas: number;
+    conferido: boolean;
+  } | null>(null);
   const retornoTratado = useRef(false);
 
   const carregar = useCallback(async () => {
@@ -464,6 +472,50 @@ export function GoogleIntegrationSection() {
           : 'O teste falhou. Confira a conta conectada e tente de novo.',
       );
       await carregar();
+    } finally {
+      setAcao(null);
+    }
+  };
+
+  // Arquivos gravados antes da conexão do escritório ficam numa árvore
+  // que esta conexão não enxerga (permissão do Google é por arquivo
+  // criado pelo app). Conferir só conta; migrar copia p/ a árvore
+  // canônica, confere e só então atualiza o índice. Original fica.
+  const migrarAcervo = async (executar: boolean) => {
+    setAcao(executar ? 'migrar-acervo' : 'conferir-acervo');
+    try {
+      const { ok, payload } = executar
+        ? await chamarApi('/migrate-acervo', {
+            method: 'POST',
+            body: JSON.stringify({ dry_run: false, limit: 20, trash_originals: false }),
+          })
+        : await chamarApi('/migrate-acervo');
+      if (!ok) {
+        throw new Error(
+          mensagemErro(payload, 'Não foi possível conferir os arquivos antigos do Acervo.'),
+        );
+      }
+      const d = objeto(payload);
+      const resultado = {
+        migraveis: numero(d.migraveis) ?? 0,
+        migrados: numero(d.migrados) ?? 0,
+        restantes: numero(d.restantes) ?? 0,
+        pulados: Array.isArray(d.pulados) ? d.pulados.length : 0,
+        falhas: Array.isArray(d.falhas) ? d.falhas.length : 0,
+        conferido: true,
+      };
+      setMigracao(resultado);
+      if (executar) {
+        toast.success(
+          resultado.migrados > 0
+            ? `${resultado.migrados} arquivo(s) migrado(s) para a pasta do escritório.`
+            : 'Nenhum arquivo precisou ser migrado.',
+        );
+      }
+    } catch (e) {
+      toast.error(
+        e instanceof Error ? e.message : 'Não foi possível migrar os arquivos antigos.',
+      );
     } finally {
       setAcao(null);
     }
@@ -926,6 +978,55 @@ export function GoogleIntegrationSection() {
                   </div>
                 </li>
               </ul>
+
+              {conectado && podeMexer && (
+                <div className="mt-4 rounded-[14px] border border-[#e3e8f2] bg-[#f9fbfe] px-4 py-4">
+                  <p className="text-sm font-bold text-[#16263f]">Arquivos antigos do Acervo</p>
+                  <p className="mt-0.5 text-[13px] leading-relaxed text-[#6f83a0]">
+                    Arquivo gravado antes desta conexão pode estar numa pasta que ela não
+                    enxerga — é assim que nasce pasta duplicada no Drive. Confira quantos são
+                    e migre para a pasta canônica do escritório; o original não é apagado.
+                  </p>
+                  {migracao?.conferido && (
+                    <p className="mt-2 text-[13px] font-semibold text-[#16263f]">
+                      {migracao.migrados > 0
+                        ? `${migracao.migrados} migrado(s). `
+                        : ''}
+                      {migracao.restantes > 0
+                        ? `${migracao.restantes} ainda aguardando migração.`
+                        : migracao.migraveis === 0
+                          ? 'Nenhum arquivo antigo aguardando migração.'
+                          : 'Migração em dia.'}
+                      {migracao.pulados > 0 ? ` ${migracao.pulados} pulado(s) por falta de identificação.` : ''}
+                      {migracao.falhas > 0 ? ` ${migracao.falhas} com falha — tente de novo.` : ''}
+                    </p>
+                  )}
+                  <div className="mt-3 flex flex-col gap-2 min-[480px]:flex-row min-[480px]:flex-wrap">
+                    <button
+                      type="button"
+                      disabled={acao !== null}
+                      onClick={() => void migrarAcervo(false)}
+                      className={`${BTN_OUTLINE} ${TOQUE} w-full min-[480px]:w-auto`}
+                    >
+                      {acao === 'conferir-acervo' ? (
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      ) : null}
+                      Conferir arquivos antigos
+                    </button>
+                    <button
+                      type="button"
+                      disabled={acao !== null || (migracao?.conferido === true && migracao.restantes === 0 && migracao.migraveis === 0)}
+                      onClick={() => void migrarAcervo(true)}
+                      className={`${BTN_PRIMARY} ${TOQUE} w-full min-[480px]:w-auto`}
+                    >
+                      {acao === 'migrar-acervo' ? (
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      ) : null}
+                      Migrar para a pasta do escritório
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
