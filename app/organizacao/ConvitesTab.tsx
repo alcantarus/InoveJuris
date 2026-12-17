@@ -244,15 +244,15 @@ function KpiCard({
   iconClass: string
 }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] transition-shadow hover:shadow-[0_14px_34px_rgba(20,35,70,.10)]">
+    <div className="relative overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white p-3.5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] transition-shadow sm:p-4 hover:shadow-[0_14px_34px_rgba(20,35,70,.10)]">
       <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
       <div className="flex items-center gap-3">
-        <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-[10px] text-white shadow-sm ${iconClass}`}>
+        <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-[10px] sm:h-10 sm:w-10 text-white shadow-sm ${iconClass}`}>
           <Icon size={19} />
         </div>
         <div className="min-w-0">
           <p className="break-words text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">{label}</p>
-          <p className="text-2xl font-extrabold leading-tight tracking-tight text-slate-900">{value}</p>
+          <p className="text-xl sm:text-2xl font-extrabold leading-tight tracking-tight text-slate-900">{value}</p>
         </div>
       </div>
     </div>
@@ -271,8 +271,8 @@ function StatusPill({ status }: { status: InviteStatus }) {
 
 function EmptyInvites({ onInvite }: { onInvite: () => void }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-4 px-4 py-12 text-center sm:py-16">
-      <div className="relative grid h-24 w-24 place-items-center">
+    <div className="flex flex-col items-center justify-center gap-4 px-4 py-6 text-center sm:py-16">
+      <div className="relative grid h-20 w-20 place-items-center sm:h-24 sm:w-24">
         <span className="absolute inset-0 rounded-full bg-gradient-to-br from-blue-100 via-cyan-50 to-white" />
         <span className="absolute inset-2 rounded-full border border-dashed border-blue-200" />
         <MailPlus size={36} className="relative text-blue-600" />
@@ -691,7 +691,7 @@ export function ConvitesTab({
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
         <KpiCard label="Aguardando aceite" value={counts.pending} icon={Clock} iconClass="bg-gradient-to-br from-amber-500 to-orange-400" />
         <KpiCard label="Expirados" value={counts.expired} icon={XCircle} iconClass="bg-gradient-to-br from-rose-500 to-red-400" />
         <KpiCard label="Aceitos" value={counts.accepted} icon={CheckCircle2} iconClass="bg-gradient-to-br from-emerald-500 to-teal-400" />
@@ -729,7 +729,7 @@ export function ConvitesTab({
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-1.5 border-b border-[#eef2f9] bg-[#f9fbfe] p-3">
+        <div className="ij-tabbar flex flex-nowrap gap-1.5 overflow-x-auto border-b border-[#eef2f9] bg-[#f9fbfe] p-3">
           {filterOptions.map((option) => (
             <button
               key={option.id}
@@ -754,7 +754,7 @@ export function ConvitesTab({
         </div>
 
         {loadError ? (
-          <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
+          <div className="flex flex-col items-center gap-3 px-4 py-6 sm:py-12 text-center">
             <AlertTriangle size={28} className="text-amber-500" />
             <p className="text-sm font-semibold text-slate-700">{loadError}</p>
             <button
@@ -766,13 +766,13 @@ export function ConvitesTab({
             </button>
           </div>
         ) : loading && invites.length === 0 ? (
-          <div className="flex items-center justify-center gap-2 px-4 py-12 text-sm text-slate-500">
+          <div className="flex items-center justify-center gap-2 px-4 py-6 sm:py-12 text-sm text-slate-500">
             <Loader2 size={16} className="animate-spin" /> Carregando convites…
           </div>
         ) : invites.length === 0 ? (
           <EmptyInvites onInvite={() => onInviteOpenChange(true)} />
         ) : filteredInvites.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-500">
+          <div className="p-4 sm:p-8 text-center text-sm text-slate-500">
             Nenhum convite encontrado com esses filtros.
             <button
               type="button"

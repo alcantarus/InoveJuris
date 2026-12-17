@@ -130,7 +130,7 @@ export function StorageTab() {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-6">
+      <div className="rounded-2xl border border-[#e3e8f2] bg-white p-3.5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Armazenamento de Arquivos</h2>
@@ -163,26 +163,26 @@ export function StorageTab() {
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
         {[
           { rotulo: 'Conexão', valor: conectado ? 'Drive conectado' : configurado ? 'Sem conexão' : 'Não configurado', nota: 'conta do escritório', tom: conectado ? 'ok' : 'warn' },
           { rotulo: 'Pasta raiz', valor: status?.folder?.name || '—', nota: 'Acervo / InoveJuris', tom: 'info' },
           { rotulo: 'Cota do Drive', valor: formatarBytes(status?.quota?.usage), nota: status?.quota?.limit ? `de ${formatarBytes(status.quota.limit)}` : 'uso do Drive', tom: 'info' },
           { rotulo: 'Arquivos', valor: String(status?.files_count ?? '—'), nota: 'indexados no Acervo', tom: 'ok' },
         ].map((k) => (
-          <div key={k.rotulo} className="rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
+          <div key={k.rotulo} className="min-w-0 rounded-2xl border border-[#e3e8f2] bg-white p-3.5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-4">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[9.5px] font-black uppercase tracking-[.13em] text-slate-400">{k.rotulo}</span>
               <span className={`h-2 w-2 rounded-full ${k.tom === 'ok' ? 'bg-emerald-500' : k.tom === 'warn' ? 'bg-amber-500' : 'bg-blue-500'}`} />
             </div>
-            <div className="mt-2 break-words text-lg font-black tracking-tight text-slate-900">{k.valor}</div>
+            <div className="mt-2 break-words text-base font-black sm:text-lg tracking-tight text-slate-900">{k.valor}</div>
             <div className="text-[11px] text-slate-500">{k.nota}</div>
           </div>
         ))}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5">
+        <div className="rounded-2xl border border-[#e3e8f2] bg-white p-3.5 sm:p-5">
           <h3 className="text-sm font-bold text-slate-900">Onde cada arquivo fica</h3>
           <div className="mt-3 overflow-hidden rounded-xl border border-[#eef3fa] bg-white">
             <div className="flex items-center gap-2 border-b border-[#eef3fa] bg-[#f9fbfe] px-3 py-2 text-[11px] font-semibold text-slate-500">
@@ -195,7 +195,7 @@ export function StorageTab() {
           <p className="mt-2 text-[11px] text-slate-500">A Demonstração é uma organização única, irmã das demais. Não há nível de ambiente: a organização já define o ambiente.</p>
         </div>
 
-        <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5">
+        <div className="rounded-2xl border border-[#e3e8f2] bg-white p-3.5 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-bold text-slate-900">Teste de conexão e permissões</h3>
@@ -205,7 +205,7 @@ export function StorageTab() {
               {conectado ? 'online' : 'offline'}
             </span>
           </div>
-          <div className="mt-3 rounded-xl border-2 border-dashed border-[#cfdcee] bg-gradient-to-b from-[#fbfdff] to-[#f5faff] p-5 text-center">
+          <div className="mt-3 rounded-xl border-2 border-dashed border-[#cfdcee] bg-gradient-to-b from-[#fbfdff] to-[#f5faff] p-3.5 sm:p-5 text-center">
             <div className="mx-auto mb-2 grid h-10 w-10 place-items-center rounded-xl bg-[#eef4fb] text-[#2563eb]"><ShieldCheck size={18} /></div>
             <div className="text-[13px] font-bold text-slate-800">Verificar acesso ao Drive</div>
             <p className="mt-0.5 text-[11px] text-slate-500">Autentica, lê a pasta raiz e confere as permissões</p>
@@ -238,7 +238,7 @@ export function StorageTab() {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5">
+      <div className="rounded-2xl border border-[#e3e8f2] bg-white p-3.5 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-bold text-slate-900">Arquivos recentes</h3>
@@ -278,7 +278,7 @@ export function StorageTab() {
             </tbody>
           </table>
           {!(status?.recent_files || []).length && (
-            <p className="py-6 text-center text-xs text-slate-500">Nenhum arquivo indexado ainda.</p>
+            <p className="py-4 sm:py-6 text-center text-xs text-slate-500">Nenhum arquivo indexado ainda.</p>
           )}
         </div>
       </div>

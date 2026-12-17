@@ -48,7 +48,7 @@ function DeadlineActions({ item, onEdit, onDelete, mobile = false }: {
           type="button"
           onClick={() => onEdit(item)}
           title="Editar prazo"
-          className={mobile ? BTN_TILE_INFO : BTN_ICON}
+          className={mobile ? `${BTN_TILE_INFO} h-11` : BTN_ICON}
         >
           <Pencil size={14} />
           {mobile && 'Editar prazo'}
@@ -59,7 +59,7 @@ function DeadlineActions({ item, onEdit, onDelete, mobile = false }: {
           type="button"
           onClick={() => onDelete(item)}
           title="Excluir prazo"
-          className={mobile ? BTN_TILE_DANGER : BTN_ICON_DANGER}
+          className={mobile ? `${BTN_TILE_DANGER} h-11` : BTN_ICON_DANGER}
         >
           <Trash2 size={14} />
           {mobile && 'Excluir prazo'}
@@ -69,7 +69,7 @@ function DeadlineActions({ item, onEdit, onDelete, mobile = false }: {
         <Link
           href={`/processos/${item.process_id}`}
           title="Abrir processo"
-          className={mobile ? BTN_TILE_INFO : BTN_ICON}
+          className={mobile ? `${BTN_TILE_INFO} h-11` : BTN_ICON}
         >
           <ArrowUpRight size={14} />
           {mobile && 'Abrir processo'}
@@ -93,7 +93,7 @@ function MobileField({ label, children, className }: { label: string; children: 
 export function DeadlineListView({ items, onEdit, onDelete }: DeadlineListViewProps) {
   if (items.length === 0) {
     return (
-      <div className="py-14 text-center">
+      <div className="px-4 py-8 text-center sm:py-14">
         <CalendarClock className="mx-auto text-slate-300" size={36} />
         <p className="mt-3 text-sm text-slate-500">Nenhum prazo encontrado para os filtros selecionados.</p>
       </div>
@@ -144,13 +144,13 @@ export function DeadlineListView({ items, onEdit, onDelete }: DeadlineListViewPr
       {/* Mobile Card View */}
       <div className="divide-y divide-slate-100 lg:hidden">
         {items.map(item => (
-          <div key={item.id} className="p-4 space-y-3">
+          <div key={item.id} className="p-3.5 space-y-3 sm:p-4">
             <div className="min-w-0">
               <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">Prazo / Cliente</p>
               <p className="mt-0.5 text-sm font-semibold text-slate-900 break-words">{item.description}</p>
               <p className="mt-0.5 text-xs text-slate-500 break-words">{item.clientName}</p>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
               <MobileField label="Vencimento" className="col-span-2">
                 <span className="font-semibold text-slate-800">{formatDate(item.deadlineDate)}</span>
                 <span className={cn('mt-0.5 block text-xs', daysClass(item))}>{daysLabel(item)}</span>

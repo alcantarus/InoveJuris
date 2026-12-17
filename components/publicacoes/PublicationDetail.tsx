@@ -335,7 +335,7 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
   }
 
   const body = (
-      <div className="space-y-5">
+      <div className="min-w-0 space-y-4 sm:space-y-5">
         <PublicationSummary publication={publication} />
 
         <div>
@@ -349,7 +349,7 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
             {expanded ? 'Ocultar texto' : 'Ler o texto'}
           </button>
           {expanded && (
-            <pre className="mt-3 p-4 rounded-xl border border-[#e3e8f2] bg-[#f6faff] text-xs leading-relaxed text-slate-700 whitespace-pre-wrap break-words max-h-72 overflow-y-auto custom-scrollbar font-sans">
+            <pre className="mt-3 p-3.5 rounded-xl sm:p-4 border border-[#e3e8f2] bg-[#f6faff] text-xs leading-relaxed text-slate-700 whitespace-pre-wrap break-words max-h-72 overflow-y-auto custom-scrollbar font-sans">
               {publication.content || 'Teor não disponível nesta publicação.'}
             </pre>
           )}
@@ -518,7 +518,7 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
             <X size={16} />
           </button>
         </div>
-        <div className="max-h-[calc(100dvh-10rem)] overflow-y-auto p-4 syn-scroll">
+        <div className="max-h-[calc(100dvh-10rem)] overflow-y-auto p-3.5 syn-scroll sm:p-4">
           {body}
         </div>
       </aside>

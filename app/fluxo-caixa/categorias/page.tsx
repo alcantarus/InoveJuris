@@ -487,7 +487,7 @@ export default function CategoriasFinanceirasPage() {
         <ModuleTabs active="/fluxo-caixa/categorias" />
 
         {/* Resumo do período (totais da RPC, somados por tipo) */}
-        <div className="grid grid-cols-1 gap-3 min-[560px]:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 min-[560px]:grid-cols-3">
           {[
             {
               label: `Receitas · ${periodLabel}`,
@@ -511,7 +511,7 @@ export default function CategoriasFinanceirasPage() {
               text: 'text-[#16263f]',
             },
           ].map((card) => (
-            <section key={card.label} className={`${CARD} p-4`}>
+            <section key={card.label} className={`${CARD} p-3 sm:p-4 ${card.label.startsWith('Resultado') ? 'col-span-2 min-[560px]:col-span-1' : ''}`}>
               <span className="absolute left-5 right-5 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
               <div className="flex items-center gap-3">
                 <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-[10px] ${card.tile}`}>
@@ -519,7 +519,7 @@ export default function CategoriasFinanceirasPage() {
                 </span>
                 <p className="min-w-0 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{card.label}</p>
               </div>
-              <p className={`mt-3 break-words text-lg font-extrabold tracking-tight sm:text-2xl ${card.text}`}>
+              <p className={`mt-2 break-words text-[15px] font-extrabold sm:mt-3 sm:text-2xl tracking-tight sm:text-2xl ${card.text}`}>
                 {loading || card.value === null ? '—' : formatCurrency(card.value, visible)}
               </p>
             </section>

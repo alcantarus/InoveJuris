@@ -43,7 +43,7 @@ function FormSection({
   children: React.ReactNode
 }) {
   return (
-    <section className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
+    <section className="rounded-2xl border border-[#e3e8f2] bg-white p-3.5 sm:p-4">
       <div className="mb-3 flex items-center gap-2.5 border-b border-slate-100 pb-2.5">
         <span className={SYNAPSE_SECTION_ICON}>
           <Icon size={16} />
@@ -161,7 +161,7 @@ export function DeadlineEditModal({
           )}
 
           <FormSection title="Datas" icon={CalendarClock}>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
               <div>
                 <label className={SYNAPSE_LABEL}>Nova data <span className="text-rose-500">*</span></label>
                 <input

@@ -729,7 +729,7 @@ export function AcessosPanel({
         </label>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Acessos">
+      <div className="ij-tabbar flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Acessos">
         {ABAS.map(({ id, rotulo, icon: Icon }) => (
           <button
             key={id}
@@ -737,7 +737,7 @@ export function AcessosPanel({
             role="tab"
             aria-selected={aba === id}
             onClick={() => setAba(id)}
-            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-bold md:min-h-0 transition-colors ${
+            className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-[13px] font-bold md:min-h-0 transition-colors ${
               aba === id
                 ? 'border-blue-300 bg-blue-50 text-blue-700'
                 : 'border-[#e3e8f2] bg-white text-slate-500 hover:border-blue-200 hover:bg-[#f6faff]'
@@ -832,7 +832,7 @@ export function AcessosPanel({
                   </li>
                 ))}
                 {filtrados.length === 0 && (
-                  <li className="px-3 py-6 text-center text-[13px] text-slate-500 sm:col-span-2">
+                  <li className="px-3 py-4 sm:py-6 text-center text-[13px] text-slate-500 sm:col-span-2">
                     Nenhuma pessoa encontrada nesta organização.
                   </li>
                 )}
@@ -840,7 +840,7 @@ export function AcessosPanel({
             </section>
 
             {!membro ? (
-              <div className="rounded-2xl border border-dashed border-[#e3e8f2] bg-white px-6 py-14 text-center text-sm text-slate-500">
+              <div className="rounded-2xl border border-dashed border-[#e3e8f2] bg-white px-4 sm:px-6 py-6 sm:py-14 text-center text-sm text-slate-500">
                 Escolha uma pessoa no passo 1 para ver o acesso atual e ajustar por área.
               </div>
             ) : (
@@ -1428,7 +1428,7 @@ export function AcessosPanel({
             <Users size={17} className="text-blue-600" /> Aplicar o mesmo acesso a vários
           </h3>
           {!membro ? (
-            <div className="mt-3 rounded-2xl border border-dashed border-[#e3e8f2] px-6 py-10 text-center text-sm text-slate-500">
+            <div className="mt-3 rounded-2xl border border-dashed border-[#e3e8f2] px-4 sm:px-6 py-5 sm:py-10 text-center text-sm text-slate-500">
               Primeiro monte o acesso de uma pessoa na aba “Ajustar uma pessoa”. Depois volte aqui
               para aplicar o mesmo acesso a várias, com conferência pessoa a pessoa.
               <button

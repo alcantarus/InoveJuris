@@ -15,7 +15,7 @@ export const SETTINGS_SECTION_ICON =
 export const SETTINGS_FOOTER =
   'sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 bg-white/95 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:flex-nowrap sm:gap-3 sm:py-4'
 export const SETTINGS_MODAL_HEADER =
-  'flex items-start justify-between gap-4 border-b border-slate-100 p-5 sm:p-6'
+  'flex items-start justify-between gap-4 border-b border-slate-100 p-3.5 sm:p-6'
 
 export function FormSection({
   title,
@@ -29,7 +29,7 @@ export function FormSection({
   className?: string
 }) {
   return (
-    <section className={cn('rounded-2xl border border-[#e3e8f2] bg-white p-4', className)}>
+    <section className={cn('rounded-2xl border border-[#e3e8f2] bg-white p-3.5 sm:p-4', className)}>
       <div className="mb-3 flex items-center gap-2.5 border-b border-slate-100 pb-2.5">
         <span className={SETTINGS_SECTION_ICON}>
           <Icon size={16} />

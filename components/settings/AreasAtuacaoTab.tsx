@@ -146,7 +146,7 @@ export function AreasAtuacaoTab() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
@@ -197,7 +197,7 @@ export function AreasAtuacaoTab() {
       </div>
 
       {filtrados.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-4 sm:px-6 py-6 sm:py-12 text-center">
           <Briefcase className="mx-auto mb-2 h-8 w-8 text-slate-300" />
           <div className="text-sm font-semibold text-slate-700">Nenhuma área encontrada</div>
           <div className="text-xs text-slate-500">
@@ -210,7 +210,7 @@ export function AreasAtuacaoTab() {
           <ul className="space-y-3 xl:hidden" aria-label="Lista de áreas de atuação">
             {filtrados.map((item) => (
               <li key={item.id}>
-                <article data-area-card className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
+                <article data-area-card className="rounded-2xl border border-[#e3e8f2] bg-white p-3.5 sm:p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h3 className="break-words text-sm font-bold text-slate-900">{item.name}</h3>

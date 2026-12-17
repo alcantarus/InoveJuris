@@ -62,7 +62,7 @@ export function AreaEfficiencyCard() {
   return (
     <>
       <div 
-        className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:shadow-md transition-all sm:p-6"
+        className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:shadow-md transition-all sm:p-6"
         onClick={handleOpenModal}
       >
         <div className="flex items-center gap-3 mb-4">

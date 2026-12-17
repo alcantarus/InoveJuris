@@ -1107,7 +1107,7 @@ export default function ContasAReceberPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6 sm:space-y-8">
+      <div className="space-y-4 pb-24 sm:space-y-8 lg:pb-0">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div className="min-w-0">
             <ModuleHeader
@@ -1143,7 +1143,7 @@ export default function ContasAReceberPage() {
         />
         <h2 className="pt-2 text-base font-extrabold text-[#16263f]">Contratos</h2>
         {/* Toolbar SYNAPSE: busca, agrupamento, filtros e exportação */}
-        <div className="space-y-3 rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
+        <div className="space-y-3 rounded-2xl border border-[#e3e8f2] bg-white p-3.5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
             <div className="relative min-w-0 flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
@@ -1344,7 +1344,7 @@ export default function ContasAReceberPage() {
               {loading ? (
                 <div className="p-4 text-center text-sm text-slate-500">Carregando...</div>
               ) : filteredContracts.length === 0 ? (
-                <div className="p-8 text-center text-sm text-slate-500">Nenhum contrato encontrado.</div>
+                <div className="p-4 sm:p-8 text-center text-sm text-slate-500">Nenhum contrato encontrado.</div>
               ) : receivableListGroups.map(group => (
                 <React.Fragment key={group.key}>
                   {group.meta && (
@@ -1373,7 +1373,7 @@ export default function ContasAReceberPage() {
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: index * 0.05 }}
-                    className={cn("p-4 space-y-3", group.meta?.rowClass ?? getRowColor(rowStatus))}
+                    className={cn("p-3.5 space-y-2.5 sm:p-4 sm:space-y-3", group.meta?.rowClass ?? getRowColor(rowStatus))}
                   >
                     <div className="flex justify-between items-start gap-3">
                       <div className="min-w-0 flex-1">
@@ -1459,7 +1459,7 @@ export default function ContasAReceberPage() {
             </div>
           </div>
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-4 sm:space-y-6">
             <button className={`${BTN_SECONDARY} min-h-[44px] w-full sm:w-auto`} onClick={() => { setSelectedContract(null); setSelectedReceivable(null) }}>&larr; Voltar para Contratos</button>
             <div className="bg-white p-4 md:p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
               <div>
@@ -1507,7 +1507,7 @@ export default function ContasAReceberPage() {
                 </button>
               </div>
             </div>
-            <div className={cn('grid items-start gap-6', selectedReceivable && '2xl:grid-cols-[minmax(0,1fr)_380px]')}>
+            <div className={cn('grid items-start gap-4 sm:gap-6', selectedReceivable && '2xl:grid-cols-[minmax(0,1fr)_380px]')}>
               <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
                 <div className="syn-scroll hidden overflow-x-auto lg:block">
               <table className="w-full text-sm text-left min-w-[800px]">
@@ -1755,7 +1755,7 @@ export default function ContasAReceberPage() {
                 {loading ? (
                   <div className="p-4 text-center text-sm text-slate-500">Carregando...</div>
                 ) : installments.length === 0 ? (
-                  <div className="p-8 text-center text-sm text-slate-500">Nenhuma parcela encontrada.</div>
+                  <div className="p-4 sm:p-8 text-center text-sm text-slate-500">Nenhuma parcela encontrada.</div>
                 ) : installments.map((i, index) => {
                   const { isLate, daysLate } = getInstallmentFlags(i)
                   const { isResidual, isDesdobrada, isAtiva, hasChildren, depth, parentLabel, childLabel, canCollapse } = getInstallmentRole(i)
@@ -1773,7 +1773,7 @@ export default function ContasAReceberPage() {
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: index * 0.05 }}
-                      className={cn("p-4 space-y-3", (contractCancelled || isCancelled) && "bg-rose-50 line-through text-slate-400")}
+                      className={cn("p-3.5 space-y-2.5 sm:p-4 sm:space-y-3", (contractCancelled || isCancelled) && "bg-rose-50 line-through text-slate-400")}
                     >
                       {depth > 0 && (
                         <div className="flex flex-wrap items-center gap-1 text-[10px] text-slate-400">
@@ -1989,7 +1989,7 @@ export default function ContasAReceberPage() {
 
               return (
                 <aside className="rounded-2xl border border-slate-200 bg-white shadow-sm xl:sticky xl:top-6">
-                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-3.5 sm:px-5 py-4">
                     <div className="flex min-w-0 items-center gap-4">
                       <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-sm font-extrabold text-white">
                         {initials}
@@ -2003,7 +2003,7 @@ export default function ContasAReceberPage() {
                     <StatusPill status={rec.status} label={formatInstallmentStatus(rec.status)} muted={isCancelled} />
                   </div>
 
-                  <dl className="grid grid-cols-1 gap-x-8 gap-y-4 px-5 py-5 sm:grid-cols-2">
+                  <dl className="grid grid-cols-2 gap-x-3 gap-y-3 px-3.5 py-3.5 sm:gap-x-8 sm:gap-y-4 sm:px-5 sm:py-5">
                     {detailFields.map((field) => (
                       <div key={field.label} className="min-w-0">
                         <dt className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">{field.label}</dt>
@@ -2012,7 +2012,7 @@ export default function ContasAReceberPage() {
                     ))}
                   </dl>
 
-                  <div className="border-t border-slate-100 px-5 py-4">
+                  <div className="border-t border-slate-100 px-3.5 sm:px-5 py-4">
                     <div className="mb-3 text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">Histórico / timeline</div>
                     <div className="space-y-3">
                       <div className="flex gap-3">
@@ -2148,7 +2148,7 @@ export default function ContasAReceberPage() {
           className="max-w-2xl"
         >
           {batchCurrentInstallment ? (
-            <div className="space-y-6">
+            <div className="space-y-4 sm:space-y-6">
               <div className="relative overflow-hidden rounded-2xl border border-[#e3e8f2] bg-slate-50/60 p-4">
                 <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
                 <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">

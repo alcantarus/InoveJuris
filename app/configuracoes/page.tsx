@@ -130,8 +130,8 @@ export default function SettingsPage() {
   if (!allowed) {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-4 text-center">
-        <Shield className="h-16 w-16 text-slate-300" />
-        <h1 className="text-2xl font-bold text-slate-900">Acesso Negado</h1>
+        <Shield className="h-12 w-12 text-slate-300 sm:h-16 sm:w-16" />
+        <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Acesso Negado</h1>
         <p className="text-slate-500">Você não tem permissão para acessar as configurações do sistema.</p>
         <button
           onClick={() => router.push('/')}
@@ -162,8 +162,8 @@ export default function SettingsPage() {
 
   return (
     <DashboardLayout>
-    <div className="min-w-0">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <div className="min-w-0 pb-24 lg:pb-6">
+      <div className="mb-4 sm:mb-6 flex flex-wrap items-center justify-between gap-3">
         <nav className="flex min-w-0 flex-wrap items-center gap-y-1 text-sm text-[#6f83a0]" aria-label="Breadcrumb">
           <Link href="/" className="inline-flex min-h-[44px] items-center transition-colors hover:text-[#2563eb] md:min-h-0">Dashboard</Link>
           <ChevronRight className="mx-2 h-4 w-4 shrink-0 text-[#9aabc2]" />
@@ -183,7 +183,7 @@ export default function SettingsPage() {
         </span>
       </div>
 
-      <div className="mb-6 md:flex md:items-center md:justify-between">
+      <div className="mb-4 sm:mb-6 md:flex md:items-center md:justify-between">
         <div className="min-w-0 flex-1">
           <ModuleHeader
             icon={Settings}
@@ -207,7 +207,7 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[264px_minmax(0,1fr)] lg:items-start">
+      <div className="grid gap-3 sm:gap-6 lg:grid-cols-[264px_minmax(0,1fr)] lg:items-start">
         <aside className="min-w-0 lg:sticky lg:top-6 lg:self-start">
           {/* Mobile: navegacao Synapse (acionador + painel inferior) */}
           <div className="lg:hidden">
@@ -291,7 +291,7 @@ export default function SettingsPage() {
                       );
                     })}
                     {navTabs.length === 0 && (
-                      <p className="px-3 py-6 text-center text-sm text-[#6f83a0]">Nenhuma configuração encontrada.</p>
+                      <p className="px-3 py-4 sm:py-6 text-center text-sm text-[#6f83a0]">Nenhuma configuração encontrada.</p>
                     )}
                   </div>
                 </div>

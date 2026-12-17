@@ -56,37 +56,37 @@ export function GPSDashboardCard() {
   }
 
   return (
-    <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:shadow-md transition-all sm:p-6" onClick={handleRedirect}>
-      <div className="flex items-center gap-3 mb-6">
+    <div className="bg-white min-w-0 p-3.5 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:shadow-md transition-all sm:p-6" onClick={handleRedirect}>
+      <div className="flex items-center gap-2.5 mb-4 sm:gap-3 sm:mb-6">
         <div className="p-2 bg-blue-50 text-blue-600 rounded-xl">
           <Calendar size={24} />
         </div>
-        <h3 className="min-w-0 break-words text-lg font-bold text-slate-900">Previsão de Vencimento GPS</h3>
+        <h3 className="min-w-0 break-words text-base font-bold leading-tight text-slate-900 sm:text-lg">Previsão de Vencimento GPS</h3>
       </div>
       
-      <div className="grid grid-cols-3 gap-3 text-center min-[480px]:grid-cols-6 min-[480px]:gap-2 xl:grid-cols-3 2xl:grid-cols-6">
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-3 text-center min-[480px]:grid-cols-6 min-[480px]:gap-2 xl:grid-cols-3 2xl:grid-cols-6">
         <div className="flex flex-col items-center gap-1">
-          <span className="text-xl font-bold text-rose-600">{counts.hoje}</span>
+          <span className="text-lg font-bold leading-none sm:text-xl text-rose-600">{counts.hoje}</span>
           <span className="text-[9px] uppercase font-bold text-slate-500">Hoje</span>
         </div>
         <div className="flex flex-col items-center gap-1">
-          <span className="text-xl font-bold text-orange-500">{counts.d1_3}</span>
+          <span className="text-lg font-bold leading-none sm:text-xl text-orange-500">{counts.d1_3}</span>
           <span className="text-[9px] uppercase font-bold text-slate-500">1-3 dias</span>
         </div>
         <div className="flex flex-col items-center gap-1">
-          <span className="text-xl font-bold text-amber-500">{counts.d4_7}</span>
+          <span className="text-lg font-bold leading-none sm:text-xl text-amber-500">{counts.d4_7}</span>
           <span className="text-[9px] uppercase font-bold text-slate-500">4-7 dias</span>
         </div>
         <div className="flex flex-col items-center gap-1">
-          <span className="text-xl font-bold text-yellow-500">{counts.d8_15}</span>
+          <span className="text-lg font-bold leading-none sm:text-xl text-yellow-500">{counts.d8_15}</span>
           <span className="text-[9px] uppercase font-bold text-slate-500">8-15 dias</span>
         </div>
         <div className="flex flex-col items-center gap-1">
-          <span className="text-xl font-bold text-blue-500">{counts.d16_30}</span>
+          <span className="text-lg font-bold leading-none sm:text-xl text-blue-500">{counts.d16_30}</span>
           <span className="text-[9px] uppercase font-bold text-slate-500">16-30 dias</span>
         </div>
         <div className="flex flex-col items-center gap-1">
-          <span className="text-xl font-bold text-blue-600">{counts.d30plus}</span>
+          <span className="text-lg font-bold leading-none sm:text-xl text-blue-600">{counts.d30plus}</span>
           <span className="text-[9px] uppercase font-bold text-slate-500">30+ dias</span>
         </div>
       </div>

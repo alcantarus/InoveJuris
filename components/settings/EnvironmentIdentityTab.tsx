@@ -110,7 +110,7 @@ export function EnvironmentIdentityTab() {
 
   if (!isSuperadmin) {
     return (
-      <div className="rounded-2xl border border-[#e3e8f2] bg-white p-10 text-center">
+      <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4 sm:p-10 text-center">
         <ShieldAlert className="mx-auto mb-3 h-10 w-10 text-slate-300" />
         <h2 className="text-lg font-bold text-slate-900">Acesso restrito</h2>
         <p className="mt-1 text-sm text-slate-500">
@@ -121,9 +121,9 @@ export function EnvironmentIdentityTab() {
   }
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
-      <div className="min-w-0 space-y-6">
-        <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-amber-900">
+    <div className="grid gap-3 sm:gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="min-w-0 space-y-4 sm:space-y-6">
+        <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-3.5 sm:px-5 py-4 text-amber-900">
           <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
           <div className="text-sm leading-relaxed">
             <p className="font-bold">Estas opções valem apenas para a base de homologação.</p>
@@ -135,7 +135,7 @@ export function EnvironmentIdentityTab() {
         </div>
 
         {env !== null && !isTest && (
-          <div className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-rose-800">
+          <div className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 sm:px-5 py-4 text-rose-800">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-500" />
             <div className="text-sm leading-relaxed">
               <p className="font-bold">Você está na produção.</p>

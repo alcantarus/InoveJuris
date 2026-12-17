@@ -92,7 +92,7 @@ export function DadosPorArea({ clientId, clientName }: { clientId: number; clien
 
   if (secoes === null) {
     return (
-      <div className={`${CARD} flex items-center gap-2 p-5 text-sm text-slate-500`} role="status">
+      <div className={`${CARD} flex items-center gap-2 p-3.5 sm:p-5 text-sm text-slate-500`} role="status">
         <Loader2 className="animate-spin text-blue-600" size={16} /> Carregando dados por área…
       </div>
     )
@@ -106,7 +106,7 @@ export function DadosPorArea({ clientId, clientName }: { clientId: number; clien
   }
   if (secoes.length === 0) {
     return (
-      <div className={`${CARD} p-6 text-center`}>
+      <div className={`${CARD} p-4 sm:p-6 text-center`}>
         <Lock className="mx-auto text-blue-500" size={22} />
         <p className="mt-2 text-sm font-bold text-slate-700">
           {areasHabilitadas === 0
@@ -141,7 +141,7 @@ export function DadosPorArea({ clientId, clientName }: { clientId: number; clien
   return (
     <div className="space-y-4">
       {/* Cabeçalho como no mockup aprovado */}
-      <header className="relative overflow-hidden rounded-[18px] bg-gradient-to-r from-blue-700 via-blue-600 to-cyan-500 p-4 text-white shadow-[0_14px_34px_-14px_rgba(37,99,235,.65)] sm:p-6">
+      <header className="relative overflow-hidden rounded-[18px] bg-gradient-to-r from-blue-700 via-blue-600 to-cyan-500 p-3.5 text-white shadow-[0_14px_34px_-14px_rgba(37,99,235,.65)] sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-3.5">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/30">
@@ -151,7 +151,7 @@ export function DadosPorArea({ clientId, clientName }: { clientId: number; clien
               <p className="ij-break text-[10px] font-bold uppercase tracking-[0.16em] text-cyan-100">
                 Ficha do parceiro · {clientName}
               </p>
-              <h2 className="text-xl font-extrabold tracking-tight">Dados por Área</h2>
+              <h2 className="text-[20px] font-extrabold leading-tight tracking-tight sm:text-xl">Dados por Área</h2>
               <p className="mt-0.5 max-w-xl text-[13px] leading-relaxed text-blue-50">
                 Cada área jurídica tem a sua seção. Segredo fica no cofre, cifrado,
                 e só revela quem tem o cadeado da área — com registro de quem revelou.
@@ -207,7 +207,7 @@ export function DadosPorArea({ clientId, clientName }: { clientId: number; clien
       )}
 
       {secoesVisiveisNaTela.map((secao) => (
-        <section key={secao.area.codigo} className={`${CARD} p-4 sm:p-5`} aria-label={`Dados da área ${secao.area.nome}`}>
+        <section key={secao.area.codigo} className={`${CARD} p-3.5 sm:p-5`} aria-label={`Dados da área ${secao.area.nome}`}>
           <span className="absolute left-5 right-5 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="flex items-center gap-3">
@@ -271,11 +271,11 @@ export function DadosPorArea({ clientId, clientName }: { clientId: number; clien
                 value={novoCampo.label} required
                 onChange={(e) => setNovoCampo({ ...novoCampo, label: e.target.value })}
               />
-              <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Nível de cuidado">
+              <div className="grid grid-cols-3 gap-1.5 sm:gap-2" role="radiogroup" aria-label="Nível de cuidado">
                 {NIVEIS_CUIDADO.map((n) => (
                   <label
                     key={n.id}
-                    className={`block min-h-[44px] cursor-pointer rounded-xl border p-2.5 text-xs ${novoCampo.nivel === n.id
+                    className={`block min-h-[44px] min-w-0 cursor-pointer break-words rounded-xl border p-2 text-xs sm:p-2.5 ${novoCampo.nivel === n.id
                       ? 'border-blue-300 bg-blue-50 text-blue-900'
                       : 'border-[#e3e8f2] bg-white text-slate-600'}`}
                   >
@@ -347,7 +347,7 @@ export function DadosPorArea({ clientId, clientName }: { clientId: number; clien
           verdade moram em Usuários & Organizações (cadeados por pessoa);
           aqui mostramos o SEU estado por área e o caminho para gerenciar,
           sem interruptor decorativo que finge conceder acesso. */}
-      <section className={`${CARD} p-4 sm:p-5`} aria-label="Quem pode ver este cofre">
+      <section className={`${CARD} p-3.5 sm:p-5`} aria-label="Quem pode ver este cofre">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
             <Users size={16} className="text-blue-600" /> Quem pode ver este cofre
@@ -387,7 +387,7 @@ export function DadosPorArea({ clientId, clientName }: { clientId: number; clien
 
       {/* Criar campo personalizado "lá embaixo", como no mockup: escolhe a
           área e ele nasce na seção certa. */}
-      <section className={`${CARD} p-4 sm:p-5`} aria-label="Criar campo personalizado">
+      <section className={`${CARD} p-3.5 sm:p-5`} aria-label="Criar campo personalizado">
         <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
           <Plus size={16} className="text-blue-600" /> Criar campo personalizado
         </h3>
@@ -429,11 +429,11 @@ export function DadosPorArea({ clientId, clientName }: { clientId: number; clien
             ))}
           </select>
           <button type="submit" className={BTN_PRIMARY}>Criar campo</button>
-          <div className="grid gap-2 sm:col-span-3 sm:grid-cols-3" role="radiogroup" aria-label="Nível de cuidado do novo campo">
+          <div className="grid grid-cols-3 gap-1.5 sm:col-span-3 sm:gap-2" role="radiogroup" aria-label="Nível de cuidado do novo campo">
             {NIVEIS_CUIDADO.map((n) => (
               <label
                 key={n.id}
-                className={`block min-h-[44px] cursor-pointer rounded-xl border p-2.5 text-xs ${campoGlobal.nivel === n.id
+                className={`block min-h-[44px] min-w-0 cursor-pointer break-words rounded-xl border p-2 text-xs sm:p-2.5 ${campoGlobal.nivel === n.id
                   ? 'border-blue-300 bg-blue-50 text-blue-900'
                   : 'border-[#e3e8f2] bg-white text-slate-600'}`}
               >
@@ -467,7 +467,7 @@ export function DadosPorArea({ clientId, clientName }: { clientId: number; clien
         </form>
       </section>
 
-      <section className={`${CARD} p-4 sm:p-5`} aria-label="Histórico de acessos ao cofre">
+      <section className={`${CARD} p-3.5 sm:p-5`} aria-label="Histórico de acessos ao cofre">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
             <History size={16} className="text-blue-600" /> Histórico de acessos ao cofre
@@ -519,7 +519,7 @@ export function DadosPorArea({ clientId, clientName }: { clientId: number; clien
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={confirmacao.titulo}>
           <div className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-[18px] bg-white shadow-2xl sm:rounded-[18px]">
             <span className="block h-[3px] bg-gradient-to-r from-blue-600 to-cyan-500" />
-            <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-5">
+            <div className="p-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-5">
               <div className="flex items-start justify-between gap-3">
                 <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
                   <Lock size={17} className="text-blue-600" /> {confirmacao.titulo}

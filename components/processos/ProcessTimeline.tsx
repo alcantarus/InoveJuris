@@ -208,18 +208,18 @@ export function ProcessTimeline({
   const refreshDisabled = refreshing || cooldownSeconds > 0
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-3 sm:space-y-4">
       {/* Hero */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-blue-950 p-5 text-white shadow-xl sm:p-6">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-blue-950 p-4 text-white shadow-xl sm:p-6">
         <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-blue-500/20 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-sky-500/10 blur-3xl" />
 
-        <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:gap-5 sm:items-center sm:justify-between">
           <div className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-300">
               Processo monitorado
             </p>
-            <h2 className="mt-1 break-all text-xl font-bold tracking-tight sm:text-2xl">
+            <h2 className="mt-1 break-all text-[20px] font-bold tracking-tight sm:text-2xl">
               {timeline.processNumber || 'Processo sem número'}
             </h2>
             <p className="mt-1 text-xs text-slate-300">
@@ -235,13 +235,13 @@ export function ProcessTimeline({
           {activeDeadline && (
             <div className="flex shrink-0 items-center gap-4">
               <div
-                className="grid h-[88px] w-[88px] place-items-center rounded-full shadow-lg"
+                className="grid h-[76px] w-[76px] sm:h-[88px] sm:w-[88px] place-items-center rounded-full shadow-lg"
                 style={{
                   background: `conic-gradient(#34d399 0 ${progress}%, rgba(255,255,255,.14) ${progress}% 100%)`,
                 }}
               >
-                <div className="flex h-[70px] w-[70px] flex-col items-center justify-center rounded-full bg-[#111a33]">
-                  <strong className="text-2xl leading-none">{activeDeadline.days}</strong>
+                <div className="flex h-[60px] w-[60px] sm:h-[70px] sm:w-[70px] flex-col items-center justify-center rounded-full bg-[#111a33]">
+                  <strong className="text-xl leading-none sm:text-2xl">{activeDeadline.days}</strong>
                   <span className="mt-1 text-[9px] uppercase tracking-widest text-slate-400">dias</span>
                 </div>
               </div>
@@ -256,7 +256,7 @@ export function ProcessTimeline({
           )}
         </div>
 
-        <div className="relative z-10 mt-5 flex flex-wrap items-center gap-2 border-t border-white/10 pt-4">
+        <div className="relative z-10 mt-4 flex flex-wrap items-center gap-2 border-t border-white/10 pt-4">
           <span className="rounded-full bg-emerald-400/15 px-3 py-1 text-[11px] font-semibold text-emerald-200 ring-1 ring-emerald-300/20">
             ● Em andamento
           </span>
@@ -314,7 +314,7 @@ export function ProcessTimeline({
       </div>
 
       {/* Mapa de 30 dias */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-4">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <h3 className="text-[13px] font-semibold text-slate-800">Atividade dos últimos 30 dias</h3>
           <span className="text-[11px] text-slate-500">Cada cor é uma fonte confirmada</span>
@@ -389,7 +389,7 @@ export function ProcessTimeline({
 
       {/* Timeline */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-3.5 py-3 sm:px-5 sm:py-4">
           <h3 className="text-[15px] font-semibold text-slate-900">Linha do tempo unificada</h3>
           <div className="flex flex-wrap gap-1.5">
             {counts.map((entry) => (
@@ -397,7 +397,7 @@ export function ProcessTimeline({
                 key={entry.key}
                 type="button"
                 onClick={() => setFilter(entry.key)}
-                className={cn(filter === entry.key ? BTN_CHIP_ACTIVE : BTN_CHIP, "min-h-[40px] md:min-h-0")}
+                className={cn(filter === entry.key ? BTN_CHIP_ACTIVE : BTN_CHIP, "min-h-[44px] md:min-h-0")}
               >
                 {entry.label} <span className={filter === entry.key ? BTN_CHIP_COUNT_ACTIVE : BTN_CHIP_COUNT}>{entry.count}</span>
               </button>
@@ -406,7 +406,7 @@ export function ProcessTimeline({
               <button
                 type="button"
                 onClick={() => setSelectedDay(null)}
-                className={`${BTN_CHIP_ACTIVE} min-h-[40px] md:min-h-0`}
+                className={`${BTN_CHIP_ACTIVE} min-h-[44px] md:min-h-0`}
               >
                 {formatDate(selectedDay)} <X size={11} />
               </button>
@@ -416,7 +416,7 @@ export function ProcessTimeline({
 
         <div className="px-3 py-4 sm:px-5 sm:py-5">
           {items.length === 0 && (
-            <p className="py-10 text-center text-sm text-slate-500">
+            <p className="py-8 text-center sm:py-10 text-sm text-slate-500">
               Nenhum evento encontrado para esse filtro.
             </p>
           )}

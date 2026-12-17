@@ -150,7 +150,7 @@ export function DocumentPreviewModal({
         )}
 
         <div className="flex-1 overflow-auto p-3 sm:p-5">
-          <div className="mx-auto min-h-[320px] w-full max-w-2xl break-words rounded-md border border-slate-200 bg-white ij-break px-4 py-6 sm:min-h-[420px] sm:px-9 sm:py-10 shadow-[0_18px_40px_-24px_rgba(15,23,42,.35)]">
+          <div className="mx-auto min-h-[320px] w-full max-w-2xl break-words rounded-md border border-slate-200 bg-white ij-break px-4 py-5 sm:min-h-[420px] sm:px-9 sm:py-10 shadow-[0_18px_40px_-24px_rgba(15,23,42,.35)]">
             {error ? (
               <p className="text-sm text-rose-600">{error}</p>
             ) : blocks.length === 0 ? (

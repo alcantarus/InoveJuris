@@ -75,7 +75,7 @@ const MemoDefaultRiskCard = React.memo(DefaultRiskCard, (a, b) => a.riskAmount =
 
 const CARD = 'relative overflow-hidden rounded-[18px] border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]'
 const MICRO = 'text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
-const CTA = 'inline-flex min-h-[40px] items-center justify-center gap-2 rounded-[12px] bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition hover:brightness-105 active:scale-[.98]'
+const CTA = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[12px] bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition hover:brightness-105 active:scale-[.98]'
 
 function Filete() {
   return <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
@@ -99,8 +99,8 @@ function Pill({ tone, children }: { tone: 'verde' | 'ambar' | 'azul' | 'cinza' |
 
 function EstadoVazio({ icon: Icon, titulo, texto, acao }: { icon: any; titulo: string; texto: string; acao?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center px-4 py-10 text-center">
-      <div className="grid h-[72px] w-[72px] place-items-center rounded-full border-2 border-dashed border-[#c9d9ee]">
+    <div className="flex flex-col items-center justify-center px-4 py-6 text-center sm:py-10">
+      <div className="grid h-14 w-14 sm:h-[72px] sm:w-[72px] place-items-center rounded-full border-2 border-dashed border-[#c9d9ee]">
         <span className="grid h-10 w-10 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white"><Icon size={18} /></span>
       </div>
       <p className="mt-4 text-sm font-extrabold text-[#16263f]">{titulo}</p>
@@ -116,14 +116,14 @@ function KpiCard({ label, value, pill, pillTone, note, icon: Icon, href, privacy
   const visible = isVisible(privacyKey || label)
   return (
     <motion.a href={href} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
-      className={cn(CARD, 'group block min-h-[40px] p-3.5 transition-shadow hover:shadow-[0_16px_36px_rgba(20,35,70,.10)] sm:p-5')}>
+      className={cn(CARD, 'group block min-h-[44px] p-3.5 transition-shadow hover:shadow-[0_16px_36px_rgba(20,35,70,.10)] sm:p-5')}>
       <Filete />
       <div className="flex items-start justify-between gap-2">
         <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white"><Icon size={17} /></span>
         <span className="flex items-center gap-1 text-slate-300 transition-colors group-hover:text-blue-600">
           <button type="button" aria-label={visible ? `Ocultar ${label}` : `Mostrar ${label}`}
             onClick={(e) => { e.preventDefault(); toggleVisibility(privacyKey || label) }}
-            className="grid min-h-[40px] min-w-[40px] place-items-center rounded-[10px] text-slate-400 hover:bg-[#f6faff] hover:text-blue-600 md:min-h-0 md:min-w-0 md:p-1.5">
+            className="grid min-h-[44px] min-w-[44px] place-items-center rounded-[10px] text-slate-400 hover:bg-[#f6faff] hover:text-blue-600 md:min-h-0 md:min-w-0 md:p-1.5">
             {visible ? <Eye size={15} /> : <EyeOff size={15} />}
           </button>
           <ArrowUpRight size={15} />
@@ -458,12 +458,12 @@ export default function Page() {
   if (!mounted) {
     return (
       <DashboardLayout>
-        <div className="animate-pulse space-y-5">
-          <div className="h-36 rounded-3xl bg-slate-200/70" />
+        <div className="animate-pulse space-y-4 sm:space-y-5">
+          <div className="h-28 rounded-3xl sm:h-36 bg-slate-200/70" />
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-            {[1, 2, 3, 4].map(i => <div key={i} className="h-36 rounded-[18px] bg-slate-100" />)}
+            {[1, 2, 3, 4].map(i => <div key={i} className="h-28 rounded-[18px] sm:h-36 bg-slate-100" />)}
           </div>
-          <div className="h-72 rounded-[18px] bg-slate-100" />
+          <div className="h-48 rounded-[18px] sm:h-72 bg-slate-100" />
         </div>
       </DashboardLayout>
     )
@@ -477,12 +477,12 @@ export default function Page() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-4 sm:space-y-5">
+      <div className="space-y-4 pb-24 sm:space-y-5 lg:pb-0">
         {/* Cabeçalho da página */}
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
             <p className={MICRO}>Início <span className="mx-1 text-slate-300">›</span> Painel</p>
-            <h1 className="mt-1 text-[22px] font-extrabold tracking-tight text-[#16263f] sm:text-[26px]">Painel do escritório</h1>
+            <h1 className="mt-1 text-[20px] font-extrabold tracking-tight text-[#16263f] sm:text-[26px]">Painel do escritório</h1>
             <p className="mt-0.5 text-[13px] text-[#6f83a0]">
               {greeting}{user?.name ? `, ${user.name.split(' ')[0]}` : ''} · {new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })} · visão do dia em um lugar só
             </p>
@@ -510,9 +510,9 @@ export default function Page() {
         )}
 
         {/* Hero resumo do dia */}
-        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 to-cyan-500 p-5 text-white shadow-[0_18px_40px_-16px_rgba(37,99,235,.45)] sm:p-6">
+        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 to-cyan-500 p-4 text-white shadow-[0_18px_40px_-16px_rgba(37,99,235,.45)] sm:p-6">
           <span className="pointer-events-none absolute -right-14 -top-20 h-56 w-56 rounded-full border-[28px] border-white/10" />
-          <div className="relative flex flex-col justify-between gap-5 md:flex-row md:items-center">
+          <div className="relative flex flex-col justify-between gap-4 sm:gap-5 md:flex-row md:items-center">
             <div className="min-w-0">
               <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/80">Resumo de hoje</p>
               <h2 className="mt-1.5 text-[19px] font-extrabold leading-snug tracking-tight sm:text-[22px]">{heroTitulo}</h2>
@@ -520,12 +520,12 @@ export default function Page() {
             </div>
             <div className="flex shrink-0 flex-wrap gap-2 md:flex-col md:items-stretch">
               {can('prazos.read') && (
-                <a href="/prazos" className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-[12px] bg-white px-4 py-2 text-sm font-bold text-blue-700 transition hover:bg-blue-50 md:flex-none">
+                <a href="/prazos" className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-[12px] bg-white px-4 py-2 text-sm font-bold text-blue-700 transition hover:bg-blue-50 md:flex-none">
                   <Clock size={16} /> Ver prazos de hoje
                 </a>
               )}
               {can('documents.read') && (
-                <a href="/documentos" className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-[12px] border border-white/50 bg-white/10 px-4 py-2 text-sm font-bold text-white transition hover:bg-white/20 md:flex-none">
+                <a href="/documentos" className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-[12px] border border-white/50 bg-white/10 px-4 py-2 text-sm font-bold text-white transition hover:bg-white/20 md:flex-none">
                   <FileText size={16} /> Gerar documento
                 </a>
               )}
@@ -566,7 +566,7 @@ export default function Page() {
         <nav className="ij-tabbar -mx-3 flex gap-2 px-3 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0" aria-label="Seções do painel">
           {abas.map(({ id, label, icon: Icon }) => (
             <button key={id} type="button" onClick={() => setAba(id)} aria-pressed={aba === id}
-              className={cn('inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition',
+              className={cn('inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition',
                 aba === id
                   ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
                   : 'border border-[#e3e8f2] bg-white text-[#6f83a0] hover:border-blue-200 hover:text-blue-700')}>
@@ -577,11 +577,11 @@ export default function Page() {
 
         {aba === 'visao' && (
           <div className="space-y-4 sm:space-y-5">
-            <div className="grid grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:gap-5 xl:grid-cols-3">
               <div className="space-y-4 sm:space-y-5 xl:col-span-2">
                 {/* Recebimentos */}
                 {can('cashflow.read') && (
-                  <section className={cn(CARD, 'p-4 sm:p-5')}>
+                  <section className={cn(CARD, 'p-3.5 sm:p-5')}>
                     <Filete />
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
@@ -591,7 +591,7 @@ export default function Page() {
                       <div className="flex rounded-full bg-[#edf2f9] p-1" role="group" aria-label="Período do gráfico">
                         {([6, 12] as const).map(m => (
                           <button key={m} type="button" onClick={() => setMesesGrafico(m)} aria-pressed={mesesGrafico === m}
-                            className={cn('min-h-[40px] rounded-full px-3 py-1.5 text-xs font-bold transition md:min-h-0',
+                            className={cn('min-h-[44px] rounded-full px-3 py-1.5 text-xs font-bold transition md:min-h-0',
                               mesesGrafico === m ? 'bg-white text-blue-700 shadow-sm' : 'text-[#6f83a0] hover:text-blue-700')}>
                             {m} meses
                           </button>
@@ -599,7 +599,7 @@ export default function Page() {
                       </div>
                     </div>
                     {maxReceita > 0 ? (
-                      <div className="mt-5 flex h-[168px] items-end gap-1 sm:gap-3" role="img"
+                      <div className="mt-4 flex h-[148px] sm:mt-5 sm:h-[168px] items-end gap-1 sm:gap-3" role="img"
                         aria-label={`Recebimentos dos últimos ${mesesGrafico} meses`}>
                         {revenueChartData.map(d => {
                           const destaque = d.receita >= maxReceita * 0.85 && d.receita > 0
@@ -627,18 +627,18 @@ export default function Page() {
 
                 {/* Próximos prazos */}
                 {can('prazos.read') && (
-                  <section className={cn(CARD, 'p-4 sm:p-5')}>
+                  <section className={cn(CARD, 'p-3.5 sm:p-5')}>
                     <Filete />
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
                         <h3 className="text-base font-extrabold text-[#16263f]">Próximos prazos</h3>
                         <p className="mt-0.5 text-xs text-[#6f83a0]">Ordenados pelo vencimento. Toque em uma linha para abrir o processo.</p>
                       </div>
-                      <a href="/prazos" className="inline-flex min-h-[40px] items-center gap-1 text-sm font-bold text-blue-700 hover:underline md:min-h-0">
+                      <a href="/prazos" className="inline-flex min-h-[44px] items-center gap-1 text-sm font-bold text-blue-700 hover:underline md:min-h-0">
                         Ver todos <ChevronRight size={15} />
                       </a>
                     </div>
-                    <label className="mt-4 flex min-h-[40px] items-center gap-2 rounded-[12px] border border-[#e3e8f2] bg-[#f9fbfe] px-3 focus-within:border-blue-400 focus-within:ring-4 focus-within:ring-blue-500/10">
+                    <label className="mt-4 flex min-h-[44px] items-center gap-2 rounded-[12px] border border-[#e3e8f2] bg-[#f9fbfe] px-3 focus-within:border-blue-400 focus-within:ring-4 focus-within:ring-blue-500/10">
                       <Search size={15} className="shrink-0 text-slate-400" />
                       <input value={buscaPrazo} onChange={e => setBuscaPrazo(e.target.value)}
                         placeholder="Buscar nos prazos…" aria-label="Buscar nos prazos"
@@ -688,7 +688,7 @@ export default function Page() {
                         <div className="mt-4 space-y-3 md:hidden">
                           {deadlinesFiltrados.map((d: any) => (
                             <a key={d.id} href={`/processos/${d.process_id}`}
-                              className="block min-h-[40px] rounded-[14px] border border-[#e3e8f2] bg-white p-3.5">
+                              className="block min-h-[44px] rounded-[14px] border border-[#e3e8f2] bg-white p-3.5">
                               <p className="truncate text-sm font-bold text-[#16263f]">{d.client_name}</p>
                               <p className="truncate border-b border-[#e8eef5] pb-2.5 text-xs text-[#6f83a0]">{d.process_number}{d.description ? ` · ${d.description}` : ''}</p>
                               <dl className="mt-2.5 space-y-1.5 text-xs">
@@ -710,7 +710,7 @@ export default function Page() {
               <div className="space-y-4 sm:space-y-5">
                 {/* Processos por área */}
                 {can('processes.read') && (
-                  <section className={cn(CARD, 'p-4 sm:p-5')}>
+                  <section className={cn(CARD, 'p-3.5 sm:p-5')}>
                     <Filete />
                     <h3 className="text-base font-extrabold text-[#16263f]">Processos por área</h3>
                     <p className="mt-0.5 text-xs text-[#6f83a0]">{activeProcesses} processo(s) ativo(s) no total</p>
@@ -741,23 +741,23 @@ export default function Page() {
 
                 {/* Publicações recentes */}
                 {can('publicacoes.read') && (
-                  <section className={cn(CARD, 'p-4 sm:p-5')}>
+                  <section className={cn(CARD, 'p-3.5 sm:p-5')}>
                     <Filete />
                     <div className="flex items-start justify-between gap-3">
                       <h3 className="text-base font-extrabold text-[#16263f]">Publicações recentes</h3>
-                      <a href="/publicacoes" className="inline-flex min-h-[40px] items-center gap-1 text-sm font-bold text-blue-700 hover:underline md:min-h-0">
+                      <a href="/publicacoes" className="inline-flex min-h-[44px] items-center gap-1 text-sm font-bold text-blue-700 hover:underline md:min-h-0">
                         Ver todas <ChevronRight size={15} />
                       </a>
                     </div>
                     {data.publications.length === 0 ? (
                       <EstadoVazio icon={Inbox} titulo="Nenhuma publicação nova"
                         texto="Quando uma publicação chegar, ela aparece aqui para leitura e triagem."
-                        acao={<a href="/publicacoes" className={cn(BTN_OUTLINE, 'min-h-[40px]')}>Ver histórico</a>} />
+                        acao={<a href="/publicacoes" className={cn(BTN_OUTLINE, 'min-h-[44px]')}>Ver histórico</a>} />
                     ) : (
                       <ul className="mt-2 divide-y divide-[#e8eef5]">
                         {data.publications.slice(0, 3).map((p: any) => (
                           <li key={p.id}>
-                            <a href="/publicacoes" className="group flex min-h-[40px] items-start gap-3 py-3">
+                            <a href="/publicacoes" className="group flex min-h-[44px] items-start gap-3 py-3">
                               <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] bg-[#edf5ff] text-blue-700"><Newspaper size={16} /></span>
                               <span className="min-w-0 flex-1">
                                 <span className="block truncate text-sm font-bold text-[#16263f] group-hover:text-blue-700">
@@ -780,7 +780,7 @@ export default function Page() {
 
                 {/* Alerta real */}
                 {can('receivables.read') && overdueInstallmentsRaw.length > 0 && (
-                  <section className="rounded-[18px] border border-amber-200 bg-amber-50 p-4 sm:p-5">
+                  <section className="rounded-[18px] border border-amber-200 bg-amber-50 p-3.5 sm:p-5">
                     <div className="flex items-start gap-3">
                       <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] bg-amber-100 text-amber-700"><AlertTriangle size={16} /></span>
                       <div className="min-w-0">
@@ -788,7 +788,7 @@ export default function Page() {
                         <p className="mt-0.5 text-xs leading-relaxed text-amber-800">
                           Somam {formatCurrency(overdueTotal, isVisible('dashboard_overdue'))}. Vale cobrar hoje para não deixar o atraso crescer.
                         </p>
-                        <a href="/contas-a-receber" className="mt-3 inline-flex min-h-[40px] items-center rounded-[12px] border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-amber-800 transition hover:bg-amber-100">
+                        <a href="/contas-a-receber" className="mt-3 inline-flex min-h-[44px] items-center rounded-[12px] border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-amber-800 transition hover:bg-amber-100">
                           Ver parcelas
                         </a>
                       </div>
@@ -811,7 +811,7 @@ export default function Page() {
                   { label: 'Contratos', icon: Briefcase, href: '/contratos', show: can('contracts.read') },
                   { label: 'Relatórios', icon: TrendingUp, href: '/relatorios', show: can('reports.read') },
                 ].filter(a => a.show).map(action => (
-                  <a key={action.label} href={action.href} title={action.label} className={cn(BTN_OUTLINE, 'min-h-[40px] min-w-0')}>
+                  <a key={action.label} href={action.href} title={action.label} className={cn(BTN_OUTLINE, 'min-h-[44px] min-w-0')}>
                     <span className="shrink-0 rounded-md bg-[#edf5ff] p-1 text-blue-700"><action.icon size={14} /></span>
                     <span className="truncate text-xs font-semibold text-slate-700">{action.label}</span>
                   </a>
@@ -823,7 +823,7 @@ export default function Page() {
             <section>
               <h3 className="text-base font-extrabold text-[#16263f]">Prioridades de hoje</h3>
               <p className="mt-0.5 text-xs text-[#6f83a0]">Indicadores que exigem atenção imediata</p>
-              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+              <div className="mt-3 grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
                 <MemoTodayFocusWidget />
                 <MemoLiquidityGapCard gap={totalReceivable - overdueTotal} isVisible={isVisible('dashboard_liquidity')} toggleVisibility={() => toggleVisibility('dashboard_liquidity')} />
                 <MemoStuckProcessesCard count={stuckInProtocol + stuckInJudicial} onAction={() => { window.location.href = '/processos' }} />
@@ -836,46 +836,46 @@ export default function Page() {
             </section>
 
             {/* Gargalos + parecer */}
-            <div className="grid grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-5 xl:grid-cols-3">
               {can('processes.read') && (
-                <a href="/processos" className={cn(CARD, 'block p-4 transition-shadow hover:shadow-[0_16px_36px_rgba(20,35,70,.10)] sm:p-5')}>
+                <a href="/processos" className={cn(CARD, 'block p-3.5 transition-shadow hover:shadow-[0_16px_36px_rgba(20,35,70,.10)] sm:p-5')}>
                   <Filete />
                   <div className="flex items-center gap-3">
                     <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-rose-50 text-rose-600"><Zap size={17} /></span>
-                    <h3 className="text-base font-extrabold text-[#16263f]">Gargalos no INSS</h3>
+                    <h3 className="text-sm font-extrabold leading-tight text-[#16263f] sm:text-base">Gargalos no INSS</h3>
                   </div>
-                  <p className="mt-4 text-[26px] font-extrabold leading-none text-rose-700">{stuckInProtocol}</p>
+                  <p className="mt-3 text-[20px] font-extrabold sm:mt-4 sm:text-[26px] leading-none text-rose-700">{stuckInProtocol}</p>
                   <p className="mt-1.5 text-xs text-[#6f83a0]">contrato(s) parado(s) em protocolo, sem processo</p>
-                  <p className="mt-3 rounded-[12px] border border-[#e3e8f2] bg-[#f9fbfe] p-3 text-xs leading-relaxed text-[#556a80]">
+                  <p className="mt-3 rounded-[12px] border border-[#e3e8f2] bg-[#f9fbfe] p-2.5 text-xs leading-relaxed sm:p-3 text-[#556a80]">
                     Considere Mandado de Segurança para protocolos com mais de 45 dias sem resposta.
                   </p>
                 </a>
               )}
               {can('processes.read') && (
-                <a href="/processos" className={cn(CARD, 'block p-4 transition-shadow hover:shadow-[0_16px_36px_rgba(20,35,70,.10)] sm:p-5')}>
+                <a href="/processos" className={cn(CARD, 'block p-3.5 transition-shadow hover:shadow-[0_16px_36px_rgba(20,35,70,.10)] sm:p-5')}>
                   <Filete />
                   <div className="flex items-center gap-3">
                     <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-[#edf5ff] text-blue-700"><Scale size={17} /></span>
-                    <h3 className="text-base font-extrabold text-[#16263f]">Gargalos na Justiça</h3>
+                    <h3 className="text-sm font-extrabold leading-tight text-[#16263f] sm:text-base">Gargalos na Justiça</h3>
                   </div>
-                  <p className="mt-4 text-[26px] font-extrabold leading-none text-blue-700">{stuckInJudicial}</p>
+                  <p className="mt-3 text-[20px] font-extrabold sm:mt-4 sm:text-[26px] leading-none text-blue-700">{stuckInJudicial}</p>
                   <p className="mt-1.5 text-xs text-[#6f83a0]">contrato(s) com processo aberto sem conclusão</p>
-                  <p className="mt-3 rounded-[12px] border border-[#e3e8f2] bg-[#f9fbfe] p-3 text-xs leading-relaxed text-[#556a80]">
+                  <p className="mt-3 rounded-[12px] border border-[#e3e8f2] bg-[#f9fbfe] p-2.5 text-xs leading-relaxed sm:p-3 text-[#556a80]">
                     Verifique processos parados há mais de 30 dias na mesma fase.
                   </p>
                 </a>
               )}
-              <section className={cn(CARD, 'p-4 sm:p-5')}>
+              <section className={cn(CARD, 'col-span-2 p-3.5 sm:p-5 xl:col-span-1')}>
                 <Filete />
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-base font-extrabold text-[#16263f]">Parecer do escritório</h3>
                   <span className="flex items-center gap-1">
                     <button type="button" aria-label={isVisible('dashboard_insight') ? 'Ocultar valores do parecer' : 'Mostrar valores do parecer'}
-                      onClick={() => toggleVisibility('dashboard_insight')} className={BTN_ICON}>
+                      onClick={() => toggleVisibility('dashboard_insight')} className={`${BTN_ICON} grid min-h-[44px] min-w-[44px] place-items-center sm:min-h-0 sm:min-w-0`}>
                       {isVisible('dashboard_insight') ? <Eye size={16} /> : <EyeOff size={16} />}
                     </button>
                     <button type="button" onClick={gerarParecer} disabled={gerandoParecer}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[10px] px-2 text-xs font-bold text-blue-700 hover:bg-[#f6faff] md:min-h-0 md:py-1.5">
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] px-2 text-xs font-bold text-blue-700 hover:bg-[#f6faff] md:min-h-0 md:py-1.5">
                       {gerandoParecer ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />} Recalcular
                     </button>
                   </span>
@@ -894,7 +894,7 @@ export default function Page() {
 
             {/* Auditoria */}
             {can('audit.read') && (
-              <section className={cn(CARD, 'p-4 sm:p-5')}>
+              <section className={cn(CARD, 'p-3.5 sm:p-5')}>
                 <Filete />
                 <div className="flex items-center justify-between gap-3">
                   <div>
@@ -909,7 +909,7 @@ export default function Page() {
                 ) : (
                   <ul className="mt-3 divide-y divide-[#e8eef5]">
                     {data.auditLogs.map((log: any) => (
-                      <li key={log.id} className="flex min-h-[40px] items-center gap-3 py-3">
+                      <li key={log.id} className="flex min-h-[44px] items-center gap-3 py-3">
                         <span className={cn('grid h-8 w-8 shrink-0 place-items-center rounded-[10px]',
                           log.action === 'INSERT' ? 'bg-emerald-50 text-emerald-700' : log.action === 'UPDATE' ? 'bg-amber-50 text-amber-700' : 'bg-rose-50 text-rose-700')}>
                           {log.action === 'INSERT' ? <CheckCircle2 size={15} /> : log.action === 'UPDATE' ? <TrendingUp size={15} /> : <AlertTriangle size={15} />}
@@ -931,10 +931,10 @@ export default function Page() {
 
         {aba === 'financeiro' && (
           <div className="space-y-4 sm:space-y-5">
-            <div className="grid grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:gap-5 xl:grid-cols-3">
               {/* Fluxo do mês */}
               {can('cashflow.read') && (
-                <section className={cn(CARD, 'p-4 sm:p-5 xl:col-span-2')}>
+                <section className={cn(CARD, 'p-3.5 sm:p-5 xl:col-span-2')}>
                   <Filete />
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
@@ -945,15 +945,15 @@ export default function Page() {
                       {currentMonthRevenue - currentMonthExpense >= 0 ? 'Saldo positivo' : 'Saldo negativo'}
                     </Pill>
                   </div>
-                  <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-5 sm:grid-cols-3 sm:gap-3">
                     {[
                       { label: 'Recebido', value: currentMonthRevenue, tone: 'text-emerald-700' },
                       { label: 'A receber', value: aReceberMes, tone: 'text-blue-700' },
                       { label: 'Em atraso', value: overdueTotal, tone: 'text-amber-700' },
                     ].map(item => (
-                      <div key={item.label} className="rounded-[14px] border border-[#e3e8f2] bg-[#f9fbfe] p-3.5">
+                      <div key={item.label} className="rounded-[14px] border border-[#e3e8f2] bg-[#f9fbfe] p-3 last:col-span-2 sm:p-3.5 sm:last:col-span-1">
                         <p className={MICRO}>{item.label}</p>
-                        <p className={cn('mt-1.5 truncate text-lg font-extrabold tabular-nums', item.tone)}>
+                        <p className={cn('mt-1.5 truncate text-base font-extrabold tabular-nums sm:text-lg', item.tone)}>
                           {formatCurrency(item.value, isVisible('dashboard_fluxo_mes'))}
                         </p>
                       </div>
@@ -967,7 +967,7 @@ export default function Page() {
 
               {/* Meta mensal */}
               {can('contracts.read') && (
-                <section className={cn(CARD, 'p-4 sm:p-5')}>
+                <section className={cn(CARD, 'p-3.5 sm:p-5')}>
                   <Filete />
                   <div className="flex items-start justify-between gap-3">
                     <div>
@@ -977,11 +977,11 @@ export default function Page() {
                       <p className="mt-0.5 text-xs text-[#6f83a0]">Progresso por recebimentos reais</p>
                     </div>
                     <button type="button" aria-label={isVisible('dashboard_goal') ? 'Ocultar meta' : 'Mostrar meta'}
-                      onClick={() => toggleVisibility('dashboard_goal')} className={BTN_ICON}>
+                      onClick={() => toggleVisibility('dashboard_goal')} className={`${BTN_ICON} grid min-h-[44px] min-w-[44px] place-items-center sm:min-h-0 sm:min-w-0`}>
                       {isVisible('dashboard_goal') ? <Eye size={16} /> : <EyeOff size={16} />}
                     </button>
                   </div>
-                  <p className="mt-4 text-[26px] font-extrabold leading-none text-[#16263f]">
+                  <p className="mt-3 text-[20px] font-extrabold sm:mt-4 sm:text-[26px] leading-none text-[#16263f]">
                     {isVisible('dashboard_goal') ? `${goalProgress.toFixed(1)}%` : '•••%'}
                   </p>
                   <p className="mt-1.5 text-xs text-[#6f83a0]">da meta de {formatCurrency(monthlyGoal, isVisible('dashboard_goal'))}</p>
@@ -1017,9 +1017,9 @@ export default function Page() {
               )}
             </section>
 
-            <div className="grid grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:gap-5 xl:grid-cols-2">
               {can('contracts.read') && (
-                <section className={cn(CARD, 'p-4 sm:p-5')}>
+                <section className={cn(CARD, 'p-3.5 sm:p-5')}>
                   <Filete />
                   <h3 className="text-base font-extrabold text-[#16263f]">Parcelas em atraso</h3>
                   {overdueList.length === 0 ? (
@@ -1029,7 +1029,7 @@ export default function Page() {
                     <ul className="mt-2 divide-y divide-[#e8eef5]">
                       {overdueList.map((i: any) => (
                         <li key={i.id}>
-                          <a href="/contas-a-receber" className="flex min-h-[40px] items-center justify-between gap-3 py-3">
+                          <a href="/contas-a-receber" className="flex min-h-[44px] items-center justify-between gap-3 py-3">
                             <span className="min-w-0">
                               <span className="block truncate text-sm font-bold text-[#16263f]">{i.clientName}</span>
                               <span className="block text-xs text-[#6f83a0]">Parcela {i.installmentNumber} · venceu em {formatDate(i.dueDate)}</span>
@@ -1045,7 +1045,7 @@ export default function Page() {
                 </section>
               )}
               {can('contracts.read') && (
-                <section className={cn(CARD, 'p-4 sm:p-5')}>
+                <section className={cn(CARD, 'p-3.5 sm:p-5')}>
                   <Filete />
                   <h3 className="text-base font-extrabold text-[#16263f]">Próximos recebimentos</h3>
                   <ul className="mt-3 space-y-3">
@@ -1054,7 +1054,7 @@ export default function Page() {
                       { label: 'Próximos 15 dias', value: receivables15Days },
                       { label: 'Próximos 30 dias', value: receivables30Days },
                     ].map(item => (
-                      <li key={item.label} className="flex min-h-[40px] items-center justify-between gap-3 rounded-[14px] border border-[#e3e8f2] bg-[#f9fbfe] px-3.5 py-2.5">
+                      <li key={item.label} className="flex min-h-[44px] items-center justify-between gap-3 rounded-[14px] border border-[#e3e8f2] bg-[#f9fbfe] px-3.5 py-2.5">
                         <span className="text-sm font-semibold text-[#556a80]">{item.label}</span>
                         <span className="text-sm font-extrabold tabular-nums text-[#16263f]">{formatCurrency(item.value, isVisible('dashboard_upcoming'))}</span>
                       </li>
@@ -1062,7 +1062,7 @@ export default function Page() {
                   </ul>
                   <div className="mt-4 border-t border-[#e8eef5] pt-4">
                     <p className={MICRO}>Receita futura estimada</p>
-                    <p className="mt-1.5 text-xl font-extrabold text-blue-700">{formatCurrency(estimatedFutureRevenue, isVisible('pipeline_revenue'))}</p>
+                    <p className="mt-1.5 text-lg font-extrabold text-blue-700 sm:text-xl">{formatCurrency(estimatedFutureRevenue, isVisible('pipeline_revenue'))}</p>
                     <p className="mt-1 text-xs text-[#6f83a0]">
                       De {formatCurrency(totalGrossValue, isVisible('pipeline_revenue'))} em contratos de processos ativos, pela taxa de êxito atual de {formatPercent(currentWinRate)}.
                     </p>
@@ -1073,7 +1073,7 @@ export default function Page() {
 
             {/* Risco de abandono */}
             {can('processes.read') && (
-              <section className={cn(CARD, 'p-4 sm:p-5')}>
+              <section className={cn(CARD, 'p-3.5 sm:p-5')}>
                 <Filete />
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-base font-extrabold text-[#16263f]">Processos sem movimentação</h3>
@@ -1088,7 +1088,7 @@ export default function Page() {
                   <ul className="mt-2 divide-y divide-[#e8eef5]">
                     {churnRiskProcesses.map((p: any) => (
                       <li key={p.id}>
-                        <a href={`/processos/${p.id}`} className="flex min-h-[40px] items-center justify-between gap-3 py-3">
+                        <a href={`/processos/${p.id}`} className="flex min-h-[44px] items-center justify-between gap-3 py-3">
                           <span className="min-w-0">
                             <span className="block truncate text-sm font-bold text-[#16263f]">{p.number}</span>
                             <span className="block truncate text-xs text-[#6f83a0]">{p.client || 'Sem cliente'}</span>
@@ -1124,14 +1124,14 @@ export default function Page() {
 
         {aba === 'agenda' && (
           <div className="space-y-4 sm:space-y-5">
-            <section className={cn(CARD, 'p-4 sm:p-5')}>
+            <section className={cn(CARD, 'p-3.5 sm:p-5')}>
               <Filete />
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h3 className="text-base font-extrabold text-[#16263f]">Agenda da semana</h3>
                   <p className="mt-0.5 text-xs text-[#6f83a0]">Prazos dos próximos 7 dias, agrupados por dia</p>
                 </div>
-                <a href="/calendario" className="inline-flex min-h-[40px] items-center gap-1 text-sm font-bold text-blue-700 hover:underline md:min-h-0">
+                <a href="/calendario" className="inline-flex min-h-[44px] items-center gap-1 text-sm font-bold text-blue-700 hover:underline md:min-h-0">
                   Abrir calendário <ChevronRight size={15} />
                 </a>
               </div>
@@ -1140,7 +1140,7 @@ export default function Page() {
                   texto="Nenhum prazo vence nos próximos 7 dias. Quando houver compromisso, ele aparece aqui por dia."
                   acao={<a href="/prazos" className={CTA}>Novo compromisso</a>} />
               ) : (
-                <div className="mt-4 space-y-5">
+                <div className="mt-4 space-y-4 sm:space-y-5">
                   {Array.from(new Set(deadlinesSemana.map((d: any) => d.deadline_date))).map(dia => (
                     <div key={dia}>
                       <p className="flex items-center gap-3">
@@ -1152,7 +1152,7 @@ export default function Page() {
                       <ul className="mt-2 divide-y divide-[#e8eef5]">
                         {deadlinesSemana.filter((d: any) => d.deadline_date === dia).map((d: any) => (
                           <li key={d.id}>
-                            <a href={`/processos/${d.process_id}`} className="flex min-h-[40px] items-center gap-3 py-3">
+                            <a href={`/processos/${d.process_id}`} className="flex min-h-[44px] items-center gap-3 py-3">
                               <span className="shrink-0 rounded-[10px] bg-[#edf5ff] px-2.5 py-1.5 text-xs font-extrabold tabular-nums text-blue-700">
                                 {formatDate(d.deadline_date)}
                               </span>
@@ -1171,7 +1171,7 @@ export default function Page() {
               )}
             </section>
 
-            <div className="grid grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:gap-5 xl:grid-cols-3">
               <div className="xl:col-span-1"><MemoTodayFocusWidget /></div>
               <section className={cn(CARD, 'p-3 sm:p-5 xl:col-span-2')}>
                 <Filete />

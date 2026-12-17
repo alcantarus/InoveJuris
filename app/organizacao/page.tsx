@@ -1797,13 +1797,13 @@ export default function OrganizacaoPage() {
   return (
     <DashboardLayout>
       <div className="space-y-4 pb-24 lg:pb-6">
-        <div className="overflow-hidden rounded-3xl bg-gradient-to-r from-blue-700 via-blue-600 to-cyan-500 px-4 py-5 sm:px-7 sm:py-6 text-white shadow-[0_18px_40px_-18px_rgba(37,99,235,.65)] sm:px-7">
+        <div className="overflow-hidden rounded-3xl bg-gradient-to-r from-blue-700 via-blue-600 to-cyan-500 p-4 sm:px-7 sm:py-6 text-white shadow-[0_18px_40px_-18px_rgba(37,99,235,.65)]">
           <div className="flex items-start gap-3.5">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/15 text-white ring-1 ring-white/25">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-white/15 sm:h-11 sm:w-11 text-white ring-1 ring-white/25">
               <Users size={22} />
             </span>
             <div className="min-w-0">
-              <h1 className="break-words text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">Usuários &amp; Organizações</h1>
+              <h1 className="break-words text-xl font-extrabold leading-tight tracking-tight sm:text-3xl">Usuários &amp; Organizações</h1>
               <p className="mt-1 max-w-2xl text-sm leading-relaxed text-blue-50">
                 Quem entra no sistema, em qual organização trabalha e o que cada pessoa pode ver e fazer.
                 Produção e homologação ficam sempre separadas.
@@ -1814,7 +1814,7 @@ export default function OrganizacaoPage() {
 
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-3">
           <div className="-mx-1 min-w-0 flex-1 px-1">
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="ij-tabbar flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1">
               {([
                 ['pessoas', 'Pessoas', Users],
                 ['empresas', 'Organizações', Building2],
@@ -1854,7 +1854,7 @@ export default function OrganizacaoPage() {
               </button>
             </div>
             {(mostrarAvancado || AVANCADAS.some(x => x[0] === tab)) && (
-              <div id="organizacao-avancado" className="mt-1.5 flex flex-wrap items-center gap-1.5 rounded-xl border border-dashed border-[#e3e8f2] bg-[#f9fbfe] px-2 py-2">
+              <div id="organizacao-avancado" className="ij-tabbar mt-1.5 flex flex-nowrap items-center gap-1.5 overflow-x-auto rounded-xl border border-dashed border-[#e3e8f2] bg-[#f9fbfe] px-2 py-2">
                 <span className="px-1 text-[10px] font-extrabold uppercase tracking-wide text-slate-400">Avançado</span>
                 {AVANCADAS.map(([id, label, Icon]) => {
                   const ativo = tab === id
@@ -1916,7 +1916,7 @@ export default function OrganizacaoPage() {
 
         {tab === 'pessoas' && !loading && (
           <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5" aria-label="Resumo de pessoas (toque para filtrar)">
+            <div className="grid grid-cols-2 gap-2 sm:gap-2.5 sm:grid-cols-3 xl:grid-cols-5" aria-label="Resumo de pessoas (toque para filtrar)">
               {([
                 { id: 'total', rotulo: 'Pessoas no total', valor: resumoPessoas.total, ativo: !filtrosPessoasAtivos, acao: limparFiltrosPessoas, faixa: 'from-blue-600 to-cyan-500' },
                 { id: 'ativos', rotulo: 'Ativas', valor: resumoPessoas.ativos, ativo: statusFilter === 'ativos', acao: () => setStatusFilter('ativos'), faixa: 'from-emerald-500 to-teal-400' },
@@ -1932,8 +1932,8 @@ export default function OrganizacaoPage() {
                   className={`overflow-hidden rounded-2xl border bg-white text-left shadow-[0_10px_26px_-14px_rgba(20,35,70,.28)] transition hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-14px_rgba(20,35,70,.35)] ${kpi.ativo ? 'border-blue-400 ring-2 ring-blue-500/25' : 'border-[#e3e8f2]'}`}
                 >
                   <span className={`block h-1.5 bg-gradient-to-r ${kpi.faixa}`} />
-                  <span className="block p-3.5">
-                    <span className="block text-[26px] font-black leading-none tracking-tight text-slate-900">{kpi.valor}</span>
+                  <span className="block p-3 sm:p-3.5">
+                    <span className="block text-[20px] font-black sm:text-[26px] leading-none tracking-tight text-slate-900">{kpi.valor}</span>
                     <span className="mt-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">{kpi.rotulo}</span>
                     {kpi.ativo && <span className="mt-1 block text-[10px] font-bold text-blue-600">Filtro ligado</span>}
                   </span>
@@ -2035,7 +2035,7 @@ export default function OrganizacaoPage() {
                 return (
                   <article
                     key={p.id}
-                    className="grid gap-3 rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_26px_-16px_rgba(20,35,70,.32)] transition hover:border-blue-200 xl:grid-cols-[minmax(180px,1.35fr)_minmax(120px,1fr)_minmax(110px,0.9fr)_minmax(120px,1fr)_minmax(150px,1.05fr)_auto] xl:items-center"
+                    className="grid gap-2.5 rounded-2xl border border-[#e3e8f2] bg-white p-3.5 shadow-[0_10px_26px_-16px_rgba(20,35,70,.32)] transition hover:border-blue-200 xl:grid-cols-[minmax(180px,1.35fr)_minmax(120px,1fr)_minmax(110px,0.9fr)_minmax(120px,1fr)_minmax(150px,1.05fr)_auto] xl:items-center"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-[12px] font-black text-white shadow-[0_10px_20px_-10px_rgba(37,99,235,.8)]" aria-hidden="true">{iniciais(p.name)}</span>
@@ -2147,7 +2147,7 @@ export default function OrganizacaoPage() {
                 )
               })}
               {filteredPeople.length === 0 && (
-                <div className="rounded-2xl border border-dashed border-[#c9d6ee] bg-white p-8 text-center shadow-[0_10px_26px_-18px_rgba(20,35,70,.3)]">
+                <div className="rounded-2xl border border-dashed border-[#c9d6ee] bg-white p-4 sm:p-8 text-center shadow-[0_10px_26px_-18px_rgba(20,35,70,.3)]">
                   <p className="text-sm font-bold text-slate-800">Nenhuma pessoa encontrada com esses filtros.</p>
                   <p className="mt-1 text-xs text-slate-500">Confira a busca, o ambiente, a organização, o perfil e o estado — ou limpe tudo e veja a lista inteira.</p>
                   <button type="button" onClick={limparFiltrosPessoas} className={`${BTN_SECONDARY} min-h-[44px] md:min-h-0 mt-4`}>
@@ -2212,7 +2212,7 @@ export default function OrganizacaoPage() {
                     className={`group overflow-hidden rounded-2xl border bg-white shadow-[0_14px_32px_-16px_rgba(20,35,70,.35)] transition hover:-translate-y-0.5 hover:shadow-[0_20px_38px_-16px_rgba(20,35,70,.4)] ${active && orgDrawerOpen ? 'border-blue-400 ring-2 ring-blue-500/25' : 'border-[#e3e8f2] hover:border-blue-200'}`}
                   >
                     <span className={`block h-1.5 bg-gradient-to-r ${c.is_demo ? 'from-amber-500 to-orange-400' : 'from-blue-600 to-cyan-500'}`} />
-                    <div className="p-4">
+                    <div className="p-3.5 sm:p-4">
                     <button
                       type="button"
                       onClick={() => { setSelectedCompany(c.id); setOrgTab('pessoas'); setOrgDrawerOpen(true) }}
@@ -2268,7 +2268,7 @@ export default function OrganizacaoPage() {
                 )
               })}
               {filteredCompanies.length === 0 && (
-                <div className="rounded-xl border border-dashed border-[#e3e8f2] p-6 text-sm text-slate-500 md:col-span-2 xl:col-span-3">
+                <div className="rounded-xl border border-dashed border-[#e3e8f2] p-4 sm:p-6 text-sm text-slate-500 md:col-span-2 xl:col-span-3">
                   Nenhuma organização encontrada.
                 </div>
               )}
@@ -2417,7 +2417,7 @@ export default function OrganizacaoPage() {
                             </div>
                           </div>
                         ))}
-                        {members.length === 0 && <p className="p-6 text-center text-sm text-slate-500">Nenhuma pessoa nesta organização ainda.</p>}
+                        {members.length === 0 && <p className="p-4 sm:p-6 text-center text-sm text-slate-500">Nenhuma pessoa nesta organização ainda.</p>}
                       </div>
                     </div>
                     </>)}
@@ -2429,13 +2429,13 @@ export default function OrganizacaoPage() {
                           <p className="mt-2 text-sm text-slate-600">
                             Habilitar uma área aqui define o <b>teto desta organização</b>: se está desligada, ninguém recebe a área — nem por perfil, nem por exceção.
                           </p>
-                          <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                            <div className="rounded-xl border border-[#eef2f9] bg-[#f9fbfe] p-3">
-                              <div className="text-2xl font-black text-slate-900">{overview?.organizations.find(o => o.id === drawerCompany.id)?.areas_enabled ?? '—'}</div>
+                          <div className="mt-3 grid grid-cols-2 gap-2">
+                            <div className="min-w-0 rounded-xl border border-[#eef2f9] bg-[#f9fbfe] p-3">
+                              <div className="text-xl sm:text-2xl font-black text-slate-900">{overview?.organizations.find(o => o.id === drawerCompany.id)?.areas_enabled ?? '—'}</div>
                               <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400">áreas habilitadas</div>
                             </div>
                             <div className="rounded-xl border border-[#eef2f9] bg-[#f9fbfe] p-3">
-                              <div className="text-2xl font-black text-slate-900">{members.length}</div>
+                              <div className="text-xl sm:text-2xl font-black text-slate-900">{members.length}</div>
                               <div className="text-[10px] font-bold uppercase tracking-wide text-slate-400">pessoas nesta organização</div>
                             </div>
                           </div>
@@ -2506,7 +2506,7 @@ export default function OrganizacaoPage() {
             </div>
             <div className="grid gap-3 md:grid-cols-3">
               {visibleProfiles.map(p => (
-                <div key={p.id} className="flex flex-col rounded-2xl border border-[#e3e8f2] bg-white p-4 transition-colors hover:bg-[#f6faff]">
+                <div key={p.id} className="flex flex-col rounded-2xl border border-[#e3e8f2] bg-white p-3.5 transition-colors sm:p-4 hover:bg-[#f6faff]">
                   <div className="flex items-start justify-between gap-2">
                     <b className="text-sm text-slate-900">{p.name}</b>
                     <ShieldCheck size={16} className="shrink-0 text-blue-500" />
@@ -2648,17 +2648,17 @@ export default function OrganizacaoPage() {
               </div>
               <details className="rounded-2xl border border-dashed border-[#c9d6ee] bg-[#f9fbfe] p-4">
                 <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-bold text-slate-700 md:min-h-0">Detalhe técnico (cobertura, ações de criar/editar/excluir, proteção no banco e códigos)</summary>
-                <div className="mt-4 space-y-5">
-              <div className="grid grid-cols-2 gap-3 xl:grid-cols-6">
-                <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4"><div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Módulos</div><div className="mt-1 text-2xl font-black">{MODULES.length}</div><div className="text-xs text-slate-500">mapeados na matriz</div></div>
-                <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4"><div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Ações CRUD</div><div className="mt-1 text-2xl font-black">{total}</div><div className="text-xs text-slate-500">permissões de ação</div></div>
-                <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4"><div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Cobertura UI</div><div className="mt-1 text-2xl font-black">{pct(countLayer('ui'))}%</div><div className="mt-2 h-1.5 rounded-full bg-slate-100"><div className="h-1.5 rounded-full bg-emerald-500" style={{ width: `${pct(countLayer('ui'))}%` }} /></div></div>
-                <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4"><div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Cobertura API</div><div className="mt-1 text-2xl font-black">{pct(countLayer('api'))}%</div><div className="mt-2 h-1.5 rounded-full bg-slate-100"><div className="h-1.5 rounded-full bg-blue-500" style={{ width: `${pct(countLayer('api'))}%` }} /></div></div>
-                <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4"><div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">RLS/Test</div><div className="mt-1 text-2xl font-black">{pct(countLayer('rls'))}%</div><div className="text-xs text-slate-500">teste {pct(countLayer('test'))}%</div></div>
-                <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4"><div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Pontos cegos</div><div className="mt-1 text-2xl font-black text-red-600">{blind}</div><div className="text-xs text-red-500">revisar cobertura</div></div>
+                <div className="mt-4 space-y-4 sm:space-y-5">
+              <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-6">
+                <div className="min-w-0 rounded-2xl border border-[#e3e8f2] bg-white p-3.5 sm:p-4"><div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Módulos</div><div className="mt-1 text-xl sm:text-2xl font-black">{MODULES.length}</div><div className="text-xs text-slate-500">mapeados na matriz</div></div>
+                <div className="min-w-0 rounded-2xl border border-[#e3e8f2] bg-white p-3.5 sm:p-4"><div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Ações CRUD</div><div className="mt-1 text-xl sm:text-2xl font-black">{total}</div><div className="text-xs text-slate-500">permissões de ação</div></div>
+                <div className="min-w-0 rounded-2xl border border-[#e3e8f2] bg-white p-3.5 sm:p-4"><div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Cobertura UI</div><div className="mt-1 text-xl sm:text-2xl font-black">{pct(countLayer('ui'))}%</div><div className="mt-2 h-1.5 rounded-full bg-slate-100"><div className="h-1.5 rounded-full bg-emerald-500" style={{ width: `${pct(countLayer('ui'))}%` }} /></div></div>
+                <div className="min-w-0 rounded-2xl border border-[#e3e8f2] bg-white p-3.5 sm:p-4"><div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Cobertura API</div><div className="mt-1 text-xl sm:text-2xl font-black">{pct(countLayer('api'))}%</div><div className="mt-2 h-1.5 rounded-full bg-slate-100"><div className="h-1.5 rounded-full bg-blue-500" style={{ width: `${pct(countLayer('api'))}%` }} /></div></div>
+                <div className="min-w-0 rounded-2xl border border-[#e3e8f2] bg-white p-3.5 sm:p-4"><div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">RLS/Test</div><div className="mt-1 text-xl sm:text-2xl font-black">{pct(countLayer('rls'))}%</div><div className="text-xs text-slate-500">teste {pct(countLayer('test'))}%</div></div>
+                <div className="min-w-0 rounded-2xl border border-[#e3e8f2] bg-white p-3.5 sm:p-4"><div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Pontos cegos</div><div className="mt-1 text-xl sm:text-2xl font-black text-red-600">{blind}</div><div className="text-xs text-red-500">revisar cobertura</div></div>
               </div>
 
-              <div className="grid gap-5 xl:grid-cols-[1.65fr,1fr]">
+              <div className="grid gap-3 sm:gap-5 xl:grid-cols-[1.65fr,1fr]">
                 <div className="overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white">
                   <div className="border-b border-slate-100 p-4">
                     <h3 className="font-bold text-slate-900">Matriz de cobertura por módulo</h3>
@@ -2683,7 +2683,7 @@ export default function OrganizacaoPage() {
                           type="button"
                           onClick={() => setCentralResource(m.prefix)}
                           aria-current={centralResource === m.prefix ? 'true' : undefined}
-                          className={`block min-h-[44px] w-full p-4 text-left transition-colors hover:bg-[#f6faff] ${centralResource === m.prefix ? 'bg-blue-50/50' : ''}`}
+                          className={`block min-h-[44px] w-full p-3.5 text-left sm:p-4 transition-colors hover:bg-[#f6faff] ${centralResource === m.prefix ? 'bg-blue-50/50' : ''}`}
                         >
                           <span className="flex flex-wrap items-center justify-between gap-2">
                             <span className="min-w-0">
@@ -2758,8 +2758,8 @@ export default function OrganizacaoPage() {
                   </div>
                 </div>
 
-                <div className="space-y-5">
-                  <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5">
+                <div className="space-y-4 sm:space-y-5">
+                  <div className="rounded-2xl border border-[#e3e8f2] bg-white p-3.5 sm:p-5">
                     <div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Recurso selecionado</div>
                     <h3 className="mt-1 text-lg font-bold text-slate-900">{selected.label}</h3>
                     <p className="text-sm text-slate-500">{selected.prefix}.* · {selectedCov?.owner || 'base'}</p>
@@ -2782,7 +2782,7 @@ export default function OrganizacaoPage() {
                     </div>
                   </div>
 
-                  <div className="rounded-2xl bg-[#0f1b2e] p-5 text-slate-100 shadow-[0_10px_30px_rgba(20,35,70,.18)]">
+                  <div className="rounded-2xl bg-[#0f1b2e] p-3.5 sm:p-5 text-slate-100 shadow-[0_10px_30px_rgba(20,35,70,.18)]">
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Simulador de impacto</div>
@@ -2861,7 +2861,7 @@ export default function OrganizacaoPage() {
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5">
+                  <div className="rounded-2xl border border-[#e3e8f2] bg-white p-3.5 sm:p-5">
                     <div className="flex items-center justify-between gap-2">
                       <div>
                         <div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Quem tem acesso nesta organização</div>
@@ -2893,7 +2893,7 @@ export default function OrganizacaoPage() {
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5">
+                  <div className="rounded-2xl border border-[#e3e8f2] bg-white p-3.5 sm:p-5">
                     <div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Comparação rápida de perfis</div>
                     <ul className="mt-3 divide-y divide-[#eef2f9] sm:hidden">
                       {MODULES.slice(0, 8).map(m => (
@@ -2962,7 +2962,7 @@ export default function OrganizacaoPage() {
               ))}
             </div>
             {permissions.length === 0 && (
-              <p className="rounded-xl border border-dashed border-[#e3e8f2] bg-white p-6 text-center text-sm text-slate-500">Nenhum acesso carregado.</p>
+              <p className="rounded-xl border border-dashed border-[#e3e8f2] bg-white p-4 sm:p-6 text-center text-sm text-slate-500">Nenhum acesso carregado.</p>
             )}
           </div>
         )}
@@ -3186,7 +3186,7 @@ export default function OrganizacaoPage() {
                     </BtnAcao>
                   ))}
                 {people.filter(p => `${p.name} ${p.email}`.toLowerCase().includes(pickerSearch.toLowerCase())).filter(p => !members.some(m => m.user_id === p.id)).length === 0 && (
-                  <p className="px-3 py-6 text-center text-sm text-slate-500">
+                  <p className="px-3 py-4 sm:py-6 text-center text-sm text-slate-500">
                     Nenhuma pessoa disponível com esse filtro.
                   </p>
                 )}

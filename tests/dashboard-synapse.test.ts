@@ -23,12 +23,12 @@ describe('Dashboard Synapse aprovado', () => {
     expect(page).toContain('rounded-[18px]')
   })
 
-  it('responsivo: tabela vira cartões, navegação inferior e toque de 40px', () => {
+  it('responsivo: tabela vira cartões, navegação inferior e toque de 44px', () => {
     expect(page).toContain('hidden overflow-x-auto md:block')
     expect(page).toContain('space-y-3 md:hidden')
     expect(page).toContain('Navegação principal')
     expect(page).toContain('min-h-[48px]')
-    expect(page).toContain('min-h-[40px]')
+    expect(page).toContain('min-h-[44px]')
     expect(charts).toContain('initialDimension')
   })
 

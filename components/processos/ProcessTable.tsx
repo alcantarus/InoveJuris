@@ -214,13 +214,13 @@ export function ProcessTable({ processes, lawyers, isVisible, syncingId, onEdit,
       {/* Visão mobile: cards empilhados, sem rolagem horizontal */}
       <div className="divide-y divide-[#e8eef5] lg:hidden">
         {processes.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-500">{EMPTY_MESSAGE}</div>
+          <div className="p-6 text-center sm:p-8 text-sm text-slate-500">{EMPTY_MESSAGE}</div>
         ) : (
           processes.map(process => {
             const row = getRowData(process, lawyers)
 
             return (
-              <div key={process.id} className="space-y-3 p-4 transition-colors hover:bg-[#f6faff]">
+              <div key={process.id} className="space-y-3 p-3.5 transition-colors sm:p-4 hover:bg-[#f6faff]">
                 <div className="flex items-start justify-between gap-2 min-w-0">
                   <div className="min-w-0">
                     <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">Cliente / CNJ</p>

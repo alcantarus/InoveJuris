@@ -77,12 +77,12 @@ export function GoalsTab() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <Card
         title="Metas Financeiras"
         description="Defina os objetivos de faturamento para o escritório."
       >
-        <div className="grid grid-cols-1 gap-y-6 sm:grid-cols-2 sm:gap-x-8">
+        <div className="grid grid-cols-1 gap-y-4 sm:gap-y-6 sm:grid-cols-2 sm:gap-x-8">
           <div>
             <label htmlFor="monthly_revenue" className="block text-sm font-medium text-slate-700">Meta de Faturamento Mensal (R$)</label>
             <div className="mt-1 relative rounded-md shadow-sm">
@@ -107,7 +107,7 @@ export function GoalsTab() {
         title="Metas de Performance"
         description="Objetivos operacionais e de eficiência jurídica."
       >
-        <div className="grid grid-cols-1 gap-y-6 sm:grid-cols-2 sm:gap-x-8">
+        <div className="grid grid-cols-1 gap-y-4 sm:gap-y-6 sm:grid-cols-2 sm:gap-x-8">
           <div>
             <label htmlFor="win_rate" className="block text-sm font-medium text-slate-700">Taxa de Sucesso Alvo (%)</label>
             <div className="mt-1 relative rounded-md shadow-sm">

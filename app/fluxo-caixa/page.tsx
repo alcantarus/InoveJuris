@@ -426,7 +426,7 @@ export default function FluxoCaixaPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-4 sm:space-y-5">
+      <div className="space-y-3 pb-24 sm:space-y-5 sm:pb-0">
         <ModuleHeader
           icon={Wallet}
           title="Fluxo de Caixa"
@@ -474,13 +474,13 @@ export default function FluxoCaixaPage() {
         )}
 
         {/* Hero: saldo de hoje */}
-        <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-blue-600 to-cyan-500 p-5 text-white shadow-[0_18px_36px_-18px_rgba(37,99,235,.55)] sm:p-6">
+        <section className="overflow-hidden rounded-[20px] bg-gradient-to-br from-blue-600 to-cyan-500 p-4 sm:rounded-3xl sm:p-6 text-white shadow-[0_18px_36px_-18px_rgba(37,99,235,.55)] sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/70">
                 Saldo de hoje · {formatDate(todayDate)}
               </p>
-              <p className="mt-1 break-words text-[26px] font-extrabold leading-tight tracking-tight sm:text-4xl">
+              <p className="mt-1 break-words text-[22px] font-extrabold leading-tight tracking-tight sm:text-4xl">
                 {loading ? 'Carregando…' : formatCurrency(totalBalance, visible)}
               </p>
               <p className="mt-1 text-[13px] font-medium text-white/85">
@@ -503,7 +503,7 @@ export default function FluxoCaixaPage() {
             </button>
           </div>
 
-          <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:mt-5 sm:gap-3 lg:grid-cols-4">
             {heroStats.map((stat) => (
               <div key={stat.label} className="min-w-0 rounded-[14px] bg-white/12 p-3 ring-1 ring-white/20 sm:p-4">
                 <div className="flex items-center gap-2">
@@ -522,14 +522,14 @@ export default function FluxoCaixaPage() {
         </section>
 
         {/* Atalhos */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
           {shortcuts.map((shortcut) => (
             <BtnAcao
               key={shortcut.label}
               slug={shortcut.slug}
               type="button"
               onClick={() => router.push(shortcut.href)}
-              className="flex min-h-[44px] lg:min-h-[40px] items-center gap-3 rounded-[18px] border border-[#e3e8f2] bg-white p-4 text-left shadow-[0_10px_30px_-18px_rgba(20,35,70,.18)] transition-colors hover:bg-[#f6faff] disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex min-h-[44px] lg:min-h-[40px] items-center gap-3 rounded-[18px] border border-[#e3e8f2] bg-white p-3 text-left shadow sm:p-4-[0_10px_30px_-18px_rgba(20,35,70,.18)] transition-colors hover:bg-[#f6faff] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-[10px]', shortcut.iconClass)}>
                 <shortcut.icon size={19} />
@@ -546,7 +546,7 @@ export default function FluxoCaixaPage() {
         </div>
 
         {/* Alertas de parcelas */}
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 sm:gap-3 md:grid-cols-2">
           {alerts.map((alert) => (
             <Link
               key={alert.key}

@@ -31,10 +31,10 @@ export function Drawer({ isOpen, onClose, title, children, footer }: DrawerProps
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="fixed inset-y-0 right-0 z-[101] flex w-full flex-col bg-white shadow-2xl sm:max-w-md"
+            className="fixed inset-y-0 right-0 z-[101] flex w-full flex-col bg-white shadow-xl sm:max-w-md"
           >
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 p-4 pt-[max(1rem,env(safe-area-inset-top))] sm:p-5">
-              <h3 className="flex min-w-0 items-center gap-2.5 text-lg font-extrabold leading-tight tracking-tight text-slate-900">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 p-3.5 pt-[max(0.875rem,env(safe-area-inset-top))] sm:p-5 sm:pt-[max(1.25rem,env(safe-area-inset-top))]">
+              <h3 className="flex min-w-0 items-center gap-2.5 text-[17px] font-extrabold sm:text-lg leading-tight tracking-tight text-slate-900">
                 <span className="h-5 w-1 shrink-0 rounded-full bg-gradient-to-b from-blue-600 to-cyan-500" />
                 <span className="truncate">{title}</span>
               </h3>
@@ -46,7 +46,7 @@ export function Drawer({ isOpen, onClose, title, children, footer }: DrawerProps
                 <X size={18} />
               </button>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
+            <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
               {children}
             </div>
             {footer && (

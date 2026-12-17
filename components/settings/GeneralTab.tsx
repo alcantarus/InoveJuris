@@ -49,14 +49,14 @@ export function GeneralTab() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <SettingsCard
         title="Preferências Regionais"
         description="Configurações de fuso horário, idioma e formatos de data."
         icon={SlidersHorizontal}
         actions={<SettingsPill tone="blue">Regional</SettingsPill>}
       >
-        <div className="grid grid-cols-1 gap-y-6 sm:grid-cols-2 sm:gap-x-8">
+        <div className="grid grid-cols-1 gap-y-4 sm:gap-y-6 sm:grid-cols-2 sm:gap-x-8">
           <LogoUpload />
 
           <div>

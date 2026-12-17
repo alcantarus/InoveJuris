@@ -53,9 +53,9 @@ export function BentoProcessGrid({ processes, onEdit, onDelete, onSync, syncingI
   const showValues = isVisible ? isVisible('process_all') : true
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 sm:gap-5">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3 2xl:grid-cols-4">
       {processes.length === 0 && (
-        <div className="col-span-full rounded-2xl border border-dashed border-[#e3e8f2] bg-white p-10 text-center text-sm text-slate-500">
+        <div className="col-span-full rounded-2xl border border-dashed border-[#e3e8f2] bg-white p-6 text-center sm:p-10 text-sm text-slate-500">
           Nenhum processo encontrado para os filtros selecionados.
         </div>
       )}
@@ -71,9 +71,9 @@ export function BentoProcessGrid({ processes, onEdit, onDelete, onSync, syncingI
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.05 }}
-            className="flex min-w-0 flex-col rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,0.06),0_2px_6px_rgba(20,35,70,0.04)] transition-all hover:border-[#cfe2ff] hover:bg-[#f6faff] hover:shadow-lg sm:p-5"
+            className="flex min-w-0 flex-col rounded-2xl border border-[#e3e8f2] bg-white p-3.5 shadow-[0_10px_30px_rgba(20,35,70,0.06),0_2px_6px_rgba(20,35,70,0.04)] transition-all hover:border-[#cfe2ff] hover:bg-[#f6faff] hover:shadow-lg sm:p-5"
           >
-            <div className="mb-4 flex items-start justify-between">
+            <div className="mb-3 flex items-start justify-between gap-2 sm:mb-4">
               <div className="flex min-w-0 items-center gap-3">
                 <div className={cn(
                   "shrink-0 rounded-[10px] p-2",
@@ -102,7 +102,7 @@ export function BentoProcessGrid({ processes, onEdit, onDelete, onSync, syncingI
               </div>
             </div>
 
-            <div className="mb-6 grid flex-grow grid-cols-1 gap-3">
+            <div className="mb-4 grid flex-grow grid-cols-1 gap-2 sm:mb-6 sm:gap-3">
               <div className="mb-2 flex items-center gap-1">
                 {stages.map((stage, i) => (
                   <div key={stage} className={cn(
@@ -148,7 +148,7 @@ export function BentoProcessGrid({ processes, onEdit, onDelete, onSync, syncingI
               )}
             </div>
 
-            <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-[#e8eef5] pt-4">
+            <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-[#e8eef5] pt-3 sm:pt-4">
               <div className="flex gap-1">
                 <Link
                   href={`/processos/${process.id}`}

@@ -171,7 +171,7 @@ export const ReverseInstallmentModal = React.memo(function ReverseInstallmentMod
       title={collapseMode ? 'Desfazer Desdobramento' : 'Estornar Parcela'}
       className="max-w-2xl"
     >
-      <div className="space-y-5">
+      <div className="space-y-4 sm:space-y-5">
         <div className="rounded-2xl border border-[#e3e8f2] bg-slate-50/60 p-4">
           <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Parcela</p>
           <p className="mt-1 text-sm font-bold text-slate-900">{installmentLabel}</p>

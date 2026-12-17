@@ -41,7 +41,7 @@ export function VariablesDictionary({ isOpen, onClose }: VariablesDictionaryProp
 
   return (
     <Drawer isOpen={isOpen} onClose={onClose} title="Campos dos modelos" width="w-full max-w-md md:max-w-lg">
-      <div className="space-y-6 pb-20">
+      <div className="space-y-4 sm:space-y-6 pb-20">
         <div className="flex gap-3 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-800">
           <BookOpen className="mt-0.5 shrink-0" size={18} />
           <div>
@@ -66,7 +66,7 @@ export function VariablesDictionary({ isOpen, onClose }: VariablesDictionaryProp
         </div>
 
         {byCategory.length === 0 ? (
-          <div className="py-12 text-center text-slate-500">
+          <div className="py-6 sm:py-12 text-center text-slate-500">
             <p>Nenhum campo encontrado para “{searchTerm}”</p>
           </div>
         ) : (

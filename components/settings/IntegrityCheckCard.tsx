@@ -155,7 +155,7 @@ export function IntegrityCheckCard() {
 
   return (
     <div className="overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eef2f9] p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eef2f9] p-3.5 sm:p-5">
         <div className="flex items-center gap-3">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
             <Database size={18} />
@@ -178,7 +178,7 @@ export function IntegrityCheckCard() {
         </div>
       </div>
 
-      <div className="p-4 sm:p-5">
+      <div className="p-3.5 sm:p-5">
         {(running || progress > 0) && (
           <div className="mb-4">
             <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-600">

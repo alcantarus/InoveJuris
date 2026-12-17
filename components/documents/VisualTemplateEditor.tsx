@@ -710,14 +710,14 @@ export function VisualTemplateEditor({
       }}
     >
       {/* Ciclo em linguagem de usuário */}
-      <div className="grid grid-cols-1 gap-2 border-b border-slate-100 bg-slate-50 px-4 py-3 sm:px-5 text-[12px] leading-snug text-slate-600 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-1.5 border-b border-slate-100 bg-slate-50 px-3.5 py-2.5 sm:gap-2 sm:px-5 sm:py-3 text-[12px] leading-snug text-slate-600 sm:grid-cols-3">
         <p className="m-0"><strong className="text-slate-800">Rascunho</strong> — só você vê, pode editar à vontade.</p>
         <p className="m-0"><strong className="text-slate-800">Prévia “Como fica”</strong> — o modelo preenchido com cliente de exemplo.</p>
         <p className="m-0"><strong className="text-slate-800">Publicar</strong> — libera para gerar documentos. Editar depois cria nova versão.</p>
       </div>
 
       {/* Barra superior: visão, cenário, contadores, autosave */}
-      <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-3.5 py-2.5 sm:gap-3 sm:px-5 sm:py-3">
         <div className="flex w-full rounded-xl border border-slate-200 bg-slate-50 p-1 sm:w-auto" role="tablist" aria-label="Visão do modelo">
           {(
             [
@@ -811,7 +811,7 @@ export function VisualTemplateEditor({
       <div className="border-b border-slate-100 px-3 py-2 sm:px-4">
         {view === 'modelo' && (
           <>
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="ij-tabbar -mx-1 flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0" aria-label="Formatação">
               <select
                 aria-label="Fonte"
                 title="Fonte do texto ou da etiqueta selecionada"
@@ -819,7 +819,7 @@ export function VisualTemplateEditor({
                 onChange={(event) =>
                   applyTextStyle({ fontFamily: event.target.value || null })
                 }
-                className={SELECT_CLASS + ' w-[calc(50%-2px)] min-w-0 sm:w-auto sm:max-w-[150px]'}
+                className={SELECT_CLASS + ' w-36 shrink-0 sm:w-auto sm:max-w-[150px]'}
                 style={{ fontFamily: currentTextStyle().fontFamily ?? undefined }}
               >
                 <option value="">Fonte padrão</option>
@@ -838,7 +838,7 @@ export function VisualTemplateEditor({
                     fontSizePt: event.target.value ? Number(event.target.value) : null,
                   })
                 }
-                className={SELECT_CLASS + ' max-w-full min-w-0 flex-1 sm:flex-none'}
+                className={SELECT_CLASS + ' w-28 shrink-0 sm:w-auto sm:flex-none'}
               >
                 <option value="">Tamanho</option>
                 {FONT_SIZES_PT.map((size) => (
@@ -895,7 +895,7 @@ export function VisualTemplateEditor({
               </span>
             </div>
 
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <div className="mt-2 ij-tabbar -mx-1 flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0" aria-label="Estilo e inserir">
               <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Estilo</span>
               {(Object.keys(STYLE_PRESETS) as StylePreset[]).map((preset) => (
                 <button
@@ -996,7 +996,7 @@ export function VisualTemplateEditor({
               >
                 <Table2 size={13} /> Tabela 3×3
               </button>
-              <span className="flex max-w-full flex-wrap items-center gap-1">
+              <span className="flex max-w-full flex-nowrap items-center gap-1 sm:flex-wrap">
                 <select
                   aria-label="Quem assina"
                   value={signerChoice}
@@ -1032,7 +1032,7 @@ export function VisualTemplateEditor({
           </>
         )}
 
-        <div className={'flex flex-wrap items-center gap-1.5 ' + (view === 'modelo' ? 'mt-2' : '')}>
+        <div className={'ij-tabbar -mx-1 flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 ' + (view === 'modelo' ? 'mt-2' : '')}>
           {(
             [
               ['pagina', 'Página', FilePlus2],
@@ -1200,7 +1200,7 @@ export function VisualTemplateEditor({
 
         {openPanel === 'atalhos' && (
           <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:p-4">
-            <dl className="m-0 grid grid-cols-1 gap-x-6 gap-y-1.5 text-xs text-slate-700 sm:grid-cols-2 lg:grid-cols-3">
+            <dl className="m-0 grid grid-cols-2 gap-x-3 gap-y-1.5 sm:gap-x-6 text-xs text-slate-700 sm:grid-cols-2 lg:grid-cols-3">
               {[
                 ['Ctrl+B / Ctrl+I / Ctrl+U', 'Negrito, itálico e sublinhado (texto ou etiqueta)'],
                 ['Ctrl+Z / Ctrl+Shift+Z', 'Desfazer e refazer'],

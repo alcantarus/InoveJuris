@@ -304,7 +304,7 @@ export function ClientAreaDefinitions({ clientId, lawAreaId, lawAreaName, podeEx
               <h4 id="form-campo-titulo" className="ij-break min-w-0 text-sm font-bold text-slate-900">{editando ? 'Editar campo' : 'Novo campo personalizado'} · {lawAreaName}</h4>
               <button type="button" className={`${BTN_ICON} grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto`} onClick={() => setFormAberto(false)} aria-label="Fechar"><X className="h-4 w-4" /></button>
             </div>
-            <div className="grid gap-4 px-4 py-4 sm:grid-cols-2 sm:px-5">
+            <div className="grid gap-3 px-3.5 py-3.5 sm:gap-4 sm:grid-cols-2 sm:px-5 sm:py-4">
               <div className="sm:col-span-2">
                 <label className="mb-1 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500" htmlFor="def-label">Nome do campo (como aparece na tela)</label>
                 <input id="def-label" className="min-h-[44px] w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm md:min-h-0" maxLength={120} placeholder="Ex.: Número do benefício" value={form.label} onChange={(e) => {
@@ -381,7 +381,7 @@ export function ClientAreaDefinitions({ clientId, lawAreaId, lawAreaName, podeEx
 
       {retirando && (
         <div className="fixed inset-0 z-[60] flex items-end justify-center overflow-y-auto bg-slate-900/40 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="retirar-titulo">
-          <div className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl sm:my-auto sm:rounded-2xl sm:p-5">
+          <div className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl sm:my-auto sm:rounded-2xl sm:p-5">
             <h4 id="retirar-titulo" className="ij-break text-sm font-bold text-slate-900">Retirar “{retirando.label}”?</h4>
             <p className="mt-1 text-xs text-slate-500">O campo deixa de aceitar novos preenchimentos. Valores e auditoria existentes são preservados.</p>
             <label className="mb-1 mt-3 block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500" htmlFor="retirar-motivo">Motivo (obrigatório)</label>
@@ -396,7 +396,7 @@ export function ClientAreaDefinitions({ clientId, lawAreaId, lawAreaName, podeEx
 
       {dependencias && (
         <div className="fixed inset-0 z-[60] flex items-end justify-center overflow-y-auto bg-slate-900/40 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="deps-titulo">
-          <div className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl sm:my-auto sm:rounded-2xl sm:p-5">
+          <div className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl sm:my-auto sm:rounded-2xl sm:p-5">
             <h4 id="deps-titulo" className="ij-break flex items-center gap-2 text-sm font-bold text-slate-900"><ShieldAlert className="h-4 w-4 text-amber-600" /> Dependências de “{dependencias.item.label}”</h4>
             <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
               <div className="rounded-xl border border-slate-200 p-2"><div className="text-lg font-black">{dependencias.dados.values}</div>valores</div>

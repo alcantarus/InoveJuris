@@ -683,7 +683,7 @@ export default function ProcessosPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6 sm:space-y-8">
+      <div className="min-w-0 space-y-3 pb-24 sm:space-y-6 sm:pb-0">
         <ModuleHeader 
           icon={Scale}
           title="Processos" 
@@ -708,7 +708,7 @@ export default function ProcessosPage() {
               type="button"
               onClick={() => setUrgencyFilter(urgencyFilter === 'expired' ? 'all' : 'expired')}
               className={cn(
-                "relative overflow-hidden rounded-2xl border bg-white p-4 text-left shadow-[0_10px_30px_rgba(20,35,70,.06)] transition-all hover:shadow-lg sm:p-5",
+                "relative overflow-hidden rounded-2xl border bg-white p-3.5 text-left shadow-[0_10px_30px_rgba(20,35,70,.06)] transition-all hover:shadow-lg sm:p-5",
                 urgencyFilter === 'expired' ? "border-rose-300 ring-2 ring-rose-500/15" : "border-[#e3e8f2]"
               )}
             >
@@ -716,8 +716,8 @@ export default function ProcessosPage() {
               <div className="grid h-10 w-10 place-items-center rounded-[10px] bg-rose-50 text-rose-600 sm:h-11 sm:w-11">
                 <AlertTriangle size={19} />
               </div>
-              <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">Prazos vencidos</p>
-              <p className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">{expiredCount}</p>
+              <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">Prazos vencidos</p>
+              <p className="mt-1 text-xl font-extrabold sm:text-2xl tracking-tight text-slate-900">{expiredCount}</p>
             </button>
           )}
           {criticalCount > 0 && (
@@ -725,7 +725,7 @@ export default function ProcessosPage() {
               type="button"
               onClick={() => setUrgencyFilter(urgencyFilter === '7d' ? 'all' : '7d')}
               className={cn(
-                "relative overflow-hidden rounded-2xl border bg-white p-4 text-left shadow-[0_10px_30px_rgba(20,35,70,.06)] transition-all hover:shadow-lg sm:p-5",
+                "relative overflow-hidden rounded-2xl border bg-white p-3.5 text-left shadow-[0_10px_30px_rgba(20,35,70,.06)] transition-all hover:shadow-lg sm:p-5",
                 urgencyFilter === '7d' ? "border-amber-300 ring-2 ring-amber-500/15" : "border-[#e3e8f2]"
               )}
             >
@@ -733,14 +733,14 @@ export default function ProcessosPage() {
               <div className="grid h-10 w-10 place-items-center rounded-[10px] bg-amber-50 text-amber-600 sm:h-11 sm:w-11">
                 <CalendarClock size={19} />
               </div>
-              <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">Vencem em até 7 dias</p>
-              <p className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">{criticalCount}</p>
+              <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">Vencem em até 7 dias</p>
+              <p className="mt-1 text-xl font-extrabold sm:text-2xl tracking-tight text-slate-900">{criticalCount}</p>
             </button>
           )}
         </StrategicCockpit>
 
         {/* Toolbar SYNAPSE: busca, visão, ações e chips de filtro */}
-        <div className="space-y-4 rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
+        <div className="space-y-3 rounded-2xl border border-[#e3e8f2] bg-white p-3.5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:space-y-4 sm:p-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
             <div className="relative min-w-0 flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
@@ -758,7 +758,7 @@ export default function ProcessosPage() {
                   onClick={() => setDisplayMode('table')}
                   title="Visão em tabela"
                   className={cn(
-                    "inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all md:min-h-0",
+                    "inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all md:min-h-0",
                     displayMode === 'table' ? "bg-white text-blue-700 shadow-sm" : "text-slate-500 hover:text-slate-700"
                   )}
                 >
@@ -768,7 +768,7 @@ export default function ProcessosPage() {
                   onClick={() => setDisplayMode('cards')}
                   title="Visão em cards"
                   className={cn(
-                    "inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all md:min-h-0",
+                    "inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all md:min-h-0",
                     displayMode === 'cards' ? "bg-white text-blue-700 shadow-sm" : "text-slate-500 hover:text-slate-700"
                   )}
                 >
@@ -809,7 +809,7 @@ export default function ProcessosPage() {
             <select
               value={areaFilter}
               onChange={(e) => setAreaFilter(e.target.value)}
-              className="min-h-[40px] max-w-full rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400 md:min-h-0"
+              className="min-h-[44px] max-w-full rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400 md:min-h-0"
             >
               <option value="">Todas as áreas</option>
               {areaOptions.map(area => <option key={area} value={area}>{area}</option>)}
@@ -817,7 +817,7 @@ export default function ProcessosPage() {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="min-h-[40px] max-w-full rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400 md:min-h-0"
+              className="min-h-[44px] max-w-full rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400 md:min-h-0"
             >
               <option value="">Todas as situações</option>
               {statusOptions.map(status => <option key={status} value={status}>{status}</option>)}
@@ -825,7 +825,7 @@ export default function ProcessosPage() {
             <select
               value={responsibleFilter}
               onChange={(e) => setResponsibleFilter(e.target.value)}
-              className="min-h-[40px] max-w-full rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400 md:min-h-0"
+              className="min-h-[44px] max-w-full rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400 md:min-h-0"
             >
               <option value="">Todos os responsáveis</option>
               {responsibleOptions.map(name => <option key={name} value={name}>{name}</option>)}
@@ -841,7 +841,7 @@ export default function ProcessosPage() {
                   type="button"
                   onClick={() => setUrgencyFilter(chip.id)}
                   className={cn(
-                    "min-h-[40px] rounded-full px-3 py-1.5 text-xs font-bold transition-all md:min-h-0",
+                    "min-h-[44px] rounded-full px-3 py-1.5 text-xs font-bold transition-all md:min-h-0",
                     urgencyFilter === chip.id ? "bg-white text-blue-700 shadow-sm" : "text-slate-500 hover:text-slate-700"
                   )}
                 >
@@ -862,7 +862,7 @@ export default function ProcessosPage() {
                   setResponsibleFilter('')
                   setUrgencyFilter('all')
                 }}
-                className={`${BTN_CHIP} min-h-[40px] md:min-h-0`}
+                className={`${BTN_CHIP} min-h-[44px] md:min-h-0`}
               >
                 Limpar filtros
               </button>

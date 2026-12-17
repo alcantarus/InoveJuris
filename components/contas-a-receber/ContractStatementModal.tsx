@@ -124,7 +124,7 @@ export function ContractStatementModal({ isOpen, onClose, contractId, contractTi
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Extrato de Recebimentos">
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-xs text-slate-500 uppercase tracking-wider font-semibold">Detalhes do Extrato</p>
@@ -147,16 +147,16 @@ export function ContractStatementModal({ isOpen, onClose, contractId, contractTi
           <p className="break-words font-bold text-slate-900">{contractTitle}</p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
           <div className="relative overflow-hidden rounded-2xl border border-emerald-100 bg-emerald-50 p-4">
             <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-emerald-500 to-cyan-500" />
             <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-600">Total Recebido</p>
-            <p className="mt-1 break-words text-xl font-extrabold tracking-tight text-emerald-900">{formatCurrency(totalReceived)}</p>
+            <p className="mt-1 break-words text-[20px] font-extrabold leading-tight sm:text-xl tracking-tight text-emerald-900">{formatCurrency(totalReceived)}</p>
           </div>
           <div className="relative overflow-hidden rounded-2xl border border-[#e3e8f2] bg-slate-50/60 p-4">
             <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
             <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Parcelas Pagas</p>
-            <p className="mt-1 text-xl font-extrabold tracking-tight text-slate-900">{uniqueInstallments}</p>
+            <p className="mt-1 text-[20px] font-extrabold leading-tight sm:text-xl tracking-tight text-slate-900">{uniqueInstallments}</p>
           </div>
         </div>
 
@@ -193,7 +193,7 @@ export function ContractStatementModal({ isOpen, onClose, contractId, contractTi
                   ))}
                   {payments.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="p-8 text-center text-slate-500">Nenhum pagamento registrado.</td>
+                      <td colSpan={5} className="p-4 sm:p-8 text-center text-slate-500">Nenhum pagamento registrado.</td>
                     </tr>
                   )}
                 </tbody>
@@ -204,7 +204,7 @@ export function ContractStatementModal({ isOpen, onClose, contractId, contractTi
                 <div className="p-4 text-center text-sm text-slate-500">Nenhum pagamento registrado.</div>
               ) : (
                 payments.map((p) => (
-                  <div key={p.id} className="grid grid-cols-2 gap-x-4 gap-y-3 p-4">
+                  <div key={p.id} className="grid grid-cols-2 gap-x-3 gap-y-2.5 p-3.5 sm:gap-x-4 sm:gap-y-3 sm:p-4">
                     <StatementCardField label="Data">{formatDate(p.payment_date)}</StatementCardField>
                     <StatementCardField label="Parcela">{p.installments?.installmentNumber || '-'}</StatementCardField>
                     <StatementCardField label="Categoria">

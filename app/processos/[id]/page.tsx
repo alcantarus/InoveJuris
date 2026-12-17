@@ -339,7 +339,7 @@ export default function ProcessoDetalhePage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-3 pb-24 sm:space-y-6 sm:pb-0">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div className="min-w-0">
             <div className="flex items-center gap-1 text-xs text-slate-500 flex-wrap">
@@ -348,7 +348,7 @@ export default function ProcessoDetalhePage() {
               <span className="break-all font-mono">{process.number}</span>
             </div>
             <div className="flex items-center gap-2 mt-2 flex-wrap">
-              <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 break-words">{process.client || 'Cliente não informado'}</h1>
+              <h1 className="text-[20px] leading-tight sm:text-3xl font-bold text-slate-900 break-words">{process.client || 'Cliente não informado'}</h1>
               {process.secret_justice && (
                 <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-50 text-rose-700 text-[10px] font-bold">
                   <LockKeyhole size={12} /> Segredo de justiça
@@ -397,7 +397,7 @@ export default function ProcessoDetalhePage() {
         </div>
 
         {/* Dados do processo — modelo 06-processo.md */}
-        <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+        <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-5">
           <div className="flex items-center gap-2 mb-4">
             <Scale size={18} className="text-blue-600" />
             <h2 className="text-sm font-bold text-slate-900">Dados do processo</h2>
@@ -436,7 +436,7 @@ export default function ProcessoDetalhePage() {
         </section>
 
         {/* Próximo prazo com timeline e confirmação */}
-        <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+        <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-5">
           <div className="flex items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-2">
               <CalendarClock size={18} className="text-blue-600" />
@@ -459,7 +459,7 @@ export default function ProcessoDetalhePage() {
             <>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
                 <div>
-                  <p className="text-lg font-bold text-slate-900">{nextDeadline.description || 'Prazo processual'}</p>
+                  <p className="break-words text-base font-bold text-slate-900 sm:text-lg">{nextDeadline.description || 'Prazo processual'}</p>
                   <p className="text-xs text-slate-500 mt-0.5">
                     Vencimento: <strong>{formatDate(nextDeadline.deadline_date)}</strong> · Responsável: {responsible}
                   </p>
@@ -524,7 +524,7 @@ export default function ProcessoDetalhePage() {
         </section>
 
         {/* Prazos do processo */}
-        <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+        <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-5">
           <div className="flex items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-2">
               <Clock size={18} className="text-blue-600" />
@@ -582,7 +582,7 @@ export default function ProcessoDetalhePage() {
                           type="button"
                           onClick={() => handleConfirm(deadline)}
                           disabled={confirmingId === deadline.id}
-                          className="min-h-[40px] px-3 py-1 rounded-lg bg-blue-50 text-blue-700 text-[11px] font-bold hover:bg-blue-100 disabled:opacity-50 disabled:cursor-not-allowed md:min-h-0 md:px-2.5 md:text-[10px]"
+                          className="min-h-[44px] px-3 py-1 rounded-lg bg-blue-50 text-blue-700 text-[11px] font-bold hover:bg-blue-100 disabled:opacity-50 disabled:cursor-not-allowed md:min-h-0 md:px-2.5 md:text-[10px]"
                         >
                           {confirmingId === deadline.id ? '...' : 'Confirmar'}
                         </BtnAcao>
@@ -596,7 +596,7 @@ export default function ProcessoDetalhePage() {
         </section>
 
         {/* Partes */}
-        <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+        <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-5">
           <div className="flex items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-2">
               <User size={18} className="text-blue-600" />
@@ -624,7 +624,7 @@ export default function ProcessoDetalhePage() {
         </section>
 
         {/* Linha do tempo unificada — DataJud + DJEN + prazos + notas */}
-        <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+        <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-2">
               <History size={18} className="text-blue-600" />

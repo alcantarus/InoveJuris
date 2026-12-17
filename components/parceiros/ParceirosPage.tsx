@@ -262,8 +262,8 @@ export default function ParceirosPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-5">
-        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+      <div className="space-y-4 sm:space-y-5">
+        <div className="flex flex-col gap-3 sm:gap-4 md:flex-row md:items-start md:justify-between">
           <ModuleHeader icon={Users} title="Parceiros" description="Uma pessoa, um cadastro — cliente, indicador, fornecedor e responsável com selos de papel." />
           <div className="flex w-full flex-wrap items-center gap-2 self-start md:w-auto">
             <span className="syn-pill border border-blue-200 bg-[#edf5ff] text-blue-700">
@@ -276,19 +276,19 @@ export default function ParceirosPage() {
         </div>
 
         {/* KPIs por papel — clicáveis, filtram a lista */}
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Indicadores por papel">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4" aria-label="Indicadores por papel">
           {roleCards.map(({ role, value, sub }) => {
             const Icon = ROLE_ICON[role]
             const selected = tab === role
             return (
               <button key={role} type="button" onClick={() => changeTab(selected ? 'todos' : role)}
                 aria-pressed={selected}
-                className={`${CARD} p-4 text-left transition hover:-translate-y-0.5 hover:shadow-[0_16px_36px_rgba(20,35,70,.10)] ${selected ? 'ring-2 ring-blue-500/60' : ''}`}>
+                className={`${CARD} min-w-0 p-3.5 text-left transition sm:p-4 hover:-translate-y-0.5 hover:shadow-[0_16px_36px_rgba(20,35,70,.10)] ${selected ? 'ring-2 ring-blue-500/60' : ''}`}>
                 <span className={`absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r ${ROLE_GRADIENT[role]}`} />
                 <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
                   <Icon size={13} className="text-blue-600" /> {ROLE_LABELS[role]}s
                 </p>
-                <p className="mt-1.5 text-2xl font-extrabold tracking-tight text-slate-900">{loading ? '…' : value}</p>
+                <p className="mt-1.5 break-words text-[21px] font-extrabold leading-tight sm:text-2xl tracking-tight text-slate-900">{loading ? '…' : value}</p>
                 <p className="mt-1 break-words text-xs font-medium text-slate-500">{sub}</p>
               </button>
             )
@@ -297,9 +297,9 @@ export default function ParceirosPage() {
 
         {/* Alertas do módulo */}
         {(minorsWithoutGuardian.length > 0 || ageAlerts.length > 0 || duplicates.length > 0 || (data?.warnings || []).length > 0) && (
-          <section aria-label="Alertas de parceiros" className="grid gap-3 lg:grid-cols-2">
+          <section aria-label="Alertas de parceiros" className="grid gap-2.5 sm:gap-3 lg:grid-cols-2">
             {minorsWithoutGuardian.length > 0 && (
-              <div role="alert" className="relative overflow-hidden rounded-[18px] border border-rose-200 bg-rose-50 p-4">
+              <div role="alert" className="relative overflow-hidden rounded-[18px] border border-rose-200 bg-rose-50 p-3.5 sm:p-4">
                 <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-rose-500 to-amber-400" />
                 <p className="flex items-center gap-2 text-sm font-extrabold text-rose-800">
                   <ShieldAlert size={17} /> {minorsWithoutGuardian.length} menor(es) sem responsável vinculado
@@ -319,7 +319,7 @@ export default function ParceirosPage() {
               </div>
             )}
             {ageAlerts.length > 0 && (
-              <div role="status" className="relative overflow-hidden rounded-[18px] border border-amber-200 bg-amber-50 p-4">
+              <div role="status" className="relative overflow-hidden rounded-[18px] border border-amber-200 bg-amber-50 p-3.5 sm:p-4">
                 <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-amber-400 to-orange-400" />
                 <p className="flex items-center gap-2 text-sm font-extrabold text-amber-800">
                   <Cake size={17} /> Aniversários de capacidade chegando (16/18 anos)
@@ -338,7 +338,7 @@ export default function ParceirosPage() {
               </div>
             )}
             {duplicates.map((g) => (
-              <div key={g[0].document} role="status" className="relative overflow-hidden rounded-[18px] border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+              <div key={g[0].document} role="status" className="relative overflow-hidden rounded-[18px] border border-amber-200 bg-amber-50 p-3.5 text-sm sm:p-4 text-amber-800">
                 <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-amber-400 to-orange-400" />
                 <p className="flex items-center gap-2 font-extrabold"><Copy size={16} /> Possível duplicidade de documento</p>
                 <p className="ij-break mt-1.5">
@@ -348,7 +348,7 @@ export default function ParceirosPage() {
               </div>
             ))}
             {(data?.warnings || []).map((w) => (
-              <div key={w} role="status" className="flex items-start gap-3 rounded-[18px] border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-800">
+              <div key={w} role="status" className="flex items-start gap-3 rounded-[18px] border border-amber-200 bg-amber-50 p-3.5 text-sm sm:p-4 font-medium text-amber-800">
                 <AlertTriangle size={18} className="mt-0.5 shrink-0 text-amber-500" /> {w}
               </div>
             ))}
@@ -423,12 +423,12 @@ export default function ParceirosPage() {
 
         {loading ? (
           <div className={CARD} role="status" aria-label="Carregando parceiros">
-            <div className="flex items-center gap-2 border-b border-[#e8eef5] px-5 py-4 text-sm font-semibold text-slate-500">
+            <div className="flex items-center gap-2 border-b border-[#e8eef5] px-3.5 sm:px-5 py-4 text-sm font-semibold text-slate-500">
               <Loader2 className="animate-spin text-blue-600" size={17} /> Carregando parceiros…
             </div>
             <div className="divide-y divide-[#e8eef5]">
               {[0, 1, 2, 3, 4].map((i) => (
-                <div key={i} className="flex animate-pulse items-center gap-3.5 px-5 py-4">
+                <div key={i} className="flex animate-pulse items-center gap-3.5 px-3.5 sm:px-5 py-4">
                   <span className="h-11 w-11 shrink-0 rounded-full bg-[#e8eef5]" />
                   <span className="min-w-0 flex-1 space-y-2">
                     <span className="block h-3.5 w-1/3 rounded-full bg-[#e8eef5]" />
@@ -440,7 +440,7 @@ export default function ParceirosPage() {
             </div>
           </div>
         ) : error ? (
-          <div role="alert" className="flex flex-col items-center gap-3 rounded-[18px] border border-rose-200 bg-rose-50 px-6 py-10 text-center">
+          <div role="alert" className="flex flex-col items-center gap-3 rounded-[18px] border border-rose-200 bg-rose-50 px-4 sm:px-6 py-5 sm:py-10 text-center">
             <span className="grid h-12 w-12 place-items-center rounded-full border border-dashed border-rose-300 bg-white text-rose-500">
               <AlertTriangle size={20} />
             </span>
@@ -452,7 +452,7 @@ export default function ParceirosPage() {
           </div>
         ) : visible.length === 0 ? (
           <div className={CARD}>
-            <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
+            <div className="flex flex-col items-center gap-2 px-4 sm:px-6 py-6 sm:py-12 text-center">
               <span className="grid h-12 w-12 place-items-center rounded-full border border-dashed border-[#c9d8ee] bg-[#f6faff] text-blue-500">
                 <Inbox size={20} />
               </span>
@@ -482,12 +482,12 @@ export default function ParceirosPage() {
               <table className="w-full min-w-[980px] border-collapse text-left">
                 <thead>
                   <tr className={TABLE_HEAD}>
-                    <th className="px-5 py-3">Parceiro</th>
-                    <th className="px-5 py-3">Contato</th>
-                    <th className="px-5 py-3">Papéis</th>
-                    <th className="px-5 py-3">Situação</th>
-                    <th className="px-5 py-3">Capacidade / vínculos</th>
-                    <th className="px-5 py-3 text-right">Ações</th>
+                    <th className="px-3.5 sm:px-5 py-3">Parceiro</th>
+                    <th className="px-3.5 sm:px-5 py-3">Contato</th>
+                    <th className="px-3.5 sm:px-5 py-3">Papéis</th>
+                    <th className="px-3.5 sm:px-5 py-3">Situação</th>
+                    <th className="px-3.5 sm:px-5 py-3">Capacidade / vínculos</th>
+                    <th className="px-3.5 sm:px-5 py-3 text-right">Ações</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#e8eef5]">
@@ -617,7 +617,7 @@ function ParceiroRow({ p, canSeeMinor, userId, onChanged }: {
   const name = masked ? maskMinorName(p.name) : p.name
   return (
     <tr className="transition-colors hover:bg-[#f6faff]">
-      <td className="px-5 py-3.5">
+      <td className="px-3.5 sm:px-5 py-3.5">
         <div className="flex min-w-0 items-center gap-3.5">
           <Avatar name={p.name} roles={p.roles} masked={masked} />
           <div className="min-w-0">
@@ -642,7 +642,7 @@ function ParceiroRow({ p, canSeeMinor, userId, onChanged }: {
           </div>
         </div>
       </td>
-      <td className="px-5 py-3.5">
+      <td className="px-3.5 sm:px-5 py-3.5">
         {masked ? <span className="text-xs font-medium text-slate-400">Restrito (menor)</span> : (
           <div className="space-y-1 text-sm">
             {p.phone && <p className="flex items-center gap-1.5 font-semibold text-slate-700"><Phone size={13} className="shrink-0 text-slate-400" /> {formatPhone(p.phone)}</p>}
@@ -651,10 +651,10 @@ function ParceiroRow({ p, canSeeMinor, userId, onChanged }: {
           </div>
         )}
       </td>
-      <td className="px-5 py-3.5"><RoleBadges roles={p.roles} /></td>
-      <td className="px-5 py-3.5"><StatusPill status={p.status || 'Ativo'} /></td>
-      <td className="px-5 py-3.5"><CapacityPills p={p} masked={masked} /></td>
-      <td className="whitespace-nowrap px-5 py-3.5 text-right">
+      <td className="px-3.5 sm:px-5 py-3.5"><RoleBadges roles={p.roles} /></td>
+      <td className="px-3.5 sm:px-5 py-3.5"><StatusPill status={p.status || 'Ativo'} /></td>
+      <td className="px-3.5 sm:px-5 py-3.5"><CapacityPills p={p} masked={masked} /></td>
+      <td className="whitespace-nowrap px-3.5 sm:px-5 py-3.5 text-right">
         <RowActions p={p} masked={masked} creating={creating} onCreatePerson={createPerson} />
       </td>
     </tr>
@@ -669,7 +669,7 @@ function ParceiroCard({ p, canSeeMinor, userId, onChanged }: {
   const alert = !masked ? ageAlert(p.birthDate) : null
   const name = masked ? maskMinorName(p.name) : p.name
   return (
-    <article className="min-w-0 space-y-3 p-4">
+    <article className="min-w-0 space-y-2.5 p-3.5 sm:space-y-3 sm:p-4">
       <div className="flex items-start gap-3.5">
         <Avatar name={p.name} roles={p.roles} masked={masked} />
         <div className="min-w-0 flex-1">
@@ -775,10 +775,10 @@ function NovoParceiroModal({ parceiros, userId, onClose, onCreated }: {
         </div>
 
         <div className="space-y-4 px-4 py-4 sm:px-5">
-          <fieldset className={`${CARD} p-4 sm:p-5`}>
+          <fieldset className={`${CARD} p-3.5 sm:p-5`}>
             <legend className="sr-only">Papéis</legend>
             {sectionTitle(Users, 'Papéis no escritório', 'A mesma pessoa pode acumular papéis — sem recadastro')}
-            <div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2">
+            <div className="grid grid-cols-2 gap-2.5">
               {ALL_ROLES.map((r) => {
                 const Icon = ROLE_ICON[r]
                 const selected = roles.includes(r)
@@ -801,7 +801,7 @@ function NovoParceiroModal({ parceiros, userId, onClose, onCreated }: {
             </div>
           </fieldset>
 
-          <div className={`${CARD} p-4 sm:p-5`}>
+          <div className={`${CARD} p-3.5 sm:p-5`}>
             {sectionTitle(IdCard, 'Dados da pessoa', 'Documento é a identidade do cadastro único — ele evita duplicidade')}
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="sm:col-span-2">
@@ -883,7 +883,7 @@ function NovoParceiroModal({ parceiros, userId, onClose, onCreated }: {
           </div>
 
           {form.isMinor && (
-            <fieldset className="relative overflow-hidden rounded-[18px] border border-violet-200 bg-violet-50/70 p-4 sm:p-5">
+            <fieldset className="relative overflow-hidden rounded-[18px] border border-violet-200 bg-violet-50/70 p-3.5 sm:p-5">
               <span className="absolute left-5 right-5 top-0 h-[3px] rounded-b bg-gradient-to-r from-violet-500 to-blue-500" />
               <legend className="sr-only">Responsável legal (cadastro rápido)</legend>
               {sectionTitle(HeartHandshake, 'Responsável legal', 'Cadastro rápido, sem sair da tela — só pessoa física')}

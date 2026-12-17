@@ -20,7 +20,7 @@ export function ReceivablesPanel({ processes }: { processes: PortalProcess[] }) 
 
   return (
     <div>
-      <div className="relative mb-4 flex items-center justify-between gap-4 overflow-hidden rounded-2xl border border-blue-500/20 bg-gradient-to-br from-[#0b1220] to-[#16233c] px-4 py-[19px] sm:px-[22px] text-white">
+      <div className="relative mb-4 flex items-center justify-between gap-4 overflow-hidden rounded-2xl border border-blue-500/20 bg-gradient-to-br from-[#0b1220] to-[#16233c] p-4 sm:px-[22px] sm:py-[19px] text-white">
         <div
           aria-hidden
           className="pointer-events-none absolute -right-16 -top-24 h-60 w-60 rounded-full"
@@ -28,7 +28,7 @@ export function ReceivablesPanel({ processes }: { processes: PortalProcess[] }) 
         />
         <div className="relative">
           <p className="text-[9px] font-extrabold uppercase tracking-[0.15em] text-slate-400">Valores a receber</p>
-          <p className="mt-1.5 break-words text-[24px] font-extrabold tracking-[-0.04em] tabular-nums text-cyan-300 sm:text-[28px]">
+          <p className="mt-1.5 break-words text-[20px] font-extrabold tracking-[-0.04em] tabular-nums text-cyan-300 sm:text-[28px]">
             {formatCurrency(total)}
           </p>
           <p className="mt-1 text-[10.5px] font-semibold text-slate-400">
@@ -43,7 +43,7 @@ export function ReceivablesPanel({ processes }: { processes: PortalProcess[] }) 
       <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr] lg:items-start">
         <div className="min-w-0">
           {items.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-emerald-200 bg-emerald-50/50 px-4 py-10 text-center">
+            <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-emerald-200 bg-emerald-50/50 px-4 py-8 text-center sm:py-10">
               <CheckCircle2 size={26} className="text-emerald-500" />
               <p className="text-sm font-extrabold text-emerald-800">Tudo quitado por aqui</p>
               <p className="max-w-sm text-[11px] font-semibold text-emerald-700/70">
@@ -56,7 +56,7 @@ export function ReceivablesPanel({ processes }: { processes: PortalProcess[] }) 
               return (
                 <article
                   key={process.contract_id}
-                  className="mb-2.5 rounded-[14px] border border-slate-200/80 bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,0.04)] transition hover:border-blue-100 hover:shadow-[0_10px_24px_rgba(37,99,235,0.06)]"
+                  className="mb-2.5 rounded-[14px] border border-slate-200/80 bg-white p-3.5 shadow-[0_10px_30px_rgba(20,35,70,0.04)] transition hover:border-blue-100 hover:shadow-[0_10px_24px_rgba(37,99,235,0.06)]"
                 >
                   <div className="flex flex-wrap items-center gap-3">
                     <span
@@ -118,7 +118,7 @@ export function ReceivablesPanel({ processes }: { processes: PortalProcess[] }) 
         </div>
 
         <div className="grid gap-3">
-          <div className="flex gap-3 rounded-[14px] border border-blue-100 bg-blue-50 px-4 py-3.5 text-[10.5px] font-semibold leading-relaxed text-blue-800">
+          <div className="flex gap-3 rounded-[14px] border border-blue-100 bg-blue-50 px-3.5 py-3 text-[10.5px] sm:px-4 sm:py-3.5 font-semibold leading-relaxed text-blue-800">
             <span className="grid h-7 w-7 flex-none place-items-center rounded-[9px] bg-blue-100 text-blue-700">
               <Info size={14} />
             </span>
@@ -128,7 +128,7 @@ export function ReceivablesPanel({ processes }: { processes: PortalProcess[] }) 
               aqui automaticamente, com data e comprovante.
             </div>
           </div>
-          <div className="flex gap-3 rounded-[14px] border border-[#efe0b4] bg-gradient-to-br from-[#fffaf0] to-[#fdf3d8] px-4 py-3.5 text-[10.5px] font-semibold leading-relaxed text-[#7a5b12]">
+          <div className="flex gap-3 rounded-[14px] border border-[#efe0b4] bg-gradient-to-br from-[#fffaf0] to-[#fdf3d8] px-3.5 py-3 text-[10.5px] sm:px-4 sm:py-3.5 font-semibold leading-relaxed text-[#7a5b12]">
             <span className="grid h-7 w-7 flex-none place-items-center rounded-[9px] bg-[#f7e8b5] text-[#92700f]">
               <Star size={14} />
             </span>

@@ -96,7 +96,7 @@ export function GeneratedDocumentsPanel({
 
   return (
     <div className="rounded-[18px] border border-slate-200 bg-white shadow-sm">
-      <div className="flex min-w-0 items-center gap-3 border-b border-slate-100 p-4 sm:p-5">
+      <div className="flex min-w-0 items-center gap-3 border-b border-slate-100 p-3.5 sm:p-5">
         <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-[#e3eeff] text-[#2563eb]">
           <History size={18} />
         </div>
@@ -110,21 +110,21 @@ export function GeneratedDocumentsPanel({
       </div>
 
       {notice && (
-        <p className="border-b border-slate-100 px-5 py-2 text-xs text-slate-600" role="status">
+        <p className="border-b border-slate-100 px-3.5 sm:px-5 py-2 text-xs text-slate-600" role="status">
           {notice}
         </p>
       )}
 
       {loading ? (
-        <p className="flex items-center gap-2 p-5 text-sm text-slate-500">
+        <p className="flex items-center gap-2 p-3.5 sm:p-5 text-sm text-slate-500">
           <Loader2 size={15} className="animate-spin" /> Carregando...
         </p>
       ) : error ? (
-        <p className="flex items-center gap-2 p-5 text-sm text-rose-700">
+        <p className="flex items-center gap-2 p-3.5 sm:p-5 text-sm text-rose-700">
           <AlertTriangle size={15} /> {error}
         </p>
       ) : documents.length === 0 ? (
-        <p className="p-5 text-sm text-slate-500">
+        <p className="p-3.5 sm:p-5 text-sm text-slate-500">
           Nenhum documento gerado ainda. Gere o primeiro lote acima.
         </p>
       ) : (

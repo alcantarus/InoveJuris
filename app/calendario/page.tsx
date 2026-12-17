@@ -163,20 +163,20 @@ export default function CalendarioPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <ModuleHeader
             title="Prazos"
             description="Controle de prazos com dias úteis, responsável, memória de cálculo e confirmação do advogado."
             icon={CalendarClock}
           />
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <div className="inline-flex items-center rounded-xl border border-[#e3e8f2] bg-white p-0.5 shadow-sm">
+          <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+            <div className="inline-flex w-full items-center rounded-xl sm:w-auto border border-[#e3e8f2] bg-white p-0.5 shadow-sm sm:flex-none">
               <button
                 type="button"
                 onClick={() => setView('calendar')}
                 className={cn(
-                  'inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition-all',
+                  'inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition-all sm:flex-none',
                   view === 'calendar'
                     ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-sm'
                     : 'text-slate-500 hover:bg-[#f6faff] hover:text-blue-700'
@@ -188,7 +188,7 @@ export default function CalendarioPage() {
                 type="button"
                 onClick={() => showList()}
                 className={cn(
-                  'inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition-all',
+                  'inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition-all sm:flex-none',
                   view === 'list'
                     ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-sm'
                     : 'text-slate-500 hover:bg-[#f6faff] hover:text-blue-700'
@@ -200,13 +200,13 @@ export default function CalendarioPage() {
             <button
               type="button"
               onClick={exportCsv}
-              className={BTN_OUTLINE}
+              className={`${BTN_OUTLINE} min-h-[44px] flex-1 sm:min-h-0 sm:flex-none`}
             >
               <Download size={16} /> Exportar CSV
             </button>
             <Link
               href="/prazos"
-              className={BTN_PRIMARY}
+              className={`${BTN_PRIMARY} min-h-[44px] flex-1 sm:min-h-0 sm:flex-none`}
             >
               <Plus size={16} /> Novo prazo
             </Link>
@@ -224,7 +224,7 @@ export default function CalendarioPage() {
           <motion.div
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border border-rose-200 bg-rose-50 relative overflow-hidden"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl border border-rose-200 sm:p-4 bg-rose-50 relative overflow-hidden"
           >
             <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-rose-500 to-orange-400" />
             <div className="flex items-start gap-3">
@@ -241,7 +241,7 @@ export default function CalendarioPage() {
             <button
               type="button"
               onClick={() => showList('vencidos')}
-              className={BTN_OUTLINE + ' self-start sm:self-auto'}
+              className={BTN_OUTLINE + ' min-h-[44px] self-start sm:min-h-0 sm:self-auto'}
             >
               Ver lista
             </button>
@@ -250,7 +250,7 @@ export default function CalendarioPage() {
 
         <div className="relative overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
           <span className="absolute left-4 right-4 top-0 z-10 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 border-b border-[#eef2f9]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 border-b sm:p-4 border-[#eef2f9]">
             <div className="flex flex-wrap items-center gap-3">
               <h2 className="min-w-0 text-base font-bold text-slate-900 sm:min-w-[190px] flex items-center gap-2">
                 <span className="h-1.5 w-1.5 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500" />
@@ -268,7 +268,7 @@ export default function CalendarioPage() {
                 <button
                   type="button"
                   onClick={goToday}
-                  className={BTN_OUTLINE}
+                  className={`${BTN_OUTLINE} min-h-[44px] sm:min-h-0`}
                 >
                   Hoje
                 </button>
@@ -322,7 +322,7 @@ export default function CalendarioPage() {
               />
             </div>
           ) : (
-            <div className="p-4 space-y-3 border-b border-[#eef2f9]">
+            <div className="p-3.5 space-y-3 border-b sm:p-4 border-[#eef2f9]">
               <div className="flex flex-col sm:flex-row gap-2">
                 <div className="relative flex-1">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
@@ -330,13 +330,13 @@ export default function CalendarioPage() {
                     value={search}
                     onChange={e => setSearch(e.target.value)}
                     placeholder="Buscar por prazo, cliente, CNJ ou responsável..."
-                    className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
+                    className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-base sm:text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
                   />
                 </div>
                 <select
                   value={filter}
                   onChange={e => setFilter(e.target.value as ListFilter)}
-                  className="w-full max-w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400 sm:w-auto"
+                  className="min-h-[44px] w-full max-w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-base sm:text-sm text-slate-700 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400 sm:w-auto"
                 >
                   {FILTERS.map(option => (
                     <option key={option} value={option}>
@@ -349,7 +349,7 @@ export default function CalendarioPage() {
                 <button
                   type="button"
                   onClick={() => setListDate(null)}
-                  className={BTN_CHIP}
+                  className={`${BTN_CHIP} min-h-[44px] sm:min-h-0`}
                 >
                   Data: {formatDate(listDate)} <X size={12} />
                 </button>
@@ -363,9 +363,9 @@ export default function CalendarioPage() {
         </div>
 
         {view === 'calendar' && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
-              <div className="flex items-center justify-between mb-4">
+          <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-3 lg:gap-6">
+            <div className="rounded-2xl border border-[#e3e8f2] bg-white p-3.5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-4">
+              <div className="flex items-center justify-between gap-2 mb-3 sm:mb-4">
                 <h3 className="text-sm font-bold text-slate-900">
                   {selectedDate
                     ? `Prazos em ${format(new Date(`${selectedDate}T12:00:00`), "d 'de' MMMM", { locale: ptBR })}`
@@ -378,7 +378,7 @@ export default function CalendarioPage() {
                       showList()
                       setListDate(selectedDate)
                     }}
-                    className="text-xs font-bold text-blue-600 hover:underline"
+                    className="-my-2.5 inline-flex min-h-[44px] shrink-0 items-center text-xs font-bold text-blue-600 hover:underline sm:my-0 sm:min-h-0"
                   >
                     Ver na lista
                   </button>
@@ -402,7 +402,7 @@ export default function CalendarioPage() {
                             type="button"
                             onClick={() => setEditingDeadline(item)}
                             title="Editar prazo"
-                            className={BTN_ICON}
+                            className={`${BTN_ICON} grid min-h-[44px] min-w-[44px] place-items-center sm:min-h-0 sm:min-w-0`}
                           >
                             <Pencil size={13} />
                           </BtnAcao>
@@ -411,7 +411,7 @@ export default function CalendarioPage() {
                             type="button"
                             onClick={() => setDeletingDeadline(item)}
                             title="Excluir prazo"
-                            className={BTN_ICON_DANGER}
+                            className={`${BTN_ICON_DANGER} grid min-h-[44px] min-w-[44px] place-items-center sm:min-h-0 sm:min-w-0`}
                           >
                             <Trash2 size={13} />
                           </BtnAcao>
@@ -446,10 +446,10 @@ export default function CalendarioPage() {
               )}
             </div>
 
-            <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
-              <div className="flex items-center justify-between mb-4">
+            <div className="rounded-2xl border border-[#e3e8f2] bg-white p-3.5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-4">
+              <div className="flex items-center justify-between gap-2 mb-3 sm:mb-4">
                 <h3 className="text-sm font-bold text-slate-900">Próximos prazos do mês</h3>
-                <button type="button" onClick={() => showList()} className="text-xs font-bold text-blue-600 hover:underline">
+                <button type="button" onClick={() => showList()} className="-my-2.5 inline-flex min-h-[44px] shrink-0 items-center text-xs font-bold text-blue-600 hover:underline sm:my-0 sm:min-h-0">
                   Ver todos
                 </button>
               </div>
@@ -462,7 +462,7 @@ export default function CalendarioPage() {
                       key={item.id}
                       type="button"
                       onClick={() => setSelectedDate(String(item.deadlineDate).slice(0, 10))}
-                      className="w-full flex items-start gap-3 p-2.5 rounded-xl border border-[#e8eef5] hover:bg-[#f6faff] text-left transition-colors"
+                      className="flex min-h-[44px] w-full items-start gap-3 p-3 rounded-xl border border-[#e8eef5] hover:bg-[#f6faff] text-left transition-colors"
                     >
                       <span className={cn('mt-0.5 h-2 w-2 rounded-full shrink-0', BUCKET_DOT[item.bucket])} />
                       <span className="min-w-0">
@@ -477,8 +477,8 @@ export default function CalendarioPage() {
               )}
             </div>
 
-            <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
-              <div className="flex items-center justify-between mb-4">
+            <div className="rounded-2xl border border-[#e3e8f2] bg-white p-3.5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-4">
+              <div className="flex items-center justify-between gap-2 mb-3 sm:mb-4">
                 <h3 className="text-sm font-bold text-slate-900">Prazos vencidos pendentes de baixa</h3>
                 <span className="text-xs font-bold text-rose-600">{overdue.length}</span>
               </div>
@@ -499,7 +499,7 @@ export default function CalendarioPage() {
                   <button
                     type="button"
                     onClick={() => showList('vencidos')}
-                    className={BTN_OUTLINE + ' mt-2 w-full'}
+                    className={BTN_OUTLINE + ' mt-2 min-h-[44px] w-full sm:min-h-0'}
                   >
                     Regularizar vencidos
                   </button>

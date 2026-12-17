@@ -71,7 +71,7 @@ export function CashFlowForecastCard() {
   return (
     <>
       <div 
-        className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:shadow-md transition-all sm:p-6"
+        className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:shadow-md transition-all sm:p-6"
         onClick={() => { setIsModalOpen(true); fetchDetails(); }}
       >
         <div className="flex items-center gap-3 mb-4">
@@ -80,7 +80,7 @@ export function CashFlowForecastCard() {
           </div>
           <h3 className="text-lg font-bold text-slate-900">Previsão de Fluxo (30 dias)</h3>
         </div>
-        <div className="break-words text-2xl font-bold text-slate-900 sm:text-3xl">{loadError ? '—' : formatCurrency(forecast)}</div>
+        <div className="break-words text-[20px] font-bold text-slate-900 sm:text-3xl">{loadError ? '—' : formatCurrency(forecast)}</div>
         {loadError && <p className="text-sm text-red-600">Não foi possível carregar: {loadError}</p>}
         <p className="text-sm text-slate-500">Receita esperada com probabilidade ajustada</p>
       </div>

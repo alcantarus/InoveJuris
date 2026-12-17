@@ -492,10 +492,10 @@ export function TemplateStudio() {
   const draftKey = `inovejuris-editor-draft:${templateId || 'sem-modelo'}:${file?.name ?? 'editor'}:${file?.size ?? 0}`
 
   return (
-    <div className="space-y-6">
-      <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-          <div className="mb-5 flex items-center gap-3">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="grid min-w-0 grid-cols-1 gap-4 sm:gap-6 xl:grid-cols-2">
+        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-6">
+          <div className="mb-3.5 sm:mb-5 flex items-center gap-3">
             <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-sm">
               <PenLine size={18} />
             </div>
@@ -689,7 +689,7 @@ export function TemplateStudio() {
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex items-center gap-3 border-b border-slate-100 p-4 sm:p-5">
+          <div className="flex items-center gap-3 border-b border-slate-100 p-3.5 sm:p-5">
             <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-[#e3eeff] text-[#2563eb]">
               <History size={18} />
             </div>
@@ -700,7 +700,7 @@ export function TemplateStudio() {
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2 border-b border-slate-100 px-4 py-3">
+          <div className="ij-tabbar flex max-w-full flex-nowrap gap-2 overflow-x-auto border-b border-slate-100 px-3.5 py-2.5 sm:flex-wrap sm:overflow-visible sm:px-4 sm:py-3">
             {(
               [
                 ['all', 'Todas'],
@@ -725,7 +725,7 @@ export function TemplateStudio() {
 
           <div className="divide-y divide-slate-100">
             {selectedVersions.length === 0 && (
-              <p className="p-5 text-sm text-slate-500">Selecione um modelo para ver as versões.</p>
+              <p className="p-3.5 sm:p-5 text-sm text-slate-500">Selecione um modelo para ver as versões.</p>
             )}
             {selectedVersions.map((version) => (
               <div key={version.id} className="flex flex-wrap items-center gap-3 p-3 sm:p-4">
@@ -759,7 +759,7 @@ export function TemplateStudio() {
 
       {confirmRemove && selectedTemplate && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 sm:items-center sm:p-4" role="dialog" aria-modal="true">
-          <div className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-[#e3e8f2] bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl sm:p-6">
+          <div className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-[#e3e8f2] bg-white p-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl sm:p-6">
             <div className="mb-3 flex items-start gap-3">
               <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-rose-50 text-rose-600">
                 {selectedEverPublished ? <Archive size={18} /> : <Trash2 size={18} />}
@@ -775,7 +775,7 @@ export function TemplateStudio() {
                 </p>
               </div>
             </div>
-            <div className="mt-5 flex flex-wrap justify-end gap-2">
+            <div className="mt-4 sm:mt-5 flex flex-wrap justify-end gap-2">
               <button type="button" className={BTN_OUTLINE + ' min-h-[44px] md:min-h-0 flex-1 sm:flex-none'} disabled={!!busy} onClick={() => setConfirmRemove(false)}>
                 <X size={15} /> Cancelar
               </button>

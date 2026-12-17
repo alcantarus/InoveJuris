@@ -49,7 +49,7 @@ export const LiquidityGapCard = ({ gap, isVisible, toggleVisibility }: { gap: nu
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         className={cn(
-          "bg-white p-4 rounded-3xl border shadow-sm transition-all sm:p-6",
+          "bg-white p-3.5 rounded-3xl border shadow-sm transition-all sm:p-6",
           isNegative ? "border-rose-200" : "border-emerald-200"
         )}
       >
@@ -66,7 +66,7 @@ export const LiquidityGapCard = ({ gap, isVisible, toggleVisibility }: { gap: nu
             {isVisible ? <Eye size={18} /> : <EyeOff size={18} />}
           </button>
         </div>
-        <p className={cn("text-2xl font-bold text-slate-900 mb-2 break-words", !isVisible && "font-mono")}>
+        <p className={cn("text-[20px] font-bold sm:text-2xl text-slate-900 mb-2 break-words", !isVisible && "font-mono")}>
           {isVisible ? formatCurrency(gap) : '••••••'}
         </p>
         <p className={cn("text-sm font-medium", isNegative ? "text-rose-600" : "text-emerald-600")}>
@@ -93,7 +93,7 @@ export const LiquidityGapCard = ({ gap, isVisible, toggleVisibility }: { gap: nu
           <div className="space-y-4">
             <div className="p-4 bg-slate-50 rounded-xl">
               <p className="text-sm font-semibold text-slate-900">Saldo Projetado:</p>
-              <p className={cn("break-words text-2xl font-bold", isNegative ? "text-rose-600" : "text-emerald-600")}>
+              <p className={cn("break-words text-[20px] font-bold sm:text-2xl", isNegative ? "text-rose-600" : "text-emerald-600")}>
                 {formatCurrency(gap)}
               </p>
             </div>

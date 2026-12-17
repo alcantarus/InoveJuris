@@ -73,7 +73,7 @@ export function FieldPalette({
             Qualificação e assinatura do responsável; some se o cliente for maior.
           </span>
         </button>
-        <div className="grid grid-cols-1 gap-1.5 min-[380px]:grid-cols-2">
+        <div className="grid grid-cols-2 gap-1.5">
           <button
             type="button"
             onClick={onInsertFixed}
@@ -106,13 +106,13 @@ export function FieldPalette({
             <p className="m-0 mb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
               {category}
             </p>
-            <div className="space-y-1">
+            <div className="grid grid-cols-1 gap-1 min-[420px]:grid-cols-2">
               {categoryFields.map((field) => (
                 <button
                   key={field.sourceKey}
                   type="button"
                   onClick={() => onPick(field)}
-                  className="min-h-11 w-full min-w-0 rounded-lg border border-slate-100 bg-white px-3 py-2.5 text-left transition hover:border-blue-300 hover:bg-blue-50/60"
+                  className="min-h-11 w-full min-w-0 rounded-lg border border-slate-100 bg-white px-2.5 py-2 sm:px-3 sm:py-2.5 text-left transition hover:border-blue-300 hover:bg-blue-50/60"
                 >
                   <span className="block break-words text-[13px] font-semibold text-slate-800">{field.label}</span>
                   <span className="block break-words text-[11px] text-slate-500">

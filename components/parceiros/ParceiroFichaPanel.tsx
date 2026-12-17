@@ -138,7 +138,7 @@ function SectionTitle({ icon: Icon, title, sub }: { icon: React.ElementType; tit
 /** Estado vazio desenhado: ícone em círculo, título e explicação curta. */
 function EmptyState({ icon: Icon = Inbox, title, text }: { icon?: React.ElementType; title: string; text?: string }) {
   return (
-    <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
+    <div className="flex flex-col items-center gap-2 px-4 sm:px-6 py-5 sm:py-10 text-center">
       <span className="grid h-12 w-12 place-items-center rounded-full border border-dashed border-[#c9d8ee] bg-[#f6faff] text-blue-500">
         <Icon size={20} />
       </span>
@@ -150,7 +150,7 @@ function EmptyState({ icon: Icon = Inbox, title, text }: { icon?: React.ElementT
 
 function Field({ label, children, className = '' }: { label: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className={`min-w-0 rounded-2xl border border-[#e8eef5] bg-[#f9fbfe] px-3.5 py-3 ${className}`}>
+    <div className={`min-w-0 rounded-2xl border border-[#e8eef5] bg-[#f9fbfe] px-3 py-2.5 sm:px-3.5 sm:py-3 ${className}`}>
       <dt className={LABEL}>{label}</dt>
       <dd className="ij-break mt-1 text-sm font-semibold text-slate-800">{children}</dd>
     </div>
@@ -212,7 +212,7 @@ export function ParceiroFichaPanel({ clientId, tab: controlledTab, onTabsChange,
   }, [tabs, onTabsChange])
 
   if (!p) return (
-    <div className={`${CARD} flex items-center gap-2 p-5 text-sm text-slate-500`} role="status">
+    <div className={`${CARD} flex items-center gap-2 p-3.5 sm:p-5 text-sm text-slate-500`} role="status">
       <Loader2 className="animate-spin text-blue-600" size={16} /> Carregando papéis do parceiro…{msg}
     </div>
   )
@@ -312,7 +312,7 @@ export function ParceiroFichaPanel({ clientId, tab: controlledTab, onTabsChange,
   }
 
   return (
-    <section aria-label="Parceiro e papéis" className={`${CARD} bg-[#f3f7fb] p-4 sm:p-5`}>
+    <section aria-label="Parceiro e papéis" className={`${CARD} bg-[#f3f7fb] p-3.5 sm:p-5`}>
       <span className="absolute left-5 right-5 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
 
       {/* Cabeçalho: identidade, selos de papel e ações de papel */}
@@ -323,7 +323,7 @@ export function ParceiroFichaPanel({ clientId, tab: controlledTab, onTabsChange,
           </div>
           <div className="min-w-0">
             <p className={LABEL}>Parceiro · cadastro único</p>
-            <h2 className="mt-0.5 break-words text-xl font-extrabold tracking-tight text-slate-900">{p.name}</h2>
+            <h2 className="mt-0.5 break-words text-[20px] font-extrabold leading-tight sm:text-xl tracking-tight text-slate-900">{p.name}</h2>
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               <RoleBadges roles={p.roles} />
               {p.status && <StatusPill status={p.status} />}
@@ -362,7 +362,7 @@ export function ParceiroFichaPanel({ clientId, tab: controlledTab, onTabsChange,
       {/* Barra única de abas da ficha (injetada pela página) ou, sem ela,
           as abas por papel do próprio painel. */}
       {tabBar ?? (
-      <div role="tablist" aria-label="Abas da ficha" className="syn-scroll ij-tabbar mt-5 flex max-w-full overflow-x-auto rounded-2xl border border-[#e3e8f2] bg-white p-1.5 shadow-[0_2px_6px_rgba(20,35,70,.04)]">
+      <div role="tablist" aria-label="Abas da ficha" className="syn-scroll ij-tabbar mt-4 sm:mt-5 flex max-w-full overflow-x-auto rounded-2xl border border-[#e3e8f2] bg-white p-1.5 shadow-[0_2px_6px_rgba(20,35,70,.04)]">
         {tabs.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
             className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2.5 md:min-h-0 text-xs font-bold transition-all ${tab === t.id ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]' : 'text-slate-500 hover:bg-[#f6faff] hover:text-blue-700'}`}>
@@ -376,7 +376,7 @@ export function ParceiroFichaPanel({ clientId, tab: controlledTab, onTabsChange,
       )}
 
       {tab !== 'none' && (
-      <div className="mt-5 text-sm text-slate-700">
+      <div className="mt-4 sm:mt-5 text-sm text-slate-700">
         {tab === 'dados' && <DadosTab p={p} age={age} userId={user?.id ?? null} onSaved={(text) => { setMsg(text); void load() }} />}
         {tab === 'cliente' && <ClienteTab p={p} extras={extras} />}
         {tab === 'indicador' && (
@@ -408,11 +408,11 @@ function DadosTab({ p, age, userId, onSaved }: {
     p.cep ? `CEP ${formatCep(p.cep)}` : null,
   ].filter(Boolean).join(' · ')
   return (
-    <div className="space-y-5">
-      <div className={`${CARD} p-4 sm:p-5`}>
+    <div className="space-y-4 sm:space-y-5">
+      <div className={`${CARD} p-3.5 sm:p-5`}>
         <SectionTitle icon={IdCard} title="Identificação" sub="Quem é esta pessoa no cadastro único" />
-        <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <Field label="Nome completo">{p.name}</Field>
+        <dl className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
+          <Field label="Nome completo" className="col-span-2 lg:col-span-1">{p.name}</Field>
           <Field label={onlyDigits(p.document).length === 14 ? 'CNPJ' : 'CPF'}>{formatDocument(p.document)}</Field>
           <Field label="Tipo">{p.type || '—'}</Field>
           <Field label="Nascimento">
@@ -427,19 +427,19 @@ function DadosTab({ p, age, userId, onSaved }: {
         </dl>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <div className={`${CARD} p-4 sm:p-5`}>
+      <div className="grid gap-3 sm:gap-5 lg:grid-cols-2">
+        <div className={`${CARD} p-3.5 sm:p-5`}>
           <SectionTitle icon={Phone} title="Contato" sub="Como falar com esta pessoa" />
-          <dl className="grid gap-3 sm:grid-cols-2">
+          <dl className="grid grid-cols-2 gap-2.5 sm:gap-3">
             <Field label="Telefone">{formatPhone(p.phone)}</Field>
-            <Field label="E-mail">{p.email || '—'}</Field>
-            <Field label="Chave PIX" className="sm:col-span-2">{p.pixKey || '—'}</Field>
+            <Field label="E-mail" className="col-span-2 sm:col-span-1">{p.email || '—'}</Field>
+            <Field label="Chave PIX" className="col-span-2">{p.pixKey || '—'}</Field>
           </dl>
         </div>
-        <div className={`${CARD} p-4 sm:p-5`}>
+        <div className={`${CARD} p-3.5 sm:p-5`}>
           <SectionTitle icon={MapPin} title="Endereço" sub="Onde esta pessoa mora ou está sediada" />
-          <dl className="grid gap-3 sm:grid-cols-2">
-            <Field label="Endereço completo" className="sm:col-span-2">{address || '—'}</Field>
+          <dl className="grid grid-cols-2 gap-2.5 sm:gap-3">
+            <Field label="Endereço completo" className="col-span-2">{address || '—'}</Field>
             <Field label="Cidade / UF">{p.city || p.uf ? [p.city, p.uf].filter(Boolean).join('/') : '—'}</Field>
             <Field label="CEP">{formatCep(p.cep)}</Field>
           </dl>
@@ -460,8 +460,8 @@ function ClienteTab({ p, extras }: { p: Parceiro; extras: FichaExtras | null }) 
   const receivable = Math.max(totalValue - received, 0)
 
   return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Resumo do cliente">
+    <div className="space-y-4 sm:space-y-5">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4" aria-label="Resumo do cliente">
         <KpiCard icon={Scale} label="Processos" value={processes.length}
           sub={`${activeCount(processes)} em andamento`} />
         <KpiCard icon={FileText} label="Contratos" value={contracts.length}
@@ -474,7 +474,7 @@ function ClienteTab({ p, extras }: { p: Parceiro; extras: FichaExtras | null }) 
       </div>
 
       <div className={CARD}>
-        <div className="p-4 pb-0 sm:p-5 sm:pb-0">
+        <div className="p-3.5 pb-0 sm:p-5 sm:pb-0">
           <SectionTitle icon={FileText} title="Contratos" sub="Acordos firmados com este cliente" />
         </div>
         {contracts.length === 0 ? (
@@ -486,31 +486,31 @@ function ClienteTab({ p, extras }: { p: Parceiro; extras: FichaExtras | null }) 
               <table className="w-full min-w-[760px] border-collapse text-left">
                 <thead>
                   <tr className={TABLE_HEAD}>
-                    <th className="px-5 py-3">Contrato</th>
-                    <th className="px-5 py-3">Data</th>
-                    <th className="px-5 py-3 text-right">Valor</th>
-                    <th className="px-5 py-3 text-right">Recebido</th>
-                    <th className="px-5 py-3">Situação</th>
-                    <th className="px-5 py-3">Indicador / comissão</th>
+                    <th className="px-3.5 sm:px-5 py-3">Contrato</th>
+                    <th className="px-3.5 sm:px-5 py-3">Data</th>
+                    <th className="px-3.5 sm:px-5 py-3 text-right">Valor</th>
+                    <th className="px-3.5 sm:px-5 py-3 text-right">Recebido</th>
+                    <th className="px-3.5 sm:px-5 py-3">Situação</th>
+                    <th className="px-3.5 sm:px-5 py-3">Indicador / comissão</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#e8eef5]">
                   {contracts.map((c: any) => (
                     <tr key={c.id} className="transition-colors hover:bg-[#f6faff]">
-                      <td className="px-5 py-3.5">
+                      <td className="px-3.5 sm:px-5 py-3.5">
                         <div className="font-bold text-slate-800">{c.product || `Contrato nº ${c.contractNumber || c.id}`}</div>
                         <div className="mt-0.5 text-xs text-slate-400">
                           {c.processNumber ? `Processo ${formatProcessNumber(c.processNumber)}` : `ID ${c.id}`}
                           {c.paymentMethod ? ` · ${c.paymentMethod}` : ''}
                         </div>
                       </td>
-                      <td className="whitespace-nowrap px-5 py-3.5 font-medium text-slate-600">{formatDateOnlyBR(c.contractDate)}</td>
-                      <td className="whitespace-nowrap px-5 py-3.5 text-right font-extrabold text-slate-900">{formatBRL(Number(c.contractValue || 0))}</td>
-                      <td className="whitespace-nowrap px-5 py-3.5 text-right font-semibold text-emerald-700">
+                      <td className="whitespace-nowrap px-3.5 sm:px-5 py-3.5 font-medium text-slate-600">{formatDateOnlyBR(c.contractDate)}</td>
+                      <td className="whitespace-nowrap px-3.5 sm:px-5 py-3.5 text-right font-extrabold text-slate-900">{formatBRL(Number(c.contractValue || 0))}</td>
+                      <td className="whitespace-nowrap px-3.5 sm:px-5 py-3.5 text-right font-semibold text-emerald-700">
                         {Number(c.amountReceived || 0) > 0 ? formatBRL(Number(c.amountReceived)) : <span className="font-medium text-slate-400">—</span>}
                       </td>
-                      <td className="px-5 py-3.5"><StatusPill status={c.status} /></td>
-                      <td className="px-5 py-3.5 text-slate-600">
+                      <td className="px-3.5 sm:px-5 py-3.5"><StatusPill status={c.status} /></td>
+                      <td className="px-3.5 sm:px-5 py-3.5 text-slate-600">
                         {c.indicator_id ? (
                           <>
                             <span className="font-semibold text-slate-700">{c.indicators?.name || extras?.referredBy || 'Indicador'}</span>
@@ -560,7 +560,7 @@ function ClienteTab({ p, extras }: { p: Parceiro; extras: FichaExtras | null }) 
       </div>
 
       <div className={CARD}>
-        <div className="p-4 pb-0 sm:p-5 sm:pb-0">
+        <div className="p-3.5 pb-0 sm:p-5 sm:pb-0">
           <SectionTitle icon={Scale} title="Processos" sub="Causas vinculadas a este cliente" />
         </div>
         {processes.length === 0 ? (
@@ -572,29 +572,29 @@ function ClienteTab({ p, extras }: { p: Parceiro; extras: FichaExtras | null }) 
               <table className="w-full min-w-[760px] border-collapse text-left">
                 <thead>
                   <tr className={TABLE_HEAD}>
-                    <th className="px-5 py-3">Número</th>
-                    <th className="px-5 py-3">Área</th>
-                    <th className="px-5 py-3">Órgão / vara</th>
-                    <th className="px-5 py-3">Fase</th>
-                    <th className="px-5 py-3">Distribuição</th>
-                    <th className="px-5 py-3">Situação</th>
+                    <th className="px-3.5 sm:px-5 py-3">Número</th>
+                    <th className="px-3.5 sm:px-5 py-3">Área</th>
+                    <th className="px-3.5 sm:px-5 py-3">Órgão / vara</th>
+                    <th className="px-3.5 sm:px-5 py-3">Fase</th>
+                    <th className="px-3.5 sm:px-5 py-3">Distribuição</th>
+                    <th className="px-3.5 sm:px-5 py-3">Situação</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#e8eef5]">
                   {processes.map((r: any) => (
                     <tr key={r.id} className="transition-colors hover:bg-[#f6faff]">
-                      <td className="whitespace-nowrap px-5 py-3.5 font-mono text-[13px] font-bold text-blue-700">{formatProcessNumber(r.number)}</td>
-                      <td className="px-5 py-3.5">
+                      <td className="whitespace-nowrap px-3.5 sm:px-5 py-3.5 font-mono text-[13px] font-bold text-blue-700">{formatProcessNumber(r.number)}</td>
+                      <td className="px-3.5 sm:px-5 py-3.5">
                         {r.type
                           ? <span className="syn-pill border border-blue-200 bg-[#edf5ff] text-blue-700">{r.type}</span>
                           : <span className="text-slate-400">—</span>}
                       </td>
-                      <td className="px-5 py-3.5 font-medium text-slate-600">
+                      <td className="px-3.5 sm:px-5 py-3.5 font-medium text-slate-600">
                         {[r.court, r.comarca].filter(Boolean).join(' · ') || r.tribunal || '—'}
                       </td>
-                      <td className="px-5 py-3.5 font-medium text-slate-600">{r.phase || '—'}</td>
-                      <td className="whitespace-nowrap px-5 py-3.5 font-medium text-slate-600">{formatDateOnlyBR(r.distribution_date)}</td>
-                      <td className="px-5 py-3.5"><StatusPill status={r.status} /></td>
+                      <td className="px-3.5 sm:px-5 py-3.5 font-medium text-slate-600">{r.phase || '—'}</td>
+                      <td className="whitespace-nowrap px-3.5 sm:px-5 py-3.5 font-medium text-slate-600">{formatDateOnlyBR(r.distribution_date)}</td>
+                      <td className="px-3.5 sm:px-5 py-3.5"><StatusPill status={r.status} /></td>
                     </tr>
                   ))}
                 </tbody>
@@ -637,8 +637,8 @@ function FornecedorTab({ p, extras, clientId, onMsg }: {
     r.due_date && String(r.due_date).slice(0, 10) < today && !/pago|quitado|cancelad/i.test(String(r.status || ''))
 
   return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Resumo do fornecedor">
+    <div className="space-y-4 sm:space-y-5">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4" aria-label="Resumo do fornecedor">
         <KpiCard icon={Truck} label="Serviços prestados" value={p.supplierServices || 'Não informado'}
           sub="O que este fornecedor faz para o escritório" accent="from-emerald-500 to-cyan-500" />
         <KpiCard icon={Wallet} label="Chave PIX" value={p.pixKey || 'Não informada'}
@@ -650,7 +650,7 @@ function FornecedorTab({ p, extras, clientId, onMsg }: {
       </div>
 
       <div className={CARD}>
-        <div className="p-4 pb-0 sm:p-5 sm:pb-0">
+        <div className="p-3.5 pb-0 sm:p-5 sm:pb-0">
           <SectionTitle icon={Receipt} title="Contas a pagar" sub="O que o escritório deve a este fornecedor" />
         </div>
         {!extras?.payablesAvailable ? (
@@ -665,22 +665,22 @@ function FornecedorTab({ p, extras, clientId, onMsg }: {
               <table className="w-full min-w-[640px] border-collapse text-left">
                 <thead>
                   <tr className={TABLE_HEAD}>
-                    <th className="px-5 py-3">Descrição</th>
-                    <th className="px-5 py-3">Vencimento</th>
-                    <th className="px-5 py-3 text-right">Valor</th>
-                    <th className="px-5 py-3">Situação</th>
+                    <th className="px-3.5 sm:px-5 py-3">Descrição</th>
+                    <th className="px-3.5 sm:px-5 py-3">Vencimento</th>
+                    <th className="px-3.5 sm:px-5 py-3 text-right">Valor</th>
+                    <th className="px-3.5 sm:px-5 py-3">Situação</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#e8eef5]">
                   {payables.map((r: any) => (
                     <tr key={r.id} className="transition-colors hover:bg-[#f6faff]">
-                      <td className="px-5 py-3.5 font-bold text-slate-800">{r.description || 'Conta'}</td>
-                      <td className="whitespace-nowrap px-5 py-3.5 font-medium text-slate-600">
+                      <td className="px-3.5 sm:px-5 py-3.5 font-bold text-slate-800">{r.description || 'Conta'}</td>
+                      <td className="whitespace-nowrap px-3.5 sm:px-5 py-3.5 font-medium text-slate-600">
                         {formatDateOnlyBR(r.due_date)}
                         {overdue(r) && <span className="syn-pill ml-2 border border-rose-200 bg-rose-50 text-rose-700">Vencida</span>}
                       </td>
-                      <td className="whitespace-nowrap px-5 py-3.5 text-right font-extrabold text-slate-900">{formatBRL(amount(r))}</td>
-                      <td className="px-5 py-3.5"><StatusPill status={r.status || 'Aberta'} /></td>
+                      <td className="whitespace-nowrap px-3.5 sm:px-5 py-3.5 text-right font-extrabold text-slate-900">{formatBRL(amount(r))}</td>
+                      <td className="px-3.5 sm:px-5 py-3.5"><StatusPill status={r.status || 'Aberta'} /></td>
                     </tr>
                   ))}
                 </tbody>
@@ -787,7 +787,7 @@ function ResponsavelTab({ p, custody, waiver, setWaiver, swap, setSwap, busy, cl
     return d.length === 11 ? `***.***.${d.slice(6, 9)}-${d.slice(9)}` : (doc || 'sem CPF')
   }
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       {p.guardianOf.length > 0 && (
         <div>
           <SectionTitle icon={HeartHandshake} title="Responsável por"
@@ -824,7 +824,7 @@ function ResponsavelTab({ p, custody, waiver, setWaiver, swap, setSwap, busy, cl
           </div>
 
           {!custody.ok && (
-            <div className="rounded-[18px] border border-amber-200 bg-amber-50 p-4 sm:p-5">
+            <div className="rounded-[18px] border border-amber-200 bg-amber-50 p-3.5 sm:p-5">
               <p className="flex items-start gap-2.5 font-semibold text-amber-800">
                 <AlertTriangle size={17} className="mt-0.5 shrink-0 text-amber-500" /> {custody.message}
               </p>
@@ -842,7 +842,7 @@ function ResponsavelTab({ p, custody, waiver, setWaiver, swap, setSwap, busy, cl
             <p className="rounded-[18px] border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">{custody.message}</p>
           )}
 
-          <form onSubmit={onSwap} className="relative overflow-hidden rounded-[18px] border border-violet-200 bg-violet-50/60 p-4 sm:p-5">
+          <form onSubmit={onSwap} className="relative overflow-hidden rounded-[18px] border border-violet-200 bg-violet-50/60 p-3.5 sm:p-5">
             <span className="absolute left-5 right-5 top-0 h-[3px] rounded-b bg-gradient-to-r from-violet-500 to-blue-500" />
             <SectionTitle icon={HeartHandshake} title="Trocar / adicionar responsável"
               sub="Guiado: o novo responsável entra como principal e o anterior sai com histórico e motivo" />
@@ -973,7 +973,7 @@ const ROLE_DOT: Record<ParceiroRole, string> = {
 function HistoricoTab({ p }: { p: Parceiro }) {
   if (!p.roleHistory.length) {
     return (
-      <div className={`${CARD} p-4 sm:p-5`}>
+      <div className={`${CARD} p-3.5 sm:p-5`}>
         <SectionTitle icon={History} title="Histórico de papéis" sub="A trajetória desta pessoa no escritório" />
         <EmptyState icon={History} title="Histórico ainda não registrado"
           text="O histórico aparece quando a tabela de papéis estiver ativa no banco. Enquanto isso, valem os papéis atuais abaixo." />
@@ -987,7 +987,7 @@ function HistoricoTab({ p }: { p: Parceiro }) {
   const entries = [...p.roleHistory].sort((a, b) =>
     String(b.validFrom || '').localeCompare(String(a.validFrom || '')))
   return (
-    <div className={`${CARD} p-4 sm:p-5`}>
+    <div className={`${CARD} p-3.5 sm:p-5`}>
       <SectionTitle icon={History} title="Histórico de papéis"
         sub="Cada papel com começo, fim e origem — nada é apagado, só encerrado" />
       <ol className="relative ml-3 space-y-4 border-l-2 border-dashed border-[#c9d8ee] pl-6">
@@ -1030,7 +1030,7 @@ function SupplierForm({ clientId, initialServices, initialPix, onMsg }: { client
     onMsg(error ? (/does not exist|schema cache/i.test(error.message) ? 'Estrutura de fornecedores ainda não existe no banco — dados não gravados.' : error.message) : 'Dados de fornecedor salvos.')
   }
   return (
-    <form onSubmit={save} className={`${CARD} p-4 sm:p-5`}>
+    <form onSubmit={save} className={`${CARD} p-3.5 sm:p-5`}>
       <SectionTitle icon={Truck} title="Dados do fornecedor" sub="Serviços prestados e chave PIX para pagamento" />
       <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <div>
@@ -1041,7 +1041,7 @@ function SupplierForm({ clientId, initialServices, initialPix, onMsg }: { client
           <label className={`${LABEL} mb-1.5 block`} htmlFor="supplier-pix">Chave PIX</label>
           <input id="supplier-pix" className={INPUT} placeholder="CPF, e-mail, telefone ou chave aleatória" value={pix} onChange={(e) => setPix(e.target.value)} />
         </div>
-        <button className={`${BTN_PRIMARY} w-full px-5 sm:w-auto`} type="submit">Salvar</button>
+        <button className={`${BTN_PRIMARY} w-full px-3.5 sm:px-5 sm:w-auto`} type="submit">Salvar</button>
       </div>
     </form>
   )
@@ -1090,7 +1090,7 @@ function DadosForm({ p, userId, onSaved }: { p: Parceiro; userId: number | null;
     onSaved(result.error || 'Dados cadastrais salvos.')
   }
   return (
-    <form onSubmit={save} className={`${CARD} p-4 sm:p-5`}>
+    <form onSubmit={save} className={`${CARD} p-3.5 sm:p-5`}>
       <span className="absolute left-5 right-5 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
       <SectionTitle icon={User} title="Editar dados cadastrais"
         sub="Documento e papéis não mudam aqui — documento é a identidade do cadastro único" />
@@ -1274,19 +1274,19 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
   )
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <section aria-label="Comissões do indicador" className="space-y-4">
-        <div className="relative flex flex-col gap-3 overflow-hidden rounded-xl border border-[#e3e8f2] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative grid grid-cols-2 gap-3 overflow-hidden rounded-xl border border-[#e3e8f2] bg-white p-3.5 [&>*]:min-w-0 sm:flex sm:items-center sm:justify-between sm:p-4">
           <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">Total de Comissões Geradas</p>
-            <p className="text-2xl font-bold text-slate-900">{money(totals.total)}</p>
+            <p className="break-words text-[20px] font-bold leading-tight text-slate-900 sm:text-2xl">{money(totals.total)}</p>
             <p className="mt-1 text-xs text-slate-500">Total pago: <strong className="text-slate-700">{money(totals.paid)}</strong></p>
           </div>
-          <div className="sm:text-right">
+          <div className="text-right">
             <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">A Pagar</p>
             {totals.balance > 0
-              ? <p className="text-2xl font-bold text-blue-600">{money(totals.balance)}</p>
+              ? <p className="break-words text-[20px] font-bold leading-tight text-blue-600 sm:text-2xl">{money(totals.balance)}</p>
               : <p className="text-sm font-medium italic text-slate-500">O Indicador não tem comissões a receber.</p>}
           </div>
         </div>
@@ -1313,7 +1313,7 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {visibleContracts.length === 0 ? (
-                  <tr><td colSpan={6} className="p-8 text-center text-slate-500">
+                  <tr><td colSpan={6} className="p-4 sm:p-8 text-center text-slate-500">
                     {contracts.length === 0 ? 'Nenhum contrato encontrado para este indicador.' : 'Nenhum contrato com saldo a pagar.'}
                   </td></tr>
                 ) : visibleContracts.map((contract: any) => {
@@ -1343,7 +1343,7 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
 
           <div className="divide-y divide-slate-100 xl:hidden">
             {visibleContracts.length === 0 ? (
-              <div className="p-6 text-center text-sm text-slate-500">
+              <div className="p-4 sm:p-6 text-center text-sm text-slate-500">
                 {contracts.length === 0 ? 'Nenhum contrato encontrado para este indicador.' : 'Nenhum contrato com saldo a pagar.'}
               </div>
             ) : visibleContracts.map((contract: any) => {
@@ -1467,7 +1467,7 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {tokens.length === 0 ? (
-                    <tr><td colSpan={6} className="p-6 text-center text-slate-500">Nenhum link gerado para este indicador.</td></tr>
+                    <tr><td colSpan={6} className="p-4 sm:p-6 text-center text-slate-500">Nenhum link gerado para este indicador.</td></tr>
                   ) : tokens.map((token: any) => {
                     const status = portalTokenStatus(token)
                     return (
@@ -1508,7 +1508,7 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
 
             <div className="divide-y divide-slate-100 xl:hidden">
               {tokens.length === 0 ? (
-                <div className="p-6 text-center text-sm text-slate-500">Nenhum link gerado para este indicador.</div>
+                <div className="p-4 sm:p-6 text-center text-sm text-slate-500">Nenhum link gerado para este indicador.</div>
               ) : tokens.map((token: any) => {
                 const status = portalTokenStatus(token)
                 return (

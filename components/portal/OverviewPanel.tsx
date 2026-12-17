@@ -29,8 +29,8 @@ export function OverviewPanel({ processes, totals, onNavigate }: OverviewPanelPr
   const paidPct = totals.totalCommission > 0 ? (totals.totalPaid / totals.totalCommission) * 100 : 0
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1.45fr_1fr] lg:items-start">
-      <div className="grid min-w-0 gap-4">
+    <div className="grid gap-3 sm:gap-4 lg:grid-cols-[1.45fr_1fr] lg:items-start">
+      <div className="grid min-w-0 gap-3 sm:gap-4">
         <Card>
           <CardHeader
             title="Processos pela sua indicação"
@@ -45,7 +45,7 @@ export function OverviewPanel({ processes, totals, onNavigate }: OverviewPanelPr
               </button>
             }
           />
-          <div className="px-[18px] py-3.5">
+          <div className="px-3.5 sm:px-[18px] py-3.5">
             {spotlight.length === 0 ? (
               <p className="py-4 text-center text-xs font-semibold text-slate-400">
                 Nenhum processo com comissão registrada até o momento.
@@ -100,7 +100,7 @@ export function OverviewPanel({ processes, totals, onNavigate }: OverviewPanelPr
               </button>
             }
           />
-          <div className="px-[18px] py-3.5">
+          <div className="px-3.5 sm:px-[18px] py-3.5">
             {latestPayments.length === 0 ? (
               <p className="py-4 text-center text-xs font-semibold text-slate-400">
                 Nenhum pagamento de comissão registrado ainda.
@@ -131,10 +131,10 @@ export function OverviewPanel({ processes, totals, onNavigate }: OverviewPanelPr
         </Card>
       </div>
 
-      <div className="grid min-w-0 gap-4">
+      <div className="grid min-w-0 gap-3 sm:gap-4">
         <Card>
           <CardHeader title="Resumo da parceria" subtitle="Comissões geradas x recebidas" />
-          <div className="px-[18px] py-4">
+          <div className="px-3.5 sm:px-[18px] py-4">
             <div className="flex h-2.5 overflow-hidden rounded-full bg-slate-100">
               <span className="bg-gradient-to-r from-emerald-600 to-emerald-400" style={{ width: `${paidPct}%` }} />
               <span className="bg-gradient-to-r from-blue-600 to-cyan-500" style={{ width: `${100 - paidPct}%` }} />
@@ -172,9 +172,9 @@ export function OverviewPanel({ processes, totals, onNavigate }: OverviewPanelPr
               </button>
             }
           />
-          <div className="flex items-center justify-between gap-3 px-[18px] py-4">
+          <div className="flex items-center justify-between gap-3 px-3.5 sm:px-[18px] py-4">
             <div>
-              <p className="text-xl font-extrabold tracking-[-0.03em] tabular-nums text-blue-700">
+              <p className="text-[20px] font-extrabold tracking-[-0.03em] tabular-nums text-blue-700">
                 {formatCurrency(totals.totalRemaining)}
               </p>
               <p className="mt-1 text-[10px] font-semibold text-slate-400">
@@ -187,7 +187,7 @@ export function OverviewPanel({ processes, totals, onNavigate }: OverviewPanelPr
           </div>
         </Card>
 
-        <div className="relative overflow-hidden rounded-2xl border border-[#d4af37]/25 bg-gradient-to-br from-[#0b1220] to-[#17233c] p-5">
+        <div className="relative overflow-hidden rounded-2xl border border-[#d4af37]/25 bg-gradient-to-br from-[#0b1220] to-[#17233c] p-4 sm:p-5">
           <span aria-hidden className="absolute -top-3 right-3 font-serif text-[110px] leading-none text-[#d4af37]/15">
             &ldquo;
           </span>

@@ -62,7 +62,7 @@ import {
 const LABEL = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
 const INPUT =
   'min-h-[44px] md:min-h-0 w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-base text-slate-800 sm:text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:bg-slate-50'
-const CARD = 'min-w-0 rounded-[18px] border border-slate-200 bg-white p-4 shadow-sm sm:p-6'
+const CARD = 'min-w-0 rounded-[18px] border border-slate-200 bg-white p-3.5 shadow-sm sm:p-6'
 const CHIP =
   'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition md:min-h-0'
 const CHUNK_SIZE = 5
@@ -633,7 +633,7 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Passo 1: modelos */}
       <section className={CARD} aria-labelledby="lote-modelos">
         <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -714,7 +714,7 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
               return (
                 <li key={template.id}>
                   <label
-                    className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition ${
+                    className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-2.5 transition sm:gap-3 sm:p-3 ${
                       checked
                         ? 'border-blue-300 bg-[#f3f8ff] ring-1 ring-blue-200'
                         : 'border-slate-200 hover:border-blue-200'
@@ -812,7 +812,7 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
                       <X size={12} /> Remover
                     </button>
                   </div>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid grid-cols-2 gap-2.5 [&>*]:min-w-0 sm:gap-3 lg:grid-cols-3">
                     <div>
                       <label className={LABEL} htmlFor={`segundo-${client.id}`}>2º cliente (se houver)</label>
                       <select
@@ -886,7 +886,7 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
                         ))}
                       </select>
                     </div>
-                    <div>
+                    <div className="col-span-2 sm:col-span-1">
                       <label className={LABEL} htmlFor={`advogado-${client.id}`}>Advogado responsável</label>
                       <select
                         id={`advogado-${client.id}`}
@@ -914,7 +914,7 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
         <h2 id="lote-formato" className="mb-4 text-lg font-bold text-slate-900">
           Formato e onde guardar
         </h2>
-        <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Formato">
+        <div className="ij-tabbar -mx-1 flex max-w-full items-center gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0" role="radiogroup" aria-label="Formato">
           {(
             [
               ['docx', 'Word (.docx)'],
@@ -1345,7 +1345,7 @@ export function BatchGenerate({ onBatchFinished }: { onBatchFinished?: () => voi
           </p>
         )}
 
-        <div className="mt-5 flex flex-wrap items-center gap-3">
+        <div className="mt-4 sm:mt-5 flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={() => void handleGenerate()}

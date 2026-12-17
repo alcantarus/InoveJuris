@@ -29,9 +29,9 @@ describe('containers de gráficos', () => {
     const reports = readFileSync(new URL('../app/relatorios/page.tsx', import.meta.url), 'utf8')
     const productivity = readFileSync(new URL('../components/reports/ProductivityChart.tsx', import.meta.url), 'utf8')
 
-    expect(reports).toContain('h-11 min-h-11 w-11 min-w-0')
+    expect(reports).toContain('h-11 min-h-11 w-11 min-w-0 shrink-0')
     expect(reports).toContain('initialDimension={{ width: 44, height: 44 }}')
-    expect(productivity).toContain('h-[260px] min-h-[260px] w-full min-w-0')
-    expect(productivity).toContain('initialDimension={{ width: 320, height: 260 }}')
+    expect(productivity).toContain('h-[220px] min-h-[220px] w-full min-w-0')
+    expect(productivity).toContain('initialDimension={{ width: 320, height: 220 }}')
   })
 })

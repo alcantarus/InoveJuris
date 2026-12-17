@@ -156,8 +156,8 @@ export default function PublicacoesPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="min-w-0 space-y-3 pb-24 sm:space-y-6 sm:pb-0">
+        <div className="flex flex-col gap-3 sm:flex-row sm:gap-4 sm:items-start sm:justify-between">
           <ModuleHeader
             title="Publicações"
             description="Fila única do DJEN, Comunica PJe e e-mail. A triagem é humana: o sistema sugere, o advogado confirma."
@@ -206,7 +206,7 @@ export default function PublicacoesPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
           <KPICard title="A triar" value={counts['A triar']} icon={Inbox} color="amber" />
           <KPICard title="Triadas" value={counts.Triada} icon={CheckCircle2} color="emerald" />
           <KPICard title="Ignoradas" value={counts.Ignorada} icon={EyeOff} color="slate" />
@@ -216,7 +216,7 @@ export default function PublicacoesPage() {
         <motion.div
           initial={{ opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex items-start gap-3 rounded-2xl border border-[#cfe2ff] bg-[#edf5ff] p-4"
+          className="flex items-start gap-3 rounded-2xl border border-[#cfe2ff] bg-[#edf5ff] p-3.5 sm:p-4"
         >
           <ShieldCheck className="mt-0.5 shrink-0 text-blue-600" size={20} />
           <div>
@@ -229,7 +229,7 @@ export default function PublicacoesPage() {
         </motion.div>
 
         {/* Toolbar SYNAPSE: busca, ações e filtros em chips */}
-        <div className={`${SYNAPSE_CARD} space-y-4 p-4`}>
+        <div className={`${SYNAPSE_CARD} space-y-3 p-3.5 sm:space-y-4 sm:p-4`}>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
             <div className="relative min-w-0 flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
@@ -249,7 +249,7 @@ export default function PublicacoesPage() {
                     key={option}
                     type="button"
                     onClick={() => setTab(option)}
-                    className={`min-h-[40px] rounded-full px-3 py-1.5 text-xs font-bold transition-all ${
+                    className={`min-h-[44px] rounded-full px-3 py-1.5 text-xs font-bold transition-all ${
                       active ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'
                     }`}
                   >
@@ -265,7 +265,7 @@ export default function PublicacoesPage() {
             <select
               value={court}
               onChange={e => setCourt(e.target.value)}
-              className="min-h-[40px] max-w-full rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400"
+              className="min-h-[44px] max-w-full rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400"
             >
               <option value="">Todos os tribunais</option>
               {courts.map(option => <option key={option} value={option}>{option}</option>)}
@@ -273,7 +273,7 @@ export default function PublicacoesPage() {
             <select
               value={source}
               onChange={e => setSource(e.target.value)}
-              className="min-h-[40px] max-w-full rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400"
+              className="min-h-[44px] max-w-full rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400"
             >
               <option value="">Todas as origens</option>
               {sources.map(option => <option key={option} value={option}>{option}</option>)}
@@ -293,7 +293,7 @@ export default function PublicacoesPage() {
           </div>
         </div>
 
-        <div className={`grid gap-6 ${selected && isWide ? 'xl:grid-cols-[minmax(0,1fr)_420px] xl:items-start' : ''}`}>
+        <div className={`grid min-w-0 gap-3 sm:gap-6 ${selected && isWide ? 'xl:grid-cols-[minmax(0,1fr)_420px] xl:items-start' : ''}`}>
           <div className={`${SYNAPSE_CARD} min-w-0 overflow-hidden`}>
             <PublicationTable
               items={filtered}

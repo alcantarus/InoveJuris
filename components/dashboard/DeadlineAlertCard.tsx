@@ -36,13 +36,13 @@ export const DeadlineAlertCard: React.FC<DeadlineAlertCardProps> = ({ deadlines 
   if (deadlines.length === 0) return null;
 
   return (
-    <div className="bg-white p-4 rounded-3xl border border-slate-200 shadow-sm sm:p-6">
-      <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+    <div className="bg-white p-3.5 rounded-3xl border border-slate-200 shadow-sm sm:p-6">
+      <h3 className="text-base font-bold text-slate-900 mb-3 sm:text-lg sm:mb-4 flex items-center gap-2">
         <AlertTriangle className="text-amber-500" size={20} />
         Prazos Próximos
       </h3>
       
-      <div className="space-y-3">
+      <div className="space-y-2.5 sm:space-y-3">
         {buckets.critical.map(d => (
           <motion.div 
             key={d.id}

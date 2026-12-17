@@ -203,7 +203,7 @@ function LoginPageContent() {
 
 function SynapseMark() {
   return (
-    <svg width="46" height="46" viewBox="0 0 46 46" fill="none" aria-hidden="true" className="shrink-0 drop-shadow-[0_0_12px_rgba(34,211,238,.55)]">
+    <svg width="46" height="46" viewBox="0 0 46 46" fill="none" aria-hidden="true" className="h-9 w-9 shrink-0 sm:h-[46px] sm:w-[46px]">
       <defs>
         <linearGradient id="synapse-mark-gradient" x1="6" y1="6" x2="40" y2="40" gradientUnits="userSpaceOnUse">
           <stop stopColor="#22d3ee" />
@@ -280,35 +280,35 @@ function AuroraMesh() {
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_12%_20%,rgba(8,47,73,.9),transparent_45%),linear-gradient(135deg,#04172e_0%,#062849_55%,#031528_100%)]" />
 
         {/* Painel de marca / mensagem institucional */}
-        <section className="relative z-10 flex min-h-[168px] w-full shrink-0 flex-col justify-center px-5 py-6 text-white sm:px-10 lg:min-h-dvh lg:w-[50%] lg:px-14 lg:py-16 xl:px-20">
+        <section className="relative z-10 flex min-h-[124px] w-full shrink-0 flex-col justify-center px-4 py-4 text-white sm:min-h-[168px] sm:px-10 sm:py-6 lg:min-h-dvh lg:w-[50%] lg:px-14 lg:py-16 xl:px-20">
           <AuroraMesh />
           <div className="relative z-10 mx-auto w-full max-w-md">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5 sm:gap-3">
               <SynapseMark />
               <div className="leading-none">
-                <span className="block text-[22px] font-extrabold tracking-tight sm:text-[30px]">InoveJuris<sup className="ml-0.5 align-super text-[9px]">®</sup></span>
-                <span className="mt-1.5 block text-[11px] font-semibold uppercase tracking-[0.42em] text-cyan-200">SYNAPSE</span>
+                <span className="block text-[20px] font-extrabold leading-none tracking-tight sm:text-[30px]">InoveJuris<sup className="ml-0.5 align-super text-[9px]">®</sup></span>
+                <span className="mt-1 block text-[10px] font-semibold uppercase tracking-[0.38em] sm:mt-1.5 sm:text-[11px] sm:tracking-[0.42em] text-cyan-200">SYNAPSE</span>
               </div>
             </div>
 
-            <div className="mt-5 max-w-xs sm:mt-14 lg:mt-20">
-              <p className="text-[10px] font-bold uppercase leading-[1.9] tracking-[0.22em] text-cyan-100/90 sm:text-[11px]">
+            <div className="mt-3 max-w-xs sm:mt-14 lg:mt-20">
+              <p className="text-[9.5px] font-bold uppercase leading-[1.65] tracking-[0.18em] sm:leading-[1.9] sm:tracking-[0.22em] text-cyan-100/90 sm:text-[11px]">
                 A plataforma jurídica inteligente para a sua operação
               </p>
-              <div className="mt-3 h-[3px] w-16 rounded-full bg-cyan-400 shadow-[0_0_16px_rgba(34,211,238,.9)]" />
+              <div className="mt-2.5 h-[3px] w-12 rounded-full bg-cyan-400 sm:mt-3 sm:w-16" />
             </div>
           </div>
         </section>
 
         {/* Painel claro amplo com borda esquerda curva (sem cartão isolado). */}
-        <section className="relative z-10 flex w-full flex-1 items-center justify-center rounded-t-[36px] bg-gradient-to-br from-[#f8fcff] via-[#eff6ff] to-[#e4f0fb] px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 shadow-[0_-18px_60px_-30px_rgba(2,20,40,.65)] sm:px-10 sm:py-12 lg:-ml-[2rem] lg:min-h-dvh lg:w-[54%] lg:rounded-l-[136px] lg:rounded-tr-none lg:px-14 lg:py-16 xl:px-20">
+        <section className="relative z-10 flex w-full flex-1 items-center justify-center rounded-t-[28px] sm:rounded-t-[36px] bg-gradient-to-br from-[#f8fcff] via-[#eff6ff] to-[#e4f0fb] px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 shadow-[0_-18px_60px_-30px_rgba(2,20,40,.65)] sm:px-10 sm:py-12 lg:-ml-[2rem] lg:min-h-dvh lg:w-[54%] lg:rounded-l-[136px] lg:rounded-tr-none lg:px-14 lg:py-16 xl:px-20">
           <div className="w-full max-w-[520px]">
-            <div aria-hidden="true" className="mb-4 h-1 w-14 rounded-full bg-cyan-500 shadow-[0_0_12px_rgba(6,182,212,.45)]" />
+            <div aria-hidden="true" className="mb-3 h-1 w-11 rounded-full bg-cyan-500 sm:mb-4 sm:w-14" />
 
-            <h2 className="text-[24px] font-extrabold leading-tight tracking-tight text-slate-900 sm:text-[34px]">
+            <h2 className="text-[22px] font-extrabold leading-tight tracking-tight text-slate-900 sm:text-[34px]">
               {loginStep === 'credentials' ? 'Acesse sua conta' : 'Selecione a empresa'}
             </h2>
-            <p className="mt-2.5 max-w-md text-sm leading-relaxed text-slate-500">
+            <p className="mt-2 max-w-md text-[13px] leading-relaxed text-slate-500 sm:mt-2.5 sm:text-sm">
               {loginStep === 'credentials'
                 ? 'Entre no InoveJuris Synapse e gerencie sua operação jurídica com inteligência, segurança e eficiência.'
                 : 'Escolha o ambiente em que deseja acessar o InoveJuris Synapse.'}
@@ -319,7 +319,7 @@ function AuroraMesh() {
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
                 role="status"
-                className="mt-6 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-amber-800"
+                className="mt-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-amber-800"
               >
                 <AlertTriangle className="mt-0.5 shrink-0" size={19} />
                 <p className="text-sm font-medium">{infoMessage}</p>
@@ -331,7 +331,7 @@ function AuroraMesh() {
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
                 role="alert"
-                className="mt-6 flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-rose-700"
+                className="mt-4 flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-rose-700"
               >
                 <AlertCircle className="mt-0.5 shrink-0" size={19} />
                 <p className="text-sm font-medium">{error}</p>
@@ -346,7 +346,7 @@ function AuroraMesh() {
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: 16 }}
                   onSubmit={mfaChallenge ? (e) => { e.preventDefault(); void verifyMfa() } : handleValidate}
-                  className="mt-8 space-y-5"
+                  className="mt-5 space-y-4 sm:mt-8 sm:space-y-5"
                   noValidate={false}
                 >
                   {!mfaChallenge && (
@@ -362,7 +362,7 @@ function AuroraMesh() {
                             required
                             autoComplete="email"
                             aria-invalid={Boolean(error)}
-                            className="h-[54px] w-full rounded-xl border border-slate-200 bg-white/95 pl-12 pr-4 text-[15px] text-slate-900 placeholder-slate-400 outline-none transition-all focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/20"
+                            className="h-[52px] w-full rounded-xl border border-slate-200 bg-white/95 pl-11 pr-3.5 text-base sm:h-[54px] sm:pl-12 sm:pr-4 sm:text-[15px] text-slate-900 placeholder-slate-400 outline-none transition-all focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/20"
                             placeholder="E-mail"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
@@ -381,7 +381,7 @@ function AuroraMesh() {
                             required
                             autoComplete="current-password"
                             aria-invalid={Boolean(error)}
-                            className="h-[54px] w-full rounded-xl border border-slate-200 bg-white/95 pl-12 pr-14 text-[15px] text-slate-900 placeholder-slate-400 outline-none transition-all focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/20"
+                            className="h-[52px] w-full rounded-xl border border-slate-200 bg-white/95 pl-11 pr-14 text-base sm:h-[54px] sm:pl-12 sm:text-[15px] text-slate-900 placeholder-slate-400 outline-none transition-all focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/20"
                             placeholder="Senha"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
@@ -400,7 +400,7 @@ function AuroraMesh() {
                   )}
 
                   {mfaChallenge && (
-                    <div className="rounded-xl border border-blue-200 bg-blue-50/80 p-4">
+                    <div className="rounded-xl border border-blue-200 bg-blue-50/80 p-3.5 sm:p-4">
                       <label htmlFor="login-mfa" className="mb-2 flex items-center gap-2 text-xs font-bold text-blue-800">
                         <ShieldCheck size={15} aria-hidden="true" /> Código do autenticador
                       </label>
@@ -411,7 +411,7 @@ function AuroraMesh() {
                         autoComplete="one-time-code"
                         maxLength={9}
                         placeholder="000000 ou XXXX-XXXX"
-                        className="h-[54px] w-full rounded-xl border border-slate-200 bg-white text-center font-mono text-base tracking-[0.2em] text-slate-900 placeholder-slate-400 outline-none transition-all focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/20"
+                        className="h-[52px] w-full rounded-xl border border-slate-200 bg-white text-center font-mono text-base sm:h-[54px] tracking-[0.2em] text-slate-900 placeholder-slate-400 outline-none transition-all focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/20"
                         value={mfaCode}
                         onChange={(e) => setMfaCode(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 9))}
                       />
@@ -425,7 +425,7 @@ function AuroraMesh() {
                     type="submit"
                     disabled={isLoading || mfaLoading}
                     aria-busy={isLoading || mfaLoading}
-                    className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl bg-[#0b2a4a] px-5 text-[15px] font-bold text-white shadow-[0_14px_30px_-14px_rgba(4,23,46,.75)] transition-all hover:bg-[#123c66] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-400/50"
+                    className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#0b2a4a] px-4 text-[15px] sm:min-h-[56px] sm:px-5 font-bold text-white shadow-[0_14px_30px_-14px_rgba(4,23,46,.75)] transition-all hover:bg-[#123c66] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-400/50"
                   >
                     <span>
                       {isLoading || mfaLoading
@@ -457,7 +457,7 @@ function AuroraMesh() {
                   initial={{ opacity: 0, x: 16 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: -16 }}
-                  className="mt-5 space-y-3"
+                  className="mt-4 space-y-2.5 sm:mt-5 sm:space-y-3"
                 >
                   {(() => {
                     const producao = organizations.filter((org) => !org.is_demo)
@@ -473,19 +473,19 @@ function AuroraMesh() {
                           aria-pressed={ativa}
                           aria-label={`${org.name} — ${org.is_demo ? 'Homologação' : 'Produção'}`}
                           className={cn(
-                            'flex min-h-[68px] w-full items-center gap-3 rounded-2xl border p-3 text-left shadow-sm transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-400/40',
+                            'flex min-h-[60px] w-full items-center gap-2.5 rounded-2xl border p-3 text-left sm:min-h-[68px] sm:gap-3 shadow-sm transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-400/40',
                             ativa
                               ? 'border-cyan-500 bg-white ring-2 ring-cyan-300/50'
                               : 'border-slate-200 bg-white/90 hover:border-cyan-300 hover:shadow-md'
                           )}
                         >
-                          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-blue-700" aria-hidden="true">
+                          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-slate-100 sm:h-10 sm:w-10 text-blue-700" aria-hidden="true">
                             <BriefcaseBusiness size={21} />
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[15px] font-extrabold text-slate-900">{org.name}</span>
+                            <span className="block truncate text-sm font-extrabold text-slate-900 sm:text-[15px]">{org.name}</span>
                             <span className={cn(
-                              'mt-1.5 inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide',
+                              'mt-1 inline-flex rounded-full px-2 py-0.5 text-[9.5px] sm:mt-1.5 sm:px-2.5 sm:text-[10px] font-extrabold uppercase tracking-wide',
                               org.is_demo ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'
                             )}>
                               {org.is_demo ? 'Homologação' : 'Produção'}
@@ -515,11 +515,11 @@ function AuroraMesh() {
                     )
                   })()}
 
-                  <div className="flex flex-col gap-3 pt-4 sm:flex-row">
+                  <div className="flex flex-col gap-2.5 pt-3 sm:flex-row sm:gap-3 sm:pt-4">
                     <button
                       type="button"
                       onClick={() => setLoginStep('credentials')}
-                      className={cn(BTN_SECONDARY_SM, 'min-h-[48px] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-400/40 sm:flex-1')}
+                      className={cn(BTN_SECONDARY_SM, 'min-h-[48px] w-full focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-400/40 sm:flex-1')}
                     >
                       Voltar
                     </button>
@@ -528,7 +528,7 @@ function AuroraMesh() {
                       onClick={handleOrganizationConfirm}
                       disabled={isLoading || !selectedOrgId}
                       aria-busy={isLoading}
-                      className="inline-flex min-h-[48px] flex-[2] items-center justify-center gap-2 rounded-xl bg-[#0b2a4a] px-5 text-sm font-bold text-white shadow-[0_12px_26px_-14px_rgba(4,23,46,.7)] transition-all hover:bg-[#123c66] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-400/50"
+                      className="inline-flex min-h-[48px] w-full flex-[2] items-center justify-center gap-2 rounded-xl bg-[#0b2a4a] px-4 text-sm sm:w-auto sm:px-5 font-bold text-white shadow-[0_12px_26px_-14px_rgba(4,23,46,.7)] transition-all hover:bg-[#123c66] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-400/50"
                     >
                       <span className="min-w-0 truncate">{isLoading ? 'Entrando...' : selectedOrgId ? `Entrar em ${organizations.find((org) => org.id === selectedOrgId)?.name ?? 'empresa'}` : 'Selecione uma empresa'}</span>
                       <ArrowRight size={17} aria-hidden="true" className="shrink-0" />

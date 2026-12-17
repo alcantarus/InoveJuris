@@ -952,7 +952,7 @@ export default function MovimentacoesPage() {
       <div className="space-y-4 sm:space-y-5">
         {/* Hero compacto Synapse: título, lançamento em poucos toques e
             totais do período filtrado (resumo agregado do servidor). */}
-        <section className="overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 to-cyan-500 p-5 text-white shadow-[0_18px_40px_-20px_rgba(37,99,235,.65)] sm:p-6">
+        <section className="overflow-hidden rounded-[20px] bg-gradient-to-r from-blue-600 to-cyan-500 p-4 sm:rounded-3xl sm:p-6 text-white shadow-[0_18px_40px_-20px_rgba(37,99,235,.65)] sm:p-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-white/70">
@@ -962,7 +962,7 @@ export default function MovimentacoesPage() {
                 <span className="text-white/40">/</span>
                 <span className="text-white">Movimentações</span>
               </div>
-              <h1 className="mt-2 flex flex-wrap items-center gap-2 text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
+              <h1 className="mt-2 flex flex-wrap items-center gap-2 text-[20px] font-extrabold leading-tight sm:text-3xl tracking-tight sm:text-3xl">
                 Movimentações
                 <button
                   type="button"
@@ -1007,7 +1007,7 @@ export default function MovimentacoesPage() {
                 <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-white/75">
                   <kpi.icon size={13} /> {kpi.label}
                 </p>
-                <p className="mt-1 break-words text-base font-extrabold leading-snug tracking-tight min-[420px]:text-xl">{kpi.value}</p>
+                <p className="mt-1 break-words text-[14px] font-extrabold leading-snug sm:text-xl tracking-tight min-[420px]:text-xl">{kpi.value}</p>
               </div>
             ))}
           </div>

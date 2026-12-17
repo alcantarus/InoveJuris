@@ -124,7 +124,7 @@ const nodeToText = (node: React.ReactNode): string => {
 }
 
 const ReportCardField = ({ label, value }: { label: string; value: React.ReactNode }) => (
-  <div className="min-w-0">
+  <div className="min-w-0 first:col-span-2">
     <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">{label}</div>
     <div className="text-sm text-slate-600 break-words min-w-0 mt-0.5">{value}</div>
   </div>
@@ -756,7 +756,7 @@ setAReceberData([])
                 setSelectedGps(item)
                 setIsPaymentModalOpen(true)
               }}
-              className={BTN_OUTLINE + ' min-h-[40px] px-3 py-1.5 text-xs md:min-h-0'}
+              className={BTN_OUTLINE + ' min-h-[44px] px-3 py-1.5 text-xs md:min-h-0'}
             >
               Registrar
             </BtnAcao>
@@ -1271,7 +1271,7 @@ setAReceberData([])
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         <ModuleHeader 
           icon={BarChart3}
           title="Relatórios" 
@@ -1316,7 +1316,7 @@ setAReceberData([])
             }`}>
               <Clock size={20} />
             </div>
-            <h3 className={`font-bold ${activeReport === 'deadlines' ? 'text-blue-900' : 'text-slate-700'}`}>
+            <h3 className={`text-sm font-bold leading-snug sm:text-base ${activeReport === 'deadlines' ? 'text-blue-900' : 'text-slate-700'}`}>
               Prazos Processuais
             </h3>
             <p className="hidden sm:block text-sm text-slate-500 mt-1">
@@ -1337,7 +1337,7 @@ setAReceberData([])
             }`}>
               <Baby size={20} />
             </div>
-            <h3 className={`font-bold ${activeReport === 'childbirth' ? 'text-[#16263f]' : 'text-slate-700'}`}>
+            <h3 className={`text-sm font-bold leading-snug sm:text-base ${activeReport === 'childbirth' ? 'text-[#16263f]' : 'text-slate-700'}`}>
               Previsão de Partos
             </h3>
             <p className="hidden sm:block text-sm text-slate-500 mt-1">
@@ -1358,7 +1358,7 @@ setAReceberData([])
             }`}>
               <Gift size={20} />
             </div>
-            <h3 className={`font-bold ${activeReport === 'birthdays' ? 'text-[#16263f]' : 'text-slate-700'}`}>
+            <h3 className={`text-sm font-bold leading-snug sm:text-base ${activeReport === 'birthdays' ? 'text-[#16263f]' : 'text-slate-700'}`}>
               Aniversariantes
             </h3>
             <p className="hidden sm:block text-sm text-slate-500 mt-1">
@@ -1379,7 +1379,7 @@ setAReceberData([])
             }`}>
               <Coins size={20} />
             </div>
-            <h3 className={`font-bold ${activeReport === 'commissions' ? 'text-[#16263f]' : 'text-slate-700'}`}>
+            <h3 className={`text-sm font-bold leading-snug sm:text-base ${activeReport === 'commissions' ? 'text-[#16263f]' : 'text-slate-700'}`}>
               Comissões
             </h3>
             <p className="hidden sm:block text-sm text-slate-500 mt-1">
@@ -1400,7 +1400,7 @@ setAReceberData([])
             }`}>
               <Calendar size={20} />
             </div>
-            <h3 className={`font-bold ${activeReport === 'gps' ? 'text-blue-900' : 'text-slate-700'}`}>
+            <h3 className={`text-sm font-bold leading-snug sm:text-base ${activeReport === 'gps' ? 'text-blue-900' : 'text-slate-700'}`}>
               Controle de GPS
             </h3>
             <p className="hidden sm:block text-sm text-slate-500 mt-1">
@@ -1421,7 +1421,7 @@ setAReceberData([])
             }`}>
               <Receipt size={20} />
             </div>
-            <h3 className={`font-bold ${activeReport === 'recebimentos' ? 'text-[#16263f]' : 'text-slate-700'}`}>
+            <h3 className={`text-sm font-bold leading-snug sm:text-base ${activeReport === 'recebimentos' ? 'text-[#16263f]' : 'text-slate-700'}`}>
               Recebimentos
             </h3>
             <p className="hidden sm:block text-sm text-slate-500 mt-1">
@@ -1430,7 +1430,7 @@ setAReceberData([])
           </button>
           <button
             onClick={() => setActiveReport('a-receber')}
-            className={`col-span-2 sm:col-span-1 p-3 sm:p-4 rounded-[18px] border text-left transition-all ${
+            className={`col-span-2 min-h-[44px] sm:col-span-1 p-3 sm:p-4 rounded-[18px] border text-left transition-all ${
               activeReport === 'a-receber'
                 ? 'bg-[#edf5ff] border-blue-200 ring-2 ring-blue-500/20'
                 : 'bg-white border-[#e3e8f2] hover:border-amber-200 hover:bg-[#f6faff]'
@@ -1441,7 +1441,7 @@ setAReceberData([])
             }`}>
               <Coins size={20} />
             </div>
-            <h3 className={`font-bold ${activeReport === 'a-receber' ? 'text-[#16263f]' : 'text-slate-700'}`}>
+            <h3 className={`text-sm font-bold leading-snug sm:text-base ${activeReport === 'a-receber' ? 'text-[#16263f]' : 'text-slate-700'}`}>
               A Receber
             </h3>
             <p className="hidden sm:block text-sm text-slate-500 mt-1">
@@ -1451,7 +1451,7 @@ setAReceberData([])
         </div>
 
         <div className={`${SYNAPSE_CARD} overflow-hidden`}>
-          <div className="flex flex-col justify-between gap-4 border-b border-[#eef2f9] px-4 py-4 sm:flex-row sm:items-center sm:px-6">
+          <div className="flex flex-col justify-between gap-3 border-b border-[#eef2f9] px-3.5 py-3.5 sm:gap-4 sm:py-4 sm:flex-row sm:items-center sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
               <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
                 {activeReport === 'deadlines' ? <Clock size={20} /> : 
@@ -1462,7 +1462,7 @@ setAReceberData([])
                  <Coins size={20} />}
               </div>
               <div>
-                <h2 className="text-lg font-bold text-slate-900">
+                <h2 className="text-base font-bold leading-tight text-slate-900 sm:text-lg">
                   {activeReport === 'deadlines' ? 'Relatório de Prazos' : 
                    activeReport === 'childbirth' ? 'Previsão de Partos' :
                    activeReport === 'birthdays' ? 'Relatório de Aniversariantes' :
@@ -1470,7 +1470,7 @@ setAReceberData([])
                    activeReport === 'recebimentos' ? 'Relatório de Recebimentos' :
                    activeReport === 'a-receber' ? 'Relatório de Contas a Receber' : 'Relatório de Comissões'}
                 </h2>
-                <p className="text-sm text-slate-500">
+                <p className="text-xs text-slate-500 sm:text-sm">
                   {activeReport === 'deadlines' 
                     ? 'Acompanhamento de vencimentos processuais' 
                     : activeReport === 'childbirth'
@@ -1493,25 +1493,25 @@ setAReceberData([])
                 <button
                   type="button"
                   onClick={toggleActiveValues}
-                  className={BTN_OUTLINE}
+                  className={`${BTN_OUTLINE} min-h-[44px] sm:min-h-0`}
                   title={activeValuesVisible ? 'Ocultar valores deste relatório' : 'Visualizar valores deste relatório'}
                 >
                   {activeValuesVisible ? <EyeOff size={15} /> : <Eye size={15} />}
                   {activeValuesVisible ? 'Ocultar' : 'Visualizar'}
                 </button>
               )}
-              <button type="button" onClick={() => window.print()} className={BTN_OUTLINE} title="Imprimir relatório">
+              <button type="button" onClick={() => window.print()} className={`${BTN_OUTLINE} min-h-[44px] sm:min-h-0`} title="Imprimir relatório">
                 <Printer size={15} /> Imprimir
               </button>
-              <button type="button" onClick={exportActiveReportCsv} className={BTN_OUTLINE} title="Exportar relatório em CSV">
+              <button type="button" onClick={exportActiveReportCsv} className={`${BTN_OUTLINE} min-h-[44px] sm:min-h-0`} title="Exportar relatório em CSV">
                 <Download size={15} /> Exportar
               </button>
               <span className="mx-1 hidden h-5 w-px bg-[#e3e8f2] sm:block" />
               {activeReport === 'childbirth' && (
-                <div className="flex flex-wrap items-center gap-1 rounded-full border border-[#e3e8f2] bg-white p-1 shadow-sm">
+                <div className="ij-tabbar flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-[#e3e8f2] bg-white p-1 shadow-sm">
                   <button
                     onClick={() => setChildbirthFilter('all')}
-                    className={`min-h-[40px] px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${
+                    className={`min-h-[44px] shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${
                       childbirthFilter === 'all' 
                         ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
                         : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
@@ -1521,7 +1521,7 @@ setAReceberData([])
                   </button>
                   <button
                     onClick={() => setChildbirthFilter('financed')}
-                    className={`min-h-[40px] px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${
+                    className={`min-h-[44px] shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${
                       childbirthFilter === 'financed' 
                         ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
                         : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
@@ -1531,7 +1531,7 @@ setAReceberData([])
                   </button>
                   <button
                     onClick={() => setChildbirthFilter('probono')}
-                    className={`min-h-[40px] px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${
+                    className={`min-h-[44px] shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${
                       childbirthFilter === 'probono' 
                         ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
                         : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
@@ -1550,7 +1550,7 @@ setAReceberData([])
                       type="date"
                       value={recebimentosStartDate}
                       onChange={(e) => setRecebimentosStartDate(e.target.value)}
-                      className="min-h-[40px] max-w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs"
+                      className="min-h-[44px] max-w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-base sm:text-xs"
                     />
                   </div>
                   <div className="flex items-center gap-1 text-xs font-medium text-slate-600 px-1">
@@ -1559,7 +1559,7 @@ setAReceberData([])
                       type="date"
                       value={recebimentosEndDate}
                       onChange={(e) => setRecebimentosEndDate(e.target.value)}
-                      className="min-h-[40px] max-w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs"
+                      className="min-h-[44px] max-w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-base sm:text-xs"
                     />
                   </div>
                   <div className="flex items-center gap-1 text-xs font-medium text-slate-600 px-1">
@@ -1567,7 +1567,7 @@ setAReceberData([])
                     <select
                       value={recebimentosAccountFilter}
                       onChange={(e) => setRecebimentosAccountFilter(e.target.value)}
-                      className="min-h-[40px] max-w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs"
+                      className="min-h-[44px] max-w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-base sm:text-xs"
                     >
                       <option value="all">Todas</option>
                       {accountsList.map(acc => (
@@ -1582,7 +1582,7 @@ setAReceberData([])
                       placeholder="Filtrar por tag..."
                       value={recebimentosTagFilter}
                       onChange={(e) => setRecebimentosTagFilter(e.target.value)}
-                      className="min-h-[40px] w-28 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs sm:w-32"
+                      className="min-h-[44px] w-32 rounded-lg border border-slate-200 bg-white px-2 py-1 text-base sm:w-32 sm:text-xs"
                     />
                   </div>
                 </div>
@@ -1592,7 +1592,7 @@ setAReceberData([])
                 <div className="ij-tabbar flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-[#e3e8f2] bg-white p-1 shadow-sm">
                   <button
                     onClick={() => setGpsFilter('all')}
-                    className={`min-h-[40px] px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                    className={`min-h-[44px] shrink-0 whitespace-nowrap px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
                       gpsFilter === 'all' 
                         ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
                         : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
@@ -1602,7 +1602,7 @@ setAReceberData([])
                   </button>
                   <button
                     onClick={() => setGpsFilter('paid')}
-                    className={`min-h-[40px] px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                    className={`min-h-[44px] shrink-0 whitespace-nowrap px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
                       gpsFilter === 'paid' 
                         ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
                         : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
@@ -1612,7 +1612,7 @@ setAReceberData([])
                   </button>
                   <button
                     onClick={() => setGpsFilter('unpaid')}
-                    className={`min-h-[40px] px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                    className={`min-h-[44px] shrink-0 whitespace-nowrap px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
                       gpsFilter === 'unpaid' 
                         ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
                         : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
@@ -1623,7 +1623,7 @@ setAReceberData([])
                   <div className="w-px h-5 bg-slate-200 mx-0.5 hidden sm:block"></div>
                   <button
                     onClick={() => setGpsFilter('financed')}
-                    className={`min-h-[40px] px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                    className={`min-h-[44px] shrink-0 whitespace-nowrap px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
                       gpsFilter === 'financed' 
                         ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
                         : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
@@ -1633,7 +1633,7 @@ setAReceberData([])
                   </button>
                   <button
                     onClick={() => setGpsFilter('normal')}
-                    className={`min-h-[40px] px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                    className={`min-h-[44px] shrink-0 whitespace-nowrap px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
                       gpsFilter === 'normal' 
                         ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
                         : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
@@ -1643,7 +1643,7 @@ setAReceberData([])
                   </button>
                   <button
                     onClick={() => setGpsFilter('divergence')}
-                    className={`min-h-[40px] px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                    className={`min-h-[44px] shrink-0 whitespace-nowrap px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
                       gpsFilter === 'divergence' 
                         ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
                         : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
@@ -1654,10 +1654,10 @@ setAReceberData([])
                 </div>
               )}
 
-              <div className="flex items-center gap-1 rounded-full border border-[#e3e8f2] bg-white p-1 shadow-sm">
+              <div className="ij-tabbar flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-[#e3e8f2] bg-white p-1 shadow-sm">
                 <button
                   onClick={() => setSortOrder('asc')}
-                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${
+                  className={`flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${
                     sortOrder === 'asc' 
                       ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
                       : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
@@ -1668,7 +1668,7 @@ setAReceberData([])
                 </button>
                 <button
                   onClick={() => setSortOrder('desc')}
-                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${
+                  className={`flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${
                     sortOrder === 'desc' 
                       ? 'bg-[#edf5ff] text-blue-700 shadow-sm'
                       : 'text-slate-500 hover:bg-[#f6faff] hover:text-slate-700'
@@ -1682,100 +1682,100 @@ setAReceberData([])
           </div>
 
           {activeReport === 'a-receber' && (
-            <div className="p-4 sm:p-6 pb-2 space-y-4">
+            <div className="p-3.5 sm:p-6 pb-2 space-y-3 sm:space-y-4">
               {(() => {
                 const { totalPendente, vencendoEsteMes, totalEmAtraso, totalResiduais } = aReceberKpis;
 
                 return (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                  <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
                     {/* Card 1: Total Pendente */}
-                    <div className="bg-white p-4 sm:p-5 rounded-[18px] border border-[#e3e8f2] shadow-sm flex items-center justify-between">
+                    <div className="bg-white min-w-0 p-3 sm:p-5 rounded-[18px] border border-[#e3e8f2] shadow-sm flex items-center justify-between">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 mb-1">
-                          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Pendente</span>
+                          <span className="text-[10px] font-semibold leading-tight text-slate-500 uppercase tracking-wide sm:text-xs sm:tracking-wider block">Total Pendente</span>
                           <button 
                             onClick={(e) => { e.preventDefault(); toggleVisibility('reports_total_pendente'); }} 
-                            className={BTN_ICON}
+                            className={`${BTN_ICON} grid min-h-[44px] min-w-[44px] place-items-center sm:min-h-0 sm:min-w-0`}
                             title={isVisible('reports_total_pendente') ? "Ocultar valor" : "Mostrar valor"}
                           >
                             {isVisible('reports_total_pendente') ? <Eye size={14} /> : <EyeOff size={14} />}
                           </button>
                         </div>
-                        <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 truncate leading-none" title={formatCurrency(totalPendente, isVisible('reports_total_pendente'))}>
+                        <h3 className="text-[17px] font-extrabold min-[400px]:text-xl sm:text-2xl text-slate-900 truncate leading-none" title={formatCurrency(totalPendente, isVisible('reports_total_pendente'))}>
                           {formatCurrency(totalPendente, isVisible('reports_total_pendente'))}
                         </h3>
                         <span className="text-[11px] text-slate-400 mt-1 block">{aReceberData.length} parcelas em aberto</span>
                       </div>
-                      <div className="p-2.5 sm:p-3 rounded-xl bg-slate-100 text-slate-700 ml-3 shrink-0">
+                      <div className="hidden p-2.5 sm:p-3 rounded-xl min-[420px]:block bg-slate-100 text-slate-700 ml-3 shrink-0">
                         <Coins className="w-5 h-5" />
                       </div>
                     </div>
 
                     {/* Card 2: Vencendo Este Mês */}
-                    <div className="bg-white p-4 sm:p-5 rounded-[18px] border border-blue-100 shadow-sm flex items-center justify-between">
+                    <div className="bg-white min-w-0 p-3 sm:p-5 rounded-[18px] border border-blue-100 shadow-sm flex items-center justify-between">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 mb-1">
-                          <span className="text-xs font-semibold text-blue-600 uppercase tracking-wider block">Vencendo este mês</span>
+                          <span className="text-[10px] font-semibold leading-tight text-blue-600 uppercase tracking-wide sm:text-xs sm:tracking-wider block">Vencendo este mês</span>
                           <button 
                             onClick={(e) => { e.preventDefault(); toggleVisibility('reports_vencendo'); }} 
-                            className={BTN_ICON}
+                            className={`${BTN_ICON} grid min-h-[44px] min-w-[44px] place-items-center sm:min-h-0 sm:min-w-0`}
                             title={isVisible('reports_vencendo') ? "Ocultar valor" : "Mostrar valor"}
                           >
                             {isVisible('reports_vencendo') ? <Eye size={14} /> : <EyeOff size={14} />}
                           </button>
                         </div>
-                        <h3 className="text-xl sm:text-2xl font-extrabold text-blue-600 truncate leading-none" title={formatCurrency(vencendoEsteMes, isVisible('reports_vencendo'))}>
+                        <h3 className="text-[17px] font-extrabold min-[400px]:text-xl sm:text-2xl text-blue-600 truncate leading-none" title={formatCurrency(vencendoEsteMes, isVisible('reports_vencendo'))}>
                           {formatCurrency(vencendoEsteMes, isVisible('reports_vencendo'))}
                         </h3>
                         <span className="text-[11px] text-blue-400 mt-1 block">Previsão corrente</span>
                       </div>
-                      <div className="p-2.5 sm:p-3 rounded-xl bg-blue-50 text-blue-600 ml-3 shrink-0">
+                      <div className="hidden p-2.5 sm:p-3 rounded-xl min-[420px]:block bg-blue-50 text-blue-600 ml-3 shrink-0">
                         <Calendar className="w-5 h-5" />
                       </div>
                     </div>
 
                     {/* Card 3: Total em Atraso */}
-                    <div className="bg-white p-4 sm:p-5 rounded-[18px] border border-rose-100 shadow-sm flex items-center justify-between">
+                    <div className="bg-white min-w-0 p-3 sm:p-5 rounded-[18px] border border-rose-100 shadow-sm flex items-center justify-between">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 mb-1">
-                          <span className="text-xs font-semibold text-rose-500 uppercase tracking-wider block">Total em Atraso</span>
+                          <span className="text-[10px] font-semibold leading-tight text-rose-500 uppercase tracking-wide sm:text-xs sm:tracking-wider block">Total em Atraso</span>
                           <button 
                             onClick={(e) => { e.preventDefault(); toggleVisibility('reports_atraso'); }} 
-                            className={BTN_ICON}
+                            className={`${BTN_ICON} grid min-h-[44px] min-w-[44px] place-items-center sm:min-h-0 sm:min-w-0`}
                             title={isVisible('reports_atraso') ? "Ocultar valor" : "Mostrar valor"}
                           >
                             {isVisible('reports_atraso') ? <Eye size={14} /> : <EyeOff size={14} />}
                           </button>
                         </div>
-                        <h3 className="text-xl sm:text-2xl font-extrabold text-rose-600 truncate leading-none" title={formatCurrency(totalEmAtraso, isVisible('reports_atraso'))}>
+                        <h3 className="text-[17px] font-extrabold min-[400px]:text-xl sm:text-2xl text-rose-600 truncate leading-none" title={formatCurrency(totalEmAtraso, isVisible('reports_atraso'))}>
                           {formatCurrency(totalEmAtraso, isVisible('reports_atraso'))}
                         </h3>
                         <span className="text-[11px] text-rose-400 mt-1 block">Requer cobrança</span>
                       </div>
-                      <div className="p-2.5 sm:p-3 rounded-xl bg-rose-50 text-rose-600 ml-3 shrink-0">
+                      <div className="hidden p-2.5 sm:p-3 rounded-xl min-[420px]:block bg-rose-50 text-rose-600 ml-3 shrink-0">
                         <AlertTriangle className="w-5 h-5" />
                       </div>
                     </div>
 
                     {/* Card 4: Residuais e Parciais */}
-                    <div className="bg-white p-4 sm:p-5 rounded-[18px] border border-amber-100 shadow-sm flex items-center justify-between">
+                    <div className="bg-white min-w-0 p-3 sm:p-5 rounded-[18px] border border-amber-100 shadow-sm flex items-center justify-between">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 mb-1">
-                          <span className="text-xs font-semibold text-amber-600 uppercase tracking-wider block">Saldos Residuais</span>
+                          <span className="text-[10px] font-semibold leading-tight text-amber-600 uppercase tracking-wide sm:text-xs sm:tracking-wider block">Saldos Residuais</span>
                           <button 
                             onClick={(e) => { e.preventDefault(); toggleVisibility('reports_residuais'); }} 
-                            className={BTN_ICON}
+                            className={`${BTN_ICON} grid min-h-[44px] min-w-[44px] place-items-center sm:min-h-0 sm:min-w-0`}
                             title={isVisible('reports_residuais') ? "Ocultar valor" : "Mostrar valor"}
                           >
                             {isVisible('reports_residuais') ? <Eye size={14} /> : <EyeOff size={14} />}
                           </button>
                         </div>
-                        <h3 className="text-xl sm:text-2xl font-extrabold text-amber-600 truncate leading-none" title={formatCurrency(totalResiduais, isVisible('reports_residuais'))}>
+                        <h3 className="text-[17px] font-extrabold min-[400px]:text-xl sm:text-2xl text-amber-600 truncate leading-none" title={formatCurrency(totalResiduais, isVisible('reports_residuais'))}>
                           {formatCurrency(totalResiduais, isVisible('reports_residuais'))}
                         </h3>
                         <span className="text-[11px] text-amber-500 mt-1 block">Pagamentos parciais</span>
                       </div>
-                      <div className="p-2.5 sm:p-3 rounded-xl bg-amber-50 text-amber-600 ml-3 shrink-0">
+                      <div className="hidden p-2.5 sm:p-3 rounded-xl min-[420px]:block bg-amber-50 text-amber-600 ml-3 shrink-0">
                         <Receipt className="w-5 h-5" />
                       </div>
                     </div>
@@ -1790,7 +1790,7 @@ setAReceberData([])
               ]} />
 
               {/* Barra de filtros */}
-              <div className="space-y-3 rounded-[18px] border border-[#e3e8f2] bg-white p-4 shadow-sm">
+              <div className="space-y-3 rounded-[18px] border border-[#e3e8f2] bg-white p-3.5 shadow-sm sm:p-4">
                 <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
                   {/* Search Input */}
                   <div className="relative w-full flex-1 sm:max-w-md">
@@ -1799,7 +1799,7 @@ setAReceberData([])
                       placeholder="Pesquisar por cliente ou nº do processo..."
                       value={aReceberSearch}
                       onChange={(e) => setAReceberSearch(e.target.value)}
-                      className="w-full bg-white border border-slate-200 px-4 py-2.5 pl-9 rounded-xl text-xs font-medium text-slate-800 placeholder-slate-400 focus:ring-2 focus:ring-blue-500/25 focus:border-blue-500 outline-none shadow-2xs"
+                      className="w-full bg-white border border-slate-200 min-h-[44px] px-4 py-2.5 pl-9 rounded-xl text-base font-medium sm:text-xs text-slate-800 placeholder-slate-400 focus:ring-2 focus:ring-blue-500/25 focus:border-blue-500 outline-none shadow-2xs"
                     />
                     <svg className="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -1807,7 +1807,7 @@ setAReceberData([])
                   </div>
 
                   {/* Toggle All Periods */}
-                  <div className="flex items-center gap-2 bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-2xs">
+                  <div className="flex min-h-[44px] items-center gap-2 bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-2xs">
                     <label className="relative flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700 select-none">
                       <input
                         type="checkbox"
@@ -1824,22 +1824,22 @@ setAReceberData([])
                   {/* Period Filters (Conditional) */}
                   {!aReceberShowAllPeriods ? (
                     <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                      <div className="flex items-center gap-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 px-3 py-2 rounded-xl shadow-2xs">
+                      <div className="flex min-h-[44px] items-center gap-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 px-3 py-2 rounded-xl shadow-2xs">
                         <span className="text-slate-400 uppercase tracking-wider text-[10px] shrink-0">Início:</span>
                         <input
                           type="date"
                           value={aReceberStartDate}
                           onChange={(e) => setAReceberStartDate(e.target.value)}
-                          className="min-w-0 flex-1 bg-transparent border-0 p-0 text-xs font-semibold text-slate-800 focus:ring-0 outline-none w-full sm:w-28 sm:flex-none cursor-pointer"
+                          className="min-w-0 flex-1 bg-transparent border-0 p-0 text-base font-semibold text-slate-800 sm:text-xs focus:ring-0 outline-none w-full sm:w-28 sm:flex-none cursor-pointer"
                         />
                       </div>
-                      <div className="flex items-center gap-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 px-3 py-2 rounded-xl shadow-2xs">
+                      <div className="flex min-h-[44px] items-center gap-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 px-3 py-2 rounded-xl shadow-2xs">
                         <span className="text-slate-400 uppercase tracking-wider text-[10px] shrink-0">Fim:</span>
                         <input
                           type="date"
                           value={aReceberEndDate}
                           onChange={(e) => setAReceberEndDate(e.target.value)}
-                          className="min-w-0 flex-1 bg-transparent border-0 p-0 text-xs font-semibold text-slate-800 focus:ring-0 outline-none w-full sm:w-28 sm:flex-none cursor-pointer"
+                          className="min-w-0 flex-1 bg-transparent border-0 p-0 text-base font-semibold text-slate-800 sm:text-xs focus:ring-0 outline-none w-full sm:w-28 sm:flex-none cursor-pointer"
                         />
                       </div>
                     </div>
@@ -1852,36 +1852,36 @@ setAReceberData([])
 
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 justify-end">
                     {/* Status Filter Buttons */}
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="ij-tabbar flex max-w-full items-center gap-1.5 overflow-x-auto pb-0.5">
                       <button
                         onClick={() => setAReceberStatusFilter('all')}
-                        className={aReceberStatusFilter === 'all' ? BTN_CHIP_ACTIVE : BTN_CHIP}
+                        className={(aReceberStatusFilter === 'all' ? BTN_CHIP_ACTIVE : BTN_CHIP) + ' min-h-[44px] shrink-0 sm:min-h-0'}
                       >
                         Todas
                       </button>
                       <button
                         onClick={() => setAReceberStatusFilter('pending')}
-                        className={aReceberStatusFilter === 'pending' ? BTN_CHIP_ACTIVE : BTN_CHIP}
+                        className={(aReceberStatusFilter === 'pending' ? BTN_CHIP_ACTIVE : BTN_CHIP) + ' min-h-[44px] shrink-0 sm:min-h-0'}
                       >
                         A Vencer
                       </button>
                       <button
                         onClick={() => setAReceberStatusFilter('overdue')}
-                        className={aReceberStatusFilter === 'overdue' ? BTN_CHIP_ACTIVE : BTN_CHIP}
+                        className={(aReceberStatusFilter === 'overdue' ? BTN_CHIP_ACTIVE : BTN_CHIP) + ' min-h-[44px] shrink-0 sm:min-h-0'}
                       >
                         Atrasadas
                       </button>
                     </div>
 
                     {/* Tag Filter Input */}
-                    <div className="flex items-center gap-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 px-3 py-2 rounded-xl shadow-2xs w-full sm:w-48">
+                    <div className="flex min-h-[44px] items-center gap-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 px-3 py-2 rounded-xl shadow-2xs w-full sm:w-48">
                       <span className="text-slate-400 uppercase tracking-wider text-[10px] shrink-0">TAG:</span>
                       <input
                         type="text"
                         placeholder="Filtrar por tag..."
                         value={aReceberTagFilter}
                         onChange={(e) => setAReceberTagFilter(e.target.value)}
-                        className="min-w-0 flex-1 bg-transparent border-0 p-0 text-xs text-slate-700 focus:ring-0 outline-none w-full font-medium"
+                        className="min-w-0 flex-1 bg-transparent border-0 p-0 text-base text-slate-700 sm:text-xs focus:ring-0 outline-none w-full font-medium"
                       />
                     </div>
                   </div>
@@ -1891,27 +1891,27 @@ setAReceberData([])
           )}
 
           {activeReport === 'recebimentos' && (
-            <div className="p-4 sm:p-6 pb-2">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl">
-                <div className="bg-white p-4 sm:p-5 rounded-[18px] shadow-sm border border-[#e3e8f2] flex items-center justify-between">
+            <div className="p-3.5 sm:p-6 pb-2">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-4 max-w-3xl">
+                <div className="bg-white min-w-0 p-3 sm:p-5 rounded-[18px] shadow-sm border border-[#e3e8f2] flex items-center justify-between">
                   <div>
-                    <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Total Recebido no Período</div>
-                    <div className="text-xl sm:text-2xl font-bold text-emerald-600">
+                    <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 mb-1 sm:text-xs sm:tracking-wider">Total Recebido no Período</div>
+                    <div className="text-[17px] font-bold leading-tight min-[400px]:text-xl sm:text-2xl text-emerald-600">
                       {formatCurrency(serverTotals['recebimentos']?.total_amount ?? recebimentosData.reduce((acc, item) => acc + item.amount, 0), isVisible('reports_recebimentos'))}
                     </div>
                   </div>
-                  <div className="w-11 h-11 sm:w-12 sm:h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center shrink-0">
+                  <div className="hidden w-11 h-11 sm:w-12 sm:h-12 bg-emerald-50 min-[420px]:flex text-emerald-600 rounded-xl items-center justify-center shrink-0">
                     <Receipt size={22} />
                   </div>
                 </div>
-                <div className="bg-white p-4 sm:p-5 rounded-[18px] shadow-sm border border-[#e3e8f2] flex items-center justify-between">
+                <div className="bg-white min-w-0 p-3 sm:p-5 rounded-[18px] shadow-sm border border-[#e3e8f2] flex items-center justify-between">
                   <div>
-                    <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Total de Lançamentos</div>
-                    <div className="text-xl sm:text-2xl font-bold text-slate-900">
+                    <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 mb-1 sm:text-xs sm:tracking-wider">Total de Lançamentos</div>
+                    <div className="text-[17px] font-bold leading-tight min-[400px]:text-xl sm:text-2xl text-slate-900">
                       {recebimentosData.length}
                     </div>
                   </div>
-                  <div className="w-11 h-11 sm:w-12 sm:h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center shrink-0">
+                  <div className="hidden w-11 h-11 sm:w-12 sm:h-12 bg-blue-50 min-[420px]:flex text-blue-600 rounded-xl items-center justify-center shrink-0">
                     <BarChart3 size={22} />
                   </div>
                 </div>
@@ -1929,17 +1929,17 @@ setAReceberData([])
           {activeReport === 'gps' && (
             (() => {
               return (
-                <div className="p-4 sm:p-6 pb-2">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="p-3.5 sm:p-6 pb-2">
+                  <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
                     {[
                       { title: 'Total Pendente', value: gpsKpis.totalPendente, color: '#2563eb', active: true },
                       { title: 'Total Pago', value: gpsKpis.totalPago, color: '#10b981', active: false },
                       { title: 'Total Geral', value: gpsKpis.totalGeral, color: '#06b6d4', active: false }
                     ].map((item, index) => (
-                      <div key={index} className={`bg-white p-4 rounded-[18px] shadow-sm border ${item.active ? 'border-blue-500 ring-1 ring-blue-500' : 'border-slate-200'} flex items-center justify-between`}>
-                        <div className="flex flex-col">
+                      <div key={index} className={`bg-white min-w-0 p-3 rounded-[18px] shadow-sm border last:col-span-2 sm:p-4 lg:last:col-span-1 ${item.active ? 'border-blue-500 ring-1 ring-blue-500' : 'border-slate-200'} flex items-center justify-between`}>
+                        <div className="flex min-w-0 flex-col">
                           <div className="text-xs font-medium text-slate-500 mb-1">{item.title}</div>
-                          <div className="text-lg sm:text-xl font-bold text-slate-900">{formatCurrency(item.value, isVisible('reports_gps'))}</div>
+                          <div className="truncate text-base font-bold text-slate-900 sm:text-xl">{formatCurrency(item.value, isVisible('reports_gps'))}</div>
                         </div>
                         <div className="h-11 min-h-11 w-11 min-w-0 shrink-0 sm:h-12 sm:min-h-12 sm:w-12">
                           <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0} initialDimension={{ width: 44, height: 44 }}>
@@ -1983,7 +1983,7 @@ setAReceberData([])
           )}
 
           {activeReport === 'commissions' && serverTotals['commissions'] && (
-            <div className="px-4 sm:px-6 pb-2">
+            <div className="px-3.5 sm:px-6 pb-2">
               <SubtotalStrip visible={isVisible('reports_commissions')} items={[
                 { label: 'Comissão total', value: serverTotals['commissions']?.total_comissao ?? 0 },
                 { label: 'Pago', value: serverTotals['commissions']?.total_pago ?? 0 },
@@ -2115,19 +2115,19 @@ setAReceberData([])
           {/* Mobile Card View */}
           <div className="divide-y divide-[#e8eef5] lg:hidden">
             {loading ? (
-              <div className="p-8 text-center">
+              <div className="p-6 text-center sm:p-8">
                 <div className="inline-block w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
                 <p className="text-sm text-slate-500 mt-2">Carregando relatório...</p>
               </div>
             ) : reportRows.length === 0 ? (
-              <div className="p-10 text-center">
+              <div className="p-6 text-center sm:p-10">
                 <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-dashed border-[#c9d8ec] bg-[#f6faff] text-blue-600"><BarChart3 size={20} /></div>
                 <p className="mt-3 text-sm font-bold text-[#16263f]">Nenhum registro neste relatório</p>
                 <p className="mt-1 text-xs text-[#6f83a0]">Ajuste os filtros ou o período para ver outros registros.</p>
               </div>
             ) : (
               reportRows.map((item: any, index: number) => (
-                <div key={reportRowKey(activeReport, item, index)} className="p-4 space-y-3 transition-colors hover:bg-[#f6faff]">
+                <div key={reportRowKey(activeReport, item, index)} className="grid grid-cols-2 gap-x-3 gap-y-3 p-3.5 transition-colors hover:bg-[#f6faff] sm:p-4">
                   {getReportColumns(item).map((column) => (
                     <ReportCardField key={column.key} label={column.label} value={column.value} />
                   ))}
@@ -2144,7 +2144,7 @@ setAReceberData([])
         >
           {selectedGps && (
             <div className="space-y-4">
-              <div className="p-4 bg-slate-50 rounded-xl space-y-2">
+              <div className="p-3.5 bg-slate-50 rounded-xl space-y-2 sm:p-4">
                 <p className="text-sm text-slate-600"><strong>Cliente:</strong> {selectedGps.clientName}</p>
                 <p className="text-sm text-slate-600"><strong>Previsão:</strong> {formatDate(selectedGps.gps_forecast_date)}</p>
               </div>
@@ -2154,7 +2154,7 @@ setAReceberData([])
                 <CurrencyInput
                   value={paymentValue}
                   onChange={setPaymentValue}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                  className="min-h-[44px] w-full px-3 py-2 border border-slate-300 rounded-lg text-base focus:ring-2 focus:ring-blue-500 sm:text-sm"
                 />
               </div>
 
@@ -2164,14 +2164,14 @@ setAReceberData([])
                   type="date"
                   value={paymentDate}
                   onChange={(e) => setPaymentDate(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                  className="min-h-[44px] w-full px-3 py-2 border border-slate-300 rounded-lg text-base focus:ring-2 focus:ring-blue-500 sm:text-sm"
                 />
               </div>
 
               <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                 <button
                   onClick={() => setIsPaymentModalOpen(false)}
-                  className={`${BTN_SECONDARY_SM} w-full sm:w-auto`}
+                  className={`${BTN_SECONDARY_SM} min-h-[44px] w-full sm:min-h-0 sm:w-auto`}
                 >
                   Cancelar
                 </button>
@@ -2179,7 +2179,7 @@ setAReceberData([])
                   slug="contracts.update"
                   type="button"
                   onClick={handleRegisterPayment}
-                  className={`${BTN_PRIMARY} w-full sm:w-auto`}
+                  className={`${BTN_PRIMARY} min-h-[44px] w-full sm:min-h-0 sm:w-auto`}
                 >
                   Confirmar Pagamento
                 </BtnAcao>

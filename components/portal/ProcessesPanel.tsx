@@ -54,7 +54,7 @@ export function ProcessesPanel({ processes }: { processes: PortalProcess[] }) {
   return (
     <div>
       <div className="mb-3.5">
-        <h2 className="text-lg font-extrabold tracking-[-0.02em] text-slate-900">
+        <h2 className="text-[17px] font-extrabold sm:text-lg tracking-[-0.02em] text-slate-900">
           Todos os processos que chegaram por você
         </h2>
         <p className="mt-1 text-[11.5px] font-medium text-slate-500">
@@ -80,7 +80,7 @@ export function ProcessesPanel({ processes }: { processes: PortalProcess[] }) {
             />
           ))}
         </div>
-        <label className="ml-auto flex w-full items-center gap-2 rounded-[10px] border border-slate-200 bg-white px-3 py-2 text-slate-400 shadow-sm sm:w-[260px]">
+        <label className="ml-auto flex min-h-[44px] w-full items-center gap-2 rounded-[10px] border border-slate-200 bg-white px-3 py-2 text-slate-400 shadow-sm sm:w-[260px]">
           <Search size={13} />
           <input
             value={query}
@@ -114,7 +114,7 @@ export function ProcessesPanel({ processes }: { processes: PortalProcess[] }) {
                 type="button"
                 onClick={() => toggleProcess(process.contract_id)}
                 aria-expanded={isOpen}
-                className="grid w-full grid-cols-2 gap-3 px-4 py-3.5 text-left md:grid-cols-[1.5fr_repeat(5,1fr)_auto] md:items-center"
+                className="grid w-full grid-cols-2 gap-2.5 px-3.5 py-3 sm:gap-3 sm:px-4 sm:py-3.5 text-left md:grid-cols-[1.5fr_repeat(5,1fr)_auto] md:items-center"
               >
                 <div className="col-span-2 flex min-w-0 items-center gap-2.5 md:col-span-1">
                   <span
@@ -179,7 +179,7 @@ export function ProcessesPanel({ processes }: { processes: PortalProcess[] }) {
               </div>
 
               {isOpen && (
-                <div className="border-t border-slate-100 bg-slate-50 px-4 py-3">
+                <div className="border-t border-slate-100 bg-slate-50 px-3.5 py-3 sm:px-4">
                   <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                     <p className="text-[9px] font-extrabold uppercase tracking-[0.08em] text-slate-500">
                       Histórico de pagamentos
@@ -255,7 +255,7 @@ function FilterChip({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[10.5px] font-extrabold text-slate-600 transition hover:border-blue-200 hover:text-blue-700',
+        'inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 sm:min-h-0 sm:px-2.5 text-[10.5px] font-extrabold text-slate-600 transition hover:border-blue-200 hover:text-blue-700',
         active && 'border-[#0f172a] bg-[#0f172a] text-white hover:border-[#0f172a] hover:text-white',
       )}
     >

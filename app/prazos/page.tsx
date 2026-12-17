@@ -268,8 +268,8 @@ export default function PrazosPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+      <div className="min-w-0 space-y-3 pb-24 sm:space-y-6 sm:pb-0">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           <ModuleHeader
             title="Prazos"
             description="Controle de prazos processuais com responsável, prioridade e situação."
@@ -299,7 +299,7 @@ export default function PrazosPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
           <KPICard title="Vencidos" value={counts.vencidos} icon={AlertTriangle} color="rose" />
           <KPICard title="Hoje" value={counts.hoje} icon={Clock3} color="amber" />
           <KPICard title="Próximos 7 dias" value={counts['7dias']} icon={CalendarClock} color="blue" />
@@ -312,7 +312,7 @@ export default function PrazosPage() {
           <motion.div
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
-            className="relative flex flex-col justify-between gap-3 overflow-hidden rounded-2xl border border-rose-200 bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06)] sm:flex-row sm:items-center"
+            className="relative flex flex-col justify-between gap-3 overflow-hidden rounded-2xl border border-rose-200 bg-white p-3.5 shadow-[0_10px_30px_rgba(20,35,70,.06)] sm:flex-row sm:items-center"
           >
             <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-rose-500 to-orange-400" />
             <div className="flex items-start gap-3">
@@ -338,7 +338,7 @@ export default function PrazosPage() {
         )}
 
         {/* Toolbar SYNAPSE: busca, filtros, responsável e sincronização */}
-        <div className="space-y-3 rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
+        <div className="space-y-3 rounded-2xl border border-[#e3e8f2] bg-white p-3.5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
             <div className="relative min-w-0 flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
@@ -375,7 +375,7 @@ export default function PrazosPage() {
                 key={f}
                 onClick={() => setFilter(f)}
                 className={cn(
-                  'inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-all',
+                  'inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-all',
                   filter === f
                     ? 'border-blue-500/30 bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-sm'
                     : 'border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700'
@@ -447,18 +447,18 @@ export default function PrazosPage() {
             {/* Mobile Card View */}
             <div className="space-y-3 bg-[#f8fbff] p-3 lg:hidden">
               {loading && (
-                <div className="rounded-2xl border border-[#e3e8f2] bg-white p-10 text-center text-slate-500 shadow-sm">
+                <div className="rounded-2xl border border-[#e3e8f2] bg-white p-6 text-center sm:p-10 text-slate-500 shadow-sm">
                   <Loader2 className="mx-auto animate-spin text-blue-600" size={24} />
                   <p className="mt-2 text-sm">Carregando prazos...</p>
                 </div>
               )}
               {!loading && filtered.length === 0 && (
-                <div className="rounded-2xl border border-[#e3e8f2] bg-white p-10 text-center text-sm text-slate-500 shadow-sm">
+                <div className="rounded-2xl border border-[#e3e8f2] bg-white p-6 text-center sm:p-10 text-sm text-slate-500 shadow-sm">
                   Nenhum prazo encontrado para os filtros selecionados.
                 </div>
               )}
               {!loading && filtered.map(item => (
-                <div key={item.id} className="space-y-3 rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_4px_14px_rgba(20,35,70,.04)]">
+                <div key={item.id} className="space-y-3 rounded-2xl border border-[#e3e8f2] bg-white p-3.5 shadow-[0_4px_14px_rgba(20,35,70,.04)] sm:p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-400">Tipo / Descrição</p>

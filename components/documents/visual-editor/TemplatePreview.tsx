@@ -220,7 +220,7 @@ export function TemplatePreview({
 
   return (
     <div>
-      <div className="space-y-5">
+      <div className="space-y-4 sm:space-y-5">
         {sheets.map((sheetBlocks, index) => (
           <Sheet key={index} page={page} pageNumber={index + 1} blocks={sheetBlocks} />
         ))}

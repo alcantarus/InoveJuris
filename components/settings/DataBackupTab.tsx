@@ -155,7 +155,7 @@ export function DataBackupTab() {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
-      className="space-y-6"
+      className="space-y-4 sm:space-y-6"
     >
       {/* Database Status Card */}
       <Card
@@ -218,8 +218,8 @@ export function DataBackupTab() {
         title="Agendamento de Back-Up"
         description="Configure os dias e horários para a realização automática dos backups do sistema."
       >
-        <div className="space-y-6">
-          <div className="sm:col-span-6 pt-6">
+        <div className="space-y-4 sm:space-y-6">
+          <div className="sm:col-span-6 pt-4 sm:pt-6">
             <div className="flex flex-col gap-2 mb-4 sm:flex-row sm:justify-between sm:items-center [&_button]:w-full sm:[&_button]:w-auto">
               <h4 className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#6f83a0]">Regras de Agendamento</h4>
               <BtnAcao

@@ -48,7 +48,7 @@ export function CompliancePrivacyTab() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <div>
         <h2 className="text-lg font-medium text-slate-900">Conformidade e Privacidade (LGPD)</h2>
         <p className="text-sm text-slate-500 mt-1">Configure as políticas de retenção de dados e gerencie as solicitações dos titulares de dados.</p>

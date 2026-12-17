@@ -1064,7 +1064,7 @@ export function BackupCenterTab() {
         </div>
       ))}
       {history.length === 0 && (
-        <p className="px-3 py-6 text-center text-sm text-slate-500">
+        <p className="px-3 py-4 sm:py-6 text-center text-sm text-slate-500">
           {historyLoading ? 'Carregando...' : 'Nenhum backup registrado ainda. Solicite o primeiro backup.'}
         </p>
       )}
@@ -1127,10 +1127,10 @@ export function BackupCenterTab() {
     <motion.div
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
-      className="space-y-6"
+      className="space-y-4 sm:space-y-6"
     >
-      <div className="grid md:grid-cols-4 gap-4">
-        <div className="md:col-span-2 rounded-2xl p-5 bg-[#16263f] text-white relative overflow-hidden">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-4">
+        <div className="col-span-2 rounded-2xl p-3.5 sm:p-5 bg-[#16263f] text-white relative overflow-hidden">
           <div className="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-cyan-500/20" />
           <div className="absolute right-20 -bottom-16 w-40 h-40 rounded-full bg-blue-500/25" />
           <div className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-[#2563eb] via-[#06b6d4] to-transparent" />
@@ -1145,11 +1145,11 @@ export function BackupCenterTab() {
                 {agentOnline ? 'Proteção ativa · agente online' : 'Aguardando o agente local'}
               </span>
             </div>
-            <div className="mt-3 text-2xl font-bold">Último backup completo</div>
+            <div className="mt-3 text-xl sm:text-2xl font-bold">Último backup completo</div>
             <div className="ij-break mt-1 text-slate-300">
               {heroDate ? `${fmtDate(heroDate)}${heroFile ? ` · ${heroFile}` : ''}` : 'Nenhum backup realizado ainda'}
             </div>
-            <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+            <div className="mt-4 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4 sm:gap-3">
               <div className="rounded-xl border border-white/10 bg-white/10 p-3">
                 <div className="text-[10px] font-bold uppercase tracking-wide text-[#9fb4d0]">Banco</div>
                 <div className="font-semibold">{fmtBytes(heroSize)}</div>
@@ -1180,7 +1180,7 @@ export function BackupCenterTab() {
           </div>
         </div>
 
-        <div className="rounded-2xl p-5 bg-white border border-[#e3e8f2] shadow-[0_10px_30px_rgba(20,35,70,0.06),0_2px_6px_rgba(20,35,70,0.04)]">
+        <div className="rounded-2xl p-3.5 sm:p-5 bg-white border border-[#e3e8f2] shadow-[0_10px_30px_rgba(20,35,70,0.06),0_2px_6px_rgba(20,35,70,0.04)]">
           <div className="flex items-center justify-between gap-2">
             <div className="text-xs font-bold uppercase tracking-wide text-slate-400">
               Próximo agendado
@@ -1189,7 +1189,7 @@ export function BackupCenterTab() {
               <CalendarClock size={15} />
             </span>
           </div>
-          <div className="mt-2 text-2xl font-black text-slate-900">
+          <div className="mt-2 text-xl sm:text-2xl font-black text-slate-900">
             {!prefs.schedule_enabled
               ? 'Desligado'
               : nextRuns[0]
@@ -1222,7 +1222,7 @@ export function BackupCenterTab() {
           </div>
         </div>
 
-        <div className="rounded-2xl p-5 bg-white border border-[#e3e8f2] shadow-[0_10px_30px_rgba(20,35,70,0.06),0_2px_6px_rgba(20,35,70,0.04)]">
+        <div className="rounded-2xl p-3.5 sm:p-5 bg-white border border-[#e3e8f2] shadow-[0_10px_30px_rgba(20,35,70,0.06),0_2px_6px_rgba(20,35,70,0.04)]">
           <div className="flex items-center justify-between gap-2">
             <div className="text-xs font-bold uppercase tracking-wide text-slate-400">
               Retenção inteligente
@@ -1231,7 +1231,7 @@ export function BackupCenterTab() {
               <ShieldCheck size={15} />
             </span>
           </div>
-          <div className="mt-2 text-2xl font-black text-slate-900">
+          <div className="mt-2 text-xl sm:text-2xl font-black text-slate-900">
             {prefs.retention === 'gfs' ? '7 + 4 + 12' : `${prefs.retention.replace('d', '')} dias`}
           </div>
           <div className="text-sm text-slate-500 mt-1">
@@ -1244,7 +1244,7 @@ export function BackupCenterTab() {
         </div>
       </div>
 
-      <div role="tablist" aria-label="Seções de backup" className="grid grid-cols-2 gap-2 pb-1 sm:flex sm:flex-wrap">
+      <div role="tablist" aria-label="Seções de backup" className="ij-tabbar flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap">
         {tabs.map((item) => {
           const Icon = item.icon
           const ativo = tab === item.id
@@ -1254,7 +1254,7 @@ export function BackupCenterTab() {
               role="tab"
               aria-selected={ativo}
               onClick={() => setTab(item.id)}
-              className={`flex min-h-[44px] min-w-0 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition sm:shrink-0 sm:justify-start sm:px-4 ${
+              className={`flex min-h-[44px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border px-3 py-2 text-sm font-semibold transition sm:justify-start sm:px-4 ${
                 ativo
                   ? 'border-transparent text-white shadow-[0_8px_20px_-8px_rgba(37,99,235,0.55)] bg-gradient-to-br from-[#2563eb] to-[#06b6d4]'
                   : 'bg-white text-[#556a80] border-[#e3e8f2] hover:border-[#cfe2ff] hover:text-[#2563eb] hover:bg-[#f6faff]'
@@ -1270,7 +1270,7 @@ export function BackupCenterTab() {
       {tab === 'visao' && (
         <div className="space-y-4">
           <div className="grid lg:grid-cols-3 gap-4">
-            <div className="lg:col-span-2 rounded-2xl bg-white border border-[#e3e8f2] p-5">
+            <div className="lg:col-span-2 rounded-2xl bg-white border border-[#e3e8f2] p-3.5 sm:p-5">
               <div className="flex items-start justify-between gap-3 mb-4">
                 <div>
                   <h2 className="font-bold text-lg text-slate-900">Backup em 1 clique</h2>
@@ -1366,7 +1366,7 @@ export function BackupCenterTab() {
               {renderProgress()}
             </div>
 
-            <div className="rounded-2xl bg-white border border-[#e3e8f2] p-5">
+            <div className="rounded-2xl bg-white border border-[#e3e8f2] p-3.5 sm:p-5">
               <h2 className="font-bold text-lg mb-4 text-slate-900">Saúde da proteção</h2>
               <div className="space-y-3">
                 <div
@@ -1479,7 +1479,7 @@ export function BackupCenterTab() {
             </div>
           </div>
 
-          <div className="rounded-2xl bg-white border border-[#e3e8f2] p-5">
+          <div className="rounded-2xl bg-white border border-[#e3e8f2] p-3.5 sm:p-5">
             <div className="flex items-center justify-between mb-3">
               <div>
                 <h2 className="font-bold text-lg text-slate-900">Últimos backups</h2>
@@ -1500,7 +1500,7 @@ export function BackupCenterTab() {
       {tab === 'backup' && (
         <div className="space-y-4">
           <div className="grid lg:grid-cols-3 gap-4">
-            <div className="lg:col-span-2 rounded-2xl bg-white border border-[#e3e8f2] p-5">
+            <div className="lg:col-span-2 rounded-2xl bg-white border border-[#e3e8f2] p-3.5 sm:p-5">
               <div className="flex items-center justify-between mb-1">
                 <h2 className="font-bold text-lg text-slate-900">Backup sob demanda</h2>
                 <span
@@ -1661,7 +1661,7 @@ export function BackupCenterTab() {
             </div>
 
             <div className="space-y-4">
-              <div className="rounded-2xl bg-white border border-[#e3e8f2] p-5">
+              <div className="rounded-2xl bg-white border border-[#e3e8f2] p-3.5 sm:p-5">
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="font-bold text-slate-900">Preferências atuais</h3>
                   <Pill tone={prefsPersisted ? 'emerald' : 'slate'}>
@@ -1696,7 +1696,7 @@ export function BackupCenterTab() {
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-[#16263f] text-white p-5">
+              <div className="rounded-2xl bg-[#16263f] text-white p-3.5 sm:p-5">
                 <h3 className="font-bold">O que entra no backup</h3>
                 <div className="mt-4 space-y-3 text-sm">
                   <div className="p-3 rounded-xl bg-white/10">
@@ -1728,7 +1728,7 @@ export function BackupCenterTab() {
             </div>
           </div>
 
-          <div className="rounded-2xl bg-white border border-[#e3e8f2] p-5">
+          <div className="rounded-2xl bg-white border border-[#e3e8f2] p-3.5 sm:p-5">
             <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
               <div className="max-w-2xl">
                 <div className="flex items-center gap-2 mb-1">
@@ -1841,7 +1841,7 @@ export function BackupCenterTab() {
           )}
 
           <div className="grid lg:grid-cols-3 gap-4">
-            <div className="lg:col-span-2 rounded-2xl bg-white border border-[#e3e8f2] p-5">
+            <div className="lg:col-span-2 rounded-2xl bg-white border border-[#e3e8f2] p-3.5 sm:p-5">
               <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                 <div>
                   <h2 className="font-bold text-lg text-slate-900">Horários programados</h2>
@@ -1927,7 +1927,7 @@ export function BackupCenterTab() {
 
               <div className="mt-4 space-y-2">
                 {scheduleList.length === 0 && (
-                  <div className="rounded-xl border border-dashed border-[#e3e8f2] p-8 text-center">
+                  <div className="rounded-xl border border-dashed border-[#e3e8f2] p-4 sm:p-8 text-center">
                     <CalendarClock size={28} className="mx-auto text-slate-300" />
                     <div className="mt-2 font-bold text-slate-700">Nenhum horário na agenda</div>
                     <p className="text-sm text-slate-500 mt-1">
@@ -2092,7 +2092,7 @@ export function BackupCenterTab() {
             </div>
 
             <div className="space-y-4">
-              <div className="rounded-2xl bg-white border border-[#e3e8f2] p-5">
+              <div className="rounded-2xl bg-white border border-[#e3e8f2] p-3.5 sm:p-5">
                 <h3 className="font-bold text-slate-900 mb-1">Próximas execuções</h3>
                 <p className="text-xs text-slate-500 mb-3">
                   Fuso do agente: America/Sao_Paulo.
@@ -2132,7 +2132,7 @@ export function BackupCenterTab() {
                 )}
               </div>
 
-              <div className="rounded-2xl bg-[#16263f] text-white p-5">
+              <div className="rounded-2xl bg-[#16263f] text-white p-3.5 sm:p-5">
                 <h3 className="font-bold">Como a agenda funciona</h3>
                 <div className="mt-3 space-y-2.5 text-sm text-slate-300">
                   <p>
@@ -2154,7 +2154,7 @@ export function BackupCenterTab() {
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-white border border-[#e3e8f2] p-5">
+              <div className="rounded-2xl bg-white border border-[#e3e8f2] p-3.5 sm:p-5">
                 <h3 className="font-bold text-slate-900 mb-2">Resumo da agenda</h3>
                 <ul className="text-sm space-y-2 text-slate-600">
                   <li className="flex justify-between">
@@ -2185,7 +2185,7 @@ export function BackupCenterTab() {
                 onClick={closeScheduleEditor}
               />
               <div className="relative flex max-h-[calc(100dvh-1rem)] w-full flex-col sm:max-h-[calc(100dvh-2rem)] overflow-hidden rounded-t-2xl border border-[#e3e8f2] bg-white shadow-2xl sm:max-w-2xl sm:rounded-2xl">
-                <div className="flex items-start justify-between gap-3 border-b border-slate-100 p-5">
+                <div className="flex items-start justify-between gap-3 border-b border-slate-100 p-3.5 sm:p-5">
                   <div className="flex min-w-0 items-center gap-3">
                     <span className={SETTINGS_SECTION_ICON}>
                       <CalendarClock size={16} />
@@ -2420,7 +2420,7 @@ export function BackupCenterTab() {
       {tab === 'destinos' && (
         <div className="space-y-4">
           <div className="grid md:grid-cols-2 gap-4">
-            <div className="rounded-2xl bg-white border border-[#e3e8f2] p-5">
+            <div className="rounded-2xl bg-white border border-[#e3e8f2] p-3.5 sm:p-5">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-3">
                   <div className="w-11 h-11 rounded-xl bg-white border border-[#e3e8f2] flex items-center justify-center">
@@ -2502,7 +2502,7 @@ export function BackupCenterTab() {
               </label>
             </div>
 
-            <div className="rounded-2xl bg-white border border-[#e3e8f2] p-5">
+            <div className="rounded-2xl bg-white border border-[#e3e8f2] p-3.5 sm:p-5">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-3">
                   <div className="w-11 h-11 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-700">
@@ -2535,7 +2535,7 @@ export function BackupCenterTab() {
               )}
             </div>
 
-            <div className="rounded-2xl bg-white border border-[#e3e8f2] p-5">
+            <div className="rounded-2xl bg-white border border-[#e3e8f2] p-3.5 sm:p-5">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-3">
                   <div className="w-11 h-11 rounded-xl bg-sky-50 flex items-center justify-center text-sky-700">
@@ -2553,7 +2553,7 @@ export function BackupCenterTab() {
               </p>
             </div>
 
-            <div className="rounded-2xl bg-white border border-[#e3e8f2] p-5">
+            <div className="rounded-2xl bg-white border border-[#e3e8f2] p-3.5 sm:p-5">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-3">
                   <div className="w-11 h-11 rounded-xl bg-violet-50 flex items-center justify-center text-violet-700 font-black">
@@ -2576,7 +2576,7 @@ export function BackupCenterTab() {
 
       {tab === 'historico' && (
         <div className="rounded-2xl bg-white border border-[#e3e8f2] overflow-hidden min-w-0">
-          <div className="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div className="p-3.5 sm:p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
             <div>
               <h2 className="font-bold text-lg text-slate-900">Histórico e catálogo</h2>
               <p className="text-sm text-slate-500">
@@ -2687,7 +2687,7 @@ export function BackupCenterTab() {
               </div>
             ))}
             {filteredHistory.length === 0 && (
-              <div className="px-4 py-8 text-center text-slate-500 text-sm">
+              <div className="px-4 py-4 sm:py-8 text-center text-slate-500 text-sm">
                 {historyLoading
                   ? 'Carregando...'
                   : 'Nenhum backup encontrado com os filtros atuais.'}
@@ -2795,7 +2795,7 @@ export function BackupCenterTab() {
             <span className="font-mono">RESTAURAR.ps1</span> para uso manual assistido.
           </div>
           <div className="grid lg:grid-cols-3 gap-4">
-            <div className="lg:col-span-2 rounded-2xl bg-white border border-[#e3e8f2] p-5">
+            <div className="lg:col-span-2 rounded-2xl bg-white border border-[#e3e8f2] p-3.5 sm:p-5">
               <h2 className="font-bold text-lg text-slate-900">Restaurar backup</h2>
               <p className="text-sm text-slate-500 mb-4">
                 Fluxo guiado, com validação antes de qualquer alteração.
@@ -2863,7 +2863,7 @@ export function BackupCenterTab() {
               </div>
             </div>
 
-            <div className="rounded-2xl bg-[#16263f] text-white p-5">
+            <div className="rounded-2xl bg-[#16263f] text-white p-3.5 sm:p-5">
               <h3 className="font-bold">Modos de restore</h3>
               <div className="mt-4 space-y-3 text-sm">
                 <div className="p-3 rounded-xl bg-white/10">

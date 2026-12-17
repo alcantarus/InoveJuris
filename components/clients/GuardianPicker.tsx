@@ -150,7 +150,7 @@ export function GuardianPicker({
               </button>
             ))
           ) : (
-            <div className="flex flex-col items-center gap-2 px-4 py-6 text-center">
+            <div className="flex flex-col items-center gap-2 px-4 py-4 sm:py-6 text-center">
               <span className="grid h-10 w-10 place-items-center rounded-full border border-dashed border-[#c9d8ee] bg-[#f6faff] text-blue-500">
                 {loading ? <Loader2 size={17} className="animate-spin" /> : <Inbox size={17} />}
               </span>

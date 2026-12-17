@@ -66,21 +66,21 @@ export const ClientSlideOver: React.FC<ClientSlideOverProps> = ({ isOpen, onClos
   return (
     <>
     <Modal isOpen={isOpen} onClose={() => { setShowLinkGuardian(false); onClose() }} title="Detalhe do cliente" className="max-w-2xl">
-      <div className="space-y-5">
-        <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-5">
+      <div className="space-y-4 sm:space-y-5">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4 sm:pb-5">
           <div className="flex min-w-0 items-center gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-lg font-extrabold text-white">
+            <div className="flex h-12 w-12 shrink-0 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-lg font-extrabold text-white">
               {client.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="ij-break text-xl font-extrabold tracking-tight text-slate-900">{client.name}</h2>
+              <h2 className="ij-break text-[20px] font-extrabold leading-tight sm:text-xl tracking-tight text-slate-900">{client.name}</h2>
               <p className="ij-break text-xs text-slate-500">{client.type} {client.document ? `· ${client.document}` : ''}</p>
             </div>
           </div>
           <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${statusTone}`}>{client.status || 'Ativo'}</span>
         </div>
 
-        <dl className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2">
+        <dl className="grid grid-cols-2 gap-x-3 gap-y-3 sm:gap-x-8 sm:gap-y-4">
           <Info label="Nome" value={client.name} />
           <Info label="Documento" value={client.document} />
           <Info label="Tipo" value={client.type} />

@@ -46,9 +46,9 @@ const TemplateCards = React.memo(function TemplateCards({
   onDelete: (template: BirthdayTemplate) => void
 }) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
       {templates.length === 0 ? (
-        <div className="col-span-full text-center py-12 text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-300">
+        <div className="col-span-full text-center py-6 sm:py-12 text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-300">
           Nenhuma arte cadastrada. Clique em &quot;Nova Arte&quot; para começar.
         </div>
       ) : (
@@ -96,7 +96,7 @@ const TemplateCards = React.memo(function TemplateCards({
                 </div>
               </div>
             </div>
-            <div className="p-4 flex items-center justify-between gap-3">
+            <div className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:p-4">
               <div className="min-w-0">
                 <h4 className="font-medium text-slate-900 break-words">{template.name}</h4>
                 <span className={`text-xs px-2 py-1 rounded-full ${template.is_active ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'}`}>
@@ -131,7 +131,7 @@ const MessageCards = React.memo(function MessageCards({
   return (
     <div className="space-y-3">
       {messages.length === 0 ? (
-        <div className="text-center py-12 text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-300">
+        <div className="text-center py-6 sm:py-12 text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-300">
           Nenhuma mensagem cadastrada. Clique em &quot;Nova Mensagem&quot; para começar.
         </div>
       ) : (
@@ -558,12 +558,12 @@ export function MarketingTab() {
   };
 
   if (isLoading) {
-    return <div className="p-8 text-center text-slate-500">Carregando configurações...</div>;
+    return <div className="p-4 sm:p-8 text-center text-slate-500">Carregando configurações...</div>;
   }
 
   if (dbError) {
     return (
-      <div className="bg-white shadow rounded-lg p-6">
+      <div className="bg-white shadow rounded-lg p-4 sm:p-6">
         <div className="flex items-center gap-3 text-amber-600 mb-4">
           <AlertCircle className="w-6 h-6" />
           <h2 className="text-lg font-semibold">Tabelas não encontradas no Banco de Dados</h2>
@@ -667,7 +667,7 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
 
       <div className="p-4 sm:p-6">
         {activeSubTab === 'templates' && (
-          <div className="space-y-6">
+          <div className="space-y-4 sm:space-y-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
               <div className="min-w-0">
                 <h3 className="text-lg font-medium text-slate-900">Artes de Fundo</h3>
@@ -690,7 +690,7 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
                   {editingTemplate.id ? 'Editar Arte' : 'Nova Arte'}
                 </h4>
                 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-6">
                   <div className="space-y-4">
                     <div>
                       <label className="block text-sm font-medium text-slate-700 mb-1">Nome da Arte</label>
@@ -844,7 +844,7 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-6 border-t border-slate-200">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-8 pt-4 sm:pt-6 border-t border-slate-200">
                   {/* CONFIGURAÇÃO DO NOME */}
                   <div className="space-y-4 p-4 bg-slate-50 rounded-lg border border-slate-100">
                     <h5 className="text-sm font-bold text-slate-800 border-b border-slate-200 pb-2 mb-3">Configuração do Nome</h5>
@@ -965,7 +965,7 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
         )}
 
         {activeSubTab === 'messages' && (
-          <div className="space-y-6">
+          <div className="space-y-4 sm:space-y-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
               <div className="min-w-0">
                 <h3 className="text-lg font-medium text-slate-900">Mensagens de Aniversário</h3>

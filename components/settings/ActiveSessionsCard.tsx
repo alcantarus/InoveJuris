@@ -136,7 +136,7 @@ export function ActiveSessionsCard() {
       description="Dispositivos conectados à sua conta agora. Encerre o que não reconhecer."
     >
       {loading ? (
-        <div className="flex items-center gap-2 py-6 text-sm text-slate-500">
+        <div className="flex items-center gap-2 py-4 sm:py-6 text-sm text-slate-500">
           <Loader2 size={15} className="animate-spin" /> Carregando sessões…
         </div>
       ) : error ? (

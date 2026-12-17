@@ -113,12 +113,12 @@ export function AuditLogsTab() {
   }, [logsWithSearchFields, searchTerm, logs]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <Card
         title="Logs de Auditoria"
         description="Rastreie todas as atividades importantes realizadas no sistema."
       >
-        <div className="flex flex-col sm:flex-row justify-between items-center mb-6 space-y-4 sm:space-y-0 sm:space-x-4">
+        <div className="flex flex-col sm:flex-row justify-between items-center mb-4 sm:mb-6 space-y-4 sm:space-y-0 sm:space-x-4">
           <div className="relative w-full sm:max-w-sm">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
               <Search className="h-4 w-4 text-slate-600" />
@@ -145,11 +145,11 @@ export function AuditLogsTab() {
 
         <div className="overflow-hidden shadow ring-1 ring-black ring-opacity-5 md:rounded-lg">
           {loading ? (
-            <div className="p-12 flex justify-center bg-white">
+            <div className="p-4 sm:p-12 flex justify-center bg-white">
               <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
             </div>
           ) : filteredLogs.length === 0 ? (
-            <div className="p-12 text-center text-slate-500 bg-white">
+            <div className="p-4 sm:p-12 text-center text-slate-500 bg-white">
               <Database className="mx-auto mb-3 text-slate-300" size={32} />
               <p>Nenhum registro de auditoria encontrado.</p>
             </div>

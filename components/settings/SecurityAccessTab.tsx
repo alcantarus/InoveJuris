@@ -108,12 +108,12 @@ export function SecurityAccessTab() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <Card
         title="Políticas de Sessão"
         description="Gerencie o tempo de vida das conexões dos usuários para garantir a segurança."
       >
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
               <div className="flex-shrink-0">

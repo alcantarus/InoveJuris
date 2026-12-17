@@ -70,7 +70,7 @@ interface PublicationTableProps {
 export function PublicationTable({ items, onSelect, selectedId = null }: PublicationTableProps) {
   if (items.length === 0) {
     return (
-      <div className="m-4 rounded-2xl border border-dashed border-[#e3e8f2] bg-[#f6faff]/60 px-6 py-14 text-center">
+      <div className="m-3 rounded-2xl border border-dashed border-[#e3e8f2] bg-[#f6faff]/60 px-4 py-10 sm:m-4 sm:px-6 sm:py-14 text-center">
         <FileSearch className="mx-auto text-slate-300" size={36} />
         <p className="mt-3 text-sm font-semibold text-slate-500">Nenhuma publicação encontrada para os filtros selecionados.</p>
         <p className="mt-1 text-xs text-slate-400">Use “Sincronizar DJEN” para trazer novas publicações.</p>
@@ -136,7 +136,7 @@ export function PublicationTable({ items, onSelect, selectedId = null }: Publica
           <div
             key={item.id}
             className={cn(
-              'cursor-pointer space-y-3 p-4 transition-colors hover:bg-[#f6faff]',
+              'cursor-pointer space-y-3 p-3.5 transition-colors sm:p-4 hover:bg-[#f6faff]',
               selectedId === item.id && 'bg-[#f6faff]'
             )}
             onClick={() => onSelect(item)}

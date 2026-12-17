@@ -264,7 +264,7 @@ export default function ClientProfilePage() {
   if (!client) {
     return (
       <DashboardLayout>
-        <div className="rounded-2xl border border-[#e3e8f2] bg-white px-6 py-12 text-center shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
+        <div className="rounded-2xl border border-[#e3e8f2] bg-white px-4 sm:px-6 py-6 sm:py-12 text-center shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
           <h2 className="text-xl font-extrabold tracking-tight text-slate-800">Cliente não encontrado</h2>
           <button onClick={() => router.push('/clientes')} className={cn(BTN_SECONDARY_SM, 'min-h-[44px] md:min-h-0', 'mt-4')}>Voltar para Parceiros</button>
         </div>
@@ -459,7 +459,7 @@ export default function ClientProfilePage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6 pb-10">
+      <div className="space-y-4 pb-10 sm:space-y-6">
         {/* Header / Back Button */}
         <div className="flex items-center gap-3">
           <button
@@ -477,7 +477,7 @@ export default function ClientProfilePage() {
               <span className="text-slate-300">/</span>
               <span className="text-slate-500">Perfil</span>
             </div>
-            <h1 className="text-xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-2xl">Ficha do Parceiro</h1>
+            <h1 className="text-[20px] font-extrabold leading-tight tracking-tight text-slate-900 sm:text-2xl">Ficha do Parceiro</h1>
           </div>
         </div>
 
@@ -520,7 +520,7 @@ export default function ClientProfilePage() {
             </div>
           )}
           tabBar={(
-            <div role="tablist" aria-label="Abas da ficha do parceiro" className="syn-scroll ij-tabbar mt-5 flex max-w-full overflow-x-auto rounded-2xl border border-[#e3e8f2] bg-white p-1.5 shadow-[0_2px_6px_rgba(20,35,70,.04)]">
+            <div role="tablist" aria-label="Abas da ficha do parceiro" className="syn-scroll ij-tabbar mt-4 sm:mt-5 flex max-w-full overflow-x-auto rounded-2xl border border-[#e3e8f2] bg-white p-1.5 shadow-[0_2px_6px_rgba(20,35,70,.04)]">
               {unifiedTabs.map(tab => {
                 const Icon = TAB_ICONS[tab.id] || User
                 return (
@@ -552,9 +552,9 @@ export default function ClientProfilePage() {
         />
 
         {/* Tab Content */}
-        <div className="mt-6">
+        <div className="mt-4 sm:mt-6">
           {effectiveTab === 'areas' && (
-            <div className="space-y-6">
+            <div className="space-y-4 sm:space-y-6">
               {/* Cofre por área (mockup aprovado): seções por área, Senha do
                   Meu INSS, campos personalizados por nível e histórico. */}
               <DadosPorArea clientId={Number(clientId)} clientName={displayName} />
@@ -567,18 +567,18 @@ export default function ClientProfilePage() {
             </div>
           )}
           {effectiveTab === 'overview' && (
-            <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-6">
+            <div className="rounded-2xl border border-[#e3e8f2] bg-white p-3.5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-6">
               <h3 className="mb-4 text-base font-extrabold tracking-tight text-slate-900">Resumo</h3>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border border-[#e8eef5] bg-[#f9fbfe] px-4 py-3">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-4 sm:grid-cols-3">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border border-[#e8eef5] bg-[#f9fbfe] px-3 py-2.5 sm:px-4 sm:py-3">
                   <span className="text-sm text-slate-500">Processos Ativos</span>
                   <span className="font-extrabold text-slate-900">{processes.length}</span>
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border border-[#e8eef5] bg-[#f9fbfe] px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border border-[#e8eef5] bg-[#f9fbfe] px-3 py-2.5 sm:px-4 sm:py-3">
                   <span className="text-sm text-slate-500">Contratos</span>
                   <span className="font-extrabold text-slate-900">{contracts.length}</span>
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border border-[#e8eef5] bg-[#f9fbfe] px-4 py-3">
+                <div className="col-span-2 sm:col-span-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border border-[#e8eef5] bg-[#f9fbfe] px-3 py-2.5 sm:px-4 sm:py-3">
                   <span className="text-sm text-slate-500">Valor Total em Contratos</span>
                   <span className="font-extrabold text-blue-700">{formatCurrency(totalContractValue)}</span>
                 </div>
@@ -615,17 +615,17 @@ export default function ClientProfilePage() {
                   <table className="w-full min-w-[520px] text-left">
                     <thead className="border-b border-[#dfe8f3] bg-gradient-to-b from-[#f9fbfe] to-[#f3f7fb]">
                       <tr>
-                        <th className="px-6 py-3 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6f83a0]">Número</th>
-                        <th className="px-6 py-3 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6f83a0]">Tipo</th>
-                        <th className="px-6 py-3 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6f83a0]">Status</th>
+                        <th className="px-4 sm:px-6 py-3 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6f83a0]">Número</th>
+                        <th className="px-4 sm:px-6 py-3 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6f83a0]">Tipo</th>
+                        <th className="px-4 sm:px-6 py-3 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6f83a0]">Status</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#e8eef5]">
                       {processes.map(proc => (
                         <tr key={proc.id} className="transition-colors hover:bg-[#f6faff]">
-                          <td className="px-6 py-4 font-mono text-xs font-semibold text-blue-700">{proc.number}</td>
-                          <td className="px-6 py-4 text-slate-600">{proc.type}</td>
-                          <td className="px-6 py-4">
+                          <td className="px-4 sm:px-6 py-4 font-mono text-xs font-semibold text-blue-700">{proc.number}</td>
+                          <td className="px-4 sm:px-6 py-4 text-slate-600">{proc.type}</td>
+                          <td className="px-4 sm:px-6 py-4">
                             <span className="syn-pill border border-slate-200 bg-slate-100 text-slate-500">{proc.status}</span>
                           </td>
                         </tr>
@@ -635,7 +635,7 @@ export default function ClientProfilePage() {
                 </div>
                 </>
               ) : (
-                <div className="p-8 text-center text-sm text-slate-500">Nenhum processo vinculado a este cliente.</div>
+                <div className="p-4 sm:p-8 text-center text-sm text-slate-500">Nenhum processo vinculado a este cliente.</div>
               )}
             </div>
           )}
@@ -667,19 +667,19 @@ export default function ClientProfilePage() {
                   <table className="w-full min-w-[640px] text-left">
                     <thead className="border-b border-[#dfe8f3] bg-gradient-to-b from-[#f9fbfe] to-[#f3f7fb]">
                       <tr>
-                        <th className="px-6 py-3 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6f83a0]">Produto/Serviço</th>
-                        <th className="px-6 py-3 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6f83a0]">Data</th>
-                        <th className="px-6 py-3 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6f83a0]">Valor</th>
-                        <th className="px-6 py-3 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6f83a0]">Status</th>
+                        <th className="px-4 sm:px-6 py-3 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6f83a0]">Produto/Serviço</th>
+                        <th className="px-4 sm:px-6 py-3 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6f83a0]">Data</th>
+                        <th className="px-4 sm:px-6 py-3 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6f83a0]">Valor</th>
+                        <th className="px-4 sm:px-6 py-3 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6f83a0]">Status</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#e8eef5]">
                       {contracts.map(contract => (
                         <tr key={contract.id} className="transition-colors hover:bg-[#f6faff]">
-                          <td className="px-6 py-4 font-semibold text-slate-800">{contract.product}</td>
-                          <td className="px-6 py-4 text-slate-600">{contract.contractDate ? formatDate(contract.contractDate) : '-'}</td>
-                          <td className="px-6 py-4 font-semibold text-slate-800">{formatCurrency(contract.contractValue)}</td>
-                          <td className="px-6 py-4">
+                          <td className="px-4 sm:px-6 py-4 font-semibold text-slate-800">{contract.product}</td>
+                          <td className="px-4 sm:px-6 py-4 text-slate-600">{contract.contractDate ? formatDate(contract.contractDate) : '-'}</td>
+                          <td className="px-4 sm:px-6 py-4 font-semibold text-slate-800">{formatCurrency(contract.contractValue)}</td>
+                          <td className="px-4 sm:px-6 py-4">
                             <span className="syn-pill border border-slate-200 bg-slate-100 text-slate-500">{contract.status}</span>
                           </td>
                         </tr>
@@ -689,20 +689,20 @@ export default function ClientProfilePage() {
                 </div>
                 </>
               ) : (
-                <div className="p-8 text-center text-sm text-slate-500">Nenhum contrato encontrado.</div>
+                <div className="p-4 sm:p-8 text-center text-sm text-slate-500">Nenhum contrato encontrado.</div>
               )}
             </div>
           )}
 
           {effectiveTab === 'documents' && (
-            <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-6">
+            <div className="rounded-2xl border border-[#e3e8f2] bg-white p-3.5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-6">
               <AnexosArquivos
                 module="clientes"
                 clientId={Number(clientId)}
                 titulo="Anexos no Acervo (Google Drive)"
                 descricao="Arquivos grandes e procurações guardados no Drive do escritório, com acesso controlado por organização."
               />
-              <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+              <div className="mb-4 sm:mb-6 flex flex-wrap items-center justify-between gap-3">
                 <h3 className="text-sm font-extrabold tracking-tight text-slate-900">Documentos do Cliente</h3>
                 <div>
                   <input 
@@ -767,7 +767,7 @@ export default function ClientProfilePage() {
                   ))}
                 </div>
               ) : (
-                <div className="rounded-xl border-2 border-dashed border-[#e3e8f2] py-12 text-center">
+                <div className="rounded-xl border-2 border-dashed border-[#e3e8f2] py-6 sm:py-12 text-center">
                   <FileText className="mx-auto mb-3 text-slate-300" size={48} />
                   <p className="font-semibold text-slate-500">Nenhum documento anexado</p>
                   <p className="mt-1 text-sm text-slate-400">Clique no botão acima para adicionar arquivos.</p>
@@ -777,8 +777,8 @@ export default function ClientProfilePage() {
           )}
 
           {effectiveTab === 'history' && (
-            <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-6">
-              <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div className="rounded-2xl border border-[#e3e8f2] bg-white p-3.5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-6">
+              <div className="mb-4 sm:mb-6 flex flex-wrap items-center justify-between gap-3">
                 <h3 className="text-sm font-extrabold tracking-tight text-slate-900">Histórico de Interações</h3>
                 <button 
                   onClick={() => setShowInteractionModal(true)}
@@ -788,7 +788,7 @@ export default function ClientProfilePage() {
                 </button>
               </div>
               
-              <div className="relative space-y-6 before:absolute before:inset-0 before:ml-5 before:h-full before:w-0.5 before:-translate-x-px before:bg-gradient-to-b before:from-transparent before:via-slate-200 before:to-transparent md:before:mx-auto md:before:translate-x-0">
+              <div className="relative space-y-4 sm:space-y-6 before:absolute before:inset-0 before:ml-5 before:h-full before:w-0.5 before:-translate-x-px before:bg-gradient-to-b before:from-transparent before:via-slate-200 before:to-transparent md:before:mx-auto md:before:translate-x-0">
                 {interactions.length > 0 ? interactions.map(interaction => (
                   <div key={interaction.id} className="group is-active relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse">
                     <div className="z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#e3e8f2] bg-[#f6faff] text-blue-600 shadow-sm md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2">
@@ -809,7 +809,7 @@ export default function ClientProfilePage() {
                     </div>
                   </div>
                 )) : (
-                  <div className="relative z-10 bg-white py-8 text-center text-sm text-slate-500">
+                  <div className="relative z-10 bg-white py-5 sm:py-8 text-center text-sm text-slate-500">
                     Nenhuma interação registrada.
                   </div>
                 )}
@@ -827,7 +827,7 @@ export default function ClientProfilePage() {
             animate={{ opacity: 1, scale: 1 }}
             className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-[#e3e8f2] bg-white pb-[env(safe-area-inset-bottom)] shadow-xl sm:my-auto sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl sm:pb-0"
           >
-            <div className="flex items-center justify-between border-b border-[#e8eef5] p-4 sm:p-6">
+            <div className="flex items-center justify-between border-b border-[#e8eef5] p-3.5 sm:p-6">
               <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Registrar Interação</h2>
               <button 
                 onClick={() => setShowInteractionModal(false)}
@@ -837,7 +837,7 @@ export default function ClientProfilePage() {
               </button>
             </div>
             
-            <form onSubmit={handleAddInteraction} className="space-y-4 p-4 sm:p-6">
+            <form onSubmit={handleAddInteraction} className="space-y-4 p-3.5 sm:p-6">
               <FormSection title="Dados da interação" icon={MessageCircle}>
                 <div>
                   <label className={SYNAPSE_LABEL}>Tipo de Interação</label>
@@ -909,7 +909,7 @@ export default function ClientProfilePage() {
             animate={{ opacity: 1, scale: 1 }}
             className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-[#e3e8f2] bg-white pb-[env(safe-area-inset-bottom)] shadow-xl sm:my-auto sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl sm:pb-0"
           >
-            <div className="flex items-center justify-between border-b border-[#e8eef5] p-4 sm:p-6">
+            <div className="flex items-center justify-between border-b border-[#e8eef5] p-3.5 sm:p-6">
               <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Vincular Processo</h2>
               <button 
                 onClick={() => setShowLinkProcessModal(false)}
@@ -919,7 +919,7 @@ export default function ClientProfilePage() {
               </button>
             </div>
             
-            <div className="space-y-4 p-4 sm:p-6">
+            <div className="space-y-4 p-3.5 sm:p-6">
               <FormSection title="Processo" icon={LinkIcon}>
                 <div>
                   <label className={SYNAPSE_LABEL}>Selecione o Processo</label>
@@ -964,7 +964,7 @@ export default function ClientProfilePage() {
             animate={{ opacity: 1, scale: 1 }}
             className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-[#e3e8f2] bg-white pb-[env(safe-area-inset-bottom)] shadow-xl sm:my-auto sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl sm:pb-0"
           >
-            <div className="flex items-center justify-between border-b border-[#e8eef5] p-4 sm:p-6">
+            <div className="flex items-center justify-between border-b border-[#e8eef5] p-3.5 sm:p-6">
               <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Adicionar Tag</h2>
               <button 
                 onClick={() => setShowTagModal(false)}
@@ -974,7 +974,7 @@ export default function ClientProfilePage() {
               </button>
             </div>
             
-            <form onSubmit={handleAddTag} className="space-y-4 p-4 sm:p-6">
+            <form onSubmit={handleAddTag} className="space-y-4 p-3.5 sm:p-6">
               <FormSection title="Tag" icon={Tag}>
                 <div>
                   <label className={SYNAPSE_LABEL}>Nome da Tag</label>

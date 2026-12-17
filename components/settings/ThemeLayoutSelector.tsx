@@ -24,7 +24,7 @@ export function ThemeLayoutSelector({ value, onChange }: ThemeLayoutSelectorProp
   const theme = getLayoutTheme(value);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,240px)_minmax(0,1fr)] lg:items-start">
+    <div className="grid gap-4 sm:gap-6 lg:grid-cols-[minmax(0,240px)_minmax(0,1fr)] lg:items-start">
       <div>
         <label htmlFor="layout-theme" className="block text-sm font-semibold text-[#16263f]">
           Layout / Tema

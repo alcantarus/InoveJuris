@@ -76,10 +76,10 @@ const MobileField = ({ label, children, className }: { label: string, children: 
   </div>
 )
 
-const KpiCard = ({ title, value, icon: Icon }: { title: string, value: string | number, icon: LucideIcon }) => (
-  <div className="relative flex items-center gap-3 overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] transition-shadow hover:shadow-[0_14px_34px_rgba(20,35,70,.10)] sm:gap-4 sm:p-5">
+const KpiCard = ({ title, value, icon: Icon, className }: { title: string, value: string | number, icon: LucideIcon, className?: string }) => (
+  <div className={cn("relative flex min-w-0 items-center gap-2.5 overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white p-3.5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] transition-shadow hover:shadow-[0_14px_34px_rgba(20,35,70,.10)] sm:gap-4 sm:p-5", className)}>
     <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
-    <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] sm:h-11 sm:w-11">
+    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] sm:h-11 sm:w-11">
       <Icon size={20} />
     </div>
     <div className="min-w-0">
@@ -166,14 +166,14 @@ function WhatsappTemplatesMenu({ onClose, onSelect, mobile = false }: { onClose:
     )}>
       <div className="p-3 bg-slate-50 border-b text-xs font-semibold text-slate-500 uppercase tracking-wider flex justify-between items-center gap-2">
         <span>Templates de Abordagem</span>
-        <button onClick={(e) => { e.stopPropagation(); onClose() }} className="grid min-h-[40px] min-w-[40px] place-items-center text-slate-400 hover:text-slate-600">×</button>
+        <button onClick={(e) => { e.stopPropagation(); onClose() }} className="grid min-h-[44px] min-w-[44px] place-items-center text-slate-400 hover:text-slate-600">×</button>
       </div>
       {whatsappTemplates.map(t => (
         <BtnAcao
           key={t.label}
           slug="leads.update"
           type="button"
-          className="w-full text-left block p-3 text-sm hover:bg-[#f6faff] border-b last:border-0 text-slate-700 hover:text-blue-700 transition disabled:opacity-40 disabled:cursor-not-allowed"
+          className="flex min-h-[44px] w-full items-center text-left p-3 text-sm hover:bg-[#f6faff] border-b last:border-0 text-slate-700 hover:text-blue-700 transition disabled:opacity-40 disabled:cursor-not-allowed"
           onClick={(e) => { e.stopPropagation(); onSelect(t) }}
         >
           {t.label}
@@ -191,11 +191,11 @@ function AgendaMenu({ onClose, onSelect, mobile = false }: { onClose: () => void
     )}>
       <div className="p-3 bg-slate-50 border-b text-xs font-semibold text-slate-500 uppercase tracking-wider flex justify-between items-center gap-2">
         <span>Agendar</span>
-        <button onClick={(e) => { e.stopPropagation(); onClose() }} className="grid min-h-[40px] min-w-[40px] place-items-center text-slate-400 hover:text-slate-600">×</button>
+        <button onClick={(e) => { e.stopPropagation(); onClose() }} className="grid min-h-[44px] min-w-[44px] place-items-center text-slate-400 hover:text-slate-600">×</button>
       </div>
-      <BtnAcao slug="leads.update" type="button" onClick={(e) => { e.stopPropagation(); onSelect(0, 'Reunião Hoje') }} className="w-full text-left block p-3 text-sm hover:bg-[#f6faff] border-b text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed">Para Hoje</BtnAcao>
-      <BtnAcao slug="leads.update" type="button" onClick={(e) => { e.stopPropagation(); onSelect(1, 'Ligar Amanhã') }} className="w-full text-left block p-3 text-sm hover:bg-[#f6faff] border-b text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed">Ligar Amanhã</BtnAcao>
-      <BtnAcao slug="leads.update" type="button" onClick={(e) => { e.stopPropagation(); onSelect(2, 'Mandar Mensagem') }} className="w-full text-left block p-3 text-sm hover:bg-[#f6faff] text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed">Em 2 dias</BtnAcao>
+      <BtnAcao slug="leads.update" type="button" onClick={(e) => { e.stopPropagation(); onSelect(0, 'Reunião Hoje') }} className="flex min-h-[44px] w-full items-center text-left p-3 text-sm hover:bg-[#f6faff] border-b text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed">Para Hoje</BtnAcao>
+      <BtnAcao slug="leads.update" type="button" onClick={(e) => { e.stopPropagation(); onSelect(1, 'Ligar Amanhã') }} className="flex min-h-[44px] w-full items-center text-left p-3 text-sm hover:bg-[#f6faff] border-b text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed">Ligar Amanhã</BtnAcao>
+      <BtnAcao slug="leads.update" type="button" onClick={(e) => { e.stopPropagation(); onSelect(2, 'Mandar Mensagem') }} className="flex min-h-[44px] w-full items-center text-left p-3 text-sm hover:bg-[#f6faff] text-slate-700 disabled:opacity-40 disabled:cursor-not-allowed">Em 2 dias</BtnAcao>
     </div>
   )
 }
@@ -216,9 +216,9 @@ function LeadExpandedDetails({ lead, isAnalyzing, onEdit, onDiscard, onGenerateA
         <p className="text-sm text-slate-600 whitespace-pre-wrap leading-relaxed break-words">{lead.description}</p>
       </div>
       {lead.ai_notes ? (
-        <div className="bg-white p-4 rounded-xl border border-purple-100 shadow-sm relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-1 h-full bg-purple-500" />
-          <h4 className="text-sm font-semibold text-purple-900 mb-2 flex items-center gap-2">
+        <div className="bg-white p-3.5 rounded-xl border border-blue-100 sm:p-4 shadow-sm relative overflow-hidden">
+          <div className="absolute top-0 left-0 w-1 h-full bg-blue-500" />
+          <h4 className="text-sm font-semibold text-blue-900 mb-2 flex items-center gap-2">
             <span className="text-lg">🤖</span> Análise da IA
           </h4>
           <p className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed break-words">{lead.ai_notes}</p>
@@ -255,7 +255,7 @@ function LeadExpandedDetails({ lead, isAnalyzing, onEdit, onDiscard, onGenerateA
       <div className="md:col-span-2 lg:col-span-3 mt-2 flex flex-wrap gap-2 items-center justify-between pt-4 border-t border-slate-100">
         <div className="flex flex-wrap gap-2">
           <BtnAcao slug="leads.update" type="button" onClick={(e) => { e.stopPropagation(); onEdit(lead) }} className={BTN_OUTLINE}><Edit2 size={14} /> Editar Lead</BtnAcao>
-          <BtnAcao slug="leads.update" type="button" onClick={(e) => { e.stopPropagation(); onDiscard(lead.id, 'Descartado') }} className="min-h-[40px] px-4 py-2 bg-white border border-slate-200 text-rose-600 rounded-lg text-sm font-medium hover:bg-rose-50 transition shadow-sm inline-flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"><Trash2 size={14} /> Descartar</BtnAcao>
+          <BtnAcao slug="leads.update" type="button" onClick={(e) => { e.stopPropagation(); onDiscard(lead.id, 'Descartado') }} className="min-h-[44px] px-4 py-2 bg-white border border-slate-200 text-rose-600 rounded-lg text-sm font-medium hover:bg-rose-50 transition shadow-sm inline-flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"><Trash2 size={14} /> Descartar</BtnAcao>
         </div>
         <div className="flex flex-wrap gap-2 items-center mt-2 md:mt-0">
           <span className="text-xs text-slate-500 font-medium mr-2 block w-full md:w-auto">Avançar Funil:</span>
@@ -267,7 +267,7 @@ function LeadExpandedDetails({ lead, isAnalyzing, onEdit, onDiscard, onGenerateA
                 type="button"
                 onClick={(e) => { e.stopPropagation(); onAdvanceFunnel(lead, stage) }}
                 className={
-                  cn('min-h-[40px]', (lead.funnel_stage || 'Contato') === stage ? BTN_CHIP_ACTIVE : BTN_CHIP)
+                  cn('min-h-[44px]', (lead.funnel_stage || 'Contato') === stage ? BTN_CHIP_ACTIVE : BTN_CHIP)
                 }
               >
                 {stage}
@@ -646,7 +646,7 @@ export default function LeadsPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-3 pb-24 sm:space-y-6 sm:pb-0">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div className="min-w-0">
             <ModuleHeader 
@@ -662,20 +662,20 @@ export default function LeadsPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4">
           <KpiCard title="Leads Ativos" value={activeLeadsCount} icon={Users} />
           <KpiCard title="Taxa de Conversão" value={formatPercent(conversionRate, true, 0)} icon={Target} />
-          <KpiCard title="Tempo Médio Resposta" value="2h" icon={Clock} />
+          <KpiCard title="Tempo Médio Resposta" value="2h" icon={Clock} className="col-span-2 sm:col-span-1" />
         </div>
 
         <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#e3e8f2] bg-white p-3 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
           <Filter size={16} className="shrink-0 text-slate-400" />
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+          <div className="ij-tabbar flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
           {['Requer Atenção Hoje', 'Todos', 'Em Atendimento', 'Atendido', 'Descartado', 'Stand-by'].map(f => (
             <button 
               key={f} 
               onClick={() => setFilter(f)}
-              className={cn(BTN_CHIP, 'min-h-[40px]', filter === f && BTN_CHIP_ACTIVE)}
+              className={cn(BTN_CHIP, 'min-h-[44px] shrink-0 whitespace-nowrap', filter === f && BTN_CHIP_ACTIVE)}
             >
               {f}
               <span className={filter === f ? BTN_CHIP_COUNT_ACTIVE : BTN_CHIP_COUNT}>
@@ -746,7 +746,7 @@ export default function LeadsPage() {
             </FormSection>
 
             {insights && (
-              <div className="rounded-xl border border-purple-200 bg-purple-50 p-4 text-sm text-purple-900">
+              <div className="rounded-xl border border-blue-200 bg-blue-50 p-3.5 text-sm text-blue-900 sm:p-4">
                 <h4 className="mb-2 font-bold">Insights do Inteligente:</h4>
                 <div className="whitespace-pre-wrap">{insights}</div>
               </div>
@@ -867,18 +867,18 @@ export default function LeadsPage() {
           {/* Mobile Card View */}
           <div className="divide-y divide-[#e8eef5] lg:hidden">
             {isLoading ? (
-              <div className="p-8 text-center text-sm text-slate-500">
+              <div className="p-6 text-center sm:p-8 text-sm text-slate-500">
                 <div className="animate-spin w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full mx-auto mb-3" />
                 Buscando leads...
               </div>
             ) : filteredLeads.length === 0 ? (
-              <div className="p-8 text-center text-sm text-slate-500">Nenhum lead encontrado com este filtro.</div>
+              <div className="p-6 text-center sm:p-8 text-sm text-slate-500">Nenhum lead encontrado com este filtro.</div>
             ) : (
               filteredLeads.map(lead => {
                 const nextAction = getNextActionInfo(lead)
                 const expanded = expandedLeadId === lead.id
                 return (
-                  <div key={lead.id} className={cn("relative p-4 space-y-3", getLeadRowTone(lead, expanded))}>
+                  <div key={lead.id} className={cn("relative p-3.5 space-y-3 sm:p-4", getLeadRowTone(lead, expanded))}>
                     <div className="flex items-start justify-between gap-2">
                       <MobileField label="Lead" className="flex-1">
                         <span className="font-semibold text-slate-900 break-words">{lead.name}</span>
@@ -893,7 +893,7 @@ export default function LeadsPage() {
                       <button
                         type="button"
                         onClick={() => setExpandedLeadId(expanded ? null : lead.id)}
-                        className="min-h-[40px] px-3 flex items-center gap-1 shrink-0 text-xs font-medium text-blue-600 bg-[#edf5ff] hover:bg-[#e3eeff] rounded-lg transition-colors"
+                        className="min-h-[44px] px-3 flex items-center gap-1 shrink-0 text-xs font-medium text-blue-600 bg-[#edf5ff] hover:bg-[#e3eeff] rounded-lg transition-colors"
                       >
                         {expanded ? 'Ocultar' : 'Detalhes'}
                         <ChevronRight size={14} className={cn("transition-transform", expanded && "rotate-90")} />
@@ -966,7 +966,7 @@ export default function LeadsPage() {
                     )}
 
                     {expanded && (
-                      <div className="rounded-xl border border-[#e3e8f2] bg-[#f8fbfe] p-4">
+                      <div className="rounded-xl border border-[#e3e8f2] bg-[#f8fbfe] p-3.5 sm:p-4">
                         <LeadExpandedDetails
                           lead={lead}
                           isAnalyzing={isAnalyzingId === lead.id}

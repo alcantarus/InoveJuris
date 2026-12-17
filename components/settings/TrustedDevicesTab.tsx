@@ -76,7 +76,7 @@ export function TrustedDevicesTab() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <div>
         <h3 className="text-lg font-medium leading-6 text-slate-900">Dispositivos Confiáveis</h3>
         <p className="mt-1 text-sm text-slate-500">
@@ -86,7 +86,7 @@ export function TrustedDevicesTab() {
 
       <div className="bg-white shadow-sm rounded-xl border border-slate-200 overflow-hidden">
         {devices.length === 0 ? (
-          <div className="p-8 text-center">
+          <div className="p-4 sm:p-8 text-center">
             <Shield className="mx-auto h-12 w-12 text-slate-300 mb-3" />
             <h3 className="text-sm font-medium text-slate-900">Nenhum dispositivo confiável</h3>
             <p className="mt-1 text-sm text-slate-500">

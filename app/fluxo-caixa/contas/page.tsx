@@ -507,7 +507,7 @@ export default function ContasBancariasPage() {
         <ModuleTabs active="/fluxo-caixa/contas" />
 
         {/* Hero: saldo consolidado das contas */}
-        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 to-cyan-500 p-5 text-white shadow-[0_18px_36px_-18px_rgba(37,99,235,.55)] sm:p-6">
+        <section className="relative overflow-hidden rounded-[20px] bg-gradient-to-r from-blue-600 to-cyan-500 p-4 sm:rounded-3xl sm:p-6 text-white shadow-[0_18px_36px_-18px_rgba(37,99,235,.55)] sm:p-6">
           <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/80">Saldo total das contas</p>
           <p className="mt-1 break-words text-[26px] font-extrabold leading-tight tracking-tight sm:text-4xl">
             {loading ? '—' : formatCurrency(totalBalance, visible)}
@@ -585,7 +585,7 @@ export default function ContasBancariasPage() {
             </BtnAcao>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
             {accounts.map((account) => {
               const period = hasPeriod ? periodBalances?.get(account.id) : undefined
               const selected = statementAccountId === account.id
@@ -594,7 +594,7 @@ export default function ContasBancariasPage() {
                   key={account.id}
                   initial={{ opacity: 0, scale: 0.98 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  className={`${CARD} p-5 ${selected ? 'border-blue-400 ring-4 ring-blue-500/10' : ''}`}
+                  className={`${CARD} p-3.5 sm:p-5 ${selected ? 'border-blue-400 ring-4 ring-blue-500/10' : ''}`}
                 >
                   <span className="absolute left-5 right-5 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
                   <div className="mb-4 flex items-start justify-between gap-2">
@@ -655,7 +655,7 @@ export default function ContasBancariasPage() {
                     ) : (
                       <>
                         <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Saldo atual</p>
-                        <p className="break-words text-xl font-extrabold tracking-tight text-[#16263f] sm:text-2xl">
+                        <p className="break-words text-[17px] font-extrabold sm:text-2xl tracking-tight text-[#16263f] sm:text-2xl">
                           {formatCurrency(currentBalanceOf(account), visible)}
                         </p>
                       </>

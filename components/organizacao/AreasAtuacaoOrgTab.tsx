@@ -132,7 +132,7 @@ export function AreasAtuacaoOrgTab({ organizationId }: { organizationId?: string
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-12 text-sm text-slate-500" role="status" aria-live="polite">
+      <div className="flex items-center justify-center py-6 sm:py-12 text-sm text-slate-500" role="status" aria-live="polite">
         <span className="mr-3 h-5 w-5 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
         Carregando áreas da organização...
       </div>
@@ -140,7 +140,7 @@ export function AreasAtuacaoOrgTab({ organizationId }: { organizationId?: string
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
@@ -186,7 +186,7 @@ export function AreasAtuacaoOrgTab({ organizationId }: { organizationId?: string
           </h3>
         </header>
         {habilitadas.length === 0 ? (
-          <p className="border-t border-slate-100 px-4 py-6 text-center text-xs text-slate-500">Nenhuma área habilitada.</p>
+          <p className="border-t border-slate-100 px-4 py-4 sm:py-6 text-center text-xs text-slate-500">Nenhuma área habilitada.</p>
         ) : (
           <ul>{habilitadas.map((a) => <LinhaArea key={a.id} area={a} catalogoItem={catalogo.find((c) => c.id === a.catalog_area_id)} />)}</ul>
         )}
@@ -199,7 +199,7 @@ export function AreasAtuacaoOrgTab({ organizationId }: { organizationId?: string
           </h3>
         </header>
         {desabilitadas.length === 0 ? (
-          <p className="border-t border-slate-100 px-4 py-6 text-center text-xs text-slate-500">Nenhuma área desabilitada.</p>
+          <p className="border-t border-slate-100 px-4 py-4 sm:py-6 text-center text-xs text-slate-500">Nenhuma área desabilitada.</p>
         ) : (
           <ul>{desabilitadas.map((a) => <LinhaArea key={a.id} area={a} catalogoItem={catalogo.find((c) => c.id === a.catalog_area_id)} />)}</ul>
         )}
@@ -212,7 +212,7 @@ export function AreasAtuacaoOrgTab({ organizationId }: { organizationId?: string
           </h3>
         </header>
         {disponiveis.length === 0 ? (
-          <p className="border-t border-slate-100 px-4 py-6 text-center text-xs text-slate-500">Todas as áreas ativas do catálogo já estão habilitadas.</p>
+          <p className="border-t border-slate-100 px-4 py-4 sm:py-6 text-center text-xs text-slate-500">Todas as áreas ativas do catálogo já estão habilitadas.</p>
         ) : (
           <ul>
             {disponiveis.map((item) => (

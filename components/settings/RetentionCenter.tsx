@@ -105,7 +105,7 @@ function PreviewPanel({ preview }: { preview: RetentionPreview }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-slate-400">Prévia do expurgo</div>
-          <div className={`mt-0.5 text-3xl font-black tracking-tight ${empty ? 'text-emerald-700' : 'text-slate-900'}`}>
+          <div className={`mt-0.5 text-[22px] sm:text-3xl font-black tracking-tight ${empty ? 'text-emerald-700' : 'text-slate-900'}`}>
             {preview.total.toLocaleString('pt-BR')}
           </div>
           <div className="text-xs text-slate-500">{empty ? 'nenhum registro seria excluído' : 'registro(s) seriam excluídos'}</div>
@@ -116,7 +116,7 @@ function PreviewPanel({ preview }: { preview: RetentionPreview }) {
       </div>
 
       {!empty && (
-        <div className="mt-3 grid grid-cols-1 gap-2 text-[11px] min-[420px]:grid-cols-2">
+        <div className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
           <div className="rounded-lg bg-white/70 px-2.5 py-2 ring-1 ring-slate-100">
             <div className="font-bold uppercase tracking-wide text-slate-400">Mais antigo afetado</div>
             <div className="mt-0.5 break-words font-semibold text-slate-700">{formatDateTimeBR(preview.oldest)}</div>
@@ -178,7 +178,7 @@ function ConfirmPurgeDialog({
   return (
     <div className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true">
       <div className="max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl bg-white shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl">
-        <div className="flex items-start gap-3 border-b border-rose-100 bg-rose-50 p-5">
+        <div className="flex items-start gap-3 border-b border-rose-100 bg-rose-50 p-3.5 sm:p-5">
           <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-rose-100 text-rose-700">
             <AlertTriangle size={20} />
           </div>
@@ -193,7 +193,7 @@ function ConfirmPurgeDialog({
           </button>
         </div>
 
-        <div className="space-y-4 p-5">
+        <div className="space-y-4 p-3.5 sm:p-5">
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">{summary}</div>
 
           <div>
@@ -351,7 +351,7 @@ function AuditRetentionCard() {
           </label>
 
           {customRange && (
-            <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
+            <div className="grid grid-cols-2 gap-2">
               <label className="block">
                 <span className="text-[10px] font-extrabold uppercase tracking-wide text-slate-400">De</span>
                 <div className="relative mt-1">
@@ -659,9 +659,9 @@ function SessionsRetentionCard() {
 
 export function RetentionCenter() {
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       {/* Hero */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 p-5 text-white shadow-[0_18px_40px_-18px_rgba(15,23,42,.6)] sm:p-6">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950 p-3.5 text-white shadow-[0_18px_40px_-18px_rgba(15,23,42,.6)] sm:p-6">
         <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-cyan-400/10 blur-2xl" />
         <div className="pointer-events-none absolute -bottom-20 left-1/3 h-48 w-48 rounded-full bg-blue-500/10 blur-2xl" />
 
@@ -702,7 +702,7 @@ export function RetentionCenter() {
           <h4 className="text-sm font-bold text-slate-800">Política de retenção (LGPD)</h4>
           <span className="syn-pill bg-slate-100 text-slate-500">informativo</span>
         </div>
-        <div className="grid gap-3 p-4 md:grid-cols-3">
+        <div className="grid gap-2.5 p-3.5 sm:gap-3 sm:p-4 md:grid-cols-3">
           {[
             {
               icon: Database,

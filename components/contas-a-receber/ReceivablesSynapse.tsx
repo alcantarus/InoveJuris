@@ -56,7 +56,7 @@ interface Props {
 
 function EmptyState({ title, text }: { title: string; text: string }) {
   return (
-    <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
+    <div className="flex flex-col items-center gap-2 px-4 sm:px-6 py-5 sm:py-10 text-center">
       <span className="grid h-12 w-12 place-items-center rounded-full border-2 border-dashed border-[#c9dcf5] bg-[#f6faff] text-blue-600">
         <CheckCircle2 size={20} />
       </span>
@@ -324,22 +324,22 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
   }
 
   return (
-    <div className="space-y-4 pb-20 lg:pb-0">
+    <div className="space-y-3.5 pb-20 sm:space-y-4 lg:pb-0">
       {/* Hero Synapse */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 to-cyan-500 p-5 text-white shadow-[0_18px_40px_-18px_rgba(37,99,235,.65)] sm:p-6">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 to-cyan-500 p-3.5 text-white shadow-[0_18px_40px_-18px_rgba(37,99,235,.65)] sm:p-6">
         <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/80">Contas a receber</p>
-        <div className="mt-2 flex flex-wrap items-end gap-x-6 gap-y-3 sm:gap-x-8">
+        <div className="mt-2 grid grid-cols-2 items-end gap-x-4 gap-y-3 [&>*]:min-w-0 sm:flex sm:flex-wrap sm:gap-x-8">
           <div className="min-w-0">
             <p className="text-xs text-white/85">A receber hoje</p>
-            <p className="break-words text-[26px] font-extrabold leading-tight tracking-tight sm:text-3xl">{money(summary.hoje)}</p>
+            <p className="break-words text-[22px] font-extrabold leading-tight tracking-tight sm:text-3xl">{money(summary.hoje)}</p>
             <p className="text-xs text-white/85">{summary.filaHojeQtd} parcela(s) vencendo hoje</p>
           </div>
-          <div><p className="text-xs text-white/85">Esta semana</p><p className="text-xl font-extrabold">{money(summary.semana)}</p></div>
-          <div><p className="text-xs text-white/85">Este mês</p><p className="text-xl font-extrabold">{money(summary.mes)}</p></div>
-          <div><p className="text-xs text-white/85">Atrasadas</p><p className="text-xl font-extrabold">{money(summary.atrasadas, 'receivable_overdue')}</p>
+          <div><p className="text-xs text-white/85">Esta semana</p><p className="break-words text-[18px] font-extrabold leading-tight sm:text-xl">{money(summary.semana)}</p></div>
+          <div><p className="text-xs text-white/85">Este mês</p><p className="break-words text-[18px] font-extrabold leading-tight sm:text-xl">{money(summary.mes)}</p></div>
+          <div><p className="text-xs text-white/85">Atrasadas</p><p className="break-words text-[18px] font-extrabold leading-tight sm:text-xl">{money(summary.atrasadas, 'receivable_overdue')}</p>
             <p className="text-xs text-white/85">{summary.atrasadasQtd} parcela(s)</p></div>
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2 sm:mt-4">
           <span className="text-xs font-semibold text-white/90">Previstas nos próximos 30 dias: {money(summary.previstas30d, 'receivable_forecast')}</span>
           <span className="flex items-end gap-1" aria-hidden="true">
             {summary.previstasSemanas.map((v, i) => (
@@ -364,7 +364,7 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
       )}
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
         {[
           { label: 'Recebido este mês', value: money(receivedMonth, 'receivable_monthly'), icon: CheckCircle2 },
           { label: 'Maior atraso', value: summary.maiorAtrasoDias ? `${summary.maiorAtrasoDias} dia(s)` : 'Nenhum', icon: Clock },
@@ -381,7 +381,7 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
 
       {/* Alertas + fila do dia */}
       {(summary.atrasadasQtd > 0 || summary.filaHojeQtd > 0) && (
-        <section className={`${CARD} p-4 sm:p-5`}><span className={FILETE} />
+        <section className={`${CARD} p-3.5 sm:p-5`}><span className={FILETE} />
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-sm font-extrabold text-[#16263f]">Fila de cobrança do dia</h3>
             {summary.atrasadasQtd > 0 && (
@@ -401,7 +401,7 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
             {queue.length === 0
               ? <EmptyState title="Dia sem pendências" text="Nenhuma parcela atrasada ou vencendo hoje. A fila de cobrança está livre." />
               : queue.map((r) => (
-                <div key={r.id} className="flex flex-wrap items-center gap-3 py-3">
+                <div key={r.id} className="flex flex-wrap items-center gap-2.5 py-2.5 sm:gap-3 sm:py-3">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-bold text-slate-900">{clientName(r)}</p>
                     <p className="text-xs text-slate-500">{label(r)} · venceu em {formatDate(dueDay(r))}</p>
@@ -430,7 +430,7 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
       </div>
 
       {tab === 'parcelas' ? (
-        <section className={`${CARD} p-4 sm:p-5`}><span className={FILETE} />
+        <section className={`${CARD} p-3.5 sm:p-5`}><span className={FILETE} />
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
             <div className="relative min-w-0 flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
@@ -462,7 +462,7 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
             <span className="ml-auto text-xs font-semibold text-slate-500">{total} parcela(s)</span>
           </div>
 
-          {loading ? <p className="py-10 text-center text-sm text-slate-500">Carregando parcelas...</p>
+          {loading ? <p className="py-5 sm:py-10 text-center text-sm text-slate-500">Carregando parcelas...</p>
           : rows.length === 0 ? (
             <EmptyState title="Nada por aqui" text="Nenhuma parcela neste filtro. Troque o filtro ou limpe a busca para ver o restante." />
           ) : (
@@ -501,7 +501,7 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
               </div>
               <div className="mt-3 space-y-3 lg:hidden">
                 {rows.map((r) => (
-                  <article key={r.id} className="rounded-[18px] border border-[#e3e8f2] bg-white p-4">
+                  <article key={r.id} className="rounded-[18px] border border-[#e3e8f2] bg-white p-3.5 sm:p-4">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="truncate font-bold text-slate-900">{clientName(r)}</p>
@@ -527,7 +527,7 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
           )}
         </section>
       ) : (
-        <section className={`${CARD} p-4 sm:p-5`}><span className={FILETE} />
+        <section className={`${CARD} p-3.5 sm:p-5`}><span className={FILETE} />
           <div className="ij-tabbar -mx-1 flex items-center gap-2 px-1 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0">
             {([['mes', 'Este mês'], ['30d', 'Últimos 30 dias'], ['tudo', 'Tudo']] as const).map(([key, l]) => (
               <button key={key} type="button" onClick={() => setStatementPeriod(key)}
@@ -556,7 +556,7 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
             : (
               <div className="mt-3 divide-y divide-slate-100">
                 {statement.map((p: any) => (
-                  <div key={p.id} className="flex flex-wrap items-center gap-3 py-3">
+                  <div key={p.id} className="flex flex-wrap items-center gap-2.5 py-2.5 sm:gap-3 sm:py-3">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-bold text-slate-900">
                         {p.installments?.contracts?.clients?.name || 'Cliente não informado'}
@@ -587,7 +587,7 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
       {detail && (
         <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40" role="dialog" aria-label="Detalhe da parcela"
           onClick={() => setDetail(null)}>
-          <aside className="h-full w-full overflow-y-auto overscroll-contain bg-white p-4 sm:p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:max-w-md"
+          <aside className="h-full w-full overflow-y-auto overscroll-contain bg-white p-3.5 sm:p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:max-w-md"
             onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -621,7 +621,7 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
               })()}
             </div>
             <div className="mt-4">{rowActions(detail)}</div>
-            <h4 className="mt-6 flex items-center gap-2 text-sm font-extrabold text-[#16263f]">
+            <h4 className="mt-4 sm:mt-6 flex items-center gap-2 text-sm font-extrabold text-[#16263f]">
               <History size={16} /> Recebimentos desta parcela
             </h4>
             {detailPayments.length === 0

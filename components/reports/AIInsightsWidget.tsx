@@ -87,24 +87,24 @@ export default function AIInsightsWidget() {
 
   if (loading) {
     return (
-      <div className="bg-gradient-to-br p-4 sm:p-6 from-blue-50 to-purple-50 rounded-3xl border border-blue-100 shadow-sm flex items-center justify-center min-h-[150px]">
+      <div className="bg-gradient-to-br p-3.5 sm:p-6 from-blue-50 to-cyan-50 rounded-3xl border border-blue-100 shadow-sm flex items-center justify-center min-h-[150px]">
         <Loader2 className="animate-spin text-blue-600" />
       </div>
     );
   }
 
   return (
-    <div className="bg-gradient-to-br p-4 sm:p-6 from-blue-50 to-purple-50 rounded-3xl border border-blue-100 shadow-sm relative overflow-hidden">
+    <div className="bg-gradient-to-br p-3.5 sm:p-6 from-blue-50 to-cyan-50 rounded-3xl border border-blue-100 shadow-sm relative overflow-hidden">
       <div className="absolute top-0 right-0 p-4 opacity-10">
-        <BrainCircuit size={120} />
+        <BrainCircuit className="h-20 w-20 sm:h-[120px] sm:w-[120px]" />
       </div>
       
       <div className="relative z-10">
-        <div className="flex items-center gap-2 mb-4">
+        <div className="flex items-center gap-2 mb-3 sm:mb-4">
           <div className="p-2 bg-blue-100 rounded-lg text-blue-600">
             <Sparkles size={20} />
           </div>
-          <h3 className="text-lg font-bold text-slate-900">Insight de Produtividade</h3>
+          <h3 className="text-base font-bold leading-tight text-slate-900 sm:text-lg">Insight de Produtividade</h3>
         </div>
         
         <div className="prose prose-sm max-w-none break-words text-sm leading-relaxed text-slate-700 [&_pre]:overflow-x-auto [&_table]:block [&_table]:overflow-x-auto">

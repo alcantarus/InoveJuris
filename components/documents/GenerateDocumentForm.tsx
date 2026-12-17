@@ -375,8 +375,8 @@ export function GenerateDocumentForm() {
   }
 
   return (
-    <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-      <div className="mb-5 flex items-center gap-3">
+    <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-6">
+      <div className="mb-3.5 sm:mb-5 flex items-center gap-3">
         <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-sm">
           <FileText size={18} />
         </div>

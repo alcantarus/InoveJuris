@@ -80,7 +80,7 @@ export function AppearanceTab() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <SettingsCard
         title="Layout / Tema"
         description="Escolha a linguagem visual da interface. A prévia é demonstrativa e não altera regras do sistema."
@@ -96,7 +96,7 @@ export function AppearanceTab() {
         icon={Sun}
         actions={<SettingsPill tone="green" dot>Claro</SettingsPill>}
       >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4">
           <div className="flex flex-col items-center rounded-xl border border-[#cfe2ff] bg-[#edf5ff] p-4 ring-1 ring-[#2563eb]">
             <Sun className="mb-2 h-8 w-8 text-[#2563eb]" />
             <span className="text-sm font-semibold text-[#1e3a8a]">Claro</span>
@@ -110,7 +110,7 @@ export function AppearanceTab() {
         icon={Palette}
         actions={<SettingsPill tone="cyan">White-label</SettingsPill>}
       >
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-6">
           <LogoUpload />
 
           <div>

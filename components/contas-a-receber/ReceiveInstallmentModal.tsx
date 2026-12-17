@@ -180,7 +180,7 @@ export const ReceiveInstallmentModal = React.memo(function ReceiveInstallmentMod
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Receber Parcela" className="max-w-2xl">
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         <div className="relative overflow-hidden rounded-2xl border border-[#e3e8f2] bg-slate-50/60 p-4">
           <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
           <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">

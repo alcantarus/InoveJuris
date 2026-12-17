@@ -634,6 +634,8 @@ img, svg, video, canvas {
   main h1 { font-size: min(1.5rem, 6.4vw) !important; line-height: 1.15 !important; }
   [role='dialog'] h2 { font-size: min(1.375rem, 6vw) !important; line-height: 1.15 !important; }
   /* Faixa de abas: primeira aba nunca nasce cortada; encaixe suave ao rolar. */
-  .ij-tabbar { scroll-padding-inline: 0.75rem; scroll-snap-type: x proximity; }
+  .ij-tabbar { overflow-x: auto; scrollbar-width: none; scroll-padding-inline: 0.75rem; scroll-snap-type: x proximity; }
+  .ij-tabbar::-webkit-scrollbar { display: none; }
+  .ij-tabbar > * { flex-shrink: 0; }
   .ij-tabbar > * { scroll-snap-align: start; }
 }

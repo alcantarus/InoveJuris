@@ -175,7 +175,7 @@ export default function BirthdayWidget() {
 
 
   return (
-    <div ref={cardRef} className="relative overflow-hidden bg-gradient-to-br from-white via-white to-blue-50/70 p-4 rounded-3xl border border-blue-100 sm:p-6 shadow-sm ring-1 ring-blue-100/60">
+    <div ref={cardRef} className="relative overflow-hidden bg-gradient-to-br from-white via-white to-blue-50/70 p-3.5 rounded-3xl border border-blue-100 sm:p-6 shadow-sm ring-1 ring-blue-100/60">
       {/* Confete contido no card (disparo único ao abrir). */}
       <canvas
         ref={confettiCanvasRef}
@@ -183,8 +183,8 @@ export default function BirthdayWidget() {
         className="pointer-events-none absolute inset-0 z-20 h-full w-full"
       />
 
-      <div className="relative z-10 mb-4 flex flex-wrap items-center justify-between gap-2 sm:mb-6">
-        <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+      <div className="relative z-10 mb-3 flex flex-wrap items-center justify-between gap-2 sm:mb-6">
+        <h2 className="text-lg font-bold leading-tight text-slate-900 sm:text-xl flex items-center gap-2">
           <PartyPopper className="text-blue-600" />
           Aniversariantes de Hoje
         </h2>
@@ -201,18 +201,18 @@ export default function BirthdayWidget() {
         )}
       </div>
       
-      <div className="relative z-10 space-y-4">
+      <div className="relative z-10 space-y-3 sm:space-y-4">
         {loading ? (
           <p className="rounded-[18px] border border-[#e3e8f2] bg-white p-4 text-sm text-[#6f83a0]">Carregando aniversariantes de hoje…</p>
         ) : loadError ? (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] border border-amber-200 bg-amber-50 p-4 text-amber-800" role="alert">
             <p className="flex items-center gap-2 text-sm"><AlertTriangle size={16} /> {loadError}</p>
-            <button type="button" onClick={checkBirthdays} className="inline-flex min-h-[40px] items-center gap-2 rounded-[12px] bg-white px-3 py-2 text-sm font-bold text-blue-700 ring-1 ring-[#e3e8f2]">
+            <button type="button" onClick={checkBirthdays} className="inline-flex min-h-[44px] items-center gap-2 rounded-[12px] bg-white px-3 py-2 text-sm font-bold text-blue-700 ring-1 ring-[#e3e8f2]">
               <RefreshCw size={15} /> Tentar de novo
             </button>
           </div>
         ) : birthdays.length === 0 ? (
-          <div className="rounded-[18px] border border-dashed border-[#cbd8ea] bg-white/80 p-5 text-center">
+          <div className="rounded-[18px] border border-dashed border-[#cbd8ea] bg-white/80 p-4 text-center sm:p-5">
             <span className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-[#edf5ff] text-blue-700"><Gift size={20} /></span>
             <p className="text-sm font-extrabold text-[#16263f]">Nenhum aniversariante hoje</p>
             <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-[#6f83a0]">Quando houver cliente, indicador ou bebê de salário-maternidade fazendo aniversário, o nome aparece aqui com o botão Gerar Card.</p>
@@ -241,7 +241,7 @@ export default function BirthdayWidget() {
                 type="button"
                 onClick={() => setSelectedClient(client)}
                 className={cn(
-                  'inline-flex min-h-[40px] items-center gap-2 rounded-[12px] px-3 py-2 text-xs font-extrabold text-white shadow-sm transition',
+                  'inline-flex min-h-[44px] items-center gap-2 rounded-[12px] px-3 py-2 text-xs font-extrabold text-white shadow-sm transition',
                   client.type === 'maternity' && client.childSex === 'Feminino'
                     ? 'bg-pink-500 hover:bg-pink-600'
                     : 'bg-blue-600 hover:bg-blue-700',

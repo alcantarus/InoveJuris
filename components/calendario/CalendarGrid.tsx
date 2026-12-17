@@ -40,7 +40,7 @@ export function CalendarGrid({ month, byDate, selectedDate, todayKey, onSelectDa
           <div
             key={day}
             className={cn(
-              'py-2.5 text-center text-[9px] font-bold uppercase tracking-normal sm:text-[10px] sm:tracking-wider',
+              'py-2 text-center text-[9px] sm:py-2.5 font-bold uppercase tracking-normal sm:text-[10px] sm:tracking-wider',
               index === 0 || index === 6 ? 'text-rose-400 bg-rose-50/40' : 'text-slate-500'
             )}
           >
@@ -68,7 +68,7 @@ export function CalendarGrid({ month, byDate, selectedDate, todayKey, onSelectDa
               onClick={() => onSelectDate(key)}
               title={dayItems.length ? dayItems.map(i => `${i.description} — ${BUCKET_LABELS[i.bucket]}`).join('\n') : undefined}
               className={cn(
-                'relative min-h-[72px] min-w-0 overflow-hidden p-1 sm:min-h-[108px] sm:p-1.5 text-left border-b border-r border-slate-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400',
+                'relative min-h-[60px] min-w-0 overflow-hidden p-1 sm:min-h-[108px] sm:p-1.5 text-left border-b border-r border-slate-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400',
                 !isCurrentMonth && 'bg-slate-50/70 opacity-55',
                 isCurrentMonth && isWeekend && 'bg-rose-50/30',
                 isSelected ? 'bg-blue-50/80 ring-1 ring-inset ring-blue-300' : 'hover:bg-slate-50',

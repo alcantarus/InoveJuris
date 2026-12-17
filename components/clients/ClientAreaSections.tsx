@@ -142,7 +142,7 @@ export function ClientAreaSections({ clientId }: { clientId: number }) {
 
   if (erro) {
     return (
-      <div className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700" role="alert">
+      <div className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-3.5 sm:p-5 text-sm text-red-700" role="alert">
         <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
         <div className="flex-1">
           <div className="font-bold">Não foi possível carregar as áreas</div>
@@ -157,7 +157,7 @@ export function ClientAreaSections({ clientId }: { clientId: number }) {
 
   if (!secoes.length) {
     return (
-      <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
+      <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-4 sm:px-6 py-6 sm:py-14 text-center">
         <Layers className="mx-auto mb-2 h-9 w-9 text-slate-300" />
         <div className="text-sm font-bold text-slate-700">Nenhuma área disponível</div>
         <p className="mx-auto mt-1 max-w-md text-xs text-slate-500">
@@ -168,7 +168,7 @@ export function ClientAreaSections({ clientId }: { clientId: number }) {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
         <Layers className="h-4 w-4 text-blue-600" />
         <span>{secoes.length} área(s) visível(is) para você neste cliente.</span>
@@ -215,7 +215,7 @@ export function ClientAreaSections({ clientId }: { clientId: number }) {
               {secao.fields.length === 0 ? (
                 <p className="text-xs text-slate-500">Nenhum campo ativo visível nesta área.</p>
               ) : (
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
                   {secao.fields.map((campo) => (
                     <EditorCampo
                       key={campo.definition_id}

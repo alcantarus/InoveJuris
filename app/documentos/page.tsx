@@ -632,14 +632,14 @@ export default function DocumentosPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <div className="space-y-4 sm:space-y-6">
         <ModuleHeader
           icon={FileText}
           title="Gestão de Documentos"
           description="Crie, gerencie e automatize seus documentos jurídicos."
         />
 
-        <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 [&>*]:min-w-0 sm:gap-3 lg:grid-cols-4">
           <KPICard title="Modelos salvos" value={templates.length} icon={FileText} color="blue" />
           <KPICard title="Clientes cadastrados" value={clients.length} icon={Users} color="emerald" />
           <KPICard title="Categorias de modelos" value={templateCategories.length} icon={FolderOpen} color="amber" />
@@ -649,12 +649,12 @@ export default function DocumentosPage() {
           Os números acima são do cadastro geral de modelos e clientes. A geração oficial é o lote abaixo, com registro no histórico.
         </p>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="ij-tabbar -mx-1 flex max-w-full items-center gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
           {canGenerate && (
             <button
               onClick={() => setActiveTab('geracao')}
               className={cn(
-                'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-all max-sm:flex-1 sm:min-h-0',
+                'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold shrink-0 whitespace-nowrap transition-all sm:min-h-0',
                 shownTab === 'geracao'
                   ? 'border-[#cfe2ff] bg-[#e3eeff] text-[#2563eb] shadow-sm'
                   : 'border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:text-blue-600'
@@ -668,7 +668,7 @@ export default function DocumentosPage() {
             <button
               onClick={() => setActiveTab('gestao')}
               className={cn(
-                'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-all max-sm:flex-1 sm:min-h-0',
+                'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold shrink-0 whitespace-nowrap transition-all sm:min-h-0',
                 shownTab === 'gestao'
                   ? 'border-[#cfe2ff] bg-[#e3eeff] text-[#2563eb] shadow-sm'
                   : 'border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:text-blue-600'
@@ -682,7 +682,7 @@ export default function DocumentosPage() {
             onClick={() => setShowLegacy(!showLegacy)}
             aria-pressed={showLegacy}
             className={cn(
-              'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-dashed px-4 py-2 text-sm font-semibold transition-all max-sm:flex-1 sm:ml-auto sm:min-h-0',
+              'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-dashed px-4 py-2 text-sm font-semibold shrink-0 whitespace-nowrap transition-all sm:ml-auto sm:min-h-0',
               showLegacy
                 ? 'border-amber-300 bg-amber-50 text-amber-700'
                 : 'border-slate-300 bg-white text-slate-400 hover:text-slate-600'
@@ -700,7 +700,7 @@ export default function DocumentosPage() {
         )}
 
         {!canGenerate && !canSeeTemplates ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm sm:p-12">
+          <div className="rounded-2xl border border-slate-200 bg-white p-3.5 text-center shadow-sm sm:p-12">
             <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full bg-rose-50 text-rose-500">
               <ShieldAlert size={30} />
             </div>
@@ -708,7 +708,7 @@ export default function DocumentosPage() {
             <p className="mt-2 text-slate-500">Você não tem permissão para acessar as funcionalidades deste módulo.</p>
           </div>
         ) : shownTab === 'gestao' ? (
-          <div className="space-y-6">
+          <div className="space-y-4 sm:space-y-6">
             <TemplateStudio />
             {showLegacy && (<>
             {/* Repair Tool Collapsible */}
@@ -738,13 +738,13 @@ export default function DocumentosPage() {
                             exit={{ height: 0 }}
                             className="overflow-hidden"
                         >
-                            <div className="border-t border-slate-100 bg-white p-4 sm:p-6">
+                            <div className="border-t border-slate-100 bg-white p-3.5 sm:p-6">
                                 <div className="max-w-2xl mx-auto text-center">
-                                    <p className="text-slate-600 mb-6 text-sm">
+                                    <p className="text-slate-600 mb-4 sm:mb-6 text-sm">
                                         Se você está recebendo erros de &quot;Duplicate Tags&quot; ou &quot;Multi Error&quot;, faça o upload do arquivo aqui para limpá-lo automaticamente.
                                     </p>
 
-                                    <div className="border-2 border-dashed border-slate-300 rounded-xl p-5 hover:bg-slate-50 sm:p-8 transition-colors cursor-pointer relative">
+                                    <div className="border-2 border-dashed border-slate-300 rounded-xl p-3.5 hover:bg-slate-50 sm:p-8 transition-colors cursor-pointer relative">
                                         <input 
                                             type="file" 
                                             accept=".docx" 
@@ -771,8 +771,8 @@ export default function DocumentosPage() {
             </div>
 
             {canCreateTemplate ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-6">
+              <div className="mb-3.5 sm:mb-5 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-sm">
                     <Upload size={18} />
@@ -790,9 +790,9 @@ export default function DocumentosPage() {
                   Dicionário de Variáveis
                 </button>
               </div>
-              <div className="relative rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/40 p-4 text-center sm:p-6 transition-colors hover:border-blue-300 hover:bg-[#f6faff] sm:p-10">
+              <div className="relative rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/40 p-3.5 text-center transition-colors hover:border-blue-300 hover:bg-[#f6faff] sm:p-10">
                 {file ? (
-                  <div className="space-y-6">
+                  <div className="space-y-4 sm:space-y-6">
                     <div className="flex flex-wrap items-center justify-center gap-4">
                       <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#e3eeff] text-[#2563eb]">
                         <FileText size={26} />
@@ -855,7 +855,7 @@ export default function DocumentosPage() {
                     />
                     <label 
                       htmlFor="file-upload-input"
-                      className={cn(BTN_PRIMARY, 'min-h-[44px] md:min-h-0', 'mt-6 cursor-pointer')}
+                      className={cn(BTN_PRIMARY, 'min-h-[44px] md:min-h-0', 'mt-4 sm:mt-6 cursor-pointer')}
                     >
                       Selecionar Arquivo
                     </label>
@@ -864,14 +864,14 @@ export default function DocumentosPage() {
               </div>
             </div>
             ) : (
-              <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-4 text-sm text-slate-500 sm:p-6">
+              <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-3.5 text-sm text-slate-500 sm:p-6">
                 Você pode consultar os modelos salvos, mas não tem permissão para enviar novos modelos.
               </div>
             )}
 
             {file && (
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-                <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+              <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-6">
+                <div className="mb-4 sm:mb-6 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-sm">
                       <FileCheck size={18} />
@@ -887,7 +887,7 @@ export default function DocumentosPage() {
                 </div>
 
                 {tags.length > 0 ? (
-                  <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:gap-8 md:grid-cols-2">
                     <div className="space-y-4">
                       <h3 className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.1em] text-slate-400">
                         <span className="rounded-full bg-[#e3eeff] px-2 py-0.5 text-[10px] font-bold text-[#2563eb]">{tags.length}</span>
@@ -920,7 +920,7 @@ export default function DocumentosPage() {
                         ))}
                       </div>
                     </div>
-                    <div className="flex h-full flex-col items-center justify-center rounded-xl border border-slate-100 bg-slate-50 p-4 text-center sm:p-6">
+                    <div className="flex h-full flex-col items-center justify-center rounded-xl border border-slate-100 bg-slate-50 p-3.5 text-center sm:p-6">
                       <BookOpen className="mb-3 text-[#2563eb]" size={32} />
                       <h3 className="mb-2 font-semibold text-slate-700">Dicionário de Variáveis</h3>
                       <p className="mb-4 text-sm text-slate-500">
@@ -935,7 +935,7 @@ export default function DocumentosPage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="rounded-xl border border-slate-100 bg-slate-50 py-12 text-center">
+                  <div className="rounded-xl border border-slate-100 bg-slate-50 py-6 sm:py-12 text-center">
                     <p className="mb-2 text-slate-500">Nenhuma variável detectada neste modelo.</p>
                     <p className="text-sm text-slate-400">
                       Você pode salvar o modelo mesmo assim, ou editar o arquivo Word adicionando variáveis como <code>{'[[nome]]'}</code> e fazer o upload novamente.
@@ -978,7 +978,7 @@ export default function DocumentosPage() {
             )}
             {/* Lista de Modelos Existentes */}
             <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-              <div className="flex flex-col gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-3 border-b border-slate-100 p-3.5 sm:p-5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3">
                   <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-sm">
                     <FolderOpen size={18} />
@@ -992,7 +992,7 @@ export default function DocumentosPage() {
                   </div>
                 </div>
               </div>
-              <div className="space-y-4 p-5">
+              <div className="space-y-4 p-3.5 sm:p-5">
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
                   <div className="relative min-w-0 flex-1">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
@@ -1018,7 +1018,7 @@ export default function DocumentosPage() {
                 </div>
 
                 {filteredSavedTemplates.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-6 py-10 text-center">
+                  <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-4 sm:px-6 py-5 sm:py-10 text-center">
                     <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full bg-white text-slate-400 shadow-sm">
                       <FileText size={22} />
                     </div>
@@ -1030,9 +1030,9 @@ export default function DocumentosPage() {
                     </p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-3 sm:gap-4 sm:grid-cols-2 xl:grid-cols-3">
                     {filteredSavedTemplates.map(template => (
-                      <div key={template.id} className="group relative flex flex-col rounded-2xl border border-slate-200 bg-white p-4 transition-all hover:border-blue-200 hover:bg-[#f8fbff] hover:shadow-md">
+                      <div key={template.id} className="group relative flex flex-col rounded-2xl border border-slate-200 bg-white p-3.5 transition-all sm:p-4 hover:border-blue-200 hover:bg-[#f8fbff] hover:shadow-md">
                         <div className="flex items-start justify-between gap-3">
                           <div className="flex min-w-0 items-center gap-3">
                             <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-100 bg-white text-[#2563eb]">
@@ -1070,17 +1070,17 @@ export default function DocumentosPage() {
           </div>
 
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-4 sm:space-y-6">
             <BatchGenerate onBatchFinished={() => setHistoryRefresh((value) => value + 1)} />
             <GeneratedDocumentsPanel refreshKey={historyRefresh} />
             {showLegacy && (
-          <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-8">
+          <div className="grid min-w-0 grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3 lg:gap-8">
             {/* Left Column: Selection Steps */}
-            <div className="min-w-0 space-y-6 sm:space-y-8 lg:col-span-2">
+            <div className="min-w-0 space-y-4 sm:space-y-8 lg:col-span-2">
               
               {/* Step 1: Template */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-6">
+                <div className="mb-3.5 sm:mb-5 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <div className={cn('grid h-9 w-9 place-items-center rounded-full text-sm font-bold', selectedTemplateId ? 'bg-emerald-100 text-emerald-700' : 'bg-[#e3eeff] text-[#2563eb]')}>
                       {selectedTemplateId ? <CheckCircle2 size={18} /> : '1'}
@@ -1121,7 +1121,7 @@ export default function DocumentosPage() {
                   </div>
                 </div>
 
-                <div className="syn-scroll grid max-h-[300px] grid-cols-1 gap-3 overflow-y-auto pr-2 sm:grid-cols-2">
+                <div className="syn-scroll grid max-h-[300px] grid-cols-1 gap-2.5 overflow-y-auto pr-2 sm:gap-3 sm:grid-cols-2">
                   {filteredTemplates.map(t => (
                     <button
                       key={t.id}
@@ -1143,7 +1143,7 @@ export default function DocumentosPage() {
                     </button>
                   ))}
                   {filteredTemplates.length === 0 && (
-                    <div className="col-span-full rounded-xl border border-dashed border-slate-200 bg-slate-50 px-6 py-8 text-center text-sm text-slate-500">
+                    <div className="col-span-full rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 sm:px-6 py-5 sm:py-8 text-center text-sm text-slate-500">
                       {templates.length === 0
                         ? 'Nenhum modelo disponível. Faça o upload na aba "Gestão de Modelos".'
                         : 'Nenhum modelo encontrado com os filtros atuais.'}
@@ -1152,7 +1152,7 @@ export default function DocumentosPage() {
                 </div>
 
                 {selectedTemplate && (
-                  <div className="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                  <div className="mt-4 sm:mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                     <div className="flex items-center justify-between gap-3 border-b border-slate-100 p-4">
                       <div className="min-w-0">
                         <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Detalhe do modelo</p>
@@ -1162,7 +1162,7 @@ export default function DocumentosPage() {
                         {selectedTemplate.category || 'Geral'}
                       </span>
                     </div>
-                    <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-3 p-3.5 sm:gap-4 sm:p-4 lg:grid-cols-4">
                       <div>
                         <p className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">Modelo</p>
                         <p className="mt-1 truncate text-[13px] text-slate-800">{selectedTemplate.name}</p>
@@ -1202,8 +1202,8 @@ export default function DocumentosPage() {
               </div>
 
               {/* Step 2: Client */}
-              <div className={cn('rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-opacity duration-300 sm:p-6', !selectedTemplateId && 'pointer-events-none opacity-50')}>
-                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <div className={cn('rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm transition-opacity duration-300 sm:p-6', !selectedTemplateId && 'pointer-events-none opacity-50')}>
+                <div className="mb-3.5 sm:mb-5 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <div className={cn('grid h-9 w-9 place-items-center rounded-full text-sm font-bold', selectedClientId ? 'bg-emerald-100 text-emerald-700' : 'bg-[#e3eeff] text-[#2563eb]')}>
                       {selectedClientId ? <CheckCircle2 size={18} /> : '2'}
@@ -1229,7 +1229,7 @@ export default function DocumentosPage() {
                   />
                 </div>
 
-                <div className="syn-scroll grid max-h-[300px] grid-cols-1 gap-3 overflow-y-auto pr-2 sm:grid-cols-2">
+                <div className="syn-scroll grid max-h-[300px] grid-cols-1 gap-2.5 overflow-y-auto pr-2 sm:gap-3 sm:grid-cols-2">
                   {filteredClients.map(c => (
                     <button
                       key={c.id}
@@ -1251,7 +1251,7 @@ export default function DocumentosPage() {
                     </button>
                   ))}
                   {clients.length === 0 && (
-                    <div className="col-span-full rounded-xl border border-dashed border-slate-200 bg-slate-50 px-6 py-8 text-center text-sm text-slate-500">
+                    <div className="col-span-full rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 sm:px-6 py-5 sm:py-8 text-center text-sm text-slate-500">
                       Nenhum cliente cadastrado.
                     </div>
                   )}
@@ -1259,8 +1259,8 @@ export default function DocumentosPage() {
               </div>
 
               {/* Step 3: Second Client (Optional) */}
-              <div className={cn('rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-opacity duration-300 sm:p-6', !selectedClientId && 'pointer-events-none opacity-50')}>
-                <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+              <div className={cn('rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm transition-opacity duration-300 sm:p-6', !selectedClientId && 'pointer-events-none opacity-50')}>
+                <div className="mb-3.5 sm:mb-5 flex flex-wrap items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <div className={cn('grid h-9 w-9 place-items-center rounded-full text-sm font-bold', selectedClient2Id ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500')}>
                       {selectedClient2Id ? <CheckCircle2 size={18} /> : '3'}
@@ -1295,7 +1295,7 @@ export default function DocumentosPage() {
                   />
                 </div>
 
-                <div className="syn-scroll grid max-h-[300px] grid-cols-1 gap-3 overflow-y-auto pr-2 sm:grid-cols-2">
+                <div className="syn-scroll grid max-h-[300px] grid-cols-1 gap-2.5 overflow-y-auto pr-2 sm:gap-3 sm:grid-cols-2">
                   {filteredSecondaryClients.map(c => (
                     <button
                       key={c.id}
@@ -1324,7 +1324,7 @@ export default function DocumentosPage() {
             {/* Right Column: Summary & Action */}
             <div className="lg:col-span-1">
               <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:sticky lg:top-8">
-                <div className="bg-gradient-to-r from-blue-600 to-cyan-500 p-5 text-white">
+                <div className="bg-gradient-to-r from-blue-600 to-cyan-500 p-3.5 sm:p-5 text-white">
                   <div className="mb-3 grid h-10 w-10 place-items-center rounded-xl bg-white/15">
                     <FileCheck size={20} />
                   </div>
@@ -1334,7 +1334,7 @@ export default function DocumentosPage() {
                   </p>
                 </div>
 
-                <div className="space-y-5 p-5">
+                <div className="space-y-4 sm:space-y-5 p-3.5 sm:p-5">
                   <div className="relative">
                     <div className="absolute left-4 top-8 bottom-[-20px] w-px bg-slate-200"></div>
                     <div className="relative z-10 flex gap-4">
@@ -1382,7 +1382,7 @@ export default function DocumentosPage() {
                   )}
                 </div>
 
-                <div className="border-t border-slate-100 p-5">
+                <div className="border-t border-slate-100 p-3.5 sm:p-5">
                   <BtnAcao
                     slug="doc_generation.create"
                     onClick={handleGenerate}
