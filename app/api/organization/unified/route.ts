@@ -29,6 +29,8 @@ import {
   efetivoDoMembro,
   slugsCofreDoCatalogo,
   slugsCofreFaltantes,
+  slugsGoogleDoCatalogo,
+  slugsGoogleFaltantes,
 } from '@/lib/organizacao/acessos-logic'
 
 export const runtime = 'nodejs'
@@ -416,6 +418,27 @@ export async function POST(request: Request) {
       if (slugsCofreError) {
         return fail('Não foi possível conferir os cadeados do cofre. Nada foi aplicado.', 500)
       }
+      // Conta Google do escritório: mesmo desenho dinâmico do cofre.
+      // Fora do CATALOGO_SLUGS para nenhum nível de área conceder/revogar
+      // junto; gerenciado aqui só se já existir no catálogo global.
+      const { data: slugsGoogleRows, error: slugsGoogleError } = await service
+        .from('permissions')
+        .select('slug')
+        .like('slug', 'integrations.google.%')
+      if (slugsGoogleError) {
+        return fail('Não foi possível conferir o cadeado da conta Google. Nada foi aplicado.', 500)
+      }
+      const slugsGoogleExistentes = slugsGoogleDoCatalogo(slugsGoogleRows)
+      const googlePedidoSemSql = slugsGoogleFaltantes(alvo, slugsGoogleExistentes)
+      if (googlePedidoSemSql.length) {
+        return fail(
+          'Conta Google aguardando SQL: os acessos ' +
+          googlePedidoSemSql.join(', ') +
+          ' ainda não existem no catálogo de permissões. Aplique ' +
+          'docs/SQL-INTEGRACOES-GOOGLE-TENANT-FORWARD-20261217.sql no Supabase e tente de novo. ' +
+          'Nada foi aplicado.'
+        )
+      }
       const slugsCofreExistentes = slugsCofreDoCatalogo(slugsCofreRows)
       const cofrePedidoSemSql = slugsCofreFaltantes(alvo, slugsCofreExistentes)
       if (cofrePedidoSemSql.length) {
@@ -427,8 +450,9 @@ export async function POST(request: Request) {
           'Nada foi aplicado.'
         )
       }
-      const { allow, deny } = excecoesExplicitas(alvo, slugsCofreExistentes)
-      const catalogo = new Set([...CATALOGO_SLUGS, ...slugsCofreExistentes])
+      const slugsDinamicos = [...slugsCofreExistentes, ...slugsGoogleExistentes]
+      const { allow, deny } = excecoesExplicitas(alvo, slugsDinamicos)
+      const catalogo = new Set([...CATALOGO_SLUGS, ...slugsDinamicos])
 
       const lerMembros = async () => {
         const r = await callRpc(
@@ -533,7 +557,7 @@ export async function POST(request: Request) {
                 context
               )
             }
-            const volta = excecoesExplicitas(atualGerenciado, slugsCofreExistentes)
+            const volta = excecoesExplicitas(atualGerenciado, slugsDinamicos)
             const r = await callRpc(
               'app_unified_set_access',
               {

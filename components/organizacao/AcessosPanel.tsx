@@ -43,6 +43,7 @@ import {
   alvoSemCofre,
   aplicarCadeado,
   aplicarCadeadoCofre,
+  aplicarCadeadoGoogle,
   aplicarNivel,
   aplicarValores,
   cadeadosDe,
@@ -50,6 +51,7 @@ import {
   diffAcesso,
   distribuicaoPreset,
   estadoCadeadoCofre,
+  estadoCadeadoGoogle,
   estadoInicialAcessos,
   efetivoDoMembro,
   filtrarHistorico,
@@ -600,6 +602,16 @@ export function AcessosPanel({
     comConfirmacaoSensivel(novoAlvo, `Liberar o cofre de ${nome}?`, () => setAlvo(novoAlvo))
   }
 
+  const alternarGoogle = (estado: 'off' | 'ver' | 'mexer') => {
+    if (!membro) return
+    const novoAlvo = aplicarCadeadoGoogle(alvo, estado)
+    comConfirmacaoSensivel(
+      novoAlvo,
+      `Liberar a conta Google do escritório para ${primeiroNome(membro.name)}?`,
+      () => setAlvo(novoAlvo)
+    )
+  }
+
   /** F5: desfazer volta ao acesso de hoje (menor continua desligado). */
   const desfazer = () => {
     if (!membro) return
@@ -617,7 +629,7 @@ export function AcessosPanel({
         : varios
             .map((id) => members.find((m) => m.user_id === id))
             .filter((m): m is AcessoMember => Boolean(m))
-            // F3: cofre fora do lote — cada pessoa mantém o cofre de hoje.
+            // F3: cofre e conta Google fora do lote — cada pessoa mantém o que tem hoje.
             .map((pessoa) => ({ pessoa, target: alvoParaLote(alvo, efetivoDoMembro(pessoa)) }))
     if (alvosPorPessoa.length === 0) {
       toast.error('Marque ao menos uma pessoa para aplicar a vários.')
@@ -921,7 +933,7 @@ export function AcessosPanel({
                               {banco
                                 ? `Usa o perfil “${banco.name}” desta ${environment === 'test' ? 'homologação' : 'produção'} como base, com os ajustes por área por cima.`
                                 : 'Sem perfil com esse nome no sistema: mantém o perfil atual e ajusta pessoa a pessoa.'}{' '}
-                              O cofre nunca entra por perfil pronto.
+                              O cofre e a conta Google nunca entram por perfil pronto.
                             </p>
                           </details>
                         </div>
@@ -1158,6 +1170,38 @@ export function AcessosPanel({
                         </div>
                       )}
                     </div>
+                    <div className="mt-3 border-t border-amber-200/70 pt-3">
+                      <b className="flex items-center gap-1.5 text-sm font-black text-amber-900">
+                        <KeyRound size={15} /> Conta Google do escritório
+                      </b>
+                      <p className="mt-1 text-[13px] font-normal leading-relaxed text-amber-900/80">
+                        Configurações › Integrações › Google: a conta onde Acervo, Documentos e
+                        Backup gravam. Ninguém ganha por perfil pronto nem em lote: é pessoa a
+                        pessoa. Também precisa ver Configurações para abrir a tela.
+                      </p>
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/70 px-3 py-2">
+                        <span className="text-[13px] font-semibold text-slate-700">
+                          Conta Google
+                          <span className="block text-xs font-normal text-slate-500">
+                            {estadoCadeadoGoogle(alvo) === 'mexer'
+                              ? `${primeiroNome(membro.name)} conecta, troca, testa e desconecta a conta.`
+                              : estadoCadeadoGoogle(alvo) === 'ver'
+                                ? `${primeiroNome(membro.name)} só vê a conta conectada e as pastas.`
+                                : `Trancado para ${primeiroNome(membro.name)}: a seção nem aparece.`}
+                          </span>
+                        </span>
+                        <Segmentado
+                          opcoes={[
+                            { valor: 'off' as const, rotulo: 'Trancado', cor: 'bg-slate-600 text-white' },
+                            { valor: 'ver' as const, rotulo: 'Só vê', cor: 'bg-sky-600 text-white' },
+                            { valor: 'mexer' as const, rotulo: 'Pode mexer', cor: 'bg-amber-600 text-white' },
+                          ]}
+                          valor={estadoCadeadoGoogle(alvo)}
+                          onChange={(novo) => alternarGoogle(novo)}
+                          rotuloGrupo="Conta Google do escritório"
+                        />
+                      </div>
+                    </div>
                   </div>
                 </section>
 
@@ -1293,6 +1337,14 @@ export function AcessosPanel({
                         </li>
                       )
                     })}
+                    <li>
+                      Conta Google do escritório:{' '}
+                      {estadoCadeadoGoogle(alvo) === 'mexer'
+                        ? 'conecta e mexe'
+                        : estadoCadeadoGoogle(alvo) === 'ver'
+                          ? 'só vê'
+                          : 'trancado'}
+                    </li>
                   </ul>
                 </div>
                 <div className="mt-3 border-t border-emerald-200/70 pt-2.5">
@@ -1416,8 +1468,8 @@ export function AcessosPanel({
             </table>
           </div>
           <p className="mt-2 text-[13px] leading-relaxed text-slate-500">
-            Nenhum perfil pronto libera o cofre nem o cadastro de menor: cofre é pessoa a pessoa e o
-            menor continua desligado para todo mundo.
+            Nenhum perfil pronto libera o cofre, a conta Google nem o cadastro de menor: cofre e
+            conta Google são pessoa a pessoa e o menor continua desligado para todo mundo.
           </p>
         </section>
       )}
@@ -1450,8 +1502,8 @@ export function AcessosPanel({
               </p>
               <p className="mt-2 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] font-semibold leading-relaxed text-amber-900">
                 <Lock size={15} className="mt-0.5 shrink-0" />
-                O cofre não entra no lote: ninguém ganha cofre novo aqui, e quem já tem cofre mantém
-                o que tem. Cofre se libera pessoa a pessoa, na aba “Ajustar uma pessoa”.
+                Cofre e conta Google não entram no lote: ninguém ganha acesso novo aqui, e quem já
+                tem mantém o que tem. Liberam-se pessoa a pessoa, na aba “Ajustar uma pessoa”.
               </p>
               <p className="mt-2 rounded-xl bg-emerald-50 p-3 text-[13px] font-semibold leading-relaxed text-emerald-900">
                 {resumoFrase(alvoSemCofre(alvo))}
@@ -1677,7 +1729,7 @@ export function AcessosPanel({
             <>
               <p className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] font-semibold leading-relaxed text-amber-900">
                 <Lock size={15} className="mt-0.5 shrink-0" />
-                Cofre fora do lote: ninguém ganha cofre novo e cada pessoa mantém o cofre que já tem.
+                Cofre e conta Google fora do lote: ninguém ganha acesso novo e cada pessoa mantém o que já tem.
               </p>
               <ul className="mt-2 space-y-1.5 text-[13px] leading-relaxed text-slate-600">
                 {varios.map((id) => {

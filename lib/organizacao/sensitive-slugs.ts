@@ -16,6 +16,9 @@ export function isSensitiveSlug(slug: string): boolean {
   if (ehSlugCofre(slug) || slug.startsWith('vault.')) return true
   if (slug === 'members.manage') return true
   if (slug.startsWith('backup.')) return true
+  // Conta Google do escritório: conectar/trocar/desconectar muda onde
+  // Acervo, Documentos e Backup gravam; ver expõe conta e pastas.
+  if (slug.startsWith('integrations.google.')) return true
   if (slug.startsWith('users.')) return true
   if (slug === 'settings.update' || slug === 'audit.delete') return true
   return false

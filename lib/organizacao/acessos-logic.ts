@@ -23,6 +23,11 @@
  *   venha de onde vier (perfil pronto, área ou cadeado): `ganhosSensiveis`.
  * - Cofre (`vault.*`) nunca entra em aplicar-a-vários: no lote cada pessoa
  *   mantém o cofre que já tem e ninguém ganha cofre novo (`alvoParaLote`).
+ * - Conta Google do escritório (`integrations.google.read/.connect`):
+ *   mesmo desenho do cofre — cadeado pessoa a pessoa, fora de perfil
+ *   pronto e fora do lote (preservada, nunca concedida/retirada em lote).
+ *   Fora do CATALOGO_SLUGS de propósito: entrar no catálogo faria todo
+ *   aplicar-acesso revogar/conceder junto do nível de uma área.
  */
 
 export const MINOR_SLUG = 'clients.minor.read'
@@ -606,6 +611,56 @@ export function estadoCadeadoCofre(
   return 'off'
 }
 
+/** Conta Google do escritório (Configurações › Integrações › Google). */
+export const GOOGLE_READ_SLUG = 'integrations.google.read'
+export const GOOGLE_CONNECT_SLUG = 'integrations.google.connect'
+export const GOOGLE_SLUGS = [GOOGLE_READ_SLUG, GOOGLE_CONNECT_SLUG] as const
+export const ehSlugGoogle = (slug: string) =>
+  slug === GOOGLE_READ_SLUG || slug === GOOGLE_CONNECT_SLUG
+
+export type EstadoCadeadoGoogle = 'off' | 'ver' | 'mexer'
+
+/**
+ * Liga/desliga o cadeado da conta Google sobre o alvo. "Pode mexer"
+ * inclui "só vê" (quem conecta também vê status/pastas no servidor).
+ * Perfil pronto nunca liga isto: é concessão pessoa a pessoa.
+ */
+export function aplicarCadeadoGoogle(
+  alvoAtual: Iterable<string>,
+  estado: EstadoCadeadoGoogle
+): string[] {
+  const alvo = new Set(alvoAtual)
+  for (const s of GOOGLE_SLUGS) alvo.delete(s)
+  if (estado === 'ver' || estado === 'mexer') alvo.add(GOOGLE_READ_SLUG)
+  if (estado === 'mexer') alvo.add(GOOGLE_CONNECT_SLUG)
+  alvo.delete(MINOR_SLUG)
+  return Array.from(alvo).sort()
+}
+
+export function estadoCadeadoGoogle(efetivo: Iterable<string>): EstadoCadeadoGoogle {
+  const eff = new Set(efetivo)
+  if (eff.has(GOOGLE_CONNECT_SLUG)) return 'mexer'
+  if (eff.has(GOOGLE_READ_SLUG)) return 'ver'
+  return 'off'
+}
+
+/** Slugs Google existentes no catálogo GLOBAL de permissões (como o cofre). */
+export function slugsGoogleDoCatalogo(
+  linhas: Array<{ slug?: unknown }> | null | undefined
+): string[] {
+  return Array.from(
+    new Set((linhas || []).map((r) => String(r?.slug ?? '')).filter(ehSlugGoogle))
+  ).sort()
+}
+
+export function slugsGoogleFaltantes(
+  alvo: Iterable<string>,
+  existentesNoCatalogo: Iterable<string>
+): string[] {
+  const existentes = new Set(existentesNoCatalogo)
+  return Array.from(alvo).filter((slug) => ehSlugGoogle(slug) && !existentes.has(slug))
+}
+
 /** Acesso efetivo a partir de perfil + exceções (permitir/negar). */
 export function efetivoDe(
   perfilKeys: Iterable<string>,
@@ -808,6 +863,9 @@ export function traduzirSlug(slug: string): string {
       ? `Cadastrar/trocar segredo no cofre da área ${codigo}`
       : `Revelar segredo do cofre da área ${codigo}`
   }
+  if (slug === GOOGLE_READ_SLUG) return 'Ver a conta Google do escritório (status e pastas)'
+  if (slug === GOOGLE_CONNECT_SLUG)
+    return 'Conectar, trocar, testar e desconectar a conta Google do escritório'
   if (slug === 'members.manage') return 'Gerenciar quem entra nas organizações'
   if (slug === 'backup.create') return 'Fazer cópia de segurança'
   if (slug === 'doc_generation.create') return 'Gerar documentos a partir de modelos'
@@ -893,7 +951,7 @@ export async function aplicarAVarios<T extends { userId: number; atual: string[]
 /* ------------------------------------------------------------------ */
 
 export type GanhoSensivel = {
-  id: 'valores' | 'comissoes' | 'excluir' | 'usuarios' | 'cofre'
+  id: 'valores' | 'comissoes' | 'excluir' | 'usuarios' | 'cofre' | 'google'
   rotulo: string
   detalhe: string
   slugs: string[]
@@ -935,6 +993,13 @@ const SENSIVEIS: Array<{
     detalhe: 'passa a revelar (ou trocar) segredos guardados na ficha, com registro de cada revelação',
     teste: (s) => ehSlugCofre(s),
   },
+  {
+    id: 'google',
+    rotulo: 'Conta Google do escritório',
+    detalhe:
+      'passa a ver — ou a conectar, trocar e desconectar — a conta Google onde Acervo, Documentos e Backup gravam',
+    teste: (s) => ehSlugGoogle(s),
+  },
 ]
 
 /**
@@ -953,7 +1018,9 @@ export function ganhosSensiveis(referencia: Iterable<string>, alvo: Iterable<str
 
 /** Alvo sem nenhum slug de cofre (o lote nunca concede cofre). */
 export function alvoSemCofre(alvo: Iterable<string>): string[] {
-  return Array.from(new Set(alvo)).filter((s) => !ehSlugCofre(s) && s !== MINOR_SLUG).sort()
+  return Array.from(new Set(alvo))
+    .filter((s) => !ehSlugCofre(s) && !ehSlugGoogle(s) && s !== MINOR_SLUG)
+    .sort()
 }
 
 /**
@@ -962,8 +1029,10 @@ export function alvoSemCofre(alvo: Iterable<string>): string[] {
  * concedido nem retirado em lote).
  */
 export function alvoParaLote(alvoMontado: Iterable<string>, atualDaPessoa: Iterable<string>): string[] {
-  const cofreDeHoje = Array.from(new Set(atualDaPessoa)).filter(ehSlugCofre)
-  return Array.from(new Set([...alvoSemCofre(alvoMontado), ...cofreDeHoje])).sort()
+  const preservadosDeHoje = Array.from(new Set(atualDaPessoa)).filter(
+    (s) => ehSlugCofre(s) || ehSlugGoogle(s)
+  )
+  return Array.from(new Set([...alvoSemCofre(alvoMontado), ...preservadosDeHoje])).sort()
 }
 
 /** Barrinha do cartão de perfil pronto: quantas áreas em cada nível. */
@@ -1026,6 +1095,7 @@ export function compararPresets(a: Preset, b: Preset): LinhaComparacao[] {
     ['excluir', 'Cadeado · Excluir registros', rotuloCadeado(cadA.excluirEstado, 'Pode excluir'), rotuloCadeado(cadB.excluirEstado, 'Pode excluir')],
     ['menor', 'Cadeado · Cadastro de menor', 'Desligado', 'Desligado'],
     ['cofre', 'Cadeado · Cofre de segredos', 'Trancado (pessoa a pessoa)', 'Trancado (pessoa a pessoa)'],
+    ['google', 'Cadeado · Conta Google do escritório', 'Trancado (pessoa a pessoa)', 'Trancado (pessoa a pessoa)'],
   ]
   for (const [id, rotulo, va, vb] of cadeados) {
     linhas.push({ id: `cadeado-${id}`, rotulo, a: va, b: vb, diferente: va !== vb, cadeado: true })
@@ -1103,6 +1173,15 @@ export function frasesMudancas(
   const cofreDepois = depois.filter(ehSlugCofre)
   if (cofreDepois.some((s) => !cofreAntes.includes(s))) ganha.push('usar o cofre de segredos liberado')
   if (cofreAntes.some((s) => !cofreDepois.includes(s))) perde.push('usar parte do cofre de segredos')
+  const googleAntes = estadoCadeadoGoogle(antes)
+  const googleDepois = estadoCadeadoGoogle(depois)
+  if (googleAntes !== googleDepois) {
+    if (googleDepois === 'mexer') ganha.push('conectar e mexer na conta Google do escritório')
+    else if (googleDepois === 'ver' && googleAntes === 'off')
+      ganha.push('ver a conta Google do escritório')
+    else if (googleDepois === 'ver') perde.push('conectar e mexer na conta Google do escritório')
+    else perde.push('ver a conta Google do escritório')
+  }
   if (antes.includes(MINOR_SLUG) && !depois.includes(MINOR_SLUG)) {
     perde.push('ver o cadastro de menor (cadeado desligado para todo mundo)')
   }

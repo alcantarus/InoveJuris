@@ -7,6 +7,7 @@ import { Mail, Webhook, Key, Copy, CheckCircle2, AlertCircle } from 'lucide-reac
 import { toast } from 'sonner';
 import { useSettings } from '@/components/providers/SettingsProvider';
 import { BtnAcao } from '@/components/BtnAcao';
+import { GoogleIntegrationSection } from '@/components/settings/GoogleIntegrationSection';
 import { BTN_DANGER, BTN_DANGER_SOFT, BTN_ICON, BTN_OUTLINE, BTN_PRIMARY, BTN_SECONDARY_SM } from '@/lib/button-styles';
 
 // Fonte única das linhas da matriz, usada pela tabela desktop e pelos cards mobile.
@@ -101,6 +102,9 @@ export function IntegrationsApiTab() {
 
   return (
     <div className="space-y-4 sm:space-y-6">
+      {/* Integrações › Google: some sozinha para quem não tem permissão. */}
+      <GoogleIntegrationSection />
+
       <Card
         title="Configuração de E-mail (SMTP)"
         description="Configure o servidor para envio de e-mails do sistema."

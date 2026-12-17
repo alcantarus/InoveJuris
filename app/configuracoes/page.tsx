@@ -116,6 +116,15 @@ export default function SettingsPage() {
     };
   }, [navOpen, fecharNav]);
 
+  // Deep-link ?tab=<id> (ex.: retorno do consentimento Google cai em
+  // Integrações). Só aceita aba existente; o resto continua como estava.
+  useEffect(() => {
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    // Apelido antigo do retorno OAuth: a aba real é `integrations`.
+    const destino = tab === 'integracoes' ? 'integrations' : tab;
+    if (destino && tabs.some((t) => t.id === destino)) setActiveTab(destino);
+  }, []);
+
   if (loading) {
     return (
       <div className="flex min-h-dvh items-center justify-center px-4">
