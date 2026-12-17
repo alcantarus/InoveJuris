@@ -501,7 +501,7 @@ export function BirthdayCardGenerator({
             {/* Painel de Configuração (Esquerda) */}
             <div aria-hidden="true" className="mx-auto mt-2 h-1.5 w-12 shrink-0 rounded-full bg-slate-200 sm:hidden" />
             <div className="flex min-h-0 w-full flex-1 flex-col border-b border-[#e3e8f2] bg-white lg:h-full lg:w-[45%] lg:flex-none lg:border-b-0 lg:border-r">
-              <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#e3e8f2] p-5 sm:p-6 lg:p-8">
+              <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#e3e8f2] px-5 py-3 sm:p-6 lg:p-8">
                 <div>
                   <h3 className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-[#16263f] sm:text-2xl"><span aria-hidden="true" className="h-6 w-1 shrink-0 rounded-full bg-gradient-to-b from-blue-600 to-cyan-500" />Personalizar Cartão</h3>
                   <p className="mt-1 text-sm text-[#6f83a0]">Crie uma experiência única para {displayName}</p>
@@ -521,7 +521,7 @@ export function BirthdayCardGenerator({
                   <p className="font-medium">Preparando recursos...</p>
                 </div>
               ) : (
-                <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-5 custom-scrollbar sm:p-6 lg:space-y-8 lg:p-8">
+                <div className="min-h-0 flex-1 touch-pan-y space-y-5 overflow-y-auto overscroll-contain p-5 [-webkit-overflow-scrolling:touch] sm:p-6 lg:space-y-8 lg:p-8">
                   
                   {/* Nome do Cliente */}
                   <div className="space-y-3">
@@ -544,9 +544,9 @@ export function BirthdayCardGenerator({
               <div className="space-y-3">
                 <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
                   <ImageIcon className="w-4 h-4 text-blue-600" />
-                  <span>Escolha o Tema</span>
+                  <span>Escolha o Tema ({templates.length} modelos)</span>
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-2 lg:gap-4">
                   {templates.map((template) => (
                     <button
                       key={template.id}
@@ -613,7 +613,7 @@ export function BirthdayCardGenerator({
                   Modelos Sugeridos:
                 </div>
 
-                <div className="space-y-3 max-h-[250px] overflow-y-auto custom-scrollbar pr-2">
+                <div className="space-y-3 lg:max-h-[250px] lg:overflow-y-auto lg:pr-2">
                   {messages.map((msg, idx) => (
                     <div 
                       key={idx}
@@ -688,16 +688,16 @@ export function BirthdayCardGenerator({
 
 
         {/* Área de Preview (Direita) */}
-        <div className="relative flex min-h-0 w-full flex-col overflow-hidden bg-[#f3f7fb] lg:h-full lg:w-[60%]">
+        <div className="relative order-first flex h-[34dvh] min-h-[220px] w-full shrink-0 flex-col overflow-hidden bg-[#f3f7fb] sm:h-[38dvh] lg:order-none lg:h-full lg:min-h-0 lg:w-[60%]">
           {/* Background Pattern */}
           <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'radial-gradient(#2563eb 1px, transparent 1px)', backgroundSize: '24px 24px' }}></div>
           
-          <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto overscroll-contain p-5 sm:p-8 lg:p-12">
+          <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden p-3 sm:p-6 lg:overflow-y-auto lg:overscroll-contain lg:p-12">
             <div className="relative group">
               {/* O Cartão (O que será renderizado no PNG) */}
               <div
                 ref={cardRef}
-                className="relative flex aspect-square w-[min(500px,calc(100vw-3rem))] flex-col items-center justify-center overflow-hidden rounded-[18px] border border-[#e3e8f2] bg-white text-center shadow-[0_18px_42px_-20px_rgba(20,35,70,.28)]"
+                className="relative flex aspect-square h-full max-h-full w-auto max-w-[calc(100vw-2rem)] flex-col items-center justify-center overflow-hidden rounded-[18px] border border-[#e3e8f2] bg-white text-center shadow-[0_18px_42px_-20px_rgba(20,35,70,.28)] lg:h-auto lg:w-[min(500px,calc(100vw-3rem))]"
                 style={{
                   backgroundColor: '#ffffff'
                 }}
@@ -765,7 +765,7 @@ export function BirthdayCardGenerator({
             </div>
           </div>
           
-          <div className="shrink-0 p-4 text-center text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
+          <div className="hidden shrink-0 p-4 text-center text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 lg:block">
              Preview em tempo real • Alta resolução na exportação
           </div>
         </div>

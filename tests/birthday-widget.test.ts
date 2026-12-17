@@ -78,3 +78,15 @@ describe('Gerar Card em Contratos (salário-maternidade)', () => {
     expect(drawer).toContain("clientId={`maternity_${c.id}`}")
   })
 })
+
+describe('Gerar Card no celular (iOS)', () => {
+  it('prévia compacta não empurra os modelos e rolagem é fluida', () => {
+    expect(generator).toContain('order-first flex h-[34dvh]')
+    expect(generator).toContain('touch-pan-y')
+    expect(generator).toContain('[-webkit-overflow-scrolling:touch]')
+    expect(generator).toContain('grid grid-cols-3 gap-2.5 sm:grid-cols-4')
+    expect(generator).toContain('Escolha o Tema ({templates.length} modelos)')
+    expect(generator).toContain('lg:max-h-[250px] lg:overflow-y-auto')
+    expect(generator).not.toContain('w-[min(500px,calc(100vw-3rem))] flex-col')
+  })
+})
