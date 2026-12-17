@@ -129,13 +129,13 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
       icon: Wallet,
       title: 'Financeiro',
       description: 'Receitas, despesas e recebíveis em tempo real.',
-      gradient: 'from-emerald-500 to-teal-400',
+      gradient: 'from-blue-600 to-cyan-500',
     },
     {
       icon: Users,
       title: 'Parceiros',
       description: 'Cadastro, documentos e relacionamento ágil.',
-      gradient: 'from-sky-500 to-indigo-400',
+      gradient: 'from-blue-600 to-cyan-500',
     },
   ]
 
@@ -426,7 +426,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
       {/* About Modal */}
       <AnimatePresence>
         {isAboutOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
+          <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
             <motion.div 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -438,39 +438,29 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl"
+              className="relative flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-[#e3e8f2] bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_24px_60px_-24px_rgba(20,35,70,.35)] sm:max-h-[calc(100dvh-2rem)] sm:rounded-[24px] sm:pb-0"
               role="dialog"
               aria-modal="true"
               aria-label="Sobre o InoveJuris"
             >
               {/* Header */}
-              <div className="relative h-32 shrink-0 sm:h-36 overflow-hidden bg-gradient-to-br from-[#2563eb] via-[#0ea5e9] to-[#22d3ee]">
-                <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-white/20 blur-3xl" />
-                <div className="absolute -bottom-20 -left-12 h-40 w-40 rounded-full bg-blue-950/20 blur-3xl" />
-                <div className="relative z-10 flex h-full items-center justify-between gap-3 px-5 sm:px-8">
-                  <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-                    <div className="relative flex h-12 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1.5 shadow-lg sm:h-14 sm:w-28">
-                      <Image
-                        src={settings.office_logo || '/logo-alcantara.png'}
-                        alt="Logomarca do escritório licenciado"
-                        fill
-                        className="object-contain p-1"
-                        referrerPolicy="no-referrer"
-                      />
-                    </div>
+              <div className="relative shrink-0 overflow-hidden bg-gradient-to-r from-blue-600 to-cyan-500">
+                <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-white/50 sm:hidden" aria-hidden="true" />
+                <div className="relative z-10 flex items-center justify-between gap-3 px-5 py-6 sm:px-8 sm:py-8">
+                  <div className="flex min-w-0 items-center">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <h2 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
+                        <h2 className="text-3xl font-extrabold leading-none tracking-tight text-white sm:text-4xl">
                           Inove<span className="text-cyan-100">Juris</span>
                         </h2>
-                        <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-white ring-1 ring-white/30 backdrop-blur">
+                        <span className="rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-bold tracking-wide text-white ring-1 ring-white/30">
                           v{APP_VERSION}
                         </span>
                       </div>
-                      <p className="mt-0.5 truncate text-[10px] font-medium uppercase tracking-[0.18em] text-white/80 sm:text-[11px]">
+                      <p className="mt-2 truncate text-[11px] font-semibold uppercase tracking-[0.14em] text-white/90 sm:text-xs">
                         Sistema de Gestão Jurídica
                       </p>
-                      <span className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold text-white ring-1 ring-white/25 backdrop-blur">
+                      <span className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold text-white ring-1 ring-white/25 backdrop-blur">
                         <span className={cn('h-1.5 w-1.5 rounded-full', isProduction ? 'bg-emerald-300' : 'bg-amber-300')} />
                         {isProduction ? 'Produção' : 'Homologação'}
                       </span>
@@ -480,7 +470,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
                     type="button"
                     onClick={() => setIsAboutOpen(false)}
                     aria-label="Fechar janela Sobre"
-                    className="shrink-0 rounded-full bg-white/10 p-2 text-white/80 transition-colors hover:bg-white/20 hover:text-white"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-white/85 transition-colors hover:bg-white/20 hover:text-white"
                   >
                     <X size={18} />
                   </button>
@@ -488,9 +478,9 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
               </div>
 
               {/* Content */}
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#f7f9fc] p-4 sm:p-7">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#f3f7fb] p-4 sm:p-6">
                 {/* License */}
-                <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-sm sm:p-5">
+                <div className="rounded-[18px] border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_-18px_rgba(20,35,70,.25)] sm:p-5">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex min-w-0 items-center gap-4">
                       <div className="relative h-14 w-28 shrink-0 sm:h-16 sm:w-36">
@@ -503,14 +493,14 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
                         />
                       </div>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#2563eb]">
+                        <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#2563eb]">
                           <BadgeCheck size={13} /> Licenciado para
                         </div>
-                        <p className="mt-1 text-sm font-semibold text-slate-800">Escritório licenciado</p>
-                        <p className="text-xs text-slate-500">Uso autorizado do InoveJuris</p>
+                        <p className="mt-1 text-sm font-semibold text-[#16263f]">Escritório licenciado</p>
+                        <p className="text-xs text-[#6f83a0]">Uso autorizado do InoveJuris</p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1.5 self-start rounded-full bg-[#edf5ff] px-3 py-1.5 text-[11px] font-medium text-[#2563eb] sm:self-auto">
+                    <div className="flex items-center gap-1.5 self-start rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-semibold text-emerald-700 sm:self-auto">
                       <ShieldCheck size={13} /> Licença ativa
                     </div>
                   </div>
@@ -518,10 +508,10 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
 
                 {/* Intro + features */}
                 <div className="mt-5 flex items-start gap-3 px-1">
-                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-sm">
+                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-sm">
                     <Sparkles size={15} />
                   </div>
-                  <p className="text-sm leading-relaxed text-slate-600">
+                  <p className="text-sm leading-relaxed text-[#43597a]">
                     Uma plataforma completa para a rotina do escritório: processos, financeiro e clientes em um só lugar, com informações organizadas e acesso controlado.
                   </p>
                 </div>
@@ -532,13 +522,13 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
                     return (
                       <div
                         key={feature.title}
-                        className="group rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#cfe2ff] hover:shadow-md"
+                        className="group rounded-[18px] border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_-18px_rgba(20,35,70,.25)] transition-colors hover:border-[#cfe2ff]"
                       >
-                        <div className={`mb-3 flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-sm ${feature.gradient}`}>
+                        <div className={`mb-3 flex h-9 w-9 items-center justify-center rounded-[10px] bg-gradient-to-br text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] ${feature.gradient}`}>
                           <Icon size={17} />
                         </div>
-                        <p className="text-sm font-semibold text-slate-800">{feature.title}</p>
-                        <p className="mt-1 text-xs leading-relaxed text-slate-500">{feature.description}</p>
+                        <p className="text-sm font-semibold text-[#16263f]">{feature.title}</p>
+                        <p className="mt-1 text-xs leading-relaxed text-[#6f83a0]">{feature.description}</p>
                       </div>
                     )
                   })}
@@ -546,44 +536,44 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
 
                 {/* Developer + Support */}
                 <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5 shadow-sm">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
+                  <div className="rounded-[18px] border border-[#e3e8f2] bg-white p-5 shadow-[0_10px_30px_-18px_rgba(20,35,70,.25)]">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#8aa0bb]">
                       Desenvolvido por
                     </p>
                     <div className="mt-4 flex items-center gap-3">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 text-sm font-bold text-white shadow-md">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-sm font-extrabold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
                         IT
                       </div>
                       <div>
-                        <p className="text-sm font-bold text-slate-800">Inove Tecnologia</p>
-                        <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
+                        <p className="text-sm font-bold text-[#16263f]">Inove Tecnologia</p>
+                        <p className="mt-0.5 flex items-center gap-1 text-xs text-[#6f83a0]">
                           <MapPin size={12} /> Barreiras - Bahia
                         </p>
                       </div>
                     </div>
-                    <div className="mt-4 flex items-center gap-3 border-t border-slate-100 pt-4">
-                      <UserCog size={16} className="shrink-0 text-slate-400" />
+                    <div className="mt-4 flex items-center gap-3 border-t border-[#e3e8f2] pt-4">
+                      <UserCog size={16} className="shrink-0 text-[#8aa0bb]" />
                       <div>
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#8aa0bb]">
                           Responsável
                         </p>
-                        <p className="text-sm font-medium text-slate-700">Anderson Alcântara Silva</p>
+                        <p className="text-sm font-medium text-[#16263f]">Anderson Alcântara Silva</p>
                       </div>
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5 shadow-sm">
-                    <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-600">
+                  <div className="rounded-[18px] border border-[#e3e8f2] bg-white p-5 shadow-[0_10px_30px_-18px_rgba(20,35,70,.25)]">
+                    <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#2563eb]">
                       <MessageCircle size={13} /> Suporte técnico
                     </p>
-                    <p className="mt-3 text-sm leading-relaxed text-slate-600">
+                    <p className="mt-3 text-sm leading-relaxed text-[#43597a]">
                       Precisa de ajuda? Fale diretamente com o nosso time.
                     </p>
                     <a
                       href={supportPhoneHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-4 flex items-center justify-between gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 px-4 py-3 text-white shadow-md transition-all hover:brightness-110"
+                      className="mt-4 flex items-center justify-between gap-2 min-h-[44px] rounded-[12px] bg-emerald-600 px-4 py-3 text-white shadow-[0_10px_24px_-12px_rgba(5,150,105,.65)] transition-colors hover:bg-emerald-700"
                     >
                       <span className="flex items-center gap-2 text-sm font-semibold">
                         <MessageCircle size={17} /> WhatsApp
@@ -593,7 +583,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
                     <button
                       type="button"
                       onClick={handleCopyPhone}
-                      className={cn(BTN_OUTLINE, 'mt-3 w-full')}
+                      className={cn(BTN_OUTLINE, 'mt-3 min-h-[44px] w-full rounded-[12px]')}
                     >
                       {copiedPhone ? <Check size={14} /> : <Copy size={14} />}
                       {copiedPhone ? 'Telefone copiado!' : 'Copiar telefone'}
@@ -603,12 +593,12 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
               </div>
 
               {/* Footer */}
-              <div className="shrink-0 border-t border-[#e3e8f2] bg-white px-5 py-3 sm:px-8">
+              <div className="shrink-0 border-t border-[#e3e8f2] bg-[#f9fbfe] px-5 py-3 sm:px-8">
                 <div className="flex flex-col items-center justify-between gap-1.5 sm:flex-row">
-                  <p className="font-mono text-[10px] text-slate-400">
+                  <p className="text-[10px] font-medium text-[#8aa0bb]">
                     v{APP_VERSION} · build {BUILD_HASH} · {formatBuildDate(BUILD_DATE)}
                   </p>
-                  <p className="text-[10px] text-slate-400">© 2026 Inove Tecnologia</p>
+                  <p className="text-[10px] text-[#8aa0bb]">© 2026 Inove Tecnologia</p>
                 </div>
               </div>
             </motion.div>

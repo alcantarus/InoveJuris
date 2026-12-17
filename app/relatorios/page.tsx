@@ -33,14 +33,13 @@ import DashboardLayout from '../dashboard-layout'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { BtnAcao } from '@/components/BtnAcao'
 import { cn, formatDate, formatCurrency, formatPercent } from '@/lib/utils'
-import { filterEffectiveReceipts } from '@/lib/payments'
 import { usePrivacy } from '@/components/providers/PrivacyProvider'
 import { useAuth } from '@/lib/auth'
 import { buildGpsPaymentPayload } from '@/lib/gps-payment'
-import { commissionReportStatus } from '@/lib/commission-report'
 import { TruncationNotice } from '@/components/TruncationNotice'
 import { FINANCIAL_LIST_CAP, applyCap, truncationMessage } from '@/lib/truncation'
-import { idFilterArg, parseReportPage } from '@/lib/reports'
+import { idFilterArg, parseReportPage, reportRowKey, installmentTypeLabel, reportErrorMessage, } from '@/lib/reports'
+import { awaitSessionReady, getSessionOrganizationId } from '@/lib/session-token'
 
 interface ChildbirthReportItem {
   id: number
@@ -102,7 +101,7 @@ interface ReportColumn {
 }
 
 const SYNAPSE_CARD =
-  'rounded-2xl border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]'
+  'rounded-[18px] border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]'
 
 // Chaves de privacidade exibidas pelos relatórios sensíveis (mesmas usadas nas células).
 const PRIVACY_KEYS_BY_REPORT: Partial<Record<ReportType, string[]>> = {
@@ -133,6 +132,7 @@ const ReportCardField = ({ label, value }: { label: string; value: React.ReactNo
 
 interface RecebimentoItem {
   id: number
+  typeLabel?: string
   date: string
   clientName: string
   description: string
@@ -231,6 +231,17 @@ const ProcessProgressBar = ({ generated, paid }: { generated: boolean, paid: boo
   )
 }
 
+const SubtotalStrip = ({ items, visible }: { items: { label: string; value: number }[]; visible: boolean }) => (
+  <div className="flex flex-wrap gap-2" aria-label="Subtotais por tipo">
+    {items.map(item => (
+      <span key={item.label} className="inline-flex items-center gap-1.5 rounded-full border border-[#e3e8f2] bg-[#f9fbfe] px-3 py-1.5 text-[11px] font-semibold text-[#16263f]">
+        <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{item.label}</span>
+        {formatCurrency(item.value, visible)}
+      </span>
+    ))}
+  </div>
+)
+
 function RelatoriosPageContent() {
   const { isVisible, toggleVisibility } = usePrivacy()
   const { activeOrganizationId, demoMode } = useAuth()
@@ -264,7 +275,6 @@ function RelatoriosPageContent() {
   const [gpsData, setGpsData] = useState<any[]>([]) // Adicionado estado para GPS
   const [gpsFilter, setGpsFilter] = useState<'all' | 'paid' | 'unpaid' | 'financed' | 'normal' | 'divergence'>('all')
   const [recebimentosData, setRecebimentosData] = useState<RecebimentoItem[]>([])
-  const [rawRecebimentosData, setRawRecebimentosData] = useState<any[]>([])
   const [recebimentosStartDate, setRecebimentosStartDate] = useState(() => {
     const now = new Date()
     return new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0]
@@ -293,56 +303,21 @@ function RelatoriosPageContent() {
   const [selectedGps, setSelectedGps] = useState<any>(null)
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc')
   const [loading, setLoading] = useState(true)
+  const [reportErrors, setReportErrors] = useState<Partial<Record<ReportType, string>>>({})
+  const fetchSeqRef = useRef(0)
 
-  // Filter raw data when filter or raw data changes
-  useEffect(() => {
-    if (recebimentosServerRef.current) return
-    if (rawRecebimentosData.length > 0) {
-      // Recebimento estornado não é receita: nem a entrada original nem a
-      // reversão entram no relatório. Sem isso, o estorno (gravado com valor
-      // positivo) era somado ao total e o recebimento original continuava
-      // listado, inflando o período.
-      const effectiveReceipts = filterEffectiveReceipts(rawRecebimentosData)
-
-      const processed: RecebimentoItem[] = effectiveReceipts
-        .filter((item: any) => {
-          if (!recebimentosTagFilter) return true;
-          const tags = item.installments?.contracts?.clients?.tags || [];
-          return tags.some((t: string) => t.toLowerCase().includes(recebimentosTagFilter.toLowerCase()));
-        })
-        .map((item: any) => {
-          const clientName = item.installments?.contracts?.clients?.name || 'Cliente Avulso / Não informado'
-          const installmentNum = item.installments?.installmentNumber
-          const processNum = item.installments?.contracts?.processNumber
-          
-          let defaultDesc = 'Recebimento de Parcela'
-          if (installmentNum && processNum) {
-            defaultDesc = `Parcela ${installmentNum} - Processo ${processNum}`
-          } else if (installmentNum) {
-            defaultDesc = `Parcela ${installmentNum}`
-          }
-
-          return {
-            id: item.id,
-            date: item.payment_date,
-            clientName: clientName,
-            description: item.description || defaultDesc,
-            accountName: item.bank_accounts?.name || 'Conta não informada',
-            categoryName: item.financial_categories?.name || 'Receitas de Contratos',
-            amount: Number(item.amount || 0)
-          }
-        })
-
-      processed.sort((a, b) => {
-        const dateA = new Date(a.date).getTime()
-        const dateB = new Date(b.date).getTime()
-        return sortOrder === 'asc' ? dateA - dateB : dateB - dateA
-      })
-      setRecebimentosData(processed)
-    } else {
-      setRecebimentosData([])
-    }
-  }, [rawRecebimentosData, recebimentosTagFilter, sortOrder])
+  // Escopo único de todos os relatórios: espera a sessão, environment da
+  // base em uso (produção × homologação) + organization da sessão.
+  const reportScope = async () => {
+    await awaitSessionReady()
+    const organizationId = getSessionOrganizationId() || activeOrganizationId
+    if (!organizationId) throw new Error('Organização ativa não identificada na sessão. Saia e entre novamente para ver os relatórios.')
+    return { environment: demoMode ? 'test' : 'production', organizationId }
+  }
+  const setReportError = (report: ReportType, error: unknown) =>
+    setReportErrors(prev => ({ ...prev, [report]: reportErrorMessage(error) }))
+  const clearReportError = (report: ReportType) =>
+    setReportErrors(prev => { const next = { ...prev }; delete next[report]; return next })
 
   useEffect(() => {
     if (tab === 'gps') {
@@ -359,6 +334,18 @@ function RelatoriosPageContent() {
       setActiveReport('recebimentos')
     }
   }, [tab])
+
+  // Estado isolado por relatório: trocar de aba ou de escopo limpa TODAS as
+  // listas antes de buscar. Sem isso, linha de um relatório vazava para o
+  // topo do outro (chaves repetidas reaproveitavam a linha antiga).
+  useEffect(() => {
+    fetchSeqRef.current += 1
+    setChildbirthData([]); setDeadlineData([]); setBirthdayData([])
+    setCommissionData([]); setGpsData([]); setRecebimentosData([])
+setAReceberData([])
+    setServerTotals({}); setTruncatedReports({}); setReportErrors({})
+    setLoading(true)
+  }, [activeReport, activeOrganizationId, demoMode])
 
   useEffect(() => {
     if (activeReport === 'childbirth') {
@@ -377,195 +364,79 @@ function RelatoriosPageContent() {
       fetchAReceberData()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeReport, recebimentosStartDate, recebimentosEndDate, recebimentosAccountFilter, recebimentosTagFilter, aReceberStartDate, aReceberEndDate, aReceberShowAllPeriods, aReceberSearch, aReceberTagFilter, aReceberStatusFilter, gpsFilter])
+  }, [activeReport, activeOrganizationId, demoMode, recebimentosStartDate, recebimentosEndDate, recebimentosAccountFilter, recebimentosTagFilter, aReceberStartDate, aReceberEndDate, aReceberShowAllPeriods, aReceberSearch, aReceberTagFilter, aReceberStatusFilter, gpsFilter])
 
   const fetchRecebimentosData = async () => {
-    if (!isSupabaseConfigured) {
-      setLoading(false)
-      return
-    }
-
+    if (!isSupabaseConfigured) { setLoading(false); return }
+    const seq = ++fetchSeqRef.current
     try {
-      setLoading(true)
-
-      if (activeOrganizationId) {
-        const { data: rpcData, error: rpcError } = await supabase.rpc('app_report_recebimentos', {
-          p_environment: demoMode ? 'test' : 'production',
-          p_organization_id: activeOrganizationId,
-          p_start: recebimentosStartDate, p_end: recebimentosEndDate,
-          p_account_id: idFilterArg(recebimentosAccountFilter),
-          p_tag: recebimentosTagFilter || '',
-          p_limit: FINANCIAL_LIST_CAP, p_offset: 0,
-        })
-        const page = rpcError ? null : parseReportPage(rpcData)
-        if (page) {
-          recebimentosServerRef.current = true
-          setRecebimentosData(page.rows.map((item: any) => ({
-            id: item.id, date: item.payment_date,
-            clientName: item.client_name || 'Cliente Avulso / Não informado',
-            description: item.description || (item.installment_number
-              ? `Parcela ${item.installment_number}${item.process_number ? ` - Processo ${item.process_number}` : ''}`
-              : 'Recebimento de Parcela'),
-            accountName: item.account_name || 'Conta não informada',
-            categoryName: item.category_name || 'Receitas de Contratos',
-            amount: Number(item.amount || 0),
-          })))
-          setServerTotals(prev => ({ ...prev, recebimentos: page.totals }))
-          setTruncatedReports(prev => ({ ...prev, recebimentos: page.totalCount > page.rows.length }))
-          setLoading(false)
-          return
-        }
-      }
-      recebimentosServerRef.current = false
-      setServerTotals(prev => ({ ...prev, recebimentos: null }))
-
+      setLoading(true); clearReportError('recebimentos')
+      const { environment, organizationId } = await reportScope()
       if (accountsList.length === 0) {
         const { data: accs } = await supabase.from('bank_accounts').select('id, name')
-        if (accs) setAccountsList(accs)
+          .eq('environment', environment).eq('organization_id', organizationId)
+        if (accs && seq === fetchSeqRef.current) setAccountsList(accs)
       }
-
-      let query = supabase
-        .from('payments')
-        .select(`
-          id,
-          payment_date,
-          amount,
-          type,
-          description,
-          account_id,
-          category_id,
-          installment_id,
-          reverses_payment_id,
-          bank_accounts(id, name),
-          financial_categories(id, name),
-          installments(
-            id,
-            installmentNumber,
-            contracts(
-              id,
-              processNumber,
-              clients(
-                id,
-                name,
-                tags
-              )
-            )
-          )
-        `)
-        .gte('payment_date', recebimentosStartDate)
-        .lte('payment_date', recebimentosEndDate)
-
-      if (recebimentosAccountFilter !== 'all') {
-        query = query.eq('account_id', recebimentosAccountFilter)
-      }
-
-      const { data, error } = await query.limit(FINANCIAL_LIST_CAP + 1)
-
-      if (error) {
-        console.error('Error fetching payments in relatorios:', error)
-        throw error
-      }
-
-      const cappedRecebimentos = applyCap(data || [], FINANCIAL_LIST_CAP)
-      setRawRecebimentosData(cappedRecebimentos.rows)
-      setTruncatedReports(prev => ({ ...prev, recebimentos: cappedRecebimentos.truncated }))
+      const { data: rpcData, error: rpcError } = await supabase.rpc('app_report_recebimentos', {
+        p_environment: environment, p_organization_id: organizationId,
+        p_start: recebimentosStartDate, p_end: recebimentosEndDate,
+        p_account_id: idFilterArg(recebimentosAccountFilter),
+        p_tag: recebimentosTagFilter || '',
+        p_limit: FINANCIAL_LIST_CAP, p_offset: 0,
+      })
+      if (seq !== fetchSeqRef.current) return
+      const page = rpcError ? null : parseReportPage(rpcData)
+      if (!page) throw rpcError || new Error((rpcData as any)?.error || 'Relatório de recebimentos indisponível no banco. Rode o SQL de correção dos relatórios.')
+      recebimentosServerRef.current = true
+      setRecebimentosData(page.rows.map((item: any) => ({
+        id: item.id, date: item.payment_date,
+        typeLabel: item.type_label || installmentTypeLabel(item.installment_kind, item.expense_id),
+        clientName: item.client_name || 'Cliente Avulso / Não informado',
+        description: item.description || (item.installment_number
+          ? `Parcela ${item.installment_number}${item.process_number ? ` - Processo ${item.process_number}` : ''}`
+          : 'Recebimento de Parcela'),
+        accountName: item.account_name || 'Conta não informada',
+        categoryName: item.category_name || 'Receitas de Contratos',
+        amount: Number(item.amount || 0),
+      })))
+      setServerTotals(prev => ({ ...prev, recebimentos: page.totals }))
+      setTruncatedReports(prev => ({ ...prev, recebimentos: page.totalCount > page.rows.length }))
     } catch (error) {
-      console.error('Error fetching recebimentos:', error)
-    } finally {
-      setLoading(false)
-    }
+      if (seq === fetchSeqRef.current) { setRecebimentosData([]); setReportError('recebimentos', error) }
+    } finally { if (seq === fetchSeqRef.current) setLoading(false) }
   }
 
   const fetchAReceberData = async () => {
-    if (!isSupabaseConfigured) {
-      setLoading(false)
-      return
-    }
-
+    if (!isSupabaseConfigured) { setLoading(false); return }
+    const seq = ++fetchSeqRef.current
     try {
-      setLoading(true)
-
-      if (activeOrganizationId) {
-        const { data: rpcData, error: rpcError } = await supabase.rpc('app_report_a_receber', {
-          p_environment: demoMode ? 'test' : 'production',
-          p_organization_id: activeOrganizationId,
-          p_start: aReceberStartDate, p_end: aReceberEndDate,
-          p_show_all: aReceberShowAllPeriods,
-          p_search: aReceberSearch || '', p_tag: aReceberTagFilter || '',
-          p_status_filter: aReceberStatusFilter,
-          p_limit: FINANCIAL_LIST_CAP, p_offset: 0,
-        })
-        const page = rpcError ? null : parseReportPage(rpcData)
-        if (page) {
-          setAReceberData(page.rows.map((item: any) => ({
-            id: item.id, amount: item.amount, amountPaid: item.amount_paid,
-            dueDate: item.due_date, status: item.status,
-            installmentNumber: item.installment_number, contract_id: item.contract_id,
-            contracts: { processNumber: item.process_number, status: item.contract_status,
-              clients: { name: item.client_name, tags: item.client_tags } },
-          })))
-          setServerTotals(prev => ({ ...prev, 'a-receber': page.totals }))
-          setTruncatedReports(prev => ({ ...prev, 'a-receber': page.totalCount > page.rows.length }))
-          setLoading(false)
-          return
-        }
-      }
-      setServerTotals(prev => ({ ...prev, 'a-receber': null }))
-
-      let query = supabase
-        .from('installments')
-        .select(`
-          id,
-          amount,
-          amountPaid,
-          dueDate,
-          status,
-          installmentNumber,
-          contract_id,
-          contracts(
-            processNumber,
-            status,
-            clients(name, tags)
-          )
-        `)
-        .neq('status', 'Quitado')
-        .neq('status', 'Cancelada')
-        .neq('status', 'Reabsorvida')
-        .eq('is_excess', false)
-        .neq('contracts.status', 'Cancelado')
-
-      if (!aReceberShowAllPeriods) {
-        if (aReceberStartDate) {
-          query = query.gte('dueDate', aReceberStartDate)
-        }
-        if (aReceberEndDate) {
-          query = query.lte('dueDate', aReceberEndDate)
-        }
-      }
-
-      const { data, error } = await query
-        .order('dueDate', { ascending: true })
-        .limit(FINANCIAL_LIST_CAP + 1)
-
-      if (error) throw error
-
-      // Filtragem robusta: 
-      // 1. Remove contratos cancelados.
-      // 2. Remove parcelas sem contrato ou sem cliente vinculado (evita "Cliente Avulso").
-      const cappedAReceber = applyCap(data || [], FINANCIAL_LIST_CAP)
-      setTruncatedReports(prev => ({ ...prev, 'a-receber': cappedAReceber.truncated }))
-      const filteredData = cappedAReceber.rows.filter((item: any) => 
-        item.contracts && 
-        item.contracts.status !== 'Cancelado' && 
-        item.contracts.clients?.name
-      )
-
-      setAReceberData(filteredData || [])
+      setLoading(true); clearReportError('a-receber')
+      const { environment, organizationId } = await reportScope()
+      const { data: rpcData, error: rpcError } = await supabase.rpc('app_report_a_receber', {
+        p_environment: environment, p_organization_id: organizationId,
+        p_start: aReceberStartDate, p_end: aReceberEndDate,
+        p_show_all: aReceberShowAllPeriods,
+        p_search: aReceberSearch || '', p_tag: aReceberTagFilter || '',
+        p_status_filter: aReceberStatusFilter,
+        p_limit: FINANCIAL_LIST_CAP, p_offset: 0,
+      })
+      if (seq !== fetchSeqRef.current) return
+      const page = rpcError ? null : parseReportPage(rpcData)
+      if (!page) throw rpcError || new Error((rpcData as any)?.error || 'Relatório A Receber indisponível no banco. Rode o SQL de correção dos relatórios.')
+      setAReceberData(page.rows.map((item: any) => ({
+        id: item.id, amount: item.amount, amountPaid: item.amount_paid,
+        dueDate: item.due_date, status: item.status, kind: item.kind,
+        expense_id: item.expense_id, expense_type: item.expense_type,
+        typeLabel: item.type_label || installmentTypeLabel(item.kind, item.expense_id),
+        installmentNumber: item.installment_number, contract_id: item.contract_id,
+        contracts: { processNumber: item.process_number, status: item.contract_status,
+          clients: { name: item.client_name, tags: item.client_tags } },
+      })))
+      setServerTotals(prev => ({ ...prev, 'a-receber': page.totals }))
+      setTruncatedReports(prev => ({ ...prev, 'a-receber': page.totalCount > page.rows.length }))
     } catch (error) {
-      console.error('Error fetching A Receber data:', error)
-    } finally {
-      setLoading(false)
-    }
+      if (seq === fetchSeqRef.current) { setAReceberData([]); setReportError('a-receber', error) }
+    } finally { if (seq === fetchSeqRef.current) setLoading(false) }
   }
 
   const filteredAReceberData = useMemo(() => {
@@ -641,6 +512,7 @@ function RelatoriosPageContent() {
       return [
         { key: 'date', label: 'Data do Recebimento', cellClassName: 'font-medium text-slate-900', value: formatDate(item.date) },
         { key: 'client', label: 'Cliente / Parte', cellClassName: 'font-semibold text-slate-900', value: item.clientName },
+        { key: 'type', label: 'Tipo', cellClassName: '', value: <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-[#edf5ff] text-blue-700 border border-blue-200">{item.typeLabel || 'Honorários'}</span> },
         { key: 'description', label: 'Descrição / Título', cellClassName: 'text-slate-600', value: item.description },
         {
           key: 'account',
@@ -669,6 +541,7 @@ function RelatoriosPageContent() {
         { key: 'dueDate', label: 'Data Venc.', cellClassName: 'font-medium text-slate-900', value: formatDate(item.dueDate) },
         { key: 'client', label: 'Cliente / Contrato', cellClassName: 'font-semibold text-slate-900', value: item.contracts?.clients?.name || 'Cliente Avulso' },
         { key: 'process', label: 'Processo', cellClassName: 'text-slate-600', value: item.contracts?.processNumber || '-' },
+        { key: 'type', label: 'Tipo', cellClassName: '', value: <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-[#edf5ff] text-blue-700 border border-blue-200">{item.typeLabel || 'Honorários'}</span> },
         {
           key: 'tags',
           label: 'TAGs',
@@ -696,7 +569,7 @@ function RelatoriosPageContent() {
               "px-2 py-1 rounded-full text-[10px] font-medium",
               isOverdue ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-700"
             )}>
-              {isOverdue ? 'Atrasado' : 'Pendente'}
+              {item.status || (isOverdue ? 'Atrasada' : 'Aberto')}
             </span>
           )
         }
@@ -797,7 +670,7 @@ function RelatoriosPageContent() {
               <span className="min-w-0 break-words">{item.clientName}</span>
               <span className={cn(
                 "text-[10px] px-1.5 py-0.5 rounded-full font-bold uppercase shrink-0",
-                item.type === 'cliente' ? "bg-blue-100 text-blue-700" : "bg-purple-100 text-purple-700"
+                item.type === 'cliente' ? "bg-blue-100 text-blue-700" : "bg-cyan-50 text-cyan-700 border border-cyan-200"
               )}>
                 {item.type}
               </span>
@@ -822,7 +695,7 @@ function RelatoriosPageContent() {
                     ? 'bg-amber-100 text-amber-700'
                     : 'bg-slate-100 text-slate-700'
             }`}>
-              {item.daysRemaining === 0 ? 'É hoje! 🎉' : `Faltam ${item.daysRemaining} dias`}
+              {item.daysRemaining === 0 ? 'É hoje!' : `Faltam ${item.daysRemaining} dias`}
             </span>
           )
         }
@@ -839,11 +712,10 @@ function RelatoriosPageContent() {
           value: (
             <div className="min-w-0">
               <div className="font-medium text-slate-900 break-words">{item.clientName}</div>
-              {item.isFinanced ? (
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-rose-100 text-rose-700 mt-1">Financiado</span>
-              ) : (
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-100 text-slate-600 mt-1">Normal</span>
-              )}
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-[#edf5ff] text-blue-700 border border-blue-200 mt-1">
+                {item.source === 'despesa' ? `Despesa financiada${item.expense_type ? ` · ${item.expense_type}` : ''}` : item.source === 'guia' ? 'Guia GPS' : 'GPS'}
+                {item.isFinanced ? ' · Financiado' : ''}
+              </span>
             </div>
           )
         },
@@ -1041,103 +913,37 @@ function RelatoriosPageContent() {
   }, [sortOrder])
 
   const fetchGpsData = async () => {
-    if (!isSupabaseConfigured) {
-      setLoading(false)
-      return
-    }
-
+    if (!isSupabaseConfigured) { setLoading(false); return }
+    const seq = ++fetchSeqRef.current
     try {
-      setLoading(true)
-
-      if (activeOrganizationId) {
-        const { data: rpcData, error: rpcError } = await supabase.rpc('app_report_gps', {
-          p_environment: demoMode ? 'test' : 'production',
-          p_organization_id: activeOrganizationId,
-          p_filter: gpsFilter, p_limit: FINANCIAL_LIST_CAP, p_offset: 0,
-        })
-        const page = rpcError ? null : parseReportPage(rpcData)
-        if (page) {
-          setGpsData(page.rows.map((item: any) => ({
-            id: item.id,
-            clientName: item.client_name || 'Cliente não encontrado',
-            childbirthDate: item.childbirth_date,
-            gps_forecast_date: item.gps_forecast_date,
-            gpsGenerated: item.gps_generated || false,
-            gpsPaid: item.gps_paid || false,
-            gps_payment_date: item.gps_payment_date,
-            gps_value: Number(item.gps_value || 0),
-            gps_paid_value: Number(item.gps_paid_value || 0),
-            inss_protocol_number: item.inss_protocol_number,
-            isFinanced: item.is_financed || false,
-            status: item.status,
-          })))
-          setServerTotals(prev => ({ ...prev, gps: page.totals }))
-          setTruncatedReports(prev => ({ ...prev, gps: page.totalCount > page.rows.length }))
-          setLoading(false)
-          return
-        }
-      }
-      setServerTotals(prev => ({ ...prev, gps: null }))
-
-      const { data, error } = await supabase
-        .from('contracts')
-        .select('*, clients(name)')
-        .eq('environment', demoMode ? 'test' : 'production')
-        .eq('organization_id', activeOrganizationId)
-        .not('gps_forecast_date', 'is', null)
-
-      if (error) {
-        console.error('Supabase error:', error)
-        throw error
-      }
-
-      if (data) {
-        // Removemos a filtragem que excluía cancelados, pois você deseja que eles apareçam por último.
-        
-        const processedData = data.map((item: any) => ({
-          id: item.id,
-          clientName: item.clients?.name || 'Cliente não encontrado',
-          childbirthDate: item.childbirthDate,
-          gps_forecast_date: item.gps_forecast_date,
-          gpsGenerated: item.gpsGenerated || false,
-          gpsPaid: item.gpsPaid || false,
-          gps_payment_date: item.gps_payment_date,
-          gps_value: item.gps_value || 0,
-          gps_paid_value: item.gps_paid_value || 0,
-          inss_protocol_number: item.inssProtocol,
-          isFinanced: item.isFinanced || false,
-          status: item.status
-        }))
-
-        // Ordenação robusta (Case-Insensitive)
-        processedData.sort((a: any, b: any) => {
-          const getPriority = (item: any) => {
-            const status = item.status?.toUpperCase();
-            if (status === 'CANCELADO') return 3;
-            if (item.gpsPaid === true) return 2;
-            return 1; // PENDENTE
-          };
-
-          const priorityA = getPriority(a);
-          const priorityB = getPriority(b);
-
-          if (priorityA !== priorityB) {
-            return priorityA - priorityB;
-          }
-          
-          const dateA = new Date(a.gps_forecast_date || '9999-12-31').getTime();
-          const dateB = new Date(b.gps_forecast_date || '9999-12-31').getTime();
-          
-          return sortOrder === 'asc' ? dateA - dateB : dateB - dateA;
-        })
-
-        setGpsData(processedData)
-      }
+      setLoading(true); clearReportError('gps')
+      const { environment, organizationId } = await reportScope()
+      const { data: rpcData, error: rpcError } = await supabase.rpc('app_report_gps', {
+        p_environment: environment, p_organization_id: organizationId,
+        p_filter: gpsFilter, p_limit: FINANCIAL_LIST_CAP, p_offset: 0,
+      })
+      if (seq !== fetchSeqRef.current) return
+      const page = rpcError ? null : parseReportPage(rpcData)
+      if (!page) throw rpcError || new Error((rpcData as any)?.error || 'Relatório de GPS indisponível no banco. Rode o SQL de correção dos relatórios.')
+      setGpsData(page.rows.map((item: any) => ({
+        id: item.id, source: item.source || 'legado', expense_type: item.expense_type,
+        clientName: item.client_name || 'Cliente não encontrado',
+        childbirthDate: item.childbirth_date,
+        gps_forecast_date: item.gps_forecast_date,
+        gpsGenerated: item.gps_generated || false,
+        gpsPaid: item.gps_paid || false,
+        gps_payment_date: item.gps_payment_date,
+        gps_value: Number(item.gps_value || 0),
+        gps_paid_value: Number(item.gps_paid_value || 0),
+        inss_protocol_number: item.inss_protocol_number,
+        isFinanced: item.is_financed || false,
+        status: item.status,
+      })))
+      setServerTotals(prev => ({ ...prev, gps: page.totals }))
+      setTruncatedReports(prev => ({ ...prev, gps: page.totalCount > page.rows.length }))
     } catch (error) {
-      console.error('Error fetching GPS data:', error)
-    } finally {
-      setLoading(false)
-    }
+      if (seq === fetchSeqRef.current) { setGpsData([]); setReportError('gps', error) }
+    } finally { if (seq === fetchSeqRef.current) setLoading(false) }
   }
 
   const fetchBirthdayData = async () => {
@@ -1146,17 +952,20 @@ function RelatoriosPageContent() {
       return
     }
 
+    const seq = ++fetchSeqRef.current
     try {
-      setLoading(true)
-      
+      setLoading(true); clearReportError('birthdays')
+      const { environment, organizationId } = await reportScope()
       const [clientsRes, indicatorsRes] = await Promise.all([
         supabase
           .from('clients')
           .select('id, name, document, phone, birthDate')
+          .eq('environment', environment).eq('organization_id', organizationId)
           .not('birthDate', 'is', null),
         supabase
           .from('indicators')
           .select('id, name, cpf, phone, data_nascimento')
+          .eq('environment', environment).eq('organization_id', organizationId)
           .not('data_nascimento', 'is', null)
       ])
 
@@ -1165,7 +974,7 @@ function RelatoriosPageContent() {
 
       // Parceiros F1: relatório de aniversários só papel cliente.
       const { fetchRolesForPeople, filterByRoles } = await import('@/lib/clients')
-      const rolesMap = await fetchRolesForPeople((clientsRes.data || []).map((c: any) => c.id))
+      const rolesMap = await fetchRolesForPeople((clientsRes.data || []).map((c: any) => c.id), environment as any)
       const birthdayClients = filterByRoles((clientsRes.data || []).map((c: any) => ({
         ...c,
         roles: rolesMap ? (rolesMap.get(c.id) || []) : ['cliente'],
@@ -1216,52 +1025,18 @@ function RelatoriosPageContent() {
         return sortOrder === 'asc' ? dateA - dateB : dateB - dateA
       })
 
-      setBirthdayData(processedData)
+      if (seq === fetchSeqRef.current) setBirthdayData(processedData)
     } catch (error) {
-      console.error('Error fetching birthday data:', error)
-    } finally {
-      setLoading(false)
-    }
+      if (seq === fetchSeqRef.current) { setBirthdayData([]); setReportError('birthdays', error) }
+    } finally { if (seq === fetchSeqRef.current) setLoading(false) }
   }
 
   const fetchChildbirthData = async () => {
-    if (!isSupabaseConfigured) {
-      setLoading(false)
-      return
-    }
-
+    if (!isSupabaseConfigured) { setLoading(false); return }
+    const seq = ++fetchSeqRef.current
     try {
-      setLoading(true)
-
-      {
-        const { data: rpcData, error: rpcError } = await supabase.rpc('app_report_comissoes', {
-          p_environment: demoMode ? 'test' : 'production',
-          p_organization_id: activeOrganizationId,
-          p_limit: FINANCIAL_LIST_CAP, p_offset: 0,
-        })
-        const page = rpcError ? null : parseReportPage(rpcData)
-        if (page) {
-          setCommissionData(page.rows.map((item: any) => ({
-            id: item.id,
-            clientName: item.client_name || 'N/A',
-            productName: item.product_name || 'N/A',
-            indicatorName: item.indicator_name || 'Sem Indicador',
-            contractValue: Number(item.contract_value || 0),
-            base_comissao: Number(item.base_comissao || 0),
-            commissionPercent: Number(item.commission_percent || 0),
-            commissionValue: Number(item.commission_value || 0),
-            commissionPaidAmount: Number(item.commission_paid_amount || 0),
-            status: item.status,
-            contractDate: item.contract_date,
-          })))
-          setServerTotals(prev => ({ ...prev, commissions: page.totals }))
-          setTruncatedReports(prev => ({ ...prev, commissions: page.totalCount > page.rows.length }))
-          setLoading(false)
-          return
-        }
-      }
-      setServerTotals(prev => ({ ...prev, commissions: null }))
-
+      setLoading(true); clearReportError('childbirth')
+      const { environment, organizationId } = await reportScope()
       const { data, error } = await supabase
         .from('contracts')
         .select(`
@@ -1277,6 +1052,7 @@ function RelatoriosPageContent() {
             phone
           )
         `)
+        .eq('environment', environment).eq('organization_id', organizationId)
         .not('childbirthDate', 'is', null)
 
       if (error) throw error
@@ -1314,13 +1090,11 @@ function RelatoriosPageContent() {
           }
         })
 
-        setChildbirthData(sortChildbirthData(processedData, sortOrder))
+        if (seq === fetchSeqRef.current) setChildbirthData(sortChildbirthData(processedData, sortOrder))
       }
     } catch (error) {
-      console.error('Error fetching childbirth data:', error)
-    } finally {
-      setLoading(false)
-    }
+      if (seq === fetchSeqRef.current) { setChildbirthData([]); setReportError('childbirth', error) }
+    } finally { if (seq === fetchSeqRef.current) setLoading(false) }
   }
 
   const fetchDeadlineData = async () => {
@@ -1329,14 +1103,16 @@ function RelatoriosPageContent() {
       return
     }
 
+    const seq = ++fetchSeqRef.current
     try {
-      setLoading(true)
-      
+      setLoading(true); clearReportError('deadlines')
+      const { environment, organizationId } = await reportScope()
+      const scoped = (q: any) => q.eq('environment', environment).eq('organization_id', organizationId)
       const [deadlinesRes, processesRes, contractsRes, clientsRes] = await Promise.all([
-        supabase.from('process_deadlines').select('*'),
-        supabase.from('processes').select('id, number, client, client_id'),
-        supabase.from('contracts').select('processNumber, client_id'),
-        supabase.from('clients').select('id, name')
+        scoped(supabase.from('process_deadlines').select('*')),
+        scoped(supabase.from('processes').select('id, number, client, client_id')),
+        scoped(supabase.from('contracts').select('processNumber, client_id')),
+        scoped(supabase.from('clients').select('id, name'))
       ])
 
       if (deadlinesRes.error) throw deadlinesRes.error
@@ -1375,84 +1151,50 @@ function RelatoriosPageContent() {
           return sortOrder === 'asc' ? dateA - dateB : dateB - dateA
         })
 
-        setDeadlineData(processedData)
+        if (seq === fetchSeqRef.current) setDeadlineData(processedData)
       }
     } catch (error) {
-      console.error('Error fetching deadline data:', error)
-    } finally {
-      setLoading(false)
-    }
+      if (seq === fetchSeqRef.current) { setDeadlineData([]); setReportError('deadlines', error) }
+    } finally { if (seq === fetchSeqRef.current) setLoading(false) }
   }
 
   const fetchCommissionData = async () => {
-    if (!isSupabaseConfigured || !activeOrganizationId) {
-      setLoading(false)
-      return
-    }
-
+    if (!isSupabaseConfigured) { setLoading(false); return }
+    const seq = ++fetchSeqRef.current
     try {
-      setLoading(true)
-      
-      const { data, error } = await supabase
-        .from('contracts')
-        .select(`
-          id,
-          contractValue,
-          commissionPercent,
-          commissionValue,
-          commissionPaid,
-          status,
-          contractDate,
-          base_comissao,
-          clients (name),
-          indicators (name),
-          products (name)
-        `)
-        .not('commissionValue', 'eq', 0)
-        .eq('environment', demoMode ? 'test' : 'production')
-        .eq('organization_id', activeOrganizationId)
-        .limit(FINANCIAL_LIST_CAP + 1)
-
-      if (error) throw error
-
-      if (data) {
-        const cappedCommissions = applyCap(data, FINANCIAL_LIST_CAP)
-        setTruncatedReports(prev => ({ ...prev, commissions: cappedCommissions.truncated }))
-        const processedData: CommissionReportItem[] = cappedCommissions.rows.map((item: any) => {
-          // Calcula o saldo devedor para determinar se está quitado
-          const totalCommission = item.base_comissao * (item.commissionPercent / 100.0);
-          // Nota: Como não temos os pagamentos aqui facilmente, vamos assumir que o status original é o guia, 
-          // mas se o usuário quiser que o status mude dinamicamente, precisaríamos buscar os pagamentos.
-          // Por hora, vamos manter a lógica baseada no campo 'status' do contrato, 
-          // mas garantindo que se o status for 'Aberto' e o valor for zero, ele possa ser tratado.
-          
-          return {
-            id: item.id,
-            clientName: item.clients?.name || 'N/A',
-            productName: item.products?.name || 'N/A',
-            indicatorName: item.indicators?.name || 'Sem Indicador',
-            contractValue: item.contractValue || 0,
-            base_comissao: item.base_comissao || 0,
-            commissionPercent: item.commissionPercent || 0,
-            commissionValue: item.commissionValue || 0,
-            status: commissionReportStatus(item),
-            contractDate: item.contractDate
-          }
-        })
-
-        processedData.sort((a, b) => {
-          const dateA = new Date(a.contractDate).getTime()
-          const dateB = new Date(b.contractDate).getTime()
-          return sortOrder === 'asc' ? dateA - dateB : dateB - dateA
-        })
-
-        setCommissionData(processedData)
-      }
+      setLoading(true); clearReportError('commissions')
+      const { environment, organizationId } = await reportScope()
+      const { data: rpcData, error: rpcError } = await supabase.rpc('app_report_comissoes', {
+        p_environment: environment, p_organization_id: organizationId,
+        p_limit: FINANCIAL_LIST_CAP, p_offset: 0,
+      })
+      if (seq !== fetchSeqRef.current) return
+      const page = rpcError ? null : parseReportPage(rpcData)
+      if (!page) throw rpcError || new Error((rpcData as any)?.error || 'Relatório de comissões indisponível no banco. Rode o SQL de correção dos relatórios.')
+      const processedData: CommissionReportItem[] = page.rows.map((item: any) => ({
+        id: item.id,
+        clientName: item.client_name || 'N/A',
+        productName: item.product_name || 'N/A',
+        indicatorName: item.indicator_name || 'Sem Indicador',
+        contractValue: Number(item.contract_value || 0),
+        base_comissao: Number(item.base_comissao || 0),
+        commissionPercent: Number(item.commission_percent || 0),
+        commissionValue: Number(item.commission_value || 0),
+        commissionPaidAmount: Number(item.commission_paid_amount || 0),
+        status: item.status,
+        contractDate: item.contract_date,
+      }))
+      processedData.sort((a, b) => {
+        const dateA = new Date(a.contractDate).getTime()
+        const dateB = new Date(b.contractDate).getTime()
+        return sortOrder === 'asc' ? dateA - dateB : dateB - dateA
+      })
+      setCommissionData(processedData)
+      setServerTotals(prev => ({ ...prev, commissions: page.totals }))
+      setTruncatedReports(prev => ({ ...prev, commissions: page.totalCount > page.rows.length }))
     } catch (error) {
-      console.error('Error fetching commission data:', error)
-    } finally {
-      setLoading(false)
-    }
+      if (seq === fetchSeqRef.current) { setCommissionData([]); setReportError('commissions', error) }
+    } finally { if (seq === fetchSeqRef.current) setLoading(false) }
   }
 
   const [paymentDate, setPaymentDate] = useState('')
@@ -1540,6 +1282,16 @@ function RelatoriosPageContent() {
           <TruncationNotice message={truncationMessage(FINANCIAL_LIST_CAP)} />
         )}
 
+        {reportErrors[activeReport] && (
+          <div role="alert" className="rounded-[18px] border border-rose-200 bg-rose-50 p-4 flex items-start gap-3 text-rose-800">
+            <AlertCircle className="text-rose-500 shrink-0 mt-0.5" size={20} />
+            <div className="min-w-0">
+              <p className="text-sm font-bold">Não foi possível carregar este relatório.</p>
+              <p className="text-sm mt-0.5 break-words">{reportErrors[activeReport]}</p>
+            </div>
+          </div>
+        )}
+
         {!isSupabaseConfigured && (
           <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-center gap-3 text-amber-800">
             <AlertCircle className="text-amber-500 shrink-0" size={20} />
@@ -1553,14 +1305,14 @@ function RelatoriosPageContent() {
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3 sm:gap-4">
           <button
             onClick={() => setActiveReport('deadlines')}
-            className={`p-3 sm:p-4 rounded-2xl border text-left transition-all ${
+            className={`min-h-[44px] p-3 sm:p-4 rounded-[18px] border text-left transition-all ${
               activeReport === 'deadlines'
                 ? 'bg-blue-50 border-blue-200 ring-2 ring-blue-500/20'
                 : 'bg-white border-[#e3e8f2] hover:border-blue-200 hover:bg-[#f6faff]'
             }`}
           >
             <div className={`grid h-10 w-10 place-items-center rounded-[10px] mb-2 sm:mb-3 ${
-              activeReport === 'deadlines' ? 'bg-blue-200 text-blue-700' : 'bg-slate-100 text-slate-500'
+              activeReport === 'deadlines' ? 'bg-gradient-to-br from-blue-600 to-cyan-500 text-white' : 'bg-slate-100 text-slate-500'
             }`}>
               <Clock size={20} />
             </div>
@@ -1574,18 +1326,18 @@ function RelatoriosPageContent() {
 
           <button
             onClick={() => setActiveReport('childbirth')}
-            className={`p-3 sm:p-4 rounded-2xl border text-left transition-all ${
+            className={`min-h-[44px] p-3 sm:p-4 rounded-[18px] border text-left transition-all ${
               activeReport === 'childbirth'
-                ? 'bg-rose-50 border-rose-200 ring-2 ring-rose-500/20'
+                ? 'bg-[#edf5ff] border-blue-200 ring-2 ring-blue-500/20'
                 : 'bg-white border-[#e3e8f2] hover:border-rose-200 hover:bg-[#f6faff]'
             }`}
           >
             <div className={`grid h-10 w-10 place-items-center rounded-[10px] mb-2 sm:mb-3 ${
-              activeReport === 'childbirth' ? 'bg-rose-200 text-rose-700' : 'bg-slate-100 text-slate-500'
+              activeReport === 'childbirth' ? 'bg-gradient-to-br from-blue-600 to-cyan-500 text-white' : 'bg-slate-100 text-slate-500'
             }`}>
               <Baby size={20} />
             </div>
-            <h3 className={`font-bold ${activeReport === 'childbirth' ? 'text-rose-900' : 'text-slate-700'}`}>
+            <h3 className={`font-bold ${activeReport === 'childbirth' ? 'text-[#16263f]' : 'text-slate-700'}`}>
               Previsão de Partos
             </h3>
             <p className="hidden sm:block text-sm text-slate-500 mt-1">
@@ -1595,18 +1347,18 @@ function RelatoriosPageContent() {
 
           <button
             onClick={() => setActiveReport('birthdays')}
-            className={`p-3 sm:p-4 rounded-2xl border text-left transition-all ${
+            className={`min-h-[44px] p-3 sm:p-4 rounded-[18px] border text-left transition-all ${
               activeReport === 'birthdays'
-                ? 'bg-emerald-50 border-emerald-200 ring-2 ring-emerald-500/20'
+                ? 'bg-[#edf5ff] border-blue-200 ring-2 ring-blue-500/20'
                 : 'bg-white border-[#e3e8f2] hover:border-emerald-200 hover:bg-[#f6faff]'
             }`}
           >
             <div className={`grid h-10 w-10 place-items-center rounded-[10px] mb-2 sm:mb-3 ${
-              activeReport === 'birthdays' ? 'bg-emerald-200 text-emerald-700' : 'bg-slate-100 text-slate-500'
+              activeReport === 'birthdays' ? 'bg-gradient-to-br from-blue-600 to-cyan-500 text-white' : 'bg-slate-100 text-slate-500'
             }`}>
               <Gift size={20} />
             </div>
-            <h3 className={`font-bold ${activeReport === 'birthdays' ? 'text-emerald-900' : 'text-slate-700'}`}>
+            <h3 className={`font-bold ${activeReport === 'birthdays' ? 'text-[#16263f]' : 'text-slate-700'}`}>
               Aniversariantes
             </h3>
             <p className="hidden sm:block text-sm text-slate-500 mt-1">
@@ -1616,18 +1368,18 @@ function RelatoriosPageContent() {
 
           <button
             onClick={() => setActiveReport('commissions')}
-            className={`p-3 sm:p-4 rounded-2xl border text-left transition-all ${
+            className={`min-h-[44px] p-3 sm:p-4 rounded-[18px] border text-left transition-all ${
               activeReport === 'commissions'
-                ? 'bg-amber-50 border-amber-200 ring-2 ring-amber-500/20'
+                ? 'bg-[#edf5ff] border-blue-200 ring-2 ring-blue-500/20'
                 : 'bg-white border-[#e3e8f2] hover:border-amber-200 hover:bg-[#f6faff]'
             }`}
           >
             <div className={`grid h-10 w-10 place-items-center rounded-[10px] mb-2 sm:mb-3 ${
-              activeReport === 'commissions' ? 'bg-amber-200 text-amber-700' : 'bg-slate-100 text-slate-500'
+              activeReport === 'commissions' ? 'bg-gradient-to-br from-blue-600 to-cyan-500 text-white' : 'bg-slate-100 text-slate-500'
             }`}>
               <Coins size={20} />
             </div>
-            <h3 className={`font-bold ${activeReport === 'commissions' ? 'text-amber-900' : 'text-slate-700'}`}>
+            <h3 className={`font-bold ${activeReport === 'commissions' ? 'text-[#16263f]' : 'text-slate-700'}`}>
               Comissões
             </h3>
             <p className="hidden sm:block text-sm text-slate-500 mt-1">
@@ -1637,14 +1389,14 @@ function RelatoriosPageContent() {
 
           <button
             onClick={() => setActiveReport('gps')}
-            className={`p-3 sm:p-4 rounded-2xl border text-left transition-all ${
+            className={`min-h-[44px] p-3 sm:p-4 rounded-[18px] border text-left transition-all ${
               activeReport === 'gps'
                 ? 'bg-blue-50 border-blue-200 ring-2 ring-blue-500/20'
                 : 'bg-white border-[#e3e8f2] hover:border-blue-200 hover:bg-[#f6faff]'
             }`}
           >
             <div className={`grid h-10 w-10 place-items-center rounded-[10px] mb-2 sm:mb-3 ${
-              activeReport === 'gps' ? 'bg-blue-200 text-blue-700' : 'bg-slate-100 text-slate-500'
+              activeReport === 'gps' ? 'bg-gradient-to-br from-blue-600 to-cyan-500 text-white' : 'bg-slate-100 text-slate-500'
             }`}>
               <Calendar size={20} />
             </div>
@@ -1658,18 +1410,18 @@ function RelatoriosPageContent() {
 
           <button
             onClick={() => setActiveReport('recebimentos')}
-            className={`p-3 sm:p-4 rounded-2xl border text-left transition-all ${
+            className={`min-h-[44px] p-3 sm:p-4 rounded-[18px] border text-left transition-all ${
               activeReport === 'recebimentos'
-                ? 'bg-emerald-50 border-emerald-200 ring-2 ring-emerald-500/20'
+                ? 'bg-[#edf5ff] border-blue-200 ring-2 ring-blue-500/20'
                 : 'bg-white border-[#e3e8f2] hover:border-emerald-200 hover:bg-[#f6faff]'
             }`}
           >
             <div className={`grid h-10 w-10 place-items-center rounded-[10px] mb-2 sm:mb-3 ${
-              activeReport === 'recebimentos' ? 'bg-emerald-200 text-emerald-700' : 'bg-slate-100 text-slate-500'
+              activeReport === 'recebimentos' ? 'bg-gradient-to-br from-blue-600 to-cyan-500 text-white' : 'bg-slate-100 text-slate-500'
             }`}>
               <Receipt size={20} />
             </div>
-            <h3 className={`font-bold ${activeReport === 'recebimentos' ? 'text-emerald-900' : 'text-slate-700'}`}>
+            <h3 className={`font-bold ${activeReport === 'recebimentos' ? 'text-[#16263f]' : 'text-slate-700'}`}>
               Recebimentos
             </h3>
             <p className="hidden sm:block text-sm text-slate-500 mt-1">
@@ -1678,18 +1430,18 @@ function RelatoriosPageContent() {
           </button>
           <button
             onClick={() => setActiveReport('a-receber')}
-            className={`col-span-2 sm:col-span-1 p-3 sm:p-4 rounded-2xl border text-left transition-all ${
+            className={`col-span-2 sm:col-span-1 p-3 sm:p-4 rounded-[18px] border text-left transition-all ${
               activeReport === 'a-receber'
-                ? 'bg-amber-50 border-amber-200 ring-2 ring-amber-500/20'
+                ? 'bg-[#edf5ff] border-blue-200 ring-2 ring-blue-500/20'
                 : 'bg-white border-[#e3e8f2] hover:border-amber-200 hover:bg-[#f6faff]'
             }`}
           >
             <div className={`grid h-10 w-10 place-items-center rounded-[10px] mb-2 sm:mb-3 ${
-              activeReport === 'a-receber' ? 'bg-amber-200 text-amber-700' : 'bg-slate-100 text-slate-500'
+              activeReport === 'a-receber' ? 'bg-gradient-to-br from-blue-600 to-cyan-500 text-white' : 'bg-slate-100 text-slate-500'
             }`}>
               <Coins size={20} />
             </div>
-            <h3 className={`font-bold ${activeReport === 'a-receber' ? 'text-amber-900' : 'text-slate-700'}`}>
+            <h3 className={`font-bold ${activeReport === 'a-receber' ? 'text-[#16263f]' : 'text-slate-700'}`}>
               A Receber
             </h3>
             <p className="hidden sm:block text-sm text-slate-500 mt-1">
@@ -1791,7 +1543,7 @@ function RelatoriosPageContent() {
               )}
 
               {activeReport === 'recebimentos' && (
-                <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#e3e8f2] bg-white p-2 shadow-sm w-full sm:w-auto">
+                <div className="flex flex-wrap items-center gap-2 rounded-[18px] border border-[#e3e8f2] bg-white p-2 shadow-sm w-full sm:w-auto">
                   <div className="flex items-center gap-1 text-xs font-medium text-slate-600 px-1">
                     <span>De:</span>
                     <input
@@ -1937,7 +1689,7 @@ function RelatoriosPageContent() {
                 return (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                     {/* Card 1: Total Pendente */}
-                    <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#e3e8f2] shadow-sm flex items-center justify-between">
+                    <div className="bg-white p-4 sm:p-5 rounded-[18px] border border-[#e3e8f2] shadow-sm flex items-center justify-between">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 mb-1">
                           <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Total Pendente</span>
@@ -1960,7 +1712,7 @@ function RelatoriosPageContent() {
                     </div>
 
                     {/* Card 2: Vencendo Este Mês */}
-                    <div className="bg-white p-4 sm:p-5 rounded-2xl border border-blue-100 shadow-sm flex items-center justify-between">
+                    <div className="bg-white p-4 sm:p-5 rounded-[18px] border border-blue-100 shadow-sm flex items-center justify-between">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 mb-1">
                           <span className="text-xs font-semibold text-blue-600 uppercase tracking-wider block">Vencendo este mês</span>
@@ -1983,7 +1735,7 @@ function RelatoriosPageContent() {
                     </div>
 
                     {/* Card 3: Total em Atraso */}
-                    <div className="bg-white p-4 sm:p-5 rounded-2xl border border-rose-100 shadow-sm flex items-center justify-between">
+                    <div className="bg-white p-4 sm:p-5 rounded-[18px] border border-rose-100 shadow-sm flex items-center justify-between">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 mb-1">
                           <span className="text-xs font-semibold text-rose-500 uppercase tracking-wider block">Total em Atraso</span>
@@ -2006,7 +1758,7 @@ function RelatoriosPageContent() {
                     </div>
 
                     {/* Card 4: Residuais e Parciais */}
-                    <div className="bg-white p-4 sm:p-5 rounded-2xl border border-amber-100 shadow-sm flex items-center justify-between">
+                    <div className="bg-white p-4 sm:p-5 rounded-[18px] border border-amber-100 shadow-sm flex items-center justify-between">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 mb-1">
                           <span className="text-xs font-semibold text-amber-600 uppercase tracking-wider block">Saldos Residuais</span>
@@ -2031,8 +1783,14 @@ function RelatoriosPageContent() {
                 );
               })()}
 
-              {/* Innovative Filter Bar */}
-              <div className="space-y-3 rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-sm">
+              <SubtotalStrip visible={isVisible('reports_total_pendente')} items={[
+                { label: 'Honorários', value: serverTotals['a-receber']?.subtotal_honorarios ?? serverTotals['a-receber']?.honorarios ?? 0 },
+                { label: 'Reembolso GPS', value: serverTotals['a-receber']?.subtotal_gps ?? serverTotals['a-receber']?.gps ?? 0 },
+                { label: 'Despesas financiadas', value: serverTotals['a-receber']?.subtotal_despesas ?? serverTotals['a-receber']?.despesas ?? 0 },
+              ]} />
+
+              {/* Barra de filtros */}
+              <div className="space-y-3 rounded-[18px] border border-[#e3e8f2] bg-white p-4 shadow-sm">
                 <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
                   {/* Search Input */}
                   <div className="relative w-full flex-1 sm:max-w-md">
@@ -2135,7 +1893,7 @@ function RelatoriosPageContent() {
           {activeReport === 'recebimentos' && (
             <div className="p-4 sm:p-6 pb-2">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl">
-                <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-[#e3e8f2] flex items-center justify-between">
+                <div className="bg-white p-4 sm:p-5 rounded-[18px] shadow-sm border border-[#e3e8f2] flex items-center justify-between">
                   <div>
                     <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Total Recebido no Período</div>
                     <div className="text-xl sm:text-2xl font-bold text-emerald-600">
@@ -2146,7 +1904,7 @@ function RelatoriosPageContent() {
                     <Receipt size={22} />
                   </div>
                 </div>
-                <div className="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-[#e3e8f2] flex items-center justify-between">
+                <div className="bg-white p-4 sm:p-5 rounded-[18px] shadow-sm border border-[#e3e8f2] flex items-center justify-between">
                   <div>
                     <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Total de Lançamentos</div>
                     <div className="text-xl sm:text-2xl font-bold text-slate-900">
@@ -2158,6 +1916,13 @@ function RelatoriosPageContent() {
                   </div>
                 </div>
               </div>
+              <div className="mt-4">
+                <SubtotalStrip visible={isVisible('reports_recebimentos')} items={[
+                  { label: 'Honorários', value: serverTotals['recebimentos']?.subtotal_honorarios ?? serverTotals['recebimentos']?.honorarios ?? 0 },
+                  { label: 'Reembolso GPS', value: serverTotals['recebimentos']?.subtotal_gps ?? serverTotals['recebimentos']?.gps ?? 0 },
+                  { label: 'Despesas financiadas', value: serverTotals['recebimentos']?.subtotal_despesas ?? serverTotals['recebimentos']?.despesas ?? 0 },
+                ]} />
+              </div>
             </div>
           )}
 
@@ -2167,17 +1932,17 @@ function RelatoriosPageContent() {
                 <div className="p-4 sm:p-6 pb-2">
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     {[
-                      { title: 'Total Pendente', value: gpsKpis.totalPendente, color: '#f43f5e', active: true },
+                      { title: 'Total Pendente', value: gpsKpis.totalPendente, color: '#2563eb', active: true },
                       { title: 'Total Pago', value: gpsKpis.totalPago, color: '#10b981', active: false },
-                      { title: 'Total Geral', value: gpsKpis.totalGeral, color: '#6366f1', active: false }
+                      { title: 'Total Geral', value: gpsKpis.totalGeral, color: '#06b6d4', active: false }
                     ].map((item, index) => (
-                      <div key={index} className={`bg-white p-4 rounded-2xl shadow-sm border ${item.active ? 'border-blue-500 ring-1 ring-blue-500' : 'border-slate-200'} flex items-center justify-between`}>
+                      <div key={index} className={`bg-white p-4 rounded-[18px] shadow-sm border ${item.active ? 'border-blue-500 ring-1 ring-blue-500' : 'border-slate-200'} flex items-center justify-between`}>
                         <div className="flex flex-col">
                           <div className="text-xs font-medium text-slate-500 mb-1">{item.title}</div>
                           <div className="text-lg sm:text-xl font-bold text-slate-900">{formatCurrency(item.value, isVisible('reports_gps'))}</div>
                         </div>
-                        <div className="h-11 w-11 sm:h-12 sm:w-12 shrink-0">
-                          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+                        <div className="h-11 min-h-11 w-11 min-w-0 shrink-0 sm:h-12 sm:min-h-12 sm:w-12">
+                          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0} initialDimension={{ width: 44, height: 44 }}>
                             <PieChart>
                               <Pie
                                 data={[{ value: item.value }, { value: Math.max(0, gpsKpis.totalGps - item.value) }]}
@@ -2196,9 +1961,35 @@ function RelatoriosPageContent() {
                       </div>
                     ))}
                   </div>
+                  <div className="mt-4 space-y-2">
+                    <SubtotalStrip visible={isVisible('reports_gps')} items={[
+                      { label: 'Despesas pendentes', value: serverTotals['gps']?.despesas_pendente ?? 0 },
+                      { label: 'Despesas reembolsadas', value: serverTotals['gps']?.despesas_reembolsado ?? 0 },
+                      { label: 'Despesas total', value: serverTotals['gps']?.despesas_total ?? 0 },
+                    ]} />
+                    <SubtotalStrip visible={isVisible('reports_gps')} items={[
+                      { label: 'GPS', value: serverTotals['gps']?.despesa_gps_pendente ?? 0 },
+                      { label: 'Autenticação', value: serverTotals['gps']?.despesa_autenticacao_pendente ?? 0 },
+                      { label: 'Xerox', value: serverTotals['gps']?.despesa_xerox_pendente ?? 0 },
+                      { label: 'Deslocamento', value: serverTotals['gps']?.despesa_deslocamento_pendente ?? 0 },
+                      { label: 'Combustível', value: serverTotals['gps']?.despesa_combustivel_pendente ?? 0 },
+                      { label: 'Extrajudicial', value: serverTotals['gps']?.despesa_extrajudicial_pendente ?? 0 },
+                      { label: 'Outra', value: serverTotals['gps']?.despesa_outra_pendente ?? 0 },
+                    ]} />
+                  </div>
                 </div>
               );
             })()
+          )}
+
+          {activeReport === 'commissions' && serverTotals['commissions'] && (
+            <div className="px-4 sm:px-6 pb-2">
+              <SubtotalStrip visible={isVisible('reports_commissions')} items={[
+                { label: 'Comissão total', value: serverTotals['commissions']?.total_comissao ?? 0 },
+                { label: 'Pago', value: serverTotals['commissions']?.total_pago ?? 0 },
+                { label: 'Pendente', value: serverTotals['commissions']?.total_pendente ?? 0 },
+              ]} />
+            </div>
           )}
 
           <div className="ij-table-wrap syn-scroll overflow-x-auto">
@@ -2221,6 +2012,7 @@ function RelatoriosPageContent() {
                     <>
                       <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Data do Recebimento</th>
                       <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Cliente / Parte</th>
+                      <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Tipo</th>
                       <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Descrição / Título</th>
                       <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Conta Creditada</th>
                       <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Categoria</th>
@@ -2239,6 +2031,7 @@ function RelatoriosPageContent() {
                       <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Data Venc.</th>
                       <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Cliente / Contrato</th>
                       <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Processo</th>
+                      <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Tipo</th>
                       <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">TAGs</th>
                       <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Valor</th>
                       <th className="p-4 text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
@@ -2276,7 +2069,7 @@ function RelatoriosPageContent() {
                   )}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody key={`${activeReport}-${demoMode ? 'test' : 'production'}-${activeOrganizationId || 'sem-org'}`} className="divide-y divide-[#e8eef5]">
                 {loading ? (
                   <tr>
                     <td colSpan={7} className="p-8 text-center">
@@ -2286,19 +2079,21 @@ function RelatoriosPageContent() {
                   </tr>
                 ) : reportRows.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="p-8 text-center text-slate-500">
-                      Nenhum registro encontrado para este relatório.
+                    <td colSpan={9} className="p-10 text-center">
+                      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-dashed border-[#c9d8ec] bg-[#f6faff] text-blue-600"><BarChart3 size={20} /></div>
+                      <p className="mt-3 text-sm font-bold text-[#16263f]">Nenhum registro neste relatório</p>
+                      <p className="mt-1 text-xs text-[#6f83a0]">Ajuste os filtros ou o período para ver outros registros.</p>
                     </td>
                   </tr>
                 ) : (
-                  reportRows.map((item: any) => {
+                  reportRows.map((item: any, index: number) => {
                     const columns = getReportColumns(item)
                     return (
                       <motion.tr
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.15 }}
-                        key={item.id}
+                        key={reportRowKey(activeReport, item, index)}
                         className={cn(
                           "hover:bg-[#f6faff] transition-colors",
                           (activeReport === 'childbirth' && item.status?.toLowerCase().trim() === 'cancelado') ||
@@ -2325,12 +2120,14 @@ function RelatoriosPageContent() {
                 <p className="text-sm text-slate-500 mt-2">Carregando relatório...</p>
               </div>
             ) : reportRows.length === 0 ? (
-              <div className="p-8 text-center text-slate-500">
-                Nenhum registro encontrado para este relatório.
+              <div className="p-10 text-center">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-dashed border-[#c9d8ec] bg-[#f6faff] text-blue-600"><BarChart3 size={20} /></div>
+                <p className="mt-3 text-sm font-bold text-[#16263f]">Nenhum registro neste relatório</p>
+                <p className="mt-1 text-xs text-[#6f83a0]">Ajuste os filtros ou o período para ver outros registros.</p>
               </div>
             ) : (
-              reportRows.map((item: any) => (
-                <div key={item.id} className="p-4 space-y-3 transition-colors hover:bg-[#f6faff]">
+              reportRows.map((item: any, index: number) => (
+                <div key={reportRowKey(activeReport, item, index)} className="p-4 space-y-3 transition-colors hover:bg-[#f6faff]">
                   {getReportColumns(item).map((column) => (
                     <ReportCardField key={column.key} label={column.label} value={column.value} />
                   ))}
