@@ -1,12 +1,15 @@
 /**
  * Chave de migração rotina por rotina para a conexão Google do escritório.
  *
- * Rotinas migradas: comprovante de despesa financiada e Acervo manual
- * (Clientes, Documentos/modelos do fluxo antigo e Marketing).
+ * Rotinas migradas: comprovante de despesa financiada, Acervo manual
+ * (Clientes, Documentos/modelos do fluxo antigo e Marketing), documentos
+ * gerados (avulso, lote e retry) e versões de modelo do editor/upload.
  *
  * Ativação por tenant em variável do servidor, formato:
  *   GOOGLE_TENANT_COMPROVANTE_DESPESA=test:<organization_id>,production:<organization_id>
  *   GOOGLE_TENANT_ACERVO_MANUAL=test:<organization_id>,production:<organization_id>
+ *   GOOGLE_TENANT_DOCUMENTOS_GERADOS=test:<organization_id>,production:<organization_id>
+ *   GOOGLE_TENANT_MODELOS_VERSOES=test:<organization_id>,production:<organization_id>
  *
  * Regras sem exceção:
  * - tenant listado usa SOMENTE a conexão Google dele (environment +
@@ -42,6 +45,11 @@ export const ACERVO_MANUAL_DOC_TYPE_LEGADO = 'acervo_manual'
 export const ACERVO_MANUAL_DOC_TYPE_TENANT = 'acervo_manual_google_tenant'
 export const MODELO_DOC_TYPE_LEGADO = 'modelo'
 export const MODELO_DOC_TYPE_TENANT = 'modelo_google_tenant'
+export const DOCUMENTO_GERADO_DOC_TYPE_LEGADO = 'documento_gerado'
+export const DOCUMENTO_GERADO_DOC_TYPE_TENANT =
+  'documento_gerado_google_tenant'
+export const MODELO_VERSAO_DOC_TYPE_LEGADO = 'modelo_versao'
+export const MODELO_VERSAO_DOC_TYPE_TENANT = 'modelo_versao_google_tenant'
 
 export type GoogleRoutineRoute = 'tenant' | 'legado' | 'bloqueado'
 export type ComprovanteDespesaRoute = GoogleRoutineRoute
@@ -91,6 +99,32 @@ export function acervoManualRoute(
   return googleRoutineRoute(scope, env.GOOGLE_TENANT_ACERVO_MANUAL)
 }
 
+export function documentosGeradosRoute(
+  scope: GoogleRoutineScope,
+  env: NodeJS.ProcessEnv = process.env
+): GoogleRoutineRoute {
+  return googleRoutineRoute(scope, env.GOOGLE_TENANT_DOCUMENTOS_GERADOS)
+}
+
+export function modelosVersoesRoute(
+  scope: GoogleRoutineScope,
+  env: NodeJS.ProcessEnv = process.env
+): GoogleRoutineRoute {
+  return googleRoutineRoute(scope, env.GOOGLE_TENANT_MODELOS_VERSOES)
+}
+
+export function documentoGeradoDocType(route: 'tenant' | 'legado'): string {
+  return route === 'tenant'
+    ? DOCUMENTO_GERADO_DOC_TYPE_TENANT
+    : DOCUMENTO_GERADO_DOC_TYPE_LEGADO
+}
+
+export function modeloVersaoDocType(route: 'tenant' | 'legado'): string {
+  return route === 'tenant'
+    ? MODELO_VERSAO_DOC_TYPE_TENANT
+    : MODELO_VERSAO_DOC_TYPE_LEGADO
+}
+
 /**
  * Marcador gravado em files.document_type. Modelo preserva a identidade
  * 'modelo' com sufixo tenant; os demais uploads manuais viram
@@ -111,14 +145,18 @@ export function acervoManualDocType(
 export function isGoogleTenantFileMarker(documentType: string | null | undefined): boolean {
   return documentType === COMPROVANTE_DESPESA_DOC_TYPE_TENANT ||
     documentType === ACERVO_MANUAL_DOC_TYPE_TENANT ||
-    documentType === MODELO_DOC_TYPE_TENANT
+    documentType === MODELO_DOC_TYPE_TENANT ||
+    documentType === DOCUMENTO_GERADO_DOC_TYPE_TENANT ||
+    documentType === MODELO_VERSAO_DOC_TYPE_TENANT
 }
 
 /** Arquivo manual/comprovante gravado no legado: só organizações do Al. */
 export function isLegacyGoogleRoutineFile(documentType: string | null | undefined): boolean {
   return documentType === COMPROVANTE_DESPESA_DOC_TYPE_LEGADO ||
     documentType === ACERVO_MANUAL_DOC_TYPE_LEGADO ||
-    documentType === MODELO_DOC_TYPE_LEGADO
+    documentType === MODELO_DOC_TYPE_LEGADO ||
+    documentType === DOCUMENTO_GERADO_DOC_TYPE_LEGADO ||
+    documentType === MODELO_VERSAO_DOC_TYPE_LEGADO
 }
 
 export const MSG_COMPROVANTE_SEM_CONEXAO =
@@ -130,3 +168,13 @@ export const MSG_ACERVO_MANUAL_SEM_CONEXAO =
   'Este arquivo do Acervo grava na conta Google do escritório, que ' +
   'ainda não está conectada. Conecte em Configurações › Integrações › ' +
   'Google e tente de novo — nada foi gravado.'
+
+export const MSG_DOCUMENTOS_GERADOS_SEM_CONEXAO =
+  'O documento gerado grava na conta Google do escritório, que ainda ' +
+  'não está conectada. Conecte em Configurações › Integrações › Google ' +
+  'e use o reenvio ao Acervo — nada foi gravado no Drive.'
+
+export const MSG_MODELOS_VERSOES_SEM_CONEXAO =
+  'A versão do modelo grava na conta Google do escritório, que ainda ' +
+  'não está conectada. Conecte em Configurações › Integrações › Google ' +
+  'e tente de novo — nada foi gravado.'

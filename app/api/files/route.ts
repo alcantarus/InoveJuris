@@ -161,8 +161,8 @@ export async function POST(request: Request) {
     // com a chave da rotina ligada grava SOMENTE na conta Google dele;
     // desligada, o legado só vale para as organizações do Al; outro
     // escritório falha fechado (409, nunca 503 — 503 faria o
-    // storage-client cair para o Supabase). Documentos gerados, versões
-    // do editor e Backup ainda não usam esta rota/chave.
+    // storage-client cair para o Supabase). Documentos gerados e versões
+    // do editor têm chaves próprias no servidor; Backup ainda não.
     let token: string
     let rootFolderId: string
     let segmentos: string[]

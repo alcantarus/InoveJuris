@@ -34,17 +34,31 @@ describe('padrão único de gravação no Acervo', () => {
     ]
     for (const arquivo of gravadores) {
       const fonte = read(arquivo)
-      const chamadas = fonte.match(/folderPath\(\{[\s\S]*?\}\)/g) ?? []
+      const chamadas = fonte.match(/(?:folderPath|tenantAcervoSegments|resolveGoogleAcervoDrive)\(\{[\s\S]*?\}\)/g) ?? []
       expect(chamadas.length, arquivo).toBeGreaterThan(0)
-      for (const chamada of chamadas) {
-        expect(chamada, arquivo).toContain('organizationName:')
-      }
+      // A chamada ao resolvedor tem objeto aninhado (rota); o nome da
+      // organização precisa estar no gravador, não só no helper.
+      expect(fonte, arquivo).toContain('organizationName:')
       expect(fonte, arquivo).not.toContain("segmentos = [ctx.environment")
       // Sem a identidade da organização, a resolução da pasta não sabe
       // reaproveitar a existente nem provar colisão: sufixo voltaria.
-      expect(fonte, arquivo).toContain('organizationSegmentIndex:')
+      // Gravador direto declara o índice; quem usa o resolvedor central
+      // recebe o índice dele (0 tenant, 1 legado), conferido no helper.
+      if (fonte.includes('resolveGoogleAcervoDrive')) {
+        expect(fonte, arquivo).toContain('destino.organizationSegmentIndex')
+      } else {
+        expect(fonte, arquivo).toContain('organizationSegmentIndex:')
+      }
       expect(fonte, arquivo).toContain('organizationId:')
     }
+  })
+
+  it('resolvedor central mantém índice da organização por rota', () => {
+    const helper = read('lib/google/acervo-drive.ts')
+    expect(helper).toContain('segments: tenantAcervoSegments(pathParts)')
+    expect(helper).toContain('segments: folderPath(pathParts)')
+    expect(helper).toContain('organizationSegmentIndex: 0')
+    expect(helper).toContain('organizationSegmentIndex: 1')
   })
 
   it('download legado continua pelo índice, sem depender do caminho', () => {

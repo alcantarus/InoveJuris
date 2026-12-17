@@ -108,12 +108,12 @@ async function carregarAutorizado(
 }
 
 /**
- * Token certo para ESTE arquivo: comprovante/Acervo manual gravado na
- * conta do escritório (marcador no índice) usa a conexão do tenant,
- * mesmo se a chave de migração voltar ao legado depois. Arquivo dessas
- * rotinas gravado no legado só é acessível nas organizações do Al —
- * outro escritório nunca lê da conta do Al. Rotinas ainda não migradas
- * (documento gerado etc.) seguem o caminho atual até a vez delas.
+ * Token certo para ESTE arquivo: comprovante, Acervo manual, documento
+ * gerado e versão de modelo gravados na conta do escritório (marcador
+ * no índice) usam a conexão do tenant, mesmo se a chave de migração
+ * voltar ao legado depois. Arquivo dessas rotinas gravado no legado —
+ * inclusive documento/modelo antigo sem marcador — só é acessível nas
+ * organizações do Al; outro escritório nunca lê da conta do Al.
  */
 async function tokenDoArquivo(
   ctx: Awaited<ReturnType<typeof requireSessionContext>>,
@@ -123,7 +123,8 @@ async function tokenDoArquivo(
     return getGoogleAccessToken(scopeFromSessionContext(ctx))
   }
   if (
-    (row.module === 'contratos' || isLegacyGoogleRoutineFile(row.document_type)) &&
+    (row.module === 'contratos' || row.module === 'documentos' ||
+      isLegacyGoogleRoutineFile(row.document_type)) &&
     LEGADO_GOOGLE_ORGS[row.environment as 'production' | 'test'] !== row.organization_id
   ) {
     return fail(MSG_ACERVO_MANUAL_SEM_CONEXAO, 409)

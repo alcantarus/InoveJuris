@@ -1,0 +1,203 @@
+diff --git a/local-agent.js b/local-agent.js
+index 2f6cc02..267ebc0 100644
+--- a/local-agent.js
++++ b/local-agent.js
+@@ -2174,7 +2174,7 @@ async function sincronizarBackupsLocaisDrive(origem = 'periodico') {
+       .filter((nome) => {
+         const carimbo = carimboDeNomeBackup(nome);
+         if (!carimbo) return false;
+-        if (!/^backup-.*-(completo\.(dump|sql)|globais\.sql|storage\.zip)(\.enc)?$/.test(nome) && !nome.endsWith('-manifesto.json')) {
++        if (!/^backup-.*-(completo\.(dump|sql)|globais\.sql|storage\.zip)\.enc$/.test(nome) && !nome.endsWith('-manifesto.json')) {
+           return false;
+         }
+         const data = dataDoCarimbo(carimbo);
+@@ -2248,6 +2248,10 @@ async function sincronizarBackupsLocaisDrive(origem = 'periodico') {
+       } catch {
+         continue;
+       }
++      if (!tamanhoLocal) {
++        resumo.divergentes.push({ name: nome, local_size: 0, motivo: 'arquivo_vazio_nao_enviado' });
++        continue;
++      }
+       if (remoto) {
+         resumo.no_drive += 1;
+         if (remoto.size && Number(remoto.size) !== tamanhoLocal) {
+@@ -2629,7 +2633,10 @@ async function listarObjetosStorage(bucket, prefixo = '') {
+ 
+ function criarZipStorage(arquivos, destino, onProgress) {
+   return new Promise((resolve, reject) => {
+-    const output = fs.createWriteStream(destino);
++    // Nome final só depois do fechamento: um ZIP truncado/vazio nunca pode
++    // parecer artefato de backup nem ser recolhido pela reconciliação.
++    const destinoTmp = `${destino}.partial`;
++    const output = fs.createWriteStream(destinoTmp);
+     const archive = new ZipArchive({ zlib: { level: 9 } });
+     let settled = false;
+     const warnings = [];
+@@ -2646,12 +2653,24 @@ function criarZipStorage(arquivos, destino, onProgress) {
+     const fail = (error) => {
+       if (settled) return;
+       settled = true;
++      try { fs.unlinkSync(destinoTmp); } catch {}
+       reject(error);
+     };
+ 
+     output.on('close', () => {
+       if (settled) return;
+       settled = true;
++      try {
++        if (incluidos === 0 || archive.pointer() === 0) {
++          try { fs.unlinkSync(destinoTmp); } catch {}
++          reject(new Error('Storage: nenhum arquivo foi incluído no ZIP.'));
++          return;
++        }
++        fs.renameSync(destinoTmp, destino);
++      } catch (error) {
++        reject(error);
++        return;
++      }
+       resolve({ bytes: archive.pointer(), warnings, missing, incluidos });
+     });
+     output.on('error', fail);
+@@ -2943,6 +2962,41 @@ function chaveDaExecucao(meta) {
+   return `sched:${meta.schedule_id}:${String(meta.scheduled_for).slice(0, 16)}`;
+ }
+ 
++/**
++ * Carimbo unico do conjunto. Ele nasce quando o backup e solicitado/enfileirado
++ * (ou no horario agendado recuperado) e nao muda se a fila, o dump, o Storage
++ * ou uma nova tentativa atravessarem a virada do minuto. Assim, dump, globais,
++ * storage e manifesto de um backup iniciado as 16:14 ficam todos com 16-14.
++ */
++function carimboInicioBackup(meta = {}, agora = new Date()) {
++  const informado = String(meta?.carimbo_backup || '');
++  if (/^\d{2}-\d{2}-\d{4}-\d{2}-\d{2}$/.test(informado)) {
++    return informado;
++  }
++  const referencia = meta?.scheduled_for || meta?.requested_at || null;
++  const dataReferencia = referencia ? new Date(referencia) : null;
++  if (
++    dataReferencia &&
++    !Number.isNaN(dataReferencia.getTime()) &&
++    dataReferencia.getTime() <= agora.getTime() + 60 * 1000
++  ) {
++    return carimboBrasilia(dataReferencia);
++  }
++  return carimboBrasilia(agora);
++}
++
++function validarCarimboUnicoArquivos(arquivos, carimbo) {
++  const prefixo = `backup-${carimbo}-`;
++  const divergentes = arquivos
++    .map((arquivo) => path.basename(arquivo))
++    .filter((nome) => !nome.startsWith(prefixo));
++  if (divergentes.length) {
++    throw new Error(
++      `Conjunto de backup com carimbos divergentes (${carimbo}): ${divergentes.join(', ')}`
++    );
++  }
++}
++
+ /**
+  * Fila unica de execucao. Se um backup estiver rodando, o proximo espera em
+  * vez de ser descartado. Pedidos manuais e agendados passam pelo mesmo caminho.
+@@ -2955,6 +3009,8 @@ function enfileirarBackup(
+   meta = {}
+ ) {
+   const chave = chaveDaExecucao(meta);
++  const carimbo = carimboInicioBackup(meta);
++  const metaComCarimbo = { ...meta, carimbo_backup: carimbo };
+   if (chave && agendamentosNaFila.has(chave)) {
+     console.log(`Execucao ja esta na fila (${chave}); ignorando duplicata.`);
+     return Promise.resolve({ skipped: true, duplicate: true });
+@@ -2966,7 +3022,8 @@ function enfileirarBackup(
+       opcoesEntrada,
+       progressCb,
+       origem,
+-      meta,
++      meta: metaComCarimbo,
++      carimbo,
+       chave,
+       resolve,
+     };
+@@ -3014,7 +3071,8 @@ async function processarFilaBackups() {
+           item.opcoesEntrada,
+           item.progressCb,
+           item.origem,
+-          item.meta
++          item.meta,
++          item.carimbo
+         );
+       } catch (error) {
+         console.error('ERRO na fila de backup:', error.message);
+@@ -3039,7 +3097,8 @@ async function executarBackupAgora(
+   opcoesEntrada = null,
+   progressCb = null,
+   origem = 'auto',
+-  meta = {}
++  meta = {},
++  carimboEntrada = null
+ ) {
+   if (backupEmAndamento) {
+     console.log('Backup anterior ainda em andamento; este disparo sera ignorado.');
+@@ -3052,7 +3111,8 @@ async function executarBackupAgora(
+     organizationId: null,
+   };
+   const pasta = pastaBackup();
+-  const carimbo = carimboBrasilia();
++  // Nao recalcular aqui: fila/retry/duracao nao podem trocar o minuto do conjunto.
++  const carimbo = carimboEntrada || carimboInicioBackup(meta);
+   const avisos = [];
+   const arquivos = [];
+   const resultado = {
+@@ -3518,6 +3578,9 @@ async function executarBackupAgora(
+         })),
+       },
+       files: arquivosManifesto,
++      // Conjunto esperado no disco/Drive: artefatos .enc + este manifesto.
++      // Completo com Storage = 4 (dump, globais, storage, manifesto).
++      expected_files: arquivosManifesto.length + 1,
+       storage: storageInfo
+         ? {
+             files: storageInfo.files,
+@@ -3543,14 +3606,16 @@ async function executarBackupAgora(
+     );
+     fs.writeFileSync(manifestoPath, JSON.stringify(manifesto, null, 2));
+     arquivos.push(manifestoPath);
++    validarCarimboUnicoArquivos(arquivos, carimbo);
+ 
+     resultado.status = 'SUCCESS';
+     resultado.manifesto = manifesto;
+     resultado.files = arquivos;
+     resultado.integrity = integridade;
+     resultado.complete =
+-      (!incluirBanco || Boolean(dumpInfo)) &&
+-      (!incluirStorage || Boolean(storageInfo && !storageInfo.error));
++      (!incluirBanco || (Boolean(dumpInfo) && Boolean(globaisInfo))) &&
++      (!incluirStorage ||
++        Boolean(storageInfo && !storageInfo.error && (storageInfo.skipped || storageInfo.zip)));
+ 
+     reportar(
+       'upload',
+@@ -3939,6 +4004,11 @@ async function processarSolicitacaoBackup() {
+       : 1;
+     let resultado = null;
+     let tentativas = 0;
++    const requestedAt = pedido.requested_at || new Date().toISOString();
++    const carimboPedido = carimboInicioBackup({
++      requested_at: requestedAt,
++      scheduled_for: pedido.scheduled_for || null,
++    });
+ 
+     for (let tentativa = 1; tentativa <= maxTentativas; tentativa++) {
+       tentativas = tentativa;
+@@ -3956,7 +4026,8 @@ async function processarSolicitacaoBackup() {
+         reportar,
+         origemPedido,
+         {
+-          requested_at: pedido.requested_at || new Date().toISOString(),
++          requested_at: requestedAt,
++          carimbo_backup: carimboPedido,
+           schedule_id: pedido.schedule_id || null,
+           schedule_name: pedido.schedule_name || null,
+           scheduled_for: pedido.scheduled_for || null,

@@ -19,14 +19,18 @@ import { createServiceRoleClient } from '@/lib/supabase-service'
 import { logAccessAudit } from '@/lib/access-audit'
 import { safeErrorLabel } from '@/lib/safe-log'
 import type { SessionContext } from '@/lib/server-auth'
+import { ensureFolderPath, trashOnDrive, uploadToDrive } from '@/lib/files/drive'
+import { sanitizeSegment } from '@/lib/files/path'
 import {
-  driveConfigFromEnv,
-  ensureFolderPath,
-  getAccessToken,
-  trashOnDrive,
-  uploadToDrive,
-} from '@/lib/files/drive'
-import { folderPath, sanitizeSegment } from '@/lib/files/path'
+  resolveGoogleAcervoDrive,
+  type ResolvedGoogleAcervoDrive,
+} from '@/lib/google/acervo-drive'
+import { GoogleConnectionError } from '@/lib/google/connection'
+import {
+  modeloVersaoDocType,
+  modelosVersoesRoute,
+  MSG_MODELOS_VERSOES_SEM_CONEXAO,
+} from '@/lib/google/routine-switch'
 import { analyzeTemplate } from './analyze'
 import { DOCX_MIME } from './render'
 import { buildDocxFromEditorDoc, validateEditorDoc, type EditorDocNode } from './editor-docx'
@@ -97,22 +101,40 @@ async function organizationName(admin: Admin, organizationId: string): Promise<s
 
 /** Upload do DOCX do modelo para Acervo/<Organização>/Produção|Homologação/Modelos + índice. */
 export const saveTemplateFileToAcervo: SaveTemplateFileFn = async (input) => {
-  const config = driveConfigFromEnv()
-  if (!config) fail('ACERVO_NOT_CONFIGURED', 'Acervo do Google Drive não configurado.')
-
   const admin = createServiceRoleClient()
-  const token = await getAccessToken(config)
-  // Sem cliente, módulo documentos = Modelos na função central de caminhos.
-  const segments = folderPath({
-    organizationName: input.organizationName,
-    organizationId: input.organizationId,
-    environment: input.environment,
-    module: 'documentos',
-  })
-  const { folderId } = await ensureFolderPath(config, segments, token, undefined, {
-    organizationSegmentIndex: 1,
-    organizationId: input.organizationId,
-  })
+  let destino: ResolvedGoogleAcervoDrive
+  try {
+    destino = await resolveGoogleAcervoDrive({
+      route: modelosVersoesRoute({
+        environment: input.environment as 'production' | 'test',
+        organizationId: input.organizationId,
+      }),
+      environment: input.environment,
+      organizationId: input.organizationId,
+      organizationName: input.organizationName,
+      module: 'documentos',
+      actorId: input.uploadedBy,
+      blockedMessage: MSG_MODELOS_VERSOES_SEM_CONEXAO,
+    })
+  } catch (error) {
+    if (error instanceof GoogleConnectionError) {
+      fail(error.code.toUpperCase(), error.message)
+    }
+    throw error
+  }
+  const token = destino.token
+  // Sem cliente, módulo documentos = Modelos na árvore nova, tanto na
+  // conta do escritório quanto na legada.
+  const { folderId } = await ensureFolderPath(
+    { clientEmail: '', privateKey: '', rootFolderId: destino.rootFolderId },
+    destino.segments,
+    token,
+    undefined,
+    {
+      organizationSegmentIndex: destino.organizationSegmentIndex,
+      organizationId: input.organizationId,
+    }
+  )
   const fileName = `${sanitizeSegment(input.templateName, 90)} - v${input.version}.docx`
   const uploaded = await uploadToDrive(
     { folderId, name: fileName, mime: DOCX_MIME, buffer: input.buffer },
@@ -126,7 +148,7 @@ export const saveTemplateFileToAcervo: SaveTemplateFileFn = async (input) => {
     organization_id: input.organizationId,
     environment: input.environment,
     module: 'documentos',
-    document_type: 'modelo',
+    document_type: modeloVersaoDocType(destino.route),
     client_id: null,
     name: fileName,
     mime: DOCX_MIME,

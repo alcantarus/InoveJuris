@@ -3,7 +3,10 @@
 
 import { createHash } from 'node:crypto'
 import { createServiceRoleClient } from '@/lib/supabase-service'
-import { driveConfigFromEnv, downloadFromDrive, getAccessToken } from '@/lib/files/drive'
+import { downloadFromDrive } from '@/lib/files/drive'
+import { googleTokenForIndexedFile } from '@/lib/google/acervo-drive'
+import { GoogleConnectionError } from '@/lib/google/connection'
+import { MSG_MODELOS_VERSOES_SEM_CONEXAO } from '@/lib/google/routine-switch'
 import { DocumentTemplateError } from './types'
 
 export const DRIVE_PREFIX = 'drive://'
@@ -21,6 +24,9 @@ export interface AcervoFileRow {
   sha256: string
   drive_file_id: string
   status: string
+  module?: string | null
+  document_type?: string | null
+  client_id?: number | string | null
 }
 
 export interface LoadedTemplate {
@@ -67,7 +73,7 @@ export async function loadTemplateFromAcervo(input: {
   const admin = createServiceRoleClient()
   const { data, error } = await admin
     .from('files')
-    .select('id, organization_id, environment, name, mime, size, sha256, drive_file_id, status')
+    .select('id, organization_id, environment, name, mime, size, sha256, drive_file_id, status, module, document_type, client_id')
     .eq('id', fileId)
     .maybeSingle()
 
@@ -84,10 +90,15 @@ export async function loadTemplateFromAcervo(input: {
     fail('TEMPLATE_UNAVAILABLE', 'Arquivo do modelo indisponivel no Acervo.')
   }
 
-  const config = driveConfigFromEnv()
-  if (!config) fail('ACERVO_NOT_CONFIGURED', 'Acervo do Google Drive nao configurado.')
-
-  const token = await getAccessToken(config)
+  let token: string
+  try {
+    token = await googleTokenForIndexedFile(file, MSG_MODELOS_VERSOES_SEM_CONEXAO)
+  } catch (error) {
+    if (error instanceof GoogleConnectionError) {
+      fail(error.code.toUpperCase(), error.message)
+    }
+    throw error
+  }
   const response = await downloadFromDrive(file.drive_file_id, token)
   const buffer = Buffer.from(await response.arrayBuffer())
 

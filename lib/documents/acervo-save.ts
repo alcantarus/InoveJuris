@@ -10,14 +10,18 @@
 
 import { createHash, randomUUID } from 'node:crypto'
 import { createServiceRoleClient } from '@/lib/supabase-service'
+import { ensureFolderPath, trashOnDrive, uploadToDrive } from '@/lib/files/drive'
+import { sanitizeSegment } from '@/lib/files/path'
 import {
-  driveConfigFromEnv,
-  ensureFolderPath,
-  getAccessToken,
-  trashOnDrive,
-  uploadToDrive,
-} from '@/lib/files/drive'
-import { folderPath, sanitizeSegment } from '@/lib/files/path'
+  resolveGoogleAcervoDrive,
+  type ResolvedGoogleAcervoDrive,
+} from '@/lib/google/acervo-drive'
+import { GoogleConnectionError } from '@/lib/google/connection'
+import {
+  documentoGeradoDocType,
+  documentosGeradosRoute,
+  MSG_DOCUMENTOS_GERADOS_SEM_CONEXAO,
+} from '@/lib/google/routine-switch'
 import { DocumentTemplateError } from './types'
 
 export type GeneratedFileFormat = 'docx' | 'pdf'
@@ -78,6 +82,7 @@ export interface SaveToAcervoInput {
   format: GeneratedFileFormat
   mime: string
   buffer: Buffer
+  /** Legado de chamada: o marcador de origem é decidido no servidor. */
   documentType?: string | null
   uploadedBy: number
 }
@@ -147,27 +152,42 @@ export async function findClientAcervoFileByName(input: {
  * Drive para nao deixar orfao fora do indice.
  */
 export const saveGeneratedToAcervo: SaveToAcervoFn = async (input) => {
-  const config = driveConfigFromEnv()
-  if (!config) {
-    throw new DocumentTemplateError('Acervo do Google Drive não configurado.', [
-      { level: 'error', code: 'ACERVO_NOT_CONFIGURED', message: 'Acervo do Google Drive não configurado.' },
-    ])
-  }
-
   const admin = createServiceRoleClient()
-  const token = await getAccessToken(config)
-  const segments = folderPath({
-    organizationName: input.organizationName,
-    organizationId: input.organizationId,
-    environment: input.environment,
-    module: 'documentos',
-    clientName: input.clientName,
-    clientId: input.clientId,
-  })
-  const { folderId } = await ensureFolderPath(config, segments, token, undefined, {
-    organizationSegmentIndex: 1,
-    organizationId: input.organizationId,
-  })
+  let destino: ResolvedGoogleAcervoDrive
+  try {
+    destino = await resolveGoogleAcervoDrive({
+      route: documentosGeradosRoute({
+        environment: input.environment as 'production' | 'test',
+        organizationId: input.organizationId,
+      }),
+      environment: input.environment,
+      organizationId: input.organizationId,
+      organizationName: input.organizationName,
+      module: 'documentos',
+      clientName: input.clientName,
+      clientId: input.clientId,
+      actorId: input.uploadedBy,
+      blockedMessage: MSG_DOCUMENTOS_GERADOS_SEM_CONEXAO,
+    })
+  } catch (error) {
+    if (error instanceof GoogleConnectionError) {
+      throw new DocumentTemplateError(error.message, [
+        { level: 'error', code: error.code.toUpperCase(), message: error.message },
+      ])
+    }
+    throw error
+  }
+  const token = destino.token
+  const { folderId } = await ensureFolderPath(
+    { clientEmail: '', privateKey: '', rootFolderId: destino.rootFolderId },
+    destino.segments,
+    token,
+    undefined,
+    {
+      organizationSegmentIndex: destino.organizationSegmentIndex,
+      organizationId: input.organizationId,
+    }
+  )
 
   const uploaded = await uploadToDrive(
     { folderId, name: input.fileName, mime: input.mime, buffer: input.buffer },
@@ -184,7 +204,7 @@ export const saveGeneratedToAcervo: SaveToAcervoFn = async (input) => {
     // documentada em docs/DOCUMENTOS-LOTE-ACERVO-20261216.md.
     environment: input.environment,
     module: 'documentos',
-    document_type: input.documentType ? String(input.documentType).slice(0, 60) : null,
+    document_type: documentoGeradoDocType(destino.route),
     client_id: input.clientId,
     name: input.fileName,
     mime: input.mime,
