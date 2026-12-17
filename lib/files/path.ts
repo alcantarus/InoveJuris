@@ -12,6 +12,18 @@ const MODULE_LABELS: Record<string, string> = {
   processos: 'Processos',
 }
 
+/**
+ * Subpasta dentro de `Clientes/<Cliente>`: tudo do cliente fica num lugar
+ * só, separado pelo tipo de arquivo — nunca espalhado por módulo no nível
+ * do ambiente.
+ */
+const CLIENT_SUBFOLDERS: Record<string, string> = {
+  clientes: 'Anexos',
+  documentos: 'Documentos gerados',
+  contratos: 'Contratos',
+  processos: 'Anexos',
+}
+
 /** Remove o que o Drive proíbe ou o que poderia escapar da pasta. */
 export function sanitizeSegment(raw: string, max = 80): string {
   const clean = String(raw ?? '')
@@ -81,12 +93,16 @@ export function environmentFolder(environment: string): string {
 }
 
 /**
- * Segmentos abaixo da pasta Acervo já criada na conta do escritório:
- * `<Organização>/Produção/Contratos/<cliente>` ou
- * `<Organização>/Homologação/Contratos/<cliente>`.
+ * Segmentos abaixo da pasta Acervo já criada na conta do escritório, na
+ * árvore aprovada por Al (2026-12-17):
+ * `<Organização>/Produção|Homologação/Clientes/<Cliente>/Anexos`,
+ * `.../Clientes/<Cliente>/Documentos gerados`,
+ * `.../Clientes/<Cliente>/Contratos`, `.../Modelos` e `.../Marketing`.
+ * Tudo do cliente fica numa pasta só; modelo e arte de Marketing, que não
+ * são de cliente nenhum, ficam no nível do ambiente.
  * Nunca usa os códigos internos `production`/`test` como nome de pasta.
  * Arquivo já gravado em caminho antigo continua localizado pelo índice
- * `files` (drive_file_id + marcador), não por este caminho.
+ * `files` (drive_file_id + marcador), não por este caminho — nada é movido.
  */
 export function tenantAcervoSegments(parts: {
   organizationName?: string | null
@@ -100,9 +116,23 @@ export function tenantAcervoSegments(parts: {
     organizationFolder(parts.organizationName, parts.organizationId),
     environmentFolder(parts.environment),
   ]
-  if (parts.module) out.push(moduleFolder(parts.module))
-  if (parts.clientName && parts.clientId !== undefined) {
-    out.push(clientFolder(parts.clientName, parts.clientId))
+  const modulo = parts.module ?? ''
+  const temCliente = Boolean(parts.clientName && parts.clientId !== undefined)
+  if (modulo === 'marketing') {
+    out.push('Marketing')
+  } else if (modulo === 'documentos' && !temCliente) {
+    // Modelo (fluxo antigo e versões do editor) não é de cliente nenhum.
+    out.push('Modelos')
+  } else if (temCliente) {
+    out.push(
+      'Clientes',
+      clientFolder(parts.clientName!, parts.clientId!),
+      CLIENT_SUBFOLDERS[modulo] ?? moduleFolder(modulo)
+    )
+  } else if (modulo) {
+    // Sem cliente identificado não há pasta de cliente para abrir: o
+    // arquivo fica na pasta do módulo (ex.: anexo avulso em Clientes).
+    out.push(moduleFolder(modulo))
   }
   return out
 }

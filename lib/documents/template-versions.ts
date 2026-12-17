@@ -4,7 +4,7 @@
 // (drive://<files.id>) para o motor gerar; o upload antigo ia para o bucket
 // "templates" do Storage e a rota de versões rejeitava. Aqui o servidor
 // recebe o DOCX (enviado ou regenerado do conteúdo do editor), guarda na
-// pasta Acervo/<Organização>/Produção|Homologação/Documentos/Modelos, indexa em `files` e cria a versão
+// pasta Acervo/<Organização>/Produção|Homologação/Modelos, indexa em `files` e cria a versão
 // rascunho + bindings na mesma operação lógica.
 //
 // Colunas opcionais (docs/SQL-DOCUMENTOS-EDITOR-20261216.md):
@@ -95,22 +95,20 @@ async function organizationName(admin: Admin, organizationId: string): Promise<s
   return String(data.name)
 }
 
-/** Upload do DOCX do modelo para Acervo/<Organização>/Produção|Homologação/Documentos/Modelos + índice. */
+/** Upload do DOCX do modelo para Acervo/<Organização>/Produção|Homologação/Modelos + índice. */
 export const saveTemplateFileToAcervo: SaveTemplateFileFn = async (input) => {
   const config = driveConfigFromEnv()
   if (!config) fail('ACERVO_NOT_CONFIGURED', 'Acervo do Google Drive não configurado.')
 
   const admin = createServiceRoleClient()
   const token = await getAccessToken(config)
-  const segments = [
-    ...folderPath({
-      organizationName: input.organizationName,
-      organizationId: input.organizationId,
-      environment: input.environment,
-      module: 'documentos',
-    }),
-    'Modelos',
-  ]
+  // Sem cliente, módulo documentos = Modelos na função central de caminhos.
+  const segments = folderPath({
+    organizationName: input.organizationName,
+    organizationId: input.organizationId,
+    environment: input.environment,
+    module: 'documentos',
+  })
   const { folderId } = await ensureFolderPath(config, segments, token, undefined, {
     organizationSegmentIndex: 1,
     organizationId: input.organizationId,

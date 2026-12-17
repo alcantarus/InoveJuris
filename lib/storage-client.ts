@@ -45,8 +45,8 @@ async function uploadAoAcervo(
   options: { clientId?: string } = {}
 ): Promise<string | null> {
   const modulo = MODULO_POR_BUCKET[bucket]
-  // Modelo do fluxo antigo também é modelo: no Acervo cai em
-  // Documentos/Modelos, igual às versões do editor (nunca solto em Documentos).
+  // Modelo do fluxo antigo também é modelo: no Acervo cai em Modelos,
+  // igual às versões do editor (nunca solto nem em pasta de cliente).
   const documentType = bucket === 'templates' ? 'modelo' : undefined
   const clientId = options.clientId ? Number(options.clientId) : undefined
   const clienteValido = Number.isInteger(clientId) && Number(clientId) > 0 ? clientId : undefined

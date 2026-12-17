@@ -29,10 +29,22 @@ interface NoPasta {
   filhos?: NoPasta[]
 }
 
+// Árvore aprovada por Al (2026-12-17): tudo do cliente numa pasta só,
+// separado por tipo; Modelos e Marketing não são de cliente nenhum.
 const MODULOS_ACERVO: NoPasta[] = [
-  { nome: 'Clientes', tom: 'mod', filhos: [{ nome: 'Cliente (ID)' }] },
-  { nome: 'Documentos', tom: 'mod', filhos: [{ nome: 'Cliente (ID)' }, { nome: 'Modelos' }] },
-  { nome: 'Contratos', tom: 'mod', filhos: [{ nome: 'Cliente (ID)' }] },
+  {
+    nome: 'Clientes',
+    tom: 'mod',
+    filhos: [{
+      nome: 'Cliente (ID)',
+      filhos: [
+        { nome: 'Anexos' },
+        { nome: 'Documentos gerados' },
+        { nome: 'Contratos' },
+      ],
+    }],
+  },
+  { nome: 'Modelos', tom: 'mod' },
   // Templates/imagens de Marketing (artes dos cards) gravam aqui pelo
   // uploadStorageFile('marketing') -> /api/files, módulo marketing.
   { nome: 'Marketing', tom: 'mod' },
@@ -196,7 +208,7 @@ export function StorageTab() {
               {arvoreVisivel.map((no) => <Pasta key={no.nome} no={no} nivel={0} />)}
             </div>
           </div>
-          <p className="mt-2 text-[11px] text-slate-500">Produção e Homologação nunca dividem pasta. Templates de Marketing ficam em Marketing; backup fica fora do Acervo, em Backups.</p>
+          <p className="mt-2 text-[11px] text-slate-500">Tudo do cliente fica em Clientes/Cliente (Anexos, Documentos gerados e Contratos). Produção e Homologação nunca dividem pasta; modelos ficam em Modelos, artes em Marketing e backup fora do Acervo, em Backups.</p>
         </div>
 
         <div className="rounded-2xl border border-[#e3e8f2] bg-white p-3.5 sm:p-5">

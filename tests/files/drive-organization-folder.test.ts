@@ -118,12 +118,12 @@ describe('pasta da organização no Drive sem duplicar', () => {
     ])
     const { path } = await ensureFolderPath(
       { clientEmail: '', privateKey: '', rootFolderId: 'raiz' },
-      ['Acervo', 'InoveJuris Demonstração', 'Homologação', 'Contratos'],
+      ['Acervo', 'InoveJuris Demonstração', 'Homologação', 'Clientes', 'Maria Silva (7)', 'Contratos'],
       'token',
       fake.deps,
       { organizationSegmentIndex: 1, organizationId: ORG }
     )
-    expect(path).toBe('Acervo/InoveJuris Demonstração/Homologação/Contratos')
+    expect(path).toBe('Acervo/InoveJuris Demonstração/Homologação/Clientes/Maria Silva (7)/Contratos')
     expect(fake.pastas.filter((p) => p.name.includes('(cf4c416b)'))).toHaveLength(0)
   })
 })

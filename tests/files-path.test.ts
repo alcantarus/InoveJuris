@@ -28,10 +28,10 @@ describe('acervo do Drive · caminhos', () => {
     expect(clientFolder('João Silva', 12)).not.toBe(clientFolder('João Silva', 99))
   })
 
-  it('monta a árvore organização legível → ambiente legível → módulo → cliente', () => {
+  it('monta a árvore organização → ambiente → Clientes → cliente → tipo', () => {
     const organizationId = 'eaf29983-1998-40a4-bd07-03ea09b4adfa'
     expect(folderPath({ organizationName: 'Alcântara Advocacia', organizationId, environment: 'production', module: 'clientes', clientName: 'Adriano', clientId: 123 }))
-      .toEqual([STORAGE_FOLDER, 'Alcântara Advocacia', 'Produção', 'Clientes', 'Adriano (123)'])
+      .toEqual([STORAGE_FOLDER, 'Alcântara Advocacia', 'Produção', 'Clientes', 'Adriano (123)', 'Anexos'])
     expect(folderPath({ organizationName: 'Alcântara Advocacia', organizationId, environment: 'test' }))
       .toEqual([STORAGE_FOLDER, 'Alcântara Advocacia', 'Homologação'])
     expect(() => folderPath({ organizationId: '../outra-org', environment: 'production' })).toThrow()

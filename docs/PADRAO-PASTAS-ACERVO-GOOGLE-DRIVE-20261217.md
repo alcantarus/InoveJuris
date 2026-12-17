@@ -2,7 +2,11 @@
 
 Data: 2026-12-17. Decisão de Al: toda gravação no Acervo usa nome da
 organização e ambiente legível. Nunca pasta com `organization_id` cru,
-`production` ou `test`.
+`production` ou `test`. No mesmo dia Al aprovou melhorar a árvore:
+tudo do cliente numa pasta só (`Clientes/<Cliente>` com `Anexos`,
+`Documentos gerados` e `Contratos`), com `Modelos` e `Marketing` no
+nível do ambiente — arquivo do mesmo cliente não fica mais espalhado
+em Clientes, Documentos e Contratos.
 
 ## Árvore canônica
 
@@ -12,13 +16,15 @@ Meu Drive
     ├── Acervo
     │   └── <Nome da organização>
     │       ├── Produção
-    │       │   ├── Clientes/<Cliente> (<id>)
-    │       │   ├── Documentos/<Cliente> (<id>)
-    │       │   ├── Documentos/Modelos
-    │       │   ├── Contratos/<Cliente> (<id>)
+    │       │   ├── Clientes
+    │       │   │   └── <Cliente> (<id>)
+    │       │   │       ├── Anexos
+    │       │   │       ├── Documentos gerados
+    │       │   │       └── Contratos
+    │       │   ├── Modelos
     │       │   └── Marketing
     │       └── Homologação
-    │           └── ... mesma estrutura de módulos
+    │           └── ... mesma estrutura
     └── Backups
 ```
 
@@ -33,10 +39,10 @@ conta; nunca por precaução. Produção e homologação nunca dividem pasta.
 
 | Módulo/rotina | Gravador | Conta nesta fase | Caminho novo |
 |---|---|---|---|
-| Acervo manual: Clientes, Documentos, Marketing e Contratos | `app/api/files/route.ts` | Legada, exceto comprovante migrado | Organização/Produção ou Homologação/Módulo/Cliente |
-| Comprovante de despesa financiada | `app/api/files/route.ts` via `lib/despesas-financiadas.ts` | Conta do escritório quando a chave está ligada; legada só nas organizações de Al quando desligada | Mesma árvore, em Contratos/Cliente |
-| Documento gerado avulso e em lote, incluindo retry do Acervo | `lib/documents/acervo-save.ts` | Legada, sem migração OAuth nesta fase | Organização/ambiente legível/Documentos/Cliente |
-| Modelo e versão do editor/upload Word | `lib/documents/template-versions.ts` | Legada, sem migração OAuth nesta fase | Organização/ambiente legível/Documentos/Modelos |
+| Acervo manual: anexos do cliente, modelos do fluxo antigo e Marketing | `app/api/files/route.ts` | Conta do escritório quando a chave está ligada; legada só nas organizações de Al quando desligada | Anexo: Organização/ambiente/Clientes/Cliente/Anexos; modelo: Organização/ambiente/Modelos; arte: Organização/ambiente/Marketing |
+| Comprovante de despesa financiada | `app/api/files/route.ts` via `lib/despesas-financiadas.ts` | Conta do escritório quando a chave está ligada; legada só nas organizações de Al quando desligada | Mesma árvore, em Clientes/Cliente/Contratos |
+| Documento gerado avulso e em lote, incluindo retry do Acervo | `lib/documents/acervo-save.ts` | Legada, sem migração OAuth nesta fase | Organização/ambiente legível/Clientes/Cliente/Documentos gerados |
+| Modelo e versão do editor/upload Word | `lib/documents/template-versions.ts` | Legada, sem migração OAuth nesta fase | Organização/ambiente legível/Modelos |
 | Upload em blocos | `app/api/files/chunk/route.ts` | Não escolhe pasta | Repassa blocos para a sessão criada por `/api/files`; herda a árvore canônica |
 | Pastas padrão da integração Google | `lib/google/connection.ts` | Conta do escritório | Cria/reaproveita somente `InoveJuris/Acervo` e `InoveJuris/Backups` (plural, nome histórico do Backup), preservando pasta escolhida; os segmentos do Acervo seguem a árvore canônica |
 | Backup web e agente local | `lib/google-drive.ts` e `local-agent.js` | Conta/configuração atual do Backup | Fora do Acervo: `InoveJuris/Backups` (plural histórico nos dois); não migrado nesta fase |
@@ -56,7 +62,8 @@ Arquivo antigo não é movido nem renomeado. Download, leitura de modelo e
 exclusão continuam pelo índice `files` (`drive_file_id` e
 `drive_folder_id`), conferindo `organization_id` + `environment` da
 sessão. Por isso funcionam arquivos nas árvores antigas
-`Acervo/<nome da org>/...`, `Acervo/<organization_id>/production|test/...`
+`Acervo/<nome da org>/.../Clientes|Documentos|Contratos/<Cliente>`,
+`Acervo/<nome da org>/.../Documentos/Modelos`, `Acervo/<organization_id>/production|test/...`
 na pasta `test` do primeiro teste do comprovante e na pasta com sufixo
 `InoveJuris Demonstração (cf4c416b)` criada antes desta correção: ela
 não é movida nem apagada automaticamente, e o que já foi gravado nela
@@ -88,17 +95,20 @@ sem ela, o padrão dos dois é `InoveJuris/Backups`.
 
 ## Conferência código × árvore (2026-12-17, após Al refazer as pastas)
 
-Matriz conferida em teste: Produção e Homologação × Clientes, Documentos,
-Contratos e Marketing, mais comprovante de despesa em Contratos/Cliente,
-documento gerado em Documentos/Cliente, modelos em Documentos/Modelos,
+Matriz conferida em teste: Produção e Homologação × Anexos, Documentos
+gerados, Contratos, Modelos e Marketing, mais comprovante de despesa em
+Clientes/Cliente/Contratos, documento gerado em
+Clientes/Cliente/Documentos gerados, modelos em Modelos,
 integração criando só `InoveJuris/Acervo` + `InoveJuris/Backups`, Backup
 web e agente local em `InoveJuris/Backups`, chunk sem escolher pasta.
 
 Divergência encontrada e corrigida nesta conferência: modelo enviado pelo
 fluxo antigo (`uploadStorageFile('templates')`) caía solto em `Documentos`;
-agora `lib/storage-client.ts` marca `document_type='modelo'` e
-`app/api/files/route.ts` acrescenta `Modelos`, convergindo com as versões
-do editor.
+`lib/storage-client.ts` marca `document_type='modelo'` e a função central
+de caminhos (`lib/files/path.ts`) manda documentos sem cliente para
+`Modelos`, convergindo com as versões do editor. Na melhoria da árvore
+aprovada depois, nenhum gravador acrescenta `Modelos` por conta própria:
+quem decide a pasta é só a função central.
 
 Condições que o código pressupõe e a tela de Armazenamento mostra: a raiz
 legada `GOOGLE_DRIVE_ROOT_FOLDER_ID` é a pasta `InoveJuris` (o caminho novo

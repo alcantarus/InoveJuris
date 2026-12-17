@@ -63,8 +63,9 @@ describe('pasta do comprovante na conta do escritório', () => {
     })).toEqual([
       'Alcântara Advocacia',
       'Homologação',
-      'Contratos',
+      'Clientes',
       'Maria Silva (42)',
+      'Contratos',
     ])
   })
 
@@ -79,8 +80,9 @@ describe('pasta do comprovante na conta do escritório', () => {
     })).toEqual([
       'Alcântara Advocacia',
       'Produção',
-      'Contratos',
+      'Clientes',
       'Maria Silva (42)',
+      'Contratos',
     ])
   })
 

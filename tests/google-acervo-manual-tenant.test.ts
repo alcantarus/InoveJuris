@@ -77,16 +77,16 @@ describe('marcador do Acervo manual no índice', () => {
 })
 
 describe('árvore do Acervo manual na conta do escritório', () => {
-  it('Clientes/Documentos/Marketing na árvore padrão, sem test/production', () => {
+  it('tudo do cliente em Clientes/<Cliente>, Marketing separado, sem test/production', () => {
     const base = {
       organizationName: 'InoveJuris Demonstração',
       organizationId: LEGADO_GOOGLE_ORGS.test,
       environment: 'test',
     }
     expect(tenantAcervoSegments({ ...base, module: 'clientes', clientName: 'Maria Silva', clientId: 42 }))
-      .toEqual(['InoveJuris Demonstração', 'Homologação', 'Clientes', 'Maria Silva (42)'])
+      .toEqual(['InoveJuris Demonstração', 'Homologação', 'Clientes', 'Maria Silva (42)', 'Anexos'])
     expect(tenantAcervoSegments({ ...base, module: 'documentos', clientName: 'Maria Silva', clientId: 42 }))
-      .toEqual(['InoveJuris Demonstração', 'Homologação', 'Documentos', 'Maria Silva (42)'])
+      .toEqual(['InoveJuris Demonstração', 'Homologação', 'Clientes', 'Maria Silva (42)', 'Documentos gerados'])
     expect(tenantAcervoSegments({ ...base, module: 'marketing' }))
       .toEqual(['InoveJuris Demonstração', 'Homologação', 'Marketing'])
   })

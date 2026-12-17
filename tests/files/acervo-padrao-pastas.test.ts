@@ -20,8 +20,9 @@ describe('padrão único de gravação no Acervo', () => {
       'Acervo',
       'Alcântara Advocacia',
       'Homologação',
-      'Documentos',
+      'Clientes',
       'Maria Silva (7)',
+      'Documentos gerados',
     ])
   })
 
@@ -78,33 +79,41 @@ describe('árvore completa do Drive: Acervo e Backups', () => {
     expect(conexao).toContain("nome: 'Backups'")
   })
 
-  it('módulos do Acervo têm nome legível e Documentos tem Modelos', () => {
-    for (const modulo of ['clientes', 'documentos', 'marketing', 'contratos']) {
-      const caminho = folderPath({
-        organizationName: 'Alcântara Advocacia',
-        organizationId: 'cf4c416b-f28b-4c1e-b4dc-a5f723f09ecd',
-        environment: 'production',
-        module: modulo,
-      })
-      expect(caminho.slice(0, 3)).toEqual([
-        'Acervo',
-        'Alcântara Advocacia',
-        'Produção',
-      ])
-      expect(caminho[3]).toBe(modulo[0].toUpperCase() + modulo.slice(1))
+  it('tudo do cliente numa pasta só; Modelos e Marketing no ambiente', () => {
+    const base = {
+      organizationName: 'Alcântara Advocacia',
+      organizationId: 'cf4c416b-f28b-4c1e-b4dc-a5f723f09ecd',
+      environment: 'production',
+      clientName: 'Maria Silva',
+      clientId: 7,
     }
-    expect(read('lib/documents/template-versions.ts')).toContain("'Modelos'")
+    expect(folderPath({ ...base, module: 'clientes' })).toEqual([
+      'Acervo', 'Alcântara Advocacia', 'Produção', 'Clientes', 'Maria Silva (7)', 'Anexos',
+    ])
+    expect(folderPath({ ...base, module: 'documentos' })).toEqual([
+      'Acervo', 'Alcântara Advocacia', 'Produção', 'Clientes', 'Maria Silva (7)', 'Documentos gerados',
+    ])
+    expect(folderPath({ ...base, module: 'contratos' })).toEqual([
+      'Acervo', 'Alcântara Advocacia', 'Produção', 'Clientes', 'Maria Silva (7)', 'Contratos',
+    ])
+    // Modelo não é de cliente nenhum: Modelos no nível do ambiente.
+    expect(folderPath({ ...base, module: 'documentos', clientName: undefined, clientId: undefined })).toEqual([
+      'Acervo', 'Alcântara Advocacia', 'Produção', 'Modelos',
+    ])
+    expect(folderPath({ ...base, module: 'marketing', clientName: undefined, clientId: undefined })).toEqual([
+      'Acervo', 'Alcântara Advocacia', 'Produção', 'Marketing',
+    ])
   })
 
-  it('matriz completa: produção e homologação × todos os módulos', () => {
-    const esperado: Record<string, string> = {
-      clientes: 'Clientes',
-      documentos: 'Documentos',
-      contratos: 'Contratos',
-      marketing: 'Marketing',
+  it('matriz completa: produção e homologação × todos os tipos', () => {
+    const esperado: Record<string, string[]> = {
+      clientes: ['Clientes', 'Maria Silva (7)', 'Anexos'],
+      documentos: ['Clientes', 'Maria Silva (7)', 'Documentos gerados'],
+      contratos: ['Clientes', 'Maria Silva (7)', 'Contratos'],
+      marketing: ['Marketing'],
     }
     for (const [environment, rotulo] of [['production', 'Produção'], ['test', 'Homologação']] as const) {
-      for (const [modulo, pasta] of Object.entries(esperado)) {
+      for (const [modulo, cauda] of Object.entries(esperado)) {
         const caminho = folderPath({
           organizationName: 'InoveJuris Demonstração',
           organizationId: 'cf4c416b-f28b-4c1e-b4dc-a5f723f09ecd',
@@ -113,12 +122,19 @@ describe('árvore completa do Drive: Acervo e Backups', () => {
           clientName: modulo === 'marketing' ? undefined : 'Maria Silva',
           clientId: modulo === 'marketing' ? undefined : 7,
         })
-        expect(caminho.slice(0, 4)).toEqual(['Acervo', 'InoveJuris Demonstração', rotulo, pasta])
+        expect(caminho).toEqual(['Acervo', 'InoveJuris Demonstração', rotulo, ...cauda])
         expect(caminho.join('/')).not.toMatch(/\b(production|test)\b/)
         expect(caminho.join('/')).not.toContain('cf4c416b')
       }
+      // Modelo nos dois ambientes, fora de pasta de cliente.
+      expect(folderPath({
+        organizationName: 'InoveJuris Demonstração',
+        organizationId: 'cf4c416b-f28b-4c1e-b4dc-a5f723f09ecd',
+        environment,
+        module: 'documentos',
+      })).toEqual(['Acervo', 'InoveJuris Demonstração', rotulo, 'Modelos'])
     }
-    // Comprovante de despesa: Contratos/<cliente>, nos dois ambientes.
+    // Comprovante de despesa: Clientes/<cliente>/Contratos, nos dois ambientes.
     for (const [environment, rotulo] of [['production', 'Produção'], ['test', 'Homologação']] as const) {
       expect(tenantAcervoSegments({
         organizationName: 'Alcântara Advocacia',
@@ -127,19 +143,20 @@ describe('árvore completa do Drive: Acervo e Backups', () => {
         module: 'contratos',
         clientName: 'Maria Silva',
         clientId: 7,
-      })).toEqual(['Alcântara Advocacia', rotulo, 'Contratos', 'Maria Silva (7)'])
+      })).toEqual(['Alcântara Advocacia', rotulo, 'Clientes', 'Maria Silva (7)', 'Contratos'])
     }
   })
 
-  it('modelo do fluxo antigo também cai em Documentos/Modelos', () => {
+  it('modelo do fluxo antigo também cai em Modelos', () => {
     const cliente = read('lib/storage-client.ts')
     expect(cliente).toContain("templates: 'documentos'")
     expect(cliente).toContain("bucket === 'templates' ? 'modelo'")
-    const rota = read('app/api/files/route.ts')
-    expect(rota).toContain("body.document_type === 'modelo'")
-    expect(rota).toContain("segmentos = [...segmentos, 'Modelos']")
-    // Versões do editor já nasciam em Modelos; os dois caminhos convergem.
-    expect(read('lib/documents/template-versions.ts')).toContain("'Modelos'")
+    // Quem decide a pasta é a função central: documentos sem cliente =
+    // Modelos. Nenhum gravador acrescenta Modelos por conta própria
+    // (senão viraria Modelos/Modelos).
+    expect(read('lib/files/path.ts')).toContain("out.push('Modelos')")
+    expect(read('app/api/files/route.ts')).not.toContain("[...segmentos, 'Modelos']")
+    expect(read('lib/documents/template-versions.ts')).not.toContain("'Modelos',")
   })
 
   it('chunk não escolhe pasta e agente local usa Backups plural', () => {
@@ -170,10 +187,10 @@ describe('árvore completa do Drive: Acervo e Backups', () => {
     })).toEqual(['Acervo', 'Alcântara Advocacia', 'Produção', 'Marketing'])
     // A tela de Armazenamento mostra a árvore canônica, sem subpastas inventadas.
     const tela = read('components/settings/StorageTab.tsx')
-    for (const nome of ['Produção', 'Homologação', 'Marketing', 'Backups']) {
+    for (const nome of ['Produção', 'Homologação', 'Clientes', 'Anexos', 'Documentos gerados', 'Contratos', 'Modelos', 'Marketing', 'Backups']) {
       expect(tela).toContain(nome)
     }
-    for (const inventada of ['Artes', 'Campanhas', 'Materiais', 'Gerados', 'Assinados']) {
+    for (const inventada of ['Artes', 'Campanhas', 'Materiais', 'Assinados', 'Documentos']) {
       expect(tela).not.toContain(`nome: '${inventada}'`)
     }
   })

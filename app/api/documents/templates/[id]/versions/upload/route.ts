@@ -8,7 +8,7 @@ const MAX_DOCX_BYTES = 15 * 1024 * 1024
 
 /**
  * Salva nova versão rascunho a partir do arquivo Word enviado.
- * O servidor guarda o DOCX no Acervo (Documentos/Modelos) e cria a versão
+ * O servidor guarda o DOCX no Acervo (Modelos) e cria a versão
  * + bindings — o upload antigo para o bucket "templates" não servia ao
  * motor, que exige o arquivo no Acervo.
  * POST multipart: file (.docx), bindings (JSON), editorContent (JSON, opcional)
