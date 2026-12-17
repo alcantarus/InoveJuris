@@ -114,7 +114,7 @@ export function LancarGpsModal({
             </select>
           </div>
         )}
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Situação da guia">
+        <div className="ij-tabbar -mx-1 flex gap-2 px-1 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0" role="tablist" aria-label="Situação da guia">
           {([
             ['adiantada', 'Escritório já adiantou'],
             ['a_pagar', 'Guia a pagar'],
@@ -123,8 +123,8 @@ export function LancarGpsModal({
             <button key={key} type="button" role="tab" aria-selected={mode === key}
               onClick={() => setMode(key)}
               className={mode === key
-                ? 'min-h-10 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-[13px] font-bold text-white'
-                : 'min-h-10 rounded-full border border-[#e3e8f2] bg-white px-4 py-2 text-[13px] font-bold text-[#6f83a0]'}>
+                ? 'min-h-11 lg:min-h-10 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-[13px] font-bold text-white'
+                : 'min-h-11 lg:min-h-10 rounded-full border border-[#e3e8f2] bg-white px-4 py-2 text-[13px] font-bold text-[#6f83a0]'}>
               {label}
             </button>
           ))}
@@ -192,7 +192,7 @@ export function LancarGpsModal({
             </Note>
           </>
         )}
-        <div className="flex flex-wrap justify-end gap-2 pt-1">
+        <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:flex-wrap sm:justify-end [&>*]:w-full sm:[&>*]:w-auto">
           <button type="button" className={BTN_GHOST} onClick={onClose}>Cancelar</button>
           <button type="button" className={BTN_GRAD} onClick={save} disabled={saving}>
             {saving ? 'Gravando…' : mode === 'adiantada' ? 'Lançar GPS adiantada' : 'Cadastrar guia'}
@@ -281,7 +281,7 @@ export function PagarGuiaModal({
             <input id="pagar-comp" className={INPUT} value={receiptFile}
               onChange={(e) => setReceiptFile(e.target.value)} />
           </div>
-          <div className="flex flex-wrap justify-end gap-2">
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end [&>*]:w-full sm:[&>*]:w-auto">
             <button type="button" className={BTN_GHOST} onClick={onClose}>Cancelar</button>
             <button type="button" className={BTN_GRAD} onClick={save} disabled={saving}>
               {saving ? 'Gravando…' : 'Registrar pagamento'}
@@ -331,7 +331,7 @@ export function CarteiraGpsModal({
             manualmente no Fluxo de Caixa.
           </p>
           {canEdit && (
-            <button type="button" className={`${BTN_GRAD} mt-3`} onClick={onLancar}>
+            <button type="button" className={`${BTN_GRAD} mt-3 w-full sm:w-auto`} onClick={onLancar}>
               Lançar GPS adiantada pelo escritório
             </button>
           )}
@@ -353,25 +353,25 @@ export function CarteiraGpsModal({
             <div className="divide-y divide-[#eef2f8] rounded-2xl border border-[#e3e8f2]">
               {byClient.map((c) => (
                 <button key={c.id} type="button" onClick={() => onOpenContract(c)}
-                  className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-[#f6faff]">
+                  className="flex min-h-[44px] w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-[#f6faff]">
                   <span>
-                    <span className="block text-sm font-bold text-[#16263f]">{c.clients?.name || 'Cliente'}</span>
+                    <span className="block break-words text-sm font-bold text-[#16263f]">{c.clients?.name || 'Cliente'}</span>
                     <span className="block text-[11.5px] text-[#6f83a0]">
                       #{c.contractNumber || c.id} · {c.product || ''}
                     </span>
                   </span>
-                  <span className="text-sm font-extrabold text-[#16263f]">{fmt(receivableGps(c))}</span>
+                  <span className="shrink-0 break-words text-right text-sm font-extrabold text-[#16263f]">{fmt(receivableGps(c))}</span>
                 </button>
               ))}
             </div>
           </div>
         )}
-        <div className="flex flex-wrap gap-2">
+        <div className="ij-tabbar -mx-1 flex gap-2 px-1 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0">
           {CARTEIRA_FILTERS.map((f) => (
             <button key={f.key} type="button" onClick={() => setFilter(f.key)}
               className={filter === f.key
-                ? 'min-h-10 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-[13px] font-bold text-white'
-                : 'min-h-10 rounded-full border border-[#e3e8f2] bg-white px-4 py-2 text-[13px] font-bold text-[#6f83a0]'}>
+                ? 'min-h-11 lg:min-h-10 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-[13px] font-bold text-white'
+                : 'min-h-11 lg:min-h-10 rounded-full border border-[#e3e8f2] bg-white px-4 py-2 text-[13px] font-bold text-[#6f83a0]'}>
               {f.label}
             </button>
           ))}
@@ -409,7 +409,7 @@ export function CarteiraGpsModal({
             })}
           </div>
         )}
-        <div className="flex justify-end">
+        <div className="flex justify-end [&>*]:w-full sm:[&>*]:w-auto">
           <button type="button" className={BTN_GHOST} onClick={onClose}><X size={16} /> Fechar</button>
         </div>
       </div>

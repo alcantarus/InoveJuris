@@ -133,7 +133,7 @@ export function SecurityAccessTab() {
           </div>
 
           {isIdleTimeoutEnabled && (
-            <div className="pl-13 pt-2 space-y-4 border-t border-slate-100 animate-in fade-in slide-in-from-top-2 duration-200">
+            <div className="pt-2 space-y-4 border-t border-slate-100 animate-in fade-in slide-in-from-top-2 duration-200 sm:pl-13">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="timeout" className="block text-sm font-medium text-slate-700">
@@ -148,13 +148,13 @@ export function SecurityAccessTab() {
                       step={timeoutUnit === 'minutes' ? 0.5 : 5}
                       value={timeoutValue}
                       onChange={(e) => setTimeoutValue(e.target.value)}
-                      className="block w-full px-3 py-2 text-base border-slate-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md border bg-white"
+                      className="block min-h-[44px] w-full min-w-0 flex-1 px-3 py-2 text-base border-slate-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md border bg-white md:min-h-0"
                     />
                     <select
                       aria-label="Unidade do tempo limite"
                       value={timeoutUnit}
                       onChange={(e) => setTimeoutUnit(e.target.value as DurationUnit)}
-                      className="block w-32 px-2 py-2 text-sm border-slate-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 rounded-md border bg-white"
+                      className="block min-h-[44px] w-28 shrink-0 px-2 py-2 text-sm border-slate-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 rounded-md border bg-white md:min-h-0 sm:w-32"
                     >
                       <option value="seconds">segundos</option>
                       <option value="minutes">minutos</option>
@@ -180,13 +180,13 @@ export function SecurityAccessTab() {
                       step={warningUnit === 'minutes' ? 0.5 : 5}
                       value={warningValue}
                       onChange={(e) => setWarningValue(e.target.value)}
-                      className="block w-full px-3 py-2 text-base border-slate-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md border bg-white"
+                      className="block min-h-[44px] w-full min-w-0 flex-1 px-3 py-2 text-base border-slate-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md border bg-white md:min-h-0"
                     />
                     <select
                       aria-label="Unidade do aviso"
                       value={warningUnit}
                       onChange={(e) => setWarningUnit(e.target.value as DurationUnit)}
-                      className="block w-32 px-2 py-2 text-sm border-slate-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 rounded-md border bg-white"
+                      className="block min-h-[44px] w-28 shrink-0 px-2 py-2 text-sm border-slate-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 rounded-md border bg-white md:min-h-0 sm:w-32"
                     >
                       <option value="seconds">segundos</option>
                       <option value="minutes">minutos</option>
@@ -218,7 +218,7 @@ export function SecurityAccessTab() {
               slug="settings.update"
               onClick={handleSavePolicies}
               disabled={isSaving}
-              className={BTN_PRIMARY}
+              className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'}
             >
               {isSaving ? 'Salvando...' : 'Salvar'}
             </BtnAcao>

@@ -135,7 +135,7 @@ export default function SettingsPage() {
         <p className="text-slate-500">Você não tem permissão para acessar as configurações do sistema.</p>
         <button
           onClick={() => router.push('/')}
-          className={BTN_SECONDARY_SM}
+          className={BTN_SECONDARY_SM + ' min-h-[44px] md:min-h-0'}
         >
           Voltar para o Dashboard
         </button>
@@ -165,7 +165,7 @@ export default function SettingsPage() {
     <div className="min-w-0">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <nav className="flex min-w-0 flex-wrap items-center gap-y-1 text-sm text-[#6f83a0]" aria-label="Breadcrumb">
-          <Link href="/" className="transition-colors hover:text-[#2563eb]">Dashboard</Link>
+          <Link href="/" className="inline-flex min-h-[44px] items-center transition-colors hover:text-[#2563eb] md:min-h-0">Dashboard</Link>
           <ChevronRight className="mx-2 h-4 w-4 shrink-0 text-[#9aabc2]" />
           <span className="font-semibold text-[#16263f]">Configurações</span>
           {activeTab !== 'general' && (
@@ -198,7 +198,7 @@ export default function SettingsPage() {
             </div>
             <input
               type="text"
-              className="block w-full rounded-xl border border-[#e3e8f2] bg-white py-2.5 pl-10 pr-3 text-sm text-[#16263f] shadow-[0_2px_8px_rgba(20,35,70,0.04)] transition placeholder:text-[#9aabc2] focus:border-blue-400 focus:outline-none focus:ring-4 focus:ring-blue-500/10"
+              className="block min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white py-2.5 pl-10 pr-3 text-sm md:min-h-0 text-[#16263f] shadow-[0_2px_8px_rgba(20,35,70,0.04)] transition placeholder:text-[#9aabc2] focus:border-blue-400 focus:outline-none focus:ring-4 focus:ring-blue-500/10"
               placeholder="Buscar configurações... (Ctrl+K)"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -223,7 +223,7 @@ export default function SettingsPage() {
               aria-expanded={navOpen}
               aria-controls="settings-nav-panel"
               onClick={() => setNavOpen(true)}
-              className="mt-1.5 flex w-full items-center gap-3 rounded-xl border border-[#e3e8f2] bg-white px-3 py-3 text-left shadow-[0_2px_8px_rgba(20,35,70,0.04)] transition hover:border-blue-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20"
+              className="mt-1.5 flex min-h-[56px] w-full items-center gap-3 rounded-xl border border-[#e3e8f2] bg-white px-3 py-3 text-left shadow-[0_2px_8px_rgba(20,35,70,0.04)] transition hover:border-blue-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20"
             >
               {activeTabMeta ? (
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#edf5ff] text-[#2563eb]">
@@ -316,7 +316,7 @@ export default function SettingsPage() {
                       role="tab"
                       aria-selected={isActive}
                       onClick={() => setActiveTab(tab.id)}
-                      className={`relative flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold transition ${
+                      className={`relative flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold transition lg:min-h-0 ${
                         isActive
                           ? 'bg-[#edf5ff] text-[#2563eb]'
                           : 'text-[#556a80] hover:bg-[#f6faff] hover:text-[#2563eb]'

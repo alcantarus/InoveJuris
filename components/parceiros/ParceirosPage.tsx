@@ -24,11 +24,11 @@ import {
 // Skin Synapse do módulo: fundo #f3f7fb, primária #2563eb, ciano #06b6d4,
 // gradiente azul→ciano, cards brancos raio 16–18px, borda #e3e8f2, sombra
 // suave e pills de situação — mesmo vocabulário da ficha e da aba Indicador.
-const INPUT = 'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10'
+const INPUT = 'min-h-[44px] md:min-h-0 w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10'
 const LABEL = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
 const CARD = 'relative overflow-hidden rounded-[18px] border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]'
-const BTN_PRIMARY = 'inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition hover:from-blue-700 hover:to-cyan-600 disabled:opacity-50'
-const BTN_GHOST = 'inline-flex items-center justify-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700 disabled:opacity-50'
+const BTN_PRIMARY = 'min-h-[44px] md:min-h-0 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition hover:from-blue-700 hover:to-cyan-600 disabled:opacity-50'
+const BTN_GHOST = 'min-h-[44px] md:min-h-0 inline-flex items-center justify-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700 disabled:opacity-50'
 const TABLE_HEAD = 'border-b border-[#dfe8f3] bg-gradient-to-b from-[#f9fbfe] to-[#f3f7fb] text-left text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6f83a0]'
 const PAGE_SIZE = 20
 
@@ -265,7 +265,7 @@ export default function ParceirosPage() {
       <div className="space-y-5">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <ModuleHeader icon={Users} title="Parceiros" description="Uma pessoa, um cadastro — cliente, indicador, fornecedor e responsável com selos de papel." />
-          <div className="flex flex-wrap items-center gap-2 self-start">
+          <div className="flex w-full flex-wrap items-center gap-2 self-start md:w-auto">
             <span className="syn-pill border border-blue-200 bg-[#edf5ff] text-blue-700">
               <Users size={12} /> {kpis.totalPessoas} pessoa(s) no cadastro único
             </span>
@@ -307,13 +307,13 @@ export default function ParceirosPage() {
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {minorsWithoutGuardian.slice(0, 8).map((p) => (
                     p.clientId && canSeeMinor
-                      ? <Link key={p.key} href={`/clientes/${p.clientId}`} className="syn-pill border border-rose-200 bg-white text-rose-700 underline-offset-2 hover:underline">{p.name}</Link>
+                      ? <Link key={p.key} href={`/clientes/${p.clientId}`} className="syn-pill inline-flex min-h-[44px] items-center border border-rose-200 bg-white text-rose-700 underline-offset-2 hover:underline md:min-h-0">{p.name}</Link>
                       : <span key={p.key} className="syn-pill border border-rose-200 bg-white text-rose-700">{canSeeMinor ? p.name : maskMinorName(p.name)}</span>
                   ))}
                   {minorsWithoutGuardian.length > 8 && <span className="syn-pill border border-rose-200 bg-white text-rose-700">+{minorsWithoutGuardian.length - 8}</span>}
                 </div>
                 <button type="button" onClick={() => { setStatusFilter('sem-responsavel'); setPage(1) }}
-                  className="mt-3 inline-flex min-h-[40px] items-center gap-1.5 text-xs font-bold text-rose-700 md:min-h-0 underline-offset-2 hover:underline">
+                  className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 text-xs font-bold text-rose-700 md:min-h-0 underline-offset-2 hover:underline">
                   Ver na lista <ArrowRight size={13} />
                 </button>
               </div>
@@ -328,7 +328,7 @@ export default function ParceirosPage() {
                   {ageAlerts.slice(0, 5).map(({ p, alert }) => (
                     <li key={p.key} className="flex flex-wrap items-baseline gap-x-2">
                       {p.clientId && canSeeMinor
-                        ? <Link href={`/clientes/${p.clientId}`} className="font-bold underline-offset-2 hover:underline">{p.name}</Link>
+                        ? <Link href={`/clientes/${p.clientId}`} className="ij-break inline-flex min-h-[44px] items-center font-bold underline-offset-2 hover:underline md:min-h-0">{p.name}</Link>
                         : <strong>{canSeeMinor ? p.name : MINOR_REDACTED_NAME}</strong>}
                       <span className="text-xs font-medium">{canSeeMinor ? alert!.label : 'Alerta em cadastro protegido (menor de idade).'}</span>
                     </li>
@@ -341,7 +341,7 @@ export default function ParceirosPage() {
               <div key={g[0].document} role="status" className="relative overflow-hidden rounded-[18px] border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
                 <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-amber-400 to-orange-400" />
                 <p className="flex items-center gap-2 font-extrabold"><Copy size={16} /> Possível duplicidade de documento</p>
-                <p className="mt-1.5">
+                <p className="ij-break mt-1.5">
                   {g.map((x) => (!canSeeMinor && isMinorRow(x) ? MINOR_REDACTED_NAME : x.name)).join(' × ')} — documento {!canSeeMinor && g.some((x) => isMinorRow(x)) ? 'protegido' : formatDocument(g[0].document)}.
                   Mesclagem é assistida: confira as fichas, escolha o cadastro que fica e peça a mesclagem — nada é unido automaticamente.
                 </p>
@@ -358,10 +358,10 @@ export default function ParceirosPage() {
         {/* Busca, filtros e ordenação */}
         <div className={`${CARD} space-y-3 p-3 sm:p-4`}>
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-            <div role="tablist" aria-label="Filtrar por papel" className="syn-scroll flex overflow-x-auto rounded-2xl border border-[#e3e8f2] bg-[#f6faff] p-1.5">
+            <div role="tablist" aria-label="Filtrar por papel" className="syn-scroll ij-tabbar flex max-w-full overflow-x-auto rounded-2xl border border-[#e3e8f2] bg-[#f6faff] p-1.5">
               {tabs.map((t) => (
                 <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => changeTab(t.id)}
-                  className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-xs font-bold transition-all ${tab === t.id ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]' : 'text-slate-500 hover:bg-white hover:text-blue-700'}`}>
+                  className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2.5 md:min-h-0 text-xs font-bold transition-all ${tab === t.id ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]' : 'text-slate-500 hover:bg-white hover:text-blue-700'}`}>
                   <t.icon size={15} /> {t.label}
                   <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold leading-none ${tab === t.id ? 'bg-white/25 text-white' : 'bg-[#edf5ff] text-blue-700'}`}>{counts[t.id]}</span>
                 </button>
@@ -375,7 +375,7 @@ export default function ParceirosPage() {
                 className={`${INPUT} pl-10 pr-9`} type="search" />
               {search && (
                 <button type="button" aria-label="Limpar busca" onClick={() => setSearch('')}
-                  className="absolute right-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full md:right-2 md:h-6 md:w-6 text-slate-400 hover:bg-[#f6faff] hover:text-blue-700">
+                  className="absolute right-1 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full md:right-2 md:h-6 md:w-6 text-slate-400 hover:bg-[#f6faff] hover:text-blue-700">
                   <X size={14} />
                 </button>
               )}
@@ -387,7 +387,7 @@ export default function ParceirosPage() {
             </span>
             <select aria-label="Filtrar por situação" value={statusFilter}
               onChange={(e) => { setStatusFilter(e.target.value as StatusFilter); setPage(1) }}
-              className="min-h-[40px] rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 md:min-h-0 outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10">
+              className="min-h-[44px] w-full min-w-0 flex-1 basis-44 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 md:min-h-0 md:w-auto md:flex-none outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10">
               <option value="todos">Todas as situações</option>
               <option value="ativos">Somente ativos</option>
               <option value="inativos">Somente inativos</option>
@@ -399,22 +399,22 @@ export default function ParceirosPage() {
               <ArrowDownAZ size={13} /> Ordenar
             </span>
             <select aria-label="Ordenar lista" value={sort} onChange={(e) => setSort(e.target.value as SortMode)}
-              className="min-h-[40px] rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 md:min-h-0 outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10">
+              className="min-h-[44px] w-full min-w-0 flex-1 basis-44 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 md:min-h-0 md:w-auto md:flex-none outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10">
               <option value="nome">Nome (A–Z)</option>
               <option value="nome-desc">Nome (Z–A)</option>
               <option value="papeis">Mais papéis primeiro</option>
               <option value="nascimento">Nascimento (mais velho primeiro)</option>
             </select>
-            <span className="ml-auto flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-500">
+            <span className="flex w-full flex-wrap items-center gap-2 text-xs font-semibold text-slate-500 sm:ml-auto sm:w-auto">
               {loading ? 'Carregando…' : `${visible.length} parceiro(s) encontrado(s)`}
               {hasFilters && (
                 <button type="button" onClick={clearFilters}
-                  className="inline-flex min-h-[40px] items-center gap-1 rounded-full border border-blue-200 bg-[#edf5ff] px-2.5 py-1 text-[11px] md:min-h-0 font-bold text-blue-700 hover:bg-blue-100">
+                  className="inline-flex min-h-[44px] items-center gap-1 rounded-full border border-blue-200 bg-[#edf5ff] px-2.5 py-1 text-[11px] md:min-h-0 font-bold text-blue-700 hover:bg-blue-100">
                   <X size={12} /> Limpar filtros
                 </button>
               )}
               <button type="button" onClick={() => void load()} disabled={loading}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[#e3e8f2] bg-white px-2.5 py-1 text-[11px] md:min-h-0 font-bold text-slate-500 hover:border-blue-200 hover:text-blue-700 disabled:opacity-50">
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#e3e8f2] bg-white px-2.5 py-1 text-[11px] md:min-h-0 font-bold text-slate-500 hover:border-blue-200 hover:text-blue-700 disabled:opacity-50">
                 <RefreshCw size={12} className={loading ? 'animate-spin' : ''} /> Atualizar
               </button>
             </span>
@@ -478,7 +478,7 @@ export default function ParceirosPage() {
           </div>
         ) : (
           <div className={CARD}>
-            <div className="syn-scroll hidden overflow-x-auto xl:block">
+            <div className="syn-scroll ij-table-wrap hidden min-w-0 overflow-x-auto xl:block">
               <table className="w-full min-w-[980px] border-collapse text-left">
                 <thead>
                   <tr className={TABLE_HEAD}>
@@ -504,27 +504,27 @@ export default function ParceirosPage() {
             </div>
 
             {/* Paginação */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e8eef5] bg-[#f9fbfe] px-5 py-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e8eef5] bg-[#f9fbfe] px-4 py-3.5 sm:px-5">
               <p className="text-xs font-semibold text-slate-500">
                 Mostrando {(currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, visible.length)} de {visible.length} parceiro(s)
               </p>
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center justify-center gap-1.5">
                 <button type="button" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}
                   aria-label="Página anterior"
-                  className="grid h-10 w-10 place-items-center rounded-xl border border-[#e3e8f2] bg-white text-slate-500 transition hover:border-blue-200 hover:text-blue-700 disabled:opacity-40 md:h-8 md:w-8">
+                  className="grid h-11 w-11 place-items-center rounded-xl border border-[#e3e8f2] bg-white text-slate-500 transition hover:border-blue-200 hover:text-blue-700 disabled:opacity-40 md:h-8 md:w-8">
                   <ChevronLeft size={16} />
                 </button>
                 {pageNumbers(currentPage, totalPages).map((n, i) => (
                   n === null
                     ? <span key={`gap-${i}`} className="px-1 text-xs font-bold text-slate-400">…</span>
                     : <button key={n} type="button" onClick={() => setPage(n)} aria-current={n === currentPage ? 'page' : undefined}
-                        className={`h-10 min-w-10 rounded-xl px-2 text-xs font-extrabold transition md:h-8 md:min-w-8 ${n === currentPage ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]' : 'border border-[#e3e8f2] bg-white text-slate-500 hover:border-blue-200 hover:text-blue-700'}`}>
+                        className={`h-10 min-w-11 rounded-xl px-2 text-xs font-extrabold transition md:h-8 md:min-w-8 ${n === currentPage ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]' : 'border border-[#e3e8f2] bg-white text-slate-500 hover:border-blue-200 hover:text-blue-700'}`}>
                         {n}
                       </button>
                 ))}
                 <button type="button" disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)}
                   aria-label="Próxima página"
-                  className="grid h-10 w-10 place-items-center rounded-xl border border-[#e3e8f2] bg-white text-slate-500 transition hover:border-blue-200 hover:text-blue-700 disabled:opacity-40 md:h-8 md:w-8">
+                  className="grid h-11 w-11 place-items-center rounded-xl border border-[#e3e8f2] bg-white text-slate-500 transition hover:border-blue-200 hover:text-blue-700 disabled:opacity-40 md:h-8 md:w-8">
                   <ChevronRight size={16} />
                 </button>
               </div>
@@ -571,18 +571,18 @@ function RowActions({ p, masked, creating, onCreatePerson }: {
   p: Parceiro; masked: boolean; creating: boolean; onCreatePerson: () => void
 }) {
   const phoneDigits = onlyDigits(p.phone)
-  const iconBtn = 'grid h-10 w-10 place-items-center md:h-8 md:w-8 rounded-xl border border-[#e3e8f2] bg-white text-slate-500 transition hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700'
+  const iconBtn = 'grid h-11 w-11 place-items-center md:h-8 md:w-8 rounded-xl border border-[#e3e8f2] bg-white text-slate-500 transition hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700'
   if (!p.clientId) {
     return (
       <button type="button" disabled={creating} onClick={onCreatePerson}
-        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] md:min-h-0 font-bold text-amber-700 transition hover:bg-amber-100 disabled:opacity-50">
+        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] md:min-h-0 font-bold text-amber-700 transition hover:bg-amber-100 disabled:opacity-50">
         {creating ? <Loader2 size={13} className="animate-spin" /> : <UserPlus size={13} />}
         {creating ? 'Criando…' : 'Criar cadastro da pessoa'}
       </button>
     )
   }
   return (
-    <span className="inline-flex items-center gap-1.5">
+    <span className="inline-flex flex-wrap items-center justify-end gap-1.5">
       {!masked && phoneDigits.length >= 10 && (
         <a href={`https://wa.me/55${phoneDigits}`} target="_blank" rel="noreferrer" title="Conversar no WhatsApp" aria-label={`WhatsApp de ${p.name}`} className={`${iconBtn} hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700`}>
           <MessageCircle size={15} />
@@ -600,7 +600,7 @@ function RowActions({ p, masked, creating, onCreatePerson }: {
       )}
       {!masked && (
         <Link href={`/clientes/${p.clientId}`} aria-label={`Abrir ficha de ${p.name}`}
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-2 text-[11px] md:min-h-0 font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition hover:from-blue-700 hover:to-cyan-600">
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-2 text-[11px] md:min-h-0 font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition hover:from-blue-700 hover:to-cyan-600">
           Abrir ficha <ArrowRight size={13} />
         </Link>
       )}
@@ -669,7 +669,7 @@ function ParceiroCard({ p, canSeeMinor, userId, onChanged }: {
   const alert = !masked ? ageAlert(p.birthDate) : null
   const name = masked ? maskMinorName(p.name) : p.name
   return (
-    <article className="space-y-3 p-4">
+    <article className="min-w-0 space-y-3 p-4">
       <div className="flex items-start gap-3.5">
         <Avatar name={p.name} roles={p.roles} masked={masked} />
         <div className="min-w-0 flex-1">
@@ -755,12 +755,12 @@ function NovoParceiroModal({ parceiros, userId, onClose, onCreated }: {
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-900/50 p-3 backdrop-blur-[2px] sm:p-4"
+    <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-slate-900/50 backdrop-blur-[2px] sm:items-center sm:p-4"
       role="dialog" aria-modal="true" aria-label="Novo parceiro"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <form onSubmit={submit} className="relative my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl overflow-y-auto sm:max-h-[94vh] rounded-[18px] border border-[#e3e8f2] bg-[#f3f7fb] shadow-[0_24px_60px_rgba(20,35,70,.25)]">
+      <form onSubmit={submit} className="relative max-h-[94dvh] w-full max-w-2xl overflow-y-auto rounded-t-[18px] sm:my-auto sm:max-h-[94vh] sm:rounded-[18px] border border-[#e3e8f2] bg-[#f3f7fb] shadow-[0_24px_60px_rgba(20,35,70,.25)]">
         <span className="absolute left-5 right-5 top-0 z-10 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500" />
-        <div className="sticky top-0 z-[5] flex items-start gap-3.5 border-b border-[#e3e8f2] bg-white/95 px-5 py-4 backdrop-blur">
+        <div className="sticky top-0 z-[5] flex items-start gap-3.5 border-b border-[#e3e8f2] bg-white/95 px-4 py-4 backdrop-blur sm:px-5">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)]">
             <UserPlus size={20} />
           </span>
@@ -769,7 +769,7 @@ function NovoParceiroModal({ parceiros, userId, onClose, onCreated }: {
             <p className="text-sm text-slate-500">Uma pessoa, um cadastro. Escolha os papéis dela no escritório.</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Fechar"
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#e3e8f2] bg-white text-slate-500 transition hover:border-rose-200 md:h-9 md:w-9 hover:bg-rose-50 hover:text-rose-600">
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[#e3e8f2] bg-white text-slate-500 transition hover:border-rose-200 md:h-9 md:w-9 hover:bg-rose-50 hover:text-rose-600">
             <X size={17} />
           </button>
         </div>
@@ -857,13 +857,13 @@ function NovoParceiroModal({ parceiros, userId, onClose, onCreated }: {
                 <span className="absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-amber-400 to-orange-400" />
                 <p className="flex items-center gap-2 font-extrabold"><Copy size={16} /> Esta pessoa já está cadastrada</p>
                 <p className="mt-1.5">
-                  <strong>{existing.name}</strong> já existe com este documento.
+                  <strong className="ij-break">{existing.name}</strong> já existe com este documento.
                   Nada de duplicar: abra a ficha e adicione o papel que falta.
                 </p>
                 <div className="mt-2.5 flex flex-wrap items-center gap-2">
                   <RoleBadges roles={existing.roles} />
                   {existing.clientId && (
-                    <Link className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-2 text-[11px] md:min-h-0 font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]" href={`/clientes/${existing.clientId}`}>
+                    <Link className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-2 text-[11px] md:min-h-0 font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]" href={`/clientes/${existing.clientId}`}>
                       Abrir a ficha e adicionar papel <ArrowRight size={13} />
                     </Link>
                   )}
@@ -872,7 +872,7 @@ function NovoParceiroModal({ parceiros, userId, onClose, onCreated }: {
             )}
 
             <label className={`mt-4 flex cursor-pointer items-center gap-3 rounded-2xl border p-3.5 transition ${form.isMinor ? 'border-violet-300 bg-violet-50 ring-2 ring-violet-500/20' : 'border-[#e3e8f2] bg-white hover:border-violet-200'}`}>
-              <input type="checkbox" className="h-4 w-4 shrink-0 accent-violet-600"
+              <input type="checkbox" className="h-5 w-5 shrink-0 accent-violet-600 sm:h-4 sm:w-4"
                 checked={form.isMinor} onChange={(e) => set('isMinor', e.target.checked)} />
               <span>
                 <span className="block text-sm font-extrabold text-slate-800">É menor de idade</span>
@@ -933,9 +933,9 @@ function NovoParceiroModal({ parceiros, userId, onClose, onCreated }: {
           )}
         </div>
 
-        <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-[#e3e8f2] bg-white/95 px-5 py-4 backdrop-blur">
-          <button type="button" onClick={onClose} className={BTN_GHOST}>{created ? 'Fechar' : 'Cancelar'}</button>
-          <button type="submit" disabled={saving || created || Boolean(existing)} className={BTN_PRIMARY}>
+        <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-[#e3e8f2] bg-white/95 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 backdrop-blur sm:px-5 sm:py-4">
+          <button type="button" onClick={onClose} className={`${BTN_GHOST} flex-1 sm:flex-none`}>{created ? 'Fechar' : 'Cancelar'}</button>
+          <button type="submit" disabled={saving || created || Boolean(existing)} className={`${BTN_PRIMARY} flex-1 sm:flex-none`}>
             {saving ? <Loader2 className="animate-spin" size={16} /> : <Plus size={16} />}
             {saving ? 'Salvando…' : 'Salvar parceiro'}
           </button>

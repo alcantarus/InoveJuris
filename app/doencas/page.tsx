@@ -100,7 +100,7 @@ const DiseaseActions = ({
       slug="diseases.update"
       type="button"
       onClick={() => onEdit(disease)}
-      className={touchOptimized ? BTN_TILE_INFO : BTN_ICON}
+      className={touchOptimized ? BTN_TILE_INFO + ' min-h-[44px]' : BTN_ICON + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'}
       title="Editar Doença"
       aria-label="Editar Doença"
     >
@@ -111,11 +111,12 @@ const DiseaseActions = ({
       slug="diseases.delete"
       type="button"
       onClick={(e) => onDelete(e, disease.id)}
-      className={touchOptimized ? BTN_TILE_DANGER : BTN_ICON_DANGER}
+      className={touchOptimized ? BTN_TILE_DANGER + ' min-h-[44px]' : BTN_ICON_DANGER + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'}
       title="Excluir Doença"
       aria-label="Excluir Doença"
     >
       <Trash2 size={18} />
+      {touchOptimized && 'Excluir'}
     </BtnAcao>
   </div>
 )
@@ -252,17 +253,17 @@ export default function DoencasPage() {
               description="Gerencie o cadastro de doenças e CIDs."
             />
           </div>
-          <div className="flex flex-wrap items-center gap-2 self-start md:justify-end md:self-auto">
+          <div className="w-full self-start md:w-auto md:justify-end md:self-auto [&_a]:w-full [&_a]:justify-center md:[&_a]:w-auto">
             <Link
               href="/produtos"
-              className={BTN_OUTLINE}
+              className={BTN_OUTLINE + ' min-h-[44px] md:min-h-0'}
             >
               <ArrowLeft size={16} className="text-slate-400" />
               Voltar para Produtos
             </Link>
           </div>
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
           <KpiCard label="Total de CIDs" value={diseases.length} icon={Stethoscope} />
           <KpiCard label="Exibidos na busca" value={filteredDiseases.length} icon={Search} />
           <KpiCard label="Com CIDs acessórios" value={diseases.filter(d => (d.accessory_cids?.length || 0) > 0).length} icon={Plus} />
@@ -275,7 +276,7 @@ export default function DoencasPage() {
               <input 
                 type="text" 
                 placeholder="Buscar por CID ou descrição..." 
-                className="w-full rounded-xl border border-[#e3e8f2] bg-white py-2.5 pl-10 pr-4 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
+                className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white py-2.5 pl-10 pr-4 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 md:min-h-0"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
@@ -284,7 +285,7 @@ export default function DoencasPage() {
               slug="diseases.create"
               type="button"
               onClick={() => handleOpenModal()}
-              className={BTN_PRIMARY}
+              className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'}
             >
               <Plus size={18} />
               Nova Doença
@@ -372,7 +373,7 @@ export default function DoencasPage() {
             <button
               type="button"
               onClick={() => setIsModalOpen(false)}
-              className={BTN_SECONDARY_SM}
+              className={BTN_SECONDARY_SM + ' min-h-[44px] md:min-h-0'}
             >
               <ArrowLeft size={14} /> Voltar para Produtos
             </button>
@@ -384,7 +385,7 @@ export default function DoencasPage() {
                   autoFocus
                   type="text"
                   className={cn(
-                    'w-full rounded-xl border px-4 py-2.5 text-sm outline-none transition-all focus:ring-4',
+                    'min-h-[44px] w-full min-w-0 rounded-xl border px-4 py-2.5 text-sm outline-none transition-all focus:ring-4 md:min-h-0',
                     formError ? 'border-rose-300 focus:border-rose-400 focus:ring-rose-500/20' : 'border-[#e3e8f2] bg-white focus:border-blue-400 focus:ring-blue-500/10'
                   )}
                   value={formData.cid_code || ''}
@@ -397,7 +398,7 @@ export default function DoencasPage() {
                 <input
                   required
                   type="text"
-                  className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm outline-none transition-all focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
+                  className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm outline-none transition-all focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 md:min-h-0"
                   value={formData.description || ''}
                   onChange={e => { setFormData({ ...formData, description: e.target.value }); if (formError) setFormError('') }}
                   placeholder="Ex: Dor lombar baixa"
@@ -407,7 +408,7 @@ export default function DoencasPage() {
                 <label className={FORM_LABEL}>CIDs Acessórios (separados por vírgula)</label>
                 <input
                   type="text"
-                  className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm outline-none transition-all focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
+                  className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm outline-none transition-all focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 md:min-h-0"
                   value={formData.accessory_cids?.join(', ') || ''}
                   onChange={e => setFormData({ ...formData, accessory_cids: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })}
                   placeholder="Ex: M54.4, M51.2"
@@ -427,14 +428,14 @@ export default function DoencasPage() {
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className={BTN_SECONDARY}
+                className={BTN_SECONDARY + ' min-h-[44px] md:min-h-0'}
               >
                 <X size={16} /> Cancelar
               </button>
               <BtnAcao
                 slug={editingDisease ? 'diseases.update' : 'diseases.create'}
                 type="submit"
-                className={BTN_PRIMARY_FOOTER}
+                className={BTN_PRIMARY_FOOTER + ' min-h-[44px] md:min-h-0'}
               >
                 <Check size={16} /> Salvar
               </BtnAcao>

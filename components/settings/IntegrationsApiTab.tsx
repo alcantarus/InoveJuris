@@ -116,7 +116,7 @@ export function IntegrationsApiTab() {
               <input 
                 type="text" 
                 id="smtp-host" 
-                className="mt-1 block w-full sm:text-sm border-slate-300 rounded-md py-2 px-3 border focus:ring-blue-500 focus:border-blue-500 bg-white" 
+                className="mt-1 block min-h-[44px] w-full min-w-0 sm:text-sm border-slate-300 rounded-md py-2 px-3 border focus:ring-blue-500 focus:border-blue-500 bg-white md:min-h-0" 
                 placeholder="smtp.gmail.com" 
                 value={smtp.host}
                 onChange={(e) => setSmtp({ ...smtp, host: e.target.value })}
@@ -127,7 +127,7 @@ export function IntegrationsApiTab() {
               <input 
                 type="number" 
                 id="smtp-port" 
-                className="mt-1 block w-full sm:text-sm border-slate-300 rounded-md py-2 px-3 border focus:ring-blue-500 focus:border-blue-500 bg-white" 
+                className="mt-1 block min-h-[44px] w-full min-w-0 sm:text-sm border-slate-300 rounded-md py-2 px-3 border focus:ring-blue-500 focus:border-blue-500 bg-white md:min-h-0" 
                 placeholder="587" 
                 value={smtp.port}
                 onChange={(e) => setSmtp({ ...smtp, port: e.target.value })}
@@ -138,7 +138,7 @@ export function IntegrationsApiTab() {
               <input 
                 type="text" 
                 id="smtp-user" 
-                className="mt-1 block w-full sm:text-sm border-slate-300 rounded-md py-2 px-3 border focus:ring-blue-500 focus:border-blue-500 bg-white" 
+                className="mt-1 block min-h-[44px] w-full min-w-0 sm:text-sm border-slate-300 rounded-md py-2 px-3 border focus:ring-blue-500 focus:border-blue-500 bg-white md:min-h-0" 
                 placeholder="seuemail@empresa.com" 
                 value={smtp.user}
                 onChange={(e) => setSmtp({ ...smtp, user: e.target.value })}
@@ -149,7 +149,7 @@ export function IntegrationsApiTab() {
               <input 
                 type="password" 
                 id="smtp-pass" 
-                className="mt-1 block w-full sm:text-sm border-slate-300 rounded-md py-2 px-3 border focus:ring-blue-500 focus:border-blue-500 bg-white" 
+                className="mt-1 block min-h-[44px] w-full min-w-0 sm:text-sm border-slate-300 rounded-md py-2 px-3 border focus:ring-blue-500 focus:border-blue-500 bg-white md:min-h-0" 
                 placeholder={settings.smtp_config?.has_password ? 'Senha salva — deixe em branco para manter' : 'Informe a senha'}
                 value={smtp.pass}
                 onChange={(e) => setSmtp({ ...smtp, pass: e.target.value })}
@@ -168,7 +168,7 @@ export function IntegrationsApiTab() {
               type="button"
               onClick={handleTestSmtp}
               disabled={isTesting}
-              className={BTN_OUTLINE}
+              className={BTN_OUTLINE + ' min-h-[44px] md:min-h-0'}
             >
               <Mail className="h-4 w-4 mr-2" />
               {isTesting ? 'Testando...' : 'Testar Conexão SMTP'}
@@ -185,7 +185,7 @@ export function IntegrationsApiTab() {
                 type="button"
                 onClick={handleSaveSmtp}
                 disabled={isSaving}
-                className={BTN_PRIMARY}
+                className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'}
               >
                 {isSaving ? 'Salvando...' : 'Salvar'}
               </BtnAcao>

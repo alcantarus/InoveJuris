@@ -353,7 +353,7 @@ export default function PrazosPage() {
               <select
                 value={responsible}
                 onChange={e => setResponsible(e.target.value)}
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400"
+                className="w-full max-w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400 sm:w-auto"
               >
                 <option value="">Todos os responsáveis</option>
                 {responsibleOptions.map(name => <option key={name} value={name}>{name}</option>)}

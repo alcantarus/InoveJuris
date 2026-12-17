@@ -148,7 +148,7 @@ export function ClientAreaSections({ clientId }: { clientId: number }) {
           <div className="font-bold">Não foi possível carregar as áreas</div>
           <div className="text-xs">{erro}</div>
         </div>
-        <button type="button" onClick={() => void carregar()} className={BTN_SECONDARY}>
+        <button type="button" onClick={() => void carregar()} className={`${BTN_SECONDARY} min-h-[44px] md:min-h-0`}>
           <RefreshCw className="mr-1 h-4 w-4" /> Tentar de novo
         </button>
       </div>
@@ -181,12 +181,12 @@ export function ClientAreaSections({ clientId }: { clientId: number }) {
         return (
           <section key={secao.law_area_id} className="overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white">
             <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-[#f9fbfe] px-4 py-3">
-              <div className="flex items-center gap-2">
-                <span className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white">
                   <Layers className="h-4 w-4" />
                 </span>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">{secao.law_area_name}</h3>
+                  <h3 className="ij-break text-sm font-bold text-slate-900">{secao.law_area_name}</h3>
                   <div className="text-[10px] text-slate-500">
                     {secao.catalog_code || 'sem catálogo'}
                     {secao.catalog_state && secao.catalog_state !== 'active' ? ' · catálogo inativo' : ''}
@@ -203,7 +203,7 @@ export function ClientAreaSections({ clientId }: { clientId: number }) {
                 )}
                 {secao.can_manage_fields && (
                   <button type="button" onClick={() => setGestaoAberta(gestaoAberta === secao.law_area_id ? null : secao.law_area_id)}
-                    className={BTN_SECONDARY} aria-expanded={gestaoAberta === secao.law_area_id}>
+                    className={`${BTN_SECONDARY} min-h-[44px] md:min-h-0`} aria-expanded={gestaoAberta === secao.law_area_id}>
                     <Settings2 className="mr-1 h-4 w-4" /> Gerenciar campos
                     {gestaoAberta === secao.law_area_id ? <ChevronUp className="ml-1 h-4 w-4" /> : <ChevronDown className="ml-1 h-4 w-4" />}
                   </button>
@@ -229,8 +229,8 @@ export function ClientAreaSections({ clientId }: { clientId: number }) {
               )}
 
               {emEdicao && (
-                <div className="flex justify-end border-t border-slate-100 pt-3">
-                  <button type="button" className={BTN_PRIMARY} disabled={salvandoArea === secao.law_area_id}
+                <div className="flex flex-wrap justify-end border-t border-slate-100 pt-3 max-sm:[&>button]:w-full">
+                  <button type="button" className={`${BTN_PRIMARY} min-h-[44px] md:min-h-0`} disabled={salvandoArea === secao.law_area_id}
                     onClick={() => void salvarArea(secao)}>
                     {salvandoArea === secao.law_area_id ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Save className="mr-1 h-4 w-4" />}
                     {salvandoArea === secao.law_area_id ? 'Salvando...' : 'Salvar campos desta área'}
@@ -263,19 +263,19 @@ function EditorCampo({ campo, valores, podeEditar, onChange }: {
 }) {
   const id = `campo-${campo.definition_id}`
   const rotulo = (
-    <label htmlFor={id} className="mb-1 flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">
+    <label htmlFor={id} className="ij-break mb-1 flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">
       {campo.label}
       {campo.is_required && <span className="text-red-500" aria-label="obrigatório">*</span>}
       {!campo.can_update && <Lock className="h-3 w-3 text-slate-400" aria-label="somente leitura" />}
     </label>
   )
-  const classe = 'w-full rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:bg-slate-50'
+  const classe = 'min-h-[44px] md:min-h-0 w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:bg-slate-50'
 
   if (campo.value_type === 'boolean') {
     return (
       <div>
         {rotulo}
-        <label className="flex min-h-[40px] items-center gap-2 text-sm text-slate-700 md:min-h-0">
+        <label className="flex min-h-[44px] items-center gap-2 text-sm text-slate-700 md:min-h-0">
           <input id={id} type="checkbox" disabled={!podeEditar} checked={valores[0] === true}
             onChange={(e) => onChange(e.target.checked ? [true] : [false])} />
           Sim
@@ -304,7 +304,7 @@ function EditorCampo({ campo, valores, podeEditar, onChange }: {
         {rotulo}
         <div className="flex flex-wrap gap-2" role="group" aria-label={campo.label}>
           {(campo.options || []).map((o) => (
-            <label key={o} className="inline-flex min-h-[40px] items-center gap-1 rounded-full border border-[#e3e8f2] px-2.5 py-1 text-xs md:min-h-0">
+            <label key={o} className="inline-flex min-h-[44px] max-w-full items-center gap-1 break-words rounded-full border border-[#e3e8f2] px-2.5 py-1 text-xs md:min-h-0">
               <input type="checkbox" disabled={!podeEditar} checked={atuais.includes(o)}
                 onChange={(e) => {
                   const novo = e.target.checked ? [...atuais, o] : atuais.filter((x) => x !== o)
@@ -334,13 +334,13 @@ function EditorCampo({ campo, valores, podeEditar, onChange }: {
                   onChange(copia)
                 }} />
               {podeEditar && (
-                <button type="button" className="inline-flex min-h-[40px] shrink-0 items-center px-2 text-xs font-bold text-red-600 md:min-h-0" aria-label="Remover valor"
+                <button type="button" className="inline-flex min-h-[44px] shrink-0 items-center px-2 text-xs font-bold text-red-600 md:min-h-0" aria-label="Remover valor"
                   onClick={() => onChange(lista.filter((_, j) => j !== i))}>remover</button>
               )}
             </div>
           ))}
           {podeEditar && (
-            <button type="button" className="inline-flex min-h-[40px] items-center text-xs font-bold text-blue-700 md:min-h-0" onClick={() => onChange([...lista, ''])}>+ adicionar valor</button>
+            <button type="button" className="inline-flex min-h-[44px] items-center text-xs font-bold text-blue-700 md:min-h-0" onClick={() => onChange([...lista, ''])}>+ adicionar valor</button>
           )}
         </div>
       </div>

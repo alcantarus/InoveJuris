@@ -74,7 +74,7 @@ function VariableFieldView({ node, selected, editor, getPos }: NodeViewProps) {
           editor.commands.focus()
         }}
         className={
-          'mx-0.5 inline-flex max-w-full cursor-pointer items-baseline gap-1 rounded-md border px-2 py-0.5 align-baseline text-[0.92em] leading-snug transition lg:px-1.5 lg:py-px ' +
+          'mx-0.5 inline-flex max-w-full cursor-pointer items-baseline gap-1 rounded-md border px-2.5 py-1.5 align-baseline text-[0.92em] leading-snug transition lg:px-1.5 lg:py-px ' +
           CHIP_STYLES[attrs.state] +
           (selected ? ' ring-2 ring-blue-500 ring-offset-1' : ' hover:brightness-95')
         }
@@ -86,7 +86,7 @@ function VariableFieldView({ node, selected, editor, getPos }: NodeViewProps) {
           fontSize: attrs.fontSizePt ? `${attrs.fontSizePt}pt` : undefined,
         }}
       >
-        <span className="min-w-0 truncate">{attrs.label}</span>
+        <span className="ij-break min-w-0">{attrs.label}</span>
         {attrs.state === 'unbound' && <span aria-hidden="true">⚠</span>}
       </button>
     </NodeViewWrapper>
@@ -113,7 +113,7 @@ function RepresentationBlockView({ selected, editor, getPos }: NodeViewProps) {
         </div>
         <button
           type="button"
-          className="inline-flex min-h-10 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-slate-500 hover:text-rose-600 lg:min-h-0 lg:px-2 lg:py-1"
+          className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-slate-500 hover:text-rose-600 lg:min-h-0 lg:px-2 lg:py-1"
           onClick={() => {
             const pos = typeof getPos === 'function' ? getPos() : undefined
             if (typeof pos === 'number') {
@@ -161,7 +161,7 @@ function SignatureBlockView({ node, selected, editor, getPos }: NodeViewProps) {
                   .run()
               }
             }}
-            className="min-h-10 min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm font-bold text-slate-700 outline-none focus:border-blue-400 lg:min-h-0 lg:py-1 lg:text-[11px]"
+            className="min-h-11 min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm font-bold text-slate-700 outline-none focus:border-blue-400 lg:min-h-0 lg:py-1 lg:text-[11px]"
           >
             {(Object.keys(SIGNER_LABELS) as Signer[]).map((key) => (
               <option key={key} value={key}>
@@ -171,7 +171,7 @@ function SignatureBlockView({ node, selected, editor, getPos }: NodeViewProps) {
           </select>
           <button
             type="button"
-            className="ml-auto inline-flex min-h-10 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-slate-500 hover:text-rose-600 lg:min-h-0 lg:px-2 lg:py-1"
+            className="ml-auto inline-flex min-h-11 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-slate-500 hover:text-rose-600 lg:min-h-0 lg:px-2 lg:py-1"
             onClick={() => {
               const pos = typeof getPos === 'function' ? getPos() : undefined
               if (typeof pos === 'number') {
@@ -211,7 +211,7 @@ function PageBreakView({ selected, editor, getPos }: NodeViewProps) {
         <span className="h-px flex-1 bg-slate-300" aria-hidden="true" />
         <button
           type="button"
-          className="inline-flex min-h-10 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-slate-500 hover:text-rose-600 lg:min-h-0 lg:px-2 lg:py-1"
+          className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-slate-500 hover:text-rose-600 lg:min-h-0 lg:px-2 lg:py-1"
           onClick={() => {
             const pos = typeof getPos === 'function' ? getPos() : undefined
             if (typeof pos === 'number') {

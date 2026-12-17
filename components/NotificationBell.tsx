@@ -484,7 +484,7 @@ export function NotificationBell() {
               <Link
                 href="/notificacoes"
                 onClick={() => setOpen(false)}
-                className="text-[11px] font-bold text-[#2563eb] transition-colors hover:text-[#1d4ed8]"
+                className="flex min-h-[44px] items-center justify-center text-[11px] font-bold text-[#2563eb] transition-colors hover:text-[#1d4ed8] lg:min-h-0"
               >
                 Ver todas
               </Link>

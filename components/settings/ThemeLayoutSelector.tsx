@@ -33,7 +33,7 @@ export function ThemeLayoutSelector({ value, onChange }: ThemeLayoutSelectorProp
           id="layout-theme"
           value={value}
           onChange={(event) => onChange(event.target.value as LayoutThemeId)}
-          className="mt-2 block w-full rounded-xl border border-[#e3e8f2] bg-white px-3 py-2.5 text-sm font-semibold text-[#16263f] shadow-[0_2px_8px_rgba(20,35,70,0.04)] transition focus:border-blue-400 focus:outline-none focus:ring-4 focus:ring-blue-500/10"
+          className="mt-2 block min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2.5 text-sm font-semibold text-[#16263f] shadow-[0_2px_8px_rgba(20,35,70,0.04)] transition md:min-h-0 focus:border-blue-400 focus:outline-none focus:ring-4 focus:ring-blue-500/10"
         >
           {LAYOUT_THEMES.map((option) => (
             <option key={option.id} value={option.id}>

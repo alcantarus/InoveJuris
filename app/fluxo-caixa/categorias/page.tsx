@@ -46,7 +46,7 @@ const SYNAPSE_SECTION_ICON =
   'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
 const CARD =
   'relative overflow-hidden rounded-[18px] border border-[#e3e8f2] bg-white shadow-[0_10px_30px_-18px_rgba(20,35,70,.18)]'
-const TOUCH_ICON = 'grid min-h-[40px] min-w-[40px] place-items-center'
+const TOUCH_ICON = 'grid min-h-[44px] lg:min-h-[40px] min-w-[44px] lg:min-w-[40px] place-items-center'
 
 const MODULE_TABS = [
   { href: '/fluxo-caixa', label: 'Visão geral' },
@@ -57,7 +57,7 @@ const MODULE_TABS = [
 
 function ModuleTabs({ active }: { active: string }) {
   return (
-    <nav aria-label="Seções do Fluxo de Caixa" className="-mx-1 overflow-x-auto px-1 pb-1">
+    <nav aria-label="Seções do Fluxo de Caixa" className="ij-tabbar -mx-1 overflow-x-auto px-1 pb-1">
       <div className="flex w-max gap-2">
         {MODULE_TABS.map((tab) => (
           <Link
@@ -66,8 +66,8 @@ function ModuleTabs({ active }: { active: string }) {
             aria-current={tab.href === active ? 'page' : undefined}
             className={
               tab.href === active
-                ? 'inline-flex min-h-[40px] items-center rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
-                : 'inline-flex min-h-[40px] items-center rounded-full border border-[#e3e8f2] bg-white px-4 text-sm font-semibold text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-700'
+                ? 'inline-flex min-h-[44px] lg:min-h-[40px] items-center rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
+                : 'inline-flex min-h-[44px] lg:min-h-[40px] items-center rounded-full border border-[#e3e8f2] bg-white px-4 text-sm font-semibold text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-700'
             }
           >
             {tab.label}
@@ -336,11 +336,11 @@ export default function CategoriasFinanceirasPage() {
               {search.trim() ? `${list.length} de ${allOfType} categorias` : `${allOfType} categorias`}
             </p>
           </div>
-          <div className="ml-auto text-right">
+          <div className="ml-auto min-w-0 text-right">
             <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
               {isCurrentMonth ? 'Total do mês' : 'Total do período'}
             </p>
-            <p className={`text-lg font-extrabold ${tone === 'income' ? 'text-emerald-600' : 'text-rose-600'}`}>
+            <p className={`break-words text-base font-extrabold sm:text-lg ${tone === 'income' ? 'text-emerald-600' : 'text-rose-600'}`}>
               {total === null ? '—' : formatCurrency(total, visible)}
             </p>
           </div>
@@ -355,7 +355,7 @@ export default function CategoriasFinanceirasPage() {
                 <button
                   type="button"
                   onClick={() => setSearch('')}
-                  className="mt-5 inline-flex min-h-[40px] items-center rounded-xl border border-blue-200 bg-[#f6faff] px-4 text-sm font-bold text-blue-700 transition-colors hover:bg-[#edf5ff]"
+                  className="mt-5 inline-flex min-h-[44px] lg:min-h-[40px] items-center rounded-xl border border-blue-200 bg-[#f6faff] px-4 text-sm font-bold text-blue-700 transition-colors hover:bg-[#edf5ff]"
                 >
                   Limpar busca
                 </button>
@@ -378,7 +378,7 @@ export default function CategoriasFinanceirasPage() {
                     setFormData({ name: '', type: tone })
                     setIsModalOpen(true)
                   }}
-                  className={`mt-5 ${BTN_PRIMARY}`}
+                  className={`mt-5 ${BTN_PRIMARY} min-h-[44px] w-full justify-center sm:w-auto lg:min-h-0`}
                 >
                   <Plus size={18} />
                   Nova categoria
@@ -393,7 +393,7 @@ export default function CategoriasFinanceirasPage() {
               const share = value !== null && total && total > 0 ? Math.min(100, (value / total) * 100) : 0
               return (
                 <div key={category.id} className="p-4 transition-colors hover:bg-[#f9fbfe] sm:px-5">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Tag size={16} className="shrink-0 text-slate-400" />
                     <span className="min-w-0 flex-1 break-words font-semibold text-slate-700">{category.name}</span>
                     <span
@@ -401,7 +401,7 @@ export default function CategoriasFinanceirasPage() {
                     >
                       {value === null ? '—' : formatCurrency(value, visible)}
                     </span>
-                    <div className="flex shrink-0 items-center">
+                    <div className="ml-auto flex shrink-0 items-center sm:ml-0">
                       <Link
                         href={`/fluxo-caixa/movimentacoes?categoryId=${category.id}&startDate=${startDate}&endDate=${endDate}`}
                         className={`${BTN_ICON} ${TOUCH_ICON}`}
@@ -477,7 +477,7 @@ export default function CategoriasFinanceirasPage() {
             </button>
           }
           actions={
-            <BtnAcao slug="cashflow.create" type="button" onClick={() => handleOpenModal()} className={BTN_PRIMARY}>
+            <BtnAcao slug="cashflow.create" type="button" onClick={() => handleOpenModal()} className={`${BTN_PRIMARY} min-h-[44px] w-full justify-center sm:w-auto lg:min-h-0`}>
               <Plus size={18} />
               Nova Categoria
             </BtnAcao>
@@ -519,7 +519,7 @@ export default function CategoriasFinanceirasPage() {
                 </span>
                 <p className="min-w-0 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{card.label}</p>
               </div>
-              <p className={`mt-3 break-words text-2xl font-extrabold tracking-tight ${card.text}`}>
+              <p className={`mt-3 break-words text-xl font-extrabold tracking-tight sm:text-2xl ${card.text}`}>
                 {loading || card.value === null ? '—' : formatCurrency(card.value, visible)}
               </p>
             </section>
@@ -541,7 +541,7 @@ export default function CategoriasFinanceirasPage() {
               <button
                 type="button"
                 onClick={() => setSearch('')}
-                className={`${BTN_ICON} grid min-h-[40px] min-w-[40px] shrink-0 place-items-center`}
+                className={`${BTN_ICON} grid min-h-[44px] lg:min-h-[40px] min-w-[44px] lg:min-w-[40px] shrink-0 place-items-center`}
                 aria-label="Limpar busca"
               >
                 <X size={16} />
@@ -601,7 +601,7 @@ export default function CategoriasFinanceirasPage() {
               title="Nenhuma categoria cadastrada"
               description="Crie categorias de receita e despesa para classificar as movimentações e enxergar os totais do mês."
               action={
-                <BtnAcao slug="cashflow.create" type="button" onClick={() => handleOpenModal()} className={`mt-5 ${BTN_PRIMARY}`}>
+                <BtnAcao slug="cashflow.create" type="button" onClick={() => handleOpenModal()} className={`mt-5 ${BTN_PRIMARY} min-h-[44px] w-full justify-center sm:w-auto lg:min-h-0`}>
                   <Plus size={18} />
                   Criar primeira categoria
                 </BtnAcao>
@@ -679,7 +679,7 @@ export default function CategoriasFinanceirasPage() {
             </FormSection>
 
             <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
-              <button type="button" onClick={() => setIsModalOpen(false)} className={BTN_SECONDARY}>
+              <button type="button" onClick={() => setIsModalOpen(false)} className={`${BTN_SECONDARY} min-h-[44px] sm:min-h-0`}>
                 <X size={16} />
                 Cancelar
               </button>
@@ -687,7 +687,7 @@ export default function CategoriasFinanceirasPage() {
                 slug={editingCategory ? 'cashflow.update' : 'cashflow.create'}
                 type="submit"
                 disabled={saving}
-                className={BTN_PRIMARY_FOOTER}
+                className={`${BTN_PRIMARY_FOOTER} min-h-[44px] sm:min-h-0`}
               >
                 <Check size={16} />
                 {saving ? 'Salvando…' : 'Salvar'}

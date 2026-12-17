@@ -57,17 +57,17 @@ const PublicationSummary = React.memo(function PublicationSummary({ publication 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="rounded-xl border border-[#e3e8f2] bg-[#f6faff]/60 p-3">
           <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Disponibilidade</p>
-          <p className="mt-1 text-sm font-semibold text-slate-800">
+          <p className="mt-1 break-words text-sm font-semibold text-slate-800">
             {publication.publicationDate ? formatDate(publication.publicationDate) : '—'}
           </p>
         </div>
         <div className="rounded-xl border border-[#e3e8f2] bg-[#f6faff]/60 p-3">
           <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Câmara</p>
-          <p className="mt-1 text-sm font-semibold text-slate-800">{publication.chamber || '—'}</p>
+          <p className="mt-1 break-words text-sm font-semibold text-slate-800">{publication.chamber || '—'}</p>
         </div>
         <div className="rounded-xl border border-[#e3e8f2] bg-[#f6faff]/60 p-3">
           <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Página</p>
-          <p className="mt-1 text-sm font-semibold text-slate-800">{pageLabel}</p>
+          <p className="mt-1 break-words text-sm font-semibold text-slate-800">{pageLabel}</p>
         </div>
         <div className="rounded-xl border border-[#e3e8f2] bg-[#f6faff]/60 p-3">
           <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Importância</p>
@@ -355,7 +355,7 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
           )}
           {publication.link && (
             <a href={publication.link} target="_blank" rel="noopener noreferrer"
-              className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:underline">
+              className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 text-xs font-bold text-blue-600 hover:underline sm:min-h-0">
               Abrir inteiro teor no tribunal <ExternalLink size={12} />
             </a>
           )}
@@ -409,7 +409,7 @@ export function PublicationDetail({ publication, processes, lawyers, onClose, on
                   placeholder="Ex.: publicação já acompanhada em outro processo, sem prazo para esta parte..."
                   className="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-400 resize-y" />
               </label>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <BtnAcao slug="publicacoes.update" type="button" onClick={handleIgnore} disabled={saving}
                   className={BTN_DANGER_SOFT}>
                   {saving ? 'Salvando...' : 'Confirmar ignoração'}

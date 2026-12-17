@@ -67,7 +67,7 @@ export function GeneralTab() {
               </div>
               <select
                 id="timezone"
-                className="block w-full rounded-xl border border-[#e3e8f2] bg-white py-2.5 pl-10 pr-3 text-sm text-[#16263f] transition focus:border-blue-400 focus:outline-none focus:ring-4 focus:ring-blue-500/10"
+                className="block min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white py-2.5 pl-10 pr-3 text-sm text-[#16263f] transition focus:border-blue-400 focus:outline-none focus:ring-4 focus:ring-blue-500/10 md:min-h-0"
                 value={timezone}
                 onChange={(e) => setTimezone(e.target.value)}
               >
@@ -86,7 +86,7 @@ export function GeneralTab() {
               </div>
               <select
                 id="dateformat"
-                className="block w-full rounded-xl border border-[#e3e8f2] bg-white py-2.5 pl-10 pr-3 text-sm text-[#16263f] transition focus:border-blue-400 focus:outline-none focus:ring-4 focus:ring-blue-500/10"
+                className="block min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white py-2.5 pl-10 pr-3 text-sm text-[#16263f] transition focus:border-blue-400 focus:outline-none focus:ring-4 focus:ring-blue-500/10 md:min-h-0"
                 value={dateFormat}
                 onChange={(e) => setDateFormat(e.target.value)}
               >
@@ -136,7 +136,7 @@ export function GeneralTab() {
             value={maintenanceMessage}
             onChange={(e) => setMaintenanceMessage(e.target.value)}
             placeholder="O InoveJuris está em atualização. Voltamos em breve."
-            className="w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-[#16263f] outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
+            className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-[#16263f] outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
           />
           <p className="mt-1 text-[11px] text-[#6f83a0]">
             Aplicada no login: usuários comuns recebem esta mensagem; superadministradores continuam entrando.
@@ -155,7 +155,7 @@ export function GeneralTab() {
           slug="settings.update"
           onClick={handleSave}
           disabled={isSaving}
-          className={BTN_PRIMARY}
+          className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'}
         >
           {isSaving ? 'Salvando...' : 'Salvar'}
         </BtnAcao>

@@ -34,7 +34,7 @@ interface Props {
 
 const LABEL = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
 const INPUT =
-  'w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10'
+  'min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10'
 
 const SECTION_ICON =
   'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
@@ -175,7 +175,7 @@ export const ReverseInstallmentModal = React.memo(function ReverseInstallmentMod
         <div className="rounded-2xl border border-[#e3e8f2] bg-slate-50/60 p-4">
           <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Parcela</p>
           <p className="mt-1 text-sm font-bold text-slate-900">{installmentLabel}</p>
-          <p className="mt-0.5 truncate text-sm text-slate-500">{clientName}</p>
+          <p className="mt-0.5 break-words text-sm text-slate-500">{clientName}</p>
         </div>
 
         {collapseMode && (
@@ -235,13 +235,13 @@ export const ReverseInstallmentModal = React.memo(function ReverseInstallmentMod
           <button
             type="button"
             onClick={handleClose}
-            className={BTN_SECONDARY}
+            className={`${BTN_SECONDARY} min-h-[44px] sm:min-h-0`}
           >
             <X size={16} />
             Cancelar
           </button>
           <BtnAcao slug="receivables.update"
-            className={BTN_DANGER}
+            className={`${BTN_DANGER} min-h-[44px] sm:min-h-0`}
             disabled={!reason || !paymentId || processing}
             onClick={handleConfirm}
           >

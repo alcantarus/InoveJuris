@@ -91,8 +91,8 @@ function Pill({ tone, children }: { tone: 'verde' | 'ambar' | 'azul' | 'cinza' |
   }
   const dots = { verde: 'bg-emerald-500', ambar: 'bg-amber-500', azul: 'bg-blue-500', cinza: 'bg-slate-400', vermelho: 'bg-rose-500' }
   return (
-    <span className={cn('inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-bold', tones[tone])}>
-      <span className={cn('h-1.5 w-1.5 rounded-full', dots[tone])} />{children}
+    <span className={cn('inline-flex max-w-full shrink-0 items-center gap-1.5 whitespace-normal rounded-full border px-2 py-0.5 text-left text-[10px] font-bold leading-tight', tones[tone])}>
+      <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', dots[tone])} /><span className="min-w-0 break-words">{children}</span>
     </span>
   )
 }
@@ -116,7 +116,7 @@ function KpiCard({ label, value, pill, pillTone, note, icon: Icon, href, privacy
   const visible = isVisible(privacyKey || label)
   return (
     <motion.a href={href} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
-      className={cn(CARD, 'group block min-h-[40px] p-4 transition-shadow hover:shadow-[0_16px_36px_rgba(20,35,70,.10)] sm:p-5')}>
+      className={cn(CARD, 'group block min-h-[40px] p-3.5 transition-shadow hover:shadow-[0_16px_36px_rgba(20,35,70,.10)] sm:p-5')}>
       <Filete />
       <div className="flex items-start justify-between gap-2">
         <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white"><Icon size={17} /></span>
@@ -129,7 +129,7 @@ function KpiCard({ label, value, pill, pillTone, note, icon: Icon, href, privacy
           <ArrowUpRight size={15} />
         </span>
       </div>
-      <p className="mt-3 truncate text-[21px] font-extrabold leading-none tracking-tight text-[#16263f] sm:text-[26px]">{visible ? value : '••••••'}</p>
+      <p className="mt-3 truncate text-[19px] font-extrabold leading-none tracking-tight text-[#16263f] min-[400px]:text-[21px] sm:text-[26px]">{visible ? value : '••••••'}</p>
       <p className={cn(MICRO, 'mt-2 flex flex-wrap items-center gap-2')}>
         {label}
         {envUi.kpiStamp && <span className="rounded-full border border-amber-200 bg-amber-50 px-1.5 py-px text-[7.5px] font-extrabold uppercase tracking-[0.08em] text-amber-700">Simulado</span>}
@@ -563,7 +563,7 @@ export default function Page() {
         </section>
 
         {/* Abas pill */}
-        <nav className="flex flex-wrap gap-2" aria-label="Seções do painel">
+        <nav className="ij-tabbar -mx-3 flex gap-2 px-3 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0" aria-label="Seções do painel">
           {abas.map(({ id, label, icon: Icon }) => (
             <button key={id} type="button" onClick={() => setAba(id)} aria-pressed={aba === id}
               className={cn('inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition',
@@ -599,7 +599,7 @@ export default function Page() {
                       </div>
                     </div>
                     {maxReceita > 0 ? (
-                      <div className="mt-5 flex h-[168px] items-end gap-2 sm:gap-3" role="img"
+                      <div className="mt-5 flex h-[168px] items-end gap-1 sm:gap-3" role="img"
                         aria-label={`Recebimentos dos últimos ${mesesGrafico} meses`}>
                         {revenueChartData.map(d => {
                           const destaque = d.receita >= maxReceita * 0.85 && d.receita > 0
@@ -612,7 +612,7 @@ export default function Page() {
                                 className={cn('w-full max-w-12 rounded-t-[8px] transition-all duration-500',
                                   destaque ? 'bg-gradient-to-t from-blue-600 to-cyan-500' : 'bg-[#dbe7f6]')}
                                 style={{ height: `${Math.max(3, (d.receita / maxReceita) * 100)}%` }} />
-                              <span className={MICRO}>{d.name}</span>
+                              <span className="text-[9px] font-bold uppercase text-slate-400 sm:text-[10px] sm:tracking-[0.14em]">{d.name}</span>
                             </div>
                           )
                         })}
@@ -1185,7 +1185,7 @@ export default function Page() {
 
       {/* Navegação inferior do celular (mockup aprovado) */}
       <nav aria-label="Navegação principal"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#e3e8f2] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#e3e8f2] bg-white/95 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] backdrop-blur lg:hidden">
         <div className="flex">
           {[
             { label: 'Painel', icon: LayoutDashboard, href: '/', ativo: true, show: true },
@@ -1195,10 +1195,10 @@ export default function Page() {
             { label: 'Mais', icon: MoreHorizontal, href: '/configuracoes', ativo: false, show: true },
           ].filter(i => i.show).map(item => (
             <a key={item.label} href={item.href} aria-current={item.ativo ? 'page' : undefined}
-              className={cn('flex min-h-[48px] flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10px] font-bold',
+              className={cn('flex min-h-[48px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10px] font-bold',
                 item.ativo ? 'text-blue-700' : 'text-[#6f83a0]')}>
               <item.icon size={20} />
-              <span className="truncate">{item.label}</span>
+              <span className="max-w-full truncate">{item.label}</span>
             </a>
           ))}
         </div>

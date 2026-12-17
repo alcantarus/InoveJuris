@@ -96,18 +96,18 @@ const TemplateCards = React.memo(function TemplateCards({
                 </div>
               </div>
             </div>
-            <div className="p-4 flex items-center justify-between">
-              <div>
-                <h4 className="font-medium text-slate-900 truncate">{template.name}</h4>
+            <div className="p-4 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h4 className="font-medium text-slate-900 break-words">{template.name}</h4>
                 <span className={`text-xs px-2 py-1 rounded-full ${template.is_active ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'}`}>
                   {template.is_active ? 'Ativo' : 'Inativo'}
                 </span>
               </div>
-              <div className="flex gap-2">
-                <button onClick={() => onEdit(template)} className={BTN_ICON}>
+              <div className="flex shrink-0 gap-2">
+                <button onClick={() => onEdit(template)} className={BTN_ICON + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'}>
                   <Edit2 className="w-4 h-4" />
                 </button>
-                <BtnAcao slug="settings.update" type="button" onClick={() => onDelete(template)} className={BTN_ICON_DANGER} title="Excluir template">
+                <BtnAcao slug="settings.update" type="button" onClick={() => onDelete(template)} className={BTN_ICON_DANGER + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'} title="Excluir template">
                   <Trash2 className="w-4 h-4" />
                 </BtnAcao>
               </div>
@@ -136,18 +136,18 @@ const MessageCards = React.memo(function MessageCards({
         </div>
       ) : (
         messages.map(msg => (
-          <div key={msg.id} className="flex items-start justify-between p-4 bg-white border border-slate-200 rounded-xl hover:border-blue-300 transition-colors">
-            <div className="pr-8">
-              <p className="text-slate-700 leading-relaxed">{msg.content}</p>
+          <div key={msg.id} className="flex items-start justify-between gap-3 p-4 bg-white border border-slate-200 rounded-xl hover:border-blue-300 transition-colors">
+            <div className="min-w-0 flex-1">
+              <p className="break-words text-slate-700 leading-relaxed">{msg.content}</p>
               <span className={`inline-block mt-2 text-xs px-2 py-1 rounded-full ${msg.is_active ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-600'}`}>
                 {msg.is_active ? 'Ativo' : 'Inativo'}
               </span>
             </div>
             <div className="flex gap-2 shrink-0">
-              <button onClick={() => onEdit(msg)} className={BTN_ICON}>
+              <button onClick={() => onEdit(msg)} className={BTN_ICON + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'}>
                 <Edit2 className="w-4 h-4" />
               </button>
-              <BtnAcao slug="settings.update" type="button" onClick={() => onDelete(msg.id)} className={BTN_ICON_DANGER} title="Excluir mensagem">
+              <BtnAcao slug="settings.update" type="button" onClick={() => onDelete(msg.id)} className={BTN_ICON_DANGER + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'} title="Excluir mensagem">
                 <Trash2 className="w-4 h-4" />
               </BtnAcao>
             </div>
@@ -172,7 +172,7 @@ const MessageEditor = React.memo(function MessageEditor({
   const [content, setContent] = useState(initialContent)
 
   return (
-    <div className="bg-slate-50 p-6 rounded-xl border border-slate-200 space-y-4">
+    <div className="bg-slate-50 p-4 sm:p-6 rounded-xl border border-slate-200 space-y-4">
       <h4 className="font-medium text-slate-900 mb-4">
         {isEditing ? 'Editar Mensagem' : 'Nova Mensagem'}
       </h4>
@@ -183,22 +183,22 @@ const MessageEditor = React.memo(function MessageEditor({
           value={content}
           onChange={e => setContent(e.target.value)}
           rows={4}
-          className="w-full border-slate-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+          className="min-h-[44px] w-full min-w-0 border-slate-300 rounded-md px-3 py-2.5 shadow-sm focus:ring-blue-500 focus:border-blue-500 md:min-h-0 sm:text-sm"
           placeholder="Digite a mensagem de felicitação..."
         />
       </div>
 
-      <div className="flex justify-end gap-3 pt-4">
+      <div className="flex flex-col-reverse gap-2 pt-4 [&_button]:w-full sm:flex-row sm:justify-end sm:gap-3 sm:[&_button]:w-auto">
         <button
           onClick={onCancel}
-          className={BTN_SECONDARY_SM}
+          className={BTN_SECONDARY_SM + ' min-h-[44px] md:min-h-0'}
         >
           Cancelar
         </button>
         <BtnAcao
           slug="settings.update"
           onClick={() => onSave(content)}
-          className={BTN_PRIMARY}
+          className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'}
         >
           <Save className="w-4 h-4" />
           Salvar Mensagem
@@ -569,7 +569,7 @@ export function MarketingTab() {
           <h2 className="text-lg font-semibold">Tabelas não encontradas no Banco de Dados</h2>
         </div>
         {errorMessage && (
-          <div className="bg-red-50 text-red-700 p-3 rounded mb-4 border border-red-200 text-sm font-mono">
+          <div className="ij-break bg-red-50 text-red-700 p-3 rounded mb-4 border border-red-200 text-sm font-mono">
             Erro: {errorMessage}
           </div>
         )}
@@ -577,7 +577,7 @@ export function MarketingTab() {
           Para utilizar o sistema de Marketing dinâmico, você precisa criar as tabelas no Supabase.
           Acesse o <strong>SQL Editor</strong> no seu painel do Supabase e execute o seguinte código:
         </p>
-        <pre className="bg-slate-900 text-slate-50 p-4 rounded-lg overflow-x-auto text-sm">
+        <pre className="ij-scroll-x max-w-full bg-slate-900 text-slate-50 p-4 rounded-lg overflow-x-auto text-sm">
 {`-- Habilitar extensão para UUID se necessário
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
@@ -625,7 +625,7 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
         <div className="flex gap-3">
           <button 
             onClick={fetchData}
-            className={BTN_PRIMARY}
+            className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'}
           >
             Tentar Novamente
           </button>
@@ -642,41 +642,41 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
         <nav className="flex -mb-px">
           <button
             onClick={() => setActiveSubTab('templates')}
-            className={`w-1/2 py-4 px-1 text-center border-b-2 font-medium text-sm ${
+            className={`min-h-[52px] w-1/2 px-2 py-3 text-center border-b-2 font-medium text-[13px] leading-tight sm:py-4 sm:text-sm ${
               activeSubTab === 'templates'
                 ? 'border-blue-500 text-blue-600'
                 : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
             }`}
           >
-            <ImageIcon className="w-5 h-5 inline-block mr-2" />
+            <ImageIcon className="w-5 h-5 hidden sm:inline-block mr-2" />
             Templates de Cartão (Artes)
           </button>
           <button
             onClick={() => setActiveSubTab('messages')}
-            className={`w-1/2 py-4 px-1 text-center border-b-2 font-medium text-sm ${
+            className={`min-h-[52px] w-1/2 px-2 py-3 text-center border-b-2 font-medium text-[13px] leading-tight sm:py-4 sm:text-sm ${
               activeSubTab === 'messages'
                 ? 'border-blue-500 text-blue-600'
                 : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
             }`}
           >
-            <Type className="w-5 h-5 inline-block mr-2" />
+            <Type className="w-5 h-5 hidden sm:inline-block mr-2" />
             Mensagens de Aniversário
           </button>
         </nav>
       </div>
 
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         {activeSubTab === 'templates' && (
           <div className="space-y-6">
-            <div className="flex justify-between items-center">
-              <div>
+            <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
+              <div className="min-w-0">
                 <h3 className="text-lg font-medium text-slate-900">Artes de Fundo</h3>
                 <p className="text-sm text-slate-500">Configure as imagens e a posição dos textos para os cartões.</p>
               </div>
               <div className="flex gap-2">
                 <button
                   onClick={() => setEditingTemplate({})}
-                  className={BTN_PRIMARY}
+                  className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'}
                 >
                   <Plus className="w-4 h-4" />
                   Nova Arte
@@ -685,7 +685,7 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
             </div>
 
             {editingTemplate !== null ? (
-              <div className="bg-slate-50 p-6 rounded-xl border border-slate-200 space-y-4">
+              <div className="bg-slate-50 p-4 sm:p-6 rounded-xl border border-slate-200 space-y-4">
                 <h4 className="font-medium text-slate-900 mb-4">
                   {editingTemplate.id ? 'Editar Arte' : 'Nova Arte'}
                 </h4>
@@ -698,30 +698,30 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
                         type="text" 
                         value={editingTemplate.name || ''}
                         onChange={e => setEditingTemplate({...editingTemplate, name: e.target.value})}
-                        className="w-full border-slate-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                        className="min-h-[44px] w-full min-w-0 border-slate-300 rounded-md px-3 py-2.5 shadow-sm focus:ring-blue-500 focus:border-blue-500 md:min-h-0 sm:text-sm"
                         placeholder="Ex: Fundo Escuro Elegante"
                       />
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-slate-700 mb-1">Upload da Imagem</label>
                       <div className="flex gap-2">
-                        <div className="relative flex-1">
+                        <div className="relative min-w-0 flex-1">
                           <input 
                             type="text" 
                             value={editingTemplate.image_url || ''}
                             onChange={e => setEditingTemplate({...editingTemplate, image_url: e.target.value})}
-                            className="w-full border-slate-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                            className="min-h-[44px] w-full min-w-0 border-slate-300 rounded-md px-3 py-2.5 shadow-sm focus:ring-blue-500 focus:border-blue-500 md:min-h-0 sm:text-sm"
                             placeholder="https://..."
                           />
                         </div>
-                        <label className="cursor-pointer flex items-center justify-center px-3 py-2 bg-white border border-slate-300 rounded-md hover:bg-slate-50 transition-colors">
+                        <label className="grid min-h-[44px] min-w-[44px] cursor-pointer place-items-center px-3 py-2 bg-white border border-slate-300 rounded-md hover:bg-slate-50 transition-colors md:min-h-0 md:min-w-0" aria-label="Enviar imagem">
                           {isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4 text-slate-500" />}
                           <input type="file" className="hidden" accept="image/*" onChange={handleFileUpload} disabled={isUploading} />
                         </label>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
                       <div>
                         <label className="block text-sm font-medium text-slate-700 mb-1">Cor do Texto</label>
                         <div className="flex gap-2">
@@ -729,13 +729,13 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
                             type="color"
                             value={editingTemplate.text_color || '#ffffff'}
                             onChange={e => setEditingTemplate({...editingTemplate, text_color: e.target.value})}
-                            className="h-9 w-12 p-1 border border-slate-300 rounded-md"
+                            className="h-11 w-12 shrink-0 p-1 border border-slate-300 rounded-md md:h-9"
                           />
                           <input 
                             type="text" 
                             value={editingTemplate.text_color || '#ffffff'}
                             onChange={e => setEditingTemplate({...editingTemplate, text_color: e.target.value})}
-                            className="flex-1 border-slate-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                            className="min-h-[44px] min-w-0 flex-1 border-slate-300 rounded-md px-3 py-2.5 shadow-sm focus:ring-blue-500 focus:border-blue-500 md:min-h-0 sm:text-sm"
                           />
                         </div>
                       </div>
@@ -744,7 +744,7 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
                         <select 
                           value={editingTemplate.text_align || 'center'}
                           onChange={e => setEditingTemplate({...editingTemplate, text_align: e.target.value as any})}
-                          className="w-full border-slate-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                          className="min-h-[44px] w-full min-w-0 border-slate-300 rounded-md px-3 py-2.5 shadow-sm focus:ring-blue-500 focus:border-blue-500 md:min-h-0 sm:text-sm"
                         >
                           <option value="left">Esquerda</option>
                           <option value="center">Centro</option>
@@ -756,7 +756,7 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
                         <select 
                           value={editingTemplate.name_font || 'serif'}
                           onChange={e => setEditingTemplate({...editingTemplate, name_font: e.target.value})}
-                          className="w-full border-slate-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                          className="min-h-[44px] w-full min-w-0 border-slate-300 rounded-md px-3 py-2.5 shadow-sm focus:ring-blue-500 focus:border-blue-500 md:min-h-0 sm:text-sm"
                         >
                           <option value="serif">Serif (Clássica)</option>
                           <option value="sans-serif">Sans-Serif (Moderna)</option>
@@ -769,7 +769,7 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
                         <select 
                           value={editingTemplate.msg_font || 'sans-serif'}
                           onChange={e => setEditingTemplate({...editingTemplate, msg_font: e.target.value})}
-                          className="w-full border-slate-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                          className="min-h-[44px] w-full min-w-0 border-slate-300 rounded-md px-3 py-2.5 shadow-sm focus:ring-blue-500 focus:border-blue-500 md:min-h-0 sm:text-sm"
                         >
                           <option value="serif">Serif (Clássica)</option>
                           <option value="sans-serif">Sans-Serif (Moderna)</option>
@@ -852,24 +852,24 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-xs text-slate-500">Tamanho</span>
                       <div className="flex gap-1">
-                        <button onClick={() => adjustFontSize('name_size', -2)} className={BTN_ICON}>-</button>
-                        <span className="px-3 py-1 bg-slate-100 rounded text-xs font-mono min-w-[3rem] text-center">{editingTemplate.name_size || '24px'}</span>
-                        <button onClick={() => adjustFontSize('name_size', 2)} className={BTN_ICON}>+</button>
+                        <button onClick={() => adjustFontSize('name_size', -2)} className={BTN_ICON + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'}>-</button>
+                        <span className="inline-flex min-h-[44px] items-center justify-center px-3 py-1 bg-slate-100 rounded text-xs font-mono min-w-[3rem] text-center md:min-h-0">{editingTemplate.name_size || '24px'}</span>
+                        <button onClick={() => adjustFontSize('name_size', 2)} className={BTN_ICON + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'}>+</button>
                       </div>
                     </div>
 
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="text-xs text-slate-500">Posição</span>
-                        <div className="grid grid-cols-3 gap-1 w-24">
+                        <div className="grid grid-cols-3 gap-1 w-[140px] md:w-24">
                           <div />
-                          <button onClick={() => handleMove('name', 'up')} className={BTN_ICON + ' flex justify-center'}><ChevronUp size={14} /></button>
+                          <button onClick={() => handleMove('name', 'up')} className={BTN_ICON + ' grid h-11 w-11 place-items-center md:h-auto md:w-auto'}><ChevronUp size={14} /></button>
                           <div />
-                          <button onClick={() => handleMove('name', 'left')} className={BTN_ICON + ' flex justify-center'}><ChevronLeft size={14} /></button>
+                          <button onClick={() => handleMove('name', 'left')} className={BTN_ICON + ' grid h-11 w-11 place-items-center md:h-auto md:w-auto'}><ChevronLeft size={14} /></button>
                           <div className="w-full h-full bg-slate-100 rounded-full" />
-                          <button onClick={() => handleMove('name', 'right')} className={BTN_ICON + ' flex justify-center'}><ChevronRight size={14} /></button>
+                          <button onClick={() => handleMove('name', 'right')} className={BTN_ICON + ' grid h-11 w-11 place-items-center md:h-auto md:w-auto'}><ChevronRight size={14} /></button>
                           <div />
-                          <button onClick={() => handleMove('name', 'down')} className={BTN_ICON + ' flex justify-center'}><ChevronDown size={14} /></button>
+                          <button onClick={() => handleMove('name', 'down')} className={BTN_ICON + ' grid h-11 w-11 place-items-center md:h-auto md:w-auto'}><ChevronDown size={14} /></button>
                           <div />
                         </div>
                       </div>
@@ -883,33 +883,33 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-xs text-slate-500">Tamanho</span>
                       <div className="flex gap-1">
-                        <button onClick={() => adjustFontSize('msg_size', -2)} className={BTN_ICON}>-</button>
-                        <span className="px-3 py-1 bg-slate-100 rounded text-xs font-mono min-w-[3rem] text-center">{editingTemplate.msg_size || '14px'}</span>
-                        <button onClick={() => adjustFontSize('msg_size', 2)} className={BTN_ICON}>+</button>
+                        <button onClick={() => adjustFontSize('msg_size', -2)} className={BTN_ICON + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'}>-</button>
+                        <span className="inline-flex min-h-[44px] items-center justify-center px-3 py-1 bg-slate-100 rounded text-xs font-mono min-w-[3rem] text-center md:min-h-0">{editingTemplate.msg_size || '14px'}</span>
+                        <button onClick={() => adjustFontSize('msg_size', 2)} className={BTN_ICON + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'}>+</button>
                       </div>
                     </div>
 
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-xs text-slate-500">Largura Máx.</span>
                       <div className="flex gap-1">
-                        <button onClick={() => setEditingTemplate({...editingTemplate, msg_max_width: (parseInt(editingTemplate.msg_max_width || '80') - 5) + '%'})} className={BTN_ICON}>-</button>
-                        <span className="px-3 py-1 bg-slate-100 rounded text-xs font-mono min-w-[3rem] text-center">{editingTemplate.msg_max_width || '80%'}</span>
-                        <button onClick={() => setEditingTemplate({...editingTemplate, msg_max_width: (parseInt(editingTemplate.msg_max_width || '80') + 5) + '%'})} className={BTN_ICON}>+</button>
+                        <button onClick={() => setEditingTemplate({...editingTemplate, msg_max_width: (parseInt(editingTemplate.msg_max_width || '80') - 5) + '%'})} className={BTN_ICON + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'}>-</button>
+                        <span className="inline-flex min-h-[44px] items-center justify-center px-3 py-1 bg-slate-100 rounded text-xs font-mono min-w-[3rem] text-center md:min-h-0">{editingTemplate.msg_max_width || '80%'}</span>
+                        <button onClick={() => setEditingTemplate({...editingTemplate, msg_max_width: (parseInt(editingTemplate.msg_max_width || '80') + 5) + '%'})} className={BTN_ICON + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'}>+</button>
                       </div>
                     </div>
 
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="text-xs text-slate-500">Posição</span>
-                        <div className="grid grid-cols-3 gap-1 w-24">
+                        <div className="grid grid-cols-3 gap-1 w-[140px] md:w-24">
                           <div />
-                          <button onClick={() => handleMove('msg', 'up')} className={BTN_ICON + ' flex justify-center'}><ChevronUp size={14} /></button>
+                          <button onClick={() => handleMove('msg', 'up')} className={BTN_ICON + ' grid h-11 w-11 place-items-center md:h-auto md:w-auto'}><ChevronUp size={14} /></button>
                           <div />
-                          <button onClick={() => handleMove('msg', 'left')} className={BTN_ICON + ' flex justify-center'}><ChevronLeft size={14} /></button>
+                          <button onClick={() => handleMove('msg', 'left')} className={BTN_ICON + ' grid h-11 w-11 place-items-center md:h-auto md:w-auto'}><ChevronLeft size={14} /></button>
                           <div className="w-full h-full bg-slate-100 rounded-full" />
-                          <button onClick={() => handleMove('msg', 'right')} className={BTN_ICON + ' flex justify-center'}><ChevronRight size={14} /></button>
+                          <button onClick={() => handleMove('msg', 'right')} className={BTN_ICON + ' grid h-11 w-11 place-items-center md:h-auto md:w-auto'}><ChevronRight size={14} /></button>
                           <div />
-                          <button onClick={() => handleMove('msg', 'down')} className={BTN_ICON + ' flex justify-center'}><ChevronDown size={14} /></button>
+                          <button onClick={() => handleMove('msg', 'down')} className={BTN_ICON + ' grid h-11 w-11 place-items-center md:h-auto md:w-auto'}><ChevronDown size={14} /></button>
                           <div />
                         </div>
                       </div>
@@ -922,7 +922,7 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
                     onClick={() => editingTemplate.image_url && analyzeImage(editingTemplate.image_url)}
                     disabled={isAnalyzing || !editingTemplate.image_url}
                     title={!editingTemplate.image_url ? 'Envie uma imagem ou informe a URL para habilitar a sugestão da IA' : undefined}
-                    className={BTN_OUTLINE}
+                    className={BTN_OUTLINE + ' min-h-[44px] md:min-h-0'}
                   >
                     {isAnalyzing ? (
                       <><Loader2 className="w-4 h-4 animate-spin" /> IA Analisando...</>
@@ -937,17 +937,17 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
                   )}
                 </div>
 
-                <div className="flex justify-end gap-3 pt-4">
+                <div className="flex flex-col-reverse gap-2 pt-4 [&_button]:w-full sm:flex-row sm:justify-end sm:gap-3 sm:[&_button]:w-auto">
                   <button 
                     onClick={() => setEditingTemplate(null)}
-                    className={BTN_SECONDARY_SM}
+                    className={BTN_SECONDARY_SM + ' min-h-[44px] md:min-h-0'}
                   >
                     Cancelar
                   </button>
                   <BtnAcao 
                     slug="settings.update"
                     onClick={saveTemplate}
-                    className={BTN_PRIMARY}
+                    className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'}
                   >
                     <Save className="w-4 h-4" />
                     Salvar Arte
@@ -966,23 +966,23 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
 
         {activeSubTab === 'messages' && (
           <div className="space-y-6">
-            <div className="flex justify-between items-center">
-              <div>
+            <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
+              <div className="min-w-0">
                 <h3 className="text-lg font-medium text-slate-900">Mensagens de Aniversário</h3>
                 <p className="text-sm text-slate-500">Cadastre os textos que poderão ser escolhidos na hora de gerar o cartão.</p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-col gap-2 [&_button]:w-full sm:flex-row sm:[&_button]:w-auto">
                 <BtnAcao
                   slug="settings.update"
                   onClick={seedMessages}
-                  className={BTN_SECONDARY_SM}
+                  className={BTN_SECONDARY_SM + ' min-h-[44px] md:min-h-0'}
                 >
                   <Sparkles className="w-4 h-4" />
                   Gerar Mensagens Padrão
                 </BtnAcao>
                 <button
                   onClick={() => setEditingMessage({})}
-                  className={BTN_PRIMARY}
+                  className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'}
                 >
                   <Plus className="w-4 h-4" />
                   Nova Mensagem

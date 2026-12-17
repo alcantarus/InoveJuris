@@ -86,7 +86,7 @@ function StageCard({
         >
           {loading ? <Loader2 size={14} className="animate-spin" /> : <Icon size={14} />}
         </span>
-        <span className="text-base font-extrabold tracking-tight text-slate-900">{value}</span>
+        <span className="min-w-0 break-words text-right text-base font-extrabold tracking-tight text-slate-900">{value}</span>
       </div>
       <p className="mt-2 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">{label}</p>
       {hint && <p className="mt-0.5 text-[11px] text-slate-400">{hint}</p>}
@@ -165,13 +165,13 @@ export function IntegrityCheckCard() {
             <p className="text-xs text-slate-500">Varredura completa do schema público, permissões e vínculos.</p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto [&_button]:w-full sm:[&_button]:w-auto">
           {lastRun && !running && (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">
               <CheckCircle2 size={11} /> Concluída às {lastRun.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
             </span>
           )}
-          <button type="button" onClick={() => void run()} disabled={running} className={BTN_PRIMARY}>
+          <button type="button" onClick={() => void run()} disabled={running} className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'}>
             {running ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}
             {running ? 'Verificando…' : 'Executar varredura completa'}
           </button>
@@ -195,8 +195,8 @@ export function IntegrityCheckCard() {
         )}
 
         {error && (
-          <div className="mb-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
-            <AlertTriangle size={14} /> {error}
+          <div className="mb-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+            <AlertTriangle size={14} className="mt-0.5 shrink-0" /> <span className="min-w-0 break-words">{error}</span>
           </div>
         )}
 
@@ -264,7 +264,19 @@ export function IntegrityCheckCard() {
             <div className="flex items-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-bold text-amber-800">
               <AlertTriangle size={14} /> {orphanTotal} registro(s) órfão(s) encontrados
             </div>
-            <div className="ij-table-wrap syn-scroll overflow-x-auto"><table className="w-full min-w-[560px] text-xs">
+            <ul className="divide-y divide-slate-100 bg-white md:hidden">
+              {orphanRows.map((row) => (
+                <li key={`${row.table}-${row.foreign_key}`} className="space-y-1.5 px-4 py-3 text-xs">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <span className="ij-break min-w-0 font-semibold text-slate-800">{row.table}</span>
+                    <span className="shrink-0 font-bold text-amber-600">{row.orphans} registro(s)</span>
+                  </div>
+                  <div className="ij-break font-mono text-[11px] text-slate-600">Vínculo: {row.foreign_key}</div>
+                  <div className="break-words text-slate-600">Referência: {row.parent}</div>
+                </li>
+              ))}
+            </ul>
+            <div className="ij-table-wrap syn-scroll hidden overflow-x-auto md:block"><table className="w-full min-w-[560px] text-xs">
               <thead className="bg-white text-[10px] uppercase tracking-wide text-slate-400">
                 <tr>
                   <th className="px-4 py-2 text-left font-semibold">Tabela</th>
@@ -294,7 +306,7 @@ export function IntegrityCheckCard() {
             ? `Última varredura: ${lastRun.toLocaleString('pt-BR')}`
             : 'Nenhuma varredura executada nesta sessão.'}
         </span>
-        <button type="button" onClick={exportJson} disabled={!lastRun} className={BTN_OUTLINE + ' disabled:cursor-not-allowed disabled:opacity-40'}>
+        <button type="button" onClick={exportJson} disabled={!lastRun} className={BTN_OUTLINE + ' disabled:cursor-not-allowed disabled:opacity-40 min-h-[44px] md:min-h-0'}>
           <Download size={14} /> Exportar relatório (JSON)
         </button>
       </div>

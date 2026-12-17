@@ -557,3 +557,45 @@ img, svg, video, canvas {
   main table tbody td { padding: 10px 12px !important; }
   main table thead th { padding: 9px 12px !important; }
 }
+
+/* Piso de toque no celular (iPhone 390/360px): NENHUMA ação fica abaixo de
+   44px, mesmo as densas de linha/card (BTN_ICON p-2 = 32px, chips py-1.5,
+   min-h-[40px] antigos, campos py-2). É a rede de segurança do padrão
+   Synapse — a classe local continua valendo no desktop (media query só
+   abaixo de md), então o desktop não muda. !important porque utilitário
+   Tailwind (min-h-[40px], h-9) tem especificidade maior que o elemento.
+   Link inline de texto corrido fica fora (não é alvo de ação); link que se
+   comporta como botão/cartão (flex/block/grid) entra no piso. */
+@media (max-width: 767px) {
+  button,
+  select,
+  textarea,
+  input:not([type='checkbox']):not([type='radio']):not([type='hidden']):not([type='file']):not([type='range']):not([type='color']) {
+    min-height: 44px !important;
+  }
+  button {
+    min-width: 44px !important;
+  }
+  a.inline-flex,
+  a.flex,
+  a.block,
+  a.grid {
+    min-height: 44px !important;
+  }
+  /* Linha de checkbox/radio clicável pelo rótulo também é alvo de toque. */
+  label:has(> input[type='checkbox']),
+  label:has(> input[type='radio']) {
+    min-height: 44px;
+  }
+}
+
+/* Faixa de homologação não cobre a navegação inferior do celular
+   (dashboard): abaixo de lg ela sobe para cima da barra de 48px+safe-area.
+   Nas demais telas o respiro inferior do main (pb-24) já a acomoda. */
+@media (max-width: 1023px) {
+  .env-ribbon {
+    bottom: calc(3.75rem + env(safe-area-inset-bottom));
+    border-top: 1px solid #fdba74;
+    border-bottom: 1px solid #fdba74;
+  }
+}

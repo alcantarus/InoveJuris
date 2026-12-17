@@ -116,14 +116,14 @@ function PreviewPanel({ preview }: { preview: RetentionPreview }) {
       </div>
 
       {!empty && (
-        <div className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
+        <div className="mt-3 grid grid-cols-1 gap-2 text-[11px] min-[420px]:grid-cols-2">
           <div className="rounded-lg bg-white/70 px-2.5 py-2 ring-1 ring-slate-100">
             <div className="font-bold uppercase tracking-wide text-slate-400">Mais antigo afetado</div>
-            <div className="mt-0.5 truncate font-semibold text-slate-700">{formatDateTimeBR(preview.oldest)}</div>
+            <div className="mt-0.5 break-words font-semibold text-slate-700">{formatDateTimeBR(preview.oldest)}</div>
           </div>
           <div className="rounded-lg bg-white/70 px-2.5 py-2 ring-1 ring-slate-100">
             <div className="font-bold uppercase tracking-wide text-slate-400">Mais recente afetado</div>
-            <div className="mt-0.5 truncate font-semibold text-slate-700">{formatDateTimeBR(preview.newest)}</div>
+            <div className="mt-0.5 break-words font-semibold text-slate-700">{formatDateTimeBR(preview.newest)}</div>
           </div>
         </div>
       )}
@@ -176,8 +176,8 @@ function ConfirmPurgeDialog({
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/50 p-3 backdrop-blur-sm sm:p-4" role="dialog" aria-modal="true">
-      <div className="max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl bg-white shadow-2xl">
+    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true">
+      <div className="max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl bg-white shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl">
         <div className="flex items-start gap-3 border-b border-rose-100 bg-rose-50 p-5">
           <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-rose-100 text-rose-700">
             <AlertTriangle size={20} />
@@ -188,7 +188,7 @@ function ConfirmPurgeDialog({
               {target === 'audit' ? 'Logs de auditoria' : 'Logs de acesso'} serão apagados permanentemente. Esta ação não pode ser desfeita.
             </p>
           </div>
-          <button type="button" onClick={onCancel} className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-rose-400 hover:bg-rose-100 hover:text-rose-700">
+          <button type="button" onClick={onCancel} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-rose-400 hover:bg-rose-100 hover:text-rose-700 md:h-10 md:w-10">
             <X size={18} />
           </button>
         </div>
@@ -205,19 +205,19 @@ function ConfirmPurgeDialog({
               onChange={e => setConfirmText(e.target.value)}
               autoFocus
               placeholder="APAGAR"
-              className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold tracking-widest text-slate-800 outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-200"
+              className="mt-1.5 min-h-[44px] w-full min-w-0 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold tracking-widest text-slate-800 outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-200 md:min-h-0"
             />
           </div>
 
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <button type="button" onClick={onCancel} className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50">
+            <button type="button" onClick={onCancel} className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 md:min-h-0">
               Cancelar
             </button>
             <button
               type="button"
               onClick={onConfirm}
               disabled={!canConfirm || busy}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-40 md:min-h-0 sm:flex-none"
             >
               {busy ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
               {busy ? 'Apagando…' : 'Excluir definitivamente'}
@@ -242,10 +242,10 @@ function ResultPanel({ result, onReset }: { result: PurgeResult; onReset: () => 
             O expurgo foi registrado na trilha de acessos com autor, data, alvo e quantidade (LGPD art. 16/37).
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <a href="/auditoria" className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700">
+            <a href="/auditoria" className="inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700 md:min-h-0">
               <ScrollText size={12} /> Ver na Central de Acessos
             </a>
-            <button type="button" onClick={onReset} className="rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-emerald-700 hover:bg-emerald-50">
+            <button type="button" onClick={onReset} className="min-h-[44px] rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-[11px] font-bold text-emerald-700 hover:bg-emerald-50 md:min-h-0">
               Fazer outro expurgo
             </button>
           </div>
@@ -340,7 +340,7 @@ function AuditRetentionCard() {
             <select
               value={customRange ? 'custom' : String(days)}
               onChange={e => changeWindow(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+              className="mt-1 min-h-[44px] w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 md:min-h-0"
             >
               <option value={90}>90 dias</option>
               <option value={180}>180 dias (padrão da auditoria)</option>
@@ -351,7 +351,7 @@ function AuditRetentionCard() {
           </label>
 
           {customRange && (
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
               <label className="block">
                 <span className="text-[10px] font-extrabold uppercase tracking-wide text-slate-400">De</span>
                 <div className="relative mt-1">
@@ -360,7 +360,7 @@ function AuditRetentionCard() {
                     type="date"
                     value={fromDate}
                     onChange={e => { setFromDate(e.target.value); reset() }}
-                    className="w-full rounded-lg border border-slate-200 py-1.5 pl-8 pr-2 text-xs text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+                    className="min-h-[44px] w-full min-w-0 rounded-lg border border-slate-200 py-1.5 pl-8 pr-2 text-xs text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 md:min-h-0"
                   />
                 </div>
               </label>
@@ -372,7 +372,7 @@ function AuditRetentionCard() {
                     type="date"
                     value={toDate}
                     onChange={e => { setToDate(e.target.value); reset() }}
-                    className="w-full rounded-lg border border-slate-200 py-1.5 pl-8 pr-2 text-xs text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+                    className="min-h-[44px] w-full min-w-0 rounded-lg border border-slate-200 py-1.5 pl-8 pr-2 text-xs text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 md:min-h-0"
                   />
                 </div>
               </label>
@@ -400,7 +400,7 @@ function AuditRetentionCard() {
               type="button"
               onClick={handlePreview}
               disabled={loading || !toDate || !!result}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-40"
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-40 md:min-h-0 sm:flex-none"
             >
               {loading ? <Loader2 size={13} className="animate-spin" /> : <History size={13} />}
               {loading ? 'Contando…' : 'Pré-visualizar'}
@@ -410,7 +410,7 @@ function AuditRetentionCard() {
               type="button"
               onClick={() => setConfirmOpen(true)}
               disabled={!preview || preview.total === 0 || !canPurge || purging}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-40 md:min-h-0 sm:flex-none"
             >
               <Trash2 size={13} /> Excluir registros
             </button>
@@ -544,7 +544,7 @@ function DaysRetentionCard({
             <select
               value={days}
               onChange={e => { setDays(Number(e.target.value)); reset() }}
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+              className="mt-1 min-h-[44px] w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 md:min-h-0"
             >
               {options.map(option => (
                 <option key={option.value} value={option.value}>{option.label}</option>
@@ -571,7 +571,7 @@ function DaysRetentionCard({
               type="button"
               onClick={handlePreview}
               disabled={loading || !!result}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-40"
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-40 md:min-h-0 sm:flex-none"
             >
               {loading ? <Loader2 size={13} className="animate-spin" /> : <History size={13} />}
               {loading ? 'Contando…' : 'Pré-visualizar'}
@@ -581,7 +581,7 @@ function DaysRetentionCard({
               type="button"
               onClick={() => setConfirmOpen(true)}
               disabled={!preview || preview.total === 0 || !canPurge || purging}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-40 md:min-h-0 sm:flex-none"
             >
               <Trash2 size={13} /> Excluir registros
             </button>

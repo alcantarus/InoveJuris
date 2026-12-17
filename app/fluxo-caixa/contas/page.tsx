@@ -63,7 +63,7 @@ const SYNAPSE_SECTION_ICON =
   'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
 const CARD =
   'relative overflow-hidden rounded-[18px] border border-[#e3e8f2] bg-white shadow-[0_10px_30px_-18px_rgba(20,35,70,.18)]'
-const TOUCH_ICON = 'grid min-h-[40px] min-w-[40px] place-items-center'
+const TOUCH_ICON = 'grid min-h-[44px] lg:min-h-[40px] min-w-[44px] lg:min-w-[40px] place-items-center'
 
 const MODULE_TABS = [
   { href: '/fluxo-caixa', label: 'Visão geral' },
@@ -74,7 +74,7 @@ const MODULE_TABS = [
 
 function ModuleTabs({ active }: { active: string }) {
   return (
-    <nav aria-label="Seções do Fluxo de Caixa" className="-mx-1 overflow-x-auto px-1 pb-1">
+    <nav aria-label="Seções do Fluxo de Caixa" className="ij-tabbar -mx-1 overflow-x-auto px-1 pb-1">
       <div className="flex w-max gap-2">
         {MODULE_TABS.map((tab) => (
           <Link
@@ -83,8 +83,8 @@ function ModuleTabs({ active }: { active: string }) {
             aria-current={tab.href === active ? 'page' : undefined}
             className={
               tab.href === active
-                ? 'inline-flex min-h-[40px] items-center rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
-                : 'inline-flex min-h-[40px] items-center rounded-full border border-[#e3e8f2] bg-white px-4 text-sm font-semibold text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-700'
+                ? 'inline-flex min-h-[44px] lg:min-h-[40px] items-center rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
+                : 'inline-flex min-h-[44px] lg:min-h-[40px] items-center rounded-full border border-[#e3e8f2] bg-white px-4 text-sm font-semibold text-slate-600 transition-colors hover:border-blue-300 hover:text-blue-700'
             }
           >
             {tab.label}
@@ -497,7 +497,7 @@ export default function ContasBancariasPage() {
             </button>
           }
           actions={
-            <BtnAcao slug="cashflow.create" type="button" onClick={() => handleOpenModal()} className={BTN_PRIMARY}>
+            <BtnAcao slug="cashflow.create" type="button" onClick={() => handleOpenModal()} className={`${BTN_PRIMARY} min-h-[44px] w-full justify-center sm:w-auto lg:min-h-0`}>
               <Plus size={18} />
               Nova Conta
             </BtnAcao>
@@ -509,7 +509,7 @@ export default function ContasBancariasPage() {
         {/* Hero: saldo consolidado das contas */}
         <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 to-cyan-500 p-5 text-white shadow-[0_18px_36px_-18px_rgba(37,99,235,.55)] sm:p-6">
           <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/80">Saldo total das contas</p>
-          <p className="mt-1 break-words text-3xl font-extrabold tracking-tight sm:text-4xl">
+          <p className="mt-1 break-words text-[26px] font-extrabold leading-tight tracking-tight sm:text-4xl">
             {loading ? '—' : formatCurrency(totalBalance, visible)}
           </p>
           <p className="mt-1 text-sm text-white/85">
@@ -579,7 +579,7 @@ export default function ContasBancariasPage() {
             <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
               Cadastre sua primeira conta bancária, caixa ou carteira para acompanhar o saldo e o extrato.
             </p>
-            <BtnAcao slug="cashflow.create" type="button" onClick={() => handleOpenModal()} className={`mt-6 ${BTN_PRIMARY}`}>
+            <BtnAcao slug="cashflow.create" type="button" onClick={() => handleOpenModal()} className={`mt-6 ${BTN_PRIMARY} min-h-[44px] w-full justify-center sm:w-auto lg:min-h-0`}>
               <Plus size={18} />
               Cadastrar agora
             </BtnAcao>
@@ -631,15 +631,15 @@ export default function ContasBancariasPage() {
                   <div className="mt-5 space-y-2 border-t border-slate-100 pt-5">
                     {period ? (
                       <>
-                        <div className="flex justify-between gap-3 text-xs">
+                        <div className="flex flex-wrap justify-between gap-x-3 gap-y-0.5 text-xs">
                           <span className="text-slate-500">Saldo anterior</span>
                           <span className="font-medium text-slate-700">{formatCurrency(period.previousBalance, visible)}</span>
                         </div>
-                        <div className="flex justify-between gap-3 text-xs">
+                        <div className="flex flex-wrap justify-between gap-x-3 gap-y-0.5 text-xs">
                           <span className="text-emerald-600">Entradas no período</span>
                           <span className="font-medium text-emerald-600">+{formatCurrency(period.periodIncome, visible)}</span>
                         </div>
-                        <div className="flex justify-between gap-3 text-xs">
+                        <div className="flex flex-wrap justify-between gap-x-3 gap-y-0.5 text-xs">
                           <span className="text-rose-600">Saídas no período</span>
                           <span className="font-medium text-rose-600">-{formatCurrency(period.periodExpense, visible)}</span>
                         </div>
@@ -647,7 +647,7 @@ export default function ContasBancariasPage() {
                           <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
                             Saldo no fim do período
                           </span>
-                          <span className="break-words text-right text-xl font-extrabold text-[#16263f]">
+                          <span className="min-w-0 break-words text-right text-lg font-extrabold text-[#16263f] sm:text-xl">
                             {formatCurrency(period.finalBalance, visible)}
                           </span>
                         </div>
@@ -655,7 +655,7 @@ export default function ContasBancariasPage() {
                     ) : (
                       <>
                         <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Saldo atual</p>
-                        <p className="break-words text-2xl font-extrabold tracking-tight text-[#16263f]">
+                        <p className="break-words text-xl font-extrabold tracking-tight text-[#16263f] sm:text-2xl">
                           {formatCurrency(currentBalanceOf(account), visible)}
                         </p>
                       </>
@@ -666,7 +666,7 @@ export default function ContasBancariasPage() {
                     type="button"
                     onClick={() => openStatement(account)}
                     aria-expanded={selected}
-                    className="mt-4 inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-blue-200 bg-[#f6faff] px-4 text-sm font-bold text-blue-700 transition-colors hover:bg-[#edf5ff]"
+                    className="mt-4 inline-flex min-h-[44px] lg:min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-blue-200 bg-[#f6faff] px-4 text-sm font-bold text-blue-700 transition-colors hover:bg-[#edf5ff]"
                   >
                     <FileText size={16} />
                     {selected ? 'Fechar extrato' : 'Ver extrato'}
@@ -695,7 +695,7 @@ export default function ContasBancariasPage() {
                 type="button"
                 onClick={exportStatementCsv}
                 disabled={exporting || statementTotal === 0}
-                className={`${BTN_OUTLINE} min-h-[40px]`}
+                className={`${BTN_OUTLINE} min-h-[44px] lg:min-h-[40px]`}
                 title="Exportar o extrato completo desta conta em CSV"
               >
                 <Download size={16} />
@@ -722,7 +722,7 @@ export default function ContasBancariasPage() {
                   Quando uma receita, despesa ou transferência usar esta conta, ela aparece aqui com o saldo após o
                   lançamento.
                 </p>
-                <Link href="/fluxo-caixa/movimentacoes" className={`mt-5 ${BTN_PRIMARY}`}>
+                <Link href="/fluxo-caixa/movimentacoes" className={`mt-5 ${BTN_PRIMARY} min-h-[44px] w-full justify-center sm:w-auto lg:min-h-0`}>
                   <Plus size={18} />
                   Lançar movimentação
                 </Link>
@@ -796,7 +796,7 @@ export default function ContasBancariasPage() {
                             Saldo após: <span className="font-semibold text-slate-700">{formatCurrency(saldoApos, visible)}</span>
                           </p>
                         </div>
-                        <p className={`shrink-0 text-sm font-bold ${direction === 'in' ? 'text-emerald-600' : 'text-rose-600'}`}>
+                        <p className={`shrink-0 break-words text-right text-sm font-bold ${direction === 'in' ? 'text-emerald-600' : 'text-rose-600'}`}>
                           {direction === 'in' ? '+' : '-'}
                           {formatCurrency(Math.abs(Number(row.amount)), visible)}
                         </p>
@@ -815,7 +815,7 @@ export default function ContasBancariasPage() {
                       type="button"
                       onClick={loadMoreStatement}
                       disabled={statementLoading}
-                      className={`${BTN_OUTLINE} min-h-[40px]`}
+                      className={`${BTN_OUTLINE} min-h-[44px] lg:min-h-[40px]`}
                     >
                       <ChevronDown size={16} />
                       {statementLoading ? 'Carregando…' : `Carregar mais ${Math.min(STATEMENT_PAGE, statementTotal - statementRows.length)}`}
@@ -882,7 +882,7 @@ export default function ContasBancariasPage() {
             </FormSection>
 
             <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
-              <button type="button" onClick={() => setIsModalOpen(false)} className={BTN_SECONDARY}>
+              <button type="button" onClick={() => setIsModalOpen(false)} className={`${BTN_SECONDARY} min-h-[44px] sm:min-h-0`}>
                 <X size={16} />
                 Cancelar
               </button>
@@ -890,7 +890,7 @@ export default function ContasBancariasPage() {
                 slug={editingAccount ? 'cashflow.update' : 'cashflow.create'}
                 type="submit"
                 disabled={saving}
-                className={BTN_PRIMARY_FOOTER}
+                className={`${BTN_PRIMARY_FOOTER} min-h-[44px] sm:min-h-0`}
               >
                 <Check size={16} />
                 {saving ? 'Salvando…' : 'Salvar'}

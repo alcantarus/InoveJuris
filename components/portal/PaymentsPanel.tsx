@@ -34,7 +34,7 @@ export function PaymentsPanel({ processes }: { processes: PortalProcess[] }) {
 
   return (
     <div>
-      <div className="relative mb-4 flex items-center justify-between gap-4 overflow-hidden rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-[#0b1220] to-[#16233c] px-[22px] py-[19px] text-white">
+      <div className="relative mb-4 flex items-center justify-between gap-4 overflow-hidden rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-[#0b1220] to-[#16233c] px-4 py-[19px] sm:px-[22px] text-white">
         <div
           aria-hidden
           className="pointer-events-none absolute -right-16 -top-24 h-60 w-60 rounded-full"
@@ -44,7 +44,7 @@ export function PaymentsPanel({ processes }: { processes: PortalProcess[] }) {
           <p className="text-[9px] font-extrabold uppercase tracking-[0.15em] text-slate-400">
             Comissões já pagas
           </p>
-          <p className="mt-1.5 text-[28px] font-extrabold tracking-[-0.04em] tabular-nums text-emerald-300">
+          <p className="mt-1.5 break-words text-[24px] font-extrabold tracking-[-0.04em] tabular-nums text-emerald-300 sm:text-[28px]">
             {formatCurrency(total)}
           </p>
           <p className="mt-1 text-[10.5px] font-semibold text-slate-400">

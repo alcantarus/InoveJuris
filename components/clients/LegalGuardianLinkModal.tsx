@@ -22,7 +22,7 @@ import { BTN_PRIMARY_FOOTER, BTN_SECONDARY } from '@/lib/button-styles'
 // inputs com foco azul suave e seções agrupadas em card.
 const SYNAPSE_LABEL = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
 const SYNAPSE_INPUT =
-  'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:bg-slate-50'
+  'min-h-[44px] md:min-h-0 w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:bg-slate-50'
 const SYNAPSE_SECTION_ICON =
   'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
 
@@ -204,7 +204,7 @@ export function LegalGuardianLinkModal({
               }}
             />
             {pick && (
-              <p className="mt-1 text-xs font-semibold text-emerald-700">
+              <p className="ij-break mt-1 text-xs font-semibold text-emerald-700">
                 Selecionado: {pick.name}
                 {pick.document ? ` · ${pick.document}` : ''}
               </p>
@@ -246,10 +246,10 @@ export function LegalGuardianLinkModal({
             </div>
           </div>
 
-          <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+          <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-xs font-semibold text-slate-600 md:min-h-0">
             <input
               type="checkbox"
-              className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+              className="h-5 w-5 shrink-0 rounded border-slate-300 text-blue-600 focus:ring-blue-500 sm:h-4 sm:w-4"
               checked={isPrimary}
               onChange={event => setIsPrimary(event.target.checked)}
             />
@@ -264,11 +264,11 @@ export function LegalGuardianLinkModal({
           </div>
         )}
 
-        <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
+        <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
           <button
             type="button"
             onClick={onClose}
-            className={BTN_SECONDARY}
+            className={`${BTN_SECONDARY} min-h-[44px] md:min-h-0`}
           >
             <X size={16} />
             Cancelar
@@ -277,7 +277,7 @@ export function LegalGuardianLinkModal({
             slug="clients.update"
             onClick={() => void handleSave()}
             disabled={isSaving || !pick}
-            className={BTN_PRIMARY_FOOTER}
+            className={`${BTN_PRIMARY_FOOTER} min-h-[44px] md:min-h-0`}
           >
             {isSaving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} strokeWidth={3} />}
             {isSaving ? 'Salvando...' : 'Salvar'}

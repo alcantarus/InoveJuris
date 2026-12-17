@@ -61,7 +61,7 @@ export function GPSDashboardCard() {
         <div className="p-2 bg-blue-50 text-blue-600 rounded-xl">
           <Calendar size={24} />
         </div>
-        <h3 className="text-lg font-bold text-slate-900">Previsão de Vencimento GPS</h3>
+        <h3 className="min-w-0 break-words text-lg font-bold text-slate-900">Previsão de Vencimento GPS</h3>
       </div>
       
       <div className="grid grid-cols-3 gap-3 text-center min-[480px]:grid-cols-6 min-[480px]:gap-2 xl:grid-cols-3 2xl:grid-cols-6">

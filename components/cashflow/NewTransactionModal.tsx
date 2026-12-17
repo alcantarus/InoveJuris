@@ -167,7 +167,7 @@ export const NewTransactionModal = React.memo(function NewTransactionModal({
       aria-pressed={formData.type === type}
       onClick={() => setFormData({ ...formData, type, category_id: '' })}
       className={cn(
-        'flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-[11px] font-bold transition-all sm:min-h-[44px] sm:flex-row sm:gap-2 sm:px-3 sm:text-xs',
+        'flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-0.5 py-2 text-[10.5px] font-bold leading-tight transition-all min-[420px]:text-[11px] sm:min-h-[44px] sm:flex-row sm:gap-2 sm:px-3 sm:text-xs',
         formData.type === type
           ? activeClass
           : 'border-[#e3e8f2] bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50'
@@ -184,7 +184,7 @@ export const NewTransactionModal = React.memo(function NewTransactionModal({
       aria-pressed={formData.date === iso}
       onClick={() => setFormData({ ...formData, date: iso })}
       className={cn(
-        'inline-flex min-h-[40px] items-center rounded-full border px-3 py-1.5 text-xs font-bold transition-colors',
+        'inline-flex min-h-[44px] lg:min-h-[40px] items-center rounded-full border px-3 py-1.5 text-xs font-bold transition-colors',
         formData.date === iso
           ? 'border-transparent bg-gradient-to-r from-blue-600 to-cyan-500 text-white'
           : 'border-[#e3e8f2] bg-white text-slate-600 hover:bg-[#f6faff] hover:text-blue-700'

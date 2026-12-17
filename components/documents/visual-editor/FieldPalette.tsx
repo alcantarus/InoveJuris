@@ -48,7 +48,7 @@ export function FieldPalette({
   }, [fields])
 
   return (
-    <div className="flex min-h-0 flex-col">
+    <div className="flex min-h-0 min-w-0 flex-col">
       <p className="m-0 text-[11px] leading-snug text-slate-500">{MODE_HINT[mode]}</p>
 
       <div className="relative mt-2">
@@ -112,7 +112,7 @@ export function FieldPalette({
                   key={field.sourceKey}
                   type="button"
                   onClick={() => onPick(field)}
-                  className="min-h-11 w-full rounded-lg border border-slate-100 bg-white px-3 py-2.5 text-left transition hover:border-blue-300 hover:bg-blue-50/60"
+                  className="min-h-11 w-full min-w-0 rounded-lg border border-slate-100 bg-white px-3 py-2.5 text-left transition hover:border-blue-300 hover:bg-blue-50/60"
                 >
                   <span className="block break-words text-[13px] font-semibold text-slate-800">{field.label}</span>
                   <span className="block break-words text-[11px] text-slate-500">

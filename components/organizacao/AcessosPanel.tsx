@@ -212,7 +212,7 @@ function Segmentado<T extends string>({
 }) {
   return (
     <div
-      className="flex shrink-0 flex-wrap overflow-hidden rounded-xl border border-[#e3e8f2]"
+      className="flex w-full shrink-0 overflow-hidden rounded-xl border border-[#e3e8f2] sm:w-auto"
       role="group"
       aria-label={rotuloGrupo}
     >
@@ -222,7 +222,7 @@ function Segmentado<T extends string>({
           type="button"
           onClick={() => onChange(opcao.valor)}
           aria-pressed={valor === opcao.valor}
-          className={`min-h-[40px] px-3 py-2 text-[13px] font-bold transition-colors md:min-h-0 ${
+          className={`min-h-[44px] min-w-0 flex-1 px-2 py-2 text-[12.5px] font-bold leading-tight transition-colors md:min-h-0 sm:flex-none sm:px-3 sm:text-[13px] ${
             valor === opcao.valor ? opcao.cor : 'bg-white text-slate-500 hover:bg-[#f6faff]'
           }`}
         >
@@ -281,12 +281,12 @@ function ModalSynapse({
 }) {
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-3 sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={titulo}
     >
-      <div className="max-h-[calc(100dvh-1.5rem)] w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-xl">
+      <div className="max-h-[calc(100dvh-1rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl">
         <div className="flex items-start justify-between gap-3 border-b border-[#e3e8f2] bg-[#f9fbfe] px-4 py-4 sm:px-5">
           <div className="min-w-0">
             <h3 className="flex items-center gap-2.5 text-lg font-extrabold leading-tight tracking-tight text-slate-900">
@@ -299,7 +299,7 @@ function ModalSynapse({
             type="button"
             onClick={onClose}
             aria-label="Fechar"
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 md:h-auto md:w-auto md:p-1.5"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 md:h-auto md:w-auto md:p-1.5"
           >
             <X size={18} />
           </button>
@@ -717,7 +717,7 @@ export function AcessosPanel({
           <select
             value={selectedCompany}
             onChange={(e) => onSelectCompany(e.target.value)}
-            className="mt-1 w-full rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-sm sm:w-72"
+            className="mt-1 min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-sm md:min-h-0 sm:w-72"
             aria-label="Organização dos acessos"
           >
             {companies.map((c) => (
@@ -737,7 +737,7 @@ export function AcessosPanel({
             role="tab"
             aria-selected={aba === id}
             onClick={() => setAba(id)}
-            className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-bold md:min-h-0 transition-colors ${
+            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-bold md:min-h-0 transition-colors ${
               aba === id
                 ? 'border-blue-300 bg-blue-50 text-blue-700'
                 : 'border-[#e3e8f2] bg-white text-slate-500 hover:border-blue-200 hover:bg-[#f6faff]'
@@ -749,7 +749,7 @@ export function AcessosPanel({
             )}
           </button>
         ))}
-        <span className="rounded-full border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-500">
+        <span className="max-w-full break-words rounded-full border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-500">
           {empresa?.name || '—'} · {environment === 'test' ? 'Homologação' : 'Produção'}
         </span>
       </div>
@@ -802,7 +802,7 @@ export function AcessosPanel({
                   onChange={(e) => setBusca(e.target.value)}
                   placeholder="Buscar pessoa…"
                   aria-label="Buscar pessoa"
-                  className="w-full rounded-xl border border-[#e3e8f2] py-2.5 pl-8 pr-2 text-[13px] outline-none focus:border-blue-400"
+                  className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] py-2.5 pl-8 pr-2 text-[13px] outline-none focus:border-blue-400 md:min-h-0"
                 />
               </div>
               <ul className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -914,7 +914,7 @@ export function AcessosPanel({
                             </span>
                           </button>
                           <details className="px-3 pb-3">
-                            <summary className="flex min-h-[40px] cursor-pointer items-center text-xs font-semibold text-slate-400 md:min-h-0">
+                            <summary className="flex min-h-[44px] cursor-pointer items-center text-xs font-semibold text-slate-400 md:min-h-0">
                               Detalhe técnico
                             </summary>
                             <p className="mt-1 text-xs leading-relaxed text-slate-500">
@@ -994,7 +994,7 @@ export function AcessosPanel({
                           )}
 
                           {info.nivel === 'operate' && (
-                            <label className="mt-2 flex items-start gap-2 text-[13px] font-semibold text-slate-600">
+                            <label className="mt-2 flex min-h-[44px] cursor-pointer items-center gap-2 text-[13px] font-semibold text-slate-600 md:min-h-0">
                               <CheckboxParcial
                                 checked={info.excluir}
                                 parcial={info.excluirParcial}
@@ -1048,7 +1048,7 @@ export function AcessosPanel({
                         />
                       </div>
 
-                      <label className="flex items-start gap-2">
+                      <label className="flex min-h-[44px] cursor-pointer items-start gap-2 py-1 md:min-h-0">
                         <CheckboxParcial
                           checked={cadeados.comissoesEstado === 'on'}
                           parcial={cadeados.comissoesEstado === 'parcial'}
@@ -1067,7 +1067,7 @@ export function AcessosPanel({
                         </span>
                       </label>
 
-                      <label className="flex items-start gap-2">
+                      <label className="flex min-h-[44px] cursor-pointer items-start gap-2 py-1 md:min-h-0">
                         <CheckboxParcial
                           checked={cadeados.excluirEstado === 'on'}
                           parcial={cadeados.excluirEstado === 'parcial'}
@@ -1086,7 +1086,7 @@ export function AcessosPanel({
                         </span>
                       </label>
 
-                      <label className="flex items-start gap-2 opacity-80">
+                      <label className="flex min-h-[44px] items-start gap-2 py-1 opacity-80 md:min-h-0">
                         <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0" checked={false} disabled />
                         <span>
                           Cadastro de menor
@@ -1173,19 +1173,19 @@ export function AcessosPanel({
                         <>Sem alterações pendentes: o acesso montado é o de hoje para {primeiroNome(membro.name)}.</>
                       )}
                     </p>
-                    <div className="flex shrink-0 flex-wrap gap-2">
+                    <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                       <button
                         type="button"
                         onClick={desfazer}
                         disabled={!pendente}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2.5 text-[13px] font-bold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2.5 text-[13px] font-bold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 md:min-h-0"
                       >
                         <RotateCcw size={15} /> Desfazer
                       </button>
                       <button
                         type="button"
                         onClick={() => setAba('varios')}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-white px-3 py-2.5 text-[13px] font-bold text-blue-700 transition hover:bg-blue-50"
+                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-white px-3 py-2.5 text-[13px] font-bold text-blue-700 transition hover:bg-blue-50 md:min-h-0"
                       >
                         <Users size={15} /> Aplicar a vários
                       </button>
@@ -1193,7 +1193,7 @@ export function AcessosPanel({
                         type="button"
                         onClick={() => setConferindo('um')}
                         disabled={!pendente}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-[13px] font-bold text-white shadow-sm transition hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
+                        className="col-span-2 inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-center text-[13px] font-bold text-white shadow-sm transition hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 md:min-h-0 sm:col-span-1"
                       >
                         <Check size={15} /> Conferir e aplicar para {primeiroNome(membro.name)}
                       </button>
@@ -1341,7 +1341,7 @@ export function AcessosPanel({
                   value={valor}
                   onChange={(e) => setter(e.target.value)}
                   aria-label={rotulo}
-                  className="mt-1 w-full rounded-xl border border-[#e3e8f2] bg-white px-3 py-2.5 text-sm"
+                  className="mt-1 min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2.5 text-sm md:min-h-0"
                 >
                   {PRESETS.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -1352,7 +1352,35 @@ export function AcessosPanel({
               </label>
             ))}
           </div>
-          <div className="syn-scroll mt-3 overflow-x-auto rounded-2xl border border-[#e3e8f2]">
+          <ul className="mt-3 space-y-2 md:hidden">
+            {linhasComparacao.map((linha) => (
+              <li
+                key={linha.id}
+                className={`rounded-xl border p-3 ${linha.diferente ? 'border-amber-200 bg-amber-50' : 'border-[#e3e8f2] bg-white'} ${linha.cadeado ? 'font-semibold' : ''}`}
+              >
+                <div className="flex flex-wrap items-center gap-1.5 text-[13px] font-semibold text-slate-800">
+                  {linha.cadeado && <Lock size={13} className="shrink-0 text-amber-600" />}
+                  <span className="min-w-0 break-words">{linha.rotulo}</span>
+                  {linha.diferente && (
+                    <span className="rounded-full border border-amber-300 bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">
+                      diferença
+                    </span>
+                  )}
+                </div>
+                <dl className="mt-2 grid grid-cols-2 gap-2 text-[13px]">
+                  <div className="min-w-0 rounded-lg bg-[#f9fbfe] p-2">
+                    <dt className="truncate text-[10px] font-bold uppercase tracking-wide text-slate-400">{presetCompararA.rotulo}</dt>
+                    <dd className={`mt-0.5 break-words ${linha.diferente ? 'font-bold text-slate-900' : 'text-slate-600'}`}>{linha.a}</dd>
+                  </div>
+                  <div className="min-w-0 rounded-lg bg-[#f9fbfe] p-2">
+                    <dt className="truncate text-[10px] font-bold uppercase tracking-wide text-slate-400">{presetCompararB.rotulo}</dt>
+                    <dd className={`mt-0.5 break-words ${linha.diferente ? 'font-bold text-slate-900' : 'text-slate-600'}`}>{linha.b}</dd>
+                  </div>
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <div className="ij-table-wrap syn-scroll mt-3 hidden overflow-x-auto rounded-2xl border border-[#e3e8f2] md:block">
             <table className="w-full min-w-[480px] text-[13px]">
               <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
                 <tr>
@@ -1406,7 +1434,7 @@ export function AcessosPanel({
               <button
                 type="button"
                 onClick={() => setAba('ajustar')}
-                className="mx-auto mt-3 flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-[13px] font-bold text-white"
+                className="mx-auto mt-3 flex min-h-[44px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-[13px] font-bold text-white md:min-h-0"
               >
                 <SlidersHorizontal size={15} /> Montar o acesso
               </button>
@@ -1475,7 +1503,7 @@ export function AcessosPanel({
                     setConferindo('varios')
                   }}
                   disabled={varios.length === 0}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-[13px] font-bold text-white shadow-sm transition hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-center text-[13px] font-bold text-white shadow-sm transition hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 md:min-h-0 sm:w-auto"
                 >
                   <Users size={15} /> Conferir e aplicar para {varios.length}{' '}
                   {varios.length === 1 ? 'pessoa' : 'pessoas'}
@@ -1506,7 +1534,7 @@ export function AcessosPanel({
             <button
               type="button"
               onClick={() => setHistoricoTodas((v) => !v)}
-              className="mt-2 min-h-[40px] rounded-full border border-blue-200 bg-white px-3 py-1.5 text-xs font-bold text-blue-700 md:min-h-0 hover:bg-blue-50"
+              className="mt-2 min-h-[44px] rounded-full border border-blue-200 bg-white px-3 py-1.5 text-xs font-bold text-blue-700 md:min-h-0 hover:bg-blue-50"
             >
               {historicoTodas ? `Mostrar só ${primeiroNome(membro.name)}` : 'Mostrar todas as pessoas'}
             </button>
@@ -1563,7 +1591,7 @@ export function AcessosPanel({
             <button
               type="button"
               onClick={() => setConfirmacao(null)}
-              className="rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-200"
+              className="min-h-[44px] rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-200 md:min-h-0"
             >
               Voltar, sem liberar
             </button>
@@ -1574,7 +1602,7 @@ export function AcessosPanel({
                 setConfirmacao(null)
                 acao()
               }}
-              className="rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:from-amber-600 hover:to-orange-600"
+              className="min-h-[44px] rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:from-amber-600 hover:to-orange-600 md:min-h-0"
             >
               {confirmacao.rotuloConfirmar}
             </button>
@@ -1675,7 +1703,7 @@ export function AcessosPanel({
                       </li>
                     ))}
                   </ul>
-                  <label className="mt-2 flex items-start gap-2 text-[13px] font-bold text-amber-900">
+                  <label className="mt-2 flex min-h-[44px] cursor-pointer items-center gap-2 text-[13px] font-bold text-amber-900 md:min-h-0">
                     <input
                       type="checkbox"
                       className="mt-0.5 h-4 w-4 shrink-0 accent-amber-600"
@@ -1690,7 +1718,7 @@ export function AcessosPanel({
           )}
 
           <details className="mt-3">
-            <summary className="flex min-h-[40px] cursor-pointer items-center text-xs font-semibold text-slate-400 md:min-h-0">Detalhe técnico</summary>
+            <summary className="flex min-h-[44px] cursor-pointer items-center text-xs font-semibold text-slate-400 md:min-h-0">Detalhe técnico</summary>
             <div className="mt-1.5 space-y-1 text-xs leading-relaxed text-slate-500">
               {perfilBanco ? (
                 <p>
@@ -1722,7 +1750,7 @@ export function AcessosPanel({
             <button
               type="button"
               onClick={() => setConferindo(null)}
-              className="rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-200"
+              className="min-h-[44px] rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-200 md:min-h-0"
             >
               Voltar e ajustar
             </button>
@@ -1730,7 +1758,7 @@ export function AcessosPanel({
               type="button"
               disabled={aplicando || (conferindo === 'varios' && sensiveisLote.length > 0 && !confirmacaoLote)}
               onClick={() => void aplicar(conferindo)}
-              className="rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-50"
+              className="min-h-[44px] rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-50 md:min-h-0"
             >
               {aplicando ? 'Aplicando e conferindo…' : 'Aplicar agora'}
             </button>

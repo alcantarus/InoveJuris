@@ -18,7 +18,7 @@ interface PortalTabsProps {
 
 export function PortalTabs({ tab, onChange, counts }: PortalTabsProps) {
   return (
-    <nav className="sticky top-14 z-20 border-b border-slate-200/80 bg-[#f4f6fa]/85 backdrop-blur-xl">
+    <nav className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 border-b border-slate-200/80 bg-[#f4f6fa]/85 backdrop-blur-xl">
       <div className="ij-tabbar mx-auto flex w-full max-w-[1180px] gap-1 overflow-x-auto px-4 py-2.5 sm:px-6">
         {TABS.map((item) => {
           const active = tab === item.id

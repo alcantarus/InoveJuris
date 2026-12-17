@@ -133,7 +133,7 @@ export function BentoProcessGrid({ processes, onEdit, onDelete, onSync, syncingI
                     <DollarSign size={16} className="shrink-0 text-emerald-500" />
                     <span className="truncate text-xs font-medium uppercase text-slate-400">Valor da Causa</span>
                   </div>
-                  <span className="shrink-0 whitespace-nowrap font-bold text-slate-900">{formatCurrency(Number(process.case_value), showValues)}</span>
+                  <span className="min-w-0 break-words text-right font-bold text-slate-900">{formatCurrency(Number(process.case_value), showValues)}</span>
                 </div>
               ) : null}
 

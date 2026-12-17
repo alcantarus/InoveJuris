@@ -504,7 +504,7 @@ export function BirthdayCardGenerator({
               <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#e3e8f2] px-5 py-3 sm:p-6 lg:p-8">
                 <div>
                   <h3 className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-[#16263f] sm:text-2xl"><span aria-hidden="true" className="h-6 w-1 shrink-0 rounded-full bg-gradient-to-b from-blue-600 to-cyan-500" />Personalizar Cartão</h3>
-                  <p className="mt-1 text-sm text-[#6f83a0]">Crie uma experiência única para {displayName}</p>
+                  <p className="mt-1 break-words text-sm text-[#6f83a0]">Crie uma experiência única para {displayName}</p>
                 </div>
                 <button
                   onClick={onClose}
@@ -583,7 +583,7 @@ export function BirthdayCardGenerator({
                   <span>Mensagem Personalizada</span>
                 </div>
                 
-                <div className="flex items-center gap-2 mb-4">
+                <div className="mb-4 flex min-h-[44px] items-center gap-2">
                   <input
                     type="checkbox"
                     id="ghostMode"

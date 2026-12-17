@@ -60,7 +60,7 @@ import {
 // inputs com foco azul suave, seções em card e rodapé fixo de ações.
 const SYNAPSE_LABEL = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
 const SYNAPSE_INPUT =
-  'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:bg-slate-50'
+  'min-h-[44px] md:min-h-0 w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:bg-slate-50'
 const SYNAPSE_SECTION_ICON =
   'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
 
@@ -266,7 +266,7 @@ export default function ClientProfilePage() {
       <DashboardLayout>
         <div className="rounded-2xl border border-[#e3e8f2] bg-white px-6 py-12 text-center shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
           <h2 className="text-xl font-extrabold tracking-tight text-slate-800">Cliente não encontrado</h2>
-          <button onClick={() => router.push('/clientes')} className={cn(BTN_SECONDARY_SM, 'mt-4')}>Voltar para Parceiros</button>
+          <button onClick={() => router.push('/clientes')} className={cn(BTN_SECONDARY_SM, 'min-h-[44px] md:min-h-0', 'mt-4')}>Voltar para Parceiros</button>
         </div>
       </DashboardLayout>
     )
@@ -464,7 +464,7 @@ export default function ClientProfilePage() {
         <div className="flex items-center gap-3">
           <button
             onClick={() => router.push('/clientes')}
-            className={`${BTN_ICON} grid h-10 w-10 shrink-0 place-items-center md:h-auto md:w-auto`}
+            className={`${BTN_ICON} grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto`}
             title="Voltar para Parceiros"
           >
             <ArrowLeft size={18} />
@@ -493,34 +493,34 @@ export default function ClientProfilePage() {
               <BtnAcao
                 slug="clients.update"
                 onClick={handleGenerateOnboardingLink}
-                className={BTN_OUTLINE}
+                className={`${BTN_OUTLINE} min-h-[44px] md:min-h-0`}
                 title="Gerar Link de Atualização Cadastral"
               >
                 <LinkIcon size={16} /> Link Onboarding
               </BtnAcao>
-              <button className={BTN_OUTLINE}>
+              <button className={`${BTN_OUTLINE} min-h-[44px] md:min-h-0`}>
                 <MessageCircle size={16} /> WhatsApp
               </button>
-              <button className={BTN_PRIMARY} onClick={() => setActiveTab('overview')}>
+              <button className={`${BTN_PRIMARY} min-h-[44px] md:min-h-0`} onClick={() => setActiveTab('overview')}>
                 <Edit2 size={16} /> Editar dados
               </button>
               <span className="mx-1 hidden h-6 w-px bg-slate-200 sm:block" aria-hidden="true" />
               {tags.map(tag => (
-                <span key={tag.id} className="inline-flex items-center gap-1 rounded-full border border-[#e3e8f2] bg-[#f6faff] px-3 py-1 text-xs font-semibold text-slate-600">
+                <span key={tag.id} className="inline-flex max-w-full items-center gap-1 break-words rounded-full border border-[#e3e8f2] bg-[#f6faff] px-3 py-1 text-xs font-semibold text-slate-600">
                   <Tag size={12} className="text-blue-600" /> {tag.tag}
                 </span>
               ))}
               <BtnAcao
                 slug="clients.update"
                 onClick={() => setShowTagModal(true)}
-                className={BTN_SECONDARY_SM}
+                className={`${BTN_SECONDARY_SM} min-h-[44px] md:min-h-0`}
               >
                 <Plus size={12} /> Adicionar Tag
               </BtnAcao>
             </div>
           )}
           tabBar={(
-            <div role="tablist" aria-label="Abas da ficha do parceiro" className="syn-scroll mt-5 flex overflow-x-auto rounded-2xl border border-[#e3e8f2] bg-white p-1.5 shadow-[0_2px_6px_rgba(20,35,70,.04)]">
+            <div role="tablist" aria-label="Abas da ficha do parceiro" className="syn-scroll ij-tabbar mt-5 flex max-w-full overflow-x-auto rounded-2xl border border-[#e3e8f2] bg-white p-1.5 shadow-[0_2px_6px_rgba(20,35,70,.04)]">
               {unifiedTabs.map(tab => {
                 const Icon = TAB_ICONS[tab.id] || User
                 return (
@@ -530,7 +530,7 @@ export default function ClientProfilePage() {
                     aria-selected={effectiveTab === tab.id}
                     onClick={() => setActiveTab(tab.id)}
                     className={cn(
-                      "inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-xs font-bold transition-all",
+                      "inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2.5 md:min-h-0 text-xs font-bold transition-all",
                       effectiveTab === tab.id
                         ? "bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]"
                         : "text-slate-500 hover:bg-[#f6faff] hover:text-blue-700"
@@ -570,15 +570,15 @@ export default function ClientProfilePage() {
             <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5 shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)] sm:p-6">
               <h3 className="mb-4 text-base font-extrabold tracking-tight text-slate-900">Resumo</h3>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div className="flex items-center justify-between rounded-2xl border border-[#e8eef5] bg-[#f9fbfe] px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border border-[#e8eef5] bg-[#f9fbfe] px-4 py-3">
                   <span className="text-sm text-slate-500">Processos Ativos</span>
                   <span className="font-extrabold text-slate-900">{processes.length}</span>
                 </div>
-                <div className="flex items-center justify-between rounded-2xl border border-[#e8eef5] bg-[#f9fbfe] px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border border-[#e8eef5] bg-[#f9fbfe] px-4 py-3">
                   <span className="text-sm text-slate-500">Contratos</span>
                   <span className="font-extrabold text-slate-900">{contracts.length}</span>
                 </div>
-                <div className="flex items-center justify-between rounded-2xl border border-[#e8eef5] bg-[#f9fbfe] px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border border-[#e8eef5] bg-[#f9fbfe] px-4 py-3">
                   <span className="text-sm text-slate-500">Valor Total em Contratos</span>
                   <span className="font-extrabold text-blue-700">{formatCurrency(totalContractValue)}</span>
                 </div>
@@ -592,7 +592,7 @@ export default function ClientProfilePage() {
                 <h3 className="text-sm font-extrabold tracking-tight text-slate-900">Processos Vinculados</h3>
                 <button 
                   onClick={fetchAvailableProcesses}
-                  className={BTN_PRIMARY}
+                  className={`${BTN_PRIMARY} min-h-[44px] md:min-h-0`}
                 >
                   <Plus size={14} />
                   Vincular Processo
@@ -611,7 +611,7 @@ export default function ClientProfilePage() {
                     </div>
                   ))}
                 </div>
-                <div className="syn-scroll hidden overflow-x-auto sm:block">
+                <div className="syn-scroll ij-table-wrap hidden min-w-0 overflow-x-auto sm:block">
                   <table className="w-full min-w-[520px] text-left">
                     <thead className="border-b border-[#dfe8f3] bg-gradient-to-b from-[#f9fbfe] to-[#f3f7fb]">
                       <tr>
@@ -644,7 +644,7 @@ export default function ClientProfilePage() {
             <div className="overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e8eef5] p-4">
                 <h3 className="text-sm font-extrabold tracking-tight text-slate-900">Contratos</h3>
-                <button className={BTN_PRIMARY}>
+                <button className={`${BTN_PRIMARY} min-h-[44px] md:min-h-0`}>
                   <Plus size={14} />
                   Novo Contrato
                 </button>
@@ -663,7 +663,7 @@ export default function ClientProfilePage() {
                     </div>
                   ))}
                 </div>
-                <div className="syn-scroll hidden overflow-x-auto sm:block">
+                <div className="syn-scroll ij-table-wrap hidden min-w-0 overflow-x-auto sm:block">
                   <table className="w-full min-w-[640px] text-left">
                     <thead className="border-b border-[#dfe8f3] bg-gradient-to-b from-[#f9fbfe] to-[#f3f7fb]">
                       <tr>
@@ -715,7 +715,7 @@ export default function ClientProfilePage() {
                     slug="documents.create"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={isUploading}
-                    className={BTN_PRIMARY}
+                    className={`${BTN_PRIMARY} min-h-[44px] md:min-h-0`}
                   >
                     {isUploading ? (
                       <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
@@ -731,19 +731,19 @@ export default function ClientProfilePage() {
                   {documents.map(doc => (
                     <div
                       key={doc.id}
-                      className="group flex cursor-pointer items-start gap-3 rounded-xl border border-[#e3e8f2] p-4 transition-colors hover:border-blue-200 hover:bg-[#f6faff]"
+                      className="group flex flex-wrap cursor-pointer items-start gap-3 rounded-xl border border-[#e3e8f2] p-4 transition-colors hover:border-blue-200 hover:bg-[#f6faff]"
                       onClick={() => window.open(storageUrl(doc.file_url, 'client_documents'), '_blank')}
                     >
                       <div className="rounded-lg bg-[#edf5ff] p-2 text-blue-600">
                         <FileText size={24} />
                       </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold text-slate-800">{doc.document_type || 'Documento'}</p>
+                      <div className="min-w-0 flex-1 basis-32">
+                        <p className="ij-break font-semibold text-slate-800 sm:truncate">{doc.document_type || 'Documento'}</p>
                         <p className="text-xs text-slate-500">{formatDate(doc.uploaded_at)}</p>
                       </div>
                       <div className="flex shrink-0 items-center gap-1 transition-opacity lg:opacity-0 lg:group-hover:opacity-100 lg:focus-within:opacity-100">
                         <button
-                          className={`${BTN_ICON} grid h-10 w-10 shrink-0 place-items-center md:h-auto md:w-auto`}
+                          className={`${BTN_ICON} grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto`}
                           title="Abrir/baixar"
                           onClick={(e) => { e.stopPropagation(); window.open(storageUrl(doc.file_url, 'client_documents'), '_blank') }}
                         >
@@ -754,7 +754,7 @@ export default function ClientProfilePage() {
                           onClick={(e: any) => { e?.stopPropagation?.(); void handleDeleteDocument(doc) }}
                           disabled={deletingDocId === doc.id}
                           title="Excluir documento"
-                          className={`${BTN_ICON_DANGER} grid h-10 w-10 shrink-0 place-items-center md:h-auto md:w-auto`}
+                          className={`${BTN_ICON_DANGER} grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto`}
                         >
                           {deletingDocId === doc.id ? (
                             <div className="h-4 w-4 animate-spin rounded-full border-2 border-red-500 border-t-transparent" />
@@ -782,7 +782,7 @@ export default function ClientProfilePage() {
                 <h3 className="text-sm font-extrabold tracking-tight text-slate-900">Histórico de Interações</h3>
                 <button 
                   onClick={() => setShowInteractionModal(true)}
-                  className={BTN_PRIMARY}
+                  className={`${BTN_PRIMARY} min-h-[44px] md:min-h-0`}
                 >
                   <Plus size={16} /> Registrar Interação
                 </button>
@@ -799,12 +799,12 @@ export default function ClientProfilePage() {
                     </div>
                     <div className="w-[calc(100%-4rem)] rounded-xl border border-[#e3e8f2] bg-white p-4 shadow-sm transition-colors hover:bg-[#f6faff] md:w-[calc(50%-2.5rem)]">
                       <div className="mb-1 flex items-center justify-between gap-2">
-                        <span className="font-extrabold text-slate-900">{interaction.type}</span>
+                        <span className="ij-break min-w-0 font-extrabold text-slate-900">{interaction.type}</span>
                         <span className="text-xs text-slate-500">{formatDate(interaction.date)}</span>
                       </div>
                       <p className="break-words text-sm text-slate-600">{interaction.notes}</p>
                       {interaction.users?.name && (
-                        <p className="mt-2 text-xs text-slate-400">Por {interaction.users.name}</p>
+                        <p className="ij-break mt-2 text-xs text-slate-400">Por {interaction.users.name}</p>
                       )}
                     </div>
                   </div>
@@ -821,17 +821,17 @@ export default function ClientProfilePage() {
 
       {/* Modal Registrar Interação */}
       {showInteractionModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-3 bg-slate-900/50 backdrop-blur-sm sm:p-4">
+        <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-slate-900/50 backdrop-blur-sm sm:items-center sm:p-4">
           <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#e3e8f2] bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)]"
+            className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-[#e3e8f2] bg-white pb-[env(safe-area-inset-bottom)] shadow-xl sm:my-auto sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl sm:pb-0"
           >
             <div className="flex items-center justify-between border-b border-[#e8eef5] p-4 sm:p-6">
               <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Registrar Interação</h2>
               <button 
                 onClick={() => setShowInteractionModal(false)}
-                className={`${BTN_ICON} grid h-10 w-10 shrink-0 place-items-center md:h-auto md:w-auto`}
+                className={`${BTN_ICON} grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto`}
               >
                 &times;
               </button>
@@ -878,11 +878,11 @@ export default function ClientProfilePage() {
                 </div>
               </FormSection>
 
-              <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
+              <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
                 <button 
                   type="button"
                   onClick={() => setShowInteractionModal(false)}
-                  className={BTN_SECONDARY}
+                  className={`${BTN_SECONDARY} min-h-[44px] md:min-h-0`}
                 >
                   Cancelar
                 </button>
@@ -890,7 +890,7 @@ export default function ClientProfilePage() {
                   slug="clients.update"
                   type="submit"
                   disabled={isSubmittingInteraction}
-                  className={BTN_PRIMARY_FOOTER}
+                  className={`${BTN_PRIMARY_FOOTER} min-h-[44px] md:min-h-0`}
                 >
                   <Check size={15} strokeWidth={3} />
                   {isSubmittingInteraction ? 'Salvando...' : 'Salvar'}
@@ -903,17 +903,17 @@ export default function ClientProfilePage() {
 
       {/* Modal Vincular Processo */}
       {showLinkProcessModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-3 bg-slate-900/50 backdrop-blur-sm sm:p-4">
+        <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-slate-900/50 backdrop-blur-sm sm:items-center sm:p-4">
           <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#e3e8f2] bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)]"
+            className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-[#e3e8f2] bg-white pb-[env(safe-area-inset-bottom)] shadow-xl sm:my-auto sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl sm:pb-0"
           >
             <div className="flex items-center justify-between border-b border-[#e8eef5] p-4 sm:p-6">
               <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Vincular Processo</h2>
               <button 
                 onClick={() => setShowLinkProcessModal(false)}
-                className={`${BTN_ICON} grid h-10 w-10 shrink-0 place-items-center md:h-auto md:w-auto`}
+                className={`${BTN_ICON} grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto`}
               >
                 &times;
               </button>
@@ -936,11 +936,11 @@ export default function ClientProfilePage() {
                 </div>
               </FormSection>
 
-              <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
+              <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
                 <button 
                   type="button"
                   onClick={() => setShowLinkProcessModal(false)}
-                  className={BTN_SECONDARY}
+                  className={`${BTN_SECONDARY} min-h-[44px] md:min-h-0`}
                 >
                   Cancelar
                 </button>
@@ -948,7 +948,7 @@ export default function ClientProfilePage() {
                   slug="processes.update"
                   onClick={handleLinkProcess}
                   disabled={isLinkingProcess || !selectedProcessId}
-                  className={BTN_PRIMARY_FOOTER}
+                  className={`${BTN_PRIMARY_FOOTER} min-h-[44px] md:min-h-0`}
                 >
                   {isLinkingProcess ? 'Vinculando...' : 'Salvar'}
                 </BtnAcao>
@@ -958,17 +958,17 @@ export default function ClientProfilePage() {
         </div>
       )}
       {showTagModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-3 bg-slate-900/50 backdrop-blur-sm sm:p-4">
+        <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-slate-900/50 backdrop-blur-sm sm:items-center sm:p-4">
           <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#e3e8f2] bg-white shadow-xl sm:max-h-[calc(100dvh-2rem)]"
+            className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-[#e3e8f2] bg-white pb-[env(safe-area-inset-bottom)] shadow-xl sm:my-auto sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl sm:pb-0"
           >
             <div className="flex items-center justify-between border-b border-[#e8eef5] p-4 sm:p-6">
               <h2 className="text-lg font-extrabold tracking-tight text-slate-900">Adicionar Tag</h2>
               <button 
                 onClick={() => setShowTagModal(false)}
-                className={`${BTN_ICON} grid h-10 w-10 shrink-0 place-items-center md:h-auto md:w-auto`}
+                className={`${BTN_ICON} grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto`}
               >
                 &times;
               </button>
@@ -989,11 +989,11 @@ export default function ClientProfilePage() {
                 </div>
               </FormSection>
 
-              <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
+              <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
                 <button 
                   type="button"
                   onClick={() => setShowTagModal(false)}
-                  className={BTN_SECONDARY}
+                  className={`${BTN_SECONDARY} min-h-[44px] md:min-h-0`}
                 >
                   Cancelar
                 </button>
@@ -1001,7 +1001,7 @@ export default function ClientProfilePage() {
                   slug="clients.update"
                   type="submit"
                   disabled={isAddingTag}
-                  className={BTN_PRIMARY_FOOTER}
+                  className={`${BTN_PRIMARY_FOOTER} min-h-[44px] md:min-h-0`}
                 >
                   <Check size={15} strokeWidth={3} />
                   {isAddingTag ? 'Salvando...' : 'Salvar'}

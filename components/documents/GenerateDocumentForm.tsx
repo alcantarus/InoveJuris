@@ -39,7 +39,7 @@ import { DocumentPreviewModal, type PreviewFile } from '@/components/documents/D
 
 const LABEL = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
 const INPUT =
-  'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-base text-slate-800 sm:text-sm outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10'
+  'min-h-[44px] md:min-h-0 w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-base text-slate-800 sm:text-sm outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10'
 
 interface ClientOption { id: number; name: string }
 interface ProcessOption { id: number; number: string; client_id?: number | null }
@@ -375,9 +375,9 @@ export function GenerateDocumentForm() {
   }
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+    <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
       <div className="mb-5 flex items-center gap-3">
-        <div className="grid h-10 w-10 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-sm">
+        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-sm">
           <FileText size={18} />
         </div>
         <div>
@@ -446,7 +446,7 @@ export function GenerateDocumentForm() {
               )}
             </div>
             {guardian ? (
-              <p className="mt-1 text-sm text-slate-700">
+              <p className="ij-break mt-1 text-sm text-slate-700">
                 <strong>{guardian.nome}</strong> · {guardian.relacao}
                 {guardian.cpf ? ` · CPF ${guardian.cpf}` : ' · CPF não informado'}
               </p>
@@ -479,7 +479,7 @@ export function GenerateDocumentForm() {
                 <button
                   type="button"
                   onClick={() => setCheckNonce((current) => current + 1)}
-                  className="inline-flex min-h-10 items-center rounded-full border border-rose-300 bg-white px-3 py-1.5 text-xs font-bold text-rose-700 hover:border-rose-400"
+                  className="inline-flex min-h-11 items-center rounded-full border border-rose-300 bg-white px-3 py-1.5 text-xs font-bold text-rose-700 hover:border-rose-400"
                 >
                   Conferir de novo
                 </button>
@@ -499,7 +499,7 @@ export function GenerateDocumentForm() {
                           href={`/clientes/${clientId}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="font-semibold text-blue-700 underline underline-offset-2 hover:text-blue-800"
+                          className="inline-flex min-h-[44px] items-center font-semibold text-blue-700 underline underline-offset-2 hover:text-blue-800 md:min-h-0"
                         >
                           Abrir ficha do cliente
                         </a>
@@ -577,7 +577,7 @@ export function GenerateDocumentForm() {
                                         setCompletionDraft(current, entry.field, option)
                                       )
                                     }
-                                    className="inline-flex min-h-8 items-center rounded-full border border-blue-200 bg-white px-2.5 py-1 font-semibold text-blue-700 hover:border-blue-400"
+                                    className="inline-flex min-h-11 md:min-h-8 items-center rounded-full border border-blue-200 bg-white px-2.5 py-1 font-semibold text-blue-700 hover:border-blue-400"
                                   >
                                     {option}
                                   </button>
@@ -668,7 +668,7 @@ export function GenerateDocumentForm() {
             onClick={handleGenerate}
             disabled={!canGenerate || busy || Boolean(versionId && clientId && blockReason)}
             title={canGenerate ? undefined : 'Sem permissão para gerar documentos'}
-            className={BTN_PRIMARY + ' w-full disabled:cursor-not-allowed disabled:opacity-50'}
+            className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0 w-full disabled:cursor-not-allowed disabled:opacity-50'}
           >
             {busy ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
             {busy ? 'Gerando...' : 'Gerar e baixar'}

@@ -107,7 +107,7 @@ export default function AIInsightsWidget() {
           <h3 className="text-lg font-bold text-slate-900">Insight de Produtividade</h3>
         </div>
         
-        <div className="prose prose-sm max-w-none break-words text-sm leading-relaxed text-slate-700">
+        <div className="prose prose-sm max-w-none break-words text-sm leading-relaxed text-slate-700 [&_pre]:overflow-x-auto [&_table]:block [&_table]:overflow-x-auto">
           <ReactMarkdown>{insight || ''}</ReactMarkdown>
         </div>
       </div>

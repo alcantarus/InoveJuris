@@ -274,7 +274,7 @@ export default function TodayFocusWidget() {
                   isCompleting ? "scale-95 grayscale opacity-50" : ""
                 )}
               >
-                <div className="flex items-center gap-3">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
                   <BtnAcao slug="tasks.update" 
                     onClick={() => completeTask(task.id)}
                     className={BTN_ICON}
@@ -282,14 +282,14 @@ export default function TodayFocusWidget() {
                     {isCompleting ? <CheckCircle className="text-emerald-500" /> : <Circle />}
                   </BtnAcao>
                   <span className={cn(
-                    "text-sm font-medium transition-all",
+                    "min-w-0 break-words text-sm font-medium transition-all",
                     isCompleting ? "line-through text-slate-400" : "text-slate-900"
                   )}>
                     {task.title}
                   </span>
                 </div>
                 
-                <div className="flex items-center gap-1 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity">
+                <div className="flex shrink-0 items-center gap-1 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity">
                   <button 
                     onClick={() => {
                       setEditingTaskId(task.id);

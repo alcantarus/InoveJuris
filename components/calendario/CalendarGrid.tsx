@@ -68,7 +68,7 @@ export function CalendarGrid({ month, byDate, selectedDate, todayKey, onSelectDa
               onClick={() => onSelectDate(key)}
               title={dayItems.length ? dayItems.map(i => `${i.description} — ${BUCKET_LABELS[i.bucket]}`).join('\n') : undefined}
               className={cn(
-                'relative min-h-[72px] p-1 sm:min-h-[108px] sm:p-1.5 text-left border-b border-r border-slate-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400',
+                'relative min-h-[72px] min-w-0 overflow-hidden p-1 sm:min-h-[108px] sm:p-1.5 text-left border-b border-r border-slate-100 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-400',
                 !isCurrentMonth && 'bg-slate-50/70 opacity-55',
                 isCurrentMonth && isWeekend && 'bg-rose-50/30',
                 isSelected ? 'bg-blue-50/80 ring-1 ring-inset ring-blue-300' : 'hover:bg-slate-50',
@@ -91,7 +91,7 @@ export function CalendarGrid({ month, byDate, selectedDate, todayKey, onSelectDa
               </span>
 
               {dayItems.length > 0 && (
-                <span className={cn('mt-1 inline-flex rounded-full px-1.5 py-0.5 text-[9px] font-extrabold sm:hidden', hasOverdue ? 'bg-rose-100 text-rose-700' : 'bg-blue-100 text-blue-700')}>
+                <span className={cn('mt-1 inline-flex max-w-full items-center overflow-hidden text-ellipsis whitespace-nowrap rounded-full px-1 py-0.5 text-[8.5px] font-extrabold leading-tight sm:hidden', hasOverdue ? 'bg-rose-100 text-rose-700' : 'bg-blue-100 text-blue-700')}>
                   {dayItems.length} {dayItems.length === 1 ? 'prazo' : 'prazos'}
                 </span>
               )}

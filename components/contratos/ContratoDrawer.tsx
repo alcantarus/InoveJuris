@@ -185,12 +185,12 @@ export function ContratoDrawer(props: Props) {
     const date = kind === 'contrato' ? c.contract_signed_at : c.proxy_signed_at
     const file = kind === 'contrato' ? c.contract_signed_file : c.proxy_signed_file
     return (
-      <div className="mb-2 flex flex-wrap items-center gap-3 rounded-2xl border border-[#e3e8f2] bg-white px-4 py-3">
-        <div className="min-w-0 flex-1">
-          <div className="text-sm font-extrabold text-[#16263f]">
+      <div className="mb-2 flex flex-wrap items-center gap-3 rounded-2xl border border-[#e3e8f2] bg-white px-3.5 py-3 sm:px-4">
+        <div className="min-w-0 flex-1 basis-full min-[480px]:basis-auto">
+          <div className="break-words text-sm font-extrabold text-[#16263f]">
             {rotulo}: {signed ? 'assinado' : 'ainda não assinado'}
           </div>
-          <div className="text-[11.5px] text-[#6f83a0]">
+          <div className="ij-break text-[11.5px] text-[#6f83a0]">
             {signed
               ? `assinado${date ? ` em ${fmtDate(date)}` : ''}${file ? ` · ${file} · Acervo, pasta do cliente` : ''}`
               : 'registre a assinatura e guarde o arquivo no Acervo, na pasta do cliente'}
@@ -225,7 +225,7 @@ export function ContratoDrawer(props: Props) {
             {installmentLabel(c, i)} · {fmt(Number(i.amount || 0))}
             <Pill tone={kind}>{kind === 'gps' ? 'Reembolso GPS' : kind === 'despesa' ? 'Reembolso de despesa' : kind === 'excedente' ? 'Excedente' : 'Honorários'}</Pill>
           </div>
-          <div className="mt-0.5 text-[11.5px] text-[#6f83a0]">
+          <div className="mt-0.5 ij-break text-[11.5px] text-[#6f83a0]">
             {kind === 'gps' ? 'vencimento da guia / previsão de reembolso '
               : kind === 'despesa' ? 'vencimento do reembolso ' : 'vencimento '}
             {fmtDate(i.dueDate)}
@@ -238,7 +238,7 @@ export function ContratoDrawer(props: Props) {
         </div>
         <Pill tone={paga ? 'paga' : i.awaiting_benefit ? 'aguardando' : vencida ? 'atrasado' : 'aberta'}>{rot}</Pill>
         {naoCancelado && isOpenInstallment(i) && installmentBalance(i) > 0.005 && (
-          <span className="flex flex-wrap gap-2">
+          <span className="flex w-full flex-wrap gap-2 sm:w-auto [&>*]:flex-1 [&>*]:justify-center sm:[&>*]:flex-none">
             {canReceive && (
               <button type="button" className={BTN_SOFT} onClick={() => setReceiveInst(i)}>
                 {kind === 'gps' || kind === 'despesa' ? 'Receber reembolso' : 'Receber'}
@@ -266,7 +266,7 @@ export function ContratoDrawer(props: Props) {
           <div className="text-sm font-extrabold text-[#16263f]">
             Guia competência {g.competence || '—'} · {fmt(Number(g.amount || 0))}
           </div>
-          <div className="text-[11.5px] text-[#6f83a0]">
+          <div className="ij-break text-[11.5px] text-[#6f83a0]">
             vencimento {fmtDate(g.due_date)}
             {g.paid_date ? ` · paga em ${fmtDate(g.paid_date)}${g.paid_by === 'escritorio' ? ' pelo escritório' : ' pelo cliente'}` : ''}
             {guideOpenBalance(g) > 0.005 ? ` · aguardando reembolso de ${fmt(guideOpenBalance(g))}` : ''}
@@ -294,7 +294,7 @@ export function ContratoDrawer(props: Props) {
           <div className="text-sm font-extrabold text-[#16263f]">
             {expenseTypeLabel(e.type)} · {e.description || 'Despesa financiada'} · {fmt(Number(e.amount || 0))}
           </div>
-          <div className="text-[11.5px] text-[#6f83a0]">
+          <div className="ij-break text-[11.5px] text-[#6f83a0]">
             adiantada em {fmtDate(e.advanced_date)}
             {e.advanced_by ? ` · ${ADVANCED_BY_LABEL[e.advanced_by as keyof typeof ADVANCED_BY_LABEL] || e.advanced_by}${e.advanced_by_name ? ` (${e.advanced_by_name})` : ''}` : ''}
             {' '}· vencimento do reembolso {fmtDate(e.due_date)}
@@ -334,8 +334,8 @@ export function ContratoDrawer(props: Props) {
     <div className="fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label={`Contrato de ${c.clients?.name || ''}`}>
       <button type="button" aria-label="Fechar detalhe" onClick={onClose}
         className="absolute inset-0 bg-slate-900/50 backdrop-blur-[2px]" />
-      <aside className="absolute inset-x-0 bottom-0 flex max-h-[94dvh] flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:inset-x-auto sm:bottom-0 sm:right-0 sm:top-0 sm:max-h-none sm:w-[min(860px,94vw)] sm:rounded-none">
-        <div className="shrink-0 border-b border-[#e3e8f2] px-5 pb-4 pt-4 sm:px-6">
+      <aside className="absolute inset-x-0 bottom-0 flex max-h-[94dvh] flex-col overflow-y-auto overscroll-contain rounded-t-3xl bg-white shadow-2xl sm:inset-x-auto sm:bottom-0 sm:right-0 sm:top-0 sm:max-h-none sm:w-[min(860px,94vw)] sm:overflow-hidden sm:rounded-none">
+        <div className="shrink-0 border-b border-[#e3e8f2] px-4 pb-4 pt-4 sm:px-6">
           <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-200 sm:hidden" aria-hidden="true" />
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -357,7 +357,7 @@ export function ContratoDrawer(props: Props) {
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <SituacaoPill situacao={sit} />
             <Badges contract={c} />
-            <span className="ml-auto flex flex-wrap gap-2">
+            <span className="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto [&>*]:flex-1 [&>*]:justify-center sm:[&>*]:flex-none">
               {canEdit && canLaunchExpense(c) && (
                 <button type="button" className={BTN_SOFT} onClick={() => setLancarDespesa(true)}>
                   <ReceiptText size={15} /> Lançar despesa financiada
@@ -387,20 +387,20 @@ export function ContratoDrawer(props: Props) {
             <div className="h-full rounded-full bg-gradient-to-r from-blue-600 to-cyan-500"
               style={{ width: `${progressPercent(c)}%` }} />
           </div>
-          <div className="mt-4 flex flex-wrap gap-1.5" role="tablist" aria-label="Abas do contrato">
+          <div className="ij-tabbar -mx-1 mt-4 flex gap-1.5 px-1 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0" role="tablist" aria-label="Abas do contrato">
             {ABAS.map((a) => (
               <button key={a.key} type="button" role="tab" aria-selected={aba === a.key}
                 onClick={() => setAba(a.key)}
                 className={aba === a.key
-                  ? 'min-h-10 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-[13px] font-bold text-white'
-                  : 'min-h-10 rounded-full border border-[#e3e8f2] bg-white px-4 py-2 text-[13px] font-bold text-[#6f83a0] hover:bg-[#f6faff]'}>
+                  ? 'min-h-11 lg:min-h-10 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-[13px] font-bold text-white'
+                  : 'min-h-11 lg:min-h-10 rounded-full border border-[#e3e8f2] bg-white px-4 py-2 text-[13px] font-bold text-[#6f83a0] hover:bg-[#f6faff]'}>
                 {a.label}
               </button>
             ))}
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6">
+        <div className="px-4 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:min-h-0 sm:flex-1 sm:overflow-y-auto sm:px-6">
           {aba === 'resumo' && (
             <div>
               <Subhead hint="cadastro em Parceiros, papel Cliente">Cliente e caso</Subhead>
@@ -436,7 +436,7 @@ export function ContratoDrawer(props: Props) {
                     <Kv label="Sexo da criança" value={normalizeChildSex(c.rn_sex) || 'Feminino'} />
                   </div>
                   <button type="button" onClick={() => setCardOpen(true)}
-                    className={`mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-extrabold text-white hover:brightness-105 ${normalizeChildSex(c.rn_sex) === 'Masculino' ? 'bg-blue-600 shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]' : 'bg-pink-500 shadow-[0_8px_18px_-8px_rgba(236,72,153,.55)]'}`}>
+                    className={`mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-5 sm:w-auto py-2.5 text-sm font-extrabold text-white hover:brightness-105 ${normalizeChildSex(c.rn_sex) === 'Masculino' ? 'bg-blue-600 shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]' : 'bg-pink-500 shadow-[0_8px_18px_-8px_rgba(236,72,153,.55)]'}`}>
                     <Gift size={16} /> Gerar Card
                   </button>
                 </div>
@@ -494,7 +494,7 @@ export function ContratoDrawer(props: Props) {
               {c.observations && (
                 <>
                   <Subhead>Observações</Subhead>
-                  <p className="whitespace-pre-wrap text-sm text-[#40597a]">{c.observations}</p>
+                  <p className="ij-break whitespace-pre-wrap text-sm text-[#40597a]">{c.observations}</p>
                 </>
               )}
             </div>
@@ -520,7 +520,7 @@ export function ContratoDrawer(props: Props) {
               </div>
               {canEdit && naoCancelado && (
                 <>
-                  <span className="mt-4 flex flex-wrap gap-2">
+                  <span className="mt-4 flex flex-wrap gap-2 [&>*]:w-full sm:[&>*]:w-auto">
                     {ativo && (
                       <button type="button" className={BTN_GRAD} onClick={() => setLancarGps(true)}>
                         Lançar GPS adiantada pelo escritório
@@ -562,7 +562,7 @@ export function ContratoDrawer(props: Props) {
                       GPS você lança manualmente no Fluxo de Caixa.
                     </p>
                     {canEdit && ativo && (
-                      <button type="button" className={`${BTN_GRAD} mt-3`} onClick={() => setLancarGps(true)}>
+                      <button type="button" className={`${BTN_GRAD} mt-3 w-full sm:w-auto`} onClick={() => setLancarGps(true)}>
                         Lançar GPS adiantada pelo escritório
                       </button>
                     )}
@@ -586,7 +586,7 @@ export function ContratoDrawer(props: Props) {
                         “reembolso liberado” de uma vez só.
                       </Note>
                       {canEdit && (
-                        <button type="button" className={`${BTN_GRAD} mt-3`} onClick={() => setDeferirOpen(true)}>
+                        <button type="button" className={`${BTN_GRAD} mt-3 w-full sm:w-auto`} onClick={() => setDeferirOpen(true)}>
                           Benefício deferido / cliente recebeu
                         </button>
                       )}
@@ -642,7 +642,7 @@ export function ContratoDrawer(props: Props) {
                     .sort((a, b) => String(b.advanced_date || '').localeCompare(String(a.advanced_date || '')))
                     .map(linhaDespesa)}
                   {canEdit && canLaunchExpense(c) && (
-                    <button type="button" className={`${BTN_GRAD} mt-4`} onClick={() => setLancarDespesa(true)}>
+                    <button type="button" className={`${BTN_GRAD} mt-4 w-full sm:w-auto`} onClick={() => setLancarDespesa(true)}>
                       <ReceiptText size={16} /> Lançar despesa financiada
                     </button>
                   )}
@@ -678,7 +678,7 @@ export function ContratoDrawer(props: Props) {
                             {reversal ? 'Estorno' : 'Recebimento'} · {fmt(Number(p.amount || 0))}
                             <Pill tone={kind}>{kind === 'gps' ? 'Reembolso GPS' : kind === 'despesa' ? 'Reembolso de despesa' : 'Honorários'}</Pill>
                           </div>
-                          <div className="text-[11.5px] text-[#6f83a0]">
+                          <div className="ij-break text-[11.5px] text-[#6f83a0]">
                             {fmtDate(p.payment_date)}
                             {p.payment_method ? ` · ${p.payment_method}` : ''}
                             {p.bank_accounts?.name ? ` · ${p.bank_accounts.name}` : ''}
@@ -721,7 +721,7 @@ export function ContratoDrawer(props: Props) {
                           <span className="block break-words text-sm font-bold text-[#16263f]">
                             {d.file_name || `Documento #${d.id}`}
                           </span>
-                          <span className="block text-[11.5px] text-[#6f83a0]">
+                          <span className="block ij-break text-[11.5px] text-[#6f83a0]">
                             {fmtDate(d.created_at)}{d.status ? ` · ${d.status}` : ''}
                           </span>
                         </span>
@@ -729,7 +729,7 @@ export function ContratoDrawer(props: Props) {
                       </div>
                     ))}
                   </div>
-                  <Link href="/documentos" className={`${BTN_GRAD} mt-4`}>Gerar documento</Link>
+                  <Link href="/documentos" className={`${BTN_GRAD} mt-4 w-full sm:w-auto`}>Gerar documento</Link>
                 </>
               )}
             </div>
@@ -747,7 +747,7 @@ export function ContratoDrawer(props: Props) {
                   {(events || []).map((e) => (
                     <div key={`e-${e.id}`} className="rounded-2xl border border-[#e3e8f2] bg-white px-4 py-3">
                       <div className="text-sm font-bold text-[#16263f]">{e.description || e.type}</div>
-                      <div className="text-[11.5px] text-[#6f83a0]">{fmtDate(e.created_at)}</div>
+                      <div className="ij-break text-[11.5px] text-[#6f83a0]">{fmtDate(e.created_at)}</div>
                     </div>
                   ))}
                   {payments.map((p) => (
@@ -755,7 +755,7 @@ export function ContratoDrawer(props: Props) {
                       <div className="text-sm font-bold text-[#16263f]">
                         {String(p.type || '') === 'reversal' ? 'Estorno' : 'Recebimento'} de {fmt(Number(p.amount || 0))}
                       </div>
-                      <div className="text-[11.5px] text-[#6f83a0]">
+                      <div className="ij-break text-[11.5px] text-[#6f83a0]">
                         {fmtDate(p.payment_date)}{p.description ? ` · ${p.description}` : ''}
                       </div>
                     </div>
@@ -927,7 +927,7 @@ function ReceiveModal({
               registrado como excedente, sem comissão.
             </Note>
           )}
-          <div className="flex flex-wrap justify-end gap-2">
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end [&>*]:w-full sm:[&>*]:w-auto">
             <button type="button" className={BTN_GHOST} onClick={onClose}>Cancelar</button>
             <button type="button" className={BTN_GRAD} onClick={save} disabled={saving}>
               {saving ? 'Gravando…' : 'Confirmar recebimento'}
@@ -985,7 +985,7 @@ function ProrrogarModal({ inst, contract, userId, onClose, onDone }: {
               placeholder="Ex.: cliente recebe o benefício no dia 25"
               onChange={(e) => setReason(e.target.value)} />
           </div>
-          <div className="flex flex-wrap justify-end gap-2">
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end [&>*]:w-full sm:[&>*]:w-auto">
             <button type="button" className={BTN_GHOST} onClick={onClose}>Cancelar</button>
             <button type="button" className={BTN_GRAD} onClick={save} disabled={saving}>
               {saving ? 'Gravando…' : 'Ajustar previsão'}
@@ -1068,7 +1068,7 @@ function EstornarModal({ inst, contract, userId, onClose, onDone }: {
             <input id="est-motivo" className={INPUT} value={reason}
               onChange={(e) => setReason(e.target.value)} />
           </div>
-          <div className="flex flex-wrap justify-end gap-2">
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end [&>*]:w-full sm:[&>*]:w-auto">
             <button type="button" className={BTN_GHOST} onClick={onClose}>Cancelar</button>
             <button type="button" className={BTN_DANGER} onClick={save} disabled={saving || !paymentId}>
               {saving ? 'Gravando…' : 'Confirmar estorno'}
@@ -1136,7 +1136,7 @@ function AssinaturaModal({ kind, contract, userId, onClose, onDone }: {
             </div>
           </>
         )}
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end [&>*]:w-full sm:[&>*]:w-auto">
           <button type="button" className={BTN_GHOST} onClick={onClose}>Cancelar</button>
           <button type="button" className={BTN_GRAD} onClick={save} disabled={saving}>
             {saving ? 'Gravando…' : 'Registrar'}
@@ -1217,7 +1217,7 @@ function DeferirModal({ isOpen, contract, userId, onClose, onDone }: {
               onChange={(e) => setProtocol(e.target.value)} />
           </div>
         </div>
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end [&>*]:w-full sm:[&>*]:w-auto">
           <button type="button" className={BTN_GHOST} onClick={onClose}>Cancelar</button>
           <button type="button" className={BTN_GRAD} onClick={save} disabled={saving}>
             {saving ? 'Gravando…' : 'Registrar'}
@@ -1273,7 +1273,7 @@ function CancelModal({ isOpen, contract, userId, onClose, onDone }: {
             </div>
           </>
         )}
-        <div className="flex flex-wrap justify-end gap-2">
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end [&>*]:w-full sm:[&>*]:w-auto">
           <button type="button" className={BTN_GHOST} onClick={onClose}>Voltar</button>
           {!block && (
             <button type="button" className={BTN_DANGER} onClick={save} disabled={saving}>

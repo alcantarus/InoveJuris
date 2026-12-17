@@ -13,7 +13,7 @@ export const BTN_GRAD =
 export const BTN_GHOST =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm font-bold text-[#16263f] transition hover:bg-[#f6faff] disabled:cursor-not-allowed disabled:opacity-45'
 export const BTN_SOFT =
-  'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[10px] bg-[#edf5ff] px-3.5 py-2 text-[13px] font-bold text-blue-700 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-45'
+  'inline-flex min-h-11 lg:min-h-10 items-center justify-center gap-1.5 rounded-[10px] bg-[#edf5ff] px-3.5 py-2 text-[13px] font-bold text-blue-700 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-45'
 export const BTN_DANGER =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-bold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-45'
 
@@ -66,8 +66,8 @@ const PILL_TONES: Record<string, string> = {
 
 export function Pill({ tone, children }: { tone: string; children: React.ReactNode }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11.5px] font-bold ${PILL_TONES[tone] || PILL_TONES.neutro}`}>
-      <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
+    <span className={`inline-flex max-w-full items-center gap-1.5 rounded-full sm:whitespace-nowrap border px-2.5 py-1 text-[11.5px] font-bold ${PILL_TONES[tone] || PILL_TONES.neutro}`}>
+      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" aria-hidden="true" />
       {children}
     </span>
   )
@@ -103,7 +103,7 @@ export function Kv({ label, value }: { label: string; value: React.ReactNode }) 
   return (
     <div className="min-w-0">
       <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{label}</div>
-      <div className="mt-0.5 break-words text-sm font-semibold text-[#16263f]">{value}</div>
+      <div className="ij-break mt-0.5 break-words text-sm font-semibold text-[#16263f]">{value}</div>
     </div>
   )
 }
@@ -112,17 +112,17 @@ export function SumBox({ label, value, hint, destaque }: {
   label: string; value: React.ReactNode; hint?: string; destaque?: boolean
 }) {
   return (
-    <div className={`rounded-2xl border p-3.5 ${destaque ? 'border-blue-200 bg-[#edf5ff]' : 'border-[#e3e8f2] bg-[#f9fbfe]'}`}>
+    <div className={`min-w-0 rounded-2xl border p-3 sm:p-3.5 ${destaque ? 'border-blue-200 bg-[#edf5ff]' : 'border-[#e3e8f2] bg-[#f9fbfe]'}`}>
       <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{label}</div>
-      <div className="mt-1 text-lg font-extrabold tracking-tight text-[#16263f]">{value}</div>
-      {hint && <div className="mt-0.5 text-[11px] text-[#6f83a0]">{hint}</div>}
+      <div className="mt-1 break-words text-base font-extrabold leading-snug tracking-tight text-[#16263f] sm:text-lg">{value}</div>
+      {hint && <div className="mt-0.5 break-words text-[11px] text-[#6f83a0]">{hint}</div>}
     </div>
   )
 }
 
 export function Note({ children, warn }: { children: React.ReactNode; warn?: boolean }) {
   return (
-    <div className={`mt-4 rounded-2xl border p-3.5 text-[13px] leading-relaxed ${
+    <div className={`ij-break mt-4 rounded-2xl border p-3.5 text-[13px] leading-relaxed ${
       warn ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-[#e3e8f2] bg-[#f6faff] text-[#40597a]'
     }`}>
       {children}
@@ -134,13 +134,13 @@ export function EmptyState({ icon, title, text, action }: {
   icon: React.ReactNode; title: string; text: string; action?: React.ReactNode
 }) {
   return (
-    <div className="flex flex-col items-center px-6 py-12 text-center">
+    <div className="flex flex-col items-center px-4 py-10 text-center sm:px-6 sm:py-12">
       <span className="grid h-14 w-14 place-items-center rounded-[14px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]">
         {icon}
       </span>
       <h3 className="mt-4 text-base font-extrabold text-[#16263f]">{title}</h3>
       <p className="mt-1 max-w-md text-sm text-[#6f83a0]">{text}</p>
-      {action && <div className="mt-5 flex flex-wrap justify-center gap-2">{action}</div>}
+      {action && <div className="mt-5 flex w-full flex-wrap justify-center gap-2 [&>*]:w-full sm:w-auto sm:[&>*]:w-auto">{action}</div>}
     </div>
   )
 }

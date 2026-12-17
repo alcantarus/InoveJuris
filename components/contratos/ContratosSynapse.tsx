@@ -187,7 +187,7 @@ export function ContratosSynapse() {
   ]
 
   return (
-    <div className="mx-auto w-full max-w-[1240px] space-y-4 px-4 pb-10 pt-2 sm:px-5">
+    <div className="mx-auto w-full min-w-0 max-w-[1240px] space-y-4 px-3 pb-10 pt-2 min-[420px]:px-4 sm:px-5">
       <header>
         <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#6f83a0]">
           InoveJuris <span className="text-blue-600">/ Contratos</span>
@@ -239,7 +239,7 @@ export function ContratosSynapse() {
               {fmt(summary.gpsAberto)} de GPS adiantada aguardando reembolso.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex w-full flex-wrap gap-2 lg:w-auto [&>*]:flex-1 [&>*]:justify-center sm:[&>*]:flex-none">
             {canEdit && (
               <button type="button" onClick={() => setLancarGpsOpen(true)}
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white/15 px-4 py-2.5 text-sm font-extrabold text-white ring-1 ring-white/40 transition hover:bg-white/25">
@@ -267,9 +267,9 @@ export function ContratosSynapse() {
         <div className="mt-5 grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-6">
           {heroStats.map((s) => (
             <button key={s.label} type="button" onClick={s.action}
-              className="rounded-2xl border border-white/25 bg-white/15 px-4 py-3.5 text-left text-white transition hover:bg-white/25">
+              className="min-w-0 rounded-2xl border border-white/25 bg-white/15 px-3 py-3 text-left text-white transition hover:bg-white/25 sm:px-4 sm:py-3.5">
               <span className="block text-[10px] font-bold uppercase tracking-[0.14em] opacity-85">{s.label}</span>
-              <span className="mt-1 block whitespace-nowrap text-[20px] font-extrabold tracking-tight">{s.value}</span>
+              <span className="mt-1 block break-words text-[15px] font-extrabold leading-snug tracking-tight min-[420px]:text-[20px]">{s.value}</span>
               <span className="mt-0.5 block text-[11px] opacity-85">{s.hint}</span>
             </button>
           ))}
@@ -290,22 +290,22 @@ export function ContratosSynapse() {
 
       <section className={`${CARD} overflow-hidden`}>
         <div className="px-4 pt-4 sm:px-5">
-          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filtros de contratos">
+          <div className="ij-tabbar -mx-1 flex gap-1.5 px-1 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0" role="tablist" aria-label="Filtros de contratos">
             {CONTRACT_FILTERS.map((f) => {
               const n = contracts.filter((c) => matchesFilter(c, f.key, today)).length
               return (
                 <button key={f.key} type="button" role="tab" aria-selected={filter === f.key}
                   onClick={() => setFilterAndReset(f.key)}
                   className={filter === f.key
-                    ? 'min-h-10 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-[13px] font-bold text-white'
-                    : 'min-h-10 rounded-full border border-[#e3e8f2] bg-white px-4 py-2 text-[13px] font-bold text-[#6f83a0] hover:bg-[#f6faff]'}>
+                    ? 'min-h-11 lg:min-h-10 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-[13px] font-bold text-white'
+                    : 'min-h-11 lg:min-h-10 rounded-full border border-[#e3e8f2] bg-white px-4 py-2 text-[13px] font-bold text-[#6f83a0] hover:bg-[#f6faff]'}>
                   {f.label} <span className="text-[12px] font-semibold opacity-75">({n})</span>
                 </button>
               )
             })}
           </div>
           <div className="flex flex-wrap gap-2.5 py-4">
-            <div className="relative min-w-[220px] flex-1">
+            <div className="relative min-w-0 flex-1 basis-full sm:basis-auto">
               <Search size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input type="search" value={search} aria-label="Buscar contrato"
                 placeholder="Buscar por cliente, produto, NB, requerimento ou processo"
@@ -313,7 +313,7 @@ export function ContratosSynapse() {
                 onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
             </div>
             <select value={sort} aria-label="Ordenar contratos"
-              className="min-h-11 rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-[13px] font-semibold text-[#16263f] outline-none focus:border-blue-400"
+              className="min-h-11 w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-[13px] font-semibold text-[#16263f] outline-none focus:border-blue-400 sm:w-auto"
               onChange={(e) => { setSort(e.target.value as ContractSort); setPage(1) }}>
               {CONTRACT_SORTS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
             </select>
@@ -443,15 +443,15 @@ export function ContratosSynapse() {
                       <span className="block h-full rounded-full bg-gradient-to-r from-blue-600 to-cyan-500"
                         style={{ width: `${progressPercent(c)}%` }} />
                     </span>
-                    <span className="mt-3 grid grid-cols-2 gap-3">
+                    <span className="mt-3 grid grid-cols-2 gap-3 [&>*]:min-w-0">
                       <span>
                         <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Honorários</span>
-                        <span className="block font-extrabold text-[#16263f]">{fmt(honorTotal(c))}</span>
+                        <span className="block break-words font-extrabold text-[#16263f]">{fmt(honorTotal(c))}</span>
                         <span className="block text-[11.5px] text-[#6f83a0]">{pagas} de {hon.length} pagas</span>
                       </span>
                       <span>
                         <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">A receber</span>
-                        <span className="block font-extrabold text-[#16263f]">{fmt(receivableTotal(c))}</span>
+                        <span className="block break-words font-extrabold text-[#16263f]">{fmt(receivableTotal(c))}</span>
                         <span className="block text-[11.5px] text-[#6f83a0]">
                           honorários {fmt(receivableHonor(c))}
                           {receivableGps(c) > 0.005 ? ` + GPS ${fmt(receivableGps(c))}` : ''}

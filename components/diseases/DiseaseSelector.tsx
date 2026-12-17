@@ -53,19 +53,19 @@ export function DiseaseSelector({ selectedDiseases, onDiseaseSelect, onDiseaseRe
     <div className="relative w-full">
       <div className="flex flex-wrap gap-2 mb-2">
         {selectedDiseases.map((disease) => (
-          <span key={disease.id} className="flex max-w-full items-center gap-1 break-words bg-blue-100 text-blue-800 px-2 py-1 rounded-md text-sm">
+          <span key={disease.id} className="flex max-w-full items-center gap-1 break-words bg-blue-100 text-blue-800 pl-2.5 pr-0.5 py-0.5 rounded-md text-sm md:py-1 md:pr-1">
             {disease.cid_code} - {disease.description}
-            <button onClick={() => onDiseaseRemove(disease.id)} className="grid h-8 w-8 shrink-0 place-items-center hover:text-blue-900" aria-label="Remover doença">
+            <button onClick={() => onDiseaseRemove(disease.id)} className="grid h-11 w-11 shrink-0 place-items-center rounded-md hover:text-blue-900 md:h-8 md:w-8" aria-label="Remover doença">
               <X size={14} />
             </button>
           </span>
         ))}
       </div>
       <div className="relative">
-        <Search className="absolute left-3 top-2.5 text-slate-400" size={18} />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
         <input
           type="text"
-          className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+          className="min-h-[44px] w-full min-w-0 pl-10 pr-4 py-2 border border-slate-300 rounded-lg md:min-h-0 focus:ring-2 focus:ring-blue-500 outline-none"
           placeholder="Buscar doença por CID ou descrição..."
           value={searchTerm}
           onChange={(e) => {

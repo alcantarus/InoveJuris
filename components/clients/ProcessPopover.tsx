@@ -35,21 +35,21 @@ export function ProcessPopover({ clientId, clientName }: ProcessPopoverProps) {
       setIsOpen(open);
       if (open) fetchProcesses();
     }}>
-      <PopoverTrigger className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "h-10 w-10 p-0 md:h-8 md:w-8")}>
+      <PopoverTrigger className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "h-11 w-11 shrink-0 p-0 md:h-8 md:w-8")}>
         <FileText className="h-4 w-4" />
       </PopoverTrigger>
-      <PopoverContent className="w-80">
+      <PopoverContent className="w-[min(20rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)]">
         <div className="grid gap-4">
           <div className="space-y-2">
-            <h4 className="font-medium leading-none">Processos de {clientName}</h4>
+            <h4 className="ij-break font-medium leading-snug">Processos de {clientName}</h4>
             <p className="text-sm text-muted-foreground">
               Resumo dos processos ativos.
             </p>
           </div>
           <div className="grid gap-2">
             {processes.map((proc) => (
-              <div key={proc.id} className="flex items-center justify-between text-sm">
-                <span>{proc.number}</span>
+              <div key={proc.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
+                <span className="ij-break min-w-0 font-mono text-[13px]">{proc.number}</span>
                 <span className={`flex items-center gap-1 ${proc.status === 'Atrasado' ? 'text-red-500' : 'text-green-500'}`}>
                   {proc.status === 'Atrasado' ? <AlertCircle className="h-3 w-3" /> : <CheckCircle className="h-3 w-3" />}
                   {proc.status}

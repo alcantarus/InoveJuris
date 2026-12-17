@@ -240,7 +240,7 @@ export default function PublicacoesPage() {
                 className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm transition-all focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
               />
             </div>
-            <div className="inline-flex flex-wrap items-center rounded-full border border-slate-200 bg-slate-50 p-0.5">
+            <div className="ij-tabbar inline-flex max-w-full items-center overflow-x-auto rounded-full border border-slate-200 bg-slate-50 p-0.5">
               {TABS.map(option => {
                 const count = option === 'Todas' ? total : counts[option]
                 const active = tab === option
@@ -265,7 +265,7 @@ export default function PublicacoesPage() {
             <select
               value={court}
               onChange={e => setCourt(e.target.value)}
-              className="min-h-[40px] rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400"
+              className="min-h-[40px] max-w-full rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400"
             >
               <option value="">Todos os tribunais</option>
               {courts.map(option => <option key={option} value={option}>{option}</option>)}
@@ -273,7 +273,7 @@ export default function PublicacoesPage() {
             <select
               value={source}
               onChange={e => setSource(e.target.value)}
-              className="min-h-[40px] rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400"
+              className="min-h-[40px] max-w-full rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400"
             >
               <option value="">Todas as origens</option>
               {sources.map(option => <option key={option} value={option}>{option}</option>)}

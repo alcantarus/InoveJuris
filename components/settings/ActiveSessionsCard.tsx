@@ -144,7 +144,7 @@ export function ActiveSessionsCard() {
           <p className="flex items-center gap-1.5 text-sm font-semibold text-rose-600">
             <AlertTriangle size={15} /> {error}
           </p>
-          <button type="button" onClick={() => void load()} className={BTN_OUTLINE}>
+          <button type="button" onClick={() => void load()} className={BTN_OUTLINE + ' min-h-[44px] md:min-h-0'}>
             <RefreshCw size={14} /> Tentar novamente
           </button>
         </div>
@@ -187,7 +187,7 @@ export function ActiveSessionsCard() {
                     type="button"
                     onClick={() => void terminate(session.id)}
                     disabled={busy !== null}
-                    className={BTN_DANGER_SOFT + ' disabled:cursor-not-allowed disabled:opacity-40'}
+                    className={BTN_DANGER_SOFT + ' disabled:cursor-not-allowed disabled:opacity-40 min-h-[44px] md:min-h-0'}
                   >
                     {busy === session.id ? <Loader2 size={13} className="animate-spin" /> : <X size={13} />}
                     Encerrar
@@ -202,7 +202,7 @@ export function ActiveSessionsCard() {
               type="button"
               onClick={() => void terminateOthers()}
               disabled={busy !== null || others === 0}
-              className={BTN_DANGER_SOFT + ' disabled:cursor-not-allowed disabled:opacity-40'}
+              className={BTN_DANGER_SOFT + ' disabled:cursor-not-allowed disabled:opacity-40 min-h-[44px] md:min-h-0'}
             >
               {busy === 'others' ? <Loader2 size={13} className="animate-spin" /> : <X size={13} />}
               Encerrar todas as outras sessões

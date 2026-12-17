@@ -336,7 +336,7 @@ export default function CalendarioPage() {
                 <select
                   value={filter}
                   onChange={e => setFilter(e.target.value as ListFilter)}
-                  className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400"
+                  className="w-full max-w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition-colors hover:border-blue-200 hover:bg-[#f6faff] focus:border-blue-400 sm:w-auto"
                 >
                   {FILTERS.map(option => (
                     <option key={option} value={option}>

@@ -146,14 +146,14 @@ const ModuleTabs = () => {
     { href: '/contas-a-receber', label: 'Contas a Receber', icon: Receipt, active: false },
   ]
   return (
-    <nav aria-label="Fluxo de Caixa" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <nav aria-label="Fluxo de Caixa" className="ij-tabbar -mx-1 flex gap-2 px-1 pb-1">
       {tabs.map(tab => (
         <Link
           key={tab.href}
           href={tab.href}
           aria-current={tab.active ? 'page' : undefined}
           className={cn(
-            'inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-bold transition-colors',
+            'inline-flex min-h-[44px] lg:min-h-[40px] shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-bold transition-colors',
             tab.active
               ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
               : 'border border-[#e3e8f2] bg-white text-slate-600 hover:bg-[#f6faff] hover:text-blue-700'
@@ -188,7 +188,7 @@ const TransactionActions = ({
   if (touchOptimized) {
     const tile = 'flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40'
     return (
-      <div className={cn('grid grid-cols-4 gap-2', className)}>
+      <div className={cn('grid grid-cols-2 gap-2 min-[480px]:grid-cols-4', className)}>
         <BtnAcao slug="cashflow.update" type="button" disabled={busy} onClick={() => onEdit(transaction)} className={cn(tile, 'bg-slate-50 text-slate-600 hover:bg-[#f6faff] hover:text-blue-700')} title="Editar descrição" aria-label="Editar descrição">
           <Pencil size={15} /> <span className="truncate">Editar</span>
         </BtnAcao>
@@ -212,7 +212,7 @@ const TransactionActions = ({
     )
   }
 
-  const touchSize = 'min-h-[40px] min-w-[40px]'
+  const touchSize = 'min-h-[44px] lg:min-h-[40px] min-w-[44px] lg:min-w-[40px]'
   return (
     <div className={cn('flex items-center gap-1.5', className)}>
       <button
@@ -283,14 +283,14 @@ const CategoryDistributionChart = React.memo(function CategoryDistributionChart(
               <thead>
                 <tr className="border-b text-slate-500">
                   <th className="text-left py-1 pr-2">Categoria</th>
-                  <th className="text-right py-1 pl-2 w-[110px] sm:w-[130px]">Valor</th>
+                  <th className="text-right py-1 pl-2 w-[128px] sm:w-[130px]">Valor</th>
                 </tr>
               </thead>
               <tbody>
                 {data.map((item: any, index: number) => (
                   <tr key={index} className="border-b border-slate-100 last:border-0">
                     <td className="py-1.5 pr-2 truncate" title={item.category_name}>{item.category_name}</td>
-                    <td className="text-right py-1.5 pl-2 whitespace-nowrap tabular-nums">{formatCurrency(Number(item.total_amount), visible)}</td>
+                    <td className="break-words text-right py-1.5 pl-2 text-[11px] tabular-nums sm:text-xs">{formatCurrency(Number(item.total_amount), visible)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -967,7 +967,7 @@ export default function MovimentacoesPage() {
                 <button
                   type="button"
                   onClick={() => toggleVisibility('cashflow_all')}
-                  className="grid min-h-[40px] min-w-[40px] place-items-center rounded-lg bg-white/15 text-white transition-colors hover:bg-white/25"
+                  className="grid min-h-[44px] lg:min-h-[40px] min-w-[44px] lg:min-w-[40px] place-items-center rounded-lg bg-white/15 text-white transition-colors hover:bg-white/25"
                   title={valuesVisible ? 'Ocultar valores' : 'Mostrar valores'}
                   aria-label={valuesVisible ? 'Ocultar valores' : 'Mostrar valores'}
                 >
@@ -978,7 +978,7 @@ export default function MovimentacoesPage() {
                 Extrato de entradas, saídas e transferências. Data futura entra como lançamento agendado.
               </p>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 [&>*]:flex-1 [&>*]:justify-center sm:[&>*]:flex-none">
               <BtnAcao
                 slug="cashflow.create"
                 type="button"
@@ -997,17 +997,17 @@ export default function MovimentacoesPage() {
               </BtnAcao>
             </div>
           </div>
-          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
             {[
               { label: 'Entradas no período filtrado', value: `+${formatCurrency(totalIncome, valuesVisible)}`, icon: TrendingUp },
               { label: 'Saídas no período filtrado', value: `-${formatCurrency(totalExpense, valuesVisible)}`, icon: TrendingDown },
               { label: 'Saldo do período filtrado', value: formatCurrency(totalIncome - totalExpense, valuesVisible), icon: ArrowRightLeft },
             ].map(kpi => (
-              <div key={kpi.label} className="min-w-0 rounded-2xl border border-white/25 bg-white/10 px-4 py-3">
+              <div key={kpi.label} className="min-w-0 rounded-2xl border border-white/25 bg-white/10 px-3.5 py-3 last:col-span-2 sm:px-4 sm:last:col-span-1">
                 <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-white/75">
                   <kpi.icon size={13} /> {kpi.label}
                 </p>
-                <p className="mt-1 break-words text-xl font-extrabold tracking-tight">{kpi.value}</p>
+                <p className="mt-1 break-words text-base font-extrabold leading-snug tracking-tight min-[420px]:text-xl">{kpi.value}</p>
               </div>
             ))}
           </div>
@@ -1019,7 +1019,7 @@ export default function MovimentacoesPage() {
           <div role="alert" className="flex items-start gap-3 rounded-[18px] border border-amber-200 bg-amber-50 p-4 text-amber-900">
             <AlertTriangle size={18} className="mt-0.5 shrink-0 text-amber-600" />
             <p className="min-w-0 flex-1 text-sm font-medium">{loadError}</p>
-            <button type="button" onClick={() => setRefreshKey(k => k + 1)} className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-amber-800 transition-colors hover:bg-amber-100">
+            <button type="button" onClick={() => setRefreshKey(k => k + 1)} className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-amber-800 transition-colors hover:bg-amber-100 lg:min-h-[40px]">
               <RefreshCw size={14} /> Tentar de novo
             </button>
           </div>
@@ -1029,7 +1029,7 @@ export default function MovimentacoesPage() {
           <div role="status" className="flex items-start gap-3 rounded-[18px] border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
             <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-600" />
             <p className="min-w-0 flex-1 text-sm font-medium">{notice}</p>
-            <button type="button" onClick={() => setNotice(null)} className="grid min-h-[40px] min-w-[40px] shrink-0 place-items-center rounded-lg text-emerald-700 transition-colors hover:bg-emerald-100" aria-label="Fechar aviso">
+            <button type="button" onClick={() => setNotice(null)} className="grid min-h-[44px] lg:min-h-[40px] min-w-[44px] lg:min-w-[40px] shrink-0 place-items-center rounded-lg text-emerald-700 transition-colors hover:bg-emerald-100" aria-label="Fechar aviso">
               <X size={16} />
             </button>
           </div>
@@ -1054,7 +1054,7 @@ export default function MovimentacoesPage() {
 
         {/* Filtros rápidos + busca/filtros existentes, todos no servidor. */}
         <section className={cn(CARD, 'space-y-4 p-4 sm:p-5')}>
-          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filtros rápidos">
+          <div className="ij-tabbar -mx-1 flex gap-2 px-1 pb-1" role="group" aria-label="Filtros rápidos">
             {quickPills.map(pill => (
               <button
                 key={pill.key}
@@ -1062,7 +1062,7 @@ export default function MovimentacoesPage() {
                 aria-pressed={activeQuick === pill.key}
                 onClick={() => applyQuickFilter(pill.key)}
                 className={cn(
-                  'inline-flex min-h-[40px] shrink-0 items-center rounded-full px-4 py-2 text-[13px] font-bold transition-colors',
+                  'inline-flex min-h-[44px] lg:min-h-[40px] shrink-0 items-center rounded-full px-4 py-2 text-[13px] font-bold transition-colors',
                   activeQuick === pill.key
                     ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
                     : 'border border-[#e3e8f2] bg-white text-slate-600 hover:bg-[#f6faff] hover:text-blue-700'
@@ -1086,7 +1086,7 @@ export default function MovimentacoesPage() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-2 sm:col-span-2">
+            <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:col-span-2">
               <label className="flex min-h-[44px] min-w-0 items-center gap-2 rounded-xl border border-[#e3e8f2] bg-[#f9fbfe] px-3 py-2">
                 <span className="text-xs font-medium text-slate-500">De:</span>
                 <input
@@ -1257,7 +1257,7 @@ export default function MovimentacoesPage() {
                       </p>
                     </div>
                   </div>
-                  <p className={cn('shrink-0 text-base font-extrabold tabular-nums', getTransactionAmountColor(transaction))}>
+                  <p className={cn('shrink-0 break-words text-right text-base font-extrabold tabular-nums', getTransactionAmountColor(transaction))}>
                     {formatTransactionAmount(transaction, isVisible)}
                   </p>
                 </div>

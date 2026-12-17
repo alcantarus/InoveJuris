@@ -112,13 +112,13 @@ export function AreasAtuacaoOrgTab({ organizationId }: { organizationId?: string
           </div>
         </div>
         {podeEscrever && (
-          <div className="flex shrink-0 gap-2">
+          <div className="flex shrink-0 flex-wrap gap-2 [&_button]:flex-1 sm:[&_button]:flex-none">
             {area.is_enabled ? (
-              <button type="button" className={BTN_SECONDARY} disabled={ocupado === area.id} onClick={() => void desabilitar(area)}>
+              <button type="button" className={BTN_SECONDARY + ' min-h-[44px] md:min-h-0'} disabled={ocupado === area.id} onClick={() => void desabilitar(area)}>
                 <PowerOff className="mr-1 h-4 w-4" /> Desabilitar
               </button>
             ) : catalogoItem?.state === 'active' ? (
-              <button type="button" className={BTN_PRIMARY} disabled={ocupado === area.id} onClick={() => void habilitar(catalogoItem)}>
+              <button type="button" className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'} disabled={ocupado === area.id} onClick={() => void habilitar(catalogoItem)}>
                 <Power className="mr-1 h-4 w-4" /> Reativar
               </button>
             ) : (
@@ -150,13 +150,13 @@ export function AreasAtuacaoOrgTab({ organizationId }: { organizationId?: string
             Habilite ou desabilite áreas para esta organização. Desabilitar preserva dados e histórico.
           </p>
         </div>
-        <button type="button" onClick={() => void carregar()} className={BTN_SECONDARY} aria-label="Atualizar">
+        <button type="button" onClick={() => void carregar()} className={BTN_SECONDARY + ' min-h-[44px] md:min-h-0'} aria-label="Atualizar">
           <RefreshCw className="mr-1 h-4 w-4" /> Atualizar
         </button>
       </div>
 
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#e3e8f2] bg-white px-4 py-3 text-sm">
-        <span className="inline-flex items-center gap-2 font-semibold text-slate-800">
+        <span className="inline-flex min-w-0 items-center gap-2 break-words font-semibold text-slate-800">
           <Building2 className="h-4 w-4 text-slate-400" /> {organizacao?.name || organizacao?.id || 'Organização ativa'}
         </span>
         <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-700">
@@ -168,8 +168,8 @@ export function AreasAtuacaoOrgTab({ organizationId }: { organizationId?: string
       {erro && (
         <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          <div className="min-w-0 flex-1"><div className="font-semibold">Não foi possível carregar</div><div className="text-xs">{erro}</div></div>
-          <button type="button" onClick={() => void carregar()} className="inline-flex min-h-[40px] shrink-0 items-center text-xs font-bold underline md:min-h-0">Tentar de novo</button>
+          <div className="min-w-0 flex-1"><div className="font-semibold">Não foi possível carregar</div><div className="break-words text-xs">{erro}</div></div>
+          <button type="button" onClick={() => void carregar()} className="inline-flex min-h-[44px] shrink-0 items-center text-xs font-bold underline md:min-h-0">Tentar de novo</button>
         </div>
       )}
 
@@ -222,7 +222,7 @@ export function AreasAtuacaoOrgTab({ organizationId }: { organizationId?: string
                   <code className="text-[10px] text-slate-500">{item.code}</code>
                 </div>
                 {podeEscrever && (
-                  <button type="button" className={BTN_PRIMARY} disabled={ocupado === item.id} onClick={() => void habilitar(item)}>
+                  <button type="button" className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'} disabled={ocupado === item.id} onClick={() => void habilitar(item)}>
                     <Power className="mr-1 h-4 w-4" /> Habilitar
                   </button>
                 )}

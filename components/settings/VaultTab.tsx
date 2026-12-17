@@ -280,7 +280,7 @@ export function VaultTab() {
   return (
     <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
       {/* Hero */}
-      <div className="relative overflow-hidden rounded-3xl bg-slate-950 text-white p-6 md:p-8 shadow-xl">
+      <div className="relative overflow-hidden rounded-3xl bg-slate-950 text-white p-5 sm:p-6 md:p-8 shadow-xl">
         <div className="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-emerald-500/15 blur-2xl" />
         <div className="absolute right-24 -bottom-20 w-72 h-72 rounded-full bg-blue-500/15 blur-2xl" />
         <div className="relative flex flex-col xl:flex-row xl:items-end xl:justify-between gap-6">
@@ -288,7 +288,7 @@ export function VaultTab() {
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/10 text-emerald-300 text-xs font-bold uppercase tracking-[.18em]">
               <ShieldCheck size={14} /> Segurança · LGPD · Custódia
             </div>
-            <h1 className="mt-4 text-3xl md:text-4xl font-black tracking-tight">Cofre de Segredos</h1>
+            <h1 className="mt-4 break-words text-[28px] leading-tight md:text-4xl font-black tracking-tight">Cofre de Segredos</h1>
             <p className="mt-3 text-slate-300 text-base md:text-lg max-w-2xl">Guarde a chave do backup de forma segura para restore. O cofre cifra a chave no navegador antes de salvar � o banco nunca recebe a senha ou a chave em texto puro.</p>
             <div className="mt-5 flex flex-wrap gap-2 text-xs">
               <span className="px-3 py-1.5 rounded-lg bg-white/10 border border-white/10 text-slate-200">AES-256-GCM</span>
@@ -297,9 +297,9 @@ export function VaultTab() {
               <span className="px-3 py-1.5 rounded-lg bg-white/10 border border-white/10 text-slate-200">Auditoria de revelação</span>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button onClick={exportReport} className={BTN_OUTLINE}><Download size={16} /> Exportar relatório</button>
-            {canManage && <button onClick={() => openArchive()} className={BTN_PRIMARY}><KeyRound size={16} /> Arquivar chave</button>}
+          <div className="flex flex-wrap gap-2 [&_button]:flex-1 sm:[&_button]:flex-none">
+            <button onClick={exportReport} className={BTN_OUTLINE + ' min-h-[44px] md:min-h-0'}><Download size={16} /> Exportar relatório</button>
+            {canManage && <button onClick={() => openArchive()} className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'}><KeyRound size={16} /> Arquivar chave</button>}
           </div>
         </div>
       </div>
@@ -308,8 +308,8 @@ export function VaultTab() {
       <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
           <div className="text-xs font-bold uppercase tracking-wide text-slate-400">Chave ativa</div>
-          <div className="mt-2 flex items-end justify-between"><div className="text-3xl font-black font-mono text-slate-900">{active?.key_id || '�'}</div><div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 grid place-items-center"><ShieldCheck size={20} /></div></div>
-          <div className="text-sm text-slate-500 mt-2">{active ? maskFingerprint(active.fingerprint) : 'Nenhuma chave arquivada'}</div>
+          <div className="mt-2 flex items-end justify-between gap-2"><div className="ij-break min-w-0 text-3xl font-black font-mono text-slate-900">{active?.key_id || '�'}</div><div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 grid place-items-center"><ShieldCheck size={20} /></div></div>
+          <div className="ij-break text-sm text-slate-500 mt-2">{active ? maskFingerprint(active.fingerprint) : 'Nenhuma chave arquivada'}</div>
         </div>
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
           <div className="text-xs font-bold uppercase tracking-wide text-slate-400">Keyring</div>
@@ -333,11 +333,11 @@ export function VaultTab() {
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center gap-2 mb-3"><span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold uppercase tracking-wide">Camada 1 · Runtime</span><span className="text-xs text-slate-400">Agente automático</span></div>
           <h3 className="font-bold text-slate-900 text-lg">O backup agendado usa o .env.local</h3>
-          <p className="text-sm text-slate-500 mt-2">O agente lê <code className="bg-slate-100 px-1 rounded">BACKUP_ENCRYPTION_KEY</code> do <code className="bg-slate-100 px-1 rounded">.env.local</code> e criptografa os backups sozinho. Não pede senha.</p>
+          <p className="text-sm text-slate-500 mt-2">O agente lê <code className="ij-break bg-slate-100 px-1 rounded">BACKUP_ENCRYPTION_KEY</code> do <code className="ij-break bg-slate-100 px-1 rounded">.env.local</code> e criptografa os backups sozinho. Não pede senha.</p>
           <div className="mt-4 rounded-xl bg-slate-50 border border-slate-200 p-4 text-sm text-slate-600 space-y-2">
             <div className="flex gap-2"><span className="font-mono text-slate-400">1.</span><span>Horário chega (00:00, 08:00...).</span></div>
             <div className="flex gap-2"><span className="font-mono text-slate-400">2.</span><span>Agente usa a chave do .env.local.</span></div>
-            <div className="flex gap-2"><span className="font-mono text-slate-400">3.</span><span>Gera <code className="bg-white px-1 rounded border">.enc</code> com <code className="bg-white px-1 rounded border">key_id</code> no header.</span></div>
+            <div className="flex gap-2"><span className="font-mono text-slate-400">3.</span><span>Gera <code className="ij-break bg-white px-1 rounded border">.enc</code> com <code className="ij-break bg-white px-1 rounded border">key_id</code> no header.</span></div>
           </div>
         </div>
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-5 shadow-sm">
@@ -358,13 +358,53 @@ export function VaultTab() {
             <h2 className="font-bold text-xl text-slate-900">Chaves arquivadas</h2>
             <p className="text-sm text-slate-500">O banco guarda só o cofre cifrado. O segredo real só aparece após desbloqueio autorizado.</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button onClick={() => void load()} disabled={loading} className={BTN_OUTLINE}>{loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} Atualizar</button>
-            {canManage && <button onClick={() => setRotateOpen(true)} className={BTN_OUTLINE}><RefreshCw size={14} /> Rotação guiada</button>}
-            {canManage && <button onClick={() => openArchive()} className={BTN_PRIMARY}><KeyRound size={14} /> Arquivar chave</button>}
+          <div className="flex flex-wrap gap-2 [&_button]:flex-1 sm:[&_button]:flex-none">
+            <button onClick={() => void load()} disabled={loading} className={BTN_OUTLINE + ' min-h-[44px] md:min-h-0'}>{loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} Atualizar</button>
+            {canManage && <button onClick={() => setRotateOpen(true)} className={BTN_OUTLINE + ' min-h-[44px] md:min-h-0'}><RefreshCw size={14} /> Rotação guiada</button>}
+            {canManage && <button onClick={() => openArchive()} className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'}><KeyRound size={14} /> Arquivar chave</button>}
           </div>
         </div>
-        <div className="ij-table-wrap syn-scroll overflow-x-auto">
+        <div className="divide-y divide-slate-100 lg:hidden">
+          {(vault?.keys || []).length === 0 && (
+            <div className="px-5 py-12 text-center">
+              <div className="text-slate-400 mb-2"><Lock size={28} className="mx-auto" /></div>
+              <div className="font-semibold text-slate-700">Nenhuma chave arquivada</div>
+              <div className="text-slate-500 text-sm mt-1">O agente continua usando o .env.local. Arquive uma cópia cifrada para recuperação.</div>
+            </div>
+          )}
+          {(vault?.keys || []).map((entry) => (
+            <article key={entry.key_id} className="space-y-3 px-4 py-4">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="ij-break font-mono font-bold text-slate-900">{entry.key_id}</div>
+                  <div className="text-xs text-slate-400">{fmtShort(entry.created_at)}</div>
+                </div>
+                <span className={`shrink-0 px-2.5 py-1 rounded-lg border text-xs font-bold ${statusClass(entry.status)}`}>{statusLabel(entry.status)}</span>
+              </div>
+              <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+                <div className="min-w-0">
+                  <dt className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Fingerprint</dt>
+                  <dd className="ij-break mt-0.5 font-mono text-slate-600">{maskFingerprint(entry.fingerprint)}</dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Conferência</dt>
+                  <dd className="mt-0.5">{entry.custody.last_verified_at ? <span className="font-semibold text-emerald-700">{fmtShort(entry.custody.last_verified_at)}</span> : <span className="font-semibold text-amber-700">Pendente</span>}</dd>
+                </div>
+                <div className="col-span-2 min-w-0">
+                  <dt className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Custódia</dt>
+                  <dd className="mt-0.5 break-words font-medium text-slate-800">{entry.custody.location || 'Não informada'}</dd>
+                  <dd className="break-words text-slate-500">{entry.custody.holders.join(', ') || 'Sem responsáveis'}</dd>
+                </div>
+              </dl>
+              <div className="grid grid-cols-3 gap-2 [&_button]:justify-center">
+                <button onClick={() => openDetails(entry)} className={BTN_SECONDARY_SM + ' min-h-[44px] md:min-h-0'}>Detalhes</button>
+                {canReveal && serverCanReveal && <button onClick={() => openReveal(entry)} className={BTN_SECONDARY_SM + ' min-h-[44px] md:min-h-0'}>Revelar</button>}
+                {canManage && <button onClick={() => openCustody(entry)} className={BTN_SECONDARY_SM + ' min-h-[44px] md:min-h-0'}>Custódia</button>}
+              </div>
+            </article>
+          ))}
+        </div>
+        <div className="ij-table-wrap syn-scroll hidden overflow-x-auto lg:block">
           <table className="w-full min-w-[760px] text-sm">
             <thead><tr className="text-left text-slate-400 border-b border-slate-100 bg-slate-50/60">
               <th className="py-3 px-5 font-semibold">Key ID</th><th className="py-3 px-5 font-semibold">Status</th><th className="py-3 px-5 font-semibold">Fingerprint</th><th className="py-3 px-5 font-semibold">Custódia</th><th className="py-3 px-5 font-semibold">Conferência</th><th className="py-3 px-5 font-semibold">Ações</th>
@@ -380,9 +420,9 @@ export function VaultTab() {
                   <td className="py-4 px-5">{entry.custody.last_verified_at ? <span className="text-emerald-700 font-semibold">{fmtShort(entry.custody.last_verified_at)}</span> : <span className="text-amber-700 font-semibold">Pendente</span>}</td>
                   <td className="py-4 px-5">
                     <div className="flex flex-wrap gap-2">
-                      <button onClick={() => openDetails(entry)} className={BTN_SECONDARY_SM}>Detalhes</button>
-                      {canReveal && serverCanReveal && <button onClick={() => openReveal(entry)} className={BTN_SECONDARY_SM}>Revelar</button>}
-                      {canManage && <button onClick={() => openCustody(entry)} className={BTN_SECONDARY_SM}>Custódia</button>}
+                      <button onClick={() => openDetails(entry)} className={BTN_SECONDARY_SM + ' min-h-[44px] md:min-h-0'}>Detalhes</button>
+                      {canReveal && serverCanReveal && <button onClick={() => openReveal(entry)} className={BTN_SECONDARY_SM + ' min-h-[44px] md:min-h-0'}>Revelar</button>}
+                      {canManage && <button onClick={() => openCustody(entry)} className={BTN_SECONDARY_SM + ' min-h-[44px] md:min-h-0'}>Custódia</button>}
                     </div>
                   </td>
                 </tr>
@@ -397,9 +437,9 @@ export function VaultTab() {
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
           <h3 className="font-bold text-lg text-slate-900 mb-3">Como o sistema reconhece a chave</h3>
           <div className="space-y-3 text-sm text-slate-600">
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200"><div className="font-semibold text-slate-900 mb-1">Restore do backup (.enc)</div>Lê <code className="bg-white px-1 rounded border">key_id</code> no header, busca a chave no keyring e tenta AES-256-GCM. <span className="text-emerald-700 font-semibold">GCM OK = chave correta.</span> <span className="text-rose-700 font-semibold">GCM falhou = chave errada.</span></div>
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200"><div className="font-semibold text-slate-900 mb-1">Restore do backup (.enc)</div>Lê <code className="ij-break bg-white px-1 rounded border">key_id</code> no header, busca a chave no keyring e tenta AES-256-GCM. <span className="text-emerald-700 font-semibold">GCM OK = chave correta.</span> <span className="text-rose-700 font-semibold">GCM falhou = chave errada.</span></div>
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200"><div className="font-semibold text-slate-900 mb-1">Desbloqueio do cofre</div>Deriva KEK com PBKDF2-SHA256 da frase secreta e tenta abrir o blob AES-256-GCM. <span className="text-emerald-700 font-semibold">Abriu = frase correta.</span> <span className="text-rose-700 font-semibold">Falhou = frase errada.</span> A frase não é salva no banco.</div>
-            <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900"><AlertTriangle size={14} className="inline mr-1" /> Sem frase secreta e sem recovery key, o blob do cofre não abre. Mas o restore ainda funciona se a chave estiver no <code className="bg-white/70 px-1 rounded">.env.local</code> do agente.</div>
+            <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900"><AlertTriangle size={14} className="inline mr-1" /> Sem frase secreta e sem recovery key, o blob do cofre não abre. Mas o restore ainda funciona se a chave estiver no <code className="ij-break bg-white/70 px-1 rounded">.env.local</code> do agente.</div>
           </div>
         </div>
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
@@ -407,11 +447,11 @@ export function VaultTab() {
           <div className="space-y-2 text-sm">
             {(vault?.audit || []).slice(0, 7).map((a) => (
               <div key={a.id} className="flex items-start justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
-                <div>
-                  <div className="font-semibold text-slate-800">{a.action}{a.key_id ? ` · ${a.key_id}` : ''}</div>
-                  <div className="text-xs text-slate-500">{fmtDate(a.at)} · {a.actor_name || 'sistema'}{a.reason ? ` · ${a.reason}` : ''}</div>
+                <div className="min-w-0">
+                  <div className="ij-break font-semibold text-slate-800">{a.action}{a.key_id ? ` · ${a.key_id}` : ''}</div>
+                  <div className="break-words text-xs text-slate-500">{fmtDate(a.at)} · {a.actor_name || 'sistema'}{a.reason ? ` · ${a.reason}` : ''}</div>
                 </div>
-                <span className={`px-2 py-1 rounded-md text-xs font-bold ${a.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>{a.ok ? 'OK' : 'Falha'}</span>
+                <span className={`shrink-0 px-2 py-1 rounded-md text-xs font-bold ${a.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>{a.ok ? 'OK' : 'Falha'}</span>
               </div>
             ))}
             {(vault?.audit || []).length === 0 && <div className="text-slate-500 py-6 text-center">Nenhum evento ainda.</div>}
@@ -421,8 +461,8 @@ export function VaultTab() {
 
       {/* Archive modal */}
       {archiveOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-slate-900/50 p-3 backdrop-blur-sm sm:p-4 md:p-8" onClick={() => setArchiveOpen(false)}>
-          <div className="max-w-3xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto overscroll-contain bg-slate-900/50 p-0 backdrop-blur-sm sm:items-center sm:p-4 md:p-8" onClick={() => setArchiveOpen(false)}>
+          <div className="max-h-[calc(100dvh-1rem)] w-full max-w-3xl overflow-y-auto overscroll-contain rounded-t-3xl bg-white shadow-2xl border border-slate-200 sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-4 border-b border-slate-100 p-5 md:p-6">
               <div className="flex min-w-0 items-center gap-3">
                 <span className={SETTINGS_SECTION_ICON}>
@@ -433,7 +473,7 @@ export function VaultTab() {
                   <p className="mt-1 text-sm text-slate-500">A chave é cifrada no navegador antes de ir ao banco. O banco nunca recebe a chave ou a frase secreta.</p>
                 </div>
               </div>
-              <button onClick={() => setArchiveOpen(false)} className={BTN_ICON} aria-label="Fechar"><X size={16} /></button>
+              <button onClick={() => setArchiveOpen(false)} className={BTN_ICON + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'} aria-label="Fechar"><X size={16} /></button>
             </div>
             <div className="p-5 md:p-6 space-y-5">
               <FormSection title="Identificação da chave" icon={FileKey2}>
@@ -454,12 +494,12 @@ export function VaultTab() {
                   <p className="text-xs text-slate-500">Cole a chave, importe de arquivo .env/.txt ou gere uma nova.</p>
                   <div className="flex flex-wrap gap-2">
                     <input ref={fileRef} type="file" accept=".env,.txt,.json,.key" className="hidden" onChange={(e) => void onImportFile(e.target.files?.[0] || null)} />
-                    <button type="button" onClick={() => fileRef.current?.click()} className={BTN_SECONDARY_SM}><Upload size={13} /> Importar arquivo</button>
-                    <button type="button" onClick={() => { setSecret(generateBackupKeyBase64()); toast.success('Nova chave gerada. Salve no .env.local do agente e no cofre.') }} className={BTN_PRIMARY}><Sparkles size={13} /> Gerar nova chave</button>
+                    <button type="button" onClick={() => fileRef.current?.click()} className={BTN_SECONDARY_SM + ' min-h-[44px] md:min-h-0'}><Upload size={13} /> Importar arquivo</button>
+                    <button type="button" onClick={() => { setSecret(generateBackupKeyBase64()); toast.success('Nova chave gerada. Salve no .env.local do agente e no cofre.') }} className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'}><Sparkles size={13} /> Gerar nova chave</button>
                   </div>
                 </div>
                 <textarea rows={3} value={secret} onChange={(e) => setSecret(e.target.value)} className={`${SETTINGS_INPUT} font-mono`} placeholder="Cole BACKUP_ENCRYPTION_KEY (base64 32 bytes)" />
-                <div className="text-xs text-slate-500 mt-2">Dica: ao gerar nova chave, atualize também o <code className="bg-white px-1 rounded border">.env.local</code> do agente e rode <code className="bg-white px-1 rounded border">node scripts/backup-key.js fingerprint</code>.</div>
+                <div className="text-xs text-slate-500 mt-2">Dica: ao gerar nova chave, atualize também o <code className="ij-break bg-white px-1 rounded border">.env.local</code> do agente e rode <code className="ij-break bg-white px-1 rounded border">node scripts/backup-key.js fingerprint</code>.</div>
               </FormSection>
 
               <FormSection title="Frase secreta" icon={Lock}>
@@ -478,13 +518,13 @@ export function VaultTab() {
               <div className="rounded-2xl border border-blue-200 bg-blue-50/50 p-4 space-y-3">
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
                   <div><div className="font-semibold text-slate-900 flex items-center gap-2"><ShieldCheck size={16} className="text-blue-600" /> Recovery key corporativa (obrigatória)</div><div className="text-xs text-slate-500 mt-0.5">�0 a chave reserva caso a frase secreta seja esquecida. Mostrada uma vez.</div></div>
-                  <button type="button" onClick={() => { setRecoveryGenerated(generateRecoveryKey()); setRecoveryAck(false) }} className={BTN_PRIMARY}>Gerar recovery key</button>
+                  <button type="button" onClick={() => { setRecoveryGenerated(generateRecoveryKey()); setRecoveryAck(false) }} className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'}>Gerar recovery key</button>
                 </div>
                 {recoveryGenerated ? (
                   <div className="rounded-xl bg-slate-950 text-slate-100 p-4">
                     <div className="text-xs text-slate-400 mb-2">Recovery key (salve offline agora)</div>
                     <div className="font-mono text-sm break-all select-all">{recoveryGenerated}</div>
-                    <label className="mt-4 flex items-start gap-2 text-xs text-slate-300">
+                    <label className="mt-4 flex min-h-[44px] cursor-pointer items-center gap-2 text-xs text-slate-300 md:min-h-0">
                       <input type="checkbox" checked={recoveryAck} onChange={(e) => setRecoveryAck(e.target.checked)} className="mt-0.5" />
                       <span>Salvei esta recovery key em local seguro offline (gerenciador de senhas/cofre físico). Entendo que ela não será exibida novamente.</span>
                     </label>
@@ -512,11 +552,11 @@ export function VaultTab() {
               <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900"><AlertTriangle size={14} className="inline mr-1" /> O banco salvará somente: blob cifrado, salt/KDF/iv/tag, key_id, fingerprint e metadados. <b>Não</b> salva frase secreta, recovery key nem chave em texto puro.</div>
             </div>
             <ModalFooter className="px-4 md:px-6">
-              <button onClick={() => setArchiveOpen(false)} className={BTN_SECONDARY}>
+              <button onClick={() => setArchiveOpen(false)} className={BTN_SECONDARY + ' min-h-[44px] md:min-h-0'}>
                 <X size={16} />
                 Cancelar
               </button>
-              <BtnAcao slug="settings.update" onClick={() => void doArchive()} disabled={busy} className={BTN_PRIMARY_FOOTER}>
+              <BtnAcao slug="settings.update" onClick={() => void doArchive()} disabled={busy} className={BTN_PRIMARY_FOOTER + ' min-h-[44px] md:min-h-0'}>
                 {busy ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
                 Salvar
               </BtnAcao>
@@ -526,22 +566,22 @@ export function VaultTab() {
       )}
       {/* Reveal modal */}
       {revealOpen && selected && (
-        <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-slate-900/50 p-3 backdrop-blur-sm sm:p-4 md:p-8" onClick={() => setRevealOpen(false)}>
-          <form className="max-w-2xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); void doReveal() }}>
+        <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto overscroll-contain bg-slate-900/50 p-0 backdrop-blur-sm sm:items-center sm:p-4 md:p-8" onClick={() => setRevealOpen(false)}>
+          <form className="max-h-[calc(100dvh-1rem)] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-t-3xl bg-white shadow-2xl border border-slate-200 sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); void doReveal() }}>
             <div className="p-5 md:p-6 border-b border-slate-100 flex items-start justify-between gap-4">
               <div><div className="text-xs font-bold uppercase tracking-wide text-slate-400">Ação sensível · auditada</div><h2 className="text-2xl font-black mt-1 text-slate-900">Revelar chave para restore</h2><p className="text-sm text-slate-500 mt-1">A chave será descriptografada no navegador. Nada é salvo em log.</p></div>
-              <button type="button" onClick={() => setRevealOpen(false)} className={BTN_ICON}><X size={16} className="mx-auto" /></button>
+              <button type="button" onClick={() => setRevealOpen(false)} className={BTN_ICON + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'}><X size={16} className="mx-auto" /></button>
             </div>
             <div className="p-5 md:p-6 space-y-4">
               <div className="grid sm:grid-cols-2 gap-3">
-                <div className="rounded-xl bg-slate-50 border border-slate-200 p-3"><div className="text-xs font-bold uppercase tracking-wide text-slate-400">Key ID</div><div className="font-mono font-bold text-slate-900 mt-1">{selected.key_id}</div></div>
-                <div className="block"><label className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1 block" htmlFor="reveal-motivo">Motivo</label><select id="reveal-motivo" value={revealReason} onChange={(e) => setRevealReason(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm"><option>Restore de desastre</option><option>Configurar novo agente</option><option>Teste de DR</option><option>Auditoria de custódia</option></select></div>
+                <div className="rounded-xl bg-slate-50 border border-slate-200 p-3"><div className="text-xs font-bold uppercase tracking-wide text-slate-400">Key ID</div><div className="ij-break font-mono font-bold text-slate-900 mt-1">{selected.key_id}</div></div>
+                <div className="block"><label className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1 block" htmlFor="reveal-motivo">Motivo</label><select id="reveal-motivo" value={revealReason} onChange={(e) => setRevealReason(e.target.value)} className="min-h-[44px] w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2.5 text-sm md:min-h-0"><option>Restore de desastre</option><option>Configurar novo agente</option><option>Teste de DR</option><option>Auditoria de custódia</option></select></div>
               </div>
-              <label className="flex items-center gap-2 text-sm font-medium text-slate-700"><input type="checkbox" checked={useRecovery} onChange={(e)=>setUseRecovery(e.target.checked)} className="accent-emerald-600" /> Usar recovery key (em vez da frase secreta)</label>
-              <div className="block"><label className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1 block" htmlFor="reveal-pass">{useRecovery ? 'Recovery key' : 'Frase secreta do cofre'}</label><input id="reveal-pass" type="password" autoComplete="off" value={revealPass} onChange={(e) => setRevealPass(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" placeholder={useRecovery ? 'Cole a recovery key' : 'Digite a frase secreta'} /></div>
+              <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm font-medium text-slate-700 md:min-h-0"><input type="checkbox" className="h-5 w-5 shrink-0 accent-emerald-600" checked={useRecovery} onChange={(e)=>setUseRecovery(e.target.checked)} /> Usar recovery key (em vez da frase secreta)</label>
+              <div className="block"><label className="text-xs font-bold uppercase tracking-wide text-slate-400 mb-1 block" htmlFor="reveal-pass">{useRecovery ? 'Recovery key' : 'Frase secreta do cofre'}</label><input id="reveal-pass" type="password" autoComplete="off" value={revealPass} onChange={(e) => setRevealPass(e.target.value)} className="min-h-[44px] w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2.5 text-sm md:min-h-0" placeholder={useRecovery ? 'Cole a recovery key' : 'Digite a frase secreta'} /></div>
               {revealed && (
                 <div className="rounded-2xl bg-slate-950 text-slate-100 p-5">
-                  <div className="flex items-center justify-between mb-3 gap-3"><div><div className="text-emerald-400 text-xs font-bold uppercase tracking-wide">Chave revelada</div><div className="text-slate-400 text-xs mt-1">Visível por 60 segundos · não registrada em log</div></div><div className="flex gap-2"><button type="button" onClick={() => setShowRevealed(v=>!v)} className={BTN_SECONDARY_SM}>{showRevealed ? <EyeOff size={12}/> : <Eye size={12}/>} {showRevealed ? 'Ocultar' : 'Mostrar'}</button><button type="button" onClick={() => void copyRevealed()} className={BTN_SECONDARY_SM}><Copy size={12}/> Copiar</button></div></div>
+                  <div className="flex flex-wrap items-center justify-between mb-3 gap-3"><div className="min-w-0"><div className="text-emerald-400 text-xs font-bold uppercase tracking-wide">Chave revelada</div><div className="text-slate-400 text-xs mt-1">Visível por 60 segundos · não registrada em log</div></div><div className="flex flex-wrap gap-2 [&_button]:flex-1 sm:[&_button]:flex-none"><button type="button" onClick={() => setShowRevealed(v=>!v)} className={BTN_SECONDARY_SM + ' min-h-[44px] md:min-h-0'}>{showRevealed ? <EyeOff size={12}/> : <Eye size={12}/>} {showRevealed ? 'Ocultar' : 'Mostrar'}</button><button type="button" onClick={() => void copyRevealed()} className={BTN_SECONDARY_SM + ' min-h-[44px] md:min-h-0'}><Copy size={12}/> Copiar</button></div></div>
                   <div className="font-mono text-sm break-all bg-black/20 rounded-xl p-3">{showRevealed ? revealed : '⬢'.repeat(Math.min(56, Math.max(28, revealed.length)))}</div>
                   <div className="mt-3 text-xs text-slate-400">Use no <code className="text-slate-300">RESTAURAR.ps1</code> ou no <code className="text-slate-300">.env.local</code> do agente.</div>
                 </div>
@@ -549,8 +589,8 @@ export function VaultTab() {
               <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900"><ShieldCheck size={14} className="inline mr-1" /> Validação criptográfica (GCM): frase/chave errada não revela nada. O evento será auditado.</div>
             </div>
             <div className="p-4 border-t border-slate-100 flex justify-end gap-2">
-              <button type="button" onClick={() => setRevealOpen(false)} className={BTN_SECONDARY}>Fechar</button>
-              <button type="submit" disabled={busy || !canReveal} className={BTN_PRIMARY_FOOTER}>{busy ? <Loader2 size={14} className="animate-spin" /> : <KeyRound size={14} />} Desbloquear</button>
+              <button type="button" onClick={() => setRevealOpen(false)} className={BTN_SECONDARY + ' min-h-[44px] md:min-h-0'}>Fechar</button>
+              <button type="submit" disabled={busy || !canReveal} className={BTN_PRIMARY_FOOTER + ' min-h-[44px] md:min-h-0'}>{busy ? <Loader2 size={14} className="animate-spin" /> : <KeyRound size={14} />} Desbloquear</button>
             </div>
           </form>
         </div>
@@ -558,9 +598,9 @@ export function VaultTab() {
 
       {/* Custody modal */}
       {custodyOpen && selected && (
-        <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-slate-900/50 p-3 backdrop-blur-sm sm:p-4 md:p-8" onClick={() => setCustodyOpen(false)}>
-          <div className="max-w-xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200" onClick={(e) => e.stopPropagation()}>
-            <div className="p-5 border-b border-slate-100 flex items-start justify-between gap-4"><div><div className="text-xs font-bold uppercase tracking-wide text-slate-400">Custódia</div><h2 className="text-xl font-black mt-1">Editar custódia � {selected.key_id}</h2></div><button onClick={() => setCustodyOpen(false)} className={BTN_ICON}><X size={16} className="mx-auto" /></button></div>
+        <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto overscroll-contain bg-slate-900/50 p-0 backdrop-blur-sm sm:items-center sm:p-4 md:p-8" onClick={() => setCustodyOpen(false)}>
+          <div className="max-h-[calc(100dvh-1rem)] w-full max-w-xl overflow-y-auto overscroll-contain rounded-t-3xl bg-white shadow-2xl border border-slate-200 sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="p-5 border-b border-slate-100 flex items-start justify-between gap-4"><div><div className="text-xs font-bold uppercase tracking-wide text-slate-400">Custódia</div><h2 className="text-xl font-black mt-1">Editar custódia � {selected.key_id}</h2></div><button onClick={() => setCustodyOpen(false)} className={BTN_ICON + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'}><X size={16} className="mx-auto" /></button></div>
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
               <FormSection title="Dados da custódia" icon={Fingerprint}>
                 <div>
@@ -578,14 +618,14 @@ export function VaultTab() {
               </FormSection>
             </div>
             <ModalFooter className="flex-wrap px-4 sm:px-5">
-              <button onClick={() => setCustodyOpen(false)} className={BTN_SECONDARY}>
+              <button onClick={() => setCustodyOpen(false)} className={BTN_SECONDARY + ' min-h-[44px] md:min-h-0'}>
                 <X size={16} />
                 Cancelar
               </button>
-              <BtnAcao slug="settings.update" onClick={() => void doSaveCustody(false)} disabled={busy} className={BTN_SECONDARY}>
+              <BtnAcao slug="settings.update" onClick={() => void doSaveCustody(false)} disabled={busy} className={BTN_SECONDARY + ' min-h-[44px] md:min-h-0'}>
                 Salvar sem confirmar
               </BtnAcao>
-              <BtnAcao slug="settings.update" onClick={() => void doSaveCustody(true)} disabled={busy} className={BTN_PRIMARY_FOOTER}>
+              <BtnAcao slug="settings.update" onClick={() => void doSaveCustody(true)} disabled={busy} className={BTN_PRIMARY_FOOTER + ' min-h-[44px] md:min-h-0'}>
                 {busy ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
                 Salvar
               </BtnAcao>
@@ -596,24 +636,24 @@ export function VaultTab() {
 
       {/* Details modal */}
       {detailsOpen && selected && (
-        <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-slate-900/50 p-3 backdrop-blur-sm sm:p-4 md:p-8" onClick={() => setDetailsOpen(false)}>
-          <div className="max-w-2xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200" onClick={(e) => e.stopPropagation()}>
-            <div className="p-5 border-b border-slate-100 flex items-start justify-between gap-4"><div><div className="text-xs font-bold uppercase tracking-wide text-slate-400">Detalhes da chave</div><h2 className="text-xl font-black mt-1">Chave {selected.key_id}</h2></div><button onClick={() => setDetailsOpen(false)} className={BTN_ICON}><X size={16} className="mx-auto" /></button></div>
+        <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto overscroll-contain bg-slate-900/50 p-0 backdrop-blur-sm sm:items-center sm:p-4 md:p-8" onClick={() => setDetailsOpen(false)}>
+          <div className="max-h-[calc(100dvh-1rem)] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-t-3xl bg-white shadow-2xl border border-slate-200 sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="p-5 border-b border-slate-100 flex items-start justify-between gap-4"><div><div className="text-xs font-bold uppercase tracking-wide text-slate-400">Detalhes da chave</div><h2 className="text-xl font-black mt-1">Chave {selected.key_id}</h2></div><button onClick={() => setDetailsOpen(false)} className={BTN_ICON + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'}><X size={16} className="mx-auto" /></button></div>
             <div className="p-5 space-y-4">
               <div className="grid sm:grid-cols-3 gap-3">
                 <div className="rounded-xl bg-slate-50 border border-slate-200 p-4"><div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Status</div><div className="mt-1"><span className={`px-2.5 py-1 rounded-lg border text-xs font-bold ${statusClass(selected.status)}`}>{statusLabel(selected.status)}</span></div></div>
-                <div className="rounded-xl bg-slate-50 border border-slate-200 p-4"><div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Fingerprint</div><div className="font-mono font-bold text-slate-900 mt-1">{maskFingerprint(selected.fingerprint)}</div></div>
+                <div className="rounded-xl bg-slate-50 border border-slate-200 p-4"><div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Fingerprint</div><div className="ij-break font-mono font-bold text-slate-900 mt-1">{maskFingerprint(selected.fingerprint)}</div></div>
                 <div className="rounded-xl bg-slate-50 border border-slate-200 p-4"><div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Algoritmo</div><div className="font-bold text-slate-900 mt-1">AES-256-GCM</div></div>
               </div>
               <div className="rounded-xl border border-slate-200 p-4 text-sm space-y-2">
-                <div className="flex justify-between gap-4"><span className="text-slate-500">Criada em</span><span className="font-medium">{fmtDate(selected.created_at)}</span></div>
-                <div className="flex justify-between gap-4"><span className="text-slate-500">Rotacionada em</span><span className="font-medium">{fmtDate(selected.rotated_at)}</span></div>
-                <div className="flex justify-between gap-4"><span className="text-slate-500">Recovery blob</span><span className="font-medium">{selected.recovery_blob?.ciphertext ? 'Presente' : 'Ausente'}</span></div>
-                <div className="flex justify-between gap-4"><span className="text-slate-500">Custódia</span><span className="font-medium">{selected.custody.location || '�'}</span></div>
-                <div className="flex justify-between gap-4"><span className="text-slate-500">Responsáveis</span><span className="font-medium">{selected.custody.holders.join(', ') || '�'}</span></div>
-                <div className="flex justify-between gap-4"><span className="text-slate-500">�altima conferência</span><span className="font-medium">{fmtDate(selected.custody.last_verified_at)}</span></div>
+                <div className="flex justify-between gap-4"><span className="shrink-0 text-slate-500">Criada em</span><span className="min-w-0 break-words text-right font-medium">{fmtDate(selected.created_at)}</span></div>
+                <div className="flex justify-between gap-4"><span className="shrink-0 text-slate-500">Rotacionada em</span><span className="min-w-0 break-words text-right font-medium">{fmtDate(selected.rotated_at)}</span></div>
+                <div className="flex justify-between gap-4"><span className="shrink-0 text-slate-500">Recovery blob</span><span className="font-medium">{selected.recovery_blob?.ciphertext ? 'Presente' : 'Ausente'}</span></div>
+                <div className="flex justify-between gap-4"><span className="shrink-0 text-slate-500">Custódia</span><span className="min-w-0 break-words text-right font-medium">{selected.custody.location || '�'}</span></div>
+                <div className="flex justify-between gap-4"><span className="shrink-0 text-slate-500">Responsáveis</span><span className="min-w-0 break-words text-right font-medium">{selected.custody.holders.join(', ') || '�'}</span></div>
+                <div className="flex justify-between gap-4"><span className="shrink-0 text-slate-500">�altima conferência</span><span className="min-w-0 break-words text-right font-medium">{fmtDate(selected.custody.last_verified_at)}</span></div>
               </div>
-              <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 text-sm text-slate-600"><b>Uso:</b> backups <code className="bg-white px-1 rounded border">.enc</code> com <code className="bg-white px-1 rounded border">key_id={selected.key_id}</code> no header são descriptografados por esta chave (via keyring do agente ou cofre).</div>
+              <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 text-sm text-slate-600"><b>Uso:</b> backups <code className="ij-break bg-white px-1 rounded border">.enc</code> com <code className="ij-break bg-white px-1 rounded border">key_id={selected.key_id}</code> no header são descriptografados por esta chave (via keyring do agente ou cofre).</div>
             </div>
           </div>
         </div>
@@ -621,22 +661,22 @@ export function VaultTab() {
 
       {/* Rotation modal */}
       {rotateOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-slate-900/50 p-3 backdrop-blur-sm sm:p-4 md:p-8" onClick={() => setRotateOpen(false)}>
-          <div className="max-w-2xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200" onClick={(e) => e.stopPropagation()}>
-            <div className="p-5 border-b border-slate-100 flex items-start justify-between gap-4"><div><div className="text-xs font-bold uppercase tracking-wide text-slate-400">Rotação guiada</div><h2 className="text-xl font-black mt-1">Rotacionar chave do backup</h2><p className="text-sm text-slate-500 mt-1">Cria nova chave ativa sem quebrar backups antigos.</p></div><button onClick={() => setRotateOpen(false)} className={BTN_ICON}><X size={16} className="mx-auto" /></button></div>
+        <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto overscroll-contain bg-slate-900/50 p-0 backdrop-blur-sm sm:items-center sm:p-4 md:p-8" onClick={() => setRotateOpen(false)}>
+          <div className="max-h-[calc(100dvh-1rem)] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-t-3xl bg-white shadow-2xl border border-slate-200 sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="p-5 border-b border-slate-100 flex items-start justify-between gap-4"><div><div className="text-xs font-bold uppercase tracking-wide text-slate-400">Rotação guiada</div><h2 className="text-xl font-black mt-1">Rotacionar chave do backup</h2><p className="text-sm text-slate-500 mt-1">Cria nova chave ativa sem quebrar backups antigos.</p></div><button onClick={() => setRotateOpen(false)} className={BTN_ICON + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'}><X size={16} className="mx-auto" /></button></div>
             <div className="p-5 space-y-4 text-sm">
-              <div className="rounded-xl bg-slate-950 text-slate-100 p-4 font-mono">node scripts/backup-key.js rotate --id k2</div>
+              <div className="ij-break rounded-xl bg-slate-950 text-slate-100 p-4 font-mono">node scripts/backup-key.js rotate --id k2</div>
               <div className="grid sm:grid-cols-2 gap-3">
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-4"><div className="text-xs font-bold uppercase tracking-wide text-slate-400">Depois da rotação</div><div className="mt-1 font-semibold text-slate-900">Novos backups usam k2</div><div className="text-slate-500 mt-1">Backups antigos continuam restauráveis com k1.</div></div>
                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-4"><div className="text-xs font-bold uppercase tracking-wide text-amber-700">Atenção</div><div className="mt-1 font-semibold text-amber-950">Não remova k1 do keyring</div><div className="text-amber-900/80 mt-1">Mantenha até sair da retenção/Drive/kits.</div></div>
               </div>
               <ol className="space-y-2 text-slate-600">
-                <li className="flex gap-2"><span className="font-bold text-slate-400">1.</span><span>Rode o comando na máquina do agente (atualiza o <code className="bg-slate-100 px-1 rounded">.env.local</code>).</span></li>
-                <li className="flex gap-2"><span className="font-bold text-slate-400">2.</span><span>Confirme o fingerprint: <code className="bg-slate-100 px-1 rounded">node scripts/backup-key.js fingerprint</code>.</span></li>
+                <li className="flex gap-2"><span className="font-bold text-slate-400">1.</span><span>Rode o comando na máquina do agente (atualiza o <code className="ij-break bg-slate-100 px-1 rounded">.env.local</code>).</span></li>
+                <li className="flex gap-2"><span className="font-bold text-slate-400">2.</span><span>Confirme o fingerprint: <code className="ij-break bg-slate-100 px-1 rounded">node scripts/backup-key.js fingerprint</code>.</span></li>
                 <li className="flex gap-2"><span className="font-bold text-slate-400">3.</span><span>Clique em <b>Arquivar chave</b> e registre a nova chave k2 no cofre (com recovery key).</span></li>
                 <li className="flex gap-2"><span className="font-bold text-slate-400">4.</span><span>Marque k1 como <b>Retida</b> (não aposentada enquanto houver backups antigos).</span></li>
               </ol>
-              <div className="flex justify-end"><button onClick={() => { setRotateOpen(false); openArchive(); }} className={BTN_PRIMARY}>Arquivar nova chave</button></div>
+              <div className="flex justify-end [&_button]:w-full sm:[&_button]:w-auto"><button onClick={() => { setRotateOpen(false); openArchive(); }} className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'}>Arquivar nova chave</button></div>
             </div>
           </div>
         </div>

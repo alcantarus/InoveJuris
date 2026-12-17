@@ -49,7 +49,7 @@ export function PartnerHero({ name, totals }: PartnerHeroProps) {
 
       <div className="relative mx-auto w-full max-w-[1180px] px-4 pb-9 pt-12 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-6 sm:gap-9">
-          <div className="min-w-0 flex-1 basis-[520px]">
+          <div className="min-w-0 flex-1 basis-full sm:basis-[520px]">
             <div className="inline-flex items-center gap-2 text-[9px] font-extrabold uppercase tracking-[0.2em] text-slate-400">
               <span className="relative flex h-1.5 w-1.5">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
@@ -81,7 +81,7 @@ export function PartnerHero({ name, totals }: PartnerHeroProps) {
             </div>
           </div>
 
-          <div className="relative grid h-[206px] w-[206px] flex-none place-items-center">
+          <div className="relative mx-auto grid h-[206px] w-[206px] flex-none place-items-center lg:mx-0">
             <svg viewBox="0 0 140 140" aria-hidden className="absolute inset-0 -rotate-90">
               <defs>
                 <linearGradient id="portalRingGradient" x1="0" y1="0" x2="1" y2="1">
@@ -147,9 +147,9 @@ export function PartnerHero({ name, totals }: PartnerHeroProps) {
 
 function HeroStat({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
-    <div className="group relative overflow-hidden rounded-[15px] border border-white/10 bg-gradient-to-b from-white/[0.07] to-white/[0.025] px-4 py-3.5 backdrop-blur transition hover:-translate-y-px hover:border-[#d4af37]/35">
+    <div className="group relative overflow-hidden rounded-[15px] border border-white/10 bg-gradient-to-b from-white/[0.07] to-white/[0.025] px-3 py-3.5 backdrop-blur transition hover:-translate-y-px hover:border-[#d4af37]/35 sm:px-4">
       <p className="text-[8.5px] font-extrabold uppercase tracking-[0.14em] text-slate-400">{label}</p>
-      <p className="mt-1.5 break-words text-[clamp(18px,5vw,22px)] font-extrabold leading-none tracking-[-0.03em] tabular-nums">{value}</p>
+      <p className="mt-1.5 break-words text-[clamp(16px,4.6vw,22px)] font-extrabold leading-tight tracking-[-0.03em] tabular-nums">{value}</p>
       <p className="mt-1.5 text-[10px] font-semibold text-slate-500">{sub}</p>
     </div>
   )

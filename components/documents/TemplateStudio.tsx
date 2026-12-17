@@ -50,7 +50,7 @@ import {
 
 const LABEL = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
 const INPUT =
-  'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-base text-slate-800 sm:text-sm outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10'
+  'min-h-[44px] md:min-h-0 w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-base text-slate-800 sm:text-sm outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10'
 
 const STATUS_LABEL: Record<DocumentVersionSummary['status'], string> = {
   draft: 'Rascunho',
@@ -493,10 +493,10 @@ export function TemplateStudio() {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+      <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-2">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
           <div className="mb-5 flex items-center gap-3">
-            <div className="grid h-10 w-10 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-sm">
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-sm">
               <PenLine size={18} />
             </div>
             <div>
@@ -524,12 +524,12 @@ export function TemplateStudio() {
                     <option key={template.id} value={template.id}>{template.name}{versions.some((v) => v.template_id === template.id) && versions.filter((v) => v.template_id === template.id).every((v) => v.status === 'retired') ? ' (arquivado)' : ''}</option>
                   ))}
                 </select>
-                <button type="button" className={BTN_OUTLINE} disabled={!!busy || !templateId} onClick={handleOpenCurrentVersion}>
+                <button type="button" className={`${BTN_OUTLINE} min-h-[44px] md:min-h-0`} disabled={!!busy || !templateId} onClick={handleOpenCurrentVersion}>
                   {busy === 'opening' ? <Loader2 size={15} className="animate-spin" /> : <PenLine size={15} />}
                   Abrir versão atual no editor
                 </button>
                 {canCreateTemplate && (
-                <button type="button" className={BTN_OUTLINE} disabled={!!busy || !templateId} onClick={handleDuplicateTemplate} title="Cria um modelo novo a partir deste, para fazer uma variação sem começar do zero">
+                <button type="button" className={`${BTN_OUTLINE} min-h-[44px] md:min-h-0`} disabled={!!busy || !templateId} onClick={handleDuplicateTemplate} title="Cria um modelo novo a partir deste, para fazer uma variação sem começar do zero">
                   {busy === 'duplicating' ? <Loader2 size={15} className="animate-spin" /> : <Copy size={15} />}
                   Duplicar modelo
                 </button>
@@ -537,7 +537,7 @@ export function TemplateStudio() {
                 {canDeleteTemplate && (
                   <button
                     type="button"
-                    className={BTN_DANGER_SOFT}
+                    className={`${BTN_DANGER_SOFT} min-h-[44px] md:min-h-0`}
                     disabled={!!busy || !templateId || selectedArchived}
                     onClick={() => setConfirmRemove(true)}
                     title={
@@ -589,7 +589,7 @@ export function TemplateStudio() {
                   value={newCategory}
                   onChange={(event) => setNewCategory(event.target.value)}
                 />
-                <button type="button" className={BTN_OUTLINE} disabled={!!busy} onClick={handleCreateTemplate}>
+                <button type="button" className={`${BTN_OUTLINE} min-h-[44px] md:min-h-0`} disabled={!!busy} onClick={handleCreateTemplate}>
                   {busy === 'creating' ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />}
                   Criar modelo
                 </button>
@@ -610,7 +610,7 @@ export function TemplateStudio() {
                   const selected = event.target.files?.[0]
                   if (selected) void openFile(selected)
                 }}
-                className="w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3.5 py-3 text-sm text-slate-600 sm:text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-blue-600 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white"
+                className="w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3.5 py-3 text-sm text-slate-600 sm:text-xs file:mr-3 file:min-h-[44px] file:rounded-lg file:border-0 file:bg-blue-600 file:px-3 file:py-1.5 md:file:min-h-0 file:text-xs file:font-bold file:text-white"
               />
               {file && <p className="m-0 mt-1 break-all text-[11px] text-slate-500">Arquivo aberto no editor: {file.name}</p>}
               {busy === 'analyzing' && (
@@ -637,11 +637,11 @@ export function TemplateStudio() {
                   <option value="contrato-honorarios">Contrato de honorários</option>
                   <option value="procuracao-ad-judicia">Procuração ad judicia</option>
                 </select>
-                <button type="button" className={BTN_OUTLINE} disabled={!!busy} onClick={handleSeed}>
+                <button type="button" className={`${BTN_OUTLINE} min-h-[44px] md:min-h-0`} disabled={!!busy} onClick={handleSeed}>
                   {busy === 'seed' || busy === 'analyzing' ? <Loader2 size={15} className="animate-spin" /> : <Sprout size={15} />}
                   Começar de modelo-semente
                 </button>
-                <button type="button" className={BTN_OUTLINE} disabled={!!busy} onClick={handleBlank}>
+                <button type="button" className={`${BTN_OUTLINE} min-h-[44px] md:min-h-0`} disabled={!!busy} onClick={handleBlank}>
                   <PenLine size={15} /> Editor em branco
                 </button>
               </div>
@@ -654,24 +654,24 @@ export function TemplateStudio() {
 
             <div className="flex flex-wrap gap-2 max-sm:[&>button]:flex-1">
               {canCreateTemplate && (
-              <button type="button" className={BTN_PRIMARY} disabled={!!busy || !open} onClick={handleSaveEditorContent}>
+              <button type="button" className={`${BTN_PRIMARY} min-h-[44px] md:min-h-0`} disabled={!!busy || !open} onClick={handleSaveEditorContent}>
                 {busy === 'saving' ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
                 Salvar conteúdo do editor (rascunho)
               </button>
               )}
               {canCreateTemplate && file && (
-                <button type="button" className={BTN_OUTLINE} disabled={!!busy} onClick={handleSaveWordFile}>
+                <button type="button" className={`${BTN_OUTLINE} min-h-[44px] md:min-h-0`} disabled={!!busy} onClick={handleSaveWordFile}>
                   <Upload size={15} /> Salvar arquivo Word enviado
                 </button>
               )}
               {canUpdateTemplate && (
-              <button type="button" className={BTN_OUTLINE} disabled={!!busy} onClick={handleReview}>
+              <button type="button" className={`${BTN_OUTLINE} min-h-[44px] md:min-h-0`} disabled={!!busy} onClick={handleReview}>
                 {busy === 'reviewing' ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
                 Enviar para revisão
               </button>
               )}
               {canUpdateTemplate && (
-              <button type="button" className={BTN_OUTLINE} disabled={!!busy} onClick={handlePublish}>
+              <button type="button" className={`${BTN_OUTLINE} min-h-[44px] md:min-h-0`} disabled={!!busy} onClick={handlePublish}>
                 {busy === 'publishing' ? <Loader2 size={15} className="animate-spin" /> : <FileText size={15} />}
                 Publicar
               </button>
@@ -690,7 +690,7 @@ export function TemplateStudio() {
 
         <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="flex items-center gap-3 border-b border-slate-100 p-4 sm:p-5">
-            <div className="grid h-10 w-10 place-items-center rounded-[10px] bg-[#e3eeff] text-[#2563eb]">
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-[#e3eeff] text-[#2563eb]">
               <History size={18} />
             </div>
             <div>
@@ -714,7 +714,7 @@ export function TemplateStudio() {
                 type="button"
                 onClick={() => setVersionFilter(status)}
                 className={
-                  'inline-flex min-h-9 items-center rounded-full px-3 py-1.5 text-[11px] font-bold uppercase transition md:min-h-0 md:px-2.5 md:py-1 md:text-[10px] ' +
+                  'inline-flex min-h-11 items-center rounded-full px-3 py-1.5 text-[11px] font-bold uppercase transition md:min-h-0 md:px-2.5 md:py-1 md:text-[10px] ' +
                   (versionFilter === status ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-500 hover:text-slate-700')
                 }
               >
@@ -732,8 +732,8 @@ export function TemplateStudio() {
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-slate-100 text-xs font-bold text-slate-600">
                   v{version.version}
                 </span>
-                <div className="min-w-0">
-                  <strong className="block text-sm text-slate-800">{STATUS_LABEL[version.status]}</strong>
+                <div className="min-w-0 flex-1">
+                  <strong className="block break-words text-sm text-slate-800">{STATUS_LABEL[version.status]}</strong>
                   <small className="block truncate font-mono text-[10px] text-slate-400">
                     {version.sha256 ? `${version.sha256.slice(0, 10)}...` : 'sem hash'} ·{' '}
                     {new Date(version.created_at).toLocaleDateString('pt-BR')}
@@ -758,8 +758,8 @@ export function TemplateStudio() {
       </div>
 
       {confirmRemove && selectedTemplate && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/40 p-3 sm:p-4" role="dialog" aria-modal="true">
-          <div className="max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-[#e3e8f2] bg-white p-4 shadow-xl sm:p-6">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 sm:items-center sm:p-4" role="dialog" aria-modal="true">
+          <div className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-[#e3e8f2] bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl sm:p-6">
             <div className="mb-3 flex items-start gap-3">
               <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-rose-50 text-rose-600">
                 {selectedEverPublished ? <Archive size={18} /> : <Trash2 size={18} />}
@@ -776,10 +776,10 @@ export function TemplateStudio() {
               </div>
             </div>
             <div className="mt-5 flex flex-wrap justify-end gap-2">
-              <button type="button" className={BTN_OUTLINE + ' flex-1 sm:flex-none'} disabled={!!busy} onClick={() => setConfirmRemove(false)}>
+              <button type="button" className={BTN_OUTLINE + ' min-h-[44px] md:min-h-0 flex-1 sm:flex-none'} disabled={!!busy} onClick={() => setConfirmRemove(false)}>
                 <X size={15} /> Cancelar
               </button>
-              <button type="button" className={BTN_DANGER + ' flex-1 sm:flex-none'} disabled={!!busy} onClick={handleRemoveTemplate}>
+              <button type="button" className={BTN_DANGER + ' min-h-[44px] md:min-h-0 flex-1 sm:flex-none'} disabled={!!busy} onClick={handleRemoveTemplate}>
                 {busy === 'removing' ? <Loader2 size={15} className="animate-spin" /> : selectedEverPublished ? <Archive size={15} /> : <Trash2 size={15} />}
                 {selectedEverPublished ? 'Arquivar modelo' : 'Apagar definitivamente'}
               </button>

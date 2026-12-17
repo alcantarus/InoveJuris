@@ -74,13 +74,13 @@ export function DespesaFields({
   const set = (patch: Partial<ExpenseDraft>) => onChange({ ...draft, ...patch })
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Tipo da despesa">
+      <div className="ij-tabbar -mx-1 flex gap-2 px-1 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0" role="tablist" aria-label="Tipo da despesa">
         {EXPENSE_TYPES.map((t) => (
           <button key={t.key} type="button" role="tab" aria-selected={draft.type === t.key}
             onClick={() => set({ type: t.key })}
             className={draft.type === t.key
-              ? 'min-h-10 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-[13px] font-bold text-white'
-              : 'min-h-10 rounded-full border border-[#e3e8f2] bg-white px-4 py-2 text-[13px] font-bold text-[#6f83a0]'}>
+              ? 'min-h-11 lg:min-h-10 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-[13px] font-bold text-white'
+              : 'min-h-11 lg:min-h-10 rounded-full border border-[#e3e8f2] bg-white px-4 py-2 text-[13px] font-bold text-[#6f83a0]'}>
             {t.label}
           </button>
         ))}
@@ -138,7 +138,7 @@ export function DespesaFields({
                 <span className="break-all">{draft.receiptFile.name}</span>
               </span>
               <button type="button" aria-label="Remover comprovante"
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] text-[#6f83a0] hover:bg-white"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-[10px] text-[#6f83a0] hover:bg-white sm:h-9 sm:w-9"
                 onClick={() => set({ receiptFile: null })}>
                 <X size={16} />
               </button>
@@ -324,7 +324,7 @@ export function LancarDespesaModal({
         <DespesaFields draft={draft} onChange={setDraft} idPrefix="despesa" />
         <DespesaPreview draft={draft}
           currentReceivable={contract ? receivableDespesa(contract) : undefined} />
-        <div className="flex flex-wrap justify-end gap-2 pt-1">
+        <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:flex-wrap sm:justify-end [&>*]:w-full sm:[&>*]:w-auto">
           <button type="button" className={BTN_GHOST} onClick={onClose}>Cancelar</button>
           <button type="button" className={BTN_GRAD} onClick={save} disabled={saving}>
             {saving ? 'Gravando…' : 'Lançar despesa financiada'}

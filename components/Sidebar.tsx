@@ -215,18 +215,18 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
     <>
       {/* Mobile Header */}
       <div className={cn(
-        "lg:hidden fixed top-0 left-0 right-0 h-16 border-b z-50 flex items-center gap-2 px-3 sm:px-4 justify-between transition-colors",
+        "lg:hidden fixed top-0 left-0 right-0 h-[calc(4rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] border-b z-50 flex items-center gap-2 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] justify-between transition-colors",
         isProduction ? "bg-white border-slate-200" : "bg-amber-50 border-amber-200"
       )}>
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <div className={cn(
-            "p-1.5 rounded-lg text-white",
+            "shrink-0 p-1.5 rounded-lg text-white",
             isProduction ? "bg-gradient-to-br from-blue-600 to-cyan-500" : "bg-brand"
           )}>
             <Scale size={20} />
           </div>
           <div className="flex flex-col">
-            <span className="font-bold text-lg text-slate-800 leading-none">InoveJuris</span>
+            <span className="truncate font-bold text-lg text-slate-800 leading-none">InoveJuris</span>
             <span className={cn(
               "text-[10px] font-bold uppercase tracking-tighter mt-0.5",
               isProduction ? "text-cyan-600" : "text-amber-600"
@@ -235,7 +235,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
             </span>
           </div>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
           <button
             className={`${BTN_ICON} grid h-11 w-11 place-items-center`}
             onClick={() => window.dispatchEvent(new Event('open-global-search'))}
@@ -290,7 +290,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
 
       {/* Sidebar Container */}
       <aside className={cn(
-        "fixed left-0 bottom-0 top-16 w-[min(16rem,85vw)] bg-white border-r border-slate-200 z-40 transition-all duration-300 ease-in-out lg:top-0",
+        "fixed left-0 bottom-0 top-[calc(4rem+env(safe-area-inset-top))] w-[min(16rem,85vw)] bg-white border-r border-slate-200 z-40 transition-all duration-300 ease-in-out lg:top-0",
         // A gaveta do mobile sempre ocupa a largura cheia; o recolhimento vale
         // apenas no desktop.
         isOpen ? "lg:w-64" : "lg:w-20",
@@ -343,7 +343,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 px-3 py-2 space-y-1 overflow-y-auto syn-scroll">
+          <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] syn-scroll">
             {Object.entries(groupedNavItems).map(([group, items], groupIndex) => (
               <div key={group}>
                 {isOpen ? (

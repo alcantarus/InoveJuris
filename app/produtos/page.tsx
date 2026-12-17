@@ -63,7 +63,7 @@ interface Product {
 }
 
 const FIELD_CLASS =
-  'w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:bg-slate-50'
+  'min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:bg-slate-50 md:min-h-0'
 const LABEL_CLASS = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
 const MODAL_FOOTER_CLASS =
   'sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4'
@@ -136,7 +136,7 @@ const ProductActions = ({
       slug="products.update"
       type="button"
       onClick={(event) => { event.stopPropagation(); onEdit(product) }}
-      className={touchOptimized ? BTN_TILE_INFO : BTN_ICON}
+      className={touchOptimized ? BTN_TILE_INFO + ' min-h-[44px]' : BTN_ICON + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'}
       title="Editar Produto"
       aria-label="Editar Produto"
     >
@@ -147,11 +147,12 @@ const ProductActions = ({
       slug="products.delete"
       type="button"
       onClick={(e) => onDelete(e, product.id)}
-      className={touchOptimized ? BTN_TILE_DANGER : BTN_ICON_DANGER}
+      className={touchOptimized ? BTN_TILE_DANGER + ' min-h-[44px]' : BTN_ICON_DANGER + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'}
       title="Excluir Produto"
       aria-label="Excluir Produto"
     >
       <Trash2 size={18} />
+      {touchOptimized && 'Excluir'}
     </BtnAcao>
   </div>
 )
@@ -544,10 +545,10 @@ export default function ProdutosPage() {
               description="Gerencie os tipos de ações e requerimentos."
             />
           </div>
-          <div className="flex flex-wrap items-center gap-2 self-start md:justify-end md:self-auto">
+          <div className="grid w-full grid-cols-2 gap-2 self-start md:flex md:w-auto md:flex-wrap md:items-center md:justify-end md:self-auto [&_button]:justify-center [&_button:last-child]:col-span-2 md:[&_button:last-child]:col-span-1">
             <button 
               onClick={openDiseaseModal}
-              className={BTN_OUTLINE}
+              className={BTN_OUTLINE + ' min-h-[44px] md:min-h-0'}
             >
               <Stethoscope size={16} className="text-slate-400" />
               Nova Doença
@@ -555,7 +556,7 @@ export default function ProdutosPage() {
             <button
               type="button"
               onClick={openAreaModal}
-              className={BTN_OUTLINE}
+              className={BTN_OUTLINE + ' min-h-[44px] md:min-h-0'}
             >
               <Scale size={16} className="text-slate-400" />
               Áreas
@@ -564,7 +565,7 @@ export default function ProdutosPage() {
               slug="products.create"
               type="button"
               onClick={() => handleOpenModal()}
-              className={BTN_PRIMARY}
+              className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'}
             >
               <Plus size={18} />
               Novo Produto
@@ -601,7 +602,7 @@ export default function ProdutosPage() {
               <input 
                 type="text" 
                 placeholder="Buscar por nome ou área..." 
-                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
+                className="min-h-[44px] w-full min-w-0 rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 md:min-h-0"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
@@ -619,7 +620,7 @@ export default function ProdutosPage() {
                 onClick={() => setAreaFilter(chip.id)}
                 aria-pressed={areaFilter === chip.id}
                 className={cn(
-                  'min-h-[40px] shrink-0',
+                  'min-h-[44px] shrink-0',
                   areaFilter === chip.id ? BTN_CHIP_ACTIVE : BTN_CHIP
                 )}
               >
@@ -630,7 +631,7 @@ export default function ProdutosPage() {
               <button
                 type="button"
                 onClick={clearFilters}
-                className={cn(BTN_CHIP, 'ml-auto min-h-[40px] shrink-0')}
+                className={cn(BTN_CHIP, 'ml-auto min-h-[44px] shrink-0')}
               >
                 Limpar
               </button>
@@ -743,7 +744,7 @@ export default function ProdutosPage() {
               {hasActiveFilters && (
                 <button
                   onClick={clearFilters}
-                  className={cn(BTN_OUTLINE, 'mt-4')}
+                  className={cn(BTN_OUTLINE, 'mt-4 min-h-[44px] md:min-h-0')}
                 >
                   Limpar filtros
                 </button>
@@ -781,18 +782,18 @@ export default function ProdutosPage() {
                 <p className="mt-1 break-words text-[13px] text-slate-800">#{selectedProduct.id}</p>
               </div>
             </div>
-            <div className="flex flex-wrap gap-2 border-t border-slate-100 p-4">
+            <div className="flex flex-wrap gap-2 border-t border-slate-100 p-4 [&_button]:flex-1 sm:[&_button]:flex-none">
               <button
                 type="button"
                 onClick={() => { const product = selectedProduct; setSelectedProduct(null); handleOpenModal(product) }}
-                className={BTN_OUTLINE}
+                className={BTN_OUTLINE + ' min-h-[44px] md:min-h-0'}
               >
                 <Pencil size={13} /> Alterar
               </button>
               <button
                 type="button"
                 onClick={() => setSelectedProduct(null)}
-                className={BTN_SECONDARY_SM}
+                className={BTN_SECONDARY_SM + ' min-h-[44px] md:min-h-0'}
               >
                 Fechar
               </button>
@@ -800,7 +801,7 @@ export default function ProdutosPage() {
                 slug="products.delete"
                 type="button"
                 onClick={(e) => { const id = selectedProduct.id; setSelectedProduct(null); handleDelete(e, id) }}
-                className={BTN_DANGER_SOFT}
+                className={BTN_DANGER_SOFT + ' min-h-[44px] md:min-h-0'}
               >
                 <Trash2 size={13} /> Excluir
               </BtnAcao>
@@ -862,14 +863,14 @@ export default function ProdutosPage() {
               <button 
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className={BTN_SECONDARY}
+                className={BTN_SECONDARY + ' min-h-[44px] md:min-h-0'}
               >
                 <X size={16} /> Cancelar
               </button>
               <BtnAcao
                 slug={editingProduct ? 'products.update' : 'products.create'}
                 type="submit"
-                className={BTN_PRIMARY_FOOTER}
+                className={BTN_PRIMARY_FOOTER + ' min-h-[44px] md:min-h-0'}
               >
                 <Check size={16} /> Salvar
               </BtnAcao>
@@ -888,7 +889,7 @@ export default function ProdutosPage() {
             <button
               type="button"
               onClick={() => setIsAreaModalOpen(false)}
-              className={BTN_SECONDARY_SM}
+              className={BTN_SECONDARY_SM + ' min-h-[44px] md:min-h-0'}
             >
               <ArrowLeft size={14} /> Voltar para Produtos
             </button>
@@ -925,7 +926,7 @@ export default function ProdutosPage() {
                 <input
                   type="text"
                   placeholder="Buscar área..."
-                  className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-4 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
+                  className="min-h-[44px] w-full min-w-0 rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-4 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 md:min-h-0"
                   value={areaSearch}
                   onChange={e => setAreaSearch(e.target.value)}
                 />
@@ -948,13 +949,13 @@ export default function ProdutosPage() {
                               if (e.key === 'Enter') { e.preventDefault(); handleUpdateArea(area) }
                               if (e.key === 'Escape') { e.preventDefault(); cancelEditArea() }
                             }}
-                            className="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 px-3 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
+                            className="h-11 min-w-0 flex-1 rounded-lg border border-slate-200 px-3 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 md:h-9"
                           />
                           <BtnAcao
                             slug="products.update"
                             type="button"
                             onClick={() => handleUpdateArea(area)}
-                            className={BTN_ICON}
+                            className={BTN_ICON + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'}
                             title="Salvar"
                             aria-label="Salvar"
                           >
@@ -963,7 +964,7 @@ export default function ProdutosPage() {
                           <button
                             type="button"
                             onClick={cancelEditArea}
-                            className={BTN_ICON}
+                            className={BTN_ICON + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'}
                             title="Cancelar edição"
                             aria-label="Cancelar edição"
                           >
@@ -973,7 +974,7 @@ export default function ProdutosPage() {
                       ) : (
                         <>
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-semibold text-slate-800">{area.name}</p>
+                            <p className="min-w-0 truncate text-sm font-semibold text-slate-800">{area.name}</p>
                             <p className="text-[11px] text-slate-400">
                               {linkedProducts} {linkedProducts === 1 ? 'produto vinculado' : 'produtos vinculados'}
                             </p>
@@ -988,7 +989,7 @@ export default function ProdutosPage() {
                             slug="products.update"
                             type="button"
                             onClick={() => startEditArea(area)}
-                            className={BTN_ICON}
+                            className={BTN_ICON + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'}
                             title="Editar Área"
                             aria-label="Editar Área"
                           >
@@ -998,7 +999,7 @@ export default function ProdutosPage() {
                             slug="products.delete"
                             type="button"
                             onClick={() => handleDeleteArea(area)}
-                            className={BTN_ICON_DANGER}
+                            className={BTN_ICON_DANGER + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'}
                             title="Excluir Área"
                             aria-label="Excluir Área"
                           >
@@ -1027,7 +1028,7 @@ export default function ProdutosPage() {
               <button 
                 type="button"
                 onClick={() => setIsAreaModalOpen(false)}
-                className={BTN_SECONDARY}
+                className={BTN_SECONDARY + ' min-h-[44px] md:min-h-0'}
               >
                 <X size={16} /> Cancelar
               </button>
@@ -1036,7 +1037,7 @@ export default function ProdutosPage() {
                 type="submit"
                 form="area-create-form"
                 disabled={!areaName.trim()}
-                className={BTN_PRIMARY_FOOTER}
+                className={BTN_PRIMARY_FOOTER + ' min-h-[44px] md:min-h-0'}
               >
                 <Check size={16} /> Salvar
               </BtnAcao>
@@ -1055,7 +1056,7 @@ export default function ProdutosPage() {
             <button
               type="button"
               onClick={() => setIsDiseaseModalOpen(false)}
-              className={BTN_SECONDARY_SM}
+              className={BTN_SECONDARY_SM + ' min-h-[44px] md:min-h-0'}
             >
               <ArrowLeft size={14} /> Voltar para Produtos
             </button>
@@ -1113,14 +1114,14 @@ export default function ProdutosPage() {
               <button 
                 type="button"
                 onClick={() => setIsDiseaseModalOpen(false)}
-                className={BTN_SECONDARY}
+                className={BTN_SECONDARY + ' min-h-[44px] md:min-h-0'}
               >
                 <X size={16} /> Cancelar
               </button>
               <BtnAcao
                 slug="diseases.create"
                 type="submit"
-                className={BTN_PRIMARY_FOOTER}
+                className={BTN_PRIMARY_FOOTER + ' min-h-[44px] md:min-h-0'}
               >
                 <Check size={16} /> Salvar
               </BtnAcao>

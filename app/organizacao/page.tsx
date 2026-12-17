@@ -163,7 +163,7 @@ function gerarSenhaForte(): string {
 // inputs com foco azul suave, seções agrupadas em card e rodapé fixo de ações.
 const SYNAPSE_LABEL = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
 const SYNAPSE_INPUT =
-  'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:bg-slate-50'
+  'min-h-[44px] w-full min-w-0 rounded-xl md:min-h-0 border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:bg-slate-50'
 const SYNAPSE_SECTION_ICON =
   'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
 function FormSection({
@@ -200,7 +200,7 @@ function SynapseModalHeader({ title, description, onClose }: { title: string; de
       </div>
       <button
         onClick={onClose}
-        className={`${BTN_ICON} grid h-10 w-10 shrink-0 place-items-center md:h-auto md:w-auto`}
+        className={`${BTN_ICON} grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto`}
         aria-label="Fechar"
       >
         <X size={18} />
@@ -1797,7 +1797,7 @@ export default function OrganizacaoPage() {
   return (
     <DashboardLayout>
       <div className="space-y-4 pb-24 lg:pb-6">
-        <div className="overflow-hidden rounded-3xl bg-gradient-to-r from-blue-700 via-blue-600 to-cyan-500 px-5 py-6 text-white shadow-[0_18px_40px_-18px_rgba(37,99,235,.65)] sm:px-7">
+        <div className="overflow-hidden rounded-3xl bg-gradient-to-r from-blue-700 via-blue-600 to-cyan-500 px-4 py-5 sm:px-7 sm:py-6 text-white shadow-[0_18px_40px_-18px_rgba(37,99,235,.65)] sm:px-7">
           <div className="flex items-start gap-3.5">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/15 text-white ring-1 ring-white/25">
               <Users size={22} />
@@ -1828,7 +1828,7 @@ export default function OrganizacaoPage() {
                     type="button"
                     aria-current={ativo ? 'page' : undefined}
                     onClick={() => setTab(id)}
-                    className={`flex shrink-0 items-center gap-1.5 min-h-[40px] whitespace-nowrap rounded-full border px-3 py-1.5 text-[13px] font-semibold transition sm:px-3.5 md:min-h-0 ${
+                    className={`flex shrink-0 items-center gap-1.5 min-h-[44px] whitespace-nowrap rounded-full border px-3 py-1.5 text-[13px] font-semibold transition sm:px-3.5 md:min-h-0 ${
                       ativo
                         ? 'border-transparent bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_10px_22px_-10px_rgba(37,99,235,.7)]'
                         : 'border-[#e3e8f2] bg-white text-slate-500 hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700'
@@ -1843,7 +1843,7 @@ export default function OrganizacaoPage() {
                 aria-expanded={mostrarAvancado}
                 aria-controls="organizacao-avancado"
                 onClick={() => setMostrarAvancado(v => !v)}
-                className={`flex shrink-0 items-center gap-1.5 min-h-[40px] whitespace-nowrap rounded-full border px-3 py-1.5 text-[13px] font-semibold transition sm:px-3.5 md:min-h-0 ${
+                className={`flex shrink-0 items-center gap-1.5 min-h-[44px] whitespace-nowrap rounded-full border px-3 py-1.5 text-[13px] font-semibold transition sm:px-3.5 md:min-h-0 ${
                   AVANCADAS.some(x => x[0] === tab)
                     ? 'border-transparent bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_10px_22px_-10px_rgba(37,99,235,.7)]'
                     : 'border-dashed border-[#e3e8f2] bg-white text-slate-500 hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700'
@@ -1864,7 +1864,7 @@ export default function OrganizacaoPage() {
                       type="button"
                       aria-current={ativo ? 'page' : undefined}
                       onClick={() => setTab(id)}
-                      className={`flex shrink-0 items-center gap-1.5 min-h-[40px] whitespace-nowrap rounded-full border px-2.5 py-1 text-[12px] font-semibold transition md:min-h-0 ${
+                      className={`flex shrink-0 items-center gap-1.5 min-h-[44px] whitespace-nowrap rounded-full border px-2.5 py-1 text-[12px] font-semibold transition md:min-h-0 ${
                         ativo
                           ? 'border-transparent bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_10px_22px_-10px_rgba(37,99,235,.7)]'
                           : 'border-[#e3e8f2] bg-white text-slate-500 hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700'
@@ -1876,7 +1876,7 @@ export default function OrganizacaoPage() {
                 })}
                 <a
                   href="/auditoria"
-                  className="flex shrink-0 items-center gap-1.5 min-h-[40px] whitespace-nowrap rounded-full border border-[#e3e8f2] bg-white px-2.5 py-1 text-[12px] md:min-h-0 font-semibold text-slate-500 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
+                  className="flex shrink-0 items-center gap-1.5 min-h-[44px] whitespace-nowrap rounded-full border border-[#e3e8f2] bg-white px-2.5 py-1 text-[12px] md:min-h-0 font-semibold text-slate-500 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
                 >
                   <Activity size={13} /> Auditoria
                 </a>
@@ -1889,7 +1889,7 @@ export default function OrganizacaoPage() {
                 <button
                   type="button"
                   onClick={() => { setTab('convites'); setInviteOpen(true) }}
-                  className={BTN_SECONDARY + ' w-full sm:w-auto'}
+                  className={BTN_SECONDARY + ' w-full sm:w-auto min-h-[44px] md:min-h-0'}
                 >
                   <MailPlus size={16} /> Convidar
                 </button>
@@ -1902,7 +1902,7 @@ export default function OrganizacaoPage() {
                     else if (tab === 'convites') setInviteOpen(true)
                     else openWizard()
                   }}
-                  className={BTN_PRIMARY + ' w-full sm:w-auto'}
+                  className={BTN_PRIMARY + ' w-full sm:w-auto min-h-[44px] md:min-h-0'}
                 >
                   {tab === 'convites' ? <MailPlus size={16} /> : <Plus size={16} />}
                   {tab === 'empresas' ? 'Nova organização' : tab === 'convites' ? 'Convidar' : 'Novo usuário'}
@@ -1944,7 +1944,7 @@ export default function OrganizacaoPage() {
             <div className="rounded-2xl border border-[#e3e8f2] bg-white p-3 shadow-[0_10px_26px_-18px_rgba(20,35,70,.3)] sm:p-4">
               <div>
                 <label htmlFor="pessoas-busca" className={SYNAPSE_LABEL}>Buscar</label>
-                <div className="flex min-w-0 items-center gap-2 rounded-full border border-[#e3e8f2] bg-white px-3 py-2 transition-colors focus-within:border-blue-300">
+                <div className="flex min-h-[44px] min-w-0 items-center gap-2 rounded-full border border-[#e3e8f2] bg-white px-3 py-2 transition-colors focus-within:border-blue-300 md:min-h-0">
                   <Search size={16} className="shrink-0 text-slate-400" />
                   <input
                     id="pessoas-busca"
@@ -1955,14 +1955,14 @@ export default function OrganizacaoPage() {
                   />
                 </div>
               </div>
-              <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
+              <div className="mt-3 grid grid-cols-2 gap-2 [&>div]:min-w-0 lg:grid-cols-4">
                 <div>
                   <label htmlFor="pessoas-ambiente" className={SYNAPSE_LABEL}>Ambiente</label>
                   <select
                     id="pessoas-ambiente"
                     value={envFilter}
                     onChange={e => setEnvFilter(e.target.value as typeof envFilter)}
-                    className="min-h-[40px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-2.5 py-2 text-xs text-slate-700 md:min-h-0"
+                    className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-2.5 py-2 text-xs text-slate-700 md:min-h-0"
                   >
                     <option value="all">Todos os ambientes</option>
                     <option value="prod">Produção (pode também ter homologação)</option>
@@ -1976,7 +1976,7 @@ export default function OrganizacaoPage() {
                     id="pessoas-organizacao"
                     value={orgFilter}
                     onChange={e => setOrgFilter(e.target.value)}
-                    className="min-h-[40px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-2.5 py-2 text-xs text-slate-700 md:min-h-0"
+                    className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-2.5 py-2 text-xs text-slate-700 md:min-h-0"
                   >
                     <option value="all">Todas as organizações</option>
                     {companies.map(c => <option key={c.id} value={c.id}>{c.name} · {c.is_demo ? 'Homologação' : 'Produção'}</option>)}
@@ -1988,7 +1988,7 @@ export default function OrganizacaoPage() {
                     id="pessoas-perfil"
                     value={perfilFilter}
                     onChange={e => setPerfilFilter(e.target.value)}
-                    className="min-h-[40px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-2.5 py-2 text-xs text-slate-700 md:min-h-0"
+                    className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-2.5 py-2 text-xs text-slate-700 md:min-h-0"
                   >
                     <option value="all">Todos os perfis</option>
                     {resumoPessoas.perfis.map(x => <option key={x} value={x}>{x}</option>)}
@@ -2000,7 +2000,7 @@ export default function OrganizacaoPage() {
                     id="pessoas-estado"
                     value={statusFilter}
                     onChange={e => setStatusFilter(e.target.value as typeof statusFilter)}
-                    className="min-h-[40px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-2.5 py-2 text-xs text-slate-700 md:min-h-0"
+                    className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-2.5 py-2 text-xs text-slate-700 md:min-h-0"
                   >
                     <option value="all">Qualquer estado</option>
                     <option value="ativos">Ativas</option>
@@ -2013,7 +2013,7 @@ export default function OrganizacaoPage() {
               <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
                 <span>Mostrando <b className="text-slate-800">{filteredPeople.length}</b> de {people.length} pessoa(s)</span>
                 {filtrosPessoasAtivos && (
-                  <button type="button" onClick={limparFiltrosPessoas} className="inline-flex items-center gap-1 min-h-[40px] rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 font-bold text-blue-700 md:min-h-0 transition-colors hover:bg-blue-100">
+                  <button type="button" onClick={limparFiltrosPessoas} className="inline-flex items-center gap-1 min-h-[44px] rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 font-bold text-blue-700 md:min-h-0 transition-colors hover:bg-blue-100">
                     <RotateCcw size={12} /> Limpar filtros
                   </button>
                 )}
@@ -2040,7 +2040,7 @@ export default function OrganizacaoPage() {
                     <div className="flex min-w-0 items-center gap-3">
                       <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-[12px] font-black text-white shadow-[0_10px_20px_-10px_rgba(37,99,235,.8)]" aria-hidden="true">{iniciais(p.name)}</span>
                       <div className="min-w-0">
-                        <button type="button" onClick={() => { setOrgNova(''); setFicha360(p) }} className="min-h-[40px] break-words text-left font-bold leading-snug text-slate-900 md:min-h-0 transition-colors hover:text-blue-700 hover:underline">{p.name}</button>
+                        <button type="button" onClick={() => { setOrgNova(''); setFicha360(p) }} className="min-h-[44px] break-words text-left font-bold leading-snug text-slate-900 md:min-h-0 transition-colors hover:text-blue-700 hover:underline">{p.name}</button>
                         <div className="break-all text-xs text-slate-500">{p.email}</div>
                         <span className={`mt-1 inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold ${ESTADO_TONE[estado.tone]}`}>{estado.label}</span>
                       </div>
@@ -2105,7 +2105,7 @@ export default function OrganizacaoPage() {
                           onClick={() => mfaComConfirmacao(p, 'admin_set_required')}
                           disabled={mfaBusy === p.id}
                           title={p.mfa_required ? 'Ligado: pede o código do celular ao entrar. Clique para desligar.' : 'Desligado: entrar não pede código. Clique para ligar.'}
-                          className={`relative inline-flex h-10 w-11 shrink-0 items-center rounded-full transition-colors before:absolute before:inset-x-0 before:top-1/2 before:h-6 before:-translate-y-1/2 before:rounded-full before:transition-colors disabled:cursor-not-allowed disabled:opacity-40 md:h-6 ${p.mfa_required ? 'before:bg-blue-600' : 'before:bg-slate-300'}`}
+                          className={`relative inline-flex h-11 w-11 shrink-0 items-center rounded-full md:h-10 transition-colors before:absolute before:inset-x-0 before:top-1/2 before:h-6 before:-translate-y-1/2 before:rounded-full before:transition-colors disabled:cursor-not-allowed disabled:opacity-40 md:h-6 ${p.mfa_required ? 'before:bg-blue-600' : 'before:bg-slate-300'}`}
                         >
                           <span className={`absolute h-5 w-5 rounded-full bg-white shadow-sm transition-all ${p.mfa_required ? 'left-[22px]' : 'left-0.5'}`} />
                         </button>
@@ -2116,29 +2116,29 @@ export default function OrganizacaoPage() {
                             disabled={mfaBusy === p.id}
                             title="Celular perdido: desligar o código para cadastrar outro"
                             aria-label={`Desligar código do celular de ${p.name} para cadastrar outro`}
-                            className={`${BTN_ICON_DANGER} grid h-10 w-10 shrink-0 place-items-center md:h-auto md:w-auto`}
+                            className={`${BTN_ICON_DANGER} grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto`}
                           >
                             <RotateCcw size={15} />
                           </button>
                         )}
                       </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-1.5 xl:flex-col xl:items-end">
-                      <button onClick={() => void abrirAcessos(p)} className="inline-flex items-center gap-1.5 min-h-[40px] whitespace-nowrap rounded-lg bg-blue-50 px-2.5 py-1.5 text-xs font-bold text-blue-700 md:min-h-0 transition-colors hover:bg-blue-100">
+                    <div className="grid grid-cols-2 gap-1.5 [&_button]:justify-center [&_button]:text-center xl:flex xl:flex-col xl:items-end">
+                      <button onClick={() => void abrirAcessos(p)} className="col-span-2 inline-flex items-center gap-1.5 min-h-[44px] whitespace-nowrap rounded-lg bg-blue-50 px-2.5 py-1.5 text-xs font-bold text-blue-700 md:min-h-0 transition-colors hover:bg-blue-100 xl:col-span-1">
                         <ShieldCheck size={14} /> Gerenciar acessos
                       </button>
-                      <div className="flex flex-wrap items-center gap-1">
+                      <div className="contents xl:flex xl:flex-wrap xl:items-center xl:gap-1">
                         {p.expiration_date && (
-                          <button onClick={() => alterarValidade(p, 'renovar')} className="min-h-[40px] whitespace-nowrap rounded-lg px-2 py-1 text-xs font-bold text-emerald-700 md:min-h-0 transition-colors hover:bg-emerald-50">
+                          <button onClick={() => alterarValidade(p, 'renovar')} className="min-h-[44px] whitespace-nowrap rounded-lg px-2 py-1 text-xs font-bold text-emerald-700 md:min-h-0 transition-colors hover:bg-emerald-50">
                             Renovar
                           </button>
                         )}
                         {estado.tone !== 'bad' && (
-                          <button onClick={() => alterarValidade(p, 'desativar')} className="min-h-[40px] whitespace-nowrap rounded-lg px-2 py-1 text-xs font-bold text-red-600 md:min-h-0 transition-colors hover:bg-red-50">
+                          <button onClick={() => alterarValidade(p, 'desativar')} className="min-h-[44px] whitespace-nowrap rounded-lg px-2 py-1 text-xs font-bold text-red-600 md:min-h-0 transition-colors hover:bg-red-50">
                             Desativar
                           </button>
                         )}
-                        <button onClick={() => void openWizard(p, org?.id)} className="inline-flex items-center gap-1.5 min-h-[40px] whitespace-nowrap rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 md:min-h-0 transition-colors hover:bg-slate-50" title="Editar nome, e-mail, validade e perfil">
+                        <button onClick={() => void openWizard(p, org?.id)} className="inline-flex items-center gap-1.5 min-h-[44px] whitespace-nowrap rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 md:min-h-0 transition-colors hover:bg-slate-50" title="Editar nome, e-mail, validade e perfil">
                           <Pencil size={13} /> Editar pessoa
                         </button>
                       </div>
@@ -2150,7 +2150,7 @@ export default function OrganizacaoPage() {
                 <div className="rounded-2xl border border-dashed border-[#c9d6ee] bg-white p-8 text-center shadow-[0_10px_26px_-18px_rgba(20,35,70,.3)]">
                   <p className="text-sm font-bold text-slate-800">Nenhuma pessoa encontrada com esses filtros.</p>
                   <p className="mt-1 text-xs text-slate-500">Confira a busca, o ambiente, a organização, o perfil e o estado — ou limpe tudo e veja a lista inteira.</p>
-                  <button type="button" onClick={limparFiltrosPessoas} className={`${BTN_SECONDARY} mt-4`}>
+                  <button type="button" onClick={limparFiltrosPessoas} className={`${BTN_SECONDARY} min-h-[44px] md:min-h-0 mt-4`}>
                     <RotateCcw size={15} /> Limpar filtros
                   </button>
                 </div>
@@ -2193,7 +2193,7 @@ export default function OrganizacaoPage() {
                   value={orgSearch}
                   onChange={e => setOrgSearch(e.target.value)}
                   placeholder="Buscar organização..."
-                  className="w-full rounded-full border border-[#e3e8f2] bg-white py-2 pl-9 pr-3 text-sm outline-none transition-colors focus:border-blue-300"
+                  className="min-h-[44px] w-full min-w-0 rounded-full border border-[#e3e8f2] bg-white py-2 pl-9 pr-3 text-sm outline-none transition-colors focus:border-blue-300 md:min-h-0"
                 />
               </div>
               <div className="text-xs text-slate-500">{filteredCompanies.length} organização(ões)</div>
@@ -2228,37 +2228,37 @@ export default function OrganizacaoPage() {
                         {[(c as any).documento, [(c as any).cidade, (c as any).uf].filter(Boolean).join('/')].filter(Boolean).join(' · ') || 'Sem dados cadastrais'}
                       </p>
                     </button>
-                    <div className="mt-3 grid grid-cols-3 gap-2 text-center [&_div]:min-w-0">
+                    <div className="mt-3 grid grid-cols-3 gap-2 text-center [&_div]:min-w-0 [&_div]:break-words">
                       <div className="rounded-xl bg-[#f9fbfe] p-2.5"><div className="text-lg font-black text-slate-900">{totalMembros}</div><div className="text-[10px] font-semibold text-slate-500">pessoas</div></div>
                       <div className="rounded-xl bg-[#f9fbfe] p-2.5"><div className="text-lg font-black text-slate-900">{totalAdmins}</div><div className="text-[10px] font-semibold text-slate-500">administradores</div></div>
                       <div className="rounded-xl bg-[#f9fbfe] p-2.5"><div className="text-lg font-black text-slate-900">{totalAreas}</div><div className="text-[10px] font-semibold text-slate-500">áreas habilitadas</div></div>
                     </div>
-                    <div className="mt-3 flex flex-wrap gap-2">
+                    <div className="mt-3 grid grid-cols-2 gap-2 [&_button]:justify-center [&_button]:text-center sm:flex sm:flex-wrap">
                       <button
                         type="button"
                         onClick={() => { setOrgFilter(c.id); setTab('pessoas') }}
-                        className="min-h-[40px] rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-2 text-xs font-bold text-white md:min-h-0 shadow-[0_10px_22px_-10px_rgba(37,99,235,.7)] transition hover:opacity-95"
+                        className="min-h-[44px] rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-2 text-xs font-bold text-white md:min-h-0 shadow-[0_10px_22px_-10px_rgba(37,99,235,.7)] transition hover:opacity-95"
                       >
                         Ver pessoas
                       </button>
                       <button
                         type="button"
                         onClick={() => { setSelectedCompany(c.id); setTab('convites'); setInviteOpen(true) }}
-                        className="min-h-[40px] rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-[#f6faff] hover:text-blue-700 md:min-h-0"
+                        className="min-h-[44px] rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-[#f6faff] hover:text-blue-700 md:min-h-0"
                       >
                         Convidar para cá
                       </button>
                       <button
                         type="button"
                         onClick={() => { setSelectedCompany(c.id); setOrgTab('areas'); setOrgDrawerOpen(true) }}
-                        className="min-h-[40px] rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-[#f6faff] hover:text-blue-700 md:min-h-0"
+                        className="min-h-[44px] rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-[#f6faff] hover:text-blue-700 md:min-h-0"
                       >
                         Áreas
                       </button>
                       <button
                         type="button"
                         onClick={() => { setSelectedCompany(c.id); setOrgTab('pessoas'); setOrgDrawerOpen(true) }}
-                        className="min-h-[40px] rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-[#f6faff] hover:text-blue-700 md:min-h-0"
+                        className="min-h-[44px] rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-[#f6faff] hover:text-blue-700 md:min-h-0"
                       >
                         Abrir painel
                       </button>
@@ -2306,17 +2306,17 @@ export default function OrganizacaoPage() {
                           : 'Ambiente de produção: os dados reais do escritório.'}
                       </p>
                     </div>
-                    <button onClick={() => setOrgDrawerOpen(false)} className={`${BTN_ICON} grid h-10 w-10 shrink-0 place-items-center md:h-auto md:w-auto`}><X size={20} /></button>
+                    <button onClick={() => setOrgDrawerOpen(false)} className={`${BTN_ICON} grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto`}><X size={20} /></button>
                   </div>
 
-                  <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-[#e3e8f2] bg-white px-4 [scrollbar-width:none] sm:px-6 [&::-webkit-scrollbar]:hidden">
+                  <div className="ij-tabbar flex shrink-0 gap-1 overflow-x-auto border-b border-[#e3e8f2] bg-white px-4 sm:px-6">
                     {([['pessoas', 'Pessoas'], ['areas', 'Áreas de atuação'], ['como', 'Como funciona']] as const).map(([id, label]) => (
                       <button
                         key={id}
                         type="button"
                         onClick={() => setOrgTab(id)}
                         aria-current={orgTab === id ? 'page' : undefined}
-                        className={`min-h-[40px] shrink-0 border-b-2 px-3 py-2.5 text-xs font-bold md:min-h-0 transition-colors ${orgTab === id ? 'border-teal-600 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
+                        className={`min-h-[44px] shrink-0 border-b-2 px-3 py-2.5 text-xs font-bold md:min-h-0 transition-colors ${orgTab === id ? 'border-teal-600 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
                       >
                         {label}
                       </button>
@@ -2332,7 +2332,7 @@ export default function OrganizacaoPage() {
                         <BtnAcao
                           slug="members.manage"
                           onClick={() => openOfficeForm(drawerCompany)}
-                          className={BTN_OUTLINE}
+                          className={BTN_OUTLINE + ' min-h-[44px] md:min-h-0'}
                         >
                           <Pencil size={13} /> Editar organização
                         </BtnAcao>
@@ -2350,7 +2350,7 @@ export default function OrganizacaoPage() {
                         <button
                           type="button"
                           onClick={() => setOrgTab('areas')}
-                          className={BTN_OUTLINE}
+                          className={BTN_OUTLINE + ' min-h-[44px] md:min-h-0'}
                         >
                           <Briefcase size={13} /> Áreas habilitadas
                         </button>
@@ -2358,7 +2358,7 @@ export default function OrganizacaoPage() {
                           <button
                             type="button"
                             onClick={() => void entrarNaOrganizacao(drawerCompany)}
-                            className={BTN_OUTLINE}
+                            className={BTN_OUTLINE + ' min-h-[44px] md:min-h-0'}
                           >
                             <Building2 size={13} /> Usar esta organização no sistema
                           </button>
@@ -2385,7 +2385,7 @@ export default function OrganizacaoPage() {
                           <b className="text-sm text-slate-900">Pessoas nesta organização</b>
                           <p className="text-xs text-slate-500">{members.length} pessoa(s) com acesso aqui</p>
                         </div>
-                        <BtnAcao slug="members.manage" onClick={openMemberPicker} className={BTN_PRIMARY}>
+                        <BtnAcao slug="members.manage" onClick={openMemberPicker} className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'}>
                           <UserPlus size={15} /> Adicionar pessoa
                         </BtnAcao>
                       </div>
@@ -2406,10 +2406,10 @@ export default function OrganizacaoPage() {
                                 <span className="rounded-full border border-[#e3e8f2] bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-600">Superadmin</span>
                               ) : (
                                 <>
-                                  <BtnAcao slug="members.manage" onClick={() => void openWizard(m)} className="flex min-h-[40px] items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-semibold text-blue-700 md:min-h-0 transition-colors hover:bg-blue-50">
+                                  <BtnAcao slug="members.manage" onClick={() => void openWizard(m)} className="flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-semibold text-blue-700 md:min-h-0 transition-colors hover:bg-blue-50">
                                     <Pencil size={14} /> Editar
                                   </BtnAcao>
-                                  <BtnAcao slug="members.manage" onClick={() => void removeMember(m)} className="flex min-h-[40px] items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-semibold text-red-600 md:min-h-0 transition-colors hover:bg-red-50">
+                                  <BtnAcao slug="members.manage" onClick={() => void removeMember(m)} className="flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-semibold text-red-600 md:min-h-0 transition-colors hover:bg-red-50">
                                     <X size={14} /> Revogar
                                   </BtnAcao>
                                 </>
@@ -2494,7 +2494,7 @@ export default function OrganizacaoPage() {
                   {' · '}{visibleProfiles.length} perfil(is)
                 </p>
               </div>
-              <label className="flex min-h-[40px] cursor-pointer items-center gap-2 text-xs font-semibold text-slate-600 md:min-h-0">
+              <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-xs font-semibold text-slate-600 md:min-h-0">
                 <input
                   type="checkbox"
                   checked={showAllEnvs}
@@ -2526,7 +2526,7 @@ export default function OrganizacaoPage() {
                       <>
                         <p className="mt-2 text-[11px] leading-snug text-slate-500" title={r.frase}>{r.frase}</p>
                         <details className="mt-1 text-[11px] text-slate-500">
-                          <summary className="min-h-[40px] cursor-pointer py-2 font-bold text-slate-400 md:min-h-0 md:py-0">Ver módulos ({comNivel.length})</summary>
+                          <summary className="min-h-[44px] cursor-pointer py-2 font-bold text-slate-400 md:min-h-0 md:py-0">Ver módulos ({comNivel.length})</summary>
                           <div className="mt-1 flex flex-wrap gap-1">
                             {comNivel.map(n => (
                               <span key={n.prefixo} className="rounded-full border border-[#e3e8f2] bg-white px-2 py-0.5 text-[10px] font-bold text-slate-600">{n.rotulo} · {ROTULO_NIVEL[n.nivel]}</span>
@@ -2546,14 +2546,14 @@ export default function OrganizacaoPage() {
                               set('newProfileDescription', p.description || '')
                               setStep(3)
                             }}
-                            className="min-h-[40px] rounded-lg border border-[#e3e8f2] px-2 py-1 text-xs font-bold text-blue-700 md:min-h-0 transition-colors hover:bg-blue-50"
+                            className="min-h-[44px] rounded-lg border border-[#e3e8f2] px-2 py-1 text-xs font-bold text-blue-700 md:min-h-0 transition-colors hover:bg-blue-50"
                           >
                             Duplicar
                           </button>
                           <button
                             type="button"
                             onClick={() => { setPerfilFilter(p.name); setTab('pessoas') }}
-                            className="min-h-[40px] rounded-lg bg-[#f9fbfe] px-2 py-1 text-xs font-bold text-blue-700 md:min-h-0 transition-colors hover:bg-blue-50"
+                            className="min-h-[44px] rounded-lg bg-[#f9fbfe] px-2 py-1 text-xs font-bold text-blue-700 md:min-h-0 transition-colors hover:bg-blue-50"
                           >
                             Ver {usos} membro(s)
                           </button>
@@ -2647,7 +2647,7 @@ export default function OrganizacaoPage() {
                 </p>
               </div>
               <details className="rounded-2xl border border-dashed border-[#c9d6ee] bg-[#f9fbfe] p-4">
-                <summary className="flex min-h-[40px] cursor-pointer items-center text-sm font-bold text-slate-700 md:min-h-0">Detalhe técnico (cobertura, ações de criar/editar/excluir, proteção no banco e códigos)</summary>
+                <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-bold text-slate-700 md:min-h-0">Detalhe técnico (cobertura, ações de criar/editar/excluir, proteção no banco e códigos)</summary>
                 <div className="mt-4 space-y-5">
               <div className="grid grid-cols-2 gap-3 xl:grid-cols-6">
                 <div className="rounded-2xl border border-[#e3e8f2] bg-white p-4"><div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Módulos</div><div className="mt-1 text-2xl font-black">{MODULES.length}</div><div className="text-xs text-slate-500">mapeados na matriz</div></div>
@@ -2664,7 +2664,48 @@ export default function OrganizacaoPage() {
                     <h3 className="font-bold text-slate-900">Matriz de cobertura por módulo</h3>
                     <p className="text-sm text-slate-500">Cada célula mostra o estado da ação. Legenda: UI/API/RLS/Teste resumidos por cor.</p>
                   </div>
-                  <div className="syn-scroll overflow-x-auto">
+                  {/* Celular/tablet: um cartão por módulo (a tabela de 920px só rolava de lado) */}
+                  <div className="divide-y divide-[#eef2f9] lg:hidden">
+                    {MODULES.map(m => {
+                      const cov = COVERAGE[m.prefix]
+                      const acoes = (['read', 'create', 'update', 'delete'] as const).map(action => {
+                        const has = m.actions.some(([, k]) => k.endsWith(`.${action}`))
+                        const c = cov?.actions?.[action]
+                        const worst = !has ? 'na' : !c ? 'warn' : (['ui', 'api', 'rls', 'test'] as const).some(l => c[l] === 'bad') ? 'bad' : (['ui', 'api', 'rls', 'test'] as const).some(l => c[l] === 'warn') ? 'warn' : 'ok'
+                        return { action, has, c, worst }
+                      })
+                      const validas = acoes.filter(a => a.has)
+                      const worstOverall = validas.some(a => a.worst === 'bad') ? 'bad' : validas.some(a => a.worst === 'warn') ? 'warn' : 'ok'
+                      const rotulos = { read: 'Ler', create: 'Criar', update: 'Editar', delete: 'Excluir' } as const
+                      return (
+                        <button
+                          key={m.prefix}
+                          type="button"
+                          onClick={() => setCentralResource(m.prefix)}
+                          aria-current={centralResource === m.prefix ? 'true' : undefined}
+                          className={`block min-h-[44px] w-full p-4 text-left transition-colors hover:bg-[#f6faff] ${centralResource === m.prefix ? 'bg-blue-50/50' : ''}`}
+                        >
+                          <span className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="min-w-0">
+                              <span className="block break-words font-semibold text-slate-900">{m.label}</span>
+                              <span className="ij-break block text-xs text-slate-400">{m.prefix}.* · {cov?.owner || 'base'}</span>
+                            </span>
+                            <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${worstOverall === 'ok' ? 'bg-emerald-50 text-emerald-700' : worstOverall === 'warn' ? 'bg-amber-50 text-amber-700' : 'bg-red-50 text-red-700'}`}>{worstOverall === 'ok' ? 'Completo' : worstOverall === 'warn' ? 'Parcial / validar' : 'Risco'}</span>
+                          </span>
+                          <span className="mt-3 grid grid-cols-4 gap-1.5">
+                            {acoes.map(({ action, c, worst }) => (
+                              <span key={action} className="min-w-0 text-center">
+                                <span className={`mx-auto grid h-9 w-9 place-items-center rounded-lg border text-xs font-bold ${covStateClass(worst as CovState)}`}>{covIcon(worst as CovState)}</span>
+                                <span className="mt-1 block truncate text-[10px] font-semibold text-slate-500">{rotulos[action]}</span>
+                                <span className="block text-[9px] text-slate-400">{c ? `${c.ui}/${c.api}/${c.rls}/${c.test}`.replaceAll('ok', '✓').replaceAll('warn', '!').replaceAll('bad', '×').replaceAll('na', '—') : '—'}</span>
+                              </span>
+                            ))}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <div className="ij-table-wrap syn-scroll hidden overflow-x-auto lg:block">
                     <table className="w-full min-w-[920px] text-sm">
                       <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
                         <tr>
@@ -2754,17 +2795,17 @@ export default function OrganizacaoPage() {
                       <div>
                         <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Colaborador simulado</div>
                         {members.length > 0 ? (
-                          <select className="min-h-[40px] w-full min-w-0 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm md:min-h-0" value={impactMember?.user_id ?? ''} onChange={e => setImpactMemberId(Number(e.target.value))}>
+                          <select className="min-h-[44px] w-full min-w-0 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm md:min-h-0" value={impactMember?.user_id ?? ''} onChange={e => setImpactMemberId(Number(e.target.value))}>
                             {members.map(m => <option key={m.user_id} value={m.user_id} className="text-slate-900">{m.name} · {m.profile || 'sem perfil definido'}</option>)}
                           </select>
                         ) : (
-                          <select className="min-h-[40px] w-full min-w-0 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm md:min-h-0" value={impactProfile?.id ?? ''} onChange={e => setImpactProfileId(Number(e.target.value))}>
+                          <select className="min-h-[44px] w-full min-w-0 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm md:min-h-0" value={impactProfile?.id ?? ''} onChange={e => setImpactProfileId(Number(e.target.value))}>
                             {profiles.map(p => <option key={p.id} value={p.id} className="text-slate-900">{p.name} · {ENV_LABEL[p.environment] ?? p.environment}</option>)}
                           </select>
                         )}
                       </div>
                       <div className="grid grid-cols-2 gap-2">
-                        <select className="min-h-[40px] w-full min-w-0 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm md:min-h-0" value={impactModule.prefix} onChange={e => {
+                        <select className="min-h-[44px] w-full min-w-0 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm md:min-h-0" value={impactModule.prefix} onChange={e => {
                           const next = MODULES.find(m => m.prefix === e.target.value)
                           if (!next) return
                           setImpactPrefix(next.prefix)
@@ -2773,7 +2814,7 @@ export default function OrganizacaoPage() {
                         }}>
                           {MODULES.map(m => <option key={m.prefix} value={m.prefix} className="text-slate-900">{m.label}</option>)}
                         </select>
-                        <select className="min-h-[40px] w-full min-w-0 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm md:min-h-0" value={activeImpactAction} onChange={e => setImpactAction(e.target.value as CrudAction)}>
+                        <select className="min-h-[44px] w-full min-w-0 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm md:min-h-0" value={activeImpactAction} onChange={e => setImpactAction(e.target.value as CrudAction)}>
                           {impactActions.map(a => <option key={a.action} value={a.action} className="text-slate-900">{ACTION_LABEL[a.action]} · {a.label}</option>)}
                         </select>
                       </div>
@@ -2813,7 +2854,7 @@ export default function OrganizacaoPage() {
                       )}
                       <button
                         onClick={() => setTab('pessoas')}
-                        className="min-h-[40px] rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 md:min-h-0 transition-colors hover:bg-white/10"
+                        className="min-h-[44px] rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-slate-200 md:min-h-0 transition-colors hover:bg-white/10"
                       >
                         Ir para Usuários
                       </button>
@@ -2843,7 +2884,7 @@ export default function OrganizacaoPage() {
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
                               <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${has ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>{status}</span>
-                              <BtnAcao slug="members.manage" onClick={() => void openWizard(m)} className="min-h-[40px] rounded-lg px-2 py-1 text-[11px] font-semibold text-blue-700 md:min-h-0 transition-colors hover:bg-blue-50">Ajustar</BtnAcao>
+                              <BtnAcao slug="members.manage" onClick={() => void openWizard(m)} className="min-h-[44px] rounded-lg px-2 py-1 text-[11px] font-semibold text-blue-700 md:min-h-0 transition-colors hover:bg-blue-50">Ajustar</BtnAcao>
                             </div>
                           </div>
                         )
@@ -2854,7 +2895,28 @@ export default function OrganizacaoPage() {
 
                   <div className="rounded-2xl border border-[#e3e8f2] bg-white p-5">
                     <div className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Comparação rápida de perfis</div>
-                    <div className="syn-scroll mt-3 overflow-x-auto">
+                    <ul className="mt-3 divide-y divide-[#eef2f9] sm:hidden">
+                      {MODULES.slice(0, 8).map(m => (
+                        <li key={m.prefix} className="py-2.5">
+                          <div className="text-xs font-semibold text-slate-700">{m.label}</div>
+                          <div className="mt-1.5 flex flex-wrap gap-1.5">
+                            {profiles.slice(0, 3).map(p => {
+                              const keys = m.actions.map(([, k]) => k)
+                              const has = keys.filter(k => p.keys.includes(k)).length
+                              const all = has === keys.length && keys.length > 0
+                              const any = has > 0
+                              return (
+                                <span key={p.id} className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-2 py-1 text-[10px] font-semibold ${all ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : any ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-50 text-slate-400 border-[#e3e8f2]'}`}>
+                                  <span className="min-w-0 truncate">{p.name}</span>
+                                  <b>{all ? 'F' : any ? 'P' : '·'}</b>
+                                </span>
+                              )
+                            })}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="ij-table-wrap syn-scroll mt-3 hidden overflow-x-auto sm:block">
                       <table className="w-full min-w-[320px] text-xs">
                         <thead className="bg-slate-50 text-[10px] uppercase text-slate-400"><tr><th className="py-2 text-left">Módulo</th>{profiles.slice(0,3).map(p => <th key={p.id} className="py-2">{p.name.slice(0,6)}.</th>)}</tr></thead>
                         <tbody className="divide-y divide-[#eef2f9]">
@@ -2895,7 +2957,7 @@ export default function OrganizacaoPage() {
               {permissions.map(p => (
                 <div key={p.slug} className="rounded-2xl border border-[#e3e8f2] bg-white p-3.5 shadow-[0_10px_26px_-18px_rgba(20,35,70,.3)] transition hover:border-blue-200 hover:bg-[#f6faff]">
                   <p className="text-[13px] font-semibold leading-snug text-slate-800">{p.description || 'Acesso do sistema'}</p>
-                  <p className="mt-1 font-mono text-[10px] text-slate-400">{p.slug}</p>
+                  <p className="ij-break mt-1 font-mono text-[10px] text-slate-400">{p.slug}</p>
                 </div>
               ))}
             </div>
@@ -2921,7 +2983,7 @@ export default function OrganizacaoPage() {
               <div className="flex flex-wrap items-center gap-3">
                 <label className="text-xs font-semibold text-slate-600">Pessoa</label>
                 <select
-                  className="w-full min-w-0 max-w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm sm:w-auto"
+                  className="min-h-[44px] w-full min-w-0 max-w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm md:min-h-0 sm:w-auto"
                   value={legacyUserId ?? ''}
                   onChange={e => {
                     const id = Number(e.target.value)
@@ -2939,7 +3001,7 @@ export default function OrganizacaoPage() {
                   slug="members.manage"
                   onClick={() => void saveLegacy()}
                   disabled={legacyBusy || legacyUserId == null}
-                  className={BTN_PRIMARY + ' w-full sm:ml-auto sm:w-auto'}
+                  className={BTN_PRIMARY + ' w-full sm:ml-auto sm:w-auto min-h-[44px] md:min-h-0'}
                 >
                   Salvar acesso
                 </BtnAcao>
@@ -2953,7 +3015,7 @@ export default function OrganizacaoPage() {
                     <button
                       key={key}
                       onClick={() => setLegacyKeys(prev => on ? prev.filter(k => k !== key) : [...prev, key])}
-                      className={`flex items-center justify-between rounded-xl border px-3 py-2 text-left text-xs transition-colors ${
+                      className={`flex min-h-[44px] items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs transition-colors md:min-h-0 ${
                         added ? 'border-blue-300 bg-blue-50' : removed ? 'border-red-300 bg-red-50' : on ? 'border-emerald-300 bg-emerald-50' : 'border-[#e3e8f2] bg-white hover:bg-[#f6faff]'
                       }`}
                     >
@@ -2980,7 +3042,7 @@ export default function OrganizacaoPage() {
                 </div>
                 <button
                   onClick={() => syncFromCrud(legacyCrudKeys)}
-                  className={BTN_OUTLINE + ' w-full shrink-0 sm:w-auto'}
+                  className={BTN_OUTLINE + ' w-full shrink-0 sm:w-auto min-h-[44px] md:min-h-0'}
                 >
                   ↔ Atualizar a partir da lista atual
                 </button>
@@ -2991,7 +3053,7 @@ export default function OrganizacaoPage() {
                   const mapped = aliases.filter(a => a.legacy_slug === legacy).map(a => a.new_slug)
                   return (
                     <div key={legacy} className={`rounded-xl border p-2 text-xs transition-colors ${on ? 'border-emerald-300 bg-emerald-50' : 'border-[#e3e8f2] bg-white hover:bg-[#f6faff]'}`}>
-                      <button onClick={() => toggleLegacyKey(legacy)} className="flex w-full items-center justify-between font-semibold">
+                      <button onClick={() => toggleLegacyKey(legacy)} className="flex min-h-[44px] w-full items-center justify-between gap-2 text-left font-semibold md:min-h-0">
                         <span>{LEGACY_KEYS.find(([k]) => k === legacy)?.[1]} <span className="text-slate-400">({legacy})</span></span>
                         <span className={`inline-flex h-5 w-5 items-center justify-center rounded text-white ${on ? 'bg-emerald-600' : 'bg-slate-200'}`}>
                           {on ? <Check size={12} /> : '·'}
@@ -3055,7 +3117,7 @@ export default function OrganizacaoPage() {
               }}
             />
             <details className="rounded-2xl border border-[#e3e8f2] bg-white p-4">
-              <summary className="flex min-h-[40px] cursor-pointer items-center text-sm font-bold text-slate-800 md:min-h-0">
+              <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-bold text-slate-800 md:min-h-0">
                 Áreas de atuação da pessoa selecionada
               </summary>
               <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
@@ -3082,8 +3144,8 @@ export default function OrganizacaoPage() {
         )}
 
         {picker && (
-          <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/60 p-3 sm:p-6">
-            <div className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)]">
+          <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto overscroll-contain bg-slate-900/60 p-0 sm:items-center sm:p-6">
+            <div className="flex max-h-[calc(100dvh-1rem)] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl sm:max-h-[calc(100dvh-3rem)] sm:rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl">
               <SynapseModalHeader
                 title="Adicionar membro"
                 description={`Escolha uma pessoa já cadastrada em ${companies.find(c => c.id === selectedCompany)?.name || 'uma organização'}.`}
@@ -3131,7 +3193,7 @@ export default function OrganizacaoPage() {
               </div>
               <div className="flex shrink-0 flex-col gap-3 border-t border-[#e3e8f2] bg-[#f9fbfe] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
                 <span className="text-xs text-slate-500">Um clique vincula a pessoa ao escritório. Perfil e permissões podem ser ajustados depois em Gerenciar.</span>
-                <BtnAcao slug="members.manage" onClick={createNewPerson} className={BTN_OUTLINE + ' shrink-0 whitespace-nowrap'}>
+                <BtnAcao slug="members.manage" onClick={createNewPerson} className={BTN_OUTLINE + ' w-full shrink-0 justify-center whitespace-nowrap min-h-[44px] md:min-h-0 sm:w-auto'}>
                   <Plus size={15} /> Cadastrar nova pessoa
                 </BtnAcao>
               </div>
@@ -3140,14 +3202,14 @@ export default function OrganizacaoPage() {
         )}
 
         {onboardingOpen && canManageOrganizations && (
-          <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/60 p-3 sm:p-6">
-            <div className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)]">
+          <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto overscroll-contain bg-slate-900/60 p-0 sm:items-center sm:p-6">
+            <div className="flex max-h-[calc(100dvh-1rem)] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl sm:max-h-[calc(100dvh-3rem)] sm:rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl">
               <SynapseModalHeader
                 title="Nova organização"
                 description="Crie a organização e, se quiser, já deixe uma pessoa como administradora inicial."
                 onClose={() => setOnboardingOpen(false)}
               />
-              <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-[#e3e8f2] bg-[#f9fbfe] p-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <div className="ij-tabbar flex shrink-0 gap-1 overflow-x-auto border-b border-[#e3e8f2] bg-[#f9fbfe] p-2">
                 {['Organização', 'Administrador inicial', 'Confirmação'].map((label, i) => (
                   <div key={label} className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-center text-[11px] font-bold sm:flex-1 ${onboardingStep === i + 1 ? 'border-blue-200 bg-blue-50 text-blue-700' : onboardingStep > i + 1 ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-[#e3e8f2] bg-white text-slate-400'}`}>
                     {i + 1} · {label}
@@ -3247,22 +3309,22 @@ export default function OrganizacaoPage() {
                 )}
               </div>
               <div className="flex shrink-0 flex-col gap-2 border-t border-[#e3e8f2] bg-[#f9fbfe] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                <button onClick={() => setOnboardingOpen(false)} className={BTN_SECONDARY}>Fechar</button>
-                <div className="flex flex-wrap justify-end gap-2">
+                <button onClick={() => setOnboardingOpen(false)} className={BTN_SECONDARY + ' min-h-[44px] md:min-h-0'}>Fechar</button>
+                <div className="flex flex-wrap justify-end gap-2 [&_button]:flex-1 sm:[&_button]:flex-none">
                   {onboardingStep === 2 && (
-                    <button onClick={() => setOnboardingStep(1)} className={BTN_SECONDARY}>Voltar</button>
+                    <button onClick={() => setOnboardingStep(1)} className={BTN_SECONDARY + ' min-h-[44px] md:min-h-0'}>Voltar</button>
                   )}
                   {onboardingStep === 1 && (
-                    <button onClick={() => { if (!onboardingForm.name.trim()) { toast.error('Informe o nome da organização.'); return; } setOnboardingStep(2); }} className={BTN_PRIMARY_FOOTER}>
+                    <button onClick={() => { if (!onboardingForm.name.trim()) { toast.error('Informe o nome da organização.'); return; } setOnboardingStep(2); }} className={BTN_PRIMARY_FOOTER + ' min-h-[44px] md:min-h-0'}>
                       Continuar <ArrowRight size={15} />
                     </button>
                   )}
                   {onboardingStep === 2 && (
                     <>
-                      <BtnAcao slug="members.manage" onClick={() => void saveOnboarding({ skipAdmin: true })} disabled={onboardingSaving} className={BTN_OUTLINE + ' w-full sm:w-auto'}>
+                      <BtnAcao slug="members.manage" onClick={() => void saveOnboarding({ skipAdmin: true })} disabled={onboardingSaving} className={BTN_OUTLINE + ' w-full sm:w-auto min-h-[44px] md:min-h-0'}>
                         {onboardingSaving ? 'Criando...' : 'Criar sem administrador inicial'}
                       </BtnAcao>
-                      <BtnAcao slug="members.manage" onClick={() => void saveOnboarding()} disabled={onboardingSaving} className={BTN_PRIMARY_FOOTER}>
+                      <BtnAcao slug="members.manage" onClick={() => void saveOnboarding()} disabled={onboardingSaving} className={BTN_PRIMARY_FOOTER + ' min-h-[44px] md:min-h-0'}>
                         {onboardingSaving ? 'Salvando...' : 'Salvar'}
                       </BtnAcao>
                     </>
@@ -3274,8 +3336,8 @@ export default function OrganizacaoPage() {
         )}
 
         {officeOpen && canManageOrganizations && (
-          <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/60 p-3 sm:p-6">
-            <div className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)]">
+          <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto overscroll-contain bg-slate-900/60 p-0 sm:items-center sm:p-6">
+            <div className="flex max-h-[calc(100dvh-1rem)] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl sm:max-h-[calc(100dvh-3rem)] sm:rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl">
               <SynapseModalHeader
                 title={officeEditingId ? 'Editar organização' : 'Nova organização'}
                 description={officeEditingId
@@ -3368,11 +3430,11 @@ export default function OrganizacaoPage() {
                 )}
               </div>
               <div className="sticky bottom-0 z-10 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-4">
-                <button onClick={() => setOfficeOpen(false)} className={BTN_SECONDARY}>
+                <button onClick={() => setOfficeOpen(false)} className={BTN_SECONDARY + ' min-h-[44px] md:min-h-0'}>
                   <X size={16} />
                   Cancelar
                 </button>
-                <BtnAcao slug="members.manage" onClick={() => void saveOffice()} disabled={officeSaving} className={BTN_PRIMARY_FOOTER}>
+                <BtnAcao slug="members.manage" onClick={() => void saveOffice()} disabled={officeSaving} className={BTN_PRIMARY_FOOTER + ' min-h-[44px] md:min-h-0'}>
                   {officeSaving ? 'Salvando…' : 'Salvar'}
                 </BtnAcao>
               </div>
@@ -3381,8 +3443,8 @@ export default function OrganizacaoPage() {
         )}
 
         {ficha360 && (
-          <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/60 p-3 sm:p-6">
-            <div className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)]">
+          <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto overscroll-contain bg-slate-900/60 p-0 sm:items-center sm:p-6">
+            <div className="flex max-h-[calc(100dvh-1rem)] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl sm:max-h-[calc(100dvh-3rem)] sm:rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl">
               <SynapseModalHeader title={`Acessos de ${ficha360.name}`} onClose={() => setFicha360(null)} />
               <div className="min-h-0 flex-1 overflow-auto p-4 sm:p-6">
                 <p className="text-sm text-slate-600">
@@ -3412,7 +3474,7 @@ export default function OrganizacaoPage() {
                         <button
                           type="button"
                           onClick={() => { const alvo = ficha360; setFicha360(null); void openWizard(alvo, org.id) }}
-                          className="min-h-[40px] rounded-lg border border-[#e3e8f2] bg-white px-3 py-1.5 text-xs font-bold text-slate-700 md:min-h-0 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
+                          className="min-h-[44px] rounded-lg border border-[#e3e8f2] bg-white px-3 py-1.5 text-xs font-bold text-slate-700 md:min-h-0 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
                         >
                           Ajustar acesso
                         </button>
@@ -3443,7 +3505,7 @@ export default function OrganizacaoPage() {
                             type="button"
                             disabled={!orgNova}
                             onClick={() => { const alvo = ficha360; const org = orgNova; setFicha360(null); convidarParaOrganizacao(alvo, org) }}
-                            className={`${BTN_PRIMARY_FOOTER} disabled:cursor-not-allowed disabled:opacity-40`}
+                            className={`${BTN_PRIMARY_FOOTER} min-h-[44px] md:min-h-0 disabled:cursor-not-allowed disabled:opacity-40`}
                           >
                             <Plus size={15} /> Abrir convite
                           </button>
@@ -3465,12 +3527,12 @@ export default function OrganizacaoPage() {
         )}
 
         {confirmacao && (
-          <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-slate-900/60 p-3 sm:p-6" role="alertdialog" aria-modal="true" aria-label={confirmacao.titulo}>
-            <div className="my-auto w-full max-w-md overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl">
+          <div className="fixed inset-0 z-[60] flex items-end justify-center overflow-y-auto overscroll-contain bg-slate-900/60 p-0 sm:items-center sm:p-6" role="alertdialog" aria-modal="true" aria-label={confirmacao.titulo}>
+            <div className="max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl border border-[#e3e8f2] bg-white shadow-2xl sm:rounded-2xl">
               <SynapseModalHeader title={confirmacao.titulo} onClose={() => { if (!confirmando) setConfirmacao(null) }} />
               <p className="px-4 py-4 text-sm leading-relaxed text-slate-600 sm:px-6">{confirmacao.mensagem}</p>
-              <div className="flex flex-col-reverse gap-2 border-t border-[#e3e8f2] bg-[#f9fbfe] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end sm:px-6 sm:py-4">
-                <button type="button" disabled={confirmando} onClick={() => setConfirmacao(null)} className={`${BTN_SECONDARY} disabled:cursor-not-allowed disabled:opacity-40`}>
+              <div className="flex flex-col-reverse gap-2 border-t border-[#e3e8f2] bg-[#f9fbfe] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end sm:px-6 sm:py-4 [&_button]:justify-center">
+                <button type="button" disabled={confirmando} onClick={() => setConfirmacao(null)} className={`${BTN_SECONDARY} min-h-[44px] md:min-h-0 disabled:cursor-not-allowed disabled:opacity-40`}>
                   Cancelar
                 </button>
                 <button
@@ -3487,7 +3549,7 @@ export default function OrganizacaoPage() {
                       setConfirmando(false)
                     }
                   }}
-                  className={`${confirmacao.perigo ? 'inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_10px_22px_-10px_rgba(220,38,38,.7)] transition hover:opacity-95' : BTN_PRIMARY_FOOTER} disabled:cursor-not-allowed disabled:opacity-40`}
+                  className={`${confirmacao.perigo ? 'inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_10px_22px_-10px_rgba(220,38,38,.7)] transition hover:opacity-95 md:min-h-0' : BTN_PRIMARY_FOOTER + ' min-h-[44px] md:min-h-0'} disabled:cursor-not-allowed disabled:opacity-40`}
                 >
                   {confirmando ? 'Aguarde…' : confirmacao.confirmarLabel}
                 </button>
@@ -3497,8 +3559,8 @@ export default function OrganizacaoPage() {
         )}
 
         {wizard && (
-          <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/60 p-3 sm:p-6">
-            <div className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)]">
+          <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto overscroll-contain bg-slate-900/60 p-0 sm:items-center sm:p-6">
+            <div className="flex max-h-[calc(100dvh-1rem)] w-full max-w-4xl flex-col overflow-hidden rounded-t-3xl sm:max-h-[calc(100dvh-3rem)] sm:rounded-2xl border border-[#e3e8f2] bg-white shadow-2xl">
               <SynapseModalHeader
                 title={editingMember ? `Gerenciar ${editingMember.name}` : 'Novo usuário — assistente'}
                 onClose={() => setWizard(false)}
@@ -3521,7 +3583,7 @@ export default function OrganizacaoPage() {
                             type="button"
                             onClick={() => void trocarOrganizacaoDaPessoa(org.id)}
                             aria-current={org.id === editingCompanyId ? 'true' : undefined}
-                            className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors md:min-h-0 ${
+                            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors md:min-h-0 ${
                               org.id === editingCompanyId
                                 ? 'border-white bg-white text-[#0b2b3c]'
                                 : 'border-white/25 bg-white/10 text-white hover:bg-white/20'
@@ -3539,7 +3601,7 @@ export default function OrganizacaoPage() {
                   </p>
                 </div>
               )}
-              <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-[#e3e8f2] bg-[#f9fbfe] p-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <div className="ij-tabbar flex shrink-0 gap-1 overflow-x-auto border-b border-[#e3e8f2] bg-[#f9fbfe] p-2">
                 {[
                   { label: 'Quem é', passos: [1] },
                   { label: 'Organização', passos: [2] },
@@ -3554,7 +3616,7 @@ export default function OrganizacaoPage() {
                       type="button"
                       onClick={() => irParaGrupo(i + 1)}
                       aria-current={ativo ? 'step' : undefined}
-                      className={`min-h-[40px] shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-center text-[11px] font-bold transition-colors sm:flex-1 sm:px-3 md:min-h-0 ${
+                      className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-center text-[11px] font-bold transition-colors sm:flex-1 sm:px-3 md:min-h-0 ${
                         ativo ? 'border-blue-200 bg-blue-50 text-blue-700' : concluido ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-[#e3e8f2] bg-white text-slate-400'
                       }`}
                     >
@@ -3597,7 +3659,7 @@ export default function OrganizacaoPage() {
                                 set('password', gerarSenhaForte())
                                 toast.info('Senha forte gerada. Copie e entregue à pessoa por um canal seguro.')
                               }}
-                              className="min-h-[40px] shrink-0 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 md:min-h-0 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
+                              className="min-h-[44px] shrink-0 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 md:min-h-0 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700"
                             >
                               Gerar
                             </button>
@@ -3624,8 +3686,8 @@ export default function OrganizacaoPage() {
                     <div className="rounded-lg border border-[#e3e8f2] bg-slate-50 p-3">
                       <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
                         <label className={SYNAPSE_LABEL} htmlFor="wizard-expiration">Data de Expiração de Acesso</label>
-                        <label className="flex cursor-pointer items-center gap-2">
-                          <input type="checkbox" className="accent-blue-600" checked={form.neverExpires} onChange={e => set('neverExpires', e.target.checked)} />
+                        <label className="flex min-h-[44px] cursor-pointer items-center gap-2 md:min-h-0">
+                          <input type="checkbox" className="h-5 w-5 shrink-0 accent-blue-600" checked={form.neverExpires} onChange={e => set('neverExpires', e.target.checked)} />
                           <span className="text-xs font-medium text-slate-500">Sem validade (não vence)</span>
                         </label>
                       </div>
@@ -3656,7 +3718,7 @@ export default function OrganizacaoPage() {
                             onChange={e => set('maxSessions', Math.max(1, Number(e.target.value) || 1))}
                           />
                         </div>
-                        <label className="flex items-center gap-2 self-end pb-2.5 text-sm text-slate-600">
+                        <label className="flex min-h-[44px] cursor-pointer items-center gap-2 self-end text-sm text-slate-600 md:min-h-0 md:pb-2.5">
                           <input
                             type="checkbox"
                             className="accent-blue-600"
@@ -3690,9 +3752,9 @@ export default function OrganizacaoPage() {
                     ) : (
                       <>
                         <div className="flex flex-wrap gap-2">
-                          <button onClick={() => set('companyMode', 'existing')} className={`flex-1 rounded-lg border px-3 py-2 text-sm sm:flex-none sm:px-4 ${form.companyMode === 'existing' ? 'border-emerald-500 bg-emerald-50' : 'border-[#e3e8f2]'}`}>Organização existente</button>
+                          <button onClick={() => set('companyMode', 'existing')} className={`min-h-[44px] flex-1 rounded-lg border px-3 py-2 text-sm md:min-h-0 sm:flex-none sm:px-4 ${form.companyMode === 'existing' ? 'border-emerald-500 bg-emerald-50' : 'border-[#e3e8f2]'}`}>Organização existente</button>
                           {canManageOrganizations && (
-                          <button onClick={() => set('companyMode', 'new')} className={`flex-1 rounded-lg border px-3 py-2 text-sm sm:flex-none sm:px-4 ${form.companyMode === 'new' ? 'border-emerald-500 bg-emerald-50' : 'border-[#e3e8f2]'}`}>+ Criar organização</button>
+                          <button onClick={() => set('companyMode', 'new')} className={`min-h-[44px] flex-1 rounded-lg border px-3 py-2 text-sm md:min-h-0 sm:flex-none sm:px-4 ${form.companyMode === 'new' ? 'border-emerald-500 bg-emerald-50' : 'border-[#e3e8f2]'}`}>+ Criar organização</button>
                           )}
                         </div>
                         {form.companyMode === 'existing' ? (
@@ -3716,7 +3778,7 @@ export default function OrganizacaoPage() {
                                 {opcoes.map(c => {
                                   const on = loteOrgs.includes(c.id)
                                   return (
-                                    <label key={c.id} className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${on ? 'border-teal-500 bg-teal-50 text-teal-800' : 'border-[#e3e8f2] text-slate-600 hover:bg-[#f6faff]'}`}>
+                                    <label key={c.id} className={`flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors md:min-h-0 ${on ? 'border-teal-500 bg-teal-50 text-teal-800' : 'border-[#e3e8f2] text-slate-600 hover:bg-[#f6faff]'}`}>
                                       <input type="checkbox" checked={on} onChange={() => alternarLote(c.id, form.profileId)} />
                                       <span className="min-w-0 truncate">{c.name}</span>
                                       <span className={`ml-auto rounded-full px-1.5 py-0.5 text-[9px] font-bold ${c.is_demo ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}`}>{c.is_demo ? 'Homologação' : 'Produção'}</span>
@@ -3752,7 +3814,7 @@ export default function OrganizacaoPage() {
                         <label className={SYNAPSE_LABEL}>Nome da organização
                           <input className={SYNAPSE_INPUT} value={form.newCompanyName} onChange={e => set('newCompanyName', e.target.value)} />
                         </label>
-                        <label className="flex items-center gap-2 pb-2 text-sm sm:items-end">
+                        <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm md:min-h-0 sm:items-end sm:pb-2">
                           <input type="checkbox" checked={form.newCompanyDemo} onChange={e => set('newCompanyDemo', e.target.checked)} />
                           É homologação (ambiente de teste)
                         </label>
@@ -3818,10 +3880,10 @@ export default function OrganizacaoPage() {
                               </label>
                             </div>
                             <p className="mt-2 text-[11px] text-slate-500">Depois abra &ldquo;Ajuste avançado&rdquo; e escolha o que este perfil pode fazer.</p>
-                            <button type="button" onClick={() => set('profileMode', 'existing')} className="mt-2 inline-flex min-h-[40px] items-center text-xs font-bold text-blue-700 underline md:min-h-0">Voltar aos perfis prontos</button>
+                            <button type="button" onClick={() => set('profileMode', 'existing')} className="mt-2 inline-flex min-h-[44px] items-center text-xs font-bold text-blue-700 underline md:min-h-0">Voltar aos perfis prontos</button>
                           </div>
                         ) : (
-                          <button type="button" onClick={() => set('profileMode', 'new')} className="inline-flex min-h-[40px] items-center text-xs font-bold text-blue-700 underline md:min-h-0">
+                          <button type="button" onClick={() => set('profileMode', 'new')} className="inline-flex min-h-[44px] items-center text-xs font-bold text-blue-700 underline md:min-h-0">
                             + Criar um perfil novo em vez de usar um pronto
                           </button>
                         )}
@@ -3832,7 +3894,7 @@ export default function OrganizacaoPage() {
 
                 {grupoAtual === 3 && (
                   <details className="rounded-2xl border border-dashed border-[#c9d6ee] bg-[#f9fbfe] p-4">
-                    <summary className="flex min-h-[40px] cursor-pointer items-center text-sm font-bold text-slate-700 md:min-h-0">
+                    <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-bold text-slate-700 md:min-h-0">
                       Ajuste avançado <span className="font-semibold text-slate-400">(só se o perfil pronto não bastar)</span>
                     </summary>
                     <div className="mt-4 space-y-4">
@@ -3841,9 +3903,9 @@ export default function OrganizacaoPage() {
                         <p className="text-sm text-slate-600">Ajuste por pacote no modo simples, ou ação por ação no modo avançado. Isso vale só para esta pessoa, nesta organização.</p>
                         <p className="text-xs text-slate-500">Perfil escolhido: <b className="text-slate-700">{selectedProfile?.name || (form.profileMode === 'new' ? form.newProfileName || 'Perfil novo' : 'Nenhum ainda')}</b></p>
                       </div>
-                      <div className="inline-flex rounded-xl bg-slate-100 p-1 text-sm font-semibold">
-                        <button type="button" onClick={() => setPermMode('simple')} className={`rounded-lg px-3 py-2 ${permMode === 'simple' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>Modo simples</button>
-                        <button type="button" onClick={() => setPermMode('advanced')} className={`rounded-lg px-3 py-2 ${permMode === 'advanced' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>Modo avançado</button>
+                      <div className="flex w-full rounded-xl bg-slate-100 p-1 text-sm font-semibold sm:inline-flex sm:w-auto">
+                        <button type="button" onClick={() => setPermMode('simple')} className={`min-h-[44px] flex-1 rounded-lg px-3 py-2 md:min-h-0 sm:flex-none ${permMode === 'simple' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>Modo simples</button>
+                        <button type="button" onClick={() => setPermMode('advanced')} className={`min-h-[44px] flex-1 rounded-lg px-3 py-2 md:min-h-0 sm:flex-none ${permMode === 'advanced' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>Modo avançado</button>
                       </div>
                     </div>
 
@@ -3863,9 +3925,9 @@ export default function OrganizacaoPage() {
                                 <div className="font-semibold text-slate-900">{pkg.label}</div>
                                 <div className="text-xs text-slate-500">{pkg.description}</div>
                               </div>
-                              <div className="flex flex-wrap gap-2">
+                              <div className="grid grid-cols-3 gap-2 md:flex md:flex-wrap">
                                 {level === 'personalizado' && (
-                              <span className="rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-sm font-semibold text-violet-700">
+                              <span className="col-span-3 inline-flex min-h-[44px] items-center justify-center rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-center text-sm font-semibold text-violet-700 md:col-span-1 md:min-h-0">
                                 Personalizado
                               </span>
                             )}
@@ -3874,7 +3936,7 @@ export default function OrganizacaoPage() {
                                     key={opt.id}
                                     type="button"
                                     onClick={() => applyPackageLevel(pkg, opt.id)}
-                                    className={`rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${level === opt.id ? (opt.id === 'none' ? 'bg-slate-800 text-white' : 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-sm') : 'border border-[#e3e8f2] bg-white text-slate-600 hover:bg-[#f6faff] hover:text-blue-700'}`}
+                                    className={`min-h-[44px] rounded-xl px-2 py-2 text-[13px] font-semibold transition-colors md:min-h-0 sm:px-3 sm:text-sm ${level === opt.id ? (opt.id === 'none' ? 'bg-slate-800 text-white' : 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-sm') : 'border border-[#e3e8f2] bg-white text-slate-600 hover:bg-[#f6faff] hover:text-blue-700'}`}
                                   >
                                     {opt.label}
                                   </button>
@@ -3898,7 +3960,50 @@ export default function OrganizacaoPage() {
                           <span className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-red-700"><span className="inline-block h-2 w-2 rounded-full bg-red-500" /> Exceção: negar</span>
                           <span className="self-center text-slate-400">Clique: efetivo → negar → limpar → permitir. Botão direito: negar.</span>
                         </div>
-                        <div className="syn-scroll -mx-1 overflow-x-auto px-1">
+                        {/* Celular/tablet: um cartão por módulo, ações em grade de toque */}
+                        <div className="space-y-2 lg:hidden">
+                          {MODULES.map(m => (
+                            <div key={m.prefix} className="rounded-xl border border-[#e3e8f2] bg-white p-3">
+                              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                                <b className="text-sm text-slate-800">{m.label}</b>
+                                <span className="ij-break text-[10px] text-slate-400">{m.prefix}</span>
+                              </div>
+                              <p className="mt-1 text-xs leading-relaxed text-slate-600">{moduleEffect(m)}</p>
+                              <div className="mt-2 grid grid-cols-2 gap-1.5">
+                                {m.actions.map(([label, key]) => {
+                                  const inBase = baseKeys.has(key)
+                                  const granted = allow.includes(key)
+                                  const denied = deny.includes(key)
+                                  const effective = (inBase || granted) && !denied
+                                  const stateLabel = denied ? 'Exceção: negar' : granted ? 'Exceção: permitir' : effective ? 'Herdado do perfil' : 'Sem acesso'
+                                  return (
+                                    <button
+                                      key={key}
+                                      type="button"
+                                      onClick={() => cycleKey(key)}
+                                      onContextMenu={e => { e.preventDefault(); cycleKey(key, 'deny') }}
+                                      title={`${label} · ${stateLabel}`}
+                                      aria-label={`${m.label} · ${label}: ${stateLabel}. Toque para alternar.`}
+                                      className={`flex min-h-[44px] items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-bold transition ${
+                                        denied ? 'border-red-200 bg-red-50 text-red-600'
+                                        : granted ? 'border-blue-200 bg-blue-50 text-blue-600'
+                                        : effective ? 'border-emerald-200 bg-emerald-50 text-emerald-600'
+                                        : 'border-[#e3e8f2] bg-slate-50 text-slate-400'
+                                      }`}
+                                    >
+                                      <span className="shrink-0">{denied ? <X size={14} /> : effective ? <Check size={14} /> : '·'}</span>
+                                      <span className="min-w-0">
+                                        <span className="block truncate">{label}</span>
+                                        <span className="block truncate text-[10px] font-semibold opacity-80">{stateLabel}</span>
+                                      </span>
+                                    </button>
+                                  )
+                                })}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="ij-table-wrap syn-scroll -mx-1 hidden overflow-x-auto px-1 lg:block">
                           <table className="w-full min-w-[760px] text-xs">
                             <thead className="text-[10px] uppercase text-slate-500">
                               <tr><th className="p-2 text-left">Módulo</th>{['Visualizar', 'Cadastrar', 'Editar', 'Excluir'].map(a => <th key={a} className="p-2 text-center">{a}</th>)}<th className="p-2 text-left">Efeito</th></tr>
@@ -3923,7 +4028,7 @@ export default function OrganizacaoPage() {
                                           onClick={() => cycleKey(key)}
                                           onContextMenu={e => { e.preventDefault(); cycleKey(key, 'deny') }}
                                           title={`${label} · ${stateLabel}`}
-                                          className={`inline-flex h-10 w-10 items-center justify-center rounded-lg border font-bold transition md:h-7 md:w-7 ${
+                                          className={`inline-flex h-11 w-11 items-center justify-center rounded-lg border font-bold transition md:h-7 md:w-7 ${
                                             denied ? 'border-red-200 bg-red-50 text-red-600'
                                             : granted ? 'border-blue-200 bg-blue-50 text-blue-600'
                                             : effective ? 'border-emerald-200 bg-emerald-50 text-emerald-600'
@@ -3952,7 +4057,7 @@ export default function OrganizacaoPage() {
                               {consistencyWarnings.map(w => (
                                 <div key={w.id} className="flex flex-col gap-1 text-xs text-amber-900/90 sm:flex-row sm:items-center sm:justify-between">
                                   <span>{w.text}</span>
-                                  {w.fix && w.fixLabel && <button type="button" onClick={w.fix} className="inline-flex min-h-[40px] shrink-0 items-center font-semibold text-amber-800 underline md:min-h-0">{w.fixLabel}</button>}
+                                  {w.fix && w.fixLabel && <button type="button" onClick={w.fix} className="inline-flex min-h-[44px] shrink-0 items-center font-semibold text-amber-800 underline md:min-h-0">{w.fixLabel}</button>}
                                 </div>
                               ))}
                             </div>
@@ -4081,7 +4186,7 @@ export default function OrganizacaoPage() {
                     )}
 
                     <details className="rounded-2xl border border-dashed border-[#c9d6ee] bg-[#f9fbfe] p-4">
-                      <summary className="flex min-h-[40px] cursor-pointer items-center text-sm font-bold text-slate-700 md:min-h-0">Prévia do menu que ela vai ver</summary>
+                      <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-bold text-slate-700 md:min-h-0">Prévia do menu que ela vai ver</summary>
                       <div className="mt-3 rounded-xl border border-[#e3e8f2] bg-white p-3">
                         {MENU_KEYS.filter(m => effectiveKeys.includes(m.key)).map(m => (
                           <div key={m.key} className="mb-1 rounded-lg bg-[#f9fbfe] px-3 py-1.5 text-xs font-semibold text-slate-700">{m.label}</div>
@@ -4097,7 +4202,7 @@ export default function OrganizacaoPage() {
 
               </div>
 
-              <div className="flex shrink-0 flex-col gap-2 border-t border-slate-100 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
+              <div className="flex shrink-0 flex-col gap-2 border-t border-slate-100 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
                 <span className="text-xs text-slate-500">
                   {editingMember
                     ? (alteracoesPendentes > 0
@@ -4105,16 +4210,16 @@ export default function OrganizacaoPage() {
                         : 'Nenhuma mudança pendente')
                     : 'Novo usuário'} · Passo {grupoAtual} de 4
                 </span>
-                <div className="flex w-full flex-nowrap items-center justify-end gap-2 sm:w-auto">
-                  <button type="button" onClick={() => irParaGrupo(grupoAtual - 1)} disabled={grupoAtual === 1} className={`${BTN_SECONDARY} disabled:cursor-not-allowed disabled:opacity-40`}>
+                <div className="flex w-full flex-nowrap items-center justify-end gap-2 sm:w-auto [&_button]:flex-1 [&_button]:justify-center sm:[&_button]:flex-none">
+                  <button type="button" onClick={() => irParaGrupo(grupoAtual - 1)} disabled={grupoAtual === 1} className={`${BTN_SECONDARY} min-h-[44px] md:min-h-0 disabled:cursor-not-allowed disabled:opacity-40`}>
                     <ArrowLeft size={15} /> Voltar
                   </button>
                   {grupoAtual < 4 ? (
-                    <button type="button" onClick={() => irParaGrupo(grupoAtual + 1)} className={BTN_PRIMARY_FOOTER}>
+                    <button type="button" onClick={() => irParaGrupo(grupoAtual + 1)} className={BTN_PRIMARY_FOOTER + ' min-h-[44px] md:min-h-0'}>
                       Continuar <ArrowRight size={15} />
                     </button>
                   ) : (
-                    <BtnAcao slug="members.manage" onClick={() => void saveAll()} disabled={saving} className={BTN_PRIMARY_FOOTER}>
+                    <BtnAcao slug="members.manage" onClick={() => void saveAll()} disabled={saving} className={BTN_PRIMARY_FOOTER + ' min-h-[44px] md:min-h-0'}>
                       <Check size={15} /> {saving ? 'Salvando…' : editingMember ? 'Salvar' : 'Criar e convidar'}
                     </BtnAcao>
                   )}

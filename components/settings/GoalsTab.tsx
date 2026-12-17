@@ -92,7 +92,7 @@ export function GoalsTab() {
               <input
                 type="text"
                 id="monthly_revenue"
-                className="focus:ring-blue-500 focus:border-blue-500 block w-full pl-10 sm:text-sm border-slate-300 rounded-md py-2 px-3 border bg-white"
+                className="focus:ring-blue-500 focus:border-blue-500 block min-h-[44px] w-full min-w-0 pl-10 sm:text-sm border-slate-300 rounded-md py-2 px-3 border bg-white md:min-h-0"
                 value={monthlyRevenue}
                 onChange={handleRevenueChange}
                 onBlur={handleRevenueBlur}
@@ -117,7 +117,7 @@ export function GoalsTab() {
               <input
                 type="number"
                 id="win_rate"
-                className="focus:ring-blue-500 focus:border-blue-500 block w-full pl-10 sm:text-sm border-slate-300 rounded-md py-2 px-3 border bg-white"
+                className="focus:ring-blue-500 focus:border-blue-500 block min-h-[44px] w-full min-w-0 pl-10 sm:text-sm border-slate-300 rounded-md py-2 px-3 border bg-white md:min-h-0"
                 value={winRateTarget}
                 onChange={(e) => setWinRateTarget(Number(e.target.value))}
               />
@@ -133,7 +133,7 @@ export function GoalsTab() {
               <input
                 type="number"
                 id="lead_time"
-                className="focus:ring-blue-500 focus:border-blue-500 block w-full pl-10 sm:text-sm border-slate-300 rounded-md py-2 px-3 border bg-white"
+                className="focus:ring-blue-500 focus:border-blue-500 block min-h-[44px] w-full min-w-0 pl-10 sm:text-sm border-slate-300 rounded-md py-2 px-3 border bg-white md:min-h-0"
                 value={leadTimeTarget}
                 onChange={(e) => setLeadTimeTarget(Number(e.target.value))}
               />
@@ -171,7 +171,7 @@ export function GoalsTab() {
           slug="settings.update"
           onClick={handleSave}
           disabled={isSaving}
-          className={BTN_PRIMARY}
+          className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'}
         >
           {isSaving ? (
             <>

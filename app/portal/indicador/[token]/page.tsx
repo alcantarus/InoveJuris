@@ -114,7 +114,7 @@ export default function PortalIndicadorPage() {
         {tab === 'receivables' && <ReceivablesPanel processes={processes} />}
       </main>
 
-      <footer className="mt-8 border-t border-[#d4af37]/15 bg-[#0a1120] py-6 text-slate-400">
+      <footer className="mt-8 border-t border-[#d4af37]/15 bg-[#0a1120] pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 text-slate-400">
         <div className="mx-auto flex w-full max-w-[1180px] flex-wrap items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-2.5">
             <div className="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white">

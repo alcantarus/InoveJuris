@@ -65,7 +65,7 @@ function Pasta({ no, nivel }: { no: NoPasta; nivel: number }) {
         type="button"
         onClick={() => temFilhos && setAberto((v) => !v)}
         aria-expanded={temFilhos ? aberto : undefined}
-        className="flex w-full items-center gap-1.5 rounded-md py-1 pr-1.5 text-left text-[12px] transition-colors hover:bg-[#f2f7fd]"
+        className="flex min-h-[44px] w-full items-center gap-1.5 rounded-md py-1 pr-1.5 text-left text-[12px] transition-colors hover:bg-[#f2f7fd] md:min-h-0"
         style={{ paddingLeft: 6 + nivel * 17 }}
       >
         <ChevronRight
@@ -73,7 +73,7 @@ function Pasta({ no, nivel }: { no: NoPasta; nivel: number }) {
           className={`shrink-0 text-slate-400 transition-transform ${aberto ? 'rotate-90' : ''} ${temFilhos ? '' : 'opacity-0'}`}
         />
         <Folder size={14} className="shrink-0 fill-amber-100 text-amber-500" />
-        <span className={no.tom === 'org' ? 'font-extrabold text-slate-900' : no.tom === 'mod' ? 'font-bold text-[#2b4a73]' : 'text-slate-600'}>
+        <span className={`min-w-0 break-words ${no.tom === 'org' ? 'font-extrabold text-slate-900' : no.tom === 'mod' ? 'font-bold text-[#2b4a73]' : 'text-slate-600'}`}>
           {no.nome}
         </span>
         {no.contagem ? (
@@ -140,7 +140,7 @@ export function StorageTab() {
             type="button"
             onClick={() => void verificar()}
             disabled={carregando}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 transition-colors hover:border-blue-200 hover:text-blue-700 disabled:opacity-50"
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold text-slate-600 transition-colors hover:border-blue-200 hover:text-blue-700 disabled:opacity-50 md:min-h-0 sm:w-auto"
           >
             <RefreshCw size={14} className={carregando ? 'animate-spin' : ''} /> Testar conexão
           </button>
@@ -152,12 +152,12 @@ export function StorageTab() {
           ) : conectado ? (
             <><CheckCircle2 size={18} className="mt-0.5 text-emerald-600" /><div>
               <div className="text-sm font-bold text-slate-900">Drive conectado</div>
-              <div className="text-xs text-slate-500">Pasta raiz: <b className="text-slate-700">{status?.folder?.name || status?.folder?.id}</b></div>
+              <div className="ij-break text-xs text-slate-500">Pasta raiz: <b className="text-slate-700">{status?.folder?.name || status?.folder?.id}</b></div>
             </div></>
           ) : (
             <><AlertTriangle size={18} className="mt-0.5 text-amber-600" /><div>
               <div className="text-sm font-bold text-slate-900">{configurado ? 'Configurado, mas sem conexão' : 'Drive não configurado neste ambiente'}</div>
-              <div className="text-xs text-slate-500">{status?.message || 'Verifique as credenciais e o compartilhamento da pasta.'}</div>
+              <div className="break-words text-xs text-slate-500">{status?.message || 'Verifique as credenciais e o compartilhamento da pasta.'}</div>
             </div></>
           )}
         </div>
@@ -175,7 +175,7 @@ export function StorageTab() {
               <span className="text-[9.5px] font-black uppercase tracking-[.13em] text-slate-400">{k.rotulo}</span>
               <span className={`h-2 w-2 rounded-full ${k.tom === 'ok' ? 'bg-emerald-500' : k.tom === 'warn' ? 'bg-amber-500' : 'bg-blue-500'}`} />
             </div>
-            <div className="mt-2 truncate text-lg font-black tracking-tight text-slate-900">{k.valor}</div>
+            <div className="mt-2 break-words text-lg font-black tracking-tight text-slate-900">{k.valor}</div>
             <div className="text-[11px] text-slate-500">{k.nota}</div>
           </div>
         ))}
@@ -209,7 +209,7 @@ export function StorageTab() {
             <div className="mx-auto mb-2 grid h-10 w-10 place-items-center rounded-xl bg-[#eef4fb] text-[#2563eb]"><ShieldCheck size={18} /></div>
             <div className="text-[13px] font-bold text-slate-800">Verificar acesso ao Drive</div>
             <p className="mt-0.5 text-[11px] text-slate-500">Autentica, lê a pasta raiz e confere as permissões</p>
-            <button type="button" onClick={() => void verificar()} className="mt-3 rounded-lg bg-white px-3 py-1.5 text-[11px] font-bold text-slate-600 shadow-sm ring-1 ring-[#e3e8f2] transition-colors hover:text-blue-700">
+            <button type="button" onClick={() => void verificar()} className="mt-3 inline-flex min-h-[44px] items-center rounded-lg bg-white px-4 py-1.5 text-[11px] font-bold text-slate-600 shadow-sm ring-1 ring-[#e3e8f2] transition-colors hover:text-blue-700 md:min-h-0">
               Testar agora
             </button>
           </div>

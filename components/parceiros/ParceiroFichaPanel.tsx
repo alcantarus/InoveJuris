@@ -33,9 +33,9 @@ import { RoleBadges } from './ParceirosPage'
 // brancos de raio 16–18px, borda #e3e8f2 e sombra suave — o mesmo vocabulário
 // visual da aba Indicador.
 // ---------------------------------------------------------------------------
-const INPUT = 'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10'
-const BTN = 'inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold md:min-h-0 text-slate-600 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700 disabled:opacity-50'
-const BTN_PRIMARY = 'inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition hover:from-blue-700 hover:to-cyan-600 disabled:opacity-50'
+const INPUT = 'min-h-[44px] md:min-h-0 w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10'
+const BTN = 'inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-xs font-bold md:min-h-0 text-slate-600 transition-colors hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700 disabled:opacity-50'
+const BTN_PRIMARY = 'min-h-[44px] md:min-h-0 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition hover:from-blue-700 hover:to-cyan-600 disabled:opacity-50'
 const CARD = 'relative overflow-hidden rounded-[18px] border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]'
 const LABEL = 'text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
 const TABLE_HEAD = 'border-b border-[#dfe8f3] bg-gradient-to-b from-[#f9fbfe] to-[#f3f7fb] text-left text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#6f83a0]'
@@ -112,11 +112,11 @@ function KpiCard({ icon: Icon, label, value, sub, accent = 'from-blue-600 to-cya
   icon: React.ElementType; label: string; value: React.ReactNode; sub?: React.ReactNode; accent?: string
 }) {
   return (
-    <div className={`${CARD} p-4`}>
+    <div className={`${CARD} min-w-0 p-3 sm:p-4`}>
       <span className={`absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r ${accent}`} />
       <p className={`flex items-center gap-1.5 ${LABEL}`}><Icon size={13} className="text-blue-600" /> {label}</p>
-      <p className="mt-1.5 break-words text-xl font-extrabold tracking-tight text-slate-900">{value}</p>
-      {sub && <p className="mt-1 text-xs text-slate-500">{sub}</p>}
+      <p className="ij-break mt-1.5 text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">{value}</p>
+      {sub && <p className="ij-break mt-1 text-xs text-slate-500">{sub}</p>}
     </div>
   )
 }
@@ -152,7 +152,7 @@ function Field({ label, children, className = '' }: { label: string; children: R
   return (
     <div className={`min-w-0 rounded-2xl border border-[#e8eef5] bg-[#f9fbfe] px-3.5 py-3 ${className}`}>
       <dt className={LABEL}>{label}</dt>
-      <dd className="mt-1 break-words text-sm font-semibold text-slate-800">{children}</dd>
+      <dd className="ij-break mt-1 text-sm font-semibold text-slate-800">{children}</dd>
     </div>
   )
 }
@@ -317,8 +317,8 @@ export function ParceiroFichaPanel({ clientId, tab: controlledTab, onTabsChange,
 
       {/* Cabeçalho: identidade, selos de papel e ações de papel */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="flex min-w-0 items-start gap-4">
-          <div aria-hidden="true" className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-xl font-extrabold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)]">
+        <div className="flex min-w-0 items-start gap-3 sm:gap-4">
+          <div aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-lg sm:h-14 sm:w-14 sm:text-xl font-extrabold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,.55)]">
             {initials(p.name)}
           </div>
           <div className="min-w-0">
@@ -340,7 +340,7 @@ export function ParceiroFichaPanel({ clientId, tab: controlledTab, onTabsChange,
             </div>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2 lg:justify-end">
+        <div className="flex flex-wrap gap-2 max-sm:[&>button]:flex-1 lg:justify-end">
           {!p.roles.includes('indicador') && <button disabled={busy} className={BTN} onClick={() => act(() => makeIndicator(p, user?.id ?? null), 'Agora também é indicador — comissão e portal na aba Indicador.')}><Plus size={14} /> Tornar indicador</button>}
           {!p.roles.includes('cliente') && <button disabled={busy} className={BTN} onClick={() => act(() => grantRole(clientId, 'cliente'), 'Agora também é cliente, sem recadastro.')}><Plus size={14} /> Tornar cliente</button>}
           {!p.roles.includes('fornecedor') && <button disabled={busy} className={BTN} onClick={() => act(() => grantRole(clientId, 'fornecedor'), 'Papel de fornecedor concedido.')}><Plus size={14} /> Tornar fornecedor</button>}
@@ -362,10 +362,10 @@ export function ParceiroFichaPanel({ clientId, tab: controlledTab, onTabsChange,
       {/* Barra única de abas da ficha (injetada pela página) ou, sem ela,
           as abas por papel do próprio painel. */}
       {tabBar ?? (
-      <div role="tablist" aria-label="Abas da ficha" className="syn-scroll mt-5 flex overflow-x-auto rounded-2xl border border-[#e3e8f2] bg-white p-1.5 shadow-[0_2px_6px_rgba(20,35,70,.04)]">
+      <div role="tablist" aria-label="Abas da ficha" className="syn-scroll ij-tabbar mt-5 flex max-w-full overflow-x-auto rounded-2xl border border-[#e3e8f2] bg-white p-1.5 shadow-[0_2px_6px_rgba(20,35,70,.04)]">
         {tabs.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-            className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-xs font-bold transition-all ${tab === t.id ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]' : 'text-slate-500 hover:bg-[#f6faff] hover:text-blue-700'}`}>
+            className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2.5 md:min-h-0 text-xs font-bold transition-all ${tab === t.id ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]' : 'text-slate-500 hover:bg-[#f6faff] hover:text-blue-700'}`}>
             <t.icon size={15} /> {t.label}
             {typeof t.count === 'number' && (
               <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold leading-none ${tab === t.id ? 'bg-white/25 text-white' : 'bg-[#edf5ff] text-blue-700'}`}>{t.count}</span>
@@ -482,7 +482,7 @@ function ClienteTab({ p, extras }: { p: Parceiro; extras: FichaExtras | null }) 
             text="Quando um contrato for firmado com este cliente, ele aparece aqui com data, valor e situação." />
         ) : (
           <>
-            <div className="syn-scroll hidden overflow-x-auto xl:block">
+            <div className="syn-scroll ij-table-wrap hidden min-w-0 overflow-x-auto xl:block">
               <table className="w-full min-w-[760px] border-collapse text-left">
                 <thead>
                   <tr className={TABLE_HEAD}>
@@ -568,7 +568,7 @@ function ClienteTab({ p, extras }: { p: Parceiro; extras: FichaExtras | null }) 
             text="Quando um processo for vinculado a este cliente, ele aparece aqui com número, área e situação." />
         ) : (
           <>
-            <div className="syn-scroll hidden overflow-x-auto xl:block">
+            <div className="syn-scroll ij-table-wrap hidden min-w-0 overflow-x-auto xl:block">
               <table className="w-full min-w-[760px] border-collapse text-left">
                 <thead>
                   <tr className={TABLE_HEAD}>
@@ -661,7 +661,7 @@ function FornecedorTab({ p, extras, clientId, onMsg }: {
             text="Este fornecedor não tem contas a pagar no momento." />
         ) : (
           <>
-            <div className="syn-scroll hidden overflow-x-auto xl:block">
+            <div className="syn-scroll ij-table-wrap hidden min-w-0 overflow-x-auto xl:block">
               <table className="w-full min-w-[640px] border-collapse text-left">
                 <thead>
                   <tr className={TABLE_HEAD}>
@@ -722,7 +722,7 @@ function GuardianCard({ name, href, relationship, guardianshipType, validUntil, 
         {initials(name)}
       </span>
       <div className="min-w-0">
-        <Link className="break-words font-extrabold text-slate-900 underline-offset-2 hover:text-blue-700 hover:underline" href={href}>{name}</Link>
+        <Link className="ij-break inline-flex min-h-[44px] items-center font-extrabold text-slate-900 underline-offset-2 hover:text-blue-700 hover:underline md:min-h-0" href={href}>{name}</Link>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           <span className="syn-pill border border-violet-200 bg-violet-50 text-violet-700">{relationship || 'responsável legal'}</span>
           {isPrimary && <span className="syn-pill border border-blue-200 bg-blue-50 text-blue-700">Principal</span>}
@@ -945,7 +945,7 @@ function ResponsavelTab({ p, custody, waiver, setWaiver, swap, setSwap, busy, cl
                 <input id="swap-reason" required className={INPUT} placeholder="Ex.: mudança de guarda, falecimento" value={swap.reason} onChange={(e) => setSwap({ ...swap, reason: e.target.value })} />
               </div>
             </div>
-            <button disabled={busy || (swap.mode === 'existing' && !swap.selected)} className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2.5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(124,58,237,.55)] disabled:opacity-50">
+            <button disabled={busy || (swap.mode === 'existing' && !swap.selected)} className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2.5 sm:w-auto text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(124,58,237,.55)] disabled:opacity-50">
               {busy && <Loader2 size={15} className="animate-spin" />}
               {swap.mode === 'existing' ? 'Vincular como responsável' : 'Salvar novo responsável'}
             </button>
@@ -1009,7 +1009,7 @@ function HistoricoTab({ p }: { p: Parceiro }) {
                   <CalendarDays size={13} className="text-slate-400" />
                   Desde {formatDateOnlyBR(h.validFrom)}
                   {h.validUntil ? <> até {formatDateOnlyBR(h.validUntil)}</> : <> até hoje</>}
-                  {h.source && <span className="syn-pill border border-blue-200 bg-[#edf5ff] text-blue-700">Origem: {h.source}</span>}
+                  {h.source && <span className="syn-pill ij-break max-w-full border border-blue-200 bg-[#edf5ff] text-blue-700">Origem: {h.source}</span>}
                 </p>
               </div>
             </li>
@@ -1041,7 +1041,7 @@ function SupplierForm({ clientId, initialServices, initialPix, onMsg }: { client
           <label className={`${LABEL} mb-1.5 block`} htmlFor="supplier-pix">Chave PIX</label>
           <input id="supplier-pix" className={INPUT} placeholder="CPF, e-mail, telefone ou chave aleatória" value={pix} onChange={(e) => setPix(e.target.value)} />
         </div>
-        <button className={`${BTN_PRIMARY} px-5`} type="submit">Salvar</button>
+        <button className={`${BTN_PRIMARY} w-full px-5 sm:w-auto`} type="submit">Salvar</button>
       </div>
     </form>
   )
@@ -1111,7 +1111,7 @@ function DadosForm({ p, userId, onSaved }: { p: Parceiro; userId: number | null;
         {field('city', 'Cidade')}
         {field('uf', 'UF', 'text', 'SP')}
       </div>
-      <button type="submit" disabled={saving} className={`${BTN_PRIMARY} mt-4`}>
+      <button type="submit" disabled={saving} className={`${BTN_PRIMARY} mt-4 w-full sm:w-auto`}>
         {saving && <Loader2 size={15} className="animate-spin" />}
         {saving ? 'Salvando…' : 'Salvar dados'}
       </button>
@@ -1127,7 +1127,7 @@ const formatDateTimeBR = (value?: string | null) =>
 const MobileField = ({ label, children, className = '' }: { label: string; children: React.ReactNode; className?: string }) => (
   <div className={`min-w-0 ${className}`}>
     <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{label}</div>
-    <div className="mt-0.5 min-w-0 break-words text-sm text-slate-700">{children}</div>
+    <div className="ij-break mt-0.5 min-w-0 text-sm text-slate-700">{children}</div>
   </div>
 )
 
@@ -1244,7 +1244,7 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
         <span className="flex flex-wrap items-center gap-2">
           {payments.length > 0 && (
             <button type="button" onClick={() => setExpanded(expanded === contract.id ? null : contract.id)}
-              className="inline-flex min-h-[40px] items-center gap-1 text-xs font-semibold text-blue-700 hover:underline md:min-h-0">
+              className="inline-flex min-h-[44px] items-center gap-1 text-xs font-semibold text-blue-700 hover:underline md:min-h-0">
               <ChevronDown size={14} className={expanded === contract.id ? 'rotate-180 transition-transform' : 'transition-transform'} />
               Histórico ({payments.length})
             </button>
@@ -1253,7 +1253,7 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
             title="Marcação manual de controle. Não altera saldo nem pagamentos — quem manda no saldo é o registro de pagamento."
             onClick={() => void run(`paid-${contract.id}`, () => toggleCommissionPaid(contract.id, row.commissionPaid),
               row.commissionPaid ? 'Marcação manual removida.' : 'Comissão marcada como paga (marcação manual).')}
-            className="inline-flex min-h-[40px] items-center text-xs font-semibold text-slate-500 underline-offset-2 hover:text-blue-700 hover:underline disabled:opacity-40 md:min-h-0">
+            className="inline-flex min-h-[44px] items-center text-xs font-semibold text-slate-500 underline-offset-2 hover:text-blue-700 hover:underline disabled:opacity-40 md:min-h-0">
             {row.commissionPaid ? 'Desmarcar paga (manual)' : 'Marcar como paga (manual)'}
           </BtnAcao>
         </span>
@@ -1267,7 +1267,7 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
         <li key={payment.id} className="flex flex-wrap items-baseline gap-x-3 py-2 text-sm">
           <span className="font-semibold text-slate-800">{money(Number(payment.amount_paid || 0))}</span>
           <span className="text-slate-500">{formatDateTimeBR(payment.created_at)}</span>
-          {payment.description && <span className="text-slate-600">— {payment.description}</span>}
+          {payment.description && <span className="ij-break min-w-0 text-slate-600">— {payment.description}</span>}
         </li>
       ))}
     </ul>
@@ -1291,7 +1291,7 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
           </div>
         </div>
 
-        <label className="flex min-h-[40px] cursor-pointer flex-wrap items-center gap-2 text-sm font-semibold text-slate-600 md:min-h-0">
+        <label className="flex min-h-[44px] cursor-pointer flex-wrap items-center gap-2 text-sm font-semibold text-slate-600 md:min-h-0">
           <input type="checkbox" checked={onlyBalance} onChange={(e) => setOnlyBalance(e.target.checked)}
             className="h-4 w-4 rounded border-slate-300 accent-blue-600" />
           Só com saldo a pagar
@@ -1299,7 +1299,7 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
         </label>
 
         <div className="overflow-hidden rounded-xl border border-[#e3e8f2] bg-white">
-          <div className="syn-scroll hidden overflow-x-auto xl:block">
+          <div className="syn-scroll ij-table-wrap hidden min-w-0 overflow-x-auto xl:block">
             <table className="hidden w-full min-w-[800px] border-collapse text-left xl:table">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -1387,9 +1387,9 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
               Um link permanente que o indicador pode usar para consultar suas comissões a qualquer momento.
             </p>
             {currentFixed ? (
-              <div className="mb-3 flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
+              <div className="mb-3 flex flex-col gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
                 <span className="text-sm font-semibold text-emerald-800">Link fixo ativo desde {formatDateBR(currentFixed.created_at)}</span>
-                <span className="shrink-0 text-right text-[11px] font-medium leading-tight text-emerald-700">
+                <span className="text-[11px] font-medium leading-tight text-emerald-700 sm:shrink-0 sm:text-right">
                   Por segurança, o link só pode<br />ser copiado ao gerar um novo
                 </span>
               </div>
@@ -1399,7 +1399,7 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
               </p>
             )}
             <BtnAcao slug="indicators.update" type="button" disabled={busy || working} onClick={newFixedLink}
-              className="flex min-h-[40px] w-full items-center justify-center gap-2 rounded-lg border border-blue-200 bg-white px-4 py-2 font-medium text-blue-700 md:min-h-0 transition-colors hover:bg-[#f6faff] disabled:cursor-not-allowed disabled:opacity-40">
+              className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-blue-200 bg-white px-4 py-2 font-medium text-blue-700 md:min-h-0 transition-colors hover:bg-[#f6faff] disabled:cursor-not-allowed disabled:opacity-40">
               {workingKey === 'fixed-link' ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />}
               Gerar Novo Link Fixo
             </BtnAcao>
@@ -1415,13 +1415,13 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
             </p>
             <div className="flex gap-2">
               <select aria-label="Validade do link temporário" value={tempHours} onChange={(e) => setTempHours(e.target.value)}
-                className="min-h-[40px] min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm md:min-h-0 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500">
+                className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm md:min-h-0 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500">
                 <option value="24">24 Horas</option>
                 <option value="48">48 Horas</option>
                 <option value="168">7 Dias</option>
               </select>
               <BtnAcao slug="indicators.update" type="button" disabled={busy || working} onClick={newTempLink}
-                className="flex min-h-[40px] items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-blue-600 px-4 py-2 font-medium text-white md:min-h-0 transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40">
+                className="flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-blue-600 px-4 py-2 font-medium text-white md:min-h-0 transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40">
                 {workingKey === 'temp-link' ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
                 Gerar
               </BtnAcao>
@@ -1438,7 +1438,7 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
               </span>
             </p>
             <button type="button" onClick={() => void copyLink(lastGeneratedLink.token)}
-              className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-sm font-bold text-white md:min-h-0 transition-colors hover:bg-blue-700">
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-sm font-bold text-white md:min-h-0 transition-colors hover:bg-blue-700">
               <Copy size={15} /> Copiar link
             </button>
           </div>
@@ -1448,7 +1448,7 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
           <div className="mb-3 flex items-center justify-between gap-3">
             <h4 className="font-semibold text-slate-800">Links Gerados</h4>
             <button type="button" onClick={() => void refreshTokens()}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 md:min-h-0 transition-colors hover:bg-[#f6faff] hover:text-blue-700">
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 md:min-h-0 transition-colors hover:bg-[#f6faff] hover:text-blue-700">
               <RefreshCw size={14} /> Atualizar
             </button>
           </div>
@@ -1486,13 +1486,13 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
                         <td className="px-2.5 py-3 text-right align-top">
                           <div className="flex items-center justify-end gap-1">
                             <button type="button" disabled title="Por segurança, o link só pode ser copiado ao gerar. Gere um novo link para copiar."
-                              className="grid h-10 w-10 cursor-not-allowed place-items-center rounded text-slate-300 md:h-auto md:w-auto md:p-1.5">
+                              className="grid h-11 w-11 cursor-not-allowed place-items-center rounded text-slate-300 md:h-auto md:w-auto md:p-1.5">
                               <Copy size={16} />
                             </button>
                             <BtnAcao slug="indicators.update" type="button" disabled={busy || working}
                               onClick={() => toggleToken(token)}
                               title={token.is_active ? 'Revogar Acesso' : 'Reativar Acesso'}
-                              className={`grid h-10 w-10 place-items-center rounded transition-colors disabled:cursor-not-allowed disabled:opacity-40 md:h-auto md:w-auto md:p-1.5 ${token.is_active ? 'text-slate-500 hover:bg-red-50 hover:text-red-600' : 'text-slate-500 hover:bg-emerald-50 hover:text-emerald-600'}`}>
+                              className={`grid h-11 w-11 place-items-center rounded transition-colors disabled:cursor-not-allowed disabled:opacity-40 md:h-auto md:w-auto md:p-1.5 ${token.is_active ? 'text-slate-500 hover:bg-red-50 hover:text-red-600' : 'text-slate-500 hover:bg-emerald-50 hover:text-emerald-600'}`}>
                               {workingKey === `token-${token.id}`
                                 ? <Loader2 size={16} className="animate-spin" />
                                 : token.is_active ? <PowerOff size={16} /> : <Power size={16} />}
@@ -1531,13 +1531,13 @@ function IndicadorTab({ p, extras, totals, busy, onMsg, onReload }: {
                     <MobileField label="Ações">
                       <div className="grid grid-cols-2 gap-2">
                         <button type="button" disabled title="Por segurança, o link só pode ser copiado ao gerar. Gere um novo link para copiar."
-                          className="flex min-h-[40px] cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-slate-50 px-2 py-2 text-xs font-medium text-slate-400">
+                          className="flex min-h-[44px] cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-slate-50 px-2 py-2 text-xs font-medium text-slate-400">
                           <Copy size={16} className="shrink-0" /> Copiar ao gerar
                         </button>
                         <BtnAcao slug="indicators.update" type="button" disabled={busy || working}
                           onClick={() => toggleToken(token)}
                           title={token.is_active ? 'Revogar Acesso' : 'Reativar Acesso'}
-                          className={`flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-slate-50 px-2 py-2 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${token.is_active ? 'text-slate-600 hover:bg-red-50 hover:text-red-600' : 'text-slate-600 hover:bg-emerald-50 hover:text-emerald-600'}`}>
+                          className={`flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-slate-50 px-2 py-2 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${token.is_active ? 'text-slate-600 hover:bg-red-50 hover:text-red-600' : 'text-slate-600 hover:bg-emerald-50 hover:text-emerald-600'}`}>
                           {workingKey === `token-${token.id}`
                             ? <Loader2 size={16} className="shrink-0 animate-spin" />
                             : token.is_active ? <PowerOff size={16} className="shrink-0" /> : <Power size={16} className="shrink-0" />}
@@ -1572,19 +1572,19 @@ function CommissionPaymentFields({ contractId, balance, money, disabled, submitt
   return (
     <span className="flex flex-wrap items-center gap-2">
       <input aria-label={`Valor do pagamento do contrato ${contractId}`} inputMode="decimal"
-        className={`${INPUT} min-h-[40px] w-32 min-w-0 flex-1 basis-28 md:min-h-0`} placeholder="Valor (R$)" value={value} disabled={disabled}
+        className={`${INPUT} min-h-[44px] w-32 min-w-0 flex-1 basis-28 md:min-h-0`} placeholder="Valor (R$)" value={value} disabled={disabled}
         onChange={(e) => setValue(e.target.value)} />
       <button type="button" disabled={disabled} onClick={() => setValue(brlInputValue(balance))}
         title={`Preencher com o saldo inteiro (${money(balance)})`}
-        className="min-h-[40px] rounded-xl border border-blue-200 px-2.5 py-2 text-xs font-bold text-blue-700 md:min-h-0 transition-colors hover:bg-[#f6faff] disabled:opacity-40">
+        className="min-h-[44px] rounded-xl border border-blue-200 px-2.5 py-2 text-xs font-bold text-blue-700 md:min-h-0 transition-colors hover:bg-[#f6faff] disabled:opacity-40">
         Saldo inteiro
       </button>
       <input aria-label={`Descrição do pagamento do contrato ${contractId}`}
-        className={`${INPUT} min-h-[40px] w-44 min-w-0 flex-1 basis-36 md:min-h-0`} placeholder="Descrição (opcional)" value={description} disabled={disabled}
+        className={`${INPUT} min-h-[44px] w-44 min-w-0 flex-1 basis-36 md:min-h-0`} placeholder="Descrição (opcional)" value={description} disabled={disabled}
         onChange={(e) => setDescription(e.target.value)} />
       <BtnAcao slug="indicators.update" type="button" disabled={disabled || !!check.error}
         onClick={() => { onPay(value, description); setValue(''); setDescription('') }}
-        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-2 text-xs font-bold text-white disabled:opacity-40 md:min-h-0">
+        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-2 text-xs font-bold text-white disabled:opacity-40 md:min-h-0">
         {submitting && <Loader2 size={14} className="animate-spin" />}
         {submitting ? 'Registrando…' : 'Registrar pagamento'}
       </BtnAcao>

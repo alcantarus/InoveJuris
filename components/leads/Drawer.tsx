@@ -33,7 +33,7 @@ export function Drawer({ isOpen, onClose, title, children, footer }: DrawerProps
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
             className="fixed inset-y-0 right-0 z-[101] flex w-full flex-col bg-white shadow-2xl sm:max-w-md"
           >
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 p-4 sm:p-5">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 p-4 pt-[max(1rem,env(safe-area-inset-top))] sm:p-5">
               <h3 className="flex min-w-0 items-center gap-2.5 text-lg font-extrabold leading-tight tracking-tight text-slate-900">
                 <span className="h-5 w-1 shrink-0 rounded-full bg-gradient-to-b from-blue-600 to-cyan-500" />
                 <span className="truncate">{title}</span>

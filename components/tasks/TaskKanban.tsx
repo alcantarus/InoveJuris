@@ -68,7 +68,7 @@ function SortableColumn({ column, tasks, onAddTask, onRename, onDelete, onEditTa
 
   return (
     <motion.div ref={setNodeRef} style={{ ...style, borderTop: `6px solid ${column.color}` }} className={cn(
-      "w-[min(280px,82vw)] shrink-0 snap-start p-4 rounded-2xl border min-h-[400px] bg-white border-slate-200 shadow-sm group/column",
+      "w-[min(280px,80vw)] shrink-0 snap-start p-4 rounded-2xl border min-h-[400px] bg-white border-slate-200 shadow-sm group/column",
       isDragging ? "shadow-xl" : ""
     )}
     initial={{ opacity: 0, y: 20 }}
@@ -583,7 +583,7 @@ export default function TaskKanban() {
           </SortableContext>
           <BtnAcao slug="tasks.update" type="button"
             onClick={() => addColumn('Nova Coluna')}
-            className="w-[min(280px,82vw)] shrink-0 snap-start p-4 rounded-2xl border-2 border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-500 hover:border-blue-400 hover:text-blue-600 transition-all duration-200 hover:bg-blue-50 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-[min(280px,80vw)] min-h-[44px] shrink-0 snap-start p-4 rounded-2xl border-2 border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-500 hover:border-blue-400 hover:text-blue-600 transition-all duration-200 hover:bg-blue-50 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Plus size={24} className="mr-2" /> Adicionar Coluna
           </BtnAcao>
@@ -717,7 +717,7 @@ export default function TaskKanban() {
                   key={color}
                   onClick={() => setTempColor(color)}
                   className={cn(
-                    "h-10 w-10 rounded-full transition-transform sm:h-8 sm:w-8",
+                    "h-11 w-11 rounded-full transition-transform sm:h-8 sm:w-8",
                     tempColor === color ? "scale-125 ring-2 ring-offset-2 ring-slate-400" : "hover:scale-110"
                   )}
                   style={{ backgroundColor: color }}
@@ -755,9 +755,9 @@ export default function TaskKanban() {
             </div>
           ) : (
             completedTasks.map(task => (
-              <div key={task.id} className="p-4 bg-slate-50 rounded-xl border border-slate-200 flex justify-between items-center">
-                <div>
-                  <p className="font-medium text-slate-800 line-through opacity-70">{task.title}</p>
+              <div key={task.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <div className="min-w-0">
+                  <p className="break-words font-medium text-slate-800 line-through opacity-70">{task.title}</p>
                   {(task.due_date || task.scheduled_time) && (
                     <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
                       <Clock size={12} /> {task.due_date ? task.due_date.split('-').reverse().join('/') : ''} {task.scheduled_time ? `às ${task.scheduled_time.substring(0,5)}` : ''}

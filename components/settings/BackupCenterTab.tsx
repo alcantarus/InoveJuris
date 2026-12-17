@@ -1146,7 +1146,7 @@ export function BackupCenterTab() {
               </span>
             </div>
             <div className="mt-3 text-2xl font-bold">Último backup completo</div>
-            <div className="mt-1 break-words text-slate-300">
+            <div className="ij-break mt-1 text-slate-300">
               {heroDate ? `${fmtDate(heroDate)}${heroFile ? ` · ${heroFile}` : ''}` : 'Nenhum backup realizado ainda'}
             </div>
             <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
@@ -1337,13 +1337,13 @@ export function BackupCenterTab() {
 
                 <div className="mt-4 flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
                   <div className="text-xs text-slate-500">
-                    Padrão: <span className="font-mono text-slate-700">backup-DD-MM-AAAA-HH-mm-completo.dump.enc</span>
+                    Padrão: <span className="ij-break font-mono text-slate-700">backup-DD-MM-AAAA-HH-mm-completo.dump.enc</span>
                   </div>
                   <BtnAcao
                     slug="backup.create"
                     onClick={requestBackup}
                     disabled={!canManage || requesting || request?.status === 'pending' || request?.status === 'running'}
-                    className={BTN_PRIMARY}
+                    className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'}
                   >
                     {requesting || request?.status === 'pending' || request?.status === 'running' ? (
                       <Loader2 size={16} className="animate-spin" />
@@ -1430,7 +1430,7 @@ export function BackupCenterTab() {
                 <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-[#e3e8f2]">
                   <div>
                     <div className="font-semibold text-sm">Google Drive</div>
-                    <div className="text-xs text-slate-500 truncate max-w-[180px]">
+                    <div className="ij-break text-xs text-slate-500">
                       {drive?.connected ? drive?.folder || 'InoveJuris/Backups' : 'não conectado'}
                     </div>
                   </div>
@@ -1442,7 +1442,7 @@ export function BackupCenterTab() {
                 <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-[#e3e8f2]">
                   <div>
                     <div className="font-semibold text-sm">Cópia local</div>
-                    <div className="text-xs text-slate-500 truncate max-w-[180px]">
+                    <div className="ij-break text-xs text-slate-500">
                       {localCopy?.file ? `${localCopy.file} · ${fmtBytes(localCopy.size)}` : 'aguardando agente'}
                     </div>
                   </div>
@@ -1458,7 +1458,7 @@ export function BackupCenterTab() {
                     </div>
                     <div className="text-xs text-amber-700 mt-1 space-y-0.5">
                       {storageWarnings.slice(0, 3).map((warning, index) => (
-                        <div key={index} className="truncate">
+                        <div key={index} className="ij-break">
                           {warning}
                         </div>
                       ))}
@@ -1487,7 +1487,7 @@ export function BackupCenterTab() {
               </div>
               <button
                 onClick={() => setTab('historico')}
-                className={BTN_SECONDARY_SM}
+                className={BTN_SECONDARY_SM + ' min-h-[44px] md:min-h-0'}
               >
                 Ver todos
               </button>
@@ -1601,7 +1601,7 @@ export function BackupCenterTab() {
                     onChange={(event) =>
                       setPref({ retry_limit: Number(event.target.value) || 1 })
                     }
-                    className="ml-auto w-16 rounded-lg border border-[#e3e8f2] px-2 py-1 text-sm"
+                    className="ml-auto min-h-[44px] w-20 shrink-0 rounded-lg border border-[#e3e8f2] px-2 py-1 text-sm md:min-h-0 md:w-16"
                   />
                 </label>
               </div>
@@ -1622,7 +1622,7 @@ export function BackupCenterTab() {
                       onChange={(event) => setEmailDraft(event.target.value)}
                       onBlur={() => setPref({ alert_email: emailDraft })}
                       placeholder="vazio = usa o e-mail do SMTP"
-                      className="w-full rounded-xl border border-[#e3e8f2] pl-9 pr-3 py-2.5 text-sm"
+                      className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] pl-9 pr-3 py-2.5 text-sm md:min-h-0"
                     />
                   </div>
                 </div>
@@ -1633,7 +1633,7 @@ export function BackupCenterTab() {
                   slug="backup.create"
                   onClick={requestBackup}
                   disabled={!canManage || requesting || request?.status === 'pending' || request?.status === 'running'}
-                  className={BTN_PRIMARY}
+                  className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'}
                 >
                   {requesting || request?.status === 'pending' || request?.status === 'running' ? (
                     <Loader2 size={16} className="animate-spin" />
@@ -1644,7 +1644,7 @@ export function BackupCenterTab() {
                 </BtnAcao>
                 <button
                   onClick={() => setTab('historico')}
-                  className={BTN_OUTLINE}
+                  className={BTN_OUTLINE + ' min-h-[44px] md:min-h-0'}
                 >
                   Ver último resultado
                 </button>
@@ -1769,7 +1769,7 @@ export function BackupCenterTab() {
                 <select
                   value={kitSource}
                   onChange={(event) => setKitSource(event.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#e3e8f2] px-2 py-2 text-xs"
+                  className="mt-1 min-h-[44px] w-full min-w-0 rounded-lg border border-[#e3e8f2] px-2 py-2 text-xs md:min-h-0"
                 >
                   <option value="">Último backup disponível</option>
                   {history
@@ -1807,7 +1807,7 @@ export function BackupCenterTab() {
                   slug="backup.create"
                   onClick={() => generateKit()}
                   disabled={!canManage || kitLoading || kit?.status === 'pending' || kit?.status === 'running'}
-                  className={BTN_PRIMARY + ' mt-3 w-full'}
+                  className={BTN_PRIMARY + ' mt-3 w-full min-h-[44px] md:min-h-0'}
                 >
                   {kitLoading ? <Loader2 size={15} className="animate-spin" /> : <FileArchive size={15} />}
                   Gerar kit (.zip) e enviar ao Drive
@@ -1833,7 +1833,7 @@ export function BackupCenterTab() {
                 slug="backup.create"
                 onClick={importLegacySchedules}
                 disabled={!canManage || savingSchedules}
-                className={BTN_PRIMARY + ' shrink-0'}
+                className={BTN_PRIMARY + ' shrink-0 min-h-[44px] md:min-h-0'}
               >
                 Importar para o novo editor
               </BtnAcao>
@@ -1854,18 +1854,18 @@ export function BackupCenterTab() {
                     <button
                       onClick={() => setPresetOpen((open) => !open)}
                       disabled={!canManage}
-                      className={BTN_OUTLINE}
+                      className={BTN_OUTLINE + ' min-h-[44px] md:min-h-0'}
                     >
                       + Presets
                     </button>
                     {presetOpen && (
-                      <div className="absolute right-0 top-full mt-1 z-20 w-56 rounded-xl border border-[#e3e8f2] bg-white shadow-lg p-1.5">
+                      <div className="absolute left-0 top-full z-20 mt-1 w-56 max-w-[calc(100vw-3rem)] rounded-xl border border-[#e3e8f2] bg-white p-1.5 shadow-lg sm:left-auto sm:right-0">
                         {BACKUP_SCHEDULE_PRESETS.map((preset) => (
                           <BtnAcao
                             slug="backup.create"
                             key={preset.id}
                             onClick={() => applyPreset(preset.id)}
-                            className="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100"
+                            className="flex min-h-[44px] w-full flex-col justify-center text-left px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 md:min-h-0"
                           >
                             {preset.label}
                             <span className="block text-[11px] font-normal text-slate-400">
@@ -1882,7 +1882,7 @@ export function BackupCenterTab() {
                     slug="backup.create"
                     onClick={openNewSchedule}
                     disabled={!canManage}
-                    className={BTN_PRIMARY}
+                    className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'}
                   >
                     <Plus size={14} /> Adicionar horário
                   </BtnAcao>
@@ -1895,7 +1895,7 @@ export function BackupCenterTab() {
                       aria-label="Agenda ativa"
                       onClick={toggleMaster}
                       disabled={!canManage}
-                      className={`w-11 h-6 rounded-full relative transition disabled:opacity-50 ${
+                      className={`relative h-6 w-11 shrink-0 rounded-full transition before:absolute before:-inset-y-2.5 before:inset-x-0 before:content-[''] disabled:opacity-50 ${
                         prefs.schedule_enabled ? 'bg-emerald-500' : 'bg-slate-300'
                       }`}
                     >
@@ -1937,7 +1937,7 @@ export function BackupCenterTab() {
                       slug="backup.create"
                       onClick={openNewSchedule}
                       disabled={!canManage}
-                      className={BTN_PRIMARY + ' mt-3'}
+                      className={BTN_PRIMARY + ' mt-3 min-h-[44px] md:min-h-0'}
                     >
                       + Adicionar horário
                     </BtnAcao>
@@ -1960,13 +1960,13 @@ export function BackupCenterTab() {
                             : 'border-[#e3e8f2] bg-white'
                       }`}
                     >
-                      <div className="flex items-start gap-3">
+                      <div className="flex flex-wrap items-start gap-3">
                         <div className="w-[62px] shrink-0 text-xl font-black tabular-nums text-slate-900 leading-tight">
                           {schedule.time}
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-bold text-slate-900 truncate">
+                            <span className="min-w-0 break-words font-bold text-slate-900">
                               {schedule.name}
                             </span>
                             <Pill tone={SCHEDULE_MODE_TONES[schedule.mode]}>
@@ -1988,13 +1988,13 @@ export function BackupCenterTab() {
                                 : `próximo ${formatScheduleWhen(next?.date || null)}`}
                           </div>
                           {schedule.legacyCron && (
-                            <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+                            <div className="ij-break text-[10px] text-slate-400 font-mono mt-0.5">
                               legado: {schedule.legacyCron}
                             </div>
                           )}
                         </div>
-                        <div className="flex shrink-0 items-center gap-2">
-                          <div className="flex items-center gap-2 rounded-lg border border-[#e3e8f2] bg-slate-50/70 px-2 py-1">
+                        <div className="flex w-full shrink-0 items-center justify-between gap-2 sm:w-auto sm:justify-start">
+                          <div className="flex min-h-[44px] items-center gap-2 rounded-lg border border-[#e3e8f2] bg-slate-50/70 px-2 py-1 md:min-h-0">
                             <span className="text-[9px] font-bold uppercase tracking-wide text-slate-400">
                               {schedule.enabled ? 'Ativo' : 'Pausado'}
                             </span>
@@ -2005,7 +2005,7 @@ export function BackupCenterTab() {
                             aria-label={`Ativar ${schedule.name}`}
                             onClick={() => toggleSchedule(schedule)}
                             disabled={!canManage}
-                            className={`w-9 h-5 rounded-full relative transition disabled:opacity-50 ${
+                            className={`relative h-5 w-9 shrink-0 rounded-full transition before:absolute before:-inset-3 before:content-[''] disabled:opacity-50 ${
                               schedule.enabled ? 'bg-emerald-500' : 'bg-slate-300'
                             }`}
                           >
@@ -2021,7 +2021,7 @@ export function BackupCenterTab() {
                             onClick={() => openEditSchedule(schedule)}
                             disabled={!canManage}
                             title="Editar horário"
-                            className={BTN_ICON}
+                            className={BTN_ICON + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'}
                           >
                             <Pencil size={14} />
                           </button>
@@ -2030,7 +2030,7 @@ export function BackupCenterTab() {
                             onClick={() => removeSchedule(schedule)}
                             disabled={!canManage}
                             title="Remover horário"
-                            className={BTN_ICON_DANGER}
+                            className={BTN_ICON_DANGER + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'}
                           >
                             <Trash2 size={14} />
                           </BtnAcao>
@@ -2067,7 +2067,7 @@ export function BackupCenterTab() {
                 </div>
               </div>
 
-              <div className="mt-4 flex items-center justify-between gap-3 text-xs text-slate-500">
+              <div className="mt-4 flex flex-col gap-2 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                 <span className="inline-flex items-center gap-1.5">
                   {savingSchedules ? (
                     <>
@@ -2084,7 +2084,7 @@ export function BackupCenterTab() {
                 </span>
                 <button
                   onClick={() => setTab('backup')}
-                  className={BTN_SECONDARY_SM}
+                  className={BTN_SECONDARY_SM + ' min-h-[44px] md:min-h-0'}
                 >
                   Ver preferências do backup
                 </button>
@@ -2203,7 +2203,7 @@ export function BackupCenterTab() {
                   </div>
                   <button
                     onClick={closeScheduleEditor}
-                    className={BTN_ICON}
+                    className={BTN_ICON + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'}
                     aria-label="Fechar"
                   >
                     <X size={18} />
@@ -2250,7 +2250,7 @@ export function BackupCenterTab() {
                         <div className={SETTINGS_LABEL}>
                           Estado
                         </div>
-                        <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-[#e3e8f2] p-2.5">
+                        <label className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-[#e3e8f2] p-2.5 md:min-h-0">
                           <input
                             type="checkbox"
                             checked={scheduleDraft.enabled}
@@ -2292,7 +2292,7 @@ export function BackupCenterTab() {
                                 return { ...prev, days }
                               })
                             }
-                            className={`${active ? BTN_CHIP_ACTIVE : BTN_CHIP} h-9 w-9 justify-center px-0`}
+                            className={`${active ? BTN_CHIP_ACTIVE : BTN_CHIP} h-11 w-11 justify-center px-0 md:h-9 md:w-9`}
                           >
                             {letter}
                           </button>
@@ -2313,7 +2313,7 @@ export function BackupCenterTab() {
                               prev ? { ...prev, days: days as number[] } : prev
                             )
                           }
-                          className="px-2 py-1 rounded-md bg-slate-100 text-slate-600 font-semibold hover:bg-slate-200"
+                          className="inline-flex min-h-[44px] items-center rounded-md bg-slate-100 px-3 py-1 font-semibold text-slate-600 hover:bg-slate-200 md:min-h-0 md:px-2"
                         >
                           {label as string}
                         </button>
@@ -2392,7 +2392,7 @@ export function BackupCenterTab() {
                 <ModalFooter className="px-4 sm:px-5">
                   <button
                     onClick={closeScheduleEditor}
-                    className={BTN_SECONDARY}
+                    className={BTN_SECONDARY + ' min-h-[44px] md:min-h-0'}
                   >
                     <X size={16} />
                     Cancelar
@@ -2401,7 +2401,7 @@ export function BackupCenterTab() {
                     slug="backup.create"
                     onClick={saveScheduleDraft}
                     disabled={!canManage || savingSchedules}
-                    className={BTN_PRIMARY_FOOTER}
+                    className={BTN_PRIMARY_FOOTER + ' min-h-[44px] md:min-h-0'}
                   >
                     {savingSchedules ? (
                       <Loader2 size={16} className="animate-spin" />
@@ -2443,23 +2443,23 @@ export function BackupCenterTab() {
                 mescladas automaticamente.
               </p>
               {drive?.email && (
-                <div className="mt-2 text-xs text-emerald-700 font-semibold">{drive.email}</div>
+                <div className="ij-break mt-2 text-xs text-emerald-700 font-semibold">{drive.email}</div>
               )}
               {drive?.error && (
-                <div className="mt-2 text-xs text-amber-700">{drive.error}</div>
+                <div className="ij-break mt-2 text-xs text-amber-700">{drive.error}</div>
               )}
               <div className="mt-4 flex flex-wrap gap-2">
                 <BtnAcao
                   slug="settings.update"
                   onClick={connectDrive}
-                  className={BTN_PRIMARY}
+                  className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'}
                 >
                   {drive?.connected ? 'Reconectar' : 'Conectar Google Drive'}
                 </BtnAcao>
                 <button
                   onClick={testDrive}
                   disabled={testingDrive || !drive?.connected}
-                  className={BTN_OUTLINE}
+                  className={BTN_OUTLINE + ' min-h-[44px] md:min-h-0'}
                 >
                   {testingDrive ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
                   Testar envio
@@ -2468,7 +2468,7 @@ export function BackupCenterTab() {
                   slug="settings.update"
                   onClick={repairDrive}
                   disabled={repairingDrive || !drive?.connected}
-                  className={BTN_OUTLINE}
+                  className={BTN_OUTLINE + ' min-h-[44px] md:min-h-0'}
                 >
                   {repairingDrive ? <Loader2 size={14} className="animate-spin" /> : <RotateCw size={14} />}
                   Corrigir pastas
@@ -2478,7 +2478,7 @@ export function BackupCenterTab() {
                     href={folderUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className={BTN_OUTLINE}
+                    className={BTN_OUTLINE + ' min-h-[44px] md:min-h-0'}
                   >
                     <FolderOpen size={14} /> Abrir pasta
                   </a>
@@ -2589,7 +2589,7 @@ export function BackupCenterTab() {
                 onChange={(event) =>
                   setStatusFilter(event.target.value as 'todos' | 'success' | 'error')
                 }
-                className="rounded-lg border border-[#e3e8f2] px-3 py-2 text-sm"
+                className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-[#e3e8f2] px-3 py-2 text-sm md:min-h-0 sm:flex-none"
               >
                 <option value="todos">Todos os status</option>
                 <option value="success">Sucesso</option>
@@ -2598,7 +2598,7 @@ export function BackupCenterTab() {
               <select
                 value={typeFilter}
                 onChange={(event) => setTypeFilter(event.target.value as 'todos' | 'manual' | 'auto')}
-                className="rounded-lg border border-[#e3e8f2] px-3 py-2 text-sm"
+                className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-[#e3e8f2] px-3 py-2 text-sm md:min-h-0 sm:flex-none"
               >
                 <option value="todos">Todos os tipos</option>
                 <option value="auto">Automático</option>
@@ -2606,13 +2606,13 @@ export function BackupCenterTab() {
               </select>
               <button
                 onClick={exportCsv}
-                className={BTN_OUTLINE}
+                className={BTN_OUTLINE + ' min-h-[44px] md:min-h-0'}
               >
                 Exportar CSV
               </button>
               <button
                 onClick={() => void loadHistory()}
-                className={BTN_OUTLINE}
+                className={BTN_OUTLINE + ' min-h-[44px] md:min-h-0'}
               >
                 <RefreshCw size={14} className={historyLoading ? 'animate-spin' : ''} /> Atualizar
               </button>
@@ -2634,7 +2634,7 @@ export function BackupCenterTab() {
                   </div>
                 </div>
                 <div className="text-xs text-slate-500">{fmtDate(item.created_at)}</div>
-                <div className="grid grid-cols-3 gap-2 text-xs">
+                <div className="grid grid-cols-3 gap-2 text-xs [&>div]:min-w-0 [&_div]:break-words">
                   <div>
                     <div className="text-[10px] uppercase tracking-wide text-slate-400">Tamanho</div>
                     <div className="font-medium text-slate-700">{fmtBytes(item.size_bytes)}</div>
@@ -2664,7 +2664,7 @@ export function BackupCenterTab() {
                       href={item.drive_link}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-blue-600 font-semibold hover:underline inline-flex items-center gap-1 text-sm"
+                      className="inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-blue-600 hover:underline md:min-h-0"
                     >
                       <ExternalLink size={12} /> Drive
                     </a>
@@ -2678,7 +2678,7 @@ export function BackupCenterTab() {
                         void generateKit(item.file_name || '')
                       }}
                       disabled={kit?.status === 'pending' || kit?.status === 'running'}
-                      className={BTN_TILE_INFO}
+                      className={BTN_TILE_INFO + ' min-h-[44px] md:min-h-[40px]'}
                     >
                       Kit portátil
                     </BtnAcao>
@@ -2760,7 +2760,7 @@ export function BackupCenterTab() {
                             void generateKit(item.file_name || '')
                           }}
                           disabled={kit?.status === 'pending' || kit?.status === 'running'}
-                          className={BTN_SECONDARY_SM}
+                          className={BTN_SECONDARY_SM + ' min-h-[44px] md:min-h-0'}
                         >
                           Kit portátil
                         </BtnAcao>
@@ -2848,13 +2848,13 @@ export function BackupCenterTab() {
                     type="file"
                     accept=".zip,.dump,.sql"
                     onChange={(event) => setRestoreFile(event.target.files?.[0] || null)}
-                    className="block w-full text-sm"
+                    className="block min-h-[44px] w-full min-w-0 py-2 text-sm md:min-h-0"
                   />
                   <BtnAcao
                     slug="backup.restore"
                     onClick={runRestore}
                     disabled={!canRestore || restoreLoading || !restoreFile}
-                    className={BTN_PRIMARY + ' whitespace-nowrap'}
+                    className={BTN_PRIMARY + ' whitespace-nowrap min-h-[44px] md:min-h-0'}
                   >
                     {restoreLoading ? <Loader2 size={15} className="animate-spin" /> : <UploadCloud size={15} />}
                     Restaurar

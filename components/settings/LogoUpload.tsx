@@ -48,7 +48,7 @@ export function LogoUpload() {
   return (
     <div className="space-y-4">
       <label className="block text-sm font-medium text-slate-700">Logomarca do Escritório</label>
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4">
         {settings.office_logo ? (
           <div className="relative w-24 h-24 border rounded-lg overflow-hidden">
             <Image 
@@ -62,7 +62,7 @@ export function LogoUpload() {
             <BtnAcao
               slug="settings.update"
               onClick={() => updateSetting('office_logo', '')}
-              className={BTN_ICON_DANGER + ' absolute top-1 right-1'}
+              className={BTN_ICON_DANGER + ' absolute right-1 top-1 grid h-11 w-11 place-items-center bg-white/90 md:h-auto md:w-auto'}
             >
               <X size={12} />
             </BtnAcao>
@@ -73,7 +73,7 @@ export function LogoUpload() {
           </div>
         )}
         <label
-          className={`px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 ${
+          className={`inline-flex min-h-[44px] flex-1 items-center justify-center px-4 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 md:min-h-0 sm:flex-none ${
             canUpdate ? 'cursor-pointer hover:bg-slate-50' : 'cursor-not-allowed opacity-50'
           }`}
           title={canUpdate ? undefined : 'Sem permissão para esta ação'}

@@ -86,7 +86,7 @@ export function ProcessesPanel({ processes }: { processes: PortalProcess[] }) {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Buscar por cliente ou processo…"
-            className="w-full border-0 bg-transparent text-[11.5px] text-slate-900 outline-none placeholder:text-slate-400"
+            className="min-w-0 w-full border-0 bg-transparent text-[11.5px] text-slate-900 outline-none placeholder:text-slate-400"
           />
         </label>
       </div>
@@ -201,7 +201,7 @@ export function ProcessesPanel({ processes }: { processes: PortalProcess[] }) {
                         key={payment.id}
                         className="flex items-center gap-2.5 border-t border-dashed border-slate-200 py-2 text-[11px] first:border-t-0"
                       >
-                        <span className="w-[74px] flex-none text-[10px] font-bold text-slate-400">
+                        <span className="w-[64px] flex-none text-[10px] font-bold text-slate-400 sm:w-[74px]">
                           {fullDate(payment.created_at)}
                         </span>
                         <span className="min-w-0 flex-1 truncate text-slate-600">
@@ -288,7 +288,7 @@ function Metric({
       <p className="text-[8px] font-extrabold uppercase tracking-[0.1em] text-slate-400">{label}</p>
       <p
         className={cn(
-          'mt-0.5 whitespace-nowrap text-[11.5px] font-extrabold tabular-nums text-slate-900',
+          'mt-0.5 break-words text-[11.5px] font-extrabold tabular-nums text-slate-900',
           tone === 'emerald' && 'text-emerald-700',
           tone === 'blue' && 'text-blue-700',
           muted && 'text-slate-400',

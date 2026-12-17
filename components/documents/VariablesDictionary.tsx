@@ -78,21 +78,21 @@ export function VariablesDictionary({ isOpen, onClose }: VariablesDictionaryProp
               <div className="divide-y divide-slate-100">
                 {categoryFields.map((field) => (
                   <div key={field.sourceKey} className="group flex items-start justify-between gap-3 p-3 hover:bg-slate-50 sm:gap-4 sm:p-4">
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <div className="mb-1 flex flex-wrap items-center gap-2">
-                        <span className="font-medium text-slate-900">{field.label}</span>
+                        <span className="ij-break font-medium text-slate-900">{field.label}</span>
                         <code className="break-all rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-600">
                           {`[[${field.sourceKey}]]`}
                         </code>
                       </div>
-                      <p className="m-0 break-words text-xs text-slate-500">No documento fica: {field.example}</p>
+                      <p className="ij-break m-0 text-xs text-slate-500">No documento fica: {field.example}</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleCopy(field.sourceKey)}
                       className={
                         BTN_ICON +
-                        ' grid min-h-10 min-w-10 shrink-0 place-items-center' +
+                        ' grid min-h-11 min-w-11 shrink-0 place-items-center' +
                         (copiedTag === field.sourceKey
                           ? ' bg-emerald-100 text-emerald-700'
                           : ' opacity-100 focus:opacity-100 lg:opacity-0 lg:group-hover:opacity-100')

@@ -59,7 +59,7 @@ export function CompliancePrivacyTab() {
         description="Defina regras automáticas para retenção/expurgo. (Configuração avançada por categoria ainda em evolução.)"
         footer={
           <div className="flex justify-end">
-            <button className={BTN_PRIMARY} disabled>
+            <button className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'} disabled>
               <Save className="h-4 w-4 mr-2" />
               Salvar
             </button>
@@ -82,11 +82,11 @@ export function CompliancePrivacyTab() {
           </div>
 
           <div className="flex flex-col sm:flex-row gap-3">
-            <button onClick={() => void callSelf('export')} disabled={!!busy} className={BTN_OUTLINE + ' flex-1'}>
+            <button onClick={() => void callSelf('export')} disabled={!!busy} className={BTN_OUTLINE + ' flex-1 min-h-[44px] md:min-h-0'}>
               {busy === 'export' ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Download className="h-4 w-4 mr-2 text-slate-600" />}
               Exportar meus dados (JSON)
             </button>
-            <button onClick={() => void callSelf('access_report')} disabled={!!busy} className={BTN_OUTLINE + ' flex-1'}>
+            <button onClick={() => void callSelf('access_report')} disabled={!!busy} className={BTN_OUTLINE + ' flex-1 min-h-[44px] md:min-h-0'}>
               {busy === 'access_report' ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <FileText className="h-4 w-4 mr-2 text-slate-600" />}
               Relatório de acesso
             </button>
@@ -104,9 +104,9 @@ export function CompliancePrivacyTab() {
               value={confirmDelete}
               onChange={(e) => setConfirmDelete(e.target.value)}
               placeholder='Digite: ANONIMIZAR MINHA CONTA'
-              className="w-full px-3 py-2 border border-rose-200 rounded-md text-sm bg-white"
+              className="min-h-[44px] w-full min-w-0 px-3 py-2 border border-rose-200 rounded-md text-sm bg-white md:min-h-0"
             />
-            <BtnAcao slug="settings.update" onClick={() => void callSelf('delete_my_data')} disabled={!!busy || confirmDelete !== 'ANONIMIZAR MINHA CONTA'} className={BTN_DANGER_SOFT}>
+            <BtnAcao slug="settings.update" onClick={() => void callSelf('delete_my_data')} disabled={!!busy || confirmDelete !== 'ANONIMIZAR MINHA CONTA'} className={BTN_DANGER_SOFT + ' min-h-[44px] md:min-h-0'}>
               {busy === 'delete_my_data' ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Trash2 className="h-4 w-4 mr-2" />}
               Anonimizar minha conta
             </BtnAcao>

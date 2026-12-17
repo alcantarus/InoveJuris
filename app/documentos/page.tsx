@@ -42,9 +42,9 @@ import { removeDocumentTemplate } from '@/lib/documents/api-client'
 // inputs com foco azul suave e rodapé de ações fixo com gradiente azul → ciano.
 const SYNAPSE_LABEL = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
 const SYNAPSE_INPUT =
-  'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-base text-slate-800 sm:text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:bg-slate-50'
+  'min-h-[44px] md:min-h-0 w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-base text-slate-800 sm:text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:bg-slate-50'
 const SYNAPSE_FOOTER =
-  'sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6'
+  'sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-3'
 
 // Função de Limpeza de Tags (String-based State Machine)
 const cleanDuplicateTags = (xmlContent: string): string => {
@@ -639,7 +639,7 @@ export default function DocumentosPage() {
           description="Crie, gerencie e automatize seus documentos jurídicos."
         />
 
-        <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:gap-3 lg:grid-cols-4">
           <KPICard title="Modelos salvos" value={templates.length} icon={FileText} color="blue" />
           <KPICard title="Clientes cadastrados" value={clients.length} icon={Users} color="emerald" />
           <KPICard title="Categorias de modelos" value={templateCategories.length} icon={FolderOpen} color="amber" />
@@ -718,7 +718,7 @@ export default function DocumentosPage() {
                     className="flex w-full items-center justify-between p-4 text-left transition-colors hover:bg-[#f6faff]"
                 >
                     <div className="flex items-center gap-3">
-                        <div className="grid h-10 w-10 place-items-center rounded-[10px] bg-amber-50 text-amber-600">
+                        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-amber-50 text-amber-600">
                             <Wrench size={18} />
                         </div>
                         <div>
@@ -774,7 +774,7 @@ export default function DocumentosPage() {
             <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="grid h-10 w-10 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-sm">
+                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-sm">
                     <Upload size={18} />
                   </div>
                   <div>
@@ -784,7 +784,7 @@ export default function DocumentosPage() {
                 </div>
                 <button
                   onClick={() => setIsDictionaryOpen(true)}
-                  className={BTN_OUTLINE}
+                  className={`${BTN_OUTLINE} min-h-[44px] md:min-h-0`}
                 >
                   <BookOpen size={16} />
                   Dicionário de Variáveis
@@ -808,7 +808,7 @@ export default function DocumentosPage() {
                           setTags([])
                           setMapping({})
                         }}
-                        className={BTN_ICON_DANGER}
+                        className={`${BTN_ICON_DANGER} grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto`}
                         title="Remover arquivo"
                       >
                         <X size={20} />
@@ -855,7 +855,7 @@ export default function DocumentosPage() {
                     />
                     <label 
                       htmlFor="file-upload-input"
-                      className={cn(BTN_PRIMARY, 'mt-6 cursor-pointer')}
+                      className={cn(BTN_PRIMARY, 'min-h-[44px] md:min-h-0', 'mt-6 cursor-pointer')}
                     >
                       Selecionar Arquivo
                     </label>
@@ -873,7 +873,7 @@ export default function DocumentosPage() {
               <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
                 <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="grid h-10 w-10 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-sm">
+                    <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-sm">
                       <FileCheck size={18} />
                     </div>
                     <div>
@@ -896,7 +896,7 @@ export default function DocumentosPage() {
                       <div className="syn-scroll max-h-96 space-y-3 overflow-y-auto pr-2">
                         {tags.map(tag => (
                           <div key={tag} className="flex flex-col gap-2 rounded-xl border border-slate-100 bg-slate-50 p-3 transition-colors hover:border-blue-200 hover:bg-[#f6faff] sm:flex-row sm:items-center sm:gap-4">
-                            <span className="w-full truncate font-mono text-sm font-medium text-[#2563eb] sm:w-1/3" title={tag}>
+                            <span className="ij-break w-full font-mono sm:truncate text-sm font-medium text-[#2563eb] sm:w-1/3" title={tag}>
                               {`[[${tag}]]`}
                             </span>
                             <select
@@ -928,7 +928,7 @@ export default function DocumentosPage() {
                       </p>
                       <button
                         onClick={() => setIsDictionaryOpen(true)}
-                        className={BTN_OUTLINE}
+                        className={`${BTN_OUTLINE} min-h-[44px] md:min-h-0`}
                       >
                         Abrir Dicionário
                       </button>
@@ -952,7 +952,7 @@ export default function DocumentosPage() {
                       setMapping({})
                     }}
                     disabled={isSaving}
-                    className={BTN_SECONDARY}
+                    className={`${BTN_SECONDARY} min-h-[44px] md:min-h-0`}
                   >
                     <X size={16} />
                     Cancelar
@@ -962,7 +962,7 @@ export default function DocumentosPage() {
                     type="button"
                     onClick={handleSaveTemplate}
                     disabled={isSaving || !templateName}
-                    className={BTN_PRIMARY_FOOTER}
+                    className={`${BTN_PRIMARY_FOOTER} min-h-[44px] md:min-h-0`}
                   >
                     {isSaving ? (
                       <span className="animate-pulse">Salvando...</span>
@@ -980,7 +980,7 @@ export default function DocumentosPage() {
             <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
               <div className="flex flex-col gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="grid h-10 w-10 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-sm">
+                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-sm">
                     <FolderOpen size={18} />
                   </div>
                   <div>
@@ -1004,12 +1004,12 @@ export default function DocumentosPage() {
                       className={cn(SYNAPSE_INPUT, 'bg-slate-50 py-2 pl-10 pr-4 focus:bg-white')}
                     />
                   </div>
-                  <div className="syn-scroll flex max-w-full gap-2 overflow-x-auto pb-1 [&>*]:shrink-0">
+                  <div className="syn-scroll ij-tabbar flex max-w-full gap-2 overflow-x-auto pb-1 [&>*]:shrink-0">
                     {['Todos', ...templateCategories].map(cat => (
                       <button
                         key={cat}
                         onClick={() => setSavedTemplateCategory(cat)}
-                        className={savedTemplateCategory === cat ? BTN_CHIP_ACTIVE : BTN_CHIP}
+                        className={(savedTemplateCategory === cat ? BTN_CHIP_ACTIVE : BTN_CHIP) + ' min-h-[44px] md:min-h-0'}
                       >
                         {cat}
                       </button>
@@ -1047,7 +1047,7 @@ export default function DocumentosPage() {
                             slug="doc_templates.delete"
                             type="button"
                             onClick={() => handleDeleteTemplate(template.id, template.name)}
-                            className={cn(BTN_ICON_DANGER, 'shrink-0 lg:opacity-0 lg:group-hover:opacity-100')}
+                            className={cn(BTN_ICON_DANGER, 'grid h-11 w-11 place-items-center md:h-auto md:w-auto', 'shrink-0 lg:opacity-0 lg:group-hover:opacity-100')}
                             title="Arquivar/apagar modelo"
                           >
                             <Trash2 size={16} />
@@ -1074,9 +1074,9 @@ export default function DocumentosPage() {
             <BatchGenerate onBatchFinished={() => setHistoryRefresh((value) => value + 1)} />
             <GeneratedDocumentsPanel refreshKey={historyRefresh} />
             {showLegacy && (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-8">
+          <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-8">
             {/* Left Column: Selection Steps */}
-            <div className="space-y-6 sm:space-y-8 lg:col-span-2">
+            <div className="min-w-0 space-y-6 sm:space-y-8 lg:col-span-2">
               
               {/* Step 1: Template */}
               <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
@@ -1097,12 +1097,12 @@ export default function DocumentosPage() {
 
                 {/* Toolbar: filtros + busca */}
                 <div className="mb-4 flex flex-col gap-3">
-                  <div className="syn-scroll flex max-w-full gap-2 overflow-x-auto pb-1 [&>*]:shrink-0">
+                  <div className="syn-scroll ij-tabbar flex max-w-full gap-2 overflow-x-auto pb-1 [&>*]:shrink-0">
                     {['Todos', ...templateCategories].map(cat => (
                       <button
                         key={cat}
                         onClick={() => setSelectedCategory(cat)}
-                        className={selectedCategory === cat ? BTN_CHIP_ACTIVE : BTN_CHIP}
+                        className={(selectedCategory === cat ? BTN_CHIP_ACTIVE : BTN_CHIP) + ' min-h-[44px] md:min-h-0'}
                       >
                         {cat}
                       </button>
@@ -1169,7 +1169,7 @@ export default function DocumentosPage() {
                       </div>
                       <div>
                         <p className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">Categoria</p>
-                        <p className="mt-1 text-[13px] text-slate-800">{selectedTemplate.category || 'Geral'}</p>
+                        <p className="ij-break mt-1 text-[13px] text-slate-800">{selectedTemplate.category || 'Geral'}</p>
                       </div>
                       <div>
                         <p className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">Adicionado em</p>
@@ -1185,14 +1185,14 @@ export default function DocumentosPage() {
                         slug="doc_templates.delete"
                         type="button"
                         onClick={() => handleDeleteTemplate(selectedTemplate.id, selectedTemplate.name)}
-                        className={BTN_DANGER_SOFT}
+                        className={`${BTN_DANGER_SOFT} min-h-[44px] md:min-h-0`}
                       >
                         <Trash2 size={13} /> Excluir
                       </BtnAcao>
                       <button
                         type="button"
                         onClick={() => setSelectedTemplateId(null)}
-                        className={BTN_SECONDARY_SM}
+                        className={`${BTN_SECONDARY_SM} min-h-[44px] md:min-h-0`}
                       >
                         <X size={13} /> Fechar
                       </button>
@@ -1277,7 +1277,7 @@ export default function DocumentosPage() {
                   {selectedClient2Id && (
                     <button
                       onClick={() => setSelectedClient2Id(null)}
-                      className={BTN_SECONDARY_SM}
+                      className={`${BTN_SECONDARY_SM} min-h-[44px] md:min-h-0`}
                     >
                       <X size={12} /> Remover
                     </button>
@@ -1387,7 +1387,7 @@ export default function DocumentosPage() {
                     slug="doc_generation.create"
                     onClick={handleGenerate}
                     disabled={isGenerating || !selectedTemplateId || !selectedClientId}
-                    className={cn(BTN_PRIMARY, 'w-full')}
+                    className={cn(BTN_PRIMARY, 'min-h-[44px] md:min-h-0', 'w-full')}
                   >
                     {isGenerating ? (
                       <>

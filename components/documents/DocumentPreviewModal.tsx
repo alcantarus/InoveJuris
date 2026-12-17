@@ -126,10 +126,10 @@ export function DocumentPreviewModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center p-2 sm:p-4" role="dialog" aria-modal="true" aria-label="Previa do documento">
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Previa do documento">
       <div className="absolute inset-0 bg-slate-900/45 backdrop-blur-sm" onClick={onClose} />
 
-      <div className="relative flex max-h-[calc(100dvh-1rem)] w-full max-w-3xl flex-col overflow-hidden sm:max-h-[90dvh] rounded-2xl border border-white/40 bg-slate-50 shadow-2xl">
+      <div className="relative flex max-h-[94dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl sm:max-h-[90dvh] sm:rounded-2xl border border-white/40 bg-slate-50 shadow-2xl">
         <div className="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3.5 sm:px-5">
           <div className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-[#e3eeff] text-[#2563eb]">
             <FileText size={17} />
@@ -138,7 +138,7 @@ export function DocumentPreviewModal({
             <h3 className="m-0 text-sm font-bold text-slate-900">Previa do documento</h3>
             <p className="m-0 truncate text-[11px] text-slate-500">{file.fileName}</p>
           </div>
-          <button type="button" onClick={onClose} className="ml-auto grid h-10 w-10 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="Fechar">
+          <button type="button" onClick={onClose} className="ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 md:h-10 md:w-10" title="Fechar">
             <X size={17} />
           </button>
         </div>
@@ -150,7 +150,7 @@ export function DocumentPreviewModal({
         )}
 
         <div className="flex-1 overflow-auto p-3 sm:p-5">
-          <div className="mx-auto min-h-[320px] w-full max-w-2xl break-words rounded-md border border-slate-200 bg-white px-5 py-6 sm:min-h-[420px] sm:px-9 sm:py-10 shadow-[0_18px_40px_-24px_rgba(15,23,42,.35)]">
+          <div className="mx-auto min-h-[320px] w-full max-w-2xl break-words rounded-md border border-slate-200 bg-white ij-break px-4 py-6 sm:min-h-[420px] sm:px-9 sm:py-10 shadow-[0_18px_40px_-24px_rgba(15,23,42,.35)]">
             {error ? (
               <p className="text-sm text-rose-600">{error}</p>
             ) : blocks.length === 0 ? (
@@ -174,7 +174,7 @@ export function DocumentPreviewModal({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 border-t border-slate-200 bg-white px-4 py-3 sm:px-5">
+        <div className="flex flex-wrap items-center gap-3 border-t border-slate-200 bg-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-5 sm:py-3">
           <p className="m-0 w-full text-[10.5px] leading-snug text-slate-500 sm:mr-auto sm:w-auto sm:max-w-[420px]">
             Previa do conteudo. Layout de pagina, imagens e cabecalhos sao preservados apenas no DOCX final.
           </p>

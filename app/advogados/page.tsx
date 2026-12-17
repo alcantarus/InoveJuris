@@ -86,7 +86,7 @@ const LAWYER_FILTERS: { id: LawyerFilter; label: string }[] = [
 // inputs com foco azul suave, seções em card e rodapé fixo de ações.
 const LABEL_CLASS = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
 const FIELD_CLASS =
-  'w-full rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:bg-slate-50'
+  'min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:bg-slate-50 md:min-h-0'
 const SYNAPSE_SECTION_ICON =
   'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
 
@@ -410,10 +410,10 @@ export default function LawyersPage() {
               icon={Scale}
             />
           </div>
-          <div className="flex flex-wrap items-center gap-2 self-start md:justify-end md:self-auto">
+          <div className="flex w-full flex-wrap items-center gap-2 self-start md:w-auto md:justify-end md:self-auto [&_button]:flex-1 md:[&_button]:flex-none">
             <button
               onClick={() => handleOpenModal()}
-              className={BTN_PRIMARY}
+              className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'}
             >
               <Plus size={18} />
               Novo Advogado
@@ -465,7 +465,7 @@ export default function LawyersPage() {
               <input
                 type="text"
                 placeholder="Buscar por nome, OAB/UF ou especialidade..."
-                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
+                className="min-h-[44px] w-full min-w-0 rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 md:min-h-0"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
@@ -482,7 +482,7 @@ export default function LawyersPage() {
                 onClick={() => setSelectedFilter(id)}
                 aria-pressed={selectedFilter === id}
                 className={cn(
-                  'min-h-[40px] shrink-0',
+                  'min-h-[44px] shrink-0',
                   selectedFilter === id ? BTN_CHIP_ACTIVE : BTN_CHIP
                 )}
               >
@@ -496,7 +496,7 @@ export default function LawyersPage() {
               <button
                 type="button"
                 onClick={clearFilters}
-                className={cn(BTN_CHIP, 'ml-auto min-h-[40px] shrink-0')}
+                className={cn(BTN_CHIP, 'ml-auto min-h-[44px] shrink-0')}
               >
                 Limpar
               </button>
@@ -555,7 +555,7 @@ export default function LawyersPage() {
                       <Shield size={11} />
                       {oabLabel(lawyer)}
                     </span>
-                    <span className="syn-pill border border-slate-200 bg-slate-50 text-slate-600">
+                    <span className="syn-pill max-w-full break-words border border-slate-200 bg-slate-50 text-slate-600">
                       <Scale size={11} />
                       {lawyer.specialty || 'Geral'}
                     </span>
@@ -582,7 +582,7 @@ export default function LawyersPage() {
                       <button
                         type="button"
                         onClick={(event) => { event.stopPropagation(); handleOpenModal(lawyer) }}
-                        className={BTN_ICON}
+                        className={BTN_ICON + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'}
                         title="Editar advogado"
                         aria-label="Editar advogado"
                       >
@@ -592,7 +592,7 @@ export default function LawyersPage() {
                         slug="lawyers.delete"
                         type="button"
                         onClick={(event) => { event.stopPropagation(); handleDelete(lawyer.id) }}
-                        className={BTN_ICON_DANGER}
+                        className={BTN_ICON_DANGER + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'}
                         title="Excluir advogado"
                         aria-label="Excluir advogado"
                       >
@@ -622,14 +622,14 @@ export default function LawyersPage() {
               {hasActiveFilters && (
                 <button
                   onClick={clearFilters}
-                  className={BTN_OUTLINE}
+                  className={BTN_OUTLINE + ' min-h-[44px] md:min-h-0'}
                 >
                   Limpar filtros
                 </button>
               )}
               <button
                 onClick={() => handleOpenModal()}
-                className={BTN_PRIMARY}
+                className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'}
               >
                 <Plus size={18} />
                 Cadastrar Advogado
@@ -677,18 +677,18 @@ export default function LawyersPage() {
               </DetailField>
               <DetailField label="Identificador">#{selectedLawyer.id}</DetailField>
             </div>
-            <div className="flex flex-wrap gap-2 border-t border-slate-100 p-4">
+            <div className="flex flex-wrap gap-2 border-t border-slate-100 p-4 [&_button]:flex-1 sm:[&_button]:flex-none">
               <button
                 type="button"
                 onClick={() => { const lawyer = selectedLawyer; setSelectedLawyer(null); handleOpenModal(lawyer) }}
-                className={BTN_OUTLINE}
+                className={BTN_OUTLINE + ' min-h-[44px] md:min-h-0'}
               >
                 <Pencil size={13} /> Alterar
               </button>
               <button
                 type="button"
                 onClick={() => setSelectedLawyer(null)}
-                className={BTN_SECONDARY_SM}
+                className={BTN_SECONDARY_SM + ' min-h-[44px] md:min-h-0'}
               >
                 Fechar
               </button>
@@ -696,7 +696,7 @@ export default function LawyersPage() {
                 slug="lawyers.delete"
                 type="button"
                 onClick={() => { const id = selectedLawyer.id; setSelectedLawyer(null); handleDelete(id) }}
-                className={BTN_DANGER_SOFT}
+                className={BTN_DANGER_SOFT + ' min-h-[44px] md:min-h-0'}
               >
                 <Trash2 size={13} /> Excluir
               </BtnAcao>
@@ -734,7 +734,7 @@ export default function LawyersPage() {
                         type="button"
                         onClick={() => setFormData({ ...formData, is_manual: false })}
                         className={cn(
-                          'flex-1 rounded-xl border px-3 py-2 text-xs font-bold transition-all',
+                          'min-h-[44px] flex-1 rounded-xl border px-3 py-2 text-xs font-bold transition-all md:min-h-0',
                           !formData.is_manual
                             ? 'border-blue-200 bg-blue-50 text-blue-700'
                             : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'
@@ -746,7 +746,7 @@ export default function LawyersPage() {
                         type="button"
                         onClick={() => setFormData({ ...formData, is_manual: true })}
                         className={cn(
-                          'flex-1 rounded-xl border px-3 py-2 text-xs font-bold transition-all',
+                          'min-h-[44px] flex-1 rounded-xl border px-3 py-2 text-xs font-bold transition-all md:min-h-0',
                           formData.is_manual
                             ? 'border-blue-200 bg-blue-50 text-blue-700'
                             : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'
@@ -853,13 +853,13 @@ export default function LawyersPage() {
                 <div className="flex items-center gap-3">
                   <input
                     type="color"
-                    className="h-10 w-12 cursor-pointer rounded-lg border border-slate-200 bg-white p-0.5"
+                    className="h-11 w-12 shrink-0 cursor-pointer rounded-lg border border-slate-200 bg-white p-0.5 md:h-10"
                     value={formData.color_code}
                     onChange={(e) => setFormData({ ...formData, color_code: e.target.value })}
                   />
                   <input
                     type="text"
-                    className={cn(FIELD_CLASS, 'flex-1 font-mono')}
+                    className={cn(FIELD_CLASS, 'min-w-0 flex-1 font-mono')}
                     value={formData.color_code}
                     onChange={(e) => setFormData({ ...formData, color_code: e.target.value })}
                   />
@@ -869,7 +869,7 @@ export default function LawyersPage() {
 
             <FormSection title="Informações adicionais" icon={Settings2}>
               <div className="rounded-xl border border-slate-100 bg-slate-50 p-4">
-                <label className="flex cursor-pointer items-center gap-3">
+                <label className="flex min-h-[44px] cursor-pointer items-center gap-3">
                   <input
                     type="checkbox"
                     className="h-5 w-5 rounded-lg border-slate-300 text-blue-600 focus:ring-blue-500"
@@ -888,7 +888,7 @@ export default function LawyersPage() {
               <button
                 type="button"
                 onClick={closeModal}
-                className={BTN_SECONDARY}
+                className={BTN_SECONDARY + ' min-h-[44px] md:min-h-0'}
               >
                 <X size={16} />
                 Cancelar
@@ -896,7 +896,7 @@ export default function LawyersPage() {
               <BtnAcao
                 anyOf={['lawyers.create', 'lawyers.update']}
                 type="submit"
-                className={BTN_PRIMARY_FOOTER}
+                className={BTN_PRIMARY_FOOTER + ' min-h-[44px] md:min-h-0'}
               >
                 <Check size={16} />
                 Salvar

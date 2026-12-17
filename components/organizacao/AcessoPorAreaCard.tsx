@@ -118,7 +118,7 @@ export function AcessoPorAreaCard({ userId, nome, organizationId, organizationNo
           </p>
         </div>
         {podeEditar && organizationId === activeOrganizationId && (
-          <button type="button" className={BTN_PRIMARY} disabled={salvando || loading} onClick={() => void salvar()}>
+          <button type="button" className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'} disabled={salvando || loading} onClick={() => void salvar()}>
             {salvando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Save className="mr-1 h-4 w-4" />}
             {salvando ? 'Salvando...' : 'Salvar acesso'}
           </button>
@@ -141,22 +141,22 @@ export function AcessoPorAreaCard({ userId, nome, organizationId, organizationNo
         ) : erro ? (
           <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700" role="alert">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <div className="flex-1">{erro}</div>
-            <button type="button" className="inline-flex min-h-[40px] items-center font-bold underline md:min-h-0" onClick={() => void carregar()}>Tentar de novo</button>
+            <div className="min-w-0 flex-1 break-words">{erro}</div>
+            <button type="button" className="inline-flex min-h-[44px] items-center font-bold underline md:min-h-0" onClick={() => void carregar()}>Tentar de novo</button>
           </div>
         ) : (
           <>
             <fieldset className="space-y-2" disabled={!podeEditar}>
               <legend className="mb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Modo de acesso</legend>
-              <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-slate-200 p-3 text-sm hover:bg-[#f6faff]">
-                <input type="radio" name={`modo-${userId}`} className="mt-1" checked={modo === 'all_enabled'} onChange={() => setModo('all_enabled')} />
+              <label className="flex min-h-[44px] cursor-pointer items-start gap-2 rounded-xl border border-slate-200 p-3 text-sm hover:bg-[#f6faff]">
+                <input type="radio" name={`modo-${userId}`} className="mt-1 h-5 w-5 shrink-0" checked={modo === 'all_enabled'} onChange={() => setModo('all_enabled')} />
                 <span>
                   <span className="block font-semibold text-slate-800">Todas as áreas habilitadas</span>
                   <span className="block text-[11px] text-slate-500">Inclui automaticamente áreas habilitadas no futuro. Grants individuais são dispensados.</span>
                 </span>
               </label>
-              <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-slate-200 p-3 text-sm hover:bg-[#f6faff]">
-                <input type="radio" name={`modo-${userId}`} className="mt-1" checked={modo === 'selected'} onChange={() => setModo('selected')} />
+              <label className="flex min-h-[44px] cursor-pointer items-start gap-2 rounded-xl border border-slate-200 p-3 text-sm hover:bg-[#f6faff]">
+                <input type="radio" name={`modo-${userId}`} className="mt-1 h-5 w-5 shrink-0" checked={modo === 'selected'} onChange={() => setModo('selected')} />
                 <span>
                   <span className="block font-semibold text-slate-800">Selecionar áreas</span>
                   <span className="block text-[11px] text-slate-500">Somente as áreas marcadas são concedidas. Pode ser nenhuma.</span>
@@ -168,7 +168,7 @@ export function AcessoPorAreaCard({ userId, nome, organizationId, organizationNo
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Áreas habilitadas ({habilitadas.length})</span>
                 {modo === 'selected' && podeEditar && habilitadas.length > 0 && (
-                  <button type="button" className="inline-flex min-h-[40px] items-center text-[11px] font-bold text-blue-700 underline md:min-h-0"
+                  <button type="button" className="inline-flex min-h-[44px] items-center text-[11px] font-bold text-blue-700 underline md:min-h-0"
                     onClick={() => setSelecionadas(new Set(habilitadas.map((a) => a.id)))}>
                     Marcar todas
                   </button>
@@ -180,7 +180,7 @@ export function AcessoPorAreaCard({ userId, nome, organizationId, organizationNo
                 <ul className="space-y-1">
                   {habilitadas.map((a) => (
                     <li key={a.id}>
-                      <label className="flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm md:min-h-0 hover:bg-[#f6faff]">
+                      <label className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm md:min-h-0 hover:bg-[#f6faff]">
                         <input type="checkbox" checked={selecionadas.has(a.id)} disabled={modo === 'all_enabled' || !podeEditar}
                           onChange={() => alternar(a.id)} />
                         <span className="min-w-0 break-words font-medium text-slate-700">{a.name}</span>
@@ -200,7 +200,7 @@ export function AcessoPorAreaCard({ userId, nome, organizationId, organizationNo
                 <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Históricas / desabilitadas ({desabilitadas.length})</span>
                 <ul className="space-y-1">
                   {desabilitadas.map((a) => (
-                    <li key={a.id} className="flex min-h-[40px] flex-wrap items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-slate-400 md:min-h-0">
+                    <li key={a.id} className="flex min-h-[44px] flex-wrap items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-slate-400 md:min-h-0">
                       <input type="checkbox" checked={selecionadas.has(a.id)} disabled readOnly aria-label={`${a.name} (desabilitada)`} />
                       <span>{a.name}</span>
                       <span className="rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">sem novo grant</span>

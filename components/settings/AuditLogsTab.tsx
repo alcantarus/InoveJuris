@@ -125,18 +125,18 @@ export function AuditLogsTab() {
             </div>
             <input
               type="text"
-              className="block w-full pl-10 sm:text-sm border-slate-300 rounded-md py-2 px-3 border focus:ring-blue-500 focus:border-blue-500 bg-white"
+              className="block min-h-[44px] w-full min-w-0 pl-10 sm:text-sm border-slate-300 rounded-md py-2 px-3 border focus:ring-blue-500 focus:border-blue-500 bg-white md:min-h-0"
               placeholder="Buscar por usuário, ação ou tabela..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
           <div className="flex space-x-2 w-full sm:w-auto">
-            <button className={BTN_OUTLINE + ' w-full sm:w-auto'}>
+            <button className={BTN_OUTLINE + ' w-full sm:w-auto min-h-[44px] md:min-h-0'}>
               <Filter className="h-4 w-4" />
               Filtrar
             </button>
-            <button className={BTN_OUTLINE + ' w-full sm:w-auto'}>
+            <button className={BTN_OUTLINE + ' w-full sm:w-auto min-h-[44px] md:min-h-0'}>
               <Download className="h-4 w-4" />
               Exportar
             </button>
@@ -233,17 +233,17 @@ export function AuditLogsTab() {
           <p className="text-sm text-slate-600">
             Mostrando {filteredLogs.length} de {logs.length} registros recentes
           </p>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <a 
               href="/auditoria" 
-              className="text-sm font-medium text-blue-600 hover:text-blue-700 flex items-center gap-1"
+              className="inline-flex min-h-[44px] items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700 md:min-h-0"
             >
               Ver todos os logs
               <ArrowRight size={14} />
             </a>
-            <div className="flex space-x-2">
-              <button className={BTN_OUTLINE} disabled>Anterior</button>
-              <button className={BTN_OUTLINE} disabled>Próxima</button>
+            <div className="flex flex-1 gap-2 sm:flex-none [&_button]:flex-1 sm:[&_button]:flex-none">
+              <button className={BTN_OUTLINE + ' min-h-[44px] md:min-h-0'} disabled>Anterior</button>
+              <button className={BTN_OUTLINE + ' min-h-[44px] md:min-h-0'} disabled>Próxima</button>
             </div>
           </div>
         </div>

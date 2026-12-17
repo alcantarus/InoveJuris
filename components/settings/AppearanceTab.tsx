@@ -115,7 +115,7 @@ export function AppearanceTab() {
 
           <div>
             <label className="mb-2 block text-sm font-semibold text-[#16263f]">Cor Primária</label>
-            <div className="flex items-center space-x-3">
+            <div className="flex flex-wrap items-center gap-3">
               {[
                 { name: 'blue', color: 'bg-blue-600' },
                 { name: 'emerald', color: 'bg-emerald-600' },
@@ -126,12 +126,12 @@ export function AppearanceTab() {
                 <div
                   key={color.name}
                   onClick={() => setPrimaryColor(color.name)}
-                  className={`h-10 w-10 cursor-pointer rounded-full ${color.color} transition-transform hover:scale-110 ${
+                  className={`h-11 w-11 shrink-0 cursor-pointer rounded-full ${color.color} transition-transform hover:scale-110 md:h-10 md:w-10 ${
                     primaryColor === color.name ? 'ring-2 ring-[#2563eb] ring-offset-2' : ''
                   }`}
                 ></div>
               ))}
-              <div className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#e3e8f2] bg-white hover:bg-[#f8fbff]">
+              <div className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#e3e8f2] bg-white hover:bg-[#f8fbff] md:h-10 md:w-10">
                 <Palette className="h-4 w-4 text-[#6f83a0]" />
               </div>
             </div>
@@ -139,7 +139,7 @@ export function AppearanceTab() {
         </div>
       </SettingsCard>
 
-      <div className="flex items-center justify-end gap-3">
+      <div className="flex flex-wrap items-center justify-end gap-3 [&_button]:w-full sm:[&_button]:w-auto">
         {showSuccess && (
           <SettingsPill tone="green" dot className="animate-in fade-in slide-in-from-right-2">
             <CheckCircle2 className="h-3.5 w-3.5" />
@@ -150,7 +150,7 @@ export function AppearanceTab() {
           slug="settings.update"
           onClick={handleSave}
           disabled={isSaving}
-          className={BTN_PRIMARY}
+          className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'}
         >
           {isSaving ? 'Salvando...' : 'Salvar'}
         </BtnAcao>

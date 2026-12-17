@@ -148,10 +148,10 @@ export function MfaCard() {
                   <span key={item} className="rounded-md bg-white/80 px-2 py-1 text-center">{item}</span>
                 ))}
               </div>
-              <button type="button" onClick={() => void copy(recoveryCodes.join('\n'))} className={BTN_SECONDARY_SM + ' mt-3'}>
+              <button type="button" onClick={() => void copy(recoveryCodes.join('\n'))} className={BTN_SECONDARY_SM + ' mt-3 min-h-[44px] md:min-h-0'}>
                 <Copy size={14} /> {copied ? 'Copiado!' : 'Copiar códigos'}
               </button>
-              <button type="button" onClick={() => setRecoveryCodes(null)} className={BTN_OUTLINE + ' mt-3 sm:ml-2'}>
+              <button type="button" onClick={() => setRecoveryCodes(null)} className={BTN_OUTLINE + ' mt-3 sm:ml-2 min-h-[44px] md:min-h-0'}>
                 Já guardei
               </button>
             </div>
@@ -168,7 +168,7 @@ export function MfaCard() {
                   </p>
                   <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
                     <code className="min-w-0 flex-1 break-all font-mono text-[11px] text-slate-700">{enroll.secret}</code>
-                    <button type="button" onClick={() => void copy(enroll.secret)} className={BTN_ICON} title="Copiar chave">
+                    <button type="button" onClick={() => void copy(enroll.secret)} className={BTN_ICON + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'} title="Copiar chave">
                       <Copy size={14} />
                     </button>
                   </div>
@@ -180,17 +180,17 @@ export function MfaCard() {
                       placeholder="000000"
                       value={code}
                       onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                      className="w-36 rounded-xl border border-[#e3e8f2] px-3 py-2 text-center font-mono text-lg tracking-[0.3em] outline-none focus:border-blue-400"
+                      className="min-h-[44px] w-36 max-w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-center font-mono text-lg tracking-[0.3em] outline-none focus:border-blue-400 md:min-h-0"
                     />
                     <button
                       type="button"
                       onClick={() => void confirm()}
                       disabled={busy || code.length !== 6}
-                      className={BTN_PRIMARY + ' disabled:cursor-not-allowed disabled:opacity-40'}
+                      className={BTN_PRIMARY + ' disabled:cursor-not-allowed disabled:opacity-40 min-h-[44px] md:min-h-0'}
                     >
                       <CheckCircle2 size={15} /> Confirmar
                     </button>
-                    <button type="button" onClick={() => { setEnroll(null); setCode('') }} className={BTN_OUTLINE}>
+                    <button type="button" onClick={() => { setEnroll(null); setCode('') }} className={BTN_OUTLINE + ' min-h-[44px] md:min-h-0'}>
                       Cancelar
                     </button>
                   </div>
@@ -199,7 +199,7 @@ export function MfaCard() {
             </div>
           ) : status.enabled ? (
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => void disable()} disabled={busy || status.required} className={BTN_DANGER_SOFT}>
+              <button type="button" onClick={() => void disable()} disabled={busy || status.required} className={BTN_DANGER_SOFT + ' min-h-[44px] md:min-h-0'}>
                 <Smartphone size={14} /> Desativar MFA
               </button>
               {status.required && (
@@ -210,7 +210,7 @@ export function MfaCard() {
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => void begin()} disabled={busy} className={BTN_PRIMARY}>
+              <button type="button" onClick={() => void begin()} disabled={busy} className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'}>
                 <KeyRound size={15} /> Ativar MFA
               </button>
               <span className="text-xs text-slate-500">Google Authenticator, Microsoft Authenticator e similares.</span>

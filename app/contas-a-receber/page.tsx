@@ -113,7 +113,7 @@ function StatusPill({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold',
+        'inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold',
         tone.pill,
         muted && 'line-through opacity-60'
       )}
@@ -1116,7 +1116,7 @@ export default function ContasAReceberPage() {
               description="Gestão de recebimentos, parcelas e estornos."
             />
           </div>
-          <div className="flex flex-wrap items-center gap-2 self-start md:justify-end md:self-auto">
+          <div className="flex w-full flex-wrap items-center gap-2 self-start md:w-auto md:justify-end md:self-auto [&>*]:min-h-[44px] [&>*]:flex-1 sm:[&>*]:flex-none lg:[&>*]:min-h-0">
             <button
               onClick={exportToCSV}
               className={BTN_OUTLINE}
@@ -1150,7 +1150,7 @@ export default function ContasAReceberPage() {
               <input
                 type="text"
                 placeholder="Buscar por cliente ou processo..."
-                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
+                className="min-h-[44px] w-full min-w-0 rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm outline-none transition-all focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
@@ -1161,7 +1161,7 @@ export default function ContasAReceberPage() {
                 onClick={() => setGroupByStatus(value => !value)}
                 aria-pressed={groupByStatus}
                 className={cn(
-                  "inline-flex items-center justify-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-semibold transition-colors",
+                  "inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-semibold transition-colors sm:w-auto lg:min-h-0",
                   groupByStatus
                     ? "border-blue-200 bg-blue-50 text-blue-700"
                     : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
@@ -1181,13 +1181,13 @@ export default function ContasAReceberPage() {
               </button>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+          <div className="ij-tabbar -mx-1 flex items-center gap-2 border-t border-slate-100 px-1 pt-3 sm:mx-0 sm:flex-wrap sm:px-0">
             <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Filtros</span>
             {['Todos', 'Abertos', 'Quitados', 'Atrasados', 'Vence Hoje'].map(key => (
               <button
                 key={key}
                 onClick={() => setFilterType(key)}
-                className={`${filterType === key ? BTN_CHIP_ACTIVE : BTN_CHIP} min-h-[40px] md:min-h-0`}
+                className={`${filterType === key ? BTN_CHIP_ACTIVE : BTN_CHIP} min-h-[44px] lg:min-h-0`}
               >
                 {key}
               </button>
@@ -1409,7 +1409,7 @@ export default function ContasAReceberPage() {
                       <div className="min-w-0">
                         <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide flex items-center gap-1">
                           Valor Contrato
-                          <button onClick={() => toggleVisibility('receivable_table_value')} className={BTN_ICON} title={isVisible('receivable_table_value') ? "Ocultar valor" : "Mostrar valor"}>
+                          <button onClick={() => toggleVisibility('receivable_table_value')} className={`${BTN_ICON} grid min-h-[44px] min-w-[44px] place-items-center lg:min-h-0 lg:min-w-0`} title={isVisible('receivable_table_value') ? "Ocultar valor" : "Mostrar valor"}>
                             {isVisible('receivable_table_value') ? <Eye size={11} /> : <EyeOff size={11} />}
                           </button>
                         </div>
@@ -1418,7 +1418,7 @@ export default function ContasAReceberPage() {
                       <div className="min-w-0">
                         <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide flex items-center gap-1">
                           Recebido
-                          <button onClick={() => toggleVisibility('receivable_table_received')} className={BTN_ICON} title={isVisible('receivable_table_received') ? "Ocultar valor" : "Mostrar valor"}>
+                          <button onClick={() => toggleVisibility('receivable_table_received')} className={`${BTN_ICON} grid min-h-[44px] min-w-[44px] place-items-center lg:min-h-0 lg:min-w-0`} title={isVisible('receivable_table_received') ? "Ocultar valor" : "Mostrar valor"}>
                             {isVisible('receivable_table_received') ? <Eye size={11} /> : <EyeOff size={11} />}
                           </button>
                         </div>
@@ -1430,7 +1430,7 @@ export default function ContasAReceberPage() {
                       <div className="min-w-0">
                         <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide flex items-center gap-1">
                           A Receber
-                          <button onClick={() => toggleVisibility('receivable_table_to_receive')} className={BTN_ICON} title={isVisible('receivable_table_to_receive') ? "Ocultar valor" : "Mostrar valor"}>
+                          <button onClick={() => toggleVisibility('receivable_table_to_receive')} className={`${BTN_ICON} grid min-h-[44px] min-w-[44px] place-items-center lg:min-h-0 lg:min-w-0`} title={isVisible('receivable_table_to_receive') ? "Ocultar valor" : "Mostrar valor"}>
                             {isVisible('receivable_table_to_receive') ? <Eye size={11} /> : <EyeOff size={11} />}
                           </button>
                         </div>
@@ -1444,7 +1444,7 @@ export default function ContasAReceberPage() {
 
                     <div className="flex justify-end pt-1">
                       <button
-                        className={BTN_OUTLINE}
+                        className={`${BTN_OUTLINE} min-h-[44px] w-full sm:w-auto`}
                         onClick={() => openContract(c)}
                         disabled={actionDisabled}
                       >
@@ -1460,7 +1460,7 @@ export default function ContasAReceberPage() {
           </div>
         ) : (
           <div className="space-y-6">
-            <button className={BTN_SECONDARY} onClick={() => { setSelectedContract(null); setSelectedReceivable(null) }}>&larr; Voltar para Contratos</button>
+            <button className={`${BTN_SECONDARY} min-h-[44px] w-full sm:w-auto`} onClick={() => { setSelectedContract(null); setSelectedReceivable(null) }}>&larr; Voltar para Contratos</button>
             <div className="bg-white p-4 md:p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
               <div>
                 <ContractNumberBadge
@@ -1477,7 +1477,7 @@ export default function ContasAReceberPage() {
                   <BtnAcao
                     slug="receivables.update"
                     type="button"
-                    className={`flex-1 md:flex-none ${BTN_PRIMARY}`}
+                    className={`min-h-[44px] flex-1 md:min-h-0 md:flex-none ${BTN_PRIMARY}`}
                     onClick={openBatchWizard}
                   >
                     Receber Selecionados ({selectedInstallments.length})
@@ -1789,7 +1789,7 @@ export default function ContasAReceberPage() {
                         </div>
                       )}
                       <div className="flex justify-between items-start gap-3">
-                        <label className="flex items-center gap-3 min-w-0">
+                        <label className="flex min-h-[44px] min-w-0 flex-1 items-center gap-3">
                           <input
                             type="checkbox"
                             className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 disabled:opacity-50 h-5 w-5 shrink-0"
@@ -1870,11 +1870,11 @@ export default function ContasAReceberPage() {
                         )}
                       </div>
 
-                      <div className="grid grid-cols-3 gap-2 text-sm sm:gap-3">
+                      <div className="grid grid-cols-2 gap-2 text-sm min-[480px]:grid-cols-3 sm:gap-3">
                         <div className="min-w-0">
                           <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide flex items-center gap-1">
                             Valor
-                            <button onClick={() => toggleVisibility('receivable_installment_value')} className={BTN_ICON} title={isVisible('receivable_installment_value') ? "Ocultar valor" : "Mostrar valor"}>
+                            <button onClick={() => toggleVisibility('receivable_installment_value')} className={`${BTN_ICON} grid min-h-[44px] min-w-[44px] place-items-center lg:min-h-0 lg:min-w-0`} title={isVisible('receivable_installment_value') ? "Ocultar valor" : "Mostrar valor"}>
                               {isVisible('receivable_installment_value') ? <Eye size={11} /> : <EyeOff size={11} />}
                             </button>
                           </div>
@@ -1883,7 +1883,7 @@ export default function ContasAReceberPage() {
                         <div className="min-w-0">
                           <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide flex items-center gap-1">
                             Pago
-                            <button onClick={() => toggleVisibility('receivable_installment_paid')} className={BTN_ICON} title={isVisible('receivable_installment_paid') ? "Ocultar valor" : "Mostrar valor"}>
+                            <button onClick={() => toggleVisibility('receivable_installment_paid')} className={`${BTN_ICON} grid min-h-[44px] min-w-[44px] place-items-center lg:min-h-0 lg:min-w-0`} title={isVisible('receivable_installment_paid') ? "Ocultar valor" : "Mostrar valor"}>
                               {isVisible('receivable_installment_paid') ? <Eye size={11} /> : <EyeOff size={11} />}
                             </button>
                           </div>
@@ -1892,7 +1892,7 @@ export default function ContasAReceberPage() {
                         <div className="min-w-0">
                           <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide flex items-center gap-1">
                             A Receber
-                            <button onClick={() => toggleVisibility('receivable_installment_balance')} className={BTN_ICON} title={isVisible('receivable_installment_balance') ? "Ocultar valor" : "Mostrar valor"}>
+                            <button onClick={() => toggleVisibility('receivable_installment_balance')} className={`${BTN_ICON} grid min-h-[44px] min-w-[44px] place-items-center lg:min-h-0 lg:min-w-0`} title={isVisible('receivable_installment_balance') ? "Ocultar valor" : "Mostrar valor"}>
                               {isVisible('receivable_installment_balance') ? <Eye size={11} /> : <EyeOff size={11} />}
                             </button>
                           </div>
@@ -1915,28 +1915,28 @@ export default function ContasAReceberPage() {
                         <BtnAcao
                           slug="receivables.update"
                           type="button"
-                          className={BTN_TILE_SUCCESS}
+                          className={`${BTN_TILE_SUCCESS} min-h-[44px]`}
                           disabled={isClosed}
                           onClick={() => openReceiveModal(i)}
                         ><CheckCircle2 size={14} />Receber</BtnAcao>
                         <BtnAcao
                           slug="receivables.update"
                           type="button"
-                          className={BTN_TILE_INFO}
+                          className={`${BTN_TILE_INFO} min-h-[44px]`}
                           disabled={isClosed}
                           onClick={() => openAdjustModal(i)}
                         ><Calendar size={14} />Ajustar previsão</BtnAcao>
                         <BtnAcao
                           slug="receivables.update"
                           type="button"
-                          className={BTN_TILE_INFO}
+                          className={`${BTN_TILE_INFO} min-h-[44px]`}
                           disabled={isClosed}
                           onClick={() => openProrogueModal(i)}
                         ><Clock size={14} />Prorrogar</BtnAcao>
                         <BtnAcao
                           slug="receivables.update"
                           type="button"
-                          className={BTN_TILE_DANGER}
+                          className={`${BTN_TILE_DANGER} min-h-[44px]`}
                           disabled={!canReverse}
                           title={hasChildren && !canCollapse
                             ? 'Estorne as subparcelas com valor pago antes de desfazer o desdobramento'
@@ -1954,7 +1954,7 @@ export default function ContasAReceberPage() {
                         <BtnAcao
                           slug="receivables.read"
                           type="button"
-                          className={`col-span-2 ${BTN_TILE_INFO}`}
+                          className={`col-span-2 ${BTN_TILE_INFO} min-h-[44px]`}
                           disabled={isCancelled || contractCancelled || Number(i.amountPaid || 0) <= 0}
                           title={Number(i.amountPaid || 0) <= 0 ? 'Receba um valor antes de emitir o recibo' : 'Emitir recibo'}
                           onClick={() => void openReceipt(i, 'parcela')}
@@ -2032,7 +2032,7 @@ export default function ContasAReceberPage() {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-2 border-t border-slate-100 px-5 py-4">
+                  <div className="flex flex-wrap gap-2 border-t border-slate-100 px-4 py-4 sm:px-5 [&>*]:min-h-[44px] [&>*]:flex-1 sm:[&>*]:flex-none lg:[&>*]:min-h-0">
                     <button
                       type="button"
                       onClick={() => openReceiveModal(rec)}
@@ -2192,7 +2192,7 @@ export default function ContasAReceberPage() {
                   <CurrencyInput
                     value={batchAmount}
                     onChange={setBatchAmount}
-                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
+                    className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                   />
                 </div>
                 <div>
@@ -2200,7 +2200,7 @@ export default function ContasAReceberPage() {
                   <select
                     value={batchAccount}
                     onChange={(e) => setBatchAccount(e.target.value)}
-                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
+                    className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                   >
                     <option value="">Selecione uma conta</option>
                     {bankAccounts.map(a => (
@@ -2215,7 +2215,7 @@ export default function ContasAReceberPage() {
                   <select
                     value={batchMethod}
                     onChange={(e) => setBatchMethod(e.target.value)}
-                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
+                    className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                   >
                     <option value="">Selecione a forma</option>
                     {PAYMENT_METHODS.map(m => (
@@ -2228,7 +2228,7 @@ export default function ContasAReceberPage() {
                   <select
                     value={batchCategory}
                     onChange={(e) => setBatchCategory(e.target.value)}
-                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
+                    className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                   >
                     <option value="">Selecione uma categoria</option>
                     {financialCategories.map(c => (
@@ -2244,7 +2244,7 @@ export default function ContasAReceberPage() {
                     type="text"
                     value={batchDescription}
                     onChange={(e) => setBatchDescription(e.target.value)}
-                    className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
+                    className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
                   />
                 </div>
               </FormSection>
@@ -2264,7 +2264,7 @@ export default function ContasAReceberPage() {
 
               <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
                 <button
-                  className={BTN_SECONDARY}
+                  className={`${BTN_SECONDARY} min-h-[44px] sm:min-h-0`}
                   onClick={() => closeBatchWizard()}
                   disabled={batchProcessing}
                 >
@@ -2273,7 +2273,7 @@ export default function ContasAReceberPage() {
                 </button>
                 <BtnAcao
                   slug="receivables.update"
-                  className={BTN_PRIMARY_FOOTER}
+                  className={`${BTN_PRIMARY_FOOTER} min-h-[44px] sm:min-h-0`}
                   disabled={
                     batchProcessing || !batchAccount || !batchCategory || !batchMethod
                   }
@@ -2310,19 +2310,19 @@ export default function ContasAReceberPage() {
               <FormSection title="Nova data" icon={<CalendarClock size={16} />}>
                 <div>
                   <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Nova Data de Vencimento</label>
-                  <input type="date" value={prorogueDate} onChange={(e) => setProrogueDate(e.target.value)} className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10" />
+                  <input type="date" value={prorogueDate} onChange={(e) => setProrogueDate(e.target.value)} className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10" />
                 </div>
               </FormSection>
               <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
                 <button
                   type="button"
                   onClick={() => setProrogueModalOpen(false)}
-                  className={BTN_SECONDARY}
+                  className={`${BTN_SECONDARY} min-h-[44px] sm:min-h-0`}
                 >
                   <X size={16} />
                   Cancelar
                 </button>
-                <BtnAcao slug="receivables.update" type="button" className={BTN_PRIMARY_FOOTER} disabled={!prorogueDate} onClick={async () => {
+                <BtnAcao slug="receivables.update" type="button" className={`${BTN_PRIMARY_FOOTER} min-h-[44px] sm:min-h-0`} disabled={!prorogueDate} onClick={async () => {
                 const basePayload: any = {
                   dueDate: prorogueDate,
                   status: 'Prorrogada',
@@ -2381,12 +2381,12 @@ export default function ContasAReceberPage() {
               <FormSection title="Ajuste de previsão" icon={<CalendarClock size={16} />}>
               <div>
                 <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Nova data prevista de recebimento *</label>
-                <input type="date" value={adjustDate} onChange={(e) => setAdjustDate(e.target.value)} className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10" />
+                <input type="date" value={adjustDate} onChange={(e) => setAdjustDate(e.target.value)} className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10" />
               </div>
 
               <div>
                 <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Motivo do ajuste *</label>
-                <select value={adjustReason} onChange={(e) => setAdjustReason(e.target.value)} className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10">
+                <select value={adjustReason} onChange={(e) => setAdjustReason(e.target.value)} className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10">
                   <option value="">Selecione...</option>
                   <option value="Decisão judicial sem data precisa">Decisão judicial sem data precisa</option>
                   <option value="Aguardando deferimento/agenda do INSS">Aguardando deferimento/agenda do INSS</option>
@@ -2399,16 +2399,16 @@ export default function ContasAReceberPage() {
 
               <div>
                 <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Observação (opcional)</label>
-                <textarea value={adjustNotes} onChange={(e) => setAdjustNotes(e.target.value)} rows={3} className="w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10" placeholder="Detalhes do ajuste, nº do despacho, informação do INSS etc." />
+                <textarea value={adjustNotes} onChange={(e) => setAdjustNotes(e.target.value)} rows={3} className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10" placeholder="Detalhes do ajuste, nº do despacho, informação do INSS etc." />
               </div>
               </FormSection>
 
-              <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-2 border-t border-slate-100 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4">
+              <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-wrap items-center justify-end gap-2 border-t sm:flex-nowrap border-slate-100 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6 sm:py-4">
                 {activeInstallment.original_due_date && String(activeInstallment.original_due_date).split('T')[0] !== String(activeInstallment.dueDate || '').split('T')[0] && (
                   <BtnAcao
                     slug="receivables.update"
                     type="button"
-                    className={`${BTN_OUTLINE} shrink-0`}
+                    className={`${BTN_OUTLINE} min-h-[44px] flex-1 sm:min-h-0 sm:flex-none`}
                     onClick={async () => {
                       const basePayload: any = {
                         dueDate: String(activeInstallment.original_due_date).split('T')[0],
@@ -2447,7 +2447,7 @@ export default function ContasAReceberPage() {
                 <button
                   type="button"
                   onClick={() => setAdjustModalOpen(false)}
-                  className={BTN_SECONDARY}
+                  className={`${BTN_SECONDARY} min-h-[44px] sm:min-h-0`}
                 >
                   <X size={16} />
                   Cancelar
@@ -2455,7 +2455,7 @@ export default function ContasAReceberPage() {
                 <BtnAcao
                   slug="receivables.update"
                   type="button"
-                  className={BTN_PRIMARY_FOOTER}
+                  className={`${BTN_PRIMARY_FOOTER} min-h-[44px] sm:min-h-0`}
                   disabled={!adjustDate || !adjustReason}
                   onClick={async () => {
                     const reason = adjustNotes.trim() ? `${adjustReason} - ${adjustNotes.trim()}` : adjustReason

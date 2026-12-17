@@ -136,7 +136,7 @@ export function ContractStatementModal({ isOpen, onClose, contractId, contractTi
           </div>
           <button 
             onClick={() => toast.success('Funcionalidade de exportação em desenvolvimento')}
-            className={BTN_OUTLINE}
+            className={`${BTN_OUTLINE} min-h-[44px] sm:min-h-0`}
           >
             <Download className="w-3.5 h-3.5" />
             Exportar
@@ -204,7 +204,7 @@ export function ContractStatementModal({ isOpen, onClose, contractId, contractTi
                 <div className="p-4 text-center text-sm text-slate-500">Nenhum pagamento registrado.</div>
               ) : (
                 payments.map((p) => (
-                  <div key={p.id} className="p-4 space-y-3">
+                  <div key={p.id} className="grid grid-cols-2 gap-x-4 gap-y-3 p-4">
                     <StatementCardField label="Data">{formatDate(p.payment_date)}</StatementCardField>
                     <StatementCardField label="Parcela">{p.installments?.installmentNumber || '-'}</StatementCardField>
                     <StatementCardField label="Categoria">
@@ -229,7 +229,7 @@ export function ContractStatementModal({ isOpen, onClose, contractId, contractTi
           <button
             type="button"
             onClick={onClose}
-            className={BTN_SECONDARY}
+            className={`${BTN_SECONDARY} min-h-[44px] w-full sm:min-h-0 sm:w-auto`}
           >
             <X size={16} />
             Fechar

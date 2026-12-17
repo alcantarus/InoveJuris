@@ -220,7 +220,7 @@ export function DataBackupTab() {
       >
         <div className="space-y-6">
           <div className="sm:col-span-6 pt-6">
-            <div className="flex justify-between items-center mb-4">
+            <div className="flex flex-col gap-2 mb-4 sm:flex-row sm:justify-between sm:items-center [&_button]:w-full sm:[&_button]:w-auto">
               <h4 className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#6f83a0]">Regras de Agendamento</h4>
               <BtnAcao
                 slug="settings.update"
@@ -228,7 +228,7 @@ export function DataBackupTab() {
                   const currentSchedules = settings.backup_schedules || [];
                   updateSetting('backup_schedules', [...currentSchedules, { id: Date.now(), days: [], time: '02:00' }]);
                 }}
-                className={BTN_PRIMARY}
+                className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'}
               >
                 + Adicionar Regra
               </BtnAcao>
@@ -245,7 +245,7 @@ export function DataBackupTab() {
                         const currentSchedules = settings.backup_schedules || [];
                         updateSetting('backup_schedules', currentSchedules.filter((s: any) => s.id !== schedule.id));
                       }}
-                      className={BTN_DANGER_SOFT}
+                      className={BTN_DANGER_SOFT + ' min-h-[44px] md:min-h-0'}
                     >
                       Remover
                     </BtnAcao>
@@ -272,7 +272,7 @@ export function DataBackupTab() {
                             });
                             updateSetting('backup_schedules', newSchedules);
                           }}
-                          className={`${isSelected ? BTN_CHIP_ACTIVE : BTN_CHIP} px-2.5 py-1 text-xs`}
+                          className={`${isSelected ? BTN_CHIP_ACTIVE : BTN_CHIP} min-h-[44px] min-w-[44px] justify-center px-2.5 py-1 text-xs md:min-h-0 md:min-w-0`}
                         >
                           {dia}
                         </BtnAcao>
@@ -290,7 +290,7 @@ export function DataBackupTab() {
                       );
                       updateSetting('backup_schedules', newSchedules);
                     }}
-                    className="block w-32 rounded-lg border border-[#e3e8f2] px-2 py-1 text-sm text-[#16263f]"
+                    className="block min-h-[44px] w-full rounded-lg border border-[#e3e8f2] px-3 py-1 text-sm text-[#16263f] md:min-h-0 sm:w-32"
                   />
                 </div>
               ))}
@@ -312,7 +312,7 @@ export function DataBackupTab() {
                 }
               }}
               disabled={loading}
-              className={BTN_PRIMARY}
+              className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'}
             >
               {loading ? (
                 <>

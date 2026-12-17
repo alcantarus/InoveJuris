@@ -36,7 +36,7 @@ import { BTN_CHIP, BTN_CHIP_ACTIVE, BTN_OUTLINE, BTN_PRIMARY, BTN_PRIMARY_FOOTER
 const CARD = 'relative overflow-hidden rounded-[18px] border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]'
 const FILETE = 'absolute left-4 right-4 top-0 h-[3px] rounded-b bg-gradient-to-r from-blue-600 to-cyan-500'
 const LABEL = 'text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
-const INPUT = 'w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10'
+const INPUT = 'min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10'
 const PAGE_SIZE = 20
 const METHODS = ['Dinheiro', 'PIX', 'Cartão de Crédito', 'Cartão de Débito', 'Transferência', 'Boleto', 'Cheque', 'Outro']
 const FILTERS: { key: ReceivableFilter; label: string }[] = [
@@ -283,25 +283,25 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
       <div className="flex flex-wrap items-center gap-1.5">
         {isOpenInstallment(r) && (
           <BtnAcao slug="receivables.update" mode="hide" type="button"
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-2 text-xs font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]"
+            className="inline-flex min-h-[44px] lg:min-h-[40px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-2 text-xs font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]"
             onClick={() => setReceiveRow(r)}>
             <Wallet size={14} /> Receber
           </BtnAcao>
         )}
         {wa && isOpenInstallment(r) && (
           <a href={wa} target="_blank" rel="noreferrer"
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700"
+            className="inline-flex min-h-[44px] lg:min-h-[40px] items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700"
             title="Abre o WhatsApp com a mensagem pronta. Nada é enviado automaticamente.">
             <MessageCircle size={14} /> Lembrar
           </a>
         )}
         {isOpenInstallment(r) && (
-          <BtnAcao slug="receivables.update" mode="hide" type="button" className={`${BTN_OUTLINE} min-h-[40px]`}
+          <BtnAcao slug="receivables.update" mode="hide" type="button" className={`${BTN_OUTLINE} min-h-[44px] lg:min-h-[40px]`}
             onClick={() => { setProrogueRow(r); setProrogueDate(''); setProrogueReason('') }}>
             <CalendarClock size={14} /> Ajustar previsão
           </BtnAcao>
         )}
-        <button type="button" className={`${BTN_OUTLINE} min-h-[40px]`} onClick={() => openDetail(r)}>
+        <button type="button" className={`${BTN_OUTLINE} min-h-[44px] lg:min-h-[40px]`} onClick={() => openDetail(r)}>
           <Eye size={14} /> Detalhe
         </button>
       </div>
@@ -328,10 +328,10 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
       {/* Hero Synapse */}
       <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 to-cyan-500 p-5 text-white shadow-[0_18px_40px_-18px_rgba(37,99,235,.65)] sm:p-6">
         <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/80">Contas a receber</p>
-        <div className="mt-2 flex flex-wrap items-end gap-x-8 gap-y-3">
-          <div>
+        <div className="mt-2 flex flex-wrap items-end gap-x-6 gap-y-3 sm:gap-x-8">
+          <div className="min-w-0">
             <p className="text-xs text-white/85">A receber hoje</p>
-            <p className="text-3xl font-extrabold tracking-tight">{money(summary.hoje)}</p>
+            <p className="break-words text-[26px] font-extrabold leading-tight tracking-tight sm:text-3xl">{money(summary.hoje)}</p>
             <p className="text-xs text-white/85">{summary.filaHojeQtd} parcela(s) vencendo hoje</p>
           </div>
           <div><p className="text-xs text-white/85">Esta semana</p><p className="text-xl font-extrabold">{money(summary.semana)}</p></div>
@@ -371,10 +371,10 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
           { label: 'Fila de hoje', value: `${queue.length} parcela(s)`, icon: Receipt },
           { label: 'Previstas 30 dias', value: money(summary.previstas30d, 'receivable_forecast'), icon: CalendarClock },
         ].map(({ label: l, value, icon: Icon }) => (
-          <div key={l} className={`${CARD} p-4`}><span className={FILETE} />
+          <div key={l} className={`${CARD} min-w-0 p-3.5 sm:p-4`}><span className={FILETE} />
             <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-gradient-to-br from-blue-600 to-cyan-500 text-white"><Icon size={16} /></span>
             <p className={`${LABEL} mt-3`}>{l}</p>
-            <p className="mt-1 truncate text-lg font-extrabold text-[#16263f]">{value}</p>
+            <p className="mt-1 break-words text-base font-extrabold leading-snug text-[#16263f] sm:text-lg">{value}</p>
           </div>
         ))}
       </div>
@@ -386,13 +386,13 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
             <h3 className="text-sm font-extrabold text-[#16263f]">Fila de cobrança do dia</h3>
             {summary.atrasadasQtd > 0 && (
               <button type="button" onClick={() => setFilter('atrasadas')}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700">
+                className="inline-flex min-h-[44px] lg:min-h-[40px] items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700">
                 <AlertCircle size={14} /> {summary.atrasadasQtd} atrasada(s) · {money(summary.atrasadas, 'receivable_overdue')}
               </button>
             )}
             {summary.filaHojeQtd > 0 && (
               <button type="button" onClick={() => setFilter('hoje')}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700">
+                className="inline-flex min-h-[44px] lg:min-h-[40px] items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700">
                 <Clock size={14} /> {summary.filaHojeQtd} vencendo hoje
               </button>
             )}
@@ -407,8 +407,8 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
                     <p className="text-xs text-slate-500">{label(r)} · venceu em {formatDate(dueDay(r))}</p>
                   </div>
                   {statusPill(r)}
-                  <p className="text-sm font-extrabold text-[#16263f]">{money(installmentBalance(r))}</p>
-                  {rowActions(r)}
+                  <p className="shrink-0 text-sm font-extrabold text-[#16263f]">{money(installmentBalance(r))}</p>
+                  <div className="w-full sm:w-auto">{rowActions(r)}</div>
                 </div>
               ))}
           </div>
@@ -416,17 +416,17 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
       )}
 
       {/* Abas pill */}
-      <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Contas a receber">
+      <div className="ij-tabbar -mx-1 flex items-center gap-2 px-1 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0" role="tablist" aria-label="Contas a receber">
         {([['parcelas', 'Parcelas'], ['extrato', 'Extrato de recebimentos']] as const).map(([key, l]) => (
           <button key={key} type="button" role="tab" aria-selected={tab === key}
             onClick={() => setTab(key)}
-            className={cn('inline-flex min-h-[40px] items-center rounded-full px-4 py-2 text-sm font-bold transition',
+            className={cn('inline-flex min-h-[44px] lg:min-h-[40px] items-center rounded-full px-4 py-2 text-sm font-bold transition',
               tab === key ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
                 : 'border border-[#e3e8f2] bg-white text-slate-600 hover:border-blue-300')}>
             {l}
           </button>
         ))}
-        <span className="ml-auto text-xs text-slate-500">Quem só vê não recebe nem prorroga; quem pode mexer opera aqui.</span>
+        <span className="ml-auto hidden text-xs text-slate-500 sm:inline">Quem só vê não recebe nem prorroga; quem pode mexer opera aqui.</span>
       </div>
 
       {tab === 'parcelas' ? (
@@ -439,25 +439,25 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
                 className={`${INPUT} pl-10`} />
             </div>
             <select value={sort} onChange={(e) => setSort(e.target.value as any)} aria-label="Ordenar"
-              className="min-h-[40px] rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-sm font-semibold text-slate-700">
+              className="min-h-[44px] w-full rounded-xl sm:w-auto lg:min-h-[40px] border border-[#e3e8f2] bg-white px-3 py-2 text-sm font-semibold text-slate-700">
               <option value="dueDate">Vencimento mais próximo</option>
               <option value="amount">Maior valor</option>
             </select>
-            <button type="button" className={`${BTN_OUTLINE} min-h-[40px]`}
+            <button type="button" className={`${BTN_OUTLINE} min-h-[44px] w-full sm:w-auto lg:min-h-[40px]`}
               onClick={() => downloadCsv('contas-a-receber.csv', receivablesCsv(rows, (v) => formatCurrency(v)))}>
               <Download size={15} /> Exportar
             </button>
             {selected.length > 0 && (
-              <BtnAcao slug="receivables.update" mode="hide" type="button" className={`${BTN_PRIMARY} min-h-[40px]`}
+              <BtnAcao slug="receivables.update" mode="hide" type="button" className={`${BTN_PRIMARY} min-h-[44px] w-full sm:w-auto lg:min-h-[40px]`}
                 onClick={() => { setBatchDone([]); setBatchOpen(true) }}>
                 Receber selecionadas ({selected.length})
               </BtnAcao>
             )}
           </div>
-          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+          <div className="ij-tabbar -mx-1 mt-3 flex items-center gap-2 border-t border-slate-100 px-1 pt-3 sm:mx-0 sm:flex-wrap sm:px-0">
             {FILTERS.map(({ key, label: l }) => (
               <button key={key} type="button" onClick={() => setFilter(key)}
-                className={`${filter === key ? BTN_CHIP_ACTIVE : BTN_CHIP} min-h-[40px]`}>{l}</button>
+                className={`${filter === key ? BTN_CHIP_ACTIVE : BTN_CHIP} min-h-[44px] lg:min-h-[40px]`}>{l}</button>
             ))}
             <span className="ml-auto text-xs font-semibold text-slate-500">{total} parcela(s)</span>
           </div>
@@ -511,7 +511,7 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
                     </div>
                     <p className="mt-2 text-lg font-extrabold text-[#16263f]">{money(installmentBalance(r))}</p>
                     <div className="mt-3 flex flex-wrap items-center gap-2">
-                      <label className="inline-flex min-h-[40px] items-center gap-2 text-xs font-bold text-slate-600">
+                      <label className="inline-flex min-h-[44px] items-center gap-2 pr-2 text-xs font-bold text-slate-600 lg:min-h-[40px]">
                         <input type="checkbox" className="h-5 w-5 accent-blue-600" disabled={!isOpenInstallment(r)}
                           checked={selected.includes(r.id)}
                           onChange={(e) => setSelected((s) => e.target.checked ? [...s, r.id] : s.filter((x) => x !== r.id))} />
@@ -528,21 +528,21 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
         </section>
       ) : (
         <section className={`${CARD} p-4 sm:p-5`}><span className={FILETE} />
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="ij-tabbar -mx-1 flex items-center gap-2 px-1 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0">
             {([['mes', 'Este mês'], ['30d', 'Últimos 30 dias'], ['tudo', 'Tudo']] as const).map(([key, l]) => (
               <button key={key} type="button" onClick={() => setStatementPeriod(key)}
-                className={`${statementPeriod === key ? BTN_CHIP_ACTIVE : BTN_CHIP} min-h-[40px]`}>{l}</button>
+                className={`${statementPeriod === key ? BTN_CHIP_ACTIVE : BTN_CHIP} min-h-[44px] lg:min-h-[40px]`}>{l}</button>
             ))}
             <select value={statementMethod} onChange={(e) => setStatementMethod(e.target.value)}
               aria-label="Forma de pagamento"
-              className="min-h-[40px] rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-sm font-semibold text-slate-700">
+              className="min-h-[44px] lg:min-h-[40px] rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-sm font-semibold text-slate-700">
               <option value="">Todas as formas</option>
               {METHODS.map((m) => <option key={m} value={m}>{m}</option>)}
             </select>
-            <span className="ml-auto text-sm font-extrabold text-[#16263f]">
+            <span className="ml-auto shrink-0 text-sm font-extrabold text-[#16263f]">
               Total recebido: {money(statementTotal, 'receivable_monthly')}
             </span>
-            <button type="button" className={`${BTN_OUTLINE} min-h-[40px]`}
+            <button type="button" className={`${BTN_OUTLINE} min-h-[44px] lg:min-h-[40px]`}
               onClick={() => downloadCsv('extrato-recebimentos.csv',
                 ['\uFEFFData;Cliente;Parcela;Forma;Conta;Valor',
                   ...statement.map((p: any) => [p.payment_date, `"${p.installments?.contracts?.clients?.name || ''}"`,
@@ -570,7 +570,7 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
                     <p className="text-sm font-extrabold text-[#16263f]">{money(Number(p.amount || 0), 'receivable_monthly')}</p>
                     {p.installment_id && String(p.type || '').toLowerCase() !== 'reversal' && (
                       <BtnAcao slug="receivables.update" mode="hide" type="button"
-                        className={`${BTN_OUTLINE} min-h-[40px]`}
+                        className={`${BTN_OUTLINE} min-h-[44px] lg:min-h-[40px]`}
                         onClick={() => setReverseRow({ id: p.installment_id, installmentNumber: p.installments?.installmentNumber,
                           contracts: p.installments?.contracts } as ReceivableRow)}>
                         <RotateCcw size={14} /> Estornar
@@ -587,15 +587,15 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
       {detail && (
         <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40" role="dialog" aria-label="Detalhe da parcela"
           onClick={() => setDetail(null)}>
-          <aside className="h-full w-full overflow-y-auto bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:max-w-md"
+          <aside className="h-full w-full overflow-y-auto overscroll-contain bg-white p-4 sm:p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:max-w-md"
             onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className={LABEL}>{label(detail)}</p>
-                <h3 className="mt-1 text-lg font-extrabold text-[#16263f]">{clientName(detail)}</h3>
+                <h3 className="mt-1 break-words text-lg font-extrabold text-[#16263f]">{clientName(detail)}</h3>
               </div>
               <button type="button" aria-label="Fechar detalhe" onClick={() => setDetail(null)}
-                className="grid h-10 w-10 place-items-center rounded-xl border border-[#e3e8f2] text-slate-600"><X size={18} /></button>
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[#e3e8f2] text-slate-600 lg:h-10 lg:w-10"><X size={18} /></button>
             </div>
             <div className="mt-4 space-y-2 rounded-[18px] border border-[#e3e8f2] bg-[#f9fbfe] p-4 text-sm">
               <p className="flex justify-between"><span className="text-slate-500">Valor da parcela</span><b>{money(Number(detail.amount || 0))}</b></p>
@@ -663,7 +663,7 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
                 placeholder="Ex.: acordo com o cliente, aguardando INSS..."
                 className={`${INPUT} mt-1.5`} />
             </div>
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end [&>*]:min-h-[44px] [&>*]:w-full sm:[&>*]:min-h-0 sm:[&>*]:w-auto">
               <button type="button" className={BTN_SECONDARY} onClick={() => setProrogueRow(null)}>Cancelar</button>
               <BtnAcao slug="receivables.update" type="button" className={BTN_PRIMARY_FOOTER}
                 disabled={!prorogueDate} onClick={saveProrogue}>
@@ -703,7 +703,7 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
               {METHODS.map((m) => <option key={m} value={m}>{m}</option>)}
             </select>
           </div>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end [&>*]:min-h-[44px] [&>*]:w-full sm:[&>*]:min-h-0 sm:[&>*]:w-auto">
             <button type="button" className={BTN_SECONDARY} disabled={batchBusy} onClick={() => setBatchOpen(false)}>Cancelar</button>
             <BtnAcao slug="receivables.update" type="button" className={BTN_PRIMARY_FOOTER}
               disabled={batchBusy} onClick={runBatch}>

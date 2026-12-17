@@ -434,14 +434,14 @@ export default function FluxoCaixaPage() {
         />
 
         {/* Abas pill do módulo */}
-        <nav aria-label="Áreas do Fluxo de Caixa" className="-mt-2 flex gap-2 overflow-x-auto pb-1 sm:-mt-4">
+        <nav aria-label="Áreas do Fluxo de Caixa" className="ij-tabbar -mx-1 -mt-2 flex gap-2 px-1 pb-1 sm:mx-0 sm:-mt-4 sm:px-0">
           {TABS.map((tab) => (
             <Link
               key={tab.href}
               href={tab.href}
               aria-current={tab.active ? 'page' : undefined}
               className={cn(
-                'inline-flex min-h-[40px] shrink-0 items-center rounded-full px-4 text-[13px] font-bold transition-colors',
+                'inline-flex min-h-[44px] lg:min-h-[40px] shrink-0 items-center rounded-full px-4 text-[13px] font-bold transition-colors',
                 tab.active
                   ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
                   : 'border border-[#e3e8f2] bg-white text-slate-600 hover:bg-[#f6faff] hover:text-blue-700',
@@ -480,7 +480,7 @@ export default function FluxoCaixaPage() {
               <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/70">
                 Saldo de hoje · {formatDate(todayDate)}
               </p>
-              <p className="mt-1 break-words text-3xl font-extrabold tracking-tight sm:text-4xl">
+              <p className="mt-1 break-words text-[26px] font-extrabold leading-tight tracking-tight sm:text-4xl">
                 {loading ? 'Carregando…' : formatCurrency(totalBalance, visible)}
               </p>
               <p className="mt-1 text-[13px] font-medium text-white/85">
@@ -495,7 +495,7 @@ export default function FluxoCaixaPage() {
             <button
               type="button"
               onClick={() => toggleVisibility('cashflow_all')}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-white/15 px-4 text-[13px] font-bold text-white transition-colors hover:bg-white/25"
+              className="inline-flex min-h-[44px] lg:min-h-[40px] items-center gap-2 rounded-full bg-white/15 px-4 text-[13px] font-bold text-white transition-colors hover:bg-white/25"
               aria-label={visible ? 'Ocultar valores' : 'Mostrar valores'}
             >
               {visible ? <Eye size={16} /> : <EyeOff size={16} />}
@@ -505,14 +505,14 @@ export default function FluxoCaixaPage() {
 
           <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
             {heroStats.map((stat) => (
-              <div key={stat.label} className="rounded-[14px] bg-white/12 p-3.5 ring-1 ring-white/20 sm:p-4">
+              <div key={stat.label} className="min-w-0 rounded-[14px] bg-white/12 p-3 ring-1 ring-white/20 sm:p-4">
                 <div className="flex items-center gap-2">
                   <stat.icon size={15} className="shrink-0 text-white/80" />
                   <p className="truncate text-[10px] font-bold uppercase tracking-[0.14em] text-white/70">
                     {stat.label}
                   </p>
                 </div>
-                <p className="mt-1.5 break-words text-lg font-extrabold tracking-tight sm:text-xl">
+                <p className="mt-1.5 break-words text-[15px] font-extrabold leading-snug tracking-tight min-[420px]:text-lg sm:text-xl">
                   {stat.sign}
                   {formatCurrency(stat.value, visible)}
                 </p>
@@ -529,7 +529,7 @@ export default function FluxoCaixaPage() {
               slug={shortcut.slug}
               type="button"
               onClick={() => router.push(shortcut.href)}
-              className="flex min-h-[40px] items-center gap-3 rounded-[18px] border border-[#e3e8f2] bg-white p-4 text-left shadow-[0_10px_30px_-18px_rgba(20,35,70,.18)] transition-colors hover:bg-[#f6faff] disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex min-h-[44px] lg:min-h-[40px] items-center gap-3 rounded-[18px] border border-[#e3e8f2] bg-white p-4 text-left shadow-[0_10px_30px_-18px_rgba(20,35,70,.18)] transition-colors hover:bg-[#f6faff] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-[10px]', shortcut.iconClass)}>
                 <shortcut.icon size={19} />
@@ -552,7 +552,7 @@ export default function FluxoCaixaPage() {
               key={alert.key}
               href="/contas-a-receber"
               className={cn(
-                'flex min-h-[40px] items-center gap-3 rounded-[18px] border p-4 transition-colors',
+                'flex min-h-[44px] lg:min-h-[40px] items-center gap-3 rounded-[18px] border p-4 transition-colors',
                 alert.className,
               )}
             >
@@ -583,7 +583,7 @@ export default function FluxoCaixaPage() {
                     slug="cashflow.create"
                     type="button"
                     onClick={() => router.push('/fluxo-caixa/contas')}
-                    className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="inline-flex min-h-[44px] lg:min-h-[40px] items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <Plus size={16} /> Cadastrar conta
                   </BtnAcao>
@@ -591,7 +591,7 @@ export default function FluxoCaixaPage() {
                     slug="cashflow.create"
                     type="button"
                     onClick={() => router.push('/fluxo-caixa/movimentacoes?novo=entrada')}
-                    className={cn(BTN_OUTLINE, 'min-h-[40px]')}
+                    className={cn(BTN_OUTLINE, 'min-h-[44px] lg:min-h-[40px]')}
                   >
                     <ArrowUpRight size={16} /> Lançar entrada
                   </BtnAcao>
@@ -616,7 +616,7 @@ export default function FluxoCaixaPage() {
                   </p>
                 </div>
                 <div
-                  className="flex shrink-0 gap-1 rounded-full border border-[#e3e8f2] bg-[#f9fbfe] p-1"
+                  className="flex w-full shrink-0 gap-1 rounded-full border border-[#e3e8f2] bg-[#f9fbfe] p-1 sm:w-auto [&>*]:flex-1 sm:[&>*]:flex-none"
                   role="group"
                   aria-label="Tipo de gráfico"
                 >
@@ -632,7 +632,7 @@ export default function FluxoCaixaPage() {
                       onClick={() => setChartMode(option.key)}
                       aria-pressed={chartMode === option.key}
                       className={cn(
-                        'min-h-[40px] rounded-full px-3.5 text-[12px] font-bold transition-colors',
+                        'min-h-[44px] lg:min-h-[40px] rounded-full px-3.5 text-[12px] font-bold transition-colors',
                         chartMode === option.key
                           ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
                           : 'text-slate-600 hover:bg-white hover:text-blue-700',
@@ -658,7 +658,7 @@ export default function FluxoCaixaPage() {
                       slug="cashflow.create"
                       type="button"
                       onClick={() => router.push('/fluxo-caixa/movimentacoes?novo=entrada')}
-                      className={cn(BTN_OUTLINE, 'min-h-[40px]')}
+                      className={cn(BTN_OUTLINE, 'min-h-[44px] lg:min-h-[40px]')}
                     >
                       <Plus size={16} /> Lançar movimentação
                     </BtnAcao>
@@ -737,7 +737,7 @@ export default function FluxoCaixaPage() {
                 </div>
               )}
               {chartMode === 'fluxo' && serieHasMovement && (
-                <div className="mt-3 flex items-center gap-4">
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
                   <span className="flex items-center gap-2 text-[11px] font-bold text-[#6f83a0]">
                     <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Entradas
                   </span>
@@ -761,7 +761,7 @@ export default function FluxoCaixaPage() {
                   </div>
                   <Link
                     href="/fluxo-caixa/contas"
-                    className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-full border border-[#e3e8f2] bg-white px-3.5 text-[12px] font-bold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
+                    className="inline-flex min-h-[44px] lg:min-h-[40px] shrink-0 items-center gap-1 rounded-full border border-[#e3e8f2] bg-white px-3.5 text-[12px] font-bold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
                   >
                     Ver contas <ChevronRight size={15} />
                   </Link>
@@ -776,7 +776,7 @@ export default function FluxoCaixaPage() {
                         slug="cashflow.create"
                         type="button"
                         onClick={() => router.push('/fluxo-caixa/contas')}
-                        className={cn(BTN_OUTLINE, 'min-h-[40px]')}
+                        className={cn(BTN_OUTLINE, 'min-h-[44px] lg:min-h-[40px]')}
                       >
                         <Plus size={16} /> Cadastrar conta
                       </BtnAcao>
@@ -788,7 +788,7 @@ export default function FluxoCaixaPage() {
                       <li key={account.id}>
                         <Link
                           href="/fluxo-caixa/contas"
-                          className="flex min-h-[40px] items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-[#f6faff]"
+                          className="flex min-h-[44px] lg:min-h-[40px] items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-[#f6faff]"
                         >
                           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-[#edf5ff] text-blue-600">
                             <CreditCard size={18} />
@@ -838,7 +838,7 @@ export default function FluxoCaixaPage() {
                   </div>
                   <Link
                     href="/fluxo-caixa/categorias"
-                    className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-full border border-[#e3e8f2] bg-white px-3.5 text-[12px] font-bold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
+                    className="inline-flex min-h-[44px] lg:min-h-[40px] shrink-0 items-center gap-1 rounded-full border border-[#e3e8f2] bg-white px-3.5 text-[12px] font-bold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
                   >
                     Ver categorias <ChevronRight size={15} />
                   </Link>
@@ -849,7 +849,7 @@ export default function FluxoCaixaPage() {
                     title="Sem categorias movimentadas neste mês"
                     description="As categorias com entradas ou saídas no mês aparecem aqui, da maior para a menor."
                     action={
-                      <Link href="/fluxo-caixa/categorias" className={cn(BTN_OUTLINE, 'min-h-[40px]')}>
+                      <Link href="/fluxo-caixa/categorias" className={cn(BTN_OUTLINE, 'min-h-[44px] lg:min-h-[40px]')}>
                         <PieChartIcon size={16} /> Abrir Categorias
                       </Link>
                     }
@@ -872,7 +872,7 @@ export default function FluxoCaixaPage() {
                               {category.type === 'income' ? 'Entrada' : 'Saída'}
                             </span>
                           </span>
-                          <span className="shrink-0 text-sm font-extrabold tracking-tight text-[#16263f]">
+                          <span className="shrink-0 break-words text-right text-sm font-extrabold tracking-tight text-[#16263f]">
                             {formatCurrency(category.total, visible)}
                           </span>
                         </div>
@@ -915,7 +915,7 @@ export default function FluxoCaixaPage() {
                 </div>
                 <Link
                   href="/fluxo-caixa/movimentacoes"
-                  className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-full border border-[#e3e8f2] bg-white px-3.5 text-[12px] font-bold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
+                  className="inline-flex min-h-[44px] lg:min-h-[40px] shrink-0 items-center gap-1 rounded-full border border-[#e3e8f2] bg-white px-3.5 text-[12px] font-bold text-slate-600 transition-colors hover:bg-[#f6faff] hover:text-blue-700"
                 >
                   Ver movimentações <ChevronRight size={15} />
                 </Link>
@@ -932,7 +932,7 @@ export default function FluxoCaixaPage() {
                         slug="cashflow.create"
                         type="button"
                         onClick={() => router.push('/fluxo-caixa/movimentacoes?novo=entrada')}
-                        className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
+                        className="inline-flex min-h-[44px] lg:min-h-[40px] items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         <ArrowUpRight size={16} /> Lançar entrada
                       </BtnAcao>
@@ -940,7 +940,7 @@ export default function FluxoCaixaPage() {
                         slug="cashflow.create"
                         type="button"
                         onClick={() => router.push('/fluxo-caixa/movimentacoes?novo=saida')}
-                        className={cn(BTN_OUTLINE, 'min-h-[40px]')}
+                        className={cn(BTN_OUTLINE, 'min-h-[44px] lg:min-h-[40px]')}
                       >
                         <ArrowDownRight size={16} /> Lançar saída
                       </BtnAcao>
@@ -1029,7 +1029,7 @@ export default function FluxoCaixaPage() {
                   </ul>
 
                   <div className="flex justify-center border-t border-[#e8eef5] bg-[#f9fbfe] p-4">
-                    <Link href="/fluxo-caixa/movimentacoes" className={cn(BTN_OUTLINE, 'min-h-[40px]')}>
+                    <Link href="/fluxo-caixa/movimentacoes" className={cn(BTN_OUTLINE, 'min-h-[44px] lg:min-h-[40px]')}>
                       Ver histórico completo <ChevronRight size={15} />
                     </Link>
                   </div>

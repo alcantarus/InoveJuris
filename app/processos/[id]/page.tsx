@@ -343,7 +343,7 @@ export default function ProcessoDetalhePage() {
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div className="min-w-0">
             <div className="flex items-center gap-1 text-xs text-slate-500 flex-wrap">
-              <Link href="/processos" className="hover:text-blue-600 hover:underline">Processos</Link>
+              <Link href="/processos" className="inline-flex min-h-[44px] items-center hover:text-blue-600 hover:underline sm:min-h-0">Processos</Link>
               <ChevronRight size={12} />
               <span className="break-all font-mono">{process.number}</span>
             </div>
@@ -533,7 +533,7 @@ export default function ProcessoDetalhePage() {
                 {process.process_deadlines.length}
               </span>
             </div>
-            <Link href="/prazos" className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:underline">
+            <Link href="/prazos" className="inline-flex min-h-[44px] shrink-0 items-center gap-1 text-xs font-bold text-blue-600 hover:underline sm:min-h-0">
               Ver todos <ArrowUpRight size={13} />
             </Link>
           </div>
@@ -551,7 +551,7 @@ export default function ProcessoDetalhePage() {
                         {formatDate(deadline.deadline_date)} · {deadline.business_days != null ? `${deadline.business_days} dias úteis` : 'contagem não informada'}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className={cn(
                         'px-2 py-1 rounded-lg text-[10px] font-bold',
                         isConfirmed ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'

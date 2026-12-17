@@ -157,11 +157,11 @@ export function AreasAtuacaoTab() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => void carregar()} className={BTN_SECONDARY} aria-label="Atualizar lista">
+          <button type="button" onClick={() => void carregar()} className={BTN_SECONDARY + ' min-h-[44px] md:min-h-0'} aria-label="Atualizar lista">
             <RefreshCw className="mr-1 h-4 w-4" /> Atualizar
           </button>
           {podeEditar && (
-            <button type="button" onClick={abrirCriar} className={BTN_PRIMARY}>
+            <button type="button" onClick={abrirCriar} className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'}>
               <Plus className="mr-1 h-4 w-4" /> Nova área
             </button>
           )}
@@ -177,11 +177,11 @@ export function AreasAtuacaoTab() {
       {erro && (
         <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          <div className="flex-1">
+          <div className="min-w-0 flex-1">
             <div className="font-semibold">Não foi possível carregar</div>
-            <div className="text-xs">{erro}</div>
+            <div className="break-words text-xs">{erro}</div>
           </div>
-          <button type="button" onClick={() => void carregar()} className="text-xs font-bold underline">Tentar de novo</button>
+          <button type="button" onClick={() => void carregar()} className="inline-flex min-h-[44px] shrink-0 items-center text-xs font-bold underline md:min-h-0">Tentar de novo</button>
         </div>
       )}
 
@@ -268,7 +268,7 @@ export function AreasAtuacaoTab() {
           </ul>
 
           {/* Desktop largo: tabela */}
-          <div className="hidden overflow-x-auto rounded-2xl border border-[#e3e8f2] bg-white xl:block">
+          <div className="ij-table-wrap syn-scroll hidden overflow-x-auto rounded-2xl border border-[#e3e8f2] bg-white xl:block">
             <table className="w-full min-w-[720px] text-sm">
               <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
                 <tr>
@@ -302,11 +302,11 @@ export function AreasAtuacaoTab() {
                       <div className="flex items-center justify-end gap-1">
                         {podeEditar && (
                           <>
-                            <button type="button" onClick={() => abrirEditar(item)} className={BTN_ICON} title="Editar nome, descrição e ordem" aria-label={`Editar ${item.name}`}>
+                            <button type="button" onClick={() => abrirEditar(item)} className={BTN_ICON + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'} title="Editar nome, descrição e ordem" aria-label={`Editar ${item.name}`}>
                               <Pencil className="h-4 w-4" />
                             </button>
                             {item.state === 'active' && (
-                              <button type="button" onClick={() => { setDesativando(item); setMotivo('') }} className={BTN_ICON} title="Desativar área" aria-label={`Desativar ${item.name}`}>
+                              <button type="button" onClick={() => { setDesativando(item); setMotivo('') }} className={BTN_ICON + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'} title="Desativar área" aria-label={`Desativar ${item.name}`}>
                                 <Ban className="h-4 w-4" />
                               </button>
                             )}
@@ -329,7 +329,7 @@ export function AreasAtuacaoTab() {
               <h3 id="modal-area-titulo" className="text-sm font-bold text-slate-900">
                 {modal.modo === 'criar' ? 'Nova área de atuação' : 'Editar área de atuação'}
               </h3>
-              <button type="button" onClick={() => setModal(null)} className={BTN_ICON} aria-label="Fechar"><X className="h-4 w-4" /></button>
+              <button type="button" onClick={() => setModal(null)} className={BTN_ICON + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'} aria-label="Fechar"><X className="h-4 w-4" /></button>
             </div>
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-5">
               <div>
@@ -361,8 +361,8 @@ export function AreasAtuacaoTab() {
               </div>
             </div>
             <div className="flex shrink-0 gap-2 border-t border-slate-100 px-4 py-3 [&>button]:flex-1 sm:justify-end sm:px-5 sm:[&>button]:flex-none">
-              <button type="button" className={BTN_SECONDARY} onClick={() => setModal(null)}>Cancelar</button>
-              <button type="button" className={BTN_PRIMARY} disabled={salvando} onClick={() => void salvar()}>
+              <button type="button" className={BTN_SECONDARY + ' min-h-[44px] md:min-h-0'} onClick={() => setModal(null)}>Cancelar</button>
+              <button type="button" className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'} disabled={salvando} onClick={() => void salvar()}>
                 {salvando ? 'Salvando...' : 'Salvar'}
               </button>
             </div>
@@ -387,8 +387,8 @@ export function AreasAtuacaoTab() {
               </div>
             </div>
             <div className="flex shrink-0 gap-2 border-t border-slate-100 px-4 py-3 [&>button]:flex-1 sm:justify-end sm:px-5 sm:[&>button]:flex-none">
-              <button type="button" className={BTN_SECONDARY} onClick={() => setDesativando(null)}>Cancelar</button>
-              <button type="button" className={BTN_PRIMARY} disabled={salvando || motivo.trim().length < 5} onClick={() => void confirmarDesativacao()}>
+              <button type="button" className={BTN_SECONDARY + ' min-h-[44px] md:min-h-0'} onClick={() => setDesativando(null)}>Cancelar</button>
+              <button type="button" className={BTN_PRIMARY + ' min-h-[44px] md:min-h-0'} disabled={salvando || motivo.trim().length < 5} onClick={() => void confirmarDesativacao()}>
                 {salvando ? 'Desativando...' : 'Desativar'}
               </button>
             </div>

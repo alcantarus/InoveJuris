@@ -39,7 +39,7 @@ export function OverviewPanel({ processes, totals, onNavigate }: OverviewPanelPr
               <button
                 type="button"
                 onClick={() => onNavigate('processes')}
-                className="inline-flex items-center gap-1 whitespace-nowrap text-[10.5px] font-extrabold text-blue-600 transition hover:text-blue-700 hover:underline"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1 whitespace-nowrap text-[10.5px] font-extrabold text-blue-600 transition hover:text-blue-700 hover:underline sm:min-h-0"
               >
                 Ver todos <ArrowRight size={11} />
               </button>
@@ -94,7 +94,7 @@ export function OverviewPanel({ processes, totals, onNavigate }: OverviewPanelPr
               <button
                 type="button"
                 onClick={() => onNavigate('payments')}
-                className="inline-flex items-center gap-1 whitespace-nowrap text-[10.5px] font-extrabold text-blue-600 transition hover:text-blue-700 hover:underline"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1 whitespace-nowrap text-[10.5px] font-extrabold text-blue-600 transition hover:text-blue-700 hover:underline sm:min-h-0"
               >
                 Histórico completo
               </button>
@@ -166,7 +166,7 @@ export function OverviewPanel({ processes, totals, onNavigate }: OverviewPanelPr
               <button
                 type="button"
                 onClick={() => onNavigate('receivables')}
-                className="inline-flex items-center gap-1 whitespace-nowrap text-[10.5px] font-extrabold text-blue-600 transition hover:text-blue-700 hover:underline"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1 whitespace-nowrap text-[10.5px] font-extrabold text-blue-600 transition hover:text-blue-700 hover:underline sm:min-h-0"
               >
                 Detalhar <ArrowRight size={11} />
               </button>

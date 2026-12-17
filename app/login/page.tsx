@@ -301,7 +301,7 @@ function AuroraMesh() {
         </section>
 
         {/* Painel claro amplo com borda esquerda curva (sem cartão isolado). */}
-        <section className="relative z-10 flex w-full flex-1 items-center justify-center rounded-t-[54px] bg-gradient-to-br from-[#f8fcff] via-[#eff6ff] to-[#e4f0fb] px-5 py-10 shadow-[0_-18px_60px_-30px_rgba(2,20,40,.65)] sm:px-10 sm:py-12 lg:-ml-[2rem] lg:min-h-dvh lg:w-[54%] lg:rounded-l-[136px] lg:rounded-tr-none lg:px-14 lg:py-16 xl:px-20">
+        <section className="relative z-10 flex w-full flex-1 items-center justify-center rounded-t-[54px] bg-gradient-to-br from-[#f8fcff] via-[#eff6ff] to-[#e4f0fb] px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-10 shadow-[0_-18px_60px_-30px_rgba(2,20,40,.65)] sm:px-10 sm:py-12 lg:-ml-[2rem] lg:min-h-dvh lg:w-[54%] lg:rounded-l-[136px] lg:rounded-tr-none lg:px-14 lg:py-16 xl:px-20">
           <div className="w-full max-w-[520px]">
             <div aria-hidden="true" className="mb-7 h-1 w-14 rounded-full bg-cyan-500 shadow-[0_0_12px_rgba(6,182,212,.45)]" />
 
@@ -530,8 +530,8 @@ function AuroraMesh() {
                       aria-busy={isLoading}
                       className="inline-flex min-h-[48px] flex-[2] items-center justify-center gap-2 rounded-xl bg-[#0b2a4a] px-5 text-sm font-bold text-white shadow-[0_12px_26px_-14px_rgba(4,23,46,.7)] transition-all hover:bg-[#123c66] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-400/50"
                     >
-                      {isLoading ? 'Entrando...' : selectedOrgId ? `Entrar em ${organizations.find((org) => org.id === selectedOrgId)?.name ?? 'empresa'}` : 'Selecione uma empresa'}
-                      <ArrowRight size={17} aria-hidden="true" />
+                      <span className="min-w-0 truncate">{isLoading ? 'Entrando...' : selectedOrgId ? `Entrar em ${organizations.find((org) => org.id === selectedOrgId)?.name ?? 'empresa'}` : 'Selecione uma empresa'}</span>
+                      <ArrowRight size={17} aria-hidden="true" className="shrink-0" />
                     </button>
                   </div>
                 </motion.div>

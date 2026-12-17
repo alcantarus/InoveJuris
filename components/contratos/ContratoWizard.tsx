@@ -440,7 +440,7 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
       <div className="mt-2 overflow-hidden rounded-xl border border-[#e3e8f2]">
         {results.map((p) => (
           <button key={p.id} type="button" onClick={() => onPick(p)}
-            className="flex w-full items-center justify-between gap-3 border-b border-[#eef2f8] bg-white px-3.5 py-3 text-left last:border-0 hover:bg-[#f6faff]">
+            className="flex min-h-[44px] w-full items-center justify-between gap-3 border-b border-[#eef2f8] bg-white px-3.5 py-3 text-left last:border-0 hover:bg-[#f6faff]">
             <span>
               <span className="block text-sm font-bold text-[#16263f]">{p.name}</span>
               <span className="block text-[11.5px] text-[#6f83a0]">
@@ -451,7 +451,7 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
           </button>
         ))}
         <Link href="/parceiros"
-          className="flex w-full items-center justify-between gap-3 bg-[#f9fbfe] px-3.5 py-3 text-left hover:bg-[#f6faff]">
+          className="flex min-h-[44px] w-full items-center justify-between gap-3 bg-[#f9fbfe] px-3.5 py-3 text-left hover:bg-[#f6faff]">
           <span>
             <span className="block text-sm font-bold text-[#16263f]">
               {results.length === 0 ? 'Nenhuma pessoa encontrada' : 'Pessoa nova?'}
@@ -471,11 +471,11 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
       title={editing ? `Editar caso — ${editing.clients?.name || ''}` : 'Novo contrato'}
       className="max-w-3xl">
       <div className="space-y-5">
-        <div className="flex flex-wrap gap-2" aria-label="Passos">
+        <div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:gap-2" aria-label="Passos">
           {STEPS.map((s, i) => (
             <span key={s} className={step === i + 1
-              ? 'rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-[13px] font-bold text-white'
-              : 'rounded-full border border-[#e3e8f2] bg-white px-4 py-2 text-[13px] font-bold text-[#6f83a0]'}>
+              ? 'flex min-h-[44px] items-center justify-center rounded-2xl bg-gradient-to-r from-blue-600 to-cyan-500 px-2 py-2 text-center text-[11.5px] font-bold leading-tight text-white sm:min-h-0 sm:rounded-full sm:px-4 sm:text-[13px]'
+              : 'flex min-h-[44px] items-center justify-center rounded-2xl border border-[#e3e8f2] bg-white px-2 py-2 text-center text-[11.5px] font-bold leading-tight text-[#6f83a0] sm:min-h-0 sm:rounded-full sm:px-4 sm:text-[13px]'}>
               {s}
             </span>
           ))}
@@ -557,7 +557,7 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
                   </div>
                 </div>
                 <button type="button" onClick={() => setCardOpen(true)}
-                  className={`mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-extrabold text-white hover:brightness-105 ${rnSex === 'Feminino' ? 'bg-pink-500' : 'bg-blue-600'}`}>
+                  className={`mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-5 sm:w-auto py-2.5 text-sm font-extrabold text-white hover:brightness-105 ${rnSex === 'Feminino' ? 'bg-pink-500' : 'bg-blue-600'}`}>
                   <Gift size={16} /> Gerar Card
                 </button>
               </div>
@@ -581,7 +581,7 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
               <label className={LABEL} htmlFor="wiz-doenca">Doenças ligadas</label>
               <div className="mb-2 flex flex-wrap gap-2">
                 {diseases.map((d) => (
-                  <span key={d.id} className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-[#edf5ff] px-3 py-1.5 text-[12px] font-bold text-blue-700">
+                  <span key={d.id} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-blue-200 bg-[#edf5ff] px-3 py-1.5 text-[12px] font-bold text-blue-700 sm:min-h-0">
                     {d.cid_code} - {d.description}
                     <button type="button" aria-label={`Remover ${d.description}`}
                       onClick={() => setDiseases(diseases.filter((x) => x.id !== d.id))}>
@@ -597,7 +597,7 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
                 <div className="mt-2 overflow-hidden rounded-xl border border-[#e3e8f2]">
                   {diseaseResults.map((d) => (
                     <button key={d.id} type="button"
-                      className="block w-full border-b border-[#eef2f8] bg-white px-3.5 py-2.5 text-left text-sm last:border-0 hover:bg-[#f6faff]"
+                      className="block min-h-[44px] w-full border-b border-[#eef2f8] bg-white px-3.5 py-2.5 text-left text-sm last:border-0 hover:bg-[#f6faff]"
                       onClick={() => {
                         if (!diseases.some((x) => x.id === d.id)) setDiseases([...diseases, d])
                         setDiseaseSearch(''); setDiseaseResults([])
@@ -751,8 +751,8 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
                   'Guia a pagar, paga pelo cliente ou adiantada pelo escritório (vira parcela de reembolso).',
                   gpsOn, setGpsOn)}
                 {gpsOn && (
-                  <div className="space-y-4 rounded-[18px] border border-cyan-200 bg-cyan-50/50 p-4">
-                    <div className="flex flex-wrap gap-2">
+                  <div className="space-y-4 rounded-[18px] border border-cyan-200 bg-cyan-50/50 p-3.5 sm:p-4">
+                    <div className="ij-tabbar -mx-1 flex gap-2 px-1 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0">
                       {([
                         ['adiantada', 'Escritório já adiantou'],
                         ['a_pagar', 'Guia a pagar'],
@@ -760,8 +760,8 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
                       ] as const).map(([key, label]) => (
                         <button key={key} type="button" onClick={() => setGpsMode(key)}
                           className={gpsMode === key
-                            ? 'min-h-10 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-[13px] font-bold text-white'
-                            : 'min-h-10 rounded-full border border-[#e3e8f2] bg-white px-4 py-2 text-[13px] font-bold text-[#6f83a0]'}>
+                            ? 'min-h-11 lg:min-h-10 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-[13px] font-bold text-white'
+                            : 'min-h-11 lg:min-h-10 rounded-full border border-[#e3e8f2] bg-white px-4 py-2 text-[13px] font-bold text-[#6f83a0]'}>
                           {label}
                         </button>
                       ))}
@@ -932,9 +932,9 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#eef2f8] pt-4">
+        <div className="flex flex-col-reverse gap-2 border-t border-[#eef2f8] pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between [&>*]:w-full sm:[&>*]:w-auto">
           <button type="button" className={BTN_GHOST} onClick={onClose}>Cancelar</button>
-          <span className="flex flex-wrap gap-2">
+          <span className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap [&>*]:w-full sm:[&>*]:w-auto">
             {step > 1 && (
               <button type="button" className={BTN_GHOST} onClick={() => setStep(step - 1)}>Voltar</button>
             )}
@@ -983,7 +983,51 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
       )
     }
     return (
-      <div className="overflow-x-auto rounded-2xl border border-[#e3e8f2]">
+      <>
+      {/* Celular: previa em cartoes, sem rolagem de lado */}
+      <div className="space-y-2 sm:hidden">
+        {schedule.slice(0, 6).map((s) => (
+          <div key={`m-${s.installmentNumber}`} className="rounded-2xl border border-[#e3e8f2] bg-white px-3.5 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Pill tone="honorarios">Honorários</Pill>
+              <span className="break-words text-sm font-extrabold text-[#16263f]">{fmt(s.amount)}</span>
+            </div>
+            <p className="mt-1.5 text-[12.5px] font-semibold text-[#16263f]">
+              Parcela {s.installmentNumber} de {schedule.length} · vence em {fmtDate(s.dueDate)}
+            </p>
+          </div>
+        ))}
+        {schedule.length > 6 && (
+          <p className="px-1 text-[12.5px] text-[#6f83a0]">
+            … e mais {schedule.length - 6} parcelas mensais de honorários de{' '}
+            {fmt(schedule[6].amount)}, última em {fmtDate(schedule[schedule.length - 1].dueDate)}.
+          </p>
+        )}
+        {gpsRow && (
+          <div className="rounded-2xl border border-cyan-200 bg-cyan-50/50 px-3.5 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Pill tone="gps">Reembolso GPS</Pill>
+              <span className="break-words text-sm font-extrabold text-[#16263f]">{fmt(gpsAmount)}</span>
+            </div>
+            <p className="mt-1.5 text-[12.5px] font-semibold text-[#16263f]">
+              Competência {gpsCompetence} · vence em {fmtDate(gpsDue)} · sem comissão
+            </p>
+          </div>
+        )}
+        {expenseRows.map((d, idx) => (
+          <div key={`m-despesa-${idx}`} className="rounded-2xl border border-amber-200 bg-amber-50/50 px-3.5 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Pill tone="despesa">Reembolso de despesa</Pill>
+              <span className="break-words text-sm font-extrabold text-[#16263f]">{fmt(d.amount)}</span>
+            </div>
+            <p className="ij-break mt-1.5 text-[12.5px] font-semibold text-[#16263f]">
+              {expenseTypeLabel(d.type)}
+              {d.description.trim() ? ` — ${d.description.trim()}` : ''} · vence em {fmtDate(d.dueDate)} · sem comissão
+            </p>
+          </div>
+        ))}
+      </div>
+      <div className="ij-table-wrap hidden rounded-2xl border border-[#e3e8f2] sm:block">
         <table className="w-full min-w-[520px] text-sm">
           <thead>
             <tr className="bg-gradient-to-b from-[#f9fbfe] to-[#f3f7fb] text-left text-[10px] font-bold uppercase tracking-[0.14em] text-[#6f83a0]">
@@ -1037,6 +1081,7 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
           </tbody>
         </table>
       </div>
+      </>
     )
   }
 }

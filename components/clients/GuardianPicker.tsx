@@ -116,7 +116,7 @@ export function GuardianPicker({
           }}
           onFocus={() => setOpen(true)}
           placeholder={placeholder}
-          className="min-h-[40px] w-full rounded-xl border border-[#e3e8f2] bg-white py-2.5 pl-9 pr-3 text-sm md:min-h-0 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
+          className="min-h-[44px] w-full rounded-xl border border-[#e3e8f2] bg-white py-2.5 pl-9 pr-3 text-sm md:min-h-0 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10"
         />
         {loading && <Loader2 size={15} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-blue-500" />}
       </div>
@@ -133,7 +133,7 @@ export function GuardianPicker({
                   setOpen(false)
                   setQuery('')
                 }}
-                className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm text-slate-700 transition hover:bg-[#f6faff]"
+                className="flex min-h-[44px] w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm text-slate-700 transition hover:bg-[#f6faff]"
               >
                 <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-blue-600 text-xs font-extrabold text-white">
                   {initials(client.name)}

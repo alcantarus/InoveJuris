@@ -87,7 +87,7 @@ function ParagraphBlock({ block, compact }: { block: PreviewBlock; compact?: boo
 function Block({ block }: { block: PreviewBlock }) {
   if (block.kind === 'table' && block.table) {
     return (
-      <table className="my-3 w-full max-w-full border-collapse text-[11pt] text-slate-800 sm:text-[12pt]">
+      <table className="my-3 w-full max-w-full border-collapse text-[11pt] text-slate-800 max-sm:table-fixed sm:text-[12pt]">
         <tbody>
           {block.table.rows.map((row, rowIndex) => (
             <tr key={rowIndex}>
@@ -97,7 +97,7 @@ function Block({ block }: { block: PreviewBlock }) {
                   <CellTag
                     key={cellIndex}
                     className={
-                      'border border-slate-400 px-1.5 py-1.5 align-top break-words sm:px-2 ' +
+                      'ij-break border border-slate-400 px-1.5 py-1.5 align-top sm:px-2 ' +
                       (cell.header ? 'bg-slate-100 text-left font-bold' : '')
                     }
                   >
@@ -135,7 +135,7 @@ function Block({ block }: { block: PreviewBlock }) {
             signature.name
           )}
         </p>
-        {signature.detail && <p className="m-0 text-[11pt] text-slate-700">{signature.detail}</p>}
+        {signature.detail && <p className="ij-break m-0 text-[11pt] text-slate-700">{signature.detail}</p>}
         <p className="m-0 text-[10pt] uppercase tracking-wide text-slate-500">
           {signature.signerLabel}
         </p>
@@ -159,7 +159,7 @@ function Sheet({
 }) {
   return (
     <div
-      className="relative mx-auto min-h-[380px] w-full max-w-2xl break-words rounded-md border border-slate-200 bg-white shadow-[0_18px_40px_-24px_rgba(15,23,42,.35)] sm:min-h-[560px]"
+      className="ij-break relative mx-auto min-h-[380px] w-full max-w-2xl rounded-md border border-slate-200 bg-white shadow-[0_18px_40px_-24px_rgba(15,23,42,.35)] sm:min-h-[560px]"
       style={{
         fontFamily: DEFAULT_FONT,
         // Mesma margem proporcional do editor: desktop = cm da página,

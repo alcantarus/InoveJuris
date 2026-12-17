@@ -99,13 +99,13 @@ export function TrustedDevicesTab() {
               const isMobile = device.device_name.toLowerCase().includes('mobile') || device.device_name.toLowerCase().includes('iphone') || device.device_name.toLowerCase().includes('android');
               return (
                 <li key={device.id} className="p-4 sm:px-6 hover:bg-slate-50 transition-colors">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-start gap-3 sm:gap-4">
                       <div className="p-2 bg-blue-50 text-blue-600 rounded-lg shrink-0">
                         {isMobile ? <Smartphone size={24} /> : <Monitor size={24} />}
                       </div>
                       <div>
-                        <p className="text-sm font-medium text-slate-900">{device.device_name}</p>
+                        <p className="break-words text-sm font-medium text-slate-900">{device.device_name}</p>
                         <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 mt-1">
                           <p className="text-xs text-slate-500">
                             IP: {device.ip_address}
@@ -119,11 +119,11 @@ export function TrustedDevicesTab() {
                         </p>
                       </div>
                     </div>
-                    <div className="ml-4 shrink-0">
+                    <div className="shrink-0">
                       <BtnAcao
                         slug="settings.update"
                         onClick={() => handleRemoveDevice(device.id)}
-                        className={BTN_ICON_DANGER}
+                        className={BTN_ICON_DANGER + ' grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto'}
                         title="Remover dispositivo"
                       >
                         <Trash2 size={20} />

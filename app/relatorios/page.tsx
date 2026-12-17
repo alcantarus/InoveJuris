@@ -234,7 +234,7 @@ const ProcessProgressBar = ({ generated, paid }: { generated: boolean, paid: boo
 const SubtotalStrip = ({ items, visible }: { items: { label: string; value: number }[]; visible: boolean }) => (
   <div className="flex flex-wrap gap-2" aria-label="Subtotais por tipo">
     {items.map(item => (
-      <span key={item.label} className="inline-flex items-center gap-1.5 rounded-full border border-[#e3e8f2] bg-[#f9fbfe] px-3 py-1.5 text-[11px] font-semibold text-[#16263f]">
+      <span key={item.label} className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-full border border-[#e3e8f2] bg-[#f9fbfe] px-3 py-1.5 text-[11px] font-semibold text-[#16263f]">
         <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{item.label}</span>
         {formatCurrency(item.value, visible)}
       </span>
@@ -1302,7 +1302,7 @@ setAReceberData([])
         )}
 
         {/* Report Selector */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-7">
           <button
             onClick={() => setActiveReport('deadlines')}
             className={`min-h-[44px] p-3 sm:p-4 rounded-[18px] border text-left transition-all ${
@@ -1550,7 +1550,7 @@ setAReceberData([])
                       type="date"
                       value={recebimentosStartDate}
                       onChange={(e) => setRecebimentosStartDate(e.target.value)}
-                      className="min-h-[40px] rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs"
+                      className="min-h-[40px] max-w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs"
                     />
                   </div>
                   <div className="flex items-center gap-1 text-xs font-medium text-slate-600 px-1">
@@ -1559,7 +1559,7 @@ setAReceberData([])
                       type="date"
                       value={recebimentosEndDate}
                       onChange={(e) => setRecebimentosEndDate(e.target.value)}
-                      className="min-h-[40px] rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs"
+                      className="min-h-[40px] max-w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs"
                     />
                   </div>
                   <div className="flex items-center gap-1 text-xs font-medium text-slate-600 px-1">
@@ -1567,7 +1567,7 @@ setAReceberData([])
                     <select
                       value={recebimentosAccountFilter}
                       onChange={(e) => setRecebimentosAccountFilter(e.target.value)}
-                      className="min-h-[40px] rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs"
+                      className="min-h-[40px] max-w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs"
                     >
                       <option value="all">Todas</option>
                       {accountsList.map(acc => (
@@ -1589,7 +1589,7 @@ setAReceberData([])
               )}
 
               {activeReport === 'gps' && (
-                <div className="flex flex-wrap items-center gap-1 rounded-full border border-[#e3e8f2] bg-white p-1 shadow-sm">
+                <div className="ij-tabbar flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-[#e3e8f2] bg-white p-1 shadow-sm">
                   <button
                     onClick={() => setGpsFilter('all')}
                     className={`min-h-[40px] px-2.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
@@ -1830,7 +1830,7 @@ setAReceberData([])
                           type="date"
                           value={aReceberStartDate}
                           onChange={(e) => setAReceberStartDate(e.target.value)}
-                          className="bg-transparent border-0 p-0 text-xs font-semibold text-slate-800 focus:ring-0 outline-none w-full sm:w-28 cursor-pointer"
+                          className="min-w-0 flex-1 bg-transparent border-0 p-0 text-xs font-semibold text-slate-800 focus:ring-0 outline-none w-full sm:w-28 sm:flex-none cursor-pointer"
                         />
                       </div>
                       <div className="flex items-center gap-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 px-3 py-2 rounded-xl shadow-2xs">
@@ -1839,7 +1839,7 @@ setAReceberData([])
                           type="date"
                           value={aReceberEndDate}
                           onChange={(e) => setAReceberEndDate(e.target.value)}
-                          className="bg-transparent border-0 p-0 text-xs font-semibold text-slate-800 focus:ring-0 outline-none w-full sm:w-28 cursor-pointer"
+                          className="min-w-0 flex-1 bg-transparent border-0 p-0 text-xs font-semibold text-slate-800 focus:ring-0 outline-none w-full sm:w-28 sm:flex-none cursor-pointer"
                         />
                       </div>
                     </div>
@@ -1881,7 +1881,7 @@ setAReceberData([])
                         placeholder="Filtrar por tag..."
                         value={aReceberTagFilter}
                         onChange={(e) => setAReceberTagFilter(e.target.value)}
-                        className="bg-transparent border-0 p-0 text-xs text-slate-700 focus:ring-0 outline-none w-full font-medium"
+                        className="min-w-0 flex-1 bg-transparent border-0 p-0 text-xs text-slate-700 focus:ring-0 outline-none w-full font-medium"
                       />
                     </div>
                   </div>
@@ -2168,10 +2168,10 @@ setAReceberData([])
                 />
               </div>
 
-              <div className="flex justify-end gap-3 mt-6">
+              <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                 <button
                   onClick={() => setIsPaymentModalOpen(false)}
-                  className={BTN_SECONDARY_SM}
+                  className={`${BTN_SECONDARY_SM} w-full sm:w-auto`}
                 >
                   Cancelar
                 </button>
@@ -2179,7 +2179,7 @@ setAReceberData([])
                   slug="contracts.update"
                   type="button"
                   onClick={handleRegisterPayment}
-                  className={BTN_PRIMARY}
+                  className={`${BTN_PRIMARY} w-full sm:w-auto`}
                 >
                   Confirmar Pagamento
                 </BtnAcao>

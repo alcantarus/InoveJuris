@@ -67,7 +67,7 @@ export function ClientStatsWidget({
         <div 
           key={stat.id} 
           className={cn(
-            "relative cursor-pointer overflow-hidden rounded-2xl border bg-white p-5 shadow-[0_10px_30px_rgba(20,35,70,.06)] transition-all hover:shadow-lg",
+            "relative cursor-pointer overflow-hidden rounded-2xl border bg-white p-3.5 shadow-[0_10px_30px_rgba(20,35,70,.06)] transition-all hover:shadow-lg sm:p-5",
             selectedFilter === stat.id ? "border-blue-500 ring-2 ring-blue-500/15" : "border-[#e3e8f2]"
           )}
           onClick={() => onFilterChange(selectedFilter === stat.id ? null : stat.id)}
@@ -86,7 +86,7 @@ export function ClientStatsWidget({
             </button>
           </div>
           <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">{stat.label}</p>
-          <p className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">
+          <p className="mt-1 truncate text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">
             {isVisible(stat.label) ? stat.value : '••••••'}
           </p>
         </div>

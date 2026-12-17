@@ -46,7 +46,7 @@ interface ClientSlideOverProps {
 const Info = ({ label, value }: { label: string; value?: React.ReactNode }) => (
   <div className="min-w-0">
     <dt className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">{label}</dt>
-    <dd className="mt-1 break-words text-[13px] text-slate-800">{value || '-'}</dd>
+    <dd className="ij-break mt-1 text-[13px] text-slate-800">{value || '-'}</dd>
   </div>
 )
 
@@ -72,9 +72,9 @@ export const ClientSlideOver: React.FC<ClientSlideOverProps> = ({ isOpen, onClos
             <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 text-lg font-extrabold text-white">
               {client.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
             </div>
-            <div className="min-w-0">
-              <h2 className="break-words text-xl font-extrabold tracking-tight text-slate-900">{client.name}</h2>
-              <p className="text-xs text-slate-500">{client.type} {client.document ? `· ${client.document}` : ''}</p>
+            <div className="min-w-0 flex-1">
+              <h2 className="ij-break text-xl font-extrabold tracking-tight text-slate-900">{client.name}</h2>
+              <p className="ij-break text-xs text-slate-500">{client.type} {client.document ? `· ${client.document}` : ''}</p>
             </div>
           </div>
           <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${statusTone}`}>{client.status || 'Ativo'}</span>
@@ -122,7 +122,7 @@ export const ClientSlideOver: React.FC<ClientSlideOverProps> = ({ isOpen, onClos
               <BtnAcao
                 slug="clients.update"
                 onClick={() => setShowLinkGuardian(true)}
-                className={`${BTN_PRIMARY} mt-3`}
+                className={`${BTN_PRIMARY} min-h-[44px] md:min-h-0 mt-3`}
               >
                 <Link2 size={13} /> Vincular responsável
               </BtnAcao>
@@ -155,7 +155,7 @@ export const ClientSlideOver: React.FC<ClientSlideOverProps> = ({ isOpen, onClos
             type="button"
             onClick={() => setShowAreas(v => !v)}
             aria-expanded={showAreas}
-            className="flex min-h-[40px] w-full items-center justify-between gap-2 text-left md:min-h-0"
+            className="flex min-h-[44px] w-full items-center justify-between gap-2 text-left md:min-h-0"
           >
             <span className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-slate-400">Dados por Área</span>
             <span className="text-xs font-bold text-blue-700">{showAreas ? 'Recolher' : 'Abrir'}</span>
@@ -167,12 +167,12 @@ export const ClientSlideOver: React.FC<ClientSlideOverProps> = ({ isOpen, onClos
           )}
         </div>
 
-        <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+        <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-4 max-sm:[&>button]:flex-1">
           {onEdit && (
             <BtnAcao slug="clients.update"
               type="button"
               onClick={() => onEdit(client)}
-              className={BTN_PRIMARY}
+              className={`${BTN_PRIMARY} min-h-[44px] md:min-h-0`}
             >
               <Pencil size={13} /> Alterar
             </BtnAcao>
@@ -180,7 +180,7 @@ export const ClientSlideOver: React.FC<ClientSlideOverProps> = ({ isOpen, onClos
           <button
             type="button"
             onClick={() => window.print()}
-            className={BTN_OUTLINE}
+            className={`${BTN_OUTLINE} min-h-[44px] md:min-h-0`}
           >
             <Printer size={13} /> Imprimir
           </button>
@@ -188,7 +188,7 @@ export const ClientSlideOver: React.FC<ClientSlideOverProps> = ({ isOpen, onClos
             <BtnAcao slug="clients.delete"
               type="button"
               onClick={() => onDelete(client)}
-              className={BTN_DANGER_SOFT}
+              className={`${BTN_DANGER_SOFT} min-h-[44px] md:min-h-0`}
             >
               <Trash2 size={13} /> Excluir
             </BtnAcao>

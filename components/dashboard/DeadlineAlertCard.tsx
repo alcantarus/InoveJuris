@@ -51,8 +51,8 @@ export const DeadlineAlertCard: React.FC<DeadlineAlertCardProps> = ({ deadlines 
             className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-center justify-between gap-2 animate-pulse"
           >
             <div className="flex min-w-0 items-center gap-3">
-              <AlertCircle className="text-rose-600" size={20} />
-              <div>
+              <AlertCircle className="shrink-0 text-rose-600" size={20} />
+              <div className="min-w-0">
                 <p className="break-all text-sm font-bold text-rose-900">{d.process_number}</p>
                 <p className="truncate text-xs text-rose-700">{d.client_name}</p>
               </div>
@@ -64,8 +64,8 @@ export const DeadlineAlertCard: React.FC<DeadlineAlertCardProps> = ({ deadlines 
         {buckets.urgent.map(d => (
           <div key={d.id} className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-3">
-              <Clock className="text-amber-600" size={20} />
-              <div>
+              <Clock className="shrink-0 text-amber-600" size={20} />
+              <div className="min-w-0">
                 <p className="break-all text-sm font-bold text-amber-900">{d.process_number}</p>
                 <p className="truncate text-xs text-amber-700">{d.client_name}</p>
               </div>
@@ -77,8 +77,8 @@ export const DeadlineAlertCard: React.FC<DeadlineAlertCardProps> = ({ deadlines 
         {buckets.warning.map(d => (
           <div key={d.id} className="p-3 bg-blue-50 border border-blue-200 rounded-xl flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-3">
-              <Clock className="text-blue-600" size={20} />
-              <div>
+              <Clock className="shrink-0 text-blue-600" size={20} />
+              <div className="min-w-0">
                 <p className="break-all text-sm font-bold text-blue-900">{d.process_number}</p>
                 <p className="truncate text-xs text-blue-700">{d.client_name}</p>
               </div>

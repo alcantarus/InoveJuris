@@ -99,8 +99,8 @@ export default function DashboardLayout({
       <div className="min-h-dvh">
         <Sidebar collapsed={sidebarCollapsed} onToggleCollapsed={toggleSidebar} />
         <div className={sidebarCollapsed ? 'flex min-h-dvh min-w-0 flex-col transition-[margin] duration-300 ease-in-out lg:ml-20' : 'flex min-h-dvh min-w-0 flex-col transition-[margin] duration-300 ease-in-out lg:ml-64'}>
-          <main className="flex flex-1 items-center justify-center p-4 pt-20 md:p-6 lg:p-8 lg:pt-8">
-            <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <main className="flex flex-1 items-center justify-center p-4 pt-[calc(5rem+env(safe-area-inset-top))] md:p-6 lg:p-8 lg:pt-8">
+            <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-sm sm:p-8">
               <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-rose-50 text-rose-600">
                 <ShieldAlert size={32} />
               </div>
@@ -153,7 +153,7 @@ export default function DashboardLayout({
             <UserMenu initials={initials} />
           </div>
         </header>
-        <main className="mt-16 flex-1 p-3 pb-[max(6rem,env(safe-area-inset-bottom))] sm:p-4 sm:pb-24 md:p-6 md:pb-24 lg:mt-0 lg:p-8">
+        <main className="mt-[calc(4rem+env(safe-area-inset-top))] flex-1 p-3 pb-[max(6rem,env(safe-area-inset-bottom))] sm:p-4 sm:pb-24 md:p-6 md:pb-24 lg:mt-0 lg:p-8">
           <div className="mx-auto w-full min-w-0 max-w-7xl">
             <div className="mb-3 flex justify-end lg:hidden">
               <GlobalPrivacyToggle compact />

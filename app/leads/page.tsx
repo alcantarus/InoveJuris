@@ -151,7 +151,7 @@ function FunnelStage({ lead, onAdvance, mobile = false }: { lead: Lead, onAdvanc
       </div>
       <div className="mt-2 flex items-center gap-1.5">
         {FUNNEL_STAGES.map((stage, idx) => (
-          <div key={stage} className={cn("h-1.5 w-6 rounded-full sm:w-8", idx <= index ? "bg-gradient-to-r from-blue-600 to-cyan-500" : "bg-slate-200")} title={stage} />
+          <div key={stage} className={cn("h-1.5 w-5 rounded-full min-[400px]:w-6 sm:w-8", idx <= index ? "bg-gradient-to-r from-blue-600 to-cyan-500" : "bg-slate-200")} title={stage} />
         ))}
       </div>
     </div>
@@ -209,7 +209,7 @@ function LeadExpandedDetails({ lead, isAnalyzing, onEdit, onDiscard, onGenerateA
   onAdvanceFunnel: (lead: Lead, stage: string) => void
 }) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
       <div>
         <h4 className="text-sm font-semibold text-slate-900 mb-2">Assunto & Descrição</h4>
         <div className="text-sm text-slate-900 font-medium mb-1 break-words">{lead.subject}</div>
@@ -646,7 +646,7 @@ export default function LeadsPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6 pb-20">
+      <div className="space-y-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div className="min-w-0">
             <ModuleHeader 

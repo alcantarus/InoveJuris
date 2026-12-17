@@ -164,7 +164,7 @@ export function EnvironmentIdentityTab() {
                 type="button"
                 onClick={() => setDraft(presetEnvUi(preset))}
                 className={cn(
-                  'rounded-lg border px-3 py-1.5 text-[11px] font-bold transition-colors',
+                  'inline-flex min-h-[44px] items-center rounded-lg border px-3 py-1.5 text-[11px] font-bold transition-colors md:min-h-0',
                   activePreset === preset
                     ? 'border-orange-300 bg-orange-50 text-orange-700'
                     : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
@@ -262,7 +262,7 @@ export function EnvironmentIdentityTab() {
             type="button"
             onClick={() => setDraft(resolveEnvUi(ENV_UI_DEFAULTS))}
             disabled={saving}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-60"
+            className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 disabled:opacity-60 md:min-h-0 sm:flex-none"
           >
             <RotateCcw size={14} />
             Restaurar padrão
@@ -271,7 +271,7 @@ export function EnvironmentIdentityTab() {
             type="button"
             onClick={save}
             disabled={saving || loading || !dirty || !isTest}
-            className={cn(BTN_PRIMARY, 'disabled:cursor-not-allowed disabled:opacity-50')}
+            className={cn(BTN_PRIMARY, 'disabled:cursor-not-allowed disabled:opacity-50 min-h-[44px] md:min-h-0')}
           >
             <Save size={14} />
             {saving ? 'Salvando...' : 'Salvar na homologação'}

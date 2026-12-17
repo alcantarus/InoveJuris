@@ -221,7 +221,7 @@ export default function BirthdayWidget() {
         {birthdays.map((client) => (
           <div
             key={client.id}
-            className="flex items-center justify-between gap-2 p-3 bg-slate-50 border border-slate-200 rounded-xl sm:p-4"
+            className="flex flex-col gap-3 p-3 bg-slate-50 border border-slate-200 rounded-xl sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:p-4"
           >
             <div className="flex items-center gap-3 min-w-0 flex-grow">
               <div className="w-9 h-9 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-sm flex-shrink-0">
@@ -236,7 +236,7 @@ export default function BirthdayWidget() {
                   </p>
               </div>
             </div>
-            <div className="flex items-center gap-1 flex-shrink-0">
+            <div className="flex items-center justify-end gap-1 flex-shrink-0">
               <button
                 type="button"
                 onClick={() => setSelectedClient(client)}
@@ -256,7 +256,8 @@ export default function BirthdayWidget() {
                 rel="noopener noreferrer"
                 title={client.phone ? "Enviar WhatsApp" : "Telefone não disponível"}
                 className={cn(
-                  client.phone ? BTN_ICON_SUCCESS : 'rounded-lg bg-slate-100 p-2 text-slate-400 cursor-not-allowed'
+                  client.phone ? BTN_ICON_SUCCESS : 'rounded-lg bg-slate-100 p-2 text-slate-400 cursor-not-allowed',
+                  'grid h-11 w-11 shrink-0 place-items-center'
                 )}
                 onClick={(e) => !client.phone && e.preventDefault()}
               >

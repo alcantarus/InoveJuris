@@ -292,7 +292,7 @@ function EmptyInvites({ onInvite }: { onInvite: () => void }) {
       <BtnAcao
         slug="members.manage"
         onClick={onInvite}
-        className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:from-blue-700 hover:to-cyan-600"
+        className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:from-blue-700 hover:to-cyan-600 md:min-h-0 sm:w-auto"
       >
         <MailPlus size={15} /> Convidar primeira pessoa
       </BtnAcao>
@@ -648,17 +648,17 @@ export function ConvitesTab({
     const sendDisabled = !pending || busy
 
     return (
-      <div className="flex flex-wrap gap-1.5">
+      <div className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
         <button
           type="button"
           onClick={() => void copyInviteLink(invite)}
           disabled={!pending}
           title={pending ? 'Copiar link do convite' : 'Link só vale enquanto o convite aguarda aceite'}
-          className={BTN_TILE_INFO}
+          className={BTN_TILE_INFO + ' min-h-[44px] md:min-h-[40px]'}
         >
           <Copy size={13} /> Copiar link
         </button>
-        <BtnAcao slug="members.manage" onClick={() => void sendByEmail(invite)} disabled={sendDisabled} title="Enviar por e-mail" className={BTN_TILE_SUCCESS}>
+        <BtnAcao slug="members.manage" onClick={() => void sendByEmail(invite)} disabled={sendDisabled} title="Enviar por e-mail" className={BTN_TILE_SUCCESS + ' min-h-[44px] md:min-h-[40px]'}>
           {busy ? <RefreshCw size={13} className="animate-spin" /> : <Mail size={13} />} E-mail
         </BtnAcao>
         <button
@@ -666,7 +666,7 @@ export function ConvitesTab({
           onClick={() => openWhatsApp(invite)}
           disabled={!pending}
           title={pending ? 'Enviar convite por WhatsApp' : 'WhatsApp só vale enquanto o convite aguarda aceite'}
-          className={BTN_TILE_INFO}
+          className={BTN_TILE_INFO + ' min-h-[44px] md:min-h-[40px]'}
         >
           <MessageCircle size={13} /> WhatsApp
         </button>
@@ -675,14 +675,14 @@ export function ConvitesTab({
           onClick={() => void resendInvite(invite)}
           disabled={resendDisabled}
           title={status === 'expired' ? 'Renovar convite expirado com link novo' : 'Reenviar convite com link novo'}
-          className={BTN_TILE_INFO}
+          className={BTN_TILE_INFO + ' min-h-[44px] md:min-h-[40px]'}
         >
           <RefreshCw size={13} /> {status === 'expired' ? 'Renovar' : 'Reenviar'}
         </BtnAcao>
-        <BtnAcao slug="members.manage" onClick={() => setConfirmAction({ kind: 'revoke', invite })} disabled={revokeDisabled} title="Revogar convite" className={BTN_TILE_WARN}>
+        <BtnAcao slug="members.manage" onClick={() => setConfirmAction({ kind: 'revoke', invite })} disabled={revokeDisabled} title="Revogar convite" className={BTN_TILE_WARN + ' min-h-[44px] md:min-h-[40px]'}>
           <Ban size={13} /> Revogar
         </BtnAcao>
-        <BtnAcao slug="members.manage" onClick={() => setConfirmAction({ kind: 'delete', invite })} title="Excluir convite" className={BTN_TILE_DANGER}>
+        <BtnAcao slug="members.manage" onClick={() => setConfirmAction({ kind: 'delete', invite })} title="Excluir convite" className={BTN_TILE_DANGER + ' min-h-[44px] md:min-h-[40px]'}>
           <Trash2 size={13} /> Excluir
         </BtnAcao>
       </div>
@@ -700,7 +700,7 @@ export function ConvitesTab({
 
       <div className="overflow-hidden rounded-2xl border border-[#e3e8f2] bg-white shadow-[0_10px_30px_rgba(20,35,70,.06),0_2px_6px_rgba(20,35,70,.04)]">
         <div className="flex flex-col gap-2 border-b border-[#eef2f9] p-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-h-[40px] min-w-0 flex-1 items-center gap-2 rounded-full border border-[#e3e8f2] bg-white px-3 py-1.5 md:min-h-0 transition-colors focus-within:border-blue-300 sm:max-w-md">
+          <div className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 rounded-full border border-[#e3e8f2] bg-white px-3 py-1.5 md:min-h-0 transition-colors focus-within:border-blue-300 sm:max-w-md">
             <Search size={16} className="shrink-0 text-slate-400" />
             <input
               value={search}
@@ -713,7 +713,7 @@ export function ConvitesTab({
                 type="button"
                 onClick={() => setSearch('')}
                 aria-label="Limpar busca"
-                className={`${BTN_ICON} grid h-10 w-10 shrink-0 place-items-center md:h-auto md:w-auto`}
+                className={`${BTN_ICON} grid h-11 w-11 shrink-0 place-items-center md:h-auto md:w-auto`}
               >
                 <X size={12} />
               </button>
@@ -735,7 +735,7 @@ export function ConvitesTab({
               key={option.id}
               type="button"
               onClick={() => setStatusFilter(option.id)}
-              className={`inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[12px] md:min-h-0 font-semibold transition-colors ${
+              className={`inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[12px] md:min-h-0 font-semibold transition-colors ${
                 statusFilter === option.id
                   ? 'border-blue-200 bg-blue-50 text-blue-700 shadow-sm'
                   : 'border-[#e3e8f2] bg-white text-slate-500 hover:border-blue-200 hover:bg-[#f6faff] hover:text-blue-700'
@@ -760,7 +760,7 @@ export function ConvitesTab({
             <button
               type="button"
               onClick={() => void loadInvites()}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 md:min-h-0"
             >
               <RefreshCw size={14} /> Tentar novamente
             </button>
@@ -780,7 +780,7 @@ export function ConvitesTab({
                 setSearch('')
                 setStatusFilter('all')
               }}
-              className="ml-2 inline-flex min-h-[40px] items-center font-semibold text-blue-700 underline md:min-h-0"
+              className="ml-2 inline-flex min-h-[44px] items-center font-semibold text-blue-700 underline md:min-h-0"
             >
               Limpar filtros
             </button>
@@ -890,7 +890,7 @@ export function ConvitesTab({
                 if (event.key === 'Enter') void submitInvite()
               }}
               placeholder="pessoa@escritorio.com"
-              className="mt-1 w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm outline-none transition-colors focus:border-blue-300"
+              className="mt-1 min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm outline-none transition-colors focus:border-blue-300 md:min-h-0"
             />
           </label>
 
@@ -901,7 +901,7 @@ export function ConvitesTab({
               value={form.phone}
               onChange={(event) => setForm((prev) => ({ ...prev, phone: event.target.value }))}
               placeholder="(00) 00000-0000"
-              className="mt-1 w-full rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm outline-none transition-colors focus:border-blue-300"
+              className="mt-1 min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] px-3 py-2 text-sm outline-none transition-colors focus:border-blue-300 md:min-h-0"
             />
             <span className="mt-1 block text-[10px] font-normal text-slate-400">
               Se informado, o botão WhatsApp abre a conversa direto com esse número.
@@ -920,7 +920,7 @@ export function ConvitesTab({
               <select
                 value={form.profile}
                 onChange={(event) => setForm((prev) => ({ ...prev, profile: event.target.value }))}
-                className="mt-1 w-full rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-sm"
+                className="mt-1 min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-sm md:min-h-0"
               >
                 {profileOptions.map((profile) => (
                   <option key={profile} value={profile}>
@@ -939,7 +939,7 @@ export function ConvitesTab({
               <select
                 value={form.organizationId}
                 onChange={(event) => setForm((prev) => ({ ...prev, organizationId: event.target.value }))}
-                className="mt-1 w-full rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-sm"
+                className="mt-1 min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-3 py-2 text-sm md:min-h-0"
               >
                 {companies.length === 0 && <option value="">Nenhuma organização cadastrada</option>}
                 {companies.map((company) => (
@@ -984,7 +984,7 @@ export function ConvitesTab({
                 onChange={(event) =>
                   setForm((prev) => ({ ...prev, expiresDays: Number(event.target.value) }))
                 }
-                className="min-h-[40px] rounded-lg border border-[#e3e8f2] bg-white px-2 py-1 text-xs font-semibold text-slate-800 md:min-h-0"
+                className="min-h-[44px] rounded-lg border border-[#e3e8f2] bg-white px-2 py-1 text-xs font-semibold text-slate-800 md:min-h-0"
               >
                 {[1, 7, 15, 30].map((dias) => (
                   <option key={dias} value={dias}>
@@ -1006,7 +1006,7 @@ export function ConvitesTab({
             <button
               type="button"
               onClick={() => onInviteOpenChange(false)}
-              className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+              className="inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 md:h-10 sm:min-w-[140px] sm:flex-none"
             >
               <X size={16} />
               Cancelar
@@ -1015,7 +1015,7 @@ export function ConvitesTab({
               slug="members.manage"
               onClick={() => void submitInvite()}
               disabled={creating || !form.email.trim() || companies.length === 0}
-              className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-[140px] sm:flex-none"
+              className="inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-4 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)] transition-all hover:from-blue-700 hover:to-cyan-600 disabled:cursor-not-allowed disabled:opacity-40 md:h-10 sm:min-w-[140px] sm:flex-none"
             >
               {creating ? <RefreshCw size={15} className="animate-spin" /> : <MailPlus size={15} />}
               {creating ? 'Criando…' : 'Criar convite'}
@@ -1057,7 +1057,7 @@ export function ConvitesTab({
               <button
                 type="button"
                 onClick={() => setConfirmAction(null)}
-                className={BTN_SECONDARY}
+                className={BTN_SECONDARY + ' min-h-[44px] md:min-h-0'}
               >
                 Cancelar
               </button>
@@ -1065,7 +1065,7 @@ export function ConvitesTab({
                 slug="members.manage"
                 onClick={() => void runConfirmedAction()}
                 disabled={busyId === confirmAction.invite.id}
-                className={BTN_DANGER}
+                className={BTN_DANGER + ' min-h-[44px] md:min-h-0'}
               >
                 {busyId === confirmAction.invite.id ? (
                   <RefreshCw size={15} className="animate-spin" />

@@ -54,7 +54,7 @@ interface Props {
 
 const LABEL = 'mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400'
 const INPUT =
-  'w-full rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10'
+  'min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10'
 
 const SECTION_ICON =
   'grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-600 to-cyan-500 text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]'
@@ -186,7 +186,7 @@ export const ReceiveInstallmentModal = React.memo(function ReceiveInstallmentMod
           <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
             Parcela {installmentLabel}
           </p>
-          <p className="mt-1 truncate text-base font-extrabold tracking-tight text-slate-900">{clientName}</p>
+          <p className="mt-1 break-words text-base font-extrabold tracking-tight text-slate-900">{clientName}</p>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
             <span className="text-slate-500">
               Valor Original: <strong className="text-slate-700">{formatCurrency(installment?.amount, isVisible('receivable_installment_value'))}</strong>
@@ -251,13 +251,13 @@ export const ReceiveInstallmentModal = React.memo(function ReceiveInstallmentMod
           <button
             type="button"
             onClick={onClose}
-            className={BTN_SECONDARY}
+            className={`${BTN_SECONDARY} min-h-[44px] sm:min-h-0`}
           >
             <X size={16} />
             Cancelar
           </button>
           <BtnAcao slug="receivables.update"
-            className={BTN_PRIMARY_FOOTER}
+            className={`${BTN_PRIMARY_FOOTER} min-h-[44px] sm:min-h-0`}
             disabled={!account || !category || !method || processing}
             onClick={handleConfirm}
           >

@@ -693,7 +693,7 @@ export default function ProcessosPage() {
         {!isSupabaseConfigured && (
           <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-center gap-3 text-amber-800">
             <AlertTriangle className="text-amber-500 shrink-0" size={20} />
-            <p className="text-sm">
+            <p className="min-w-0 break-words text-sm">
               <strong>Supabase não configurado:</strong> Configure as variáveis de ambiente 
               <code className="mx-1 bg-amber-100 px-1 rounded">NEXT_PUBLIC_SUPABASE_URL</code> e 
               <code className="mx-1 bg-amber-100 px-1 rounded">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> 
@@ -849,7 +849,7 @@ export default function ProcessosPage() {
                 </button>
               ))}
             </div>
-            <span className="ml-auto whitespace-nowrap text-xs font-semibold text-slate-500">
+            <span className="ml-auto text-xs font-semibold text-slate-500">
               {filteredProcesses.length} {filteredProcesses.length === 1 ? 'processo' : 'processos'}
             </span>
             {(searchTerm || areaFilter || statusFilter || responsibleFilter || urgencyFilter !== 'all') && (
@@ -969,7 +969,7 @@ export default function ProcessosPage() {
                                     setIsClientDropdownOpen(false)
                                     setClientSearch('')
                                   }}
-                                  className="cursor-pointer px-4 py-2 text-sm text-slate-700 transition-colors hover:bg-blue-50 hover:text-blue-600"
+                                  className="flex min-h-[44px] cursor-pointer items-center break-words px-4 py-2 text-sm text-slate-700 transition-colors hover:bg-blue-50 hover:text-blue-600"
                                 >
                                   {c.name}
                                 </div>
