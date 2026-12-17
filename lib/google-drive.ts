@@ -1,4 +1,19 @@
 import type { createServiceRoleClient } from './supabase-service'
+import {
+  ensureDefaultGoogleFolders,
+  getGoogleAccessToken,
+  getGoogleConnectionStatus,
+  GoogleConnectionError,
+  type GoogleConnectionPublic,
+  type GoogleTenantScope,
+} from './google/connection'
+import {
+  backupRoute,
+  LEGADO_GOOGLE_ORGS,
+  MSG_BACKUP_SEM_CONEXAO,
+  type GoogleRoutineEnvironment,
+  type GoogleRoutineRoute,
+} from './google/routine-switch'
 
 /**
  * Upload de backups para o Google Drive.
@@ -6,10 +21,12 @@ import type { createServiceRoleClient } from './supabase-service'
  * Usa `fetch` nativo (sem dependencia `googleapis`) e o escopo `drive.file`:
  * o app so enxerga arquivos/pastas que ele mesmo criou.
  *
- * Tokens ficam em `system_settings` (key = backup_google_drive), gravados pelo
- * callback OAuth. Este modulo renova o access_token quando necessario e faz
- * fallback de escopo (org especifica -> global -> qualquer registro), porque o
- * callback grava no escopo do admin e o cron usa organization_id = null.
+ * Migração OAuth por escritório atrás da chave GOOGLE_TENANT_BACKUP:
+ * tenant listado usa somente tenant_google_connections (refresh token
+ * criptografado no servidor, pasta Backups da conta dele); tenant não
+ * listado só usa o legado system_settings/backup_google_drive se for uma
+ * das organizações do Al, em escopo exato environment+organization_id.
+ * Não há fallback global nem para qualquer outro tenant.
  */
 
 type Supabase = ReturnType<typeof createServiceRoleClient>
@@ -51,6 +68,7 @@ export type DriveUploadResult = {
   deleted_old?: number
   cleanup_errors?: string[]
   error?: string
+  route?: GoogleRoutineRoute
 }
 
 export type DriveConnectionStatus = {
@@ -61,6 +79,7 @@ export type DriveConnectionStatus = {
   folder_id?: string | null
   needsReconnect: boolean
   error?: string
+  route?: GoogleRoutineRoute
 }
 
 type DriveCredentials = {
@@ -120,40 +139,21 @@ function folderPath(): string {
   return process.env.GOOGLE_DRIVE_BACKUP_FOLDER || DEFAULT_FOLDER_PATH
 }
 
-/** Le uma linha de system_settings tentando o escopo exato, o global e, por fim, qualquer um. */
+/** Legado: somente a linha exata environment+organization_id. Sem fallback. */
 async function findDriveRow(
   supabase: Supabase,
   environment: string,
   organizationId: string | null
 ): Promise<SettingRow | null> {
-  const scopes: Array<string | null> = organizationId ? [organizationId, null] : [null]
-  const seen = new Set<string>()
-
-  for (const org of scopes) {
-    const key = `${environment}|${org ?? 'null'}`
-    if (seen.has(key)) continue
-    seen.add(key)
-
-    let query: any = supabase
-      .from('system_settings')
-      .select('value, environment, organization_id')
-      .eq('key', 'backup_google_drive')
-      .eq('environment', environment)
-    query = org ? query.eq('organization_id', org) : query.is('organization_id', null)
-
-    const { data, error } = await query
-      .order('updated_at', { ascending: false })
-      .limit(1)
-    if (!error && data?.[0]) return data[0] as SettingRow
-  }
-
+  if (!organizationId) return null
   const { data, error } = await supabase
     .from('system_settings')
     .select('value, environment, organization_id')
     .eq('key', 'backup_google_drive')
+    .eq('environment', environment)
+    .eq('organization_id', organizationId)
     .order('updated_at', { ascending: false })
     .limit(1)
-
   if (!error && data?.[0]) return data[0] as SettingRow
   return null
 }
@@ -174,35 +174,20 @@ async function updateDriveRow(
   await query
 }
 
-/** Le backup_config (retentionDays/destinations) com fallback de escopo. */
+/** backup_config somente no escopo exato; nunca herda de outro tenant. */
 export async function loadBackupConfig(
   supabase: Supabase,
   environment: string,
   organizationId: string | null
 ): Promise<Record<string, any>> {
-  const scopes: Array<string | null> = organizationId ? [organizationId, null] : [null]
-
-  for (const org of scopes) {
-    let query: any = supabase
-      .from('system_settings')
-      .select('value')
-      .eq('key', 'backup_config')
-      .eq('environment', environment)
-    query = org ? query.eq('organization_id', org) : query.is('organization_id', null)
-    const { data, error } = await query.limit(1)
-    if (!error && data?.[0]?.value) return parseSettingValue(data[0].value)
-  }
-
-  // Ultimo recurso: qualquer escopo do ambiente (o cron roda como global e a
-  // config pode ter sido salva pela UI no escopo da organizacao).
+  if (!organizationId) return {}
   const { data, error } = await supabase
     .from('system_settings')
     .select('value')
     .eq('key', 'backup_config')
     .eq('environment', environment)
-    .order('updated_at', { ascending: false })
+    .eq('organization_id', organizationId)
     .limit(1)
-
   if (!error && data?.[0]?.value) return parseSettingValue(data[0].value)
   return {}
 }
@@ -336,6 +321,130 @@ export async function getDriveAccessToken(
 
   return { token: String(data.access_token), credentials: next, row }
 }
+
+export interface BackupDriveDeps {
+  env?: NodeJS.ProcessEnv
+  getStatus?: (scope: GoogleTenantScope) => Promise<GoogleConnectionPublic>
+  ensureFolders?: (
+    scope: GoogleTenantScope,
+    actorId: number
+  ) => Promise<GoogleConnectionPublic>
+  getTenantToken?: (scope: GoogleTenantScope) => Promise<string>
+}
+
+export interface ResolvedBackupDrive {
+  route: 'tenant' | 'legado'
+  environment: GoogleRoutineEnvironment
+  organizationId: string
+  token: string
+  email: string | null
+  connectedAt: string | null
+  folder: string
+  folderId: string
+  /** Cache legado a persistir quando a consolidação trocar a canônica. */
+  persistLegacyFolders?: (folders: Record<string, string>) => Promise<void>
+  legacyCredentials?: DriveCredentials
+}
+
+/**
+ * Resolução única do Backup (web e agente local via broker no servidor).
+ * `allowLegacyGlobal` existe só para o agente DR histórico sem organização
+ * na agenda: ele é mapeado explicitamente para a organização do Al daquele
+ * ambiente — nunca para "qualquer linha" nem outro escritório. Tenant de
+ * outro escritório precisa informar a própria organização.
+ */
+export async function resolveBackupDriveAccess(
+  supabase: Supabase,
+  environmentInput: string,
+  organizationIdInput: string | null,
+  actorId = 0,
+  options: { allowLegacyGlobal?: boolean; deps?: BackupDriveDeps } = {}
+): Promise<ResolvedBackupDrive> {
+  const environment: GoogleRoutineEnvironment =
+    environmentInput === 'test' ? 'test' : 'production'
+  const organizationId =
+    organizationIdInput ||
+    (options.allowLegacyGlobal ? LEGADO_GOOGLE_ORGS[environment] : null)
+  if (!organizationId) {
+    throw new DriveError('not_connected', MSG_BACKUP_SEM_CONEXAO)
+  }
+  const scope = { environment, organizationId }
+  const route = backupRoute(scope, options.deps?.env ?? process.env)
+  if (route === 'bloqueado') {
+    throw new DriveError('not_connected', MSG_BACKUP_SEM_CONEXAO)
+  }
+
+  if (route === 'tenant') {
+    const getStatus = options.deps?.getStatus ?? getGoogleConnectionStatus
+    const ensureFolders =
+      options.deps?.ensureFolders ??
+      ((sc: GoogleTenantScope, actor: number) =>
+        ensureDefaultGoogleFolders(sc, actor, {}, 'backup'))
+    const getTenantToken = options.deps?.getTenantToken ?? getGoogleAccessToken
+    try {
+      let status = await getStatus(scope)
+      if (!status.connected) {
+        throw new DriveError('not_connected', MSG_BACKUP_SEM_CONEXAO)
+      }
+      if (!status.backupFolderId || status.backupFolderName === 'InoveJuris/Backup') {
+        status = await ensureFolders(scope, actorId)
+      }
+      if (!status.backupFolderId) {
+        throw new DriveError('not_connected', MSG_BACKUP_SEM_CONEXAO)
+      }
+      return {
+        route,
+        environment,
+        organizationId,
+        token: await getTenantToken(scope),
+        email: status.googleAccountEmail,
+        connectedAt: status.connectedAt,
+        folder: status.backupFolderName || DEFAULT_FOLDER_PATH,
+        folderId: status.backupFolderId,
+      }
+    } catch (error) {
+      if (error instanceof DriveError) throw error
+      if (error instanceof GoogleConnectionError) {
+        throw new DriveError(
+          error.code === 'not_connected' || error.code === 'needs_reconnect'
+            ? 'not_connected'
+            : 'token_refresh_failed',
+          error.message
+        )
+      }
+      throw error
+    }
+  }
+
+  const access = await getDriveAccessToken(supabase, environment, organizationId)
+  const { folderId, folders } = await ensureBackupFolderCached(
+    access.token,
+    access.credentials,
+    folderPath()
+  )
+  const credentials = { ...access.credentials, folders }
+  if (JSON.stringify(folders) !== JSON.stringify(access.credentials.folders || {})) {
+    await updateDriveRow(supabase, access.row, credentials)
+  }
+  return {
+    route,
+    environment,
+    organizationId,
+    token: access.token,
+    email: access.credentials.email || null,
+    connectedAt: access.credentials.connected_at || null,
+    folder: folderPath(),
+    folderId,
+    legacyCredentials: credentials,
+    persistLegacyFolders: async (nextFolders) => {
+      await updateDriveRow(supabase, access.row, {
+        ...credentials,
+        folders: nextFolders,
+      })
+    },
+  }
+}
+
 
 async function driveJson(
   token: string,
@@ -541,6 +650,7 @@ export type DriveFolderRepairResult = {
   trashedFolders: number
   canonicalFolderId: string
   errors: string[]
+  route?: GoogleRoutineRoute
 }
 
 /**
@@ -551,7 +661,9 @@ export type DriveFolderRepairResult = {
 export async function repairDriveFolders(
   supabase: Supabase,
   environment: string,
-  organizationId: string | null
+  organizationId: string | null,
+  actorId = 0,
+  options: { allowLegacyGlobal?: boolean; deps?: BackupDriveDeps } = {}
 ): Promise<DriveFolderRepairResult> {
   const result: DriveFolderRepairResult = {
     repaired: false,
@@ -562,21 +674,26 @@ export async function repairDriveFolders(
   }
 
   try {
-    const access = await getDriveAccessToken(supabase, environment, organizationId)
+    const access = await resolveBackupDriveAccess(
+      supabase,
+      environment,
+      organizationId,
+      actorId,
+      options
+    )
+    result.route = access.route
     const { token } = access
+    // Pasta escolhida pelo escritório fora do padrão não é consolidada.
+    if (access.route === 'tenant' && access.folder !== DEFAULT_FOLDER_PATH) {
+      result.canonicalFolderId = access.folderId
+      result.repaired = await verifyFolder(token, access.folderId)
+      if (!result.repaired) result.errors.push('Pasta de backup escolhida não foi encontrada na conta conectada.')
+      return result
+    }
     const roots = await listFolders(token, 'InoveJuris')
 
     if (roots.length === 0) {
-      const { folderId, folders } = await ensureBackupFolderCached(
-        token,
-        access.credentials,
-        folderPath()
-      )
-      await updateDriveRow(supabase, access.row, {
-        ...access.credentials,
-        folders,
-      })
-      result.canonicalFolderId = folderId
+      result.canonicalFolderId = access.folderId
       result.repaired = true
       return result
     }
@@ -601,7 +718,9 @@ export async function repairDriveFolders(
     let canonical = roots[0]
     let canonicalBackups: string | undefined
     const exact = allBackups.filter((b) => b.folder.name === 'Backups')
-    const pick = (exact.length > 0 ? exact : allBackups)[0]
+    const pick =
+      allBackups.find((b) => String(b.folder.id) === access.folderId) ||
+      (exact.length > 0 ? exact : allBackups)[0]
     if (pick) {
       canonical = pick.root
       canonicalBackups = String(pick.folder.id)
@@ -657,17 +776,16 @@ export async function repairDriveFolders(
       }
     }
 
-    const folders = { ...(access.credentials.folders || {}) }
-    const segments = folderPath()
-      .split('/')
-      .map((segment) => segment.trim())
-      .filter(Boolean)
-    folders[segments[0]] = canonical.id
-    folders[segments.join('/')] = canonicalBackups
-    await updateDriveRow(supabase, access.row, {
-      ...access.credentials,
-      folders,
-    })
+    if (access.route === 'legado' && access.persistLegacyFolders) {
+      const folders = { ...(access.legacyCredentials?.folders || {}) }
+      const segments = folderPath()
+        .split('/')
+        .map((segment) => segment.trim())
+        .filter(Boolean)
+      folders[segments[0]] = canonical.id
+      folders[segments.join('/')] = canonicalBackups
+      await access.persistLegacyFolders(folders)
+    }
 
     result.canonicalFolderId = canonicalBackups
     result.repaired = true
@@ -681,113 +799,54 @@ export async function repairDriveFolders(
 }
 
 /**
- * Verificacao real da conexao: confere o token, renova se necessario e testa
- * o acesso a pasta de backup. Nunca lanca: devolve o estado para a UI.
+ * Verificacao real da conexao pela rota da chave: tenant confere a conta
+ * do escritório e a pasta Backups dela; legado confere a linha exata.
+ * Nunca lanca: devolve o estado para a UI.
  */
 export async function getDriveConnectionStatus(
   supabase: Supabase,
   environment: string,
-  organizationId: string | null
+  organizationId: string | null,
+  actorId = 0,
+  deps: BackupDriveDeps = {}
 ): Promise<DriveConnectionStatus> {
-  const folder = folderPath()
-  const row = await findDriveRow(supabase, environment, organizationId)
-
-  if (!row) {
+  const env: GoogleRoutineEnvironment =
+    environment === 'test' ? 'test' : 'production'
+  const route = organizationId
+    ? backupRoute({ environment: env, organizationId }, deps.env ?? process.env)
+    : 'bloqueado'
+  try {
+    const access = await resolveBackupDriveAccess(
+      supabase,
+      environment,
+      organizationId,
+      actorId,
+      { deps }
+    )
+    const folderOk = await verifyFolder(access.token, access.folderId)
+    return {
+      connected: folderOk,
+      email: access.email,
+      connected_at: access.connectedAt,
+      folder: access.folder,
+      folder_id: access.folderId,
+      needsReconnect: !folderOk,
+      error: folderOk
+        ? undefined
+        : 'Pasta de backup não encontrada na conta conectada.',
+      route: access.route,
+    }
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : 'Falha ao verificar o Google Drive.'
     return {
       connected: false,
       email: null,
       connected_at: null,
-      folder,
-      needsReconnect: false,
-    }
-  }
-
-  const credentials = parseSettingValue(row.value) as DriveCredentials
-  const email = typeof credentials.email === 'string' ? credentials.email : null
-  const connectedAt =
-    typeof credentials.connected_at === 'string' ? credentials.connected_at : null
-
-  if (credentials.revoked) {
-    return {
-      connected: false,
-      email,
-      connected_at: connectedAt,
-      folder,
+      folder: DEFAULT_FOLDER_PATH,
       needsReconnect: true,
-      error: 'Token do Google Drive revogado. Reconecte a conta.',
-    }
-  }
-
-  try {
-    const access = await getDriveAccessToken(
-      supabase,
-      environment,
-      organizationId
-    )
-
-    // Teste real: a pasta existe ou pode ser criada com este token. O cache de
-    // IDs e persistido para as proximas chamadas nao criarem duplicatas.
-    let folderError: string | undefined
-    let folderId: string | null =
-      access.credentials.folders?.[folder] || null
-    try {
-      const { folders, folderId: resolvedId } = await ensureBackupFolderCached(
-        access.token,
-        access.credentials,
-        folder
-      )
-      folderId = resolvedId
-      if (
-        JSON.stringify(folders) !== JSON.stringify(access.credentials.folders || {})
-      ) {
-        await updateDriveRow(supabase, access.row, {
-          ...access.credentials,
-          folders,
-        })
-      }
-    } catch (folderFailure) {
-      folderError =
-        folderFailure instanceof Error
-          ? folderFailure.message
-          : 'Falha ao validar a pasta no Google Drive.'
-    }
-
-    return {
-      connected: true,
-      email,
-      connected_at: connectedAt,
-      folder,
-      folder_id: folderId,
-      needsReconnect: false,
-      error: folderError,
-    }
-  } catch (error) {
-    if (error instanceof DriveError) {
-      const disconnected =
-        error.code === 'invalid_grant' ||
-        error.code === 'not_connected' ||
-        error.code === 'missing_server_config'
-
-      return {
-        connected: !disconnected,
-        email,
-        connected_at: connectedAt,
-        folder,
-        needsReconnect: error.code === 'invalid_grant' || error.code === 'not_connected',
-        error: error.message,
-      }
-    }
-
-    return {
-      connected: false,
-      email,
-      connected_at: connectedAt,
-      folder,
-      needsReconnect: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : 'Falha ao verificar o Google Drive.',
+      error: message,
+      route,
     }
   }
 }
@@ -894,6 +953,7 @@ export type DriveTestResult = {
   deleted?: boolean
   error?: string
   code?: string
+  route?: GoogleRoutineRoute
 }
 
 /**
@@ -903,22 +963,19 @@ export type DriveTestResult = {
 export async function testDriveUpload(
   supabase: Supabase,
   environment: string,
-  organizationId: string | null
+  organizationId: string | null,
+  actorId = 0,
+  deps: BackupDriveDeps = {}
 ): Promise<DriveTestResult> {
   try {
-    const access = await getDriveAccessToken(supabase, environment, organizationId)
-    const { token } = access
-    const { folderId, folders } = await ensureBackupFolderCached(
-      token,
-      access.credentials,
-      folderPath()
+    const access = await resolveBackupDriveAccess(
+      supabase,
+      environment,
+      organizationId,
+      actorId,
+      { deps }
     )
-    if (JSON.stringify(folders) !== JSON.stringify(access.credentials.folders || {})) {
-      await updateDriveRow(supabase, access.row, {
-        ...access.credentials,
-        folders,
-      })
-    }
+    const { token, folderId } = access
 
     const stamp = new Date().toISOString().replace(/[:.]/g, '-')
     const uploaded = await uploadToDrive(token, {
@@ -944,20 +1001,21 @@ export async function testDriveUpload(
 
     return {
       ok: true,
-      folder: folderPath(),
+      folder: access.folder,
       folder_id: folderId,
-      email: access.credentials.email || null,
+      email: access.email,
       file_id: uploaded.id,
       link: uploaded.link,
       deleted,
+      route: access.route,
     }
   } catch (error) {
     if (error instanceof DriveError) {
-      return { ok: false, folder: folderPath(), error: error.message, code: error.code }
+      return { ok: false, folder: DEFAULT_FOLDER_PATH, error: error.message, code: error.code }
     }
     return {
       ok: false,
-      folder: folderPath(),
+      folder: DEFAULT_FOLDER_PATH,
       error: error instanceof Error ? error.message : 'Falha no teste do Google Drive.',
     }
   }
@@ -1030,7 +1088,11 @@ export type UploadBackupOptions = {
   buffer: Buffer
   contentType: string
   retentionDays?: number
+  /** Ignorado na rota tenant: a pasta é a Backups da conexão do escritório. */
   folderPath?: string
+  actorId?: number
+  allowLegacyGlobal?: boolean
+  deps?: BackupDriveDeps
 }
 
 /** Orquestra token -> pastas -> upload -> limpeza. Nunca lanca: devolve o resultado. */
@@ -1039,23 +1101,14 @@ export async function uploadBackupToDrive(
   options: UploadBackupOptions
 ): Promise<DriveUploadResult> {
   try {
-    const access = await getDriveAccessToken(
+    const access = await resolveBackupDriveAccess(
       supabase,
       options.environment,
-      options.organizationId
+      options.organizationId,
+      options.actorId ?? 0,
+      { allowLegacyGlobal: options.allowLegacyGlobal, deps: options.deps }
     )
-    const { token } = access
-    const { folderId, folders } = await ensureBackupFolderCached(
-      token,
-      access.credentials,
-      options.folderPath || folderPath()
-    )
-    if (JSON.stringify(folders) !== JSON.stringify(access.credentials.folders || {})) {
-      await updateDriveRow(supabase, access.row, {
-        ...access.credentials,
-        folders,
-      })
-    }
+    const { token, folderId } = access
     const uploaded = await uploadToDrive(token, {
       name: options.fileName,
       buffer: options.buffer,
@@ -1087,6 +1140,7 @@ export async function uploadBackupToDrive(
       size: uploaded.size,
       deleted_old: deleted,
       cleanup_errors: cleanupErrors,
+      route: access.route,
     }
   } catch (error) {
     if (error instanceof DriveError) {
@@ -1112,4 +1166,170 @@ export function driveLogSuffix(result: DriveUploadResult): string {
   }
   if (result.skipped) return ' | drive=skipped'
   return ` | drive=failed ${result.error || ''}`.trimEnd()
+}
+
+export interface BackupDriveFileRef {
+  id: string
+  name: string
+  size: number | null
+  md5Checksum: string | null
+  createdTime: string | null
+  webViewLink: string | null
+}
+
+/** Lista arquivos da pasta Backups resolvida (reconciliação do agente). */
+export async function listBackupDriveFiles(
+  token: string,
+  folderId: string
+): Promise<BackupDriveFileRef[]> {
+  const out: BackupDriveFileRef[] = []
+  let pageToken: string | undefined
+  for (let page = 0; page < 20; page++) {
+    const url = new URL(`${DRIVE_API}/files`)
+    url.searchParams.set(
+      'q',
+      `'${escapeQuery(folderId)}' in parents and trashed=false`
+    )
+    url.searchParams.set('pageSize', '100')
+    url.searchParams.set(
+      'fields',
+      'files(id,name,size,md5Checksum,createdTime,webViewLink),nextPageToken'
+    )
+    url.searchParams.set('supportsAllDrives', 'true')
+    if (pageToken) url.searchParams.set('pageToken', pageToken)
+    const data = await driveJson(token, url.toString())
+    for (const file of data?.files || []) {
+      if (!file?.id || !file?.name) continue
+      out.push({
+        id: String(file.id),
+        name: String(file.name),
+        size: file.size == null ? null : Number(file.size),
+        md5Checksum: file.md5Checksum ? String(file.md5Checksum) : null,
+        createdTime: file.createdTime ? String(file.createdTime) : null,
+        webViewLink: file.webViewLink ? String(file.webViewLink) : null,
+      })
+    }
+    pageToken = data?.nextPageToken
+    if (!pageToken) break
+  }
+  return out
+}
+
+/**
+ * Sessão resumível por arquivo para o agente local: o servidor resolve a
+ * conta/pasta e devolve só a URL-capability; refresh/access token nunca
+ * chegam ao agente. O PUT dos bytes vai direto ao Google.
+ */
+export async function createBackupUploadSession(
+  token: string,
+  input: { name: string; size: number; mimeType: string; folderId: string }
+): Promise<string> {
+  const url = new URL(`${DRIVE_UPLOAD}/files`)
+  url.searchParams.set('uploadType', 'resumable')
+  url.searchParams.set('fields', DRIVE_FIELDS)
+  url.searchParams.set('supportsAllDrives', 'true')
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json; charset=UTF-8',
+      'X-Upload-Content-Type': input.mimeType,
+      'X-Upload-Content-Length': String(input.size),
+    },
+    body: JSON.stringify({
+      name: input.name,
+      parents: [input.folderId],
+      appProperties: { inovejuris: 'backup-agent' },
+    }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    throw new DriveError(
+      'upload_failed',
+      data?.error?.message || `Falha ao criar sessão de upload (HTTP ${res.status}).`
+    )
+  }
+  const location = res.headers.get('location')
+  if (!location) {
+    throw new DriveError('upload_failed', 'Google Drive não retornou a URL de upload.')
+  }
+  return location
+}
+
+function carimboBackup(nome: string): string | null {
+  const match = String(nome).match(
+    /^backup-(\d{2}-\d{2}-\d{4}-\d{2}-\d{2})-/
+  )
+  return match ? match[1] : null
+}
+
+function dataCarimboBackup(carimbo: string): Date | null {
+  const match = carimbo.match(/^(\d{2})-(\d{2})-(\d{4})-(\d{2})-(\d{2})$/)
+  if (!match) return null
+  const [, dd, mm, yyyy, hh, min] = match
+  return new Date(`${yyyy}-${mm}-${dd}T${hh}:${min}:00-03:00`)
+}
+
+/**
+ * Retenção executada pelo servidor (agente não apaga no Drive):
+ * GFS 7 diários/4 semanais/12 mensais por carimbo, ou por dias.
+ * Conjunto mais recente sempre preservado.
+ */
+export async function cleanupBackupDriveRetention(
+  token: string,
+  folderId: string,
+  input: { mode: 'gfs' | 'days'; retentionDays?: number }
+): Promise<{ deleted: number; errors: string[]; kept?: number; groups?: number }> {
+  if (input.mode === 'days') {
+    return cleanupOldDriveBackups(token, folderId, input.retentionDays ?? 30)
+  }
+  const arquivos = await listBackupDriveFiles(token, folderId)
+  const grupos = new Map<string, { carimbo: string; data: Date; arquivos: BackupDriveFileRef[] }>()
+  for (const arquivo of arquivos) {
+    const carimbo = carimboBackup(arquivo.name)
+    if (!carimbo) continue
+    const data = dataCarimboBackup(carimbo)
+    if (!data) continue
+    if (!grupos.has(carimbo)) grupos.set(carimbo, { carimbo, data, arquivos: [] })
+    grupos.get(carimbo)!.arquivos.push(arquivo)
+  }
+  const ordenados = [...grupos.values()].sort(
+    (a, b) => b.data.getTime() - a.data.getTime()
+  )
+  const manter = new Set<string>()
+  if (ordenados[0]) manter.add(ordenados[0].carimbo)
+  const semana = new Set<string>()
+  const mes = new Set<string>()
+  ordenados.forEach((grupo, indice) => {
+    if (indice < 7) manter.add(grupo.carimbo)
+    const anoSemana = `${grupo.data.getFullYear()}-W${Math.ceil(
+      (grupo.data.getTime() - new Date(grupo.data.getFullYear(), 0, 1).getTime()) /
+        (7 * 86_400_000)
+    )}`
+    if (semana.size < 4 && !semana.has(anoSemana)) {
+      semana.add(anoSemana)
+      manter.add(grupo.carimbo)
+    }
+    const anoMes = `${grupo.data.getFullYear()}-${grupo.data.getMonth()}`
+    if (mes.size < 12 && !mes.has(anoMes)) {
+      mes.add(anoMes)
+      manter.add(grupo.carimbo)
+    }
+  })
+  let deleted = 0
+  const errors: string[] = []
+  for (const grupo of ordenados) {
+    if (manter.has(grupo.carimbo)) continue
+    for (const arquivo of grupo.arquivos) {
+      try {
+        await trashDriveItem(token, arquivo.id)
+        deleted += 1
+      } catch (error) {
+        errors.push(
+          `${arquivo.name}: ${error instanceof Error ? error.message : 'falha ao remover'}`
+        )
+      }
+    }
+  }
+  return { deleted, errors, kept: manter.size, groups: ordenados.length }
 }

@@ -36,7 +36,8 @@ export async function GET() {
     const status = await getDriveConnectionStatus(
       supabase,
       admin.environment,
-      admin.organizationId
+      admin.organizationId,
+      admin.userId
     )
 
     const config = await mergeBackupConfig(

@@ -34,7 +34,8 @@ export async function POST() {
     const result = await repairDriveFolders(
       supabase,
       admin.environment,
-      admin.organizationId
+      admin.organizationId,
+      admin.userId
     )
 
     await logAccessAudit({

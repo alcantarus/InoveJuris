@@ -301,6 +301,7 @@ export async function POST(request: Request) {
         buffer,
         contentType: format === 'dump' ? 'application/octet-stream' : 'application/zip',
         retentionDays,
+        actorId: admin.userId,
       })
       if (drive.error) warnings.push(`google_drive: ${drive.error}`)
       if (drive.cleanup_errors?.length) {

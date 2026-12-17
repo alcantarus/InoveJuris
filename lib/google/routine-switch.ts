@@ -3,13 +3,15 @@
  *
  * Rotinas migradas: comprovante de despesa financiada, Acervo manual
  * (Clientes, Documentos/modelos do fluxo antigo e Marketing), documentos
- * gerados (avulso, lote e retry) e versões de modelo do editor/upload.
+ * gerados (avulso, lote e retry), versões de modelo do editor/upload e
+ * Backup (web e agente local).
  *
  * Ativação por tenant em variável do servidor, formato:
  *   GOOGLE_TENANT_COMPROVANTE_DESPESA=test:<organization_id>,production:<organization_id>
  *   GOOGLE_TENANT_ACERVO_MANUAL=test:<organization_id>,production:<organization_id>
  *   GOOGLE_TENANT_DOCUMENTOS_GERADOS=test:<organization_id>,production:<organization_id>
  *   GOOGLE_TENANT_MODELOS_VERSOES=test:<organization_id>,production:<organization_id>
+ *   GOOGLE_TENANT_BACKUP=test:<organization_id>,production:<organization_id>
  *
  * Regras sem exceção:
  * - tenant listado usa SOMENTE a conexão Google dele (environment +
@@ -113,6 +115,13 @@ export function modelosVersoesRoute(
   return googleRoutineRoute(scope, env.GOOGLE_TENANT_MODELOS_VERSOES)
 }
 
+export function backupRoute(
+  scope: GoogleRoutineScope,
+  env: NodeJS.ProcessEnv = process.env
+): GoogleRoutineRoute {
+  return googleRoutineRoute(scope, env.GOOGLE_TENANT_BACKUP)
+}
+
 export function documentoGeradoDocType(route: 'tenant' | 'legado'): string {
   return route === 'tenant'
     ? DOCUMENTO_GERADO_DOC_TYPE_TENANT
@@ -178,3 +187,8 @@ export const MSG_MODELOS_VERSOES_SEM_CONEXAO =
   'A versão do modelo grava na conta Google do escritório, que ainda ' +
   'não está conectada. Conecte em Configurações › Integrações › Google ' +
   'e tente de novo — nada foi gravado.'
+
+export const MSG_BACKUP_SEM_CONEXAO =
+  'O backup grava na conta Google do escritório, que ainda não está ' +
+  'conectada. Conecte em Configurações › Integrações › Google e tente ' +
+  'de novo — nada foi gravado no Drive.'

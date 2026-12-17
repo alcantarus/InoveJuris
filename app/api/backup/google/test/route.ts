@@ -33,7 +33,8 @@ export async function POST() {
     const result = await testDriveUpload(
       supabase,
       admin.environment,
-      admin.organizationId
+      admin.organizationId,
+      admin.userId
     )
 
     await logAccessAudit({

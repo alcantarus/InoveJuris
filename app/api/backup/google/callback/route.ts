@@ -4,6 +4,7 @@ import { createServiceRoleClient, ServiceRoleConfigError } from '@/lib/supabase-
 import { authErrorResponse, requireAdminContext, serverCan } from '@/lib/server-auth'
 import { logAccessAudit } from '@/lib/access-audit'
 import { getClientIp, rateLimit } from '@/lib/rate-limit'
+import { backupRoute } from '@/lib/google/routine-switch'
 
 type BackupOauthCtx = {
   organizationId?: string | null
@@ -53,6 +54,15 @@ export async function GET(request: Request) {
 
     cookieStore.delete('oauth_backup_state')
     cookieStore.delete('oauth_backup_ctx')
+
+    // Se a chave virou tenant/bloqueado durante o fluxo, não gravar token
+    // legado em claro: a conexão válida é a de Integrações Google.
+    if (
+      organizationId &&
+      backupRoute({ environment, organizationId }) !== 'legado'
+    ) {
+      return redirect('error', { msg: 'backup_tenant_route' })
+    }
 
     const clientId = process.env.GOOGLE_CLIENT_ID
     const clientSecret = process.env.GOOGLE_CLIENT_SECRET
