@@ -175,6 +175,7 @@ export function MfaCard() {
                   <p className="text-sm font-semibold text-slate-800">2. Digite o código gerado</p>
                   <div className="flex flex-wrap items-center gap-2">
                     <input
+                      name="one-time-code" autoComplete="one-time-code"
                       inputMode="numeric"
                       maxLength={6}
                       placeholder="000000"

@@ -3633,11 +3633,11 @@ export default function OrganizacaoPage() {
                     <div className="grid gap-3 md:grid-cols-2">
                       <div>
                         <label className={SYNAPSE_LABEL} htmlFor="wizard-name">Nome completo</label>
-                        <input id="wizard-name" className={SYNAPSE_INPUT} value={form.name} onChange={e => set('name', e.target.value)} />
+                        <input id="wizard-name" name="name" autoComplete="off" className={SYNAPSE_INPUT} value={form.name} onChange={e => set('name', e.target.value)} />
                       </div>
                       <div>
                         <label className={SYNAPSE_LABEL} htmlFor="wizard-email">E-mail (login)</label>
-                        <input id="wizard-email" className={SYNAPSE_INPUT} value={form.email} onChange={e => set('email', e.target.value)} />
+                        <input id="wizard-email" name="username" type="email" autoComplete="username" className={SYNAPSE_INPUT} value={form.email} onChange={e => set('email', e.target.value)} />
                         {(() => {
                           const dup = emailDuplicado(form.email, people, form.personId)
                           return dup ? (
@@ -3652,7 +3652,7 @@ export default function OrganizacaoPage() {
                         <label className={SYNAPSE_LABEL} htmlFor="wizard-password">Senha {form.personId ? '(em branco = manter)' : ''}</label>
                         <form className="contents" onSubmit={e => e.preventDefault()}>
                           <div className="flex gap-2">
-                            <input id="wizard-password" type="password" autoComplete="new-password" className={SYNAPSE_INPUT} value={form.password} onChange={e => set('password', e.target.value)} />
+                            <input id="wizard-password" name="new-password" type="password" autoComplete="new-password" className={SYNAPSE_INPUT} value={form.password} onChange={e => set('password', e.target.value)} />
                             <button
                               type="button"
                               onClick={() => {

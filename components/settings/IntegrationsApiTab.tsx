@@ -141,7 +141,7 @@ export function IntegrationsApiTab() {
               <label htmlFor="smtp-user" className="block text-sm font-medium text-slate-700">Usuário</label>
               <input 
                 type="text" 
-                id="smtp-user" 
+                id="smtp-user" name="username" autoComplete="username" 
                 className="mt-1 block min-h-[44px] w-full min-w-0 sm:text-sm border-slate-300 rounded-md py-2 px-3 border focus:ring-blue-500 focus:border-blue-500 bg-white md:min-h-0" 
                 placeholder="seuemail@empresa.com" 
                 value={smtp.user}
@@ -152,7 +152,7 @@ export function IntegrationsApiTab() {
               <label htmlFor="smtp-pass" className="block text-sm font-medium text-slate-700">Senha</label>
               <input 
                 type="password" 
-                id="smtp-pass" 
+                id="smtp-pass" name="password" 
                 className="mt-1 block min-h-[44px] w-full min-w-0 sm:text-sm border-slate-300 rounded-md py-2 px-3 border focus:ring-blue-500 focus:border-blue-500 bg-white md:min-h-0" 
                 placeholder={settings.smtp_config?.has_password ? 'Senha salva — deixe em branco para manter' : 'Informe a senha'}
                 value={smtp.pass}

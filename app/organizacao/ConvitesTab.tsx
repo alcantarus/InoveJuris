@@ -880,6 +880,7 @@ export function ConvitesTab({
             E-mail do convidado *
             <input
               autoFocus
+              name="email" autoComplete="off"
               type="email"
               value={form.email}
               onChange={(event) => {
@@ -897,6 +898,7 @@ export function ConvitesTab({
           <label className="block text-xs font-semibold text-slate-600">
             Telefone / WhatsApp (opcional)
             <input
+              name="phone" autoComplete="off"
               type="tel"
               value={form.phone}
               onChange={(event) => setForm((prev) => ({ ...prev, phone: event.target.value }))}

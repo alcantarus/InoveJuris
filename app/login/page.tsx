@@ -357,10 +357,10 @@ function AuroraMesh() {
                           <Mail aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
                           <input
                             id="login-email"
-                            name="email"
+                            name="username"
                             type="email"
                             required
-                            autoComplete="email"
+                            autoComplete="username"
                             aria-invalid={Boolean(error)}
                             className="h-[52px] w-full rounded-xl border border-slate-200 bg-white/95 pl-11 pr-3.5 text-base sm:h-[54px] sm:pl-12 sm:pr-4 sm:text-[15px] text-slate-900 placeholder-slate-400 outline-none transition-all focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/20"
                             placeholder="E-mail"
@@ -405,7 +405,7 @@ function AuroraMesh() {
                         <ShieldCheck size={15} aria-hidden="true" /> Código do autenticador
                       </label>
                       <input
-                        id="login-mfa"
+                        id="login-mfa" name="one-time-code"
                         autoFocus
                         inputMode="text"
                         autoComplete="one-time-code"
