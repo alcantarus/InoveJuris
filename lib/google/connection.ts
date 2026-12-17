@@ -1000,9 +1000,13 @@ async function findOrCreateFolder(
   // era invisível ao app (criada pelo cliente OAuth legado) ou tinha
   // variante de nome — caso "Produção (1)" de 17/12/2026.
   const token = await getGoogleAccessToken(scope, deps)
+  // InoveJuris/Acervo/Backups são pastas estruturais compartilhadas na
+  // conta: marcador sem ambiente/organização e adoção pelo nome exato,
+  // para produção e homologação (e o caminho legado) convergirem na
+  // mesma pasta em vez de se bloquearem por marcador.
   const markerValue = createHash('sha256')
     .update(
-      `tenant:${scope.environment}:${scope.organizationId}:` +
+      `inovejuris:pasta-padrao:` +
       `${parentId || 'root'}/${folderNameKey(name)}`
     )
     .digest('hex')
@@ -1013,7 +1017,7 @@ async function findOrCreateFolder(
       name,
       token,
       deps.fetchFn ? { fetch: deps.fetchFn } : undefined,
-      { markerValue }
+      { markerValue, adoptExistingName: true }
     )
     return { id, name }
   } catch {

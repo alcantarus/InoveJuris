@@ -262,7 +262,14 @@ export function MarketingTab() {
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+
+    const tiposAceitos = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif', 'image/bmp'];
+    if (!tiposAceitos.includes(file.type)) {
+      toast.error('Formato não aceito. Use imagem PNG, JPG, WEBP, GIF, AVIF ou BMP.');
+      return;
+    }
 
     setIsUploading(true);
     try {
@@ -716,7 +723,7 @@ CREATE TABLE IF NOT EXISTS marketing_logs (
                         </div>
                         <label className="grid min-h-[44px] min-w-[44px] cursor-pointer place-items-center px-3 py-2 bg-white border border-slate-300 rounded-md hover:bg-slate-50 transition-colors md:min-h-0 md:min-w-0" aria-label="Enviar imagem">
                           {isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4 text-slate-500" />}
-                          <input type="file" className="hidden" accept="image/*" onChange={handleFileUpload} disabled={isUploading} />
+                          <input type="file" className="hidden" accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp" onChange={handleFileUpload} disabled={isUploading} />
                         </label>
                       </div>
                     </div>

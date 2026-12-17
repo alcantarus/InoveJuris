@@ -382,6 +382,16 @@ async function comTravaDePasta<T>(chave: string, fn: () => Promise<T>): Promise<
 export interface EnsureFolderOptions {
   /** Valor determinístico do marcador appProperties desta pasta. */
   markerValue?: string
+  /**
+   * Pasta estrutural dentro de uma árvore já resolvida (Acervo,
+   * Produção/Homologação, Marketing...): o pai já define o escopo, e o
+   * nome exato sob esse pai É a pasta certa — mesmo marcada antes por
+   * outra rota (legado × conexão do escritório) ou pelo outro ambiente
+   * (a pasta Acervo é compartilhada). Adota e remarca, em vez de falhar
+   * fechado ou criar duplicada. Sem esta opção, marcador de outro
+   * escopo continua falhando fechado.
+   */
+  adoptExistingName?: boolean
 }
 
 /**
@@ -436,7 +446,7 @@ export async function ensureFolder(
   const trava = `${parentId}:${markerValue || folderNameKey(name)}`
   return comTravaDePasta(trava, async () => {
     const existentes = await listChildFolders(parentId, token, d)
-    if (markerValue) {
+    if (markerValue && !options?.adoptExistingName) {
       const marcada = chooseFolder(existentes, name, markerValue)
       const temMarcadorEsperado =
         marcada?.appProperties?.[FOLDER_MARKER_PROPERTY] === markerValue
@@ -617,8 +627,14 @@ export function folderPathMarker(
   segments: string[],
   index: number
 ): string {
+  // A rota (legado × conexão do escritório) não faz parte da identidade
+  // da pasta: nas organizações do Al as duas gravam na MESMA árvore da
+  // mesma conta, e marcador diferente por rota fazia a pasta Acervo/
+  // Produção parecer "de outro escopo" e bloquear o upload (Marketing,
+  // 17/12/2026). Ambiente + organização + caminho definem a pasta.
+  const semente = seed.replace(/^(tenant|legado):/, '')
   const caminho = segments.slice(0, index + 1).map(folderNameKey).join('/')
-  return createHash('sha256').update(`${seed}/${caminho}`).digest('hex').slice(0, 40)
+  return createHash('sha256').update(`${semente}/${caminho}`).digest('hex').slice(0, 40)
 }
 
 const marcadorDoSegmento = folderPathMarker
@@ -696,7 +712,16 @@ export async function ensureFolderPath(
   const folderIds: string[] = []
   for (let index = 0; index < segments.length; index += 1) {
     const segment = segments[index]
-    const pathKey = marcadorDoSegmento(seed, segments, index)
+    // Segmentos antes da organização (ex.: Acervo) são compartilhados
+    // entre ambientes e organizações na mesma conta: marcador próprio,
+    // sem ambiente/organização, para produção e homologação não se
+    // bloquearem na mesma pasta.
+    const compartilhado =
+      options?.organizationSegmentIndex !== undefined &&
+      index < options.organizationSegmentIndex
+    const pathKey = compartilhado
+      ? marcadorDoSegmento('inovejuris:compartilhado', segments, index)
+      : marcadorDoSegmento(seed, segments, index)
     const ehOrganizacao = Boolean(
       options?.organizationId && options.organizationSegmentIndex === index
     )
@@ -724,7 +749,15 @@ export async function ensureFolderPath(
       folderId = organization.folderId
       folderName = organization.folderName
     } else {
-      folderId = await ensureFolder(parent, segment, token, d, { markerValue: pathKey })
+      folderId = await ensureFolder(parent, segment, token, d, {
+        markerValue: pathKey,
+        // Árvore com organização identificada: cada pai já está no
+        // escopo certo (compartilhado antes da organização, da
+        // organização/ambiente depois dela), então a pasta de nome
+        // exato sob esse pai é adotada e remarcada — nunca bloqueia
+        // nem duplica por marcador de rota/ambiente anterior.
+        adoptExistingName: options?.organizationSegmentIndex !== undefined,
+      })
     }
     if (options?.folderCache) {
       await options.folderCache

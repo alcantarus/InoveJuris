@@ -301,6 +301,54 @@ describe('pasta de ambiente exata — prevenção de duplicada', () => {
     expect(fake.pastas).toHaveLength(1)
   })
 
+  it('árvore marcada por outra rota/ambiente é adotada, sem bloquear nem duplicar (Marketing 17/12)', async () => {
+    // Caso real: Acervo/Produção/Marketing marcados pela conexão nova
+    // (tenant) e depois o upload do Marketing volta pelo legado. O
+    // marcador antigo fazia POST /api/files falhar com "pasta Acervo
+    // pertence a outro ambiente/organização".
+    const fake = driveFake([
+      { id: 'acervo', name: 'Acervo', parents: ['raiz'],
+        appProperties: { [FOLDER_MARKER_PROPERTY]: 'marcador-tenant-producao' } },
+      { id: 'org', name: 'Alcântara Advocacia', parents: ['acervo'],
+        appProperties: { [ORGANIZATION_FOLDER_PROPERTY]: OUTRA } },
+      { id: 'prod', name: 'Produção', parents: ['org'],
+        appProperties: { [FOLDER_MARKER_PROPERTY]: 'marcador-tenant-producao' } },
+      { id: 'mkt', name: 'Marketing', parents: ['prod'],
+        appProperties: { [FOLDER_MARKER_PROPERTY]: 'marcador-tenant-producao' } },
+    ])
+    const resolvido = await ensureFolderPath(
+      { clientEmail: '', privateKey: '', rootFolderId: 'raiz' },
+      ['Acervo', 'Alcântara Advocacia', 'Produção', 'Marketing'],
+      'token',
+      fake.deps,
+      {
+        organizationSegmentIndex: 1,
+        organizationId: OUTRA,
+        markerSeed: `legado:production:${OUTRA}`,
+      }
+    )
+    expect(resolvido.folderId).toBe('mkt')
+    expect(resolvido.folderIds).toEqual(['acervo', 'org', 'prod', 'mkt'])
+    expect(resolvido.path).toBe('Acervo/Alcântara Advocacia/Produção/Marketing')
+    expect(fake.chamadas.filter((c) => c.method === 'POST')).toHaveLength(0)
+    expect(fake.pastas).toHaveLength(4)
+
+    // E o caminho inverso (tenant depois do legado) converge igual.
+    const deNovo = await ensureFolderPath(
+      { clientEmail: '', privateKey: '', rootFolderId: 'raiz' },
+      ['Acervo', 'Alcântara Advocacia', 'Produção', 'Marketing'],
+      'token',
+      fake.deps,
+      {
+        organizationSegmentIndex: 1,
+        organizationId: OUTRA,
+        markerSeed: `tenant:production:${OUTRA}`,
+      }
+    )
+    expect(deNovo.folderId).toBe('mkt')
+    expect(fake.chamadas.filter((c) => c.method === 'POST')).toHaveLength(0)
+  })
+
   it('variante normalizada escolhida é renomeada para o nome exato', async () => {
     const fake = driveFake([
       { id: 'sem-acento', name: 'Producao', parents: ['org'] },

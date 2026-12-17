@@ -45,6 +45,9 @@ const MIME_PERMITIDOS = new Set([
   'image/png',
   'image/jpeg',
   'image/webp',
+  'image/gif',
+  'image/avif',
+  'image/bmp',
   'text/plain',
   'audio/mpeg',
   'audio/ogg',
@@ -355,6 +358,14 @@ export async function POST(request: Request) {
       return fail(error.message, error.status)
     }
     console.error('[files/post]', error instanceof Error ? error.message : 'erro')
+    // Erro de pasta/Drive já vem em linguagem de usuário e sem segredo:
+    // mostrar a causa em vez do genérico "Falha ao processar o arquivo".
+    if (
+      error instanceof Error &&
+      /^(Acervo|Drive):/.test(error.message)
+    ) {
+      return fail(error.message, 502)
+    }
     return fail('Falha ao processar o arquivo.', 500)
   }
 }
