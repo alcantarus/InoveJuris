@@ -23,8 +23,15 @@ import {
   aadDoRefreshToken,
   cifrarRefreshToken,
   decifrarRefreshToken,
+  estadoChaveMestraIntegracoes,
   IntegracoesIndisponivelError,
 } from './crypto'
+import {
+  codigoDiagnosticoDoErroGoogle,
+  googleOAuthSafeError,
+  mensagemDiagnosticoGoogle,
+  type GoogleOAuthDiagnosticCode,
+} from './oauth-diagnostics'
 
 export const GOOGLE_TENANT_TABLE = 'tenant_google_connections'
 export const GOOGLE_READ_SLUG = 'integrations.google.read'
@@ -168,11 +175,21 @@ export function extrairIdPastaDrive(valor: unknown): string | null {
 export class GoogleConnectionError extends Error {
   status: number
   code: string
-  constructor(message: string, code: string, status = 409) {
+  /** Enum fechado do erro do Google, quando houver; nunca texto livre. */
+  googleError?: ReturnType<typeof googleOAuthSafeError>
+  constructor(
+    message: string,
+    code: string,
+    status = 409,
+    googleError?: unknown
+  ) {
     super(message)
     this.name = 'GoogleConnectionError'
     this.code = code
     this.status = status
+    if (googleError !== undefined) {
+      this.googleError = googleOAuthSafeError(googleError)
+    }
   }
 }
 
@@ -357,29 +374,110 @@ export async function getGoogleConnectionStatus(
   return publicFromRow(scope, await readRow(scope, deps))
 }
 
+function erroConfiguracao(code: GoogleOAuthDiagnosticCode): GoogleConnectionError {
+  return new GoogleConnectionError(mensagemDiagnosticoGoogle(code), code, 503)
+}
+
+function erroChaveMestra(env: NodeJS.ProcessEnv): GoogleConnectionError {
+  return erroConfiguracao(
+    estadoChaveMestraIntegracoes(env) === 'missing'
+      ? 'config_master_key_missing'
+      : 'config_master_key_invalid'
+  )
+}
+
 function googleClientConfig(env: NodeJS.ProcessEnv): {
   clientId: string
   clientSecret: string
 } {
   const clientId = String(env.GOOGLE_CLIENT_ID || '').trim()
+  if (!clientId) throw erroConfiguracao('config_client_id_missing')
+  if (/\s/.test(clientId) || !clientId.endsWith('.apps.googleusercontent.com')) {
+    throw erroConfiguracao('config_client_id_invalid')
+  }
   const clientSecret = String(env.GOOGLE_CLIENT_SECRET || '').trim()
-  if (!clientId || !clientSecret) {
-    throw new GoogleConnectionError(
-      'Integração Google indisponível: credenciais do aplicativo não configuradas no servidor.',
-      'config_missing',
-      503
-    )
+  if (!clientSecret || /\s/.test(clientSecret)) {
+    throw erroConfiguracao('config_client_secret_missing')
   }
   return { clientId, clientSecret }
+}
+
+const GOOGLE_CALLBACK_PATH = '/api/integrations/google/callback'
+
+function validarRedirectUri(valor: string, origemEsperada?: string): string {
+  let url: URL
+  try {
+    url = new URL(valor)
+  } catch {
+    throw erroConfiguracao('config_redirect_uri_invalid')
+  }
+  const localhost =
+    url.hostname === 'localhost' || url.hostname === '127.0.0.1'
+  if (
+    (url.protocol !== 'https:' && !(localhost && url.protocol === 'http:')) ||
+    url.username ||
+    url.password ||
+    url.pathname !== GOOGLE_CALLBACK_PATH ||
+    url.search ||
+    url.hash ||
+    (origemEsperada && url.origin !== origemEsperada)
+  ) {
+    throw erroConfiguracao('config_redirect_uri_invalid')
+  }
+  return url.toString()
 }
 
 export function googleRedirectUri(
   requestUrl: string,
   env: NodeJS.ProcessEnv = process.env
 ): string {
+  let origem: string
+  try {
+    origem = new URL(requestUrl).origin
+  } catch {
+    throw erroConfiguracao('config_redirect_uri_invalid')
+  }
   const configured = String(env.GOOGLE_INTEGRATIONS_REDIRECT_URI || '').trim()
-  if (configured) return configured
-  return `${new URL(requestUrl).origin}/api/integrations/google/callback`
+  if (configured) return validarRedirectUri(configured, origem)
+  return validarRedirectUri(`${origem}${GOOGLE_CALLBACK_PATH}`, origem)
+}
+
+/**
+ * Preflight do início do OAuth: tudo que o callback vai precisar é
+ * conferido ANTES de mandar a pessoa ao Google — chave mestra válida,
+ * Client ID, Client Secret e redirect deste domínio. Sem isso, a pessoa
+ * autorizava no Google e só descobria a falha no retorno genérico.
+ * Nunca devolve segredo: só Client ID (público) e redirect.
+ */
+export function preflightGoogleOAuth(
+  requestUrl: string,
+  env: NodeJS.ProcessEnv = process.env
+): { clientId: string; redirectUri: string } {
+  const estadoChave = estadoChaveMestraIntegracoes(env)
+  if (estadoChave === 'missing') {
+    throw erroConfiguracao('config_master_key_missing')
+  }
+  if (estadoChave === 'invalid') {
+    throw erroConfiguracao('config_master_key_invalid')
+  }
+  const { clientId } = googleClientConfig(env)
+  return { clientId, redirectUri: googleRedirectUri(requestUrl, env) }
+}
+
+/** Mesmo preflight no callback, com o redirect já resolvido da requisição. */
+function assertGoogleOAuthConfig(
+  redirectUri: string,
+  env: NodeJS.ProcessEnv
+): { clientId: string; clientSecret: string; redirectUri: string } {
+  const estadoChave = estadoChaveMestraIntegracoes(env)
+  if (estadoChave === 'missing') {
+    throw erroConfiguracao('config_master_key_missing')
+  }
+  if (estadoChave === 'invalid') {
+    throw erroConfiguracao('config_master_key_invalid')
+  }
+  const config = googleClientConfig(env)
+  return { ...config, redirectUri: validarRedirectUri(redirectUri) }
 }
 
 /** URL de autorização: offline + consent garante refresh token novo. */
@@ -438,7 +536,7 @@ function decryptRowToken(
     )
   } catch (err) {
     if (err instanceof IntegracoesIndisponivelError) {
-      throw new GoogleConnectionError(err.message, 'config_missing', 503)
+      throw erroChaveMestra(env)
     }
     throw new GoogleConnectionError(
       'Não foi possível abrir a autorização guardada deste escritório. Reconecte a conta Google em Configurações › Integrações › Google.',
@@ -496,12 +594,14 @@ export async function getGoogleAccessToken(
         { status: 'needs_reconnect', last_error: MSG_PRECISA_RECONECTAR },
         deps
       ).catch(() => undefined)
-      throw new GoogleConnectionError(MSG_PRECISA_RECONECTAR, 'needs_reconnect')
+      throw new GoogleConnectionError(MSG_PRECISA_RECONECTAR, 'needs_reconnect', 409, data?.error)
     }
+    const codigo = codigoDiagnosticoDoErroGoogle(data?.error)
     throw new GoogleConnectionError(
-      'O Google recusou renovar a autorização deste escritório. Tente de novo; se persistir, reconecte a conta em Configurações › Integrações › Google.',
-      'google_error',
-      502
+      mensagemDiagnosticoGoogle(codigo),
+      codigo,
+      502,
+      data?.error
     )
   }
 
@@ -527,7 +627,12 @@ export async function exchangeGoogleCodeAndSave(
   const scope = assertScope(scopeInput)
   const env = deps.env ?? process.env
   const fetchFn = deps.fetchFn ?? fetch
-  const { clientId, clientSecret } = googleClientConfig(env)
+  // Preflight também no callback: configuração quebrada falha com código
+  // acionável antes de consumir o código OAuth no Google.
+  const { clientId, clientSecret, redirectUri } = assertGoogleOAuthConfig(
+    input.redirectUri,
+    env
+  )
 
   const tokenRes = await fetchFn('https://oauth2.googleapis.com/token', {
     method: 'POST',
@@ -536,7 +641,7 @@ export async function exchangeGoogleCodeAndSave(
       code: input.code,
       client_id: clientId,
       client_secret: clientSecret,
-      redirect_uri: input.redirectUri,
+      redirect_uri: redirectUri,
       grant_type: 'authorization_code',
     }),
   })
@@ -549,12 +654,19 @@ export async function exchangeGoogleCodeAndSave(
       environment: scope.environment,
       organizationId: scope.organizationId,
       ok: false,
-      meta: { etapa: 'troca_codigo' },
+      meta: {
+        etapa: 'troca_codigo',
+        // Enum fechado: nunca error_description, código OAuth ou token.
+        googleError: googleOAuthSafeError(tokenData?.error),
+        httpStatus: tokenRes.status,
+      },
     })
+    const codigo = codigoDiagnosticoDoErroGoogle(tokenData?.error)
     throw new GoogleConnectionError(
-      'O Google não confirmou a autorização. Tente conectar de novo.',
-      'google_error',
-      502
+      mensagemDiagnosticoGoogle(codigo),
+      codigo,
+      502,
+      tokenData?.error
     )
   }
   if (!tokenData.refresh_token) {
@@ -567,7 +679,7 @@ export async function exchangeGoogleCodeAndSave(
       environment: scope.environment,
       organizationId: scope.organizationId,
       ok: false,
-      meta: { etapa: 'sem_refresh_token' },
+      meta: { etapa: 'sem_refresh_token', googleError: 'unknown' },
     })
     throw new GoogleConnectionError(
       'O Google não entregou a autorização permanente. Tente conectar de novo e aprove o acesso solicitado.',
@@ -583,6 +695,19 @@ export async function exchangeGoogleCodeAndSave(
   const email = typeof ui?.email === 'string' ? ui.email : ''
   const sub = typeof ui?.id === 'string' ? ui.id : ''
   if (!uiRes.ok || !email || !sub) {
+    await audit(deps, {
+      action: 'GOOGLE_TENANT_CONNECT_FAILED',
+      resource: GOOGLE_TENANT_TABLE,
+      actorId: input.actorId,
+      environment: scope.environment,
+      organizationId: scope.organizationId,
+      ok: false,
+      meta: {
+        etapa: 'identificacao_conta',
+        googleError: googleOAuthSafeError(ui?.error),
+        httpStatus: uiRes.status,
+      },
+    })
     throw new GoogleConnectionError(
       'Não foi possível identificar a conta Google autorizada. Tente conectar de novo.',
       'google_error',
@@ -608,7 +733,7 @@ export async function exchangeGoogleCodeAndSave(
     )
   } catch (err) {
     if (err instanceof IntegracoesIndisponivelError) {
-      throw new GoogleConnectionError(err.message, 'config_missing', 503)
+      throw erroChaveMestra(env)
     }
     throw err
   }
@@ -752,6 +877,10 @@ export async function testGoogleConnection(
       ok: false,
       meta: {
         code: err instanceof GoogleConnectionError ? err.code : 'unknown',
+        googleError:
+          err instanceof GoogleConnectionError
+            ? (err.googleError ?? 'unknown')
+            : 'unknown',
       },
     })
     throw err

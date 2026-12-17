@@ -73,7 +73,7 @@ describe('retorno OAuth: aba e parâmetro canônicos', () => {
   it('UI lê o contrato atual e tolera a forma antiga em cache', () => {
     expect(secao).toContain("parametros.get('google') ?? parametros.get('google_oauth')")
     expect(secao).toContain("'conectado'")
-    expect(secao).toContain("parametros.get('msg') === 'google_denied'")
+    expect(secao).toContain("mensagemDiagnosticoGoogle(parametros.get('msg'))")
   })
 })
 

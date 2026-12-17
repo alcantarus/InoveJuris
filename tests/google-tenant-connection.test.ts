@@ -24,7 +24,7 @@ const CHAVE = Buffer.alloc(32, 9).toString('base64')
 const env = {
   NODE_ENV: 'test',
   INTEGRACOES_CHAVE_MESTRA: CHAVE,
-  GOOGLE_CLIENT_ID: 'client-id-teste',
+  GOOGLE_CLIENT_ID: 'client-id-teste.apps.googleusercontent.com',
   GOOGLE_CLIENT_SECRET: 'client-secret-teste',
 } as NodeJS.ProcessEnv
 
@@ -230,7 +230,7 @@ describe('conectar, trocar, testar, desconectar, pastas', () => {
     const auditoria: any[] = []
     const { status, trocouConta } = await exchangeGoogleCodeAndSave(
       scopeA,
-      { code: 'codigo', redirectUri: 'https://exemplo/callback', actorId: 1 },
+      { code: 'codigo', redirectUri: 'https://exemplo.com/api/integrations/google/callback', actorId: 1 },
       { client, env, fetchFn: fetchOAuth('sub-a', 'a@exemplo.com') as any, audit: async (i) => { auditoria.push(i) } }
     )
     expect(trocouConta).toBe(false)
@@ -258,7 +258,7 @@ describe('conectar, trocar, testar, desconectar, pastas', () => {
     client.rows.set(`test:${ORG_A}`, linhaConectada())
     const troca = await exchangeGoogleCodeAndSave(
       scopeA,
-      { code: 'codigo', redirectUri: 'https://exemplo/callback', actorId: 1 },
+      { code: 'codigo', redirectUri: 'https://exemplo.com/api/integrations/google/callback', actorId: 1 },
       { client, env, fetchFn: fetchOAuth('sub-b', 'b@exemplo.com') as any, audit: async () => undefined }
     )
     expect(troca.trocouConta).toBe(true)
@@ -268,7 +268,7 @@ describe('conectar, trocar, testar, desconectar, pastas', () => {
     client.rows.set(`test:${ORG_A}`, linhaConectada())
     const mesma = await exchangeGoogleCodeAndSave(
       scopeA,
-      { code: 'codigo', redirectUri: 'https://exemplo/callback', actorId: 1 },
+      { code: 'codigo', redirectUri: 'https://exemplo.com/api/integrations/google/callback', actorId: 1 },
       { client, env, fetchFn: fetchOAuth('sub-a', 'a@exemplo.com') as any, audit: async () => undefined }
     )
     expect(mesma.trocouConta).toBe(false)
@@ -284,7 +284,7 @@ describe('conectar, trocar, testar, desconectar, pastas', () => {
     await expect(
       exchangeGoogleCodeAndSave(
         scopeA,
-        { code: 'codigo', redirectUri: 'https://exemplo/callback', actorId: 1 },
+        { code: 'codigo', redirectUri: 'https://exemplo.com/api/integrations/google/callback', actorId: 1 },
         { client, env, fetchFn: fetchFn as any, audit: async () => undefined }
       )
     ).rejects.toMatchObject({ code: 'missing_refresh_token' })

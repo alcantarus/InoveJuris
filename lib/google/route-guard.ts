@@ -67,7 +67,7 @@ export function googleRouteError(error: unknown): NextResponse {
   }
   if ((error as any)?.name === 'ServiceRoleConfigError') {
     return NextResponse.json(
-      { error: 'Servidor sem configuração de service role.', code: 'config_missing' },
+      { error: 'Servidor sem configuração de service role.', code: 'config_service_role' },
       { status: 503, headers: { 'Cache-Control': 'no-store' } }
     )
   }

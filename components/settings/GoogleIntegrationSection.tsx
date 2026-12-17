@@ -42,6 +42,10 @@ import {
   BTN_PRIMARY,
   BTN_SECONDARY,
 } from '@/lib/button-styles';
+import {
+  isGoogleOAuthDiagnosticCode,
+  mensagemDiagnosticoGoogle,
+} from '@/lib/google/oauth-diagnostics';
 
 const API = '/api/integrations/google';
 const TOQUE = 'min-h-[44px]';
@@ -284,6 +288,11 @@ async function chamarApi(
 
 function mensagemErro(payload: unknown, padrao: string): string {
   const d = objeto(payload);
+  // Código estável manda: a tela traduz com a ação certa (chave, credencial,
+  // redirect) em vez de mostrar texto livre do servidor/Google.
+  if (isGoogleOAuthDiagnosticCode(d.code)) {
+    return mensagemDiagnosticoGoogle(d.code);
+  }
   return texto(d.error) ?? texto(d.message) ?? padrao;
 }
 
@@ -394,18 +403,10 @@ export function GoogleIntegrationSection() {
     retornoTratado.current = true;
     if (['conectado', 'connected', 'ok', 'sucesso', 'success'].includes(retorno)) {
       toast.success('Conta Google conectada. Teste a conexão para confirmar.');
-    } else if (parametros.get('msg') === 'google_denied') {
-      toast.error('Você cancelou a autorização no Google. Nenhuma conta foi alterada.');
-    } else if (
-      ['session_environment_changed', 'session_org_changed', 'session_user_changed'].includes(
-        parametros.get('msg') ?? '',
-      )
-    ) {
-      toast.error(
-        'A sessão mudou durante a autorização (escritório, ambiente ou pessoa). Nada foi gravado; tente conectar de novo.',
-      );
     } else {
-      toast.error('A conexão com o Google não foi concluída. Nenhuma conta foi alterada.');
+      // msg é código estável de diagnóstico (configuração, sessão, erro
+      // seguro do Google): traduz com a providência, nunca genérico.
+      toast.error(mensagemDiagnosticoGoogle(parametros.get('msg')));
     }
     parametros.delete('google');
     parametros.delete('google_oauth');

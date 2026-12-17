@@ -30,25 +30,42 @@ export class IntegracoesIndisponivelError extends Error {
   }
 }
 
+export type EstadoChaveMestraIntegracoes = 'ok' | 'missing' | 'invalid'
+
+/**
+ * Diagnóstico sem expor valor: distingue ausência de formato inválido para
+ * o preflight avisar antes de mandar a pessoa ao Google.
+ */
+export function estadoChaveMestraIntegracoes(
+  env: NodeJS.ProcessEnv = process.env
+): EstadoChaveMestraIntegracoes {
+  const raw = String(env[INTEGRACOES_ENV_VAR] || '').trim()
+  if (!raw) return 'missing'
+  if (/^[0-9a-fA-F]{64}$/.test(raw)) return 'ok'
+  // Base64 estrito de 32 bytes: 43 chars + '=' (aceita também sem padding
+  // apenas quando a decodificação fecha exatamente 32 bytes).
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) return 'invalid'
+  try {
+    return Buffer.from(raw, 'base64').length === 32 ? 'ok' : 'invalid'
+  } catch {
+    return 'invalid'
+  }
+}
+
 function chaveMestra(env: NodeJS.ProcessEnv = process.env): Buffer {
   const raw = String(env[INTEGRACOES_ENV_VAR] || '').trim()
-  if (!raw) throw new IntegracoesIndisponivelError()
-  const buf = /^[0-9a-fA-F]{64}$/.test(raw)
+  if (estadoChaveMestraIntegracoes(env) !== 'ok') {
+    throw new IntegracoesIndisponivelError()
+  }
+  return /^[0-9a-fA-F]{64}$/.test(raw)
     ? Buffer.from(raw, 'hex')
     : Buffer.from(raw, 'base64')
-  if (buf.length !== 32) throw new IntegracoesIndisponivelError()
-  return buf
 }
 
 export function integracoesDisponivel(
   env: NodeJS.ProcessEnv = process.env
 ): boolean {
-  try {
-    chaveMestra(env)
-    return true
-  } catch {
-    return false
-  }
+  return estadoChaveMestraIntegracoes(env) === 'ok'
 }
 
 export type TokenCifrado = { ciphertext: string; iv: string; tag: string }
