@@ -176,7 +176,7 @@ export default function Page() {
   const installmentBalances = useMemo(
     () => forecastInstallmentBalances(data.installments,
       (i: any) => contractsById.get(i.contract_id)?.status),
-    [data.installments, contractsById, installmentBalances])
+    [data.installments, contractsById])
   const findContract = useMemo(() => contractLookup<any>(data.contracts), [data.contracts])
   const clientsById = useMemo(() => new Map<string, any>(data.clients.map((c: any) => [c.id, c])), [data.clients])
 
@@ -373,7 +373,7 @@ export default function Page() {
     if (!contract || !i.dueDate) return false
     return (installmentBalances.get(Number(i.id)) || 0) > 0 && (i.status === 'Atrasada' || i.dueDate < todayStr)
   }), [data.installments, contractsById, todayStr, installmentBalances])
-  const overdueTotal = overdueInstallmentsRaw.reduce((acc: number, i: any) => acc + (balances.get(Number(i.id)) || 0), 0)
+  const overdueTotal = overdueInstallmentsRaw.reduce((acc: number, i: any) => acc + (installmentBalances.get(Number(i.id)) || 0), 0)
   const defaultRate = totalReceivable > 0 ? (overdueTotal / totalReceivable) * 100 : 0
   const overdueList = useMemo(() => overdueInstallmentsRaw.map((i: any) => {
     const contract = contractsById.get(i.contract_id)
@@ -383,7 +383,7 @@ export default function Page() {
 
   const aReceberMes = useMemo(() => data.installments
     .filter((i: any) => i.dueDate?.startsWith(mesAtual) && contractsById.has(i.contract_id))
-    .reduce((acc: number, i: any) => acc + (balances.get(Number(i.id)) || 0), 0),
+    .reduce((acc: number, i: any) => acc + (installmentBalances.get(Number(i.id)) || 0), 0),
     [data.installments, contractsById, mesAtual, installmentBalances])
 
   const deadlinesOrdenados = useMemo(() => [...data.deadlines]
@@ -420,7 +420,7 @@ export default function Page() {
     const monthIso = date.toISOString().slice(0, 7)
     const recorrente = data.installments
       .filter((i: any) => i.dueDate?.startsWith(monthIso) && contractsById.has(i.contract_id) && !contractsById.get(i.contract_id)?.isProBono)
-      .reduce((acc: number, i: any) => acc + (balances.get(Number(i.id)) || 0), 0)
+      .reduce((acc: number, i: any) => acc + (installmentBalances.get(Number(i.id)) || 0), 0)
     const name = date.toLocaleString('pt-BR', { month: 'short' }).replace('.', '')
     return { name: name.charAt(0).toUpperCase() + name.slice(1), recorrente, exito: 0 }
   }), [data.installments, contractsById, installmentBalances])
