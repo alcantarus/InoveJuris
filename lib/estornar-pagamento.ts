@@ -15,11 +15,19 @@ export interface EstornarPagamentoInput {
 }
 
 export function buildEstornarPagamentoArgs(input: EstornarPagamentoInput) {
+  // payments.id é uuid no banco real: vai como texto, nunca Number()
+  // (Number(uuid) vira NaN e o RPC recebia null/valor inválido).
+  const paymentId = String(input.paymentId ?? '').trim()
+  if (!paymentId) {
+    throw new Error('Pagamento inválido para o estorno. Nada foi gravado.')
+  }
+  const userIdNumber =
+    input.userId != null && input.userId !== '' ? Number(input.userId) : NaN
   return {
-    p_payment_id: Number(input.paymentId),
+    p_payment_id: paymentId,
     p_reason: input.reason.trim(),
     p_collapse: Boolean(input.collapse),
-    p_user_id: input.userId != null ? Number(input.userId) : null,
+    p_user_id: Number.isFinite(userIdNumber) ? userIdNumber : null,
     p_idempotency_key: input.idempotencyKey,
     p_environment: input.environment,
     p_organization_id: input.organizationId,
@@ -27,7 +35,7 @@ export function buildEstornarPagamentoArgs(input: EstornarPagamentoInput) {
 }
 
 export interface EstornarPagamentoResult {
-  reversalPaymentId: number | null
+  reversalPaymentId: string | null
   transactionId: number | null
   installmentId: number | null
   accountId: number | null
@@ -52,7 +60,8 @@ export function parseEstornarPagamentoResult(
   return {
     ok: true,
     result: {
-      reversalPaymentId: data.reversal_payment_id ?? null,
+      reversalPaymentId:
+        data.reversal_payment_id != null ? String(data.reversal_payment_id) : null,
       transactionId: data.transaction_id ?? null,
       installmentId: data.installment_id ?? null,
       accountId: data.account_id ?? null,
@@ -72,14 +81,15 @@ export function parseEstornarPagamentoResult(
  * 'payment' ou legado sem type) que nenhuma reversão já desfez.
  */
 export function selectablePaymentsForReversal(payments: any[]): any[] {
+  // ids de payments são uuid: comparação por texto (Number(uuid) vira NaN).
   const reversedIds = new Set(
     (payments || [])
       .filter((p) => String(p?.type || '').toLowerCase() === 'reversal' && p?.reverses_payment_id != null)
-      .map((p) => Number(p.reverses_payment_id))
+      .map((p) => String(p.reverses_payment_id))
   )
   return (payments || []).filter((p) => {
     const type = String(p?.type || 'payment').toLowerCase()
-    return type === 'payment' && Number(p?.amount || 0) > 0 && !reversedIds.has(Number(p.id))
+    return type === 'payment' && Number(p?.amount || 0) > 0 && !reversedIds.has(String(p.id))
   })
 }
 

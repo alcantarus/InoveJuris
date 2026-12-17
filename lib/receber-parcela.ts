@@ -57,7 +57,7 @@ export function buildReceberParcelaArgs(input: ReceberParcelaInput) {
 }
 
 export interface ReceberParcelaResult {
-  paymentId: number | null
+  paymentId: string | null
   transactionId: number | null
   childInstallmentId: number | null
   excessInstallmentId: number | null
@@ -78,7 +78,7 @@ export function parseReceberParcelaResult(
   return {
     ok: true,
     result: {
-      paymentId: data.payment_id ?? null,
+      paymentId: data.payment_id != null ? String(data.payment_id) : null,
       transactionId: data.transaction_id ?? null,
       childInstallmentId: data.child_installment_id ?? null,
       excessInstallmentId: data.excess_installment_id ?? null,

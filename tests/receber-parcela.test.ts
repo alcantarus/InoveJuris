@@ -48,7 +48,7 @@ describe('receber parcela v2 (Fase 2 item 2.1)', () => {
 
   it('interpreta excedente e replay do banco', () => {
     const parsed = parseReceberParcelaResult({
-      success: true, payment_id: 10, transaction_id: 20,
+      success: true, payment_id: 'c26bf805-8d08-403d-a0da-36011166c9c3', transaction_id: 20,
       child_installment_id: null, excess_installment_id: 30,
       excess_amount: 200, applied_amount: 1000, replayed: true,
     })
