@@ -14,7 +14,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import dynamic from 'next/dynamic'
 import DashboardLayout from './dashboard-layout'
 import { cn, formatDate, formatCurrency, formatPercent, getTodayBR } from '@/lib/utils'
-import { forecastInstallmentBalance } from '@/lib/cashflow-home'
+import { forecastInstallmentBalances } from '@/lib/cashflow-home'
 import {
   Users, FileText, TrendingUp, AlertTriangle, Clock, Calendar, CheckCircle2,
   ArrowUpRight, DollarSign, Database, Heart, Target, Zap, RotateCcw, Scale,
@@ -46,7 +46,10 @@ const DashboardCharts = dynamic(() => import('@/components/dashboard/DashboardCh
   loading: () => <div className="animate-pulse rounded-[18px] bg-slate-100/70" style={{ minHeight: 840 }} />,
 })
 
-function getReceivablesForDays(installments: any[], contractsById: Map<string, any>, days: number) {
+function getReceivablesForDays(
+  installments: any[], contractsById: Map<string, any>, days: number,
+  balances: Map<number, number>,
+) {
   const today = new Date(); today.setHours(0, 0, 0, 0)
   const futureDate = new Date(); futureDate.setDate(today.getDate() + days); futureDate.setHours(23, 59, 59, 999)
   return installments
@@ -55,9 +58,9 @@ function getReceivablesForDays(installments: any[], contractsById: Map<string, a
       if (!contract || contract.isProBono || !i.dueDate) return false
       const [y, m, d] = String(i.dueDate).split('-').map(Number)
       const due = new Date(y, m - 1, d)
-      return forecastInstallmentBalance(i, contract.status) > 0 && due >= today && due <= futureDate
+      return (balances.get(Number(i.id)) || 0) > 0 && due >= today && due <= futureDate
     })
-    .reduce((acc: number, i: any) => acc + forecastInstallmentBalance(i, contractsById.get(i.contract_id)?.status), 0)
+    .reduce((acc: number, i: any) => acc + (balances.get(Number(i.id)) || 0), 0)
 }
 
 const MemoTodayFocusWidget = React.memo(TodayFocusWidget)
@@ -169,6 +172,11 @@ export default function Page() {
   }>({ clients: [], processes: [], installments: [], contracts: [], auditLogs: [], transactions: [], deadlines: [], publications: [], publicationsPendentes: 0 })
 
   const contractsById = useMemo(() => new Map<string, any>(data.contracts.map((c: any) => [c.id, c])), [data.contracts])
+  // Saldo só na folha ativa da árvore residual (1 -> 1.1 -> 1.1.1).
+  const installmentBalances = useMemo(
+    () => forecastInstallmentBalances(data.installments,
+      (i: any) => contractsById.get(i.contract_id)?.status),
+    [data.installments, contractsById, installmentBalances])
   const findContract = useMemo(() => contractLookup<any>(data.contracts), [data.contracts])
   const clientsById = useMemo(() => new Map<string, any>(data.clients.map((c: any) => [c.id, c])), [data.clients])
 
@@ -182,7 +190,7 @@ export default function Page() {
     const stuckInProtocol = data.contracts.filter(c => c.inssProtocol && !c.inssDeferred && !c.processNumber).length
     const stuckInJudicial = data.contracts.filter(c => !c.inssProtocol && c.processNumber && c.status === 'Aberto').length
     const todayStr = getTodayBR()
-    const overdue = data.installments.filter(i => i.dueDate < todayStr && forecastInstallmentBalance(i, contractsById.get(i.contract_id)?.status) > 0).length
+    const overdue = data.installments.filter(i => i.dueDate < todayStr && (installmentBalances.get(Number(i.id)) || 0) > 0).length
     const successful = data.processes.filter((p: any) => p.status === 'Êxito').length
     const winRate = data.processes.length > 0 ? (successful / data.processes.length) * 100 : 0
     const linhas: string[] = []
@@ -199,7 +207,7 @@ export default function Page() {
     }
     setParecer(linhas.join('\n\n'))
     setGerandoParecer(false)
-  }, [data, settings.dashboard_goals?.monthly_revenue, isVisible, contractsById])
+  }, [data, settings.dashboard_goals?.monthly_revenue, isVisible, contractsById, installmentBalances])
 
   useEffect(() => {
     if (mounted && data.processes.length > 0 && !parecer && !gerandoParecer) {
@@ -216,7 +224,7 @@ export default function Page() {
         const [clientsRes, processesRes, installmentsRes, contractsRes, auditRes, transactionsRes, deadlinesRes, publicationsRes, publicationsCountRes] = await Promise.all([
           supabase.from('clients').select('id, name'),
           supabase.from('processes').select('id, number, client, client_id, type, status, deadline_date, created_at, last_update'),
-          supabase.from('installments').select('id, contract_id, installmentNumber, dueDate, status, amount, amountPaid'),
+          supabase.from('installments').select('id, contract_id, installmentNumber, dueDate, status, amount, amountPaid, kind, type, is_excess, parent_installment_id, installment_path'),
           supabase.from('contracts').select('id, client_id, processNumber, lawArea, isProBono, isFinanced, inssProtocol, inssDeferred, status, contractValue, amountReceivable'),
           supabase.from('audit_logs').select('id, action, table_name, record_id, performed_at, performer:performed_by(name)').order('performed_at', { ascending: false }).limit(5),
           supabase.from('financial_transactions').select('date, type, amount'),
@@ -340,8 +348,8 @@ export default function Page() {
 
   const totalReceivable = useMemo(() => data.installments
     .filter((t: any) => contractsById.has(t.contract_id))
-    .reduce((acc: number, t: any) => acc + forecastInstallmentBalance(t, contractsById.get(t.contract_id)?.status), 0),
-    [data.installments, contractsById])
+    .reduce((acc: number, t: any) => acc + (installmentBalances.get(Number(t.id)) || 0), 0),
+    [data.installments, contractsById, installmentBalances])
 
   const proBonoContracts = data.contracts.filter((c: any) => c.isProBono)
   const socialImpactValue = proBonoContracts.reduce((acc: number, c: any) => acc + Number(c.contractValue || 0), 0)
@@ -363,20 +371,20 @@ export default function Page() {
   const overdueInstallmentsRaw = useMemo(() => data.installments.filter((i: any) => {
     const contract = contractsById.get(i.contract_id)
     if (!contract || !i.dueDate) return false
-    return forecastInstallmentBalance(i, contract.status) > 0 && (i.status === 'Atrasada' || i.dueDate < todayStr)
-  }), [data.installments, contractsById, todayStr])
-  const overdueTotal = overdueInstallmentsRaw.reduce((acc: number, i: any) => acc + forecastInstallmentBalance(i, contractsById.get(i.contract_id)?.status), 0)
+    return (installmentBalances.get(Number(i.id)) || 0) > 0 && (i.status === 'Atrasada' || i.dueDate < todayStr)
+  }), [data.installments, contractsById, todayStr, installmentBalances])
+  const overdueTotal = overdueInstallmentsRaw.reduce((acc: number, i: any) => acc + (balances.get(Number(i.id)) || 0), 0)
   const defaultRate = totalReceivable > 0 ? (overdueTotal / totalReceivable) * 100 : 0
   const overdueList = useMemo(() => overdueInstallmentsRaw.map((i: any) => {
     const contract = contractsById.get(i.contract_id)
-    return { ...i, clientName: clientsById.get(contract?.client_id)?.name || 'Cliente não identificado', saldo: forecastInstallmentBalance(i, contract?.status) }
+    return { ...i, clientName: clientsById.get(contract?.client_id)?.name || 'Cliente não identificado', saldo: installmentBalances.get(Number(i.id)) || 0 }
   }).sort((a: any, b: any) => String(a.dueDate).localeCompare(String(b.dueDate))).slice(0, 5),
-  [overdueInstallmentsRaw, contractsById, clientsById])
+  [overdueInstallmentsRaw, contractsById, clientsById, installmentBalances])
 
   const aReceberMes = useMemo(() => data.installments
     .filter((i: any) => i.dueDate?.startsWith(mesAtual) && contractsById.has(i.contract_id))
-    .reduce((acc: number, i: any) => acc + forecastInstallmentBalance(i, contractsById.get(i.contract_id)?.status), 0),
-    [data.installments, contractsById, mesAtual])
+    .reduce((acc: number, i: any) => acc + (balances.get(Number(i.id)) || 0), 0),
+    [data.installments, contractsById, mesAtual, installmentBalances])
 
   const deadlinesOrdenados = useMemo(() => [...data.deadlines]
     .filter((d: any) => d.days_remaining >= 0)
@@ -412,10 +420,10 @@ export default function Page() {
     const monthIso = date.toISOString().slice(0, 7)
     const recorrente = data.installments
       .filter((i: any) => i.dueDate?.startsWith(monthIso) && contractsById.has(i.contract_id) && !contractsById.get(i.contract_id)?.isProBono)
-      .reduce((acc: number, i: any) => acc + forecastInstallmentBalance(i, contractsById.get(i.contract_id)?.status), 0)
+      .reduce((acc: number, i: any) => acc + (balances.get(Number(i.id)) || 0), 0)
     const name = date.toLocaleString('pt-BR', { month: 'short' }).replace('.', '')
     return { name: name.charAt(0).toUpperCase() + name.slice(1), recorrente, exito: 0 }
-  }), [data.installments, contractsById])
+  }), [data.installments, contractsById, installmentBalances])
 
   const statusChartData = useMemo(() => {
     const counts: Record<string, number> = {}
@@ -434,10 +442,10 @@ export default function Page() {
   }).slice(0, 5)
 
   const { receivables7Days, receivables15Days, receivables30Days } = useMemo(() => ({
-    receivables7Days: getReceivablesForDays(data.installments, contractsById, 7),
-    receivables15Days: getReceivablesForDays(data.installments, contractsById, 15),
-    receivables30Days: getReceivablesForDays(data.installments, contractsById, 30),
-  }), [data.installments, contractsById])
+    receivables7Days: getReceivablesForDays(data.installments, contractsById, 7, installmentBalances),
+    receivables15Days: getReceivablesForDays(data.installments, contractsById, 15, installmentBalances),
+    receivables30Days: getReceivablesForDays(data.installments, contractsById, 30, installmentBalances),
+  }), [data.installments, contractsById, installmentBalances])
 
   const tableTranslations: Record<string, string> = {
     users: 'Usuários', clients: 'Clientes', processes: 'Processos', contracts: 'Contratos',

@@ -9,6 +9,11 @@ import { usePrivacyVersion } from '@/lib/usePrivacyVersion'
 import { ContractNumberBadge } from '@/components/ui/ContractNumberBadge'
 import { toast } from 'react-hot-toast'
 import { BTN_OUTLINE, BTN_SECONDARY } from '@/lib/button-styles'
+import { getAppEnv } from '@/lib/env'
+import { awaitSessionReady, getSessionOrganizationId } from '@/lib/session-token'
+import {
+  buildContractStatement, installmentPathLabel, type ContractStatement,
+} from '@/lib/contas-receber-synapse'
 
 interface ContractStatementModalProps {
   isOpen: boolean
@@ -28,83 +33,66 @@ const StatementCardField = ({ label, children }: { label: string; children: Reac
 
 export function ContractStatementModal({ isOpen, onClose, contractId, contractTitle, contractNumber, processNumber }: ContractStatementModalProps) {
   usePrivacyVersion()
-  const [payments, setPayments] = useState<any[]>([])
+  const [statement, setStatement] = useState<ContractStatement>({
+    entries: [], totalReceived: 0, paidInstallmentsCount: 0,
+  })
   const [loading, setLoading] = useState(false)
+  const payments = statement.entries
 
   const fetchPayments = useCallback(async () => {
     setLoading(true)
-
-    // 1. Busca todas as parcelas do contrato incluindo todos os campos
-    const { data: installments, error: instError } = await supabase
-      .from('installments')
-      .select('*')
-      .eq('contract_id', contractId)
-
-    if (instError) {
-      toast.error('Erro ao buscar parcelas')
-      console.error('Erro installments:', instError)
-      setLoading(false)
-      return
-    }
-
-    const installmentIds = installments?.map((i: any) => i.id) || []
-
-    // 2. Busca pagamentos para essas parcelas
-    const { data: payments, error: payError } = await supabase
-      .from('payments')
-      .select(`
-        *, 
-        financial_categories(name)
-      `)
-      .in('installment_id', installmentIds)
-      .order('payment_date', { ascending: false })
-
-    if (payError) {
-      toast.error('Erro ao buscar pagamentos')
-      console.error('Erro payments:', payError)
-      setLoading(false)
-      return
-    }
-
-
-    // 3. Mapeia e junta
-    const mappedPayments = (payments || []).map((p: any) => ({
-      ...p,
-      installments: installments?.find((i: any) => i.id === p.installment_id),
-      isGenerated: false,
-      isReversal: String(p.type || '').toLowerCase() === 'reversal'
-    }))
-
-    // 4. Adiciona parcelas quitadas que não possuem pagamentos registrados no histórico
-    installments?.forEach((i: any) => {
-      // Se a parcela está quitada e não tem pagamentos mapeados
-      if (i.status === 'Quitado' && !mappedPayments.find((p: any) => p.installment_id === i.id)) {
-        // O schema usa camelCase (amountPaid / amount / dueDate). O fallback
-        // antigo lia paid_amount/value/due_date, que não existem e exibiam
-        // "R$ NaN" e "Data inválida" para pagamentos parciais antigos.
-        const valorPago = Number(i.amountPaid || 0) > 0
-          ? Number(i.amountPaid)
-          : Number(i.amount || 0)
-
-        mappedPayments.push({
-          id: `gen-${i.id}`,
-          type: 'payment',
-          amount: valorPago,
-          payment_date: i.dueDate,
-          payment_method: null,
-          financial_categories: { name: 'Recebimento (Parcela Quitada)' },
-          installments: i,
-          isGenerated: true,
-          isReversal: false
-        })
+    try {
+      // Extrato escopado pela sessão: environment + organization sempre,
+      // nas parcelas e nos pagamentos (nunca mistura produção/homologação).
+      await awaitSessionReady()
+      const environment = getAppEnv()
+      const organizationId = getSessionOrganizationId()
+      if (!organizationId) {
+        toast.error('Organização ativa não identificada na sessão.')
+        setStatement({ entries: [], totalReceived: 0, paidInstallmentsCount: 0 })
+        return
       }
-    })
 
-    // Ordena por data de pagamento
-    mappedPayments.sort((a: any, b: any) => new Date(b.payment_date || 0).getTime() - new Date(a.payment_date || 0).getTime())
-    
-    setPayments(mappedPayments)
-    setLoading(false)
+      const { data: installments, error: instError } = await supabase
+        .from('installments')
+        .select('*')
+        .eq('contract_id', contractId)
+        .eq('environment', environment)
+        .eq('organization_id', organizationId)
+
+      if (instError) {
+        toast.error('Erro ao buscar parcelas')
+        console.error('Erro installments:', instError)
+        return
+      }
+
+      const installmentIds = (installments || []).map((i: any) => i.id)
+      let paymentRows: any[] = []
+      if (installmentIds.length > 0) {
+        const { data, error: payError } = await supabase
+          .from('payments')
+          .select('*, financial_categories(name)')
+          .in('installment_id', installmentIds)
+          .eq('environment', environment)
+          .eq('organization_id', organizationId)
+          .order('payment_date', { ascending: false })
+        if (payError) {
+          toast.error('Erro ao buscar pagamentos')
+          console.error('Erro payments:', payError)
+          return
+        }
+        paymentRows = data || []
+      }
+
+      // Árvore residual: pagamento de mãe/nó/folha entra; Parcelas
+      // Pagas conta quitadas reais (1 + 1.1 + GPS = 3 no 144 saneado).
+      // Ver buildContractStatement.
+      setStatement(buildContractStatement(installments || [], paymentRows, {
+        environment, organizationId,
+      }))
+    } finally {
+      setLoading(false)
+    }
   }, [contractId])
 
   useEffect(() => {
@@ -114,13 +102,8 @@ export function ContractStatementModal({ isOpen, onClose, contractId, contractTi
     }
   }, [isOpen, contractId, fetchPayments])
 
-  const totalReceived = payments.reduce(
-    (acc, p) => acc + (p.isReversal ? -1 : 1) * Number(p.amount || 0),
-    0
-  )
-  const uniqueInstallments = new Set(
-    payments.filter(p => !p.isReversal).map(p => p.installments?.installmentNumber)
-  ).size
+  const totalReceived = statement.totalReceived
+  const uniqueInstallments = statement.paidInstallmentsCount
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Extrato de Recebimentos">
@@ -178,8 +161,11 @@ export function ContractStatementModal({ isOpen, onClose, contractId, contractTi
                 <tbody className="divide-y divide-slate-100">
                   {payments.map((p) => (
                     <tr key={p.id} className="hover:bg-slate-50/50">
-                      <td className="p-3 text-slate-600">{formatDate(p.payment_date)}</td>
-                      <td className="p-3 font-medium text-slate-900">{p.installments?.installmentNumber || '-'}</td>
+                      <td className="p-3 text-slate-600">{formatDate(p.payment_date || '')}</td>
+                      <td className="p-3 font-medium text-slate-900">
+                        {p.installments ? installmentPathLabel(p.installments) : '-'}
+                        <span className="block text-[11px] font-normal text-slate-400">{p.kindLabel}</span>
+                      </td>
                       <td className="p-3 text-slate-600">
                         {p.isReversal ? 'Estorno' : (p.financial_categories?.name || '-')}
                       </td>
@@ -205,8 +191,9 @@ export function ContractStatementModal({ isOpen, onClose, contractId, contractTi
               ) : (
                 payments.map((p) => (
                   <div key={p.id} className="grid grid-cols-2 gap-x-3 gap-y-2.5 p-3.5 sm:gap-x-4 sm:gap-y-3 sm:p-4">
-                    <StatementCardField label="Data">{formatDate(p.payment_date)}</StatementCardField>
-                    <StatementCardField label="Parcela">{p.installments?.installmentNumber || '-'}</StatementCardField>
+                    <StatementCardField label="Data">{formatDate(p.payment_date || '')}</StatementCardField>
+                    <StatementCardField label="Parcela">{p.installments ? installmentPathLabel(p.installments) : '-'}</StatementCardField>
+                    <StatementCardField label="Tipo">{p.kindLabel}</StatementCardField>
                     <StatementCardField label="Categoria">
                       {p.isReversal ? 'Estorno' : (p.financial_categories?.name || '-')}
                     </StatementCardField>

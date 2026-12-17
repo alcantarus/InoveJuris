@@ -1,13 +1,26 @@
-// Fase 2 item 2.2 — estorno de pagamento específico, sem duplicidade.
-// O dinheiro volta obrigatoriamente para a conta do recebimento original
-// (decisão de Al): a tela não oferece conta de destino livre. A chave de
-// idempotência nasce ao abrir o modal e acompanha a operação; repetir o
-// envio devolve o mesmo resultado do banco, sem estornar de novo.
+// Estorno de pagamento no modelo residual restaurado (árvore
+// 1 → 1.1 → 1.1.1, decisão de Al em 17/12/2026): colapso nível a
+// nível. Estornar o pagamento da 1.1 reabsorve a 1.1.1 e a 1.1 volta
+// a dever o valor cheio dela; descendente com pagamento barra o
+// estorno (estorne o nível de baixo primeiro). O dinheiro volta
+// obrigatoriamente para a conta do recebimento original: a tela não
+// oferece conta de destino livre. A chave de idempotência nasce ao
+// abrir o modal e acompanha a operação; repetir o envio devolve o
+// mesmo resultado do banco, sem estornar de novo. p_collapse vai
+// sempre true: estornar é desfazer o desdobramento daquele nível.
+
+import {
+  parseBalanceAfter, parseParcelaTotals, parseStatusAfter,
+  type ParcelaTotals,
+} from './receber-parcela'
+
+export type { ParcelaTotals }
 
 export interface EstornarPagamentoInput {
   paymentId: number | string
   reason: string
-  collapse: boolean
+  /** Aceito por compatibilidade e ignorado: colapso é sempre nível a nível. */
+  collapse?: boolean
   userId?: string | number | null
   idempotencyKey: string
   environment: string
@@ -26,7 +39,9 @@ export function buildEstornarPagamentoArgs(input: EstornarPagamentoInput) {
   return {
     p_payment_id: paymentId,
     p_reason: input.reason.trim(),
-    p_collapse: Boolean(input.collapse),
+    // Modelo residual: estorno sempre colapsa o nível (reabsorve a
+    // folha sem pagamento). Nó sem descendente ignora o colapso.
+    p_collapse: true,
     p_user_id: Number.isFinite(userIdNumber) ? userIdNumber : null,
     p_idempotency_key: input.idempotencyKey,
     p_environment: input.environment,
@@ -41,10 +56,17 @@ export interface EstornarPagamentoResult {
   accountId: number | null
   amount: number
   excessAmount: number
+  /** Quantas residuais foram reabsorvidas no colapso deste nível. */
   collapsedCount: number
+  /** Ids das parcelas reabsorvidas no colapso. */
+  reabsorbedInstallmentIds: number[]
   newReceived: number | null
   newReceivable: number | null
   newStatus: string | null
+  /** Saldo do nó após o estorno (volta a dever o valor cheio dele). */
+  balanceAfter: number | null
+  statusAfter: string | null
+  totals: ParcelaTotals | null
   replayed: boolean
 }
 
@@ -68,9 +90,15 @@ export function parseEstornarPagamentoResult(
       amount: Number(data.amount || 0),
       excessAmount: Number(data.excess_amount || 0),
       collapsedCount: Number(data.collapsed_count || 0),
+      reabsorbedInstallmentIds: Array.isArray(data.reabsorbed_installment_ids)
+        ? data.reabsorbed_installment_ids.map((v: any) => Number(v))
+        : [],
       newReceived: data.new_received != null ? Number(data.new_received) : null,
       newReceivable: data.new_receivable != null ? Number(data.new_receivable) : null,
-      newStatus: data.new_status ?? null,
+      newStatus: parseStatusAfter(data),
+      balanceAfter: parseBalanceAfter(data),
+      statusAfter: parseStatusAfter(data),
+      totals: parseParcelaTotals(data),
       replayed: Boolean(data.replayed),
     },
   }
@@ -95,4 +123,4 @@ export function selectablePaymentsForReversal(payments: any[]): any[] {
 
 /** Mensagem honesta quando a função nova ainda não foi aplicada no banco. */
 export const ESTORNAR_V2_MISSING_MESSAGE =
-  'Estorno protegido ainda não aplicado no banco (Fase 2 Lote 2B). Rode o SQL do lote e tente de novo — nada foi gravado.'
+  'Estorno protegido ainda não aplicado no banco. Rode o SQL da restauração do modelo residual e tente de novo — nada foi gravado.'

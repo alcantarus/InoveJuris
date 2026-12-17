@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { forecastInstallmentBalance, parseCashflowHome } from '@/lib/cashflow-home'
+import {
+  forecastInstallmentBalance, forecastInstallmentBalances, parseCashflowHome,
+} from '@/lib/cashflow-home'
 
 describe('parseCashflowHome', () => {
   it('normaliza o jsonb da RPC', () => {
@@ -79,5 +81,21 @@ describe('Fluxo de Caixa Synapse helpers', () => {
   })
   it('csv escapa aspas', () => {
     expect(toCsv(['a'], [['x"y']])).toContain('"x""y"')
+  })
+})
+
+describe('forecastInstallmentBalances (árvore residual)', () => {
+  it('só a folha ativa prevê; mãe parcial pré-saneamento não duplica', () => {
+    const rows = [
+      { id: 281, contract_id: 144, status: 'Parcial', amount: 3000, amountPaid: 1000, installment_path: '1' },
+      { id: 286, contract_id: 144, status: 'Aberto', amount: 2500, amountPaid: 0, parent_installment_id: 281, installment_path: '1.1' },
+      { id: 287, contract_id: 144, status: 'Aberto', amount: 2000, amountPaid: 0, parent_installment_id: 281, installment_path: '1.2' },
+      { id: 282, contract_id: 144, status: 'Quitado', amount: 178.31, amountPaid: 178.31, installment_path: '2' },
+    ]
+    const balances = forecastInstallmentBalances(rows as any)
+    expect(balances.get(281)).toBe(0)
+    expect(balances.get(286)).toBe(0)
+    expect(balances.get(287)).toBe(2000)
+    expect(balances.get(282)).toBe(0)
   })
 })

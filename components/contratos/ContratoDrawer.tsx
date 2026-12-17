@@ -22,12 +22,15 @@ import {
   parseEstornarPagamentoResult, selectablePaymentsForReversal,
 } from '@/lib/estornar-pagamento'
 import {
-  canLaunchExpense, cancelBlockReason, commissionGenerated, commissionTotal,
+  canLaunchExpense, canProrrogarInstallment, canReceiveInstallment,
+  cancelBlockReason, commissionGenerated, commissionTotal, countableBalance,
   defermentStatus, generalEditLockBanner, honorInstallments, honorTotal,
-  installmentBalance, installmentKind, installmentLabel, isMaternity,
-  isOpenInstallment, isPaidInstallment, nextInstallment, progressPercent,
+  installmentBalance, installmentKind, installmentLabel, installmentPathLabel,
+  installmentTreeDepth, isDesdobrada, isMaternity,
+  isPaidInstallment, nextChildPathLabel, nextInstallment, progressPercent,
   receivableDespesa, receivableGps, receivableHonor, receivableTotal,
-  receivedDespesa, receivedGps, receivedHonor, receivedTotal, situacao,
+  receivedDespesa, receivedExcedente, receivedGps, receivedHonor, receivedTotal,
+  reversalMode, situacao, sortInstallmentTree, treeLeafFor,
   visibleInstallments, type ContractRow, type ExpenseRow, type GpsGuideRow,
   type InstallmentRow,
 } from '@/lib/contratos-synapse'
@@ -97,7 +100,7 @@ export function ContratoDrawer(props: Props) {
   const loadPayments = useCallback(async () => {
     if (!contractId) return
     const org = getSessionOrganizationId()
-    const instIds = (c?.installments || []).map((i) => i.id).filter(Boolean)
+    const instIds = (c ? visibleInstallments(c) : []).map((i) => i.id).filter(Boolean)
     if (!instIds.length) { setPayments([]); return }
     let q = supabase.from('payments')
       .select('id, installment_id, amount, payment_date, description, type, account_id, category_id, payment_method, reverses_payment_id, bank_accounts(name), financial_categories(name)')
@@ -169,13 +172,13 @@ export function ContratoDrawer(props: Props) {
       <Subhead>Parcelas — resumo</Subhead>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <SumBox label="Honorários" value={fmt(honorTotal(c))}
-          hint={`${honorInstallments(c).filter(isPaidInstallment).length} de ${honorInstallments(c).length} parcelas pagas`} />
+          hint={`${honorInstallments(c).filter(isPaidInstallment).length} parcelas de honorários quitadas`} />
         <SumBox label="Recebido" value={fmt(receivedTotal(c))}
-          hint={`honorários ${fmt(receivedHonor(c))} · GPS ${fmt(receivedGps(c))} · despesas ${fmt(receivedDespesa(c))}`} />
+          hint={`honorários ${fmt(receivedHonor(c))} · GPS ${fmt(receivedGps(c))} · despesas ${fmt(receivedDespesa(c))}` + (receivedExcedente(c) > 0.005 ? ` · excedente ${fmt(receivedExcedente(c))}` : '')} />
         <SumBox label="Total a receber" value={fmt(receivableTotal(c))} destaque
           hint={`honorários ${fmt(receivableHonor(c))} + GPS ${fmt(receivableGps(c))} + despesas ${fmt(receivableDespesa(c))}`} />
         <SumBox label="Próxima parcela" value={prox ? fmtDate(prox.dueDate) : '—'}
-          hint={prox ? `${installmentLabel(c, prox)} · ${fmt(installmentBalance(prox))}` : 'nada em aberto'} />
+          hint={prox ? `${installmentLabel(c, prox)} · ${fmt(countableBalance(visibleInstallments(c), prox))}` : 'nada em aberto'} />
       </div>
     </>
   )
@@ -207,52 +210,73 @@ export function ContratoDrawer(props: Props) {
   }
 
   const linhaParcela = (i: InstallmentRow) => {
+    const all = visibleInstallments(c)
     const kind = installmentKind(i)
     const paga = isPaidInstallment(i)
-    const vencida = !paga && isOpenInstallment(i) && !i.awaiting_benefit
-      && String(i.dueDate || '') < today && String(i.status || '').toLowerCase() !== 'prorrogada'
-    const rot = paga ? (kind === 'gps' || kind === 'despesa' ? 'Reembolsada' : 'Paga')
-      : i.awaiting_benefit ? 'Aguardando benefício' : vencida ? 'Vencida' : 'Em aberto'
+    const desdobrada = isDesdobrada(all, i)
+    const folha = desdobrada ? treeLeafFor(all, i) : i
+    const saldoFolha = countableBalance(all, folha)
+    const modoEstorno = reversalMode(all, i)
+    const podeReceber = canReceiveInstallment(all, i)
+    const vencida = podeReceber && !i.awaiting_benefit
+      && String(i.dueDate || '') < today
+      && !['prorrogada', 'prorrogado'].includes(String(i.status || '').toLowerCase())
+    const statusNorm = String(i.status || '').trim().toLowerCase()
+    const rot = desdobrada ? 'Desdobrada'
+      : paga ? (kind === 'gps' || kind === 'despesa' ? 'Reembolsada' : 'Paga')
+      : i.awaiting_benefit ? 'Aguardando benefício' : vencida ? 'Vencida'
+      : statusNorm === 'parcial' ? 'Parcial'
+      : statusNorm.startsWith('prorrog') ? 'Prorrogada'
+      : statusNorm.startsWith('estornad') ? 'Estornada' : 'Em aberto'
     const pay = payments.find((p) => p.installment_id === i.id && String(p.type || 'payment') === 'payment')
     return (
       <div key={i.id ?? `${i.installmentNumber}-${i.dueDate}`}
+        style={{ marginLeft: `${Math.min(3, installmentTreeDepth(i)) * 14}px` }}
         className={`mb-2 flex flex-wrap items-center gap-3 rounded-2xl border px-4 py-3 ${
-          kind === 'gps' ? 'border-cyan-200 bg-cyan-50/50'
+          desdobrada ? 'border-[#e3e8f2] bg-[#f9fbfe]'
+            : kind === 'gps' ? 'border-cyan-200 bg-cyan-50/50'
             : kind === 'despesa' ? 'border-amber-200 bg-amber-50/50'
             : 'border-[#e3e8f2] bg-white'}`}>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 text-sm font-extrabold text-[#16263f]">
             {installmentLabel(c, i)} · {fmt(Number(i.amount || 0))}
             <Pill tone={kind}>{kind === 'gps' ? 'Reembolso GPS' : kind === 'despesa' ? 'Reembolso de despesa' : kind === 'excedente' ? 'Excedente' : 'Honorários'}</Pill>
+            {desdobrada && <Pill tone="neutro">Desdobrada</Pill>}
           </div>
           <div className="mt-0.5 ij-break text-[11.5px] text-[#6f83a0]">
             {kind === 'gps' ? 'vencimento da guia / previsão de reembolso '
               : kind === 'despesa' ? 'vencimento do reembolso ' : 'vencimento '}
             {fmtDate(i.dueDate)}
-            {kind === 'gps' || kind === 'despesa' ? ' · sem comissão' : ''}
-            {Number(i.amountPaid || 0) > 0 && !paga ? ` · pago ${fmt(Number(i.amountPaid))}, saldo ${fmt(installmentBalance(i))}` : ''}
-            {paga && pay ? ` · recebida em ${fmtDate(pay.payment_date)}${pay.payment_method ? ` via ${pay.payment_method}` : ''}${pay.bank_accounts?.name ? ` (${pay.bank_accounts.name})` : ''}` : ''}
-            {String(i.status || '').toLowerCase() === 'prorrogada' ? ' · previsão ajustada' : ''}
-            {i.parent_installment_id ? ' · restante de recebimento parcial' : ''}
+            {kind === 'gps' || kind === 'despesa' || kind === 'excedente' ? ' · sem comissão' : ''}
+            {Number(i.amountPaid || 0) > 0 ? ` · pago ${fmt(Number(i.amountPaid))}` : ''}
+            {desdobrada
+              ? ` · saldo na ${installmentPathLabel(folha)}${saldoFolha > 0.005 ? ` (${fmt(saldoFolha)})` : ''} — receba e prorrogue na folha`
+              : podeReceber ? ` · saldo ${fmt(countableBalance(all, i))}` : ''}
+            {paga && !desdobrada && pay ? ` · recebida em ${fmtDate(pay.payment_date)}${pay.payment_method ? ` via ${pay.payment_method}` : ''}${pay.bank_accounts?.name ? ` (${pay.bank_accounts.name})` : ''}` : ''}
+            {statusNorm.startsWith('prorrog') ? ' · prorrogada' : ''}
+            {modoEstorno === 'bloqueado'
+              ? ' · para estornar, desfaça primeiro o nível da folha (um nível por vez)' : ''}
           </div>
         </div>
-        <Pill tone={paga ? 'paga' : i.awaiting_benefit ? 'aguardando' : vencida ? 'atrasado' : 'aberta'}>{rot}</Pill>
-        {naoCancelado && isOpenInstallment(i) && installmentBalance(i) > 0.005 && (
+        <Pill tone={desdobrada ? 'neutro' : paga ? 'paga' : i.awaiting_benefit ? 'aguardando' : vencida ? 'atrasado' : 'aberta'}>{rot}</Pill>
+        {naoCancelado && podeReceber && (
           <span className="flex w-full flex-wrap gap-2 sm:w-auto [&>*]:flex-1 [&>*]:justify-center sm:[&>*]:flex-none">
             {canReceive && (
               <button type="button" className={BTN_SOFT} onClick={() => setReceiveInst(i)}>
                 {kind === 'gps' || kind === 'despesa' ? 'Receber reembolso' : 'Receber'}
               </button>
             )}
-            {canEdit && (
+            {canEdit && canProrrogarInstallment(all, i) && (
               <button type="button" className={BTN_SOFT} onClick={() => setProrrogarInst(i)}>
-                Ajustar previsão
+                Prorrogar
               </button>
             )}
           </span>
         )}
-        {naoCancelado && canReceive && Number(i.amountPaid || 0) > 0.005 && (
-          <button type="button" className={BTN_SOFT} onClick={() => setEstornarInst(i)}>Estornar</button>
+        {naoCancelado && canReceive && (modoEstorno === 'estornar' || modoEstorno === 'desfazer') && (
+          <button type="button" className={BTN_SOFT} onClick={() => setEstornarInst(i)}>
+            {modoEstorno === 'desfazer' ? 'Desfazer desdobramento' : 'Estornar'}
+          </button>
         )}
       </div>
     )
@@ -287,7 +311,11 @@ export function ContratoDrawer(props: Props) {
 
   const linhaDespesa = (e: ExpenseRow) => {
     const st = expenseDisplayStatus(e, today)
-    const inst = visibleInstallments(c).find((i) => i.id === e.installment_id)
+    const all = visibleInstallments(c)
+    const inst = all.find((i) => i.id === e.installment_id)
+    // Despesa desdobrada: receber/prorrogar na folha; desfazer/estornar no nó.
+    const folha = inst ? treeLeafFor(all, inst) : null
+    const modoEstorno = inst ? reversalMode(all, inst) : null
     return (
       <div key={e.id} className="mb-2 flex flex-wrap items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50/50 px-4 py-3">
         <div className="min-w-0 flex-1">
@@ -309,21 +337,20 @@ export function ContratoDrawer(props: Props) {
         <Pill tone={st === 'vencida' ? 'atrasado' : st === 'reembolsada' ? 'paga' : 'despesa'}>
           {st === 'vencida' ? 'Vencida' : EXPENSE_STATUS_LABEL[st] || st}
         </Pill>
-        {naoCancelado && canReceive && inst && isOpenInstallment(inst)
-          && installmentBalance(inst) > 0.005 && (
-          <button type="button" className={BTN_SOFT} onClick={() => setReceiveInst(inst)}>
+        {naoCancelado && canReceive && folha && canReceiveInstallment(all, folha) && (
+          <button type="button" className={BTN_SOFT} onClick={() => setReceiveInst(folha)}>
             Receber reembolso
           </button>
         )}
-        {naoCancelado && canEdit && inst && isOpenInstallment(inst)
-          && installmentBalance(inst) > 0.005 && (
-          <button type="button" className={BTN_SOFT} onClick={() => setProrrogarInst(inst)}>
-            Ajustar previsão
+        {naoCancelado && canEdit && folha && canProrrogarInstallment(all, folha) && (
+          <button type="button" className={BTN_SOFT} onClick={() => setProrrogarInst(folha)}>
+            Prorrogar
           </button>
         )}
-        {naoCancelado && canReceive && inst && Number(inst.amountPaid || 0) > 0.005 && (
+        {naoCancelado && canReceive && inst &&
+          (modoEstorno === 'estornar' || modoEstorno === 'desfazer') && (
           <button type="button" className={BTN_SOFT} onClick={() => setEstornarInst(inst)}>
-            Estornar
+            {modoEstorno === 'desfazer' ? 'Desfazer desdobramento' : 'Estornar'}
           </button>
         )}
       </div>
@@ -377,11 +404,11 @@ export function ContratoDrawer(props: Props) {
           <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
             <SumBox label="Honorários contratados" value={fmt(honorTotal(c))} />
             <SumBox label="Recebido" value={fmt(receivedTotal(c))}
-              hint={`honorários ${fmt(receivedHonor(c))} · GPS ${fmt(receivedGps(c))} · despesas ${fmt(receivedDespesa(c))}`} />
+              hint={`honorários ${fmt(receivedHonor(c))} · GPS ${fmt(receivedGps(c))} · despesas ${fmt(receivedDespesa(c))}` + (receivedExcedente(c) > 0.005 ? ` · excedente ${fmt(receivedExcedente(c))}` : '')} />
             <SumBox label="Total a receber" value={fmt(receivableTotal(c))} destaque
               hint={`honorários ${fmt(receivableHonor(c))} + GPS ${fmt(receivableGps(c))} + despesas ${fmt(receivableDespesa(c))}`} />
             <SumBox label="Próxima parcela" value={prox ? fmtDate(prox.dueDate) : '—'}
-              hint={prox ? `${installmentLabel(c, prox)} · ${fmt(installmentBalance(prox))}` : undefined} />
+              hint={prox ? `${installmentLabel(c, prox)} · ${fmt(countableBalance(visibleInstallments(c), prox))}` : undefined} />
           </div>
           <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#e8eef5]" aria-hidden="true">
             <div className="h-full rounded-full bg-gradient-to-r from-blue-600 to-cyan-500"
@@ -505,17 +532,16 @@ export function ContratoDrawer(props: Props) {
               <p className="mb-4 text-[12.5px] text-[#6f83a0]">
                 Todas as parcelas deste contrato: <strong>honorários</strong>,{' '}
                 <strong>reembolso GPS</strong> e <strong>reembolso de despesa financiada</strong> (cada
-                adiantamento é uma parcela própria, sem comissão). “Ajustar previsão” e “prorrogar” são
-                a mesma coisa: muda a data esperada e guarda o motivo no histórico. Parcela paga é
-                imutável — despesa reembolsada só volta por estorno.
+                adiantamento é uma parcela própria, sem comissão). Recebimento parcial desdobra:
+                a parcela fecha como Desdobrada e o saldo mora na folha (1 → 1.1 → 1.1.1) — é na
+                folha que se recebe e se usa <strong>Prorrogar</strong> (muda a data esperada e
+                guarda o motivo no histórico). Parcela paga é imutável — só volta por estorno ou
+                Desfazer desdobramento, um nível por vez.
               </p>
               {resumoParcelas}
               <div className="mt-5">
                 {visibleInstallments(c).length
-                  ? [...visibleInstallments(c)]
-                    .sort((a, b) => Number(isPaidInstallment(a)) - Number(isPaidInstallment(b))
-                      || String(a.dueDate || '').localeCompare(String(b.dueDate || '')))
-                    .map(linhaParcela)
+                  ? sortInstallmentTree(visibleInstallments(c)).map(linhaParcela)
                   : <p className="text-sm text-[#6f83a0]">Nenhuma parcela neste contrato.</p>}
               </div>
               {canEdit && naoCancelado && (
@@ -627,7 +653,7 @@ export function ContratoDrawer(props: Props) {
                 <>
                   <p className="mb-4 text-[12.5px] text-[#6f83a0]">
                     Cada despesa adiantada é uma <strong>parcela própria de reembolso</strong>, ao lado
-                    das de honorários e sem comissão. Receber, ajustar a previsão (prorrogar) e estornar
+                    das de honorários e sem comissão. Receber, prorrogar e estornar
                     funcionam como em qualquer parcela; despesa já reembolsada só volta por estorno.
                     Sem saída automática no Fluxo de Caixa e sem conta/saldo de cliente.
                   </p>
@@ -676,7 +702,7 @@ export function ContratoDrawer(props: Props) {
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2 text-sm font-extrabold text-[#16263f]">
                             {reversal ? 'Estorno' : 'Recebimento'} · {fmt(Number(p.amount || 0))}
-                            <Pill tone={kind}>{kind === 'gps' ? 'Reembolso GPS' : kind === 'despesa' ? 'Reembolso de despesa' : 'Honorários'}</Pill>
+                            <Pill tone={kind}>{kind === 'gps' ? 'Reembolso GPS' : kind === 'despesa' ? 'Reembolso de despesa' : kind === 'excedente' ? 'Excedente' : 'Honorários'}</Pill>
                           </div>
                           <div className="ij-break text-[11.5px] text-[#6f83a0]">
                             {fmtDate(p.payment_date)}
@@ -687,9 +713,11 @@ export function ContratoDrawer(props: Props) {
                             {p.description ? ` · ${p.description}` : ''}
                           </div>
                         </div>
-                        {canReceive && naoCancelado && inst && !reversal && (
+                        {canReceive && naoCancelado && inst && !reversal &&
+                          ['estornar', 'desfazer'].includes(reversalMode(visibleInstallments(c), inst) || '') && (
                           <button type="button" className={BTN_SOFT} onClick={() => setEstornarInst(inst)}>
-                            Estornar
+                            {reversalMode(visibleInstallments(c), inst) === 'desfazer'
+                              ? 'Desfazer desdobramento' : 'Estornar'}
                           </button>
                         )}
                       </div>
@@ -865,10 +893,13 @@ function ReceiveModal({
       if (error) throw new Error(isMissingRelation(error) ? RECEBER_V2_MISSING_MESSAGE : error.message)
       const parsed = parseReceberParcelaResult(data)
       if (!parsed.ok) throw new Error(parsed.error)
+      const parcial = amount < installmentBalance(inst) - 0.005
       toast.success(parsed.result.excessAmount > 0.005
         ? `Recebido. O excedente de ${fmt(parsed.result.excessAmount)} ficou registrado sem comissão.`
-        : isDespesa ? 'Reembolso de despesa recebido.'
-        : isGps ? 'Reembolso GPS recebido.' : 'Parcela recebida.')
+        : parcial
+          ? `Recebido parcial. Esta parcela fecha Desdobrada e o saldo de ${fmt(parsed.result.balanceAfter ?? (installmentBalance(inst) - amount))} fica na parcela ${parsed.result.childInstallmentPath || nextChildPathLabel(inst)}.`
+          : isDespesa ? 'Reembolso de despesa recebido.'
+          : isGps ? 'Reembolso GPS recebido.' : 'Parcela recebida.')
       onDone()
       onClose()
     } catch (e: any) {
@@ -921,6 +952,13 @@ function ReceiveModal({
               </select>
             </div>
           </div>
+          {amount > 0 && amount < installmentBalance(inst) - 0.005 && (
+            <Note>
+              Recebimento parcial: esta parcela fecha como <strong>Desdobrada</strong> e o saldo
+              de {fmt(installmentBalance(inst) - amount)} nasce na parcela{' '}
+              <strong>{nextChildPathLabel(inst)}</strong> (folha), que passa a receber e prorrogar.
+            </Note>
+          )}
           {amount > installmentBalance(inst) + 0.005 && (
             <Note warn>
               Valor acima do saldo: o excedente de {fmt(amount - installmentBalance(inst))} fica
@@ -960,18 +998,18 @@ function ProrrogarModal({ inst, contract, userId, onClose, onDone }: {
       if (error) throw new Error(isMissingRelation(error) ? GPS_SQL_MISSING_MESSAGE : error.message)
       const parsed = parseGpsRpc(data, 'Prorrogação recusada pelo banco.')
       if (!parsed.ok) throw new Error(parsed.error)
-      toast.success('Previsão ajustada e motivo guardado no histórico.')
+      toast.success('Parcela prorrogada e motivo guardado no histórico.')
       onDone(); onClose()
     } catch (e: any) {
       toast.error(e?.message || 'Erro ao prorrogar. Nada foi confirmado.')
     } finally { setSaving(false) }
   }
   return (
-    <Modal isOpen={Boolean(inst)} onClose={onClose} title="Ajustar previsão (prorrogar)" className="max-w-lg z-[60]">
+    <Modal isOpen={Boolean(inst)} onClose={onClose} title="Prorrogar parcela" className="max-w-lg z-[60]">
       {inst && (
         <div className="space-y-4">
           <p className="text-sm text-[#6f83a0]">
-            {installmentLabel(contract, inst)} · {fmt(installmentBalance(inst))} · vencimento atual{' '}
+            {installmentLabel(contract, inst)} · saldo {fmt(countableBalance(visibleInstallments(contract), inst))} · vencimento atual{' '}
             {fmtDate(inst.dueDate)}. Parcela prorrogada não conta como atrasada.
           </p>
           <div>
@@ -988,7 +1026,7 @@ function ProrrogarModal({ inst, contract, userId, onClose, onDone }: {
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end [&>*]:w-full sm:[&>*]:w-auto">
             <button type="button" className={BTN_GHOST} onClick={onClose}>Cancelar</button>
             <button type="button" className={BTN_GRAD} onClick={save} disabled={saving}>
-              {saving ? 'Gravando…' : 'Ajustar previsão'}
+              {saving ? 'Gravando…' : 'Prorrogar'}
             </button>
           </div>
         </div>
@@ -1001,6 +1039,10 @@ function EstornarModal({ inst, contract, userId, onClose, onDone }: {
   inst: InstallmentRow | null; contract: ContractRow; userId?: number | null
   onClose: () => void; onDone: () => void
 }) {
+  const all = visibleInstallments(contract)
+  const modo = inst ? reversalMode(all, inst) : null
+  const desfazer = modo === 'desfazer'
+  const folha = inst ? treeLeafFor(all, inst) : null
   const [list, setList] = useState<any[]>([])
   const [paymentId, setPaymentId] = useState('')
   const [reason, setReason] = useState('')
@@ -1030,26 +1072,36 @@ function EstornarModal({ inst, contract, userId, onClose, onDone }: {
     setSaving(true)
     try {
       const { data, error } = await supabase.rpc('app_estornar_pagamento_v2', buildEstornarPagamentoArgs({
-        paymentId, reason, collapse: false, userId,
+        paymentId, reason, collapse: desfazer, userId,
         idempotencyKey: keyRef.current || newIdempotencyKey(), ...scope,
       }))
       if (error) throw new Error(isMissingRelation(error) ? ESTORNAR_V2_MISSING_MESSAGE : error.message)
       const parsed = parseEstornarPagamentoResult(data)
       if (!parsed.ok) throw new Error(parsed.error)
-      toast.success('Pagamento estornado para a conta original.')
+      toast.success(desfazer ? 'Desdobramento desfeito: pagamento estornado para a conta original e saldo de volta nesta parcela.' : 'Pagamento estornado para a conta original.')
       onDone(); onClose()
     } catch (e: any) {
       toast.error(e?.message || 'Erro ao estornar. Nada foi confirmado.')
     } finally { setSaving(false) }
   }
   return (
-    <Modal isOpen={Boolean(inst)} onClose={onClose} title="Estornar recebimento" className="max-w-lg z-[60]">
+    <Modal isOpen={Boolean(inst)} onClose={onClose}
+      title={desfazer ? 'Desfazer desdobramento' : 'Estornar recebimento'} className="max-w-lg z-[60]">
       {inst && (
         <div className="space-y-4">
           <p className="text-sm text-[#6f83a0]">
             {installmentLabel(contract, inst)} — o valor volta obrigatoriamente para a conta do
-            recebimento original e a parcela reabre.
+            recebimento original{desfazer
+              ? `, a folha ${folha ? installmentPathLabel(folha) : ''} é reabsorvida e esta parcela volta a dever o valor cheio dela (um nível por vez).`
+              : ' e a parcela reabre.'}
           </p>
+          {modo === 'bloqueado' && (
+            <Note warn>
+              Ainda não dá para desfazer este nível: há pagamento em parcela descendente
+              (saldo na {folha ? installmentPathLabel(folha) : 'folha'}). Estorne primeiro o
+              nível da folha, um por vez.
+            </Note>
+          )}
           <div>
             <label className={LABEL} htmlFor="est-pag">Pagamento a estornar</label>
             <select id="est-pag" className={INPUT} value={paymentId}
@@ -1070,8 +1122,9 @@ function EstornarModal({ inst, contract, userId, onClose, onDone }: {
           </div>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end [&>*]:w-full sm:[&>*]:w-auto">
             <button type="button" className={BTN_GHOST} onClick={onClose}>Cancelar</button>
-            <button type="button" className={BTN_DANGER} onClick={save} disabled={saving || !paymentId}>
-              {saving ? 'Gravando…' : 'Confirmar estorno'}
+            <button type="button" className={BTN_DANGER} onClick={save}
+              disabled={saving || !paymentId || modo === 'bloqueado'}>
+              {saving ? 'Gravando…' : desfazer ? 'Desfazer desdobramento' : 'Confirmar estorno'}
             </button>
           </div>
         </div>

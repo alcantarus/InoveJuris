@@ -8,7 +8,7 @@ import { supabase } from '@/lib/supabase'
 import { toast } from 'react-hot-toast'
 import { BTN_DANGER, BTN_SECONDARY } from '@/lib/button-styles'
 import { getAppEnv } from '@/lib/env'
-import { getSessionOrganizationId } from '@/lib/session-token'
+import { awaitSessionReady, getSessionOrganizationId } from '@/lib/session-token'
 import { isMissingRpcSignature } from '@/lib/rpc-scope'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import { newIdempotencyKey } from '@/lib/receber-parcela'
@@ -18,6 +18,9 @@ import {
   selectablePaymentsForReversal,
   ESTORNAR_V2_MISSING_MESSAGE,
 } from '@/lib/estornar-pagamento'
+import {
+  installmentPathLabel, reversalMode, treeLeafFor, type ReceivableRow,
+} from '@/lib/contas-receber-synapse'
 
 interface Props {
   isOpen: boolean
@@ -26,8 +29,10 @@ interface Props {
   installmentLabel: string
   clientName?: string
   bankAccounts: any[]
-  collapseMode: boolean
-  collapseCount: number
+  /** Força o modo colapso quando quem chama já conhece a árvore;
+   *  sem isso o modal busca o contexto do contrato e decide. */
+  collapseMode?: boolean
+  collapseCount?: number
   userId?: string | number | null
   onSuccess: () => void
 }
@@ -65,7 +70,6 @@ export const ReverseInstallmentModal = React.memo(function ReverseInstallmentMod
   clientName,
   bankAccounts,
   collapseMode,
-  collapseCount,
   userId,
   onSuccess,
 }: Props) {
@@ -75,6 +79,8 @@ export const ReverseInstallmentModal = React.memo(function ReverseInstallmentMod
   const [payments, setPayments] = useState<any[]>([])
   const [paymentId, setPaymentId] = useState('')
   const [loadingPayments, setLoadingPayments] = useState(false)
+  const [tree, setTree] = useState<ReceivableRow[]>([])
+  const [selfRow, setSelfRow] = useState<ReceivableRow | null>(null)
   const [processing, setProcessing] = useState(false)
   // Chave da operação: nasce ao abrir o modal; repetir o envio devolve o
   // mesmo resultado, sem estornar de novo.
@@ -86,14 +92,22 @@ export const ReverseInstallmentModal = React.memo(function ReverseInstallmentMod
     let cancelled = false
     setLoadingPayments(true)
     ;(async () => {
+      await awaitSessionReady()
       const organizationId = getSessionOrganizationId()
-      let query = supabase
+      if (!organizationId) {
+        if (!cancelled) {
+          setLoadingPayments(false)
+          toast.error('Organização ativa não identificada na sessão. Nada foi gravado.')
+        }
+        return
+      }
+      const query = supabase
         .from('payments')
         .select('id, amount, payment_date, description, type, account_id, reverses_payment_id, bank_accounts(name)')
         .eq('installment_id', installmentId)
         .eq('environment', getAppEnv())
+        .eq('organization_id', organizationId)
         .order('payment_date', { ascending: false })
-      if (organizationId) query = query.eq('organization_id', organizationId)
       const { data, error } = await query
       if (cancelled) return
       setLoadingPayments(false)
@@ -105,10 +119,33 @@ export const ReverseInstallmentModal = React.memo(function ReverseInstallmentMod
       const selectable = selectablePaymentsForReversal(data || [])
       setPayments(selectable)
       setPaymentId(selectable[0] ? String(selectable[0].id) : '')
+      // Contexto da árvore do contrato (escopado): decide entre
+      // Estornar, Desfazer desdobramento (colapso de um nível) e
+      // bloqueado até estornar a folha.
+      const { data: self } = await supabase.from('installments')
+        .select('id, contract_id, installmentNumber, dueDate, amount, amountPaid, status, kind, type, is_excess, parent_installment_id, installment_path, expense_id')
+        .eq('id', installmentId).eq('environment', getAppEnv())
+        .eq('organization_id', organizationId).maybeSingle()
+      if (cancelled) return
+      if (self) {
+        setSelfRow(self as ReceivableRow)
+        if ((self as any).contract_id != null) {
+          const { data: ctx } = await supabase.from('installments')
+            .select('id, contract_id, installmentNumber, dueDate, amount, amountPaid, status, kind, type, is_excess, parent_installment_id, installment_path, expense_id')
+            .eq('contract_id', (self as any).contract_id)
+            .eq('environment', getAppEnv()).eq('organization_id', organizationId)
+          if (!cancelled) setTree((ctx || []) as ReceivableRow[])
+        }
+      }
     })()
     return () => { cancelled = true }
   }, [isOpen, installmentId])
 
+  const modo = selfRow
+    ? reversalMode((tree.length ? tree : [selfRow]) as any, selfRow as any)
+    : (collapseMode ? 'desfazer' : 'estornar')
+  const desfazer = modo === 'desfazer'
+  const folha = selfRow && tree.length ? treeLeafFor(tree as any, selfRow as any) : null
   const selectedPayment = payments.find((p) => String(p.id) === paymentId)
   const originalAccountName =
     selectedPayment?.bank_accounts?.name ||
@@ -118,6 +155,8 @@ export const ReverseInstallmentModal = React.memo(function ReverseInstallmentMod
     setReason('')
     setPaymentId('')
     setPayments([])
+    setTree([])
+    setSelfRow(null)
     setProcessing(false)
     onClose()
   }
@@ -135,7 +174,7 @@ export const ReverseInstallmentModal = React.memo(function ReverseInstallmentMod
       const { data, error } = await supabase.rpc(
         'app_estornar_pagamento_v2',
         buildEstornarPagamentoArgs({
-          paymentId, reason, collapse: collapseMode, userId,
+          paymentId, reason, collapse: desfazer, userId,
           idempotencyKey: idempotencyKeyRef.current,
           environment: getAppEnv(), organizationId,
         })
@@ -150,11 +189,9 @@ export const ReverseInstallmentModal = React.memo(function ReverseInstallmentMod
         toast.error(parsed.error)
         return
       }
-      toast.success(
-        collapseMode
-          ? 'Desdobramento desfeito e subparcelas reabsorvidas!'
-          : 'Pagamento estornado para a conta original!'
-      )
+      toast.success(desfazer
+        ? 'Desdobramento desfeito: pagamento estornado para a conta original e saldo de volta nesta parcela.'
+        : 'Pagamento estornado para a conta original!')
       setReason('')
       setPaymentId('')
       onSuccess()
@@ -168,7 +205,7 @@ export const ReverseInstallmentModal = React.memo(function ReverseInstallmentMod
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
-      title={collapseMode ? 'Desfazer Desdobramento' : 'Estornar Parcela'}
+      title={desfazer ? 'Desfazer desdobramento' : 'Estornar Parcela'}
       className="max-w-2xl"
     >
       <div className="space-y-4 sm:space-y-5">
@@ -178,14 +215,21 @@ export const ReverseInstallmentModal = React.memo(function ReverseInstallmentMod
           <p className="mt-0.5 break-words text-sm text-slate-500">{clientName}</p>
         </div>
 
-        {collapseMode && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">
-            Esta ação desfaz o desdobramento: estorna o valor recebido nesta parcela e
-            <b> reabsorve {collapseCount} subparcela(s)</b>. As linhas serão marcadas como
-            <b> Reabsorvida</b>, desvinculadas da árvore e ocultas da tela; a parcela volta a
-            dever o valor original.
-          </div>
-        )}
+        <div className="rounded-xl border border-[#e3e8f2] bg-slate-50/60 p-3 text-xs leading-relaxed text-slate-600">
+          {desfazer ? (
+            <>Desfazer o desdobramento estorna o <b>pagamento escolhido</b> deste nível:
+            o valor volta para a conta do recebimento original, a folha{' '}
+            <b>{folha ? installmentPathLabel(folha as any) : ''}</b> é reabsorvida e esta
+            parcela volta a dever o valor cheio dela — um nível por vez.</>
+          ) : modo === 'bloqueado' ? (
+            <>Ainda não dá para desfazer este nível: há pagamento em parcela descendente
+            (saldo na <b>{folha ? installmentPathLabel(folha as any) : 'folha'}</b>).
+            Estorne primeiro o nível da folha, um por vez.</>
+          ) : (
+            <>O estorno é do <b>pagamento escolhido</b>: o valor volta para a conta do
+            recebimento original e a parcela reabre.</>
+          )}
+        </div>
 
         <FormSection title="Dados do estorno" icon={<History size={16} />}>
           <div>
@@ -242,11 +286,11 @@ export const ReverseInstallmentModal = React.memo(function ReverseInstallmentMod
           </button>
           <BtnAcao slug="receivables.update"
             className={`${BTN_DANGER} min-h-[44px] sm:min-h-0`}
-            disabled={!reason || !paymentId || processing}
+            disabled={!reason || !paymentId || processing || modo === 'bloqueado'}
             onClick={handleConfirm}
           >
             <Check size={16} />
-            {processing ? 'Processando...' : 'Salvar'}
+            {processing ? 'Processando...' : desfazer ? 'Desfazer desdobramento' : 'Confirmar estorno'}
           </BtnAcao>
         </div>
       </div>

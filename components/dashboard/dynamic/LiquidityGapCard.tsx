@@ -5,6 +5,10 @@ import { AlertCircle, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Modal } from '@/components/Modal';
 import { supabase } from '@/lib/supabase';
+import { getAppEnv } from '@/lib/env';
+import { awaitSessionReady, getSessionOrganizationId } from '@/lib/session-token';
+import { forecastInstallmentBalances } from '@/lib/cashflow-home';
+import { installmentPathLabel } from '@/lib/contratos-synapse';
 import { BTN_ICON, BTN_PRIMARY } from '@/lib/button-styles';
 
 export const LiquidityGapCard = ({ gap, isVisible, toggleVisibility }: { gap: number, isVisible: boolean, toggleVisibility: () => void }) => {
@@ -21,15 +25,24 @@ export const LiquidityGapCard = ({ gap, isVisible, toggleVisibility }: { gap: nu
       const nextWeek = new Date();
       nextWeek.setDate(today.getDate() + 7);
       
-      const { data, error } = await supabase
+      await awaitSessionReady();
+      const organizationId = getSessionOrganizationId();
+      let q = supabase
         .from('installments')
         .select('*, contracts(clients(name))')
-        .in('status', ['Aberto', 'Parcial', 'Prorrogada', 'Atrasada'])
+        .eq('environment', getAppEnv())
+        .in('status', ['Aberto', 'Aberta', 'Parcial', 'Prorrogada', 'Prorrogado', 'Atrasada', 'Atrasado', 'Estornado', 'Estornada'])
         .gte('dueDate', today.toISOString().split('T')[0])
         .lte('dueDate', nextWeek.toISOString().split('T')[0]);
+      if (organizationId) q = q.eq('organization_id', organizationId);
+      const { data, error } = await q;
 
       if (error) throw error;
-      setDetails(data || []);
+      // Só a folha ativa da árvore residual entra na projeção.
+      const balances = forecastInstallmentBalances(data || []);
+      setDetails((data || [])
+        .map((inst: any) => ({ ...inst, saldoFolha: balances.get(Number(inst.id)) || 0 }))
+        .filter((inst: any) => inst.saldoFolha > 0.005));
     } catch (err) {
       console.error('Erro ao buscar detalhes:', err);
     } finally {
@@ -105,9 +118,9 @@ export const LiquidityGapCard = ({ gap, isVisible, toggleVisibility }: { gap: nu
                     <div key={inst.id} className="flex justify-between items-center gap-3 p-3 bg-white border border-slate-100 rounded-lg text-sm">
                       <div className="min-w-0">
                         <p className="truncate font-medium text-slate-900">{inst.contracts?.clients?.name || 'Cliente'}</p>
-                        <p className="text-xs text-slate-500">Vencimento: {new Date(inst.dueDate).toLocaleDateString('pt-BR')}</p>
+                        <p className="text-xs text-slate-500">Parcela {installmentPathLabel(inst)} · Vencimento: {new Date(inst.dueDate).toLocaleDateString('pt-BR')}</p>
                       </div>
-                      <p className="shrink-0 whitespace-nowrap font-bold text-slate-900">{formatCurrency(Number(inst.amount) - Number(inst.amountPaid))}</p>
+                      <p className="shrink-0 whitespace-nowrap font-bold text-slate-900">{formatCurrency(Number(inst.saldoFolha || 0))}</p>
                     </div>
                   ))}
                 </div>

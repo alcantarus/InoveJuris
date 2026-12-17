@@ -18,9 +18,9 @@ import {
   parseSalvarContratoResult,
 } from '@/lib/contrato-transacional'
 import {
-  buildHonorSchedule, defermentStatus, generalEditLockBanner,
-  honorInstallments, installmentKind, isPaidInstallment, receivedHonor,
-  visibleInstallments, type ContractRow,
+  buildHonorSchedule, countableBalance, defermentStatus, generalEditLockBanner,
+  honorInstallments, installmentKind, isPaidInstallment, isResidualChildInstallment,
+  receivedHonor, visibleInstallments, type ContractRow,
 } from '@/lib/contratos-synapse'
 import {
   EXPENSE_STATUS_LABEL, expenseTypeLabel, validateExpense,
@@ -144,7 +144,7 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
       setRnName(editing.rn_name || '')
       setRnSex(normalizeChildSex(editing.rn_sex) ?? 'Feminino')
       setTotal(Number(editing.contractValue || 0))
-      const open = honorInstallments(editing).filter((i) => !isPaidInstallment(i))
+      const open = honorInstallments(editing).filter((i) => countableBalance(visibleInstallments(editing), i) > 0.005)
       setCount(Math.max(1, open.length || Number(editing.installmentsCount || 1)))
       setFirstDue(String(open[0]?.dueDate || '').slice(0, 10) || getTodayBR())
       setIndicator(editing.indicator_id ? {
@@ -271,10 +271,16 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
     try {
       // Parcela paga, GPS e excedente existentes vão intactos; só o
       // cronograma aberto de honorários é redesenhado (decisão do mockup).
+      // Contrato com árvore residual (1 -> 1.1 -> 1.1.1): a edição geral
+      // NÃO redesenha o cronograma — todas as parcelas visíveis voltam
+      // intactas, com parent_installment_id/installment_path, para não
+      // apagar o desdobramento nem duplicar o saldo da folha.
+      const hasTree = editing
+        ? visibleInstallments(editing).some(isResidualChildInstallment) : false
       const kept = editing
         ? visibleInstallments(editing)
-          .filter((i) => installmentKind(i) !== 'honorarios' || isPaidInstallment(i)
-            || Number(i.amountPaid || 0) > 0.005)
+          .filter((i) => hasTree || installmentKind(i) !== 'honorarios'
+            || isPaidInstallment(i) || Number(i.amountPaid || 0) > 0.005)
           .map((i) => ({
             id: i.id, installmentNumber: i.installmentNumber, dueDate: i.dueDate,
             amount: i.amount, amountPaid: i.amountPaid, status: i.status,
@@ -283,6 +289,10 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
             kind: installmentKind(i) === 'despesa' ? 'gps_reembolso'
               : i.kind || (installmentKind(i) === 'gps' ? 'gps_reembolso' : 'honorarios'),
             gps_guide_id: i.gps_guide_id ?? null, gps_competence: i.gps_competence ?? null,
+            expense_id: i.expense_id ?? null,
+            parent_installment_id: i.parent_installment_id ?? null,
+            installment_path: i.installment_path ?? null,
+            is_excess: Boolean(i.is_excess),
             awaiting_benefit: Boolean(i.awaiting_benefit),
           }))
         : []
@@ -291,7 +301,7 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
       // nunca cai no número de parcela mantida (paga/GPS/excedente).
       const keptNumbers = new Set(kept.map((i) => Number(i.installmentNumber)).filter((n) => n > 0))
       let candidate = paidCount + 1
-      const fresh = schedule.map((s) => {
+      const fresh = (hasTree ? [] : schedule).map((s) => {
         while (keptNumbers.has(candidate)) candidate += 1
         const installmentNumber = candidate
         keptNumbers.add(installmentNumber)
@@ -316,7 +326,7 @@ export function ContratoWizard({ isOpen, editing, products, lawyers, userId, onC
         commissionPercent: indicator && !proBono ? commissionPct : 0,
         commission_override_value: indicator && commissionOverride.trim() ? commissionValue : null,
         paymentMethod: schedule.length > 1 ? 'Parcelado' : 'À Vista',
-        installmentsCount: Math.max(1, paidCount + schedule.length),
+        installmentsCount: Math.max(1, paidCount + (hasTree ? 0 : schedule.length)),
         isProBono: proBono,
         // Despesa financiada no passo 2 marca Financiado automaticamente.
         isFinanced: financed || expenses.length > 0,

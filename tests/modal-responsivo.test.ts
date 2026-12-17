@@ -10,7 +10,7 @@ import path from 'node:path'
  * 2) largura do chamador montada dinamicamente (`sm:${c}`): o Tailwind
  *    só gera classe escrita literal no código-fonte, então
  *    `sm:max-w-lg` não existia no CSS final e o w-full esticava o
- *    modal Ajustar previsão/prorrogar. Largura entra por mapa literal.
+ *    modal Prorrogar. Largura entra por mapa literal.
  */
 const root = path.resolve(__dirname, '..')
 const modal = readFileSync(path.join(root, 'components', 'Modal.tsx'), 'utf8')

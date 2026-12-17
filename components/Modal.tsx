@@ -29,7 +29,7 @@ interface ModalProps {
  * dinâmica de nome de classe: o Tailwind só gera classe escrita no
  * código-fonte. Com a montagem dinâmica, `sm:max-w-lg` não existia no CSS
  * final e o `w-full` esticava o modal no desktop (regressão de 16/12/2026,
- * modal Ajustar previsão/prorrogar).
+ * modal Prorrogar).
  */
 const MAX_WIDTH_FROM_SM: Record<string, string> = {
   'max-w-xs': 'sm:max-w-xs',

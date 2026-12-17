@@ -27,8 +27,11 @@ import {
 } from '@/lib/receber-parcela'
 import { isMissingRpcSignature } from '@/lib/rpc-scope'
 import {
-  collectionQueue, commissionPreview, dueDay, installmentBalance, isOpenInstallment,
-  isOverdue, receivablesCsv, summarizeReceivables, whatsappReminderUrl,
+  canProrrogarInstallment, canReceiveInstallment, collectionQueue,
+  commissionPreview, dueDay, installmentPathLabel, isDesdobrada, isOverdue,
+  isVisibleReceivable, receivableBalance, receivableKindLabel, receivableLabel,
+  receivablesCsv, reversalMode, summarizeReceivables, treeLeafFor,
+  visibleReceivables, whatsappReminderUrl,
   type ReceivableFilter, type ReceivableRow,
 } from '@/lib/contas-receber-synapse'
 import { BTN_CHIP, BTN_CHIP_ACTIVE, BTN_OUTLINE, BTN_PRIMARY, BTN_PRIMARY_FOOTER, BTN_SECONDARY } from '@/lib/button-styles'
@@ -45,6 +48,11 @@ const FILTERS: { key: ReceivableFilter; label: string }[] = [
   { key: 'quitadas', label: 'Quitadas' }, { key: 'todas', label: 'Todas' },
 ]
 const SELECT = '*, contracts(status, commissionPercent, commissionValue, base_comissao, clients(name, phone), indicators(name))'
+// Árvore residual restaurada: mãe desdobrada, nós e folha aparecem;
+// só a folha ativa conta saldo/recebe/prorroga (contexto por contrato
+// buscado junto da página). Reabsorvida/Cancelada(o) ficam fora.
+const OPEN_STATUSES = ['Aberto', 'Aberta', 'Parcial', 'Atrasada', 'Atrasado', 'Prorrogada', 'Prorrogado', 'Estornado', 'Estornada']
+const CONTEXT_SELECT = 'id, contract_id, installmentNumber, dueDate, amount, amountPaid, status, kind, type, is_excess, parent_installment_id, installment_path, expense_id, gps_guide_id'
 
 interface Props {
   bankAccounts: any[]
@@ -74,6 +82,7 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
   const [sort, setSort] = useState<'dueDate' | 'amount'>('dueDate')
   const [page, setPage] = useState(1)
   const [rows, setRows] = useState<ReceivableRow[]>([])
+  const [treeRows, setTreeRows] = useState<ReceivableRow[]>([])
   const [total, setTotal] = useState(0)
   const [summaryRows, setSummaryRows] = useState<ReceivableRow[]>([])
   const [summaryPartial, setSummaryPartial] = useState(false)
@@ -110,7 +119,7 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
     const [openRes, payRes] = await Promise.all([
       supabase.from('installments').select(SELECT, { count: 'exact' })
         .eq('environment', env).eq('organization_id', org)
-        .in('status', ['Aberto', 'Parcial', 'Atrasada', 'Prorrogada', 'Estornado'])
+        .in('status', OPEN_STATUSES)
         .order('dueDate', { ascending: true }).range(0, 1999),
       supabase.from('payments')
         .select('id, amount, payment_date, description, type, installment_id, reverses_payment_id')
@@ -118,7 +127,7 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
         .gte('payment_date', `${today.slice(0, 8)}01`).lte('payment_date', today),
     ])
     if (openRes.error) { setLoadError(`Não foi possível carregar as parcelas: ${openRes.error.message}`); return }
-    setSummaryRows((openRes.data || []) as ReceivableRow[])
+    setSummaryRows(visibleReceivables((openRes.data || []) as ReceivableRow[]))
     setSummaryPartial((openRes.count || 0) > 2000)
     const effective = filterEffectiveReceipts(payRes.data || [])
       .filter((p: any) => !String(p.description || '').toLowerCase().includes('estorno'))
@@ -152,20 +161,42 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
       .eq('environment', env).eq('organization_id', org)
     const scopedContractIds = contractIds
     if (scopedContractIds) q = q.in('contract_id', scopedContractIds)
-    if (filter === 'hoje') q = q.eq('dueDate', today).in('status', ['Aberto', 'Parcial', 'Atrasada', 'Prorrogada', 'Estornado'])
-    else if (filter === 'atrasadas') q = q.lt('dueDate', today).in('status', ['Aberto', 'Parcial', 'Atrasada', 'Estornado'])
+    if (filter === 'hoje') q = q.eq('dueDate', today).in('status', OPEN_STATUSES)
+    else if (filter === 'atrasadas') q = q.lt('dueDate', today)
+      .in('status', OPEN_STATUSES.filter((x) => !x.startsWith('Prorrog')))
     else if (filter === 'semana') {
       const end = new Date(`${today}T12:00:00`); end.setDate(end.getDate() + 7)
       q = q.gte('dueDate', today).lte('dueDate', end.toISOString().slice(0, 10))
-        .in('status', ['Aberto', 'Parcial', 'Atrasada', 'Prorrogada', 'Estornado'])
-    } else if (filter === 'parciais') q = q.eq('status', 'Parcial')
-    else if (filter === 'quitadas') q = q.in('status', ['Quitado', 'Quitada'])
-    else q = q.not('status', 'in', '("Reabsorvida","Cancelada")')
+        .in('status', OPEN_STATUSES)
+    } else if (filter === 'parciais') {
+      // Árvores em desdobramento: nós residuais (caminho com ponto) e
+      // Parcial legada; mãe desdobrada quitada aparece em Quitadas/Todas.
+      q = q.or('status.eq.Parcial,installment_path.like.*.*')
+        .not('status', 'in', '("Reabsorvida","Cancelada","Cancelado")')
+    }
+    else if (filter === 'quitadas') q = q.in('status', ['Quitado', 'Quitada', 'Pago', 'Paga'])
+    else q = q.not('status', 'in', '("Reabsorvida","Cancelada","Cancelado")')
     const { data, error, count } = await q
       .order(sort, { ascending: sort === 'dueDate' })
       .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1)
     if (error) { setLoadError(`Não foi possível carregar a lista: ${error.message}`); setRows([]) }
-    else { setLoadError(''); setRows((data || []) as ReceivableRow[]); setTotal(count || 0) }
+    else {
+      setLoadError('')
+      const pageRows = visibleReceivables((data || []) as ReceivableRow[])
+      setRows(pageRows); setTotal(count || 0)
+      // Contexto da árvore dos contratos desta página: sem ele a mãe
+      // desdobrada pareceria folha. Paginação continua no servidor;
+      // mãe/irmã superada pré-saneamento são ocultadas só nos filtros
+      // de cobrança (hoje/atrasadas/semana), o que pode encurtar a
+      // página até o saneamento — limitação da consulta sem view.
+      const contractIds = [...new Set(pageRows.map((r) => r.contract_id).filter(Boolean))]
+      if (contractIds.length) {
+        const { data: ctx } = await supabase.from('installments').select(CONTEXT_SELECT)
+          .eq('environment', env).eq('organization_id', org)
+          .in('contract_id', contractIds as number[])
+        setTreeRows(visibleReceivables((ctx || []) as ReceivableRow[]))
+      } else setTreeRows([])
+    }
     setLoading(false)
   }, [scope, filter, search, sort, page, today])
 
@@ -173,7 +204,7 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
     const { env, org } = await scope()
     if (!org) return
     let q = supabase.from('payments')
-      .select('*, bank_accounts(name), installments(installmentNumber, contract_id, contracts(clients(name)))')
+      .select('*, bank_accounts(name), installments(id, installmentNumber, contract_id, dueDate, amount, amountPaid, status, kind, type, is_excess, parent_installment_id, installment_path, expense_id, contracts(clients(name)))')
       .eq('environment', env).eq('organization_id', org)
     if (statementPeriod === 'mes') q = q.gte('payment_date', `${today.slice(0, 8)}01`)
     if (statementPeriod === '30d') {
@@ -183,7 +214,23 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
     if (statementMethod) q = q.eq('payment_method', statementMethod)
     const { data, error } = await q.order('payment_date', { ascending: false }).range(0, 499)
     if (error) toast.error(`Não foi possível carregar o extrato: ${error.message}`)
-    else setStatement(data || [])
+    else {
+      const entries = (data || []).filter((pay: any) =>
+        pay.installments && isVisibleReceivable(pay.installments as ReceivableRow))
+      setStatement(entries)
+      const contractIds = [...new Set(entries
+        .map((pay: any) => pay.installments?.contract_id).filter(Boolean))]
+      if (contractIds.length) {
+        const { data: ctx } = await supabase.from('installments').select(CONTEXT_SELECT)
+          .eq('environment', env).eq('organization_id', org)
+          .in('contract_id', contractIds as number[])
+        setTreeRows((prev) => {
+          const byId = new Map(prev.map((r) => [r.id, r]))
+          for (const r of visibleReceivables((ctx || []) as ReceivableRow[])) byId.set(r.id, r)
+          return [...byId.values()]
+        })
+      }
+    }
   }, [scope, statementPeriod, statementMethod, today])
 
   useEffect(() => { fetchSummary() }, [fetchSummary])
@@ -195,7 +242,22 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
   const queue = useMemo(() => collectionQueue(summaryRows, today), [summaryRows, today])
   const money = (v: number, key = 'receivable_total') => formatCurrency(v, isVisible(key))
   const clientName = (r: ReceivableRow) => r.contracts?.clients?.name || 'Cliente não informado'
-  const label = (r: ReceivableRow) => `Parcela ${r.installmentNumber ?? r.id}`
+  const label = (r: ReceivableRow) => receivableLabel(r)
+  // Contexto da árvore: página + resumo + extrato/detalhe já buscados.
+  const contextFor = useCallback((r: ReceivableRow): ReceivableRow[] => {
+    const pool = [...treeRows, ...summaryRows, ...rows]
+    const ctx = r.contract_id != null
+      ? pool.filter((x) => Number(x.contract_id) === Number(r.contract_id))
+      : pool.filter((x) => x.id === r.id)
+    return ctx.some((x) => x.id === r.id) ? ctx : [...ctx, r]
+  }, [treeRows, summaryRows, rows])
+  const balanceOf = useCallback((r: ReceivableRow) => receivableBalance(contextFor(r), r), [contextFor])
+  // Filtros de cobrança mostram só a folha ativa com saldo.
+  const displayRows = useMemo(() => (
+    ['hoje', 'atrasadas', 'semana'].includes(filter)
+      ? rows.filter((r) => balanceOf(r) > 0.005)
+      : rows
+  ), [rows, filter, balanceOf])
 
   const refreshAll = useCallback(() => {
     fetchSummary(); fetchRows(); if (tab === 'extrato') fetchStatement(); onChanged()
@@ -204,6 +266,17 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
   const openDetail = async (r: ReceivableRow) => {
     setDetail(r); setDetailPayments([])
     const { env, org } = await scope()
+    if (org && r.contract_id != null) {
+      const { data: ctx } = await supabase.from('installments').select(CONTEXT_SELECT)
+        .eq('environment', env).eq('organization_id', org).eq('contract_id', r.contract_id)
+      if (ctx?.length) {
+        setTreeRows((prev) => {
+          const byId = new Map(prev.map((x) => [x.id, x]))
+          for (const x of visibleReceivables(ctx as ReceivableRow[])) byId.set(x.id, x)
+          return [...byId.values()]
+        })
+      }
+    }
     let q = supabase.from('payments').select('*, bank_accounts(name)')
       .eq('installment_id', r.id).order('payment_date', { ascending: false })
     if (org) q = q.eq('environment', env).eq('organization_id', org)
@@ -228,7 +301,7 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
       toast.error(error?.message || 'Nenhuma parcela foi atualizada. Confira e tente de novo.')
       return
     }
-    toast.success('Previsão ajustada. A data original ficou registrada no histórico da parcela.')
+    toast.success('Parcela prorrogada. A data original e o motivo ficaram registrados no histórico da parcela.')
     setProrogueRow(null); refreshAll()
   }
 
@@ -242,7 +315,7 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
     for (const r of pending) {
       if (!batchKeys.current[r.id]) batchKeys.current[r.id] = newIdempotencyKey()
       const args = buildReceberParcelaArgs({
-        installmentId: r.id, amount: installmentBalance(r), date: today,
+        installmentId: r.id, amount: balanceOf(r), date: today,
         paymentMethod: batchMethod, accountId: batchAccount, categoryId: batchCategory,
         description: `Recebimento em lote — ${label(r)}`, userId: userId ?? null,
         environment: env, organizationId: org || '', idempotencyKey: batchKeys.current[r.id],
@@ -277,28 +350,41 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
     .reduce((a: number, p: any) => a + Number(p.amount || 0), 0), [statement])
 
   const rowActions = (r: ReceivableRow) => {
-    const wa = whatsappReminderUrl(r.contracts?.clients?.phone, clientName(r),
-      formatCurrency(installmentBalance(r)), formatDate(dueDay(r)))
+    const ctx = contextFor(r)
+    const podeReceber = canReceiveInstallment(ctx as any, r as any)
+    const modo = reversalMode(ctx as any, r as any)
+    const wa = podeReceber ? whatsappReminderUrl(r.contracts?.clients?.phone, clientName(r),
+      formatCurrency(balanceOf(r)), formatDate(dueDay(r))) : null
     return (
       <div className="flex flex-wrap items-center gap-1.5">
-        {isOpenInstallment(r) && (
+        {podeReceber && (
           <BtnAcao slug="receivables.update" mode="hide" type="button"
             className="inline-flex min-h-[44px] lg:min-h-[40px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 px-3 py-2 text-xs font-bold text-white shadow-[0_8px_18px_-8px_rgba(37,99,235,.55)]"
             onClick={() => setReceiveRow(r)}>
             <Wallet size={14} /> Receber
           </BtnAcao>
         )}
-        {wa && isOpenInstallment(r) && (
+        {wa && (
           <a href={wa} target="_blank" rel="noreferrer"
             className="inline-flex min-h-[44px] lg:min-h-[40px] items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700"
             title="Abre o WhatsApp com a mensagem pronta. Nada é enviado automaticamente.">
             <MessageCircle size={14} /> Lembrar
           </a>
         )}
-        {isOpenInstallment(r) && (
+        {podeReceber && canProrrogarInstallment(ctx as any, r as any) && (
           <BtnAcao slug="receivables.update" mode="hide" type="button" className={`${BTN_OUTLINE} min-h-[44px] lg:min-h-[40px]`}
             onClick={() => { setProrogueRow(r); setProrogueDate(''); setProrogueReason('') }}>
-            <CalendarClock size={14} /> Ajustar previsão
+            <CalendarClock size={14} /> Prorrogar
+          </BtnAcao>
+        )}
+        {(modo === 'estornar' || modo === 'desfazer') && (
+          <BtnAcao slug="receivables.update" mode="hide" type="button"
+            className={`${BTN_OUTLINE} min-h-[44px] lg:min-h-[40px]`}
+            title={modo === 'desfazer'
+              ? 'Desfazer o desdobramento deste nível, estornando o pagamento'
+              : 'Estornar um pagamento desta parcela'}
+            onClick={() => setReverseRow(r)}>
+            <RotateCcw size={14} /> {modo === 'desfazer' ? 'Desfazer desdobramento' : 'Estornar'}
           </BtnAcao>
         )}
         <button type="button" className={`${BTN_OUTLINE} min-h-[44px] lg:min-h-[40px]`} onClick={() => openDetail(r)}>
@@ -309,7 +395,18 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
   }
 
   const statusPill = (r: ReceivableRow) => {
-    const overdue = isOverdue(r, today)
+    const ctx = contextFor(r)
+    if (isDesdobrada(ctx as any, r as any)) {
+      const folha = treeLeafFor(ctx as any, r as any)
+      return (
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e3e8f2] bg-[#f6faff] px-2.5 py-1 text-xs font-semibold text-[#40597a]"
+          title={`Saldo na ${installmentPathLabel(folha as any)}`}>
+          <span className="h-1.5 w-1.5 rounded-full bg-current" />
+          Desdobrada · saldo na {installmentPathLabel(folha as any)}
+        </span>
+      )
+    }
+    const overdue = isOverdue(r, today, ctx)
     const tone = overdue ? 'border-rose-200 bg-rose-50 text-rose-700'
       : String(r.status).toLowerCase() === 'parcial' ? 'border-cyan-200 bg-cyan-50 text-cyan-700'
       : String(r.status).toLowerCase().startsWith('quit') ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
@@ -404,10 +501,10 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
                 <div key={r.id} className="flex flex-wrap items-center gap-2.5 py-2.5 sm:gap-3 sm:py-3">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-bold text-slate-900">{clientName(r)}</p>
-                    <p className="text-xs text-slate-500">{label(r)} · venceu em {formatDate(dueDay(r))}</p>
+                    <p className="text-xs text-slate-500">{label(r)} · {receivableKindLabel(r)} · venceu em {formatDate(dueDay(r))}</p>
                   </div>
                   {statusPill(r)}
-                  <p className="shrink-0 text-sm font-extrabold text-[#16263f]">{money(installmentBalance(r))}</p>
+                  <p className="shrink-0 text-sm font-extrabold text-[#16263f]">{money(balanceOf(r))}</p>
                   <div className="w-full sm:w-auto">{rowActions(r)}</div>
                 </div>
               ))}
@@ -444,7 +541,7 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
               <option value="amount">Maior valor</option>
             </select>
             <button type="button" className={`${BTN_OUTLINE} min-h-[44px] w-full sm:w-auto lg:min-h-[40px]`}
-              onClick={() => downloadCsv('contas-a-receber.csv', receivablesCsv(rows, (v) => formatCurrency(v)))}>
+              onClick={() => downloadCsv('contas-a-receber.csv', receivablesCsv(displayRows, (v) => formatCurrency(v), [...treeRows, ...summaryRows, ...rows]))}>
               <Download size={15} /> Exportar
             </button>
             {selected.length > 0 && (
@@ -463,7 +560,7 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
           </div>
 
           {loading ? <p className="py-5 sm:py-10 text-center text-sm text-slate-500">Carregando parcelas...</p>
-          : rows.length === 0 ? (
+          : displayRows.length === 0 ? (
             <EmptyState title="Nada por aqui" text="Nenhuma parcela neste filtro. Troque o filtro ou limpe a busca para ver o restante." />
           ) : (
             <>
@@ -478,20 +575,20 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
                     <th className="p-3"><span className={LABEL}>Ações</span></th>
                   </tr></thead>
                   <tbody className="divide-y divide-slate-100">
-                    {rows.map((r) => (
+                    {displayRows.map((r) => (
                       <tr key={r.id} className="transition hover:bg-[#f6faff]">
                         <td className="p-3">
                           <input type="checkbox" aria-label={`Selecionar ${label(r)} de ${clientName(r)}`}
-                            className="h-5 w-5 accent-blue-600" disabled={!isOpenInstallment(r)}
+                            className="h-5 w-5 accent-blue-600" disabled={!canReceiveInstallment(contextFor(r) as any, r as any)}
                             checked={selected.includes(r.id)}
                             onChange={(e) => setSelected((s) => e.target.checked ? [...s, r.id] : s.filter((x) => x !== r.id))} />
                         </td>
                         <td className="p-3">
                           <p className="font-bold text-slate-900">{clientName(r)}</p>
-                          <p className="text-xs text-slate-500">{label(r)}{r.is_excess ? ' · excedente quitado vinculado' : ''}</p>
+                          <p className="text-xs text-slate-500">{label(r)} · {receivableKindLabel(r)}</p>
                         </td>
                         <td className="p-3 text-slate-600">{formatDate(dueDay(r))}</td>
-                        <td className="p-3 text-right font-extrabold text-[#16263f]">{money(installmentBalance(r))}</td>
+                        <td className="p-3 text-right font-extrabold text-[#16263f]">{money(balanceOf(r))}</td>
                         <td className="p-3">{statusPill(r)}</td>
                         <td className="p-3">{rowActions(r)}</td>
                       </tr>
@@ -500,19 +597,19 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
                 </table>
               </div>
               <div className="mt-3 space-y-3 lg:hidden">
-                {rows.map((r) => (
+                {displayRows.map((r) => (
                   <article key={r.id} className="rounded-[18px] border border-[#e3e8f2] bg-white p-3.5 sm:p-4">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="truncate font-bold text-slate-900">{clientName(r)}</p>
-                        <p className="text-xs text-slate-500">{label(r)} · {formatDate(dueDay(r))}</p>
+                        <p className="text-xs text-slate-500">{label(r)} · {receivableKindLabel(r)} · {formatDate(dueDay(r))}</p>
                       </div>
                       {statusPill(r)}
                     </div>
-                    <p className="mt-2 text-lg font-extrabold text-[#16263f]">{money(installmentBalance(r))}</p>
+                    <p className="mt-2 text-lg font-extrabold text-[#16263f]">{money(balanceOf(r))}</p>
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <label className="inline-flex min-h-[44px] items-center gap-2 pr-2 text-xs font-bold text-slate-600 lg:min-h-[40px]">
-                        <input type="checkbox" className="h-5 w-5 accent-blue-600" disabled={!isOpenInstallment(r)}
+                        <input type="checkbox" className="h-5 w-5 accent-blue-600" disabled={!canReceiveInstallment(contextFor(r) as any, r as any)}
                           checked={selected.includes(r.id)}
                           onChange={(e) => setSelected((s) => e.target.checked ? [...s, r.id] : s.filter((x) => x !== r.id))} />
                         Lote
@@ -546,7 +643,7 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
               onClick={() => downloadCsv('extrato-recebimentos.csv',
                 ['\uFEFFData;Cliente;Parcela;Forma;Conta;Valor',
                   ...statement.map((p: any) => [p.payment_date, `"${p.installments?.contracts?.clients?.name || ''}"`,
-                    p.installments?.installmentNumber ?? '', p.payment_method || '',
+                    p.installments ? installmentPathLabel(p.installments as ReceivableRow) : '', p.payment_method || '',
                     `"${p.bank_accounts?.name || ''}"`, formatCurrency(Number(p.amount || 0))].join(';'))].join('\n'))}>
               <Download size={15} /> Exportar
             </button>
@@ -562,18 +659,24 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
                         {p.installments?.contracts?.clients?.name || 'Cliente não informado'}
                       </p>
                       <p className="text-xs text-slate-500">
-                        {formatDate(String(p.payment_date || '').slice(0, 10))} · {p.payment_method || 'Forma não informada'}
+                        {formatDate(String(p.payment_date || '').slice(0, 10))} · {p.installments ? `${label(p.installments as ReceivableRow)} · ${receivableKindLabel(p.installments as ReceivableRow)}` : 'Honorários'} · {p.payment_method || 'Forma não informada'}
                         {p.bank_accounts?.name ? ` · ${p.bank_accounts.name}` : ''}
                         {String(p.type || '').toLowerCase() === 'reversal' ? ' · estorno' : ''}
                       </p>
                     </div>
                     <p className="text-sm font-extrabold text-[#16263f]">{money(Number(p.amount || 0), 'receivable_monthly')}</p>
-                    {p.installment_id && String(p.type || '').toLowerCase() !== 'reversal' && (
+                    {p.installment_id && String(p.type || '').toLowerCase() !== 'reversal' &&
+                      p.installments &&
+                      ['estornar', 'desfazer'].includes(
+                        reversalMode(contextFor(p.installments as ReceivableRow) as any,
+                          p.installments as any) || '') && (
                       <BtnAcao slug="receivables.update" mode="hide" type="button"
                         className={`${BTN_OUTLINE} min-h-[44px] lg:min-h-[40px]`}
-                        onClick={() => setReverseRow({ id: p.installment_id, installmentNumber: p.installments?.installmentNumber,
-                          contracts: p.installments?.contracts } as ReceivableRow)}>
-                        <RotateCcw size={14} /> Estornar
+                        onClick={() => setReverseRow(p.installments as ReceivableRow)}>
+                        <RotateCcw size={14} />{' '}
+                        {reversalMode(contextFor(p.installments as ReceivableRow) as any,
+                          p.installments as any) === 'desfazer'
+                          ? 'Desfazer desdobramento' : 'Estornar'}
                       </BtnAcao>
                     )}
                   </div>
@@ -598,20 +701,26 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
                 className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[#e3e8f2] text-slate-600 lg:h-10 lg:w-10"><X size={18} /></button>
             </div>
             <div className="mt-4 space-y-2 rounded-[18px] border border-[#e3e8f2] bg-[#f9fbfe] p-4 text-sm">
+              <p className="flex justify-between"><span className="text-slate-500">Tipo</span><b>{receivableKindLabel(detail)}</b></p>
               <p className="flex justify-between"><span className="text-slate-500">Valor da parcela</span><b>{money(Number(detail.amount || 0))}</b></p>
               <p className="flex justify-between"><span className="text-slate-500">Já recebido</span><b>{money(Number(detail.amountPaid || 0))}</b></p>
-              <p className="flex justify-between"><span className="text-slate-500">Saldo</span><b>{money(installmentBalance(detail))}</b></p>
+              <p className="flex justify-between"><span className="text-slate-500">Saldo</span><b>{money(balanceOf(detail))}</b></p>
+              {isDesdobrada(contextFor(detail) as any, detail as any) && (
+                <p className="text-xs text-[#40597a]">Parcela desdobrada: o saldo mora na folha{' '}
+                  {installmentPathLabel(treeLeafFor(contextFor(detail) as any, detail as any) as any)} —
+                  receba e prorrogue na folha.</p>
+              )}
               <p className="flex justify-between"><span className="text-slate-500">Vencimento</span><b>{formatDate(dueDay(detail))}</b></p>
               {(detail as any).original_due_date && (
                 <p className="flex justify-between"><span className="text-slate-500">Data original</span>
                   <b>{formatDate(String((detail as any).original_due_date).slice(0, 10))}</b></p>
               )}
               {(detail as any).due_date_reason && (
-                <p className="text-xs text-amber-700">Ajuste registrado: {(detail as any).due_date_reason}</p>
+                <p className="text-xs text-amber-700">Prorrogação registrada: {(detail as any).due_date_reason}</p>
               )}
               <div>{statusPill(detail)}</div>
               {(() => {
-                const preview = commissionPreview(detail, installmentBalance(detail))
+                const preview = commissionPreview(detail, balanceOf(detail), contextFor(detail))
                 return preview ? (
                   <p className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800">
                     Comissão prevista de {preview.indicatorName}: {money(preview.value)} ({preview.percent}% do valor aplicado;
@@ -642,9 +751,9 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
         </div>
       )}
 
-      {/* Ajustar previsão / prorrogar */}
+      {/* Prorrogar (única ação de nova data, com motivo) */}
       <Modal isOpen={Boolean(prorogueRow)} onClose={() => setProrogueRow(null)}
-        title="Ajustar previsão / prorrogar" className="max-w-lg">
+        title="Prorrogar parcela" className="max-w-lg">
         {prorogueRow && (
           <div className="space-y-4">
             <p className="text-sm text-slate-600">
@@ -652,12 +761,12 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
               A data original e o motivo ficam registrados no histórico da parcela.
             </p>
             <div>
-              <label className={LABEL} htmlFor="nova-data">Nova data prevista</label>
+              <label className={LABEL} htmlFor="nova-data">Nova data de vencimento</label>
               <input id="nova-data" type="date" value={prorogueDate}
                 onChange={(e) => setProrogueDate(e.target.value)} className={`${INPUT} mt-1.5`} />
             </div>
             <div>
-              <label className={LABEL} htmlFor="motivo-ajuste">Motivo</label>
+              <label className={LABEL} htmlFor="motivo-ajuste">Motivo da prorrogação</label>
               <input id="motivo-ajuste" value={prorogueReason}
                 onChange={(e) => setProrogueReason(e.target.value)}
                 placeholder="Ex.: acordo com o cliente, aguardando INSS..."
@@ -667,7 +776,7 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
               <button type="button" className={BTN_SECONDARY} onClick={() => setProrogueRow(null)}>Cancelar</button>
               <BtnAcao slug="receivables.update" type="button" className={BTN_PRIMARY_FOOTER}
                 disabled={!prorogueDate} onClick={saveProrogue}>
-                <Check size={16} /> Salvar nova previsão
+                <Check size={16} /> Prorrogar
               </BtnAcao>
             </div>
           </div>
@@ -727,7 +836,7 @@ export function ReceivablesSynapse({ bankAccounts, financialCategories, userId, 
           isOpen={Boolean(reverseRow)} onClose={() => setReverseRow(null)}
           installmentId={reverseRow.id} installmentLabel={label(reverseRow)}
           clientName={clientName(reverseRow)} bankAccounts={bankAccounts}
-          collapseMode={false} collapseCount={0} userId={userId}
+          userId={userId}
           onSuccess={() => { setReverseRow(null); refreshAll() }}
         />
       )}

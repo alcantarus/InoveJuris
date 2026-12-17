@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
-  buildHonorSchedule, cancelBlockReason, commissionGenerated, commissionTotal,
-  matchesFilter, matchesSearch, paginate, receivableGps, situacao,
-  sortContracts, summarizeContracts, type ContractRow,
+  buildHonorSchedule, canProrrogarInstallment, canReceiveInstallment,
+  cancelBlockReason, commissionGenerated, commissionTotal, countableBalance,
+  installmentLabel, isDesdobrada, isResidualChildInstallment, matchesFilter,
+  matchesSearch, nextInstallment, paginate, receivableGps, receivableHonor,
+  receivableTotal, receivedExcedente, receivedGps, receivedHonor, receivedTotal,
+  reversalMode, situacao, sortContracts, sortInstallmentTree,
+  summarizeContracts, treeLeafFor, visibleInstallments, type ContractRow,
 } from '@/lib/contratos-synapse'
 
 const today = '2026-12-16'
@@ -85,5 +89,118 @@ describe('contratos-synapse', () => {
     const s = buildHonorSchedule({ total: 1000, count: 3, firstDue: '2027-01-16', proBono: false })
     expect(s.map((i) => i.amount)).toEqual([333.33, 333.33, 333.34])
     expect(s[2].dueDate).toBe('2027-03-16')
+  })
+
+  it('contrato 144 saneado: árvore 1 -> 1.1 -> 1.1.1, saldo só na folha', () => {
+    // 281 parcela 1 Quitado pago 500 desdobrada; 286 1.1 Quitado pago
+    // 500 desdobrada; 287 1.1.1 Aberto 2.000 folha; 282 GPS quitada.
+    const p1 = {
+      id: 281, contract_id: 144, installmentNumber: 1, amount: 3000, amountPaid: 500,
+      dueDate: '2027-01-16', status: 'Quitado', kind: 'honorarios',
+      parent_installment_id: null, installment_path: '1',
+    }
+    const p11 = {
+      id: 286, contract_id: 144, installmentNumber: 3, amount: 2500, amountPaid: 500,
+      dueDate: '2027-01-16', status: 'Quitado', kind: 'honorarios',
+      parent_installment_id: 281, installment_path: '1.1',
+    }
+    const folha = {
+      id: 287, contract_id: 144, installmentNumber: 4, amount: 2000, amountPaid: 0,
+      dueDate: '2027-01-16', status: 'Aberto', kind: 'honorarios',
+      parent_installment_id: 286, installment_path: '1.1.1',
+    }
+    const gpsQuitada = {
+      id: 282, contract_id: 144, installmentNumber: 2, amount: 178.31, amountPaid: 178.31,
+      dueDate: '2026-12-10', status: 'Quitado', kind: 'gps_reembolso',
+      parent_installment_id: null, installment_path: '2',
+    }
+    const c = base({
+      id: 144, contractValue: 3000,
+      installments: [folha, gpsQuitada, p1, p11],
+    })
+    const all = visibleInstallments(c)
+    expect(sortInstallmentTree(all).map((i) => i.id)).toEqual([281, 286, 287, 282])
+    expect(isResidualChildInstallment(p11)).toBe(true)
+    expect(isDesdobrada(all, p1)).toBe(true)
+    expect(isDesdobrada(all, p11)).toBe(true)
+    expect(isDesdobrada(all, folha)).toBe(false)
+    expect(treeLeafFor(all, p1).id).toBe(287)
+    // Saldo só na folha; mães quitadas desdobradas contam zero.
+    expect(countableBalance(all, p1)).toBe(0)
+    expect(countableBalance(all, p11)).toBe(0)
+    expect(countableBalance(all, folha)).toBe(2000)
+    expect(receivedHonor(c)).toBe(1000)
+    expect(receivedGps(c)).toBe(178.31)
+    expect(receivedTotal(c)).toBe(1178.31)
+    expect(receivableHonor(c)).toBe(2000)
+    expect(receivableTotal(c)).toBe(2000)
+    expect(nextInstallment(c)?.id).toBe(287)
+    expect(situacao(c, today)).toBe('ativo')
+    expect(installmentLabel(c, folha)).toBe('Parcela 1.1.1 — honorários')
+    // Receber/prorrogar só na folha.
+    expect(canReceiveInstallment(all, p1)).toBe(false)
+    expect(canProrrogarInstallment(all, p11)).toBe(false)
+    expect(canReceiveInstallment(all, folha)).toBe(true)
+    expect(canProrrogarInstallment(all, folha)).toBe(true)
+    // Estorno nível a nível: 1.1 desfaz (folha sem pago); 1 bloqueado
+    // até desfazer 1.1; GPS estorna comum.
+    expect(reversalMode(all, p11)).toBe('desfazer')
+    expect(reversalMode(all, p1)).toBe('bloqueado')
+    expect(reversalMode(all, gpsQuitada)).toBe('estornar')
+    expect(reversalMode(all, folha)).toBeNull()
+  })
+
+  it('contrato 144 pré-saneamento: irmãs 1.1/1.2 não duplicam o saldo', () => {
+    const mae = {
+      id: 281, contract_id: 144, installmentNumber: 1, amount: 3000, amountPaid: 1000,
+      dueDate: '2027-01-16', status: 'Parcial', kind: 'honorarios',
+      parent_installment_id: null, installment_path: '1',
+    }
+    const irmaAntiga = {
+      id: 286, contract_id: 144, installmentNumber: 3, amount: 2500, amountPaid: 0,
+      dueDate: '2027-01-16', status: 'Aberto', kind: 'honorarios',
+      parent_installment_id: 281, installment_path: '1.1',
+    }
+    const folha = {
+      id: 287, contract_id: 144, installmentNumber: 4, amount: 2000, amountPaid: 0,
+      dueDate: '2027-01-16', status: 'Aberto', kind: 'honorarios',
+      parent_installment_id: 281, installment_path: '1.2',
+    }
+    const gpsQuitada = {
+      id: 282, contract_id: 144, installmentNumber: 2, amount: 178.31, amountPaid: 178.31,
+      dueDate: '2026-12-10', status: 'Quitado', kind: 'gps_reembolso',
+      parent_installment_id: null, installment_path: '2',
+    }
+    const c = base({ id: 144, contractValue: 3000, installments: [mae, irmaAntiga, folha, gpsQuitada] })
+    const all = visibleInstallments(c)
+    // Histórico inteiro visível, saldo uma vez só (na folha mais recente).
+    expect(all.map((i) => i.id).sort()).toEqual([281, 282, 286, 287])
+    expect(countableBalance(all, mae)).toBe(0)
+    expect(countableBalance(all, irmaAntiga)).toBe(0)
+    expect(countableBalance(all, folha)).toBe(2000)
+    expect(receivableTotal(c)).toBe(2000)
+    expect(receivedTotal(c)).toBe(1178.31)
+    expect(canReceiveInstallment(all, mae)).toBe(false)
+    expect(canReceiveInstallment(all, irmaAntiga)).toBe(false)
+    expect(canReceiveInstallment(all, folha)).toBe(true)
+    expect(treeLeafFor(all, mae).id).toBe(287)
+  })
+
+  it('reabsorvida/cancelada fora; excedente fica e não é nó da árvore', () => {
+    const c = base({
+      contractValue: 1000,
+      installments: [
+        { id: 1, installmentNumber: 1, amount: 1000, amountPaid: 1000, dueDate: '2026-12-01', status: 'Quitada', kind: 'honorarios', installment_path: '1' },
+        { id: 3, installmentNumber: 3, amount: 500, amountPaid: 0, dueDate: '2027-01-01', status: 'Reabsorvida', kind: 'honorarios', parent_installment_id: 1 },
+        { id: 4, installmentNumber: 4, amount: 500, amountPaid: 0, dueDate: '2027-01-01', status: 'Cancelada', kind: 'honorarios' },
+        { id: 5, installmentNumber: 5, amount: 500, amountPaid: 0, dueDate: '2027-01-01', status: 'Cancelado', kind: 'honorarios' },
+        { id: 6, installmentNumber: 6, amount: 50, amountPaid: 50, dueDate: '2026-12-01', status: 'Quitada', kind: 'excedente', is_excess: true, parent_installment_id: 1, installment_path: '1.2' },
+      ],
+    })
+    expect(visibleInstallments(c).map((i) => i.id)).toEqual([1, 6])
+    expect(receivedExcedente(c)).toBe(50)
+    expect(receivedTotal(c)).toBe(1050)
+    expect(receivableTotal(c)).toBe(0)
+    expect(situacao(c, today)).toBe('quitado')
   })
 })

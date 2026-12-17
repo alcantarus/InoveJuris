@@ -10,7 +10,7 @@ import { getTodayBR } from '@/lib/utils'
 import { useAuth } from '@/lib/auth'
 import {
   CONTRACT_FILTERS, CONTRACT_SORTS, honorInstallments, honorTotal,
-  installmentLabel, isOpenInstallment, matchesFilter, matchesSearch,
+  countableBalance, installmentLabel, visibleInstallments, isPaidInstallment, matchesFilter, matchesSearch,
   nextInstallment, paginate, progressPercent, receivableDespesa,
   receivableGps, receivableHonor, receivableTotal, situacao, sortContracts,
   summarizeContracts, type ContractFilter, type ContractRow, type ContractSort,
@@ -352,7 +352,7 @@ export function ContratosSynapse() {
                     const sit = situacao(c, today)
                     const prox = nextInstallment(c)
                     const hon = honorInstallments(c)
-                    const pagas = hon.filter((i) => !isOpenInstallment(i)).length
+                    const pagas = hon.filter(isPaidInstallment).length
                     return (
                       <tr key={c.id} tabIndex={0}
                         className="cursor-pointer border-b border-[#eef2f8] last:border-0 hover:bg-[#f6faff]"
@@ -374,7 +374,7 @@ export function ContratosSynapse() {
                         <td className="px-4 py-3.5">
                           <div className="font-extrabold text-[#16263f]">{fmt(honorTotal(c))}</div>
                           <div className="text-[11.5px] text-[#6f83a0]">
-                            {pagas} de {hon.length} parcelas de honorários pagas
+                            {pagas} parcelas de honorários quitadas
                           </div>
                           <div className="mt-1.5 h-1.5 min-w-[90px] overflow-hidden rounded-full bg-[#e8eef5]">
                             <div className="h-full rounded-full bg-gradient-to-r from-blue-600 to-cyan-500"
@@ -394,7 +394,7 @@ export function ContratosSynapse() {
                             <>
                               <div className="font-bold text-[#16263f]">{fmtDate(prox.dueDate)}</div>
                               <div className="text-[11.5px] text-[#6f83a0]">
-                                {installmentLabel(c, prox)} · {fmt(Number(prox.amount || 0) - Number(prox.amountPaid || 0))}
+                                {installmentLabel(c, prox)} · {fmt(countableBalance(visibleInstallments(c), prox))}
                                 {prox.awaiting_benefit ? ' · aguardando benefício'
                                   : String(prox.dueDate || '') < today
                                     ? <span className="font-bold text-rose-700"> · vencida</span> : ''}
@@ -422,7 +422,7 @@ export function ContratosSynapse() {
                 const sit = situacao(c, today)
                 const prox = nextInstallment(c)
                 const hon = honorInstallments(c)
-                const pagas = hon.filter((i) => !isOpenInstallment(i)).length
+                const pagas = hon.filter(isPaidInstallment).length
                 return (
                   <button key={c.id} type="button" onClick={() => setOpenId(c.id)}
                     className="block w-full rounded-[18px] border border-[#e3e8f2] bg-white p-3 text-left shadow sm:p-4-[0_6px_20px_rgba(20,35,70,.06)]">
@@ -447,7 +447,7 @@ export function ContratosSynapse() {
                       <span>
                         <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Honorários</span>
                         <span className="block break-words font-extrabold text-[#16263f]">{fmt(honorTotal(c))}</span>
-                        <span className="block text-[11.5px] text-[#6f83a0]">{pagas} de {hon.length} pagas</span>
+                        <span className="block text-[11.5px] text-[#6f83a0]">{pagas} parcelas quitadas</span>
                       </span>
                       <span>
                         <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">A receber</span>

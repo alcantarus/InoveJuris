@@ -8,7 +8,16 @@
 //  * excedente de GPS não gera comissão; comissão só sobre honorários,
 //    gerada rateada pelo total de honorários do contrato;
 //  * não há conta nem saldo de cliente; sem integração de saída com o
-//    Fluxo de Caixa (a saída da GPS é lançamento manual de Al).
+//    Fluxo de Caixa (a saída da GPS é lançamento manual de Al);
+//  * recebimento parcial desdobra em árvore residual 1 -> 1.1 -> 1.1.1
+//    (modelo restaurado, decisão de Al em 17/12/2026): a mãe fecha
+//    Quitado com o valor pago nela, só a folha ativa carrega o saldo,
+//    recebe e prorroga; ancestrais desdobrados não contam saldo em
+//    nenhum total. Ex.: contrato 144 saneado — 281 parcela 1 Quitado
+//    pago 500 (saldo na 1.1), 286 parcela 1.1 Quitado pago 500 (saldo
+//    na 1.1.1), 287 parcela 1.1.1 Aberto 2.000 (folha), 282 GPS 178,31
+//    Quitado. Antes do saneamento (mãe Parcial com filhas irmãs), a
+//    tela mostra a árvore sem duplicar: só a folha mais recente conta.
 
 export type ContractFilter =
   | 'ativos' | 'atrasados' | 'gps' | 'despesas' | 'assinatura' | 'probono'
@@ -48,6 +57,7 @@ export interface InstallmentRow {
   type?: string | null
   is_excess?: boolean | null
   parent_installment_id?: number | null
+  installment_path?: string | null
   gps_guide_id?: number | null
   gps_competence?: string | null
   expense_id?: number | null
@@ -168,8 +178,35 @@ export function installmentKind(i: InstallmentRow): 'honorarios' | 'gps' | 'desp
   return 'honorarios'
 }
 
+/** Excedente quitado vinculado ao pagamento: é parcela real, nunca residual. */
+export const isExcessInstallment = (i: InstallmentRow): boolean =>
+  Boolean(i.is_excess) || norm(i.kind) === 'excedente' || norm(i.type) === 'excedente'
+
+/**
+ * Filha residual do desdobramento: filha de outra parcela
+ * (parent_installment_id) ou caminho com ponto (1.1, 1.1.1).
+ * Excedente é exceção expressa: parcela própria quitada vinculada ao
+ * pagamento, nunca nó da árvore residual.
+ */
+export const isResidualChildInstallment = (i: InstallmentRow): boolean =>
+  !isExcessInstallment(i) &&
+  (i.parent_installment_id != null || String(i.installment_path || '').includes('.'))
+
+/** @deprecated Nome da rodada saldo-na-mãe; use isResidualChildInstallment. */
+export const isLegacyResidualInstallment = isResidualChildInstallment
+
+const HIDDEN_STATUSES = ['reabsorvida', 'cancelada', 'cancelado']
+
+/**
+ * Parcela que a tela mostra: toda a árvore residual aparece (mãe
+ * desdobrada, nós intermediários e folha); só Reabsorvida/Cancelada(o)
+ * ficam fora. Quem conta saldo é outra pergunta — ver countableBalance.
+ */
+export const isVisibleInstallment = (i: InstallmentRow): boolean =>
+  !HIDDEN_STATUSES.includes(norm(i.status))
+
 export const visibleInstallments = (c: ContractRow): InstallmentRow[] =>
-  (c.installments || []).filter((i) => !['reabsorvida', 'cancelada', 'cancelado'].includes(norm(i.status)))
+  (c.installments || []).filter(isVisibleInstallment)
 
 export const honorInstallments = (c: ContractRow) =>
   visibleInstallments(c).filter((i) => installmentKind(i) === 'honorarios')
@@ -177,39 +214,200 @@ export const gpsInstallments = (c: ContractRow) =>
   visibleInstallments(c).filter((i) => installmentKind(i) === 'gps')
 export const expenseInstallments = (c: ContractRow) =>
   visibleInstallments(c).filter((i) => installmentKind(i) === 'despesa')
+export const excessInstallments = (c: ContractRow) =>
+  visibleInstallments(c).filter((i) => installmentKind(i) === 'excedente')
+
+/** Caminho da parcela na árvore: "1", "1.1", "1.1.1" (ou o número). */
+export const installmentPathLabel = (i: InstallmentRow): string =>
+  String(i.installment_path || '').trim() ||
+  (i.installmentNumber != null ? String(i.installmentNumber) : '—')
+
+export const installmentTreeDepth = (i: InstallmentRow): number =>
+  Math.max(0, installmentPathLabel(i).split('.').filter(Boolean).length - 1)
+
+/** Caminho que a próxima filha residual terá se esta folha desdobrar. */
+export const nextChildPathLabel = (i: InstallmentRow): string =>
+  `${installmentPathLabel(i)}.1`
+
+const sameContract = (a: InstallmentRow, b: InstallmentRow): boolean =>
+  a.contract_id == null || b.contract_id == null ||
+  Number(a.contract_id) === Number(b.contract_id)
+
+/**
+ * Filhas ativas de um nó dentro do conjunto informado (parcelas do
+ * mesmo contrato). Vínculo principal: parent_installment_id; sem ele,
+ * o caminho (1 -> 1.1) identifica a filha. Excedente nunca é filha.
+ */
+export function activeChildrenOf<T extends InstallmentRow>(rows: T[], i: T): T[] {
+  const path = installmentPathLabel(i)
+  return (rows || []).filter((r) => {
+    if (r === i || (r.id != null && i.id != null && Number(r.id) === Number(i.id))) return false
+    if (!isVisibleInstallment(r) || isExcessInstallment(r) || !sameContract(r, i)) return false
+    if (r.parent_installment_id != null && i.id != null) {
+      return Number(r.parent_installment_id) === Number(i.id)
+    }
+    const rp = String(r.installment_path || '').trim()
+    return Boolean(rp) && rp.startsWith(`${path}.`) &&
+      rp.split('.').length === path.split('.').length + 1
+  })
+}
+
+export const hasActiveChild = <T extends InstallmentRow>(rows: T[], i: T): boolean =>
+  activeChildrenOf(rows, i).length > 0
+
+/**
+ * Irmã superada (estado pré-saneamento, ex.: 1.1 e 1.2 nascidas da
+ * mesma mãe pelo modelo quebrado): no modelo residual uma mãe tem uma
+ * única filha; havendo irmãs ativas, só a mais recente carrega o
+ * saldo — as anteriores aparecem como Desdobrada, sem duplicar.
+ */
+export function isSupersededSibling<T extends InstallmentRow>(rows: T[], i: T): boolean {
+  if (i.parent_installment_id == null || isExcessInstallment(i)) return false
+  const siblings = (rows || []).filter((r) =>
+    isVisibleInstallment(r) && !isExcessInstallment(r) && sameContract(r, i) &&
+    r.parent_installment_id != null &&
+    Number(r.parent_installment_id) === Number(i.parent_installment_id))
+  if (siblings.length < 2) return false
+  const latest = [...siblings].sort((a, b) =>
+    Number(b.id || 0) - Number(a.id || 0) ||
+    installmentPathLabel(b).localeCompare(installmentPathLabel(a), 'pt-BR', { numeric: true }))[0]
+  return Number(latest.id || 0) !== Number(i.id || 0)
+}
+
+/** Folha ativa da árvore: é ela que conta saldo, recebe e prorroga. */
+export const isActiveLeaf = <T extends InstallmentRow>(rows: T[], i: T): boolean =>
+  isVisibleInstallment(i) && !hasActiveChild(rows, i) && !isSupersededSibling(rows, i)
+
+/** Nó fechado pelo desdobramento: saldo mora na folha descendente. */
+export const isDesdobrada = <T extends InstallmentRow>(rows: T[], i: T): boolean =>
+  isVisibleInstallment(i) && (hasActiveChild(rows, i) || isSupersededSibling(rows, i))
+
+/** Folha ativa descendente de um nó (ele mesmo, se já for a folha). */
+export function treeLeafFor<T extends InstallmentRow>(rows: T[], i: T): T {
+  let current: T = i
+  for (let guard = 0; guard < 50; guard += 1) {
+    if (isSupersededSibling(rows, current)) {
+      const siblings = (rows || []).filter((r) =>
+        isVisibleInstallment(r) && !isExcessInstallment(r) && sameContract(r, current) &&
+        r.parent_installment_id != null &&
+        Number(r.parent_installment_id) === Number(current.parent_installment_id))
+      const latest = [...siblings].sort((a, b) => Number(b.id || 0) - Number(a.id || 0))[0]
+      if (latest && latest !== current) { current = latest; continue }
+    }
+    const children = activeChildrenOf(rows, current)
+    if (!children.length) return current
+    current = [...children].sort((a, b) => Number(b.id || 0) - Number(a.id || 0))[0]
+  }
+  return current
+}
+
+/**
+ * Saldo que conta em totais/fila/extrato: só folha ativa aberta.
+ * Mãe Quitado desdobrada (amountPaid < amount) conta zero — o saldo
+ * dela já mora na folha. Folha Parcial legada sem filha conta o que
+ * falta nela mesma.
+ */
+export function countableBalance<T extends InstallmentRow>(rows: T[], i: T): number {
+  if (!isActiveLeaf(rows, i) || !isOpenInstallment(i)) return 0
+  return installmentBalance(i)
+}
+
+/** Receber e prorrogar só na folha ativa com saldo. */
+export const canReceiveInstallment = <T extends InstallmentRow>(rows: T[], i: T): boolean =>
+  countableBalance(rows, i) > 0.005
+export const canProrrogarInstallment = canReceiveInstallment
+
+export function descendantsOf<T extends InstallmentRow>(rows: T[], i: T): T[] {
+  const out: T[] = []
+  const walk = (node: T) => {
+    for (const child of activeChildrenOf(rows, node)) { out.push(child); walk(child) }
+  }
+  walk(i)
+  return out
+}
+
+export type ReversalMode = 'desfazer' | 'estornar' | 'bloqueado'
+
+/**
+ * Estorno por pagamento, colapso nível a nível:
+ *  - nó com filha ativa e nenhum descendente pago: "Desfazer
+ *    desdobramento" (colapso de um nível, folha reabsorvida);
+ *  - descendente com pagamento: bloqueado aqui — estorna-se primeiro
+ *    a folha, um nível por vez, sem travar o nível certo;
+ *  - folha/raiz sem filha: estorno comum do pagamento;
+ *  - irmãs anômalas pré-saneamento: bloqueado até sanear a árvore.
+ */
+export function reversalMode<T extends InstallmentRow>(rows: T[], i: T): ReversalMode | null {
+  if (!isVisibleInstallment(i) || money(i.amountPaid) <= 0.005) return null
+  if (isSupersededSibling(rows, i)) return 'bloqueado'
+  const children = activeChildrenOf(rows, i)
+  if (!children.length) return 'estornar'
+  if (children.length > 1) return 'bloqueado'
+  const descendantPaid = descendantsOf(rows, i).some((d) => money(d.amountPaid) > 0.005)
+  return descendantPaid ? 'bloqueado' : 'desfazer'
+}
+
+export const canUndoDesdobramento = <T extends InstallmentRow>(rows: T[], i: T): boolean =>
+  reversalMode(rows, i) === 'desfazer'
+
+/** Ordem da árvore: 1, 1.1, 1.1.1, 2 (GPS), ... pelo caminho. */
+export function sortInstallmentTree<T extends InstallmentRow>(rows: T[]): T[] {
+  const seg = (i: T) => installmentPathLabel(i).split('.').map((x) => Number(x) || 0)
+  return [...(rows || [])].sort((a, b) => {
+    const sa = seg(a); const sb = seg(b)
+    for (let k = 0; k < Math.max(sa.length, sb.length); k += 1) {
+      if (sa[k] == null) return -1
+      if (sb[k] == null) return 1
+      if (sa[k] !== sb[k]) return sa[k] - sb[k]
+    }
+    return day(a.dueDate).localeCompare(day(b.dueDate)) || Number(a.id || 0) - Number(b.id || 0)
+  })
+}
 
 const sumPaid = (rows: InstallmentRow[]) =>
   rows.reduce((s, i) => s + Math.min(money(i.amountPaid), money(i.amount)), 0)
-const sumOpen = (rows: InstallmentRow[]) =>
-  rows.filter(isOpenInstallment).reduce((s, i) => s + installmentBalance(i), 0)
+const sumOpen = (all: InstallmentRow[], rows: InstallmentRow[]) =>
+  rows.reduce((s, i) => s + countableBalance(all, i), 0)
 
 export const receivedHonor = (c: ContractRow) => sumPaid(honorInstallments(c))
 export const receivedGps = (c: ContractRow) => sumPaid(gpsInstallments(c))
 export const receivedDespesa = (c: ContractRow) => sumPaid(expenseInstallments(c))
+export const receivedExcedente = (c: ContractRow) => sumPaid(excessInstallments(c))
+/** Recebido total por tipo: honorários + GPS + despesas + excedente. */
 export const receivedTotal = (c: ContractRow) =>
-  receivedHonor(c) + receivedGps(c) + receivedDespesa(c)
-export const receivableHonor = (c: ContractRow) => sumOpen(honorInstallments(c))
-export const receivableGps = (c: ContractRow) => sumOpen(gpsInstallments(c))
-export const receivableDespesa = (c: ContractRow) => sumOpen(expenseInstallments(c))
+  receivedHonor(c) + receivedGps(c) + receivedDespesa(c) + receivedExcedente(c)
+export const receivableHonor = (c: ContractRow) => sumOpen(visibleInstallments(c), honorInstallments(c))
+export const receivableGps = (c: ContractRow) => sumOpen(visibleInstallments(c), gpsInstallments(c))
+export const receivableDespesa = (c: ContractRow) => sumOpen(visibleInstallments(c), expenseInstallments(c))
+export const receivableExcedente = (c: ContractRow) => sumOpen(visibleInstallments(c), excessInstallments(c))
+/** A receber total por tipo: honorários + GPS + despesas + excedente. */
 export const receivableTotal = (c: ContractRow) =>
-  receivableHonor(c) + receivableGps(c) + receivableDespesa(c)
+  receivableHonor(c) + receivableGps(c) + receivableDespesa(c) + receivableExcedente(c)
 
 /** Total de honorários contratados (sem GPS). Pró-bono = 0. */
-export const honorTotal = (c: ContractRow) =>
-  c.isProBono ? 0 : money(c.contractValue) ||
-    honorInstallments(c).reduce((s, i) => s + money(i.amount), 0)
+export const honorTotal = (c: ContractRow) => {
+  if (c.isProBono) return 0
+  if (money(c.contractValue) > 0) return money(c.contractValue)
+  // Sem valor gravado: soma só as raízes de honorários — somar a árvore
+  // inteira (1 + 1.1 + 1.1.1) inflaria o contratado.
+  const roots = honorInstallments(c).filter((i) => !isResidualChildInstallment(i))
+  return (roots.length ? roots : honorInstallments(c))
+    .reduce((s, i) => s + money(i.amount), 0)
+}
 
 export function overdueInstallments(c: ContractRow, today: string): InstallmentRow[] {
   if (norm(c.status) === 'cancelado') return []
-  return visibleInstallments(c).filter((i) =>
-    isOpenInstallment(i) && !i.awaiting_benefit &&
+  const all = visibleInstallments(c)
+  return all.filter((i) =>
+    !i.awaiting_benefit &&
     !['prorrogada', 'prorrogado'].includes(norm(i.status)) &&
-    day(i.dueDate) !== '' && day(i.dueDate) < today && installmentBalance(i) > 0.005)
+    day(i.dueDate) !== '' && day(i.dueDate) < today && countableBalance(all, i) > 0.005)
 }
 
 export function nextInstallment(c: ContractRow): InstallmentRow | null {
-  const open = visibleInstallments(c)
-    .filter((i) => isOpenInstallment(i) && installmentBalance(i) > 0.005)
+  const all = visibleInstallments(c)
+  const open = all
+    .filter((i) => countableBalance(all, i) > 0.005)
     .sort((a, b) => day(a.dueDate).localeCompare(day(b.dueDate)))
   return open[0] || null
 }
@@ -223,7 +421,7 @@ export function situacao(c: ContractRow, today: string): Situacao {
   const st = norm(c.status)
   if (st === 'cancelado') return 'cancelado'
   const rows = visibleInstallments(c)
-  const hasOpen = rows.some((i) => isOpenInstallment(i) && installmentBalance(i) > 0.005)
+  const hasOpen = rows.some((i) => countableBalance(rows, i) > 0.005)
   if (st === 'quitado' && !hasOpen) return 'quitado'
   if (!hasOpen && rows.length > 0 && rows.every((i) => isPaidInstallment(i))) return 'quitado'
   if (overdueInstallments(c, today).length > 0) return 'atrasado'
@@ -403,10 +601,12 @@ export interface ContractsSummary {
   recebidoHonor: number
   recebidoGps: number
   recebidoDespesa: number
+  recebidoExcedente: number
   aReceber: number
   aReceberHonor: number
   aReceberGps: number
   aReceberDespesa: number
+  aReceberExcedente: number
   gpsAberto: number
   gpsClientes: number
   despesasAberto: number
@@ -432,8 +632,8 @@ export function summarizeContracts(rows: ContractRow[], today: string): Contract
   const ativos = rows.filter((c) => isActive(c, today))
   const s: ContractsSummary = {
     ativos: ativos.length, contratado: 0, recebido: 0, recebidoHonor: 0,
-    recebidoGps: 0, recebidoDespesa: 0, aReceber: 0, aReceberHonor: 0,
-    aReceberGps: 0, aReceberDespesa: 0,
+    recebidoGps: 0, recebidoDespesa: 0, recebidoExcedente: 0, aReceber: 0, aReceberHonor: 0,
+    aReceberGps: 0, aReceberDespesa: 0, aReceberExcedente: 0,
     gpsAberto: 0, gpsClientes: 0, despesasAberto: 0, despesasClientes: 0,
     atrasados: 0, atrasadoValor: 0,
     vencendo7: 0, guiasAPagar: 0, guiasVencidas: 0, guiasVencendo7: 0,
@@ -444,15 +644,17 @@ export function summarizeContracts(rows: ContractRow[], today: string): Contract
     s.recebidoHonor += receivedHonor(c)
     s.recebidoGps += receivedGps(c)
     s.recebidoDespesa += receivedDespesa(c)
+    s.recebidoExcedente += receivedExcedente(c)
     s.aReceberHonor += receivableHonor(c)
     s.aReceberGps += receivableGps(c)
     s.aReceberDespesa += receivableDespesa(c)
+    s.aReceberExcedente += receivableExcedente(c)
     if (receivableGps(c) > 0.005) s.gpsClientes += 1
     if (receivableDespesa(c) > 0.005) s.despesasClientes += 1
     const atr = overdueInstallments(c, today)
     if (atr.length) {
       s.atrasados += 1
-      s.atrasadoValor += atr.reduce((x, i) => x + installmentBalance(i), 0)
+      s.atrasadoValor += atr.reduce((x, i) => x + countableBalance(visibleInstallments(c), i), 0)
     }
     const prox = nextInstallment(c)
     if (prox && day(prox.dueDate) >= today && day(prox.dueDate) <= addDays(today, 7)) s.vencendo7 += 1
@@ -467,8 +669,8 @@ export function summarizeContracts(rows: ContractRow[], today: string): Contract
       }
     }
   }
-  s.recebido = s.recebidoHonor + s.recebidoGps + s.recebidoDespesa
-  s.aReceber = s.aReceberHonor + s.aReceberGps + s.aReceberDespesa
+  s.recebido = s.recebidoHonor + s.recebidoGps + s.recebidoDespesa + s.recebidoExcedente
+  s.aReceber = s.aReceberHonor + s.aReceberGps + s.aReceberDespesa + s.aReceberExcedente
   s.gpsAberto = s.aReceberGps
   s.despesasAberto = s.aReceberDespesa
   return s
@@ -495,6 +697,8 @@ export function buildHonorSchedule(input: {
 }
 
 export function installmentLabel(c: ContractRow, i: InstallmentRow): string {
+  const path = installmentPathLabel(i)
+  const childSuffix = isResidualChildInstallment(i) ? ` · parcela ${path}` : ''
   if (installmentKind(i) === 'despesa') {
     const tipo = i.expense_type
       ? ({ gps: 'GPS', autenticacao: 'autenticação', xerox: 'xerox',
@@ -502,12 +706,13 @@ export function installmentLabel(c: ContractRow, i: InstallmentRow): string {
            outra: 'outra despesa' } as Record<string, string>)[norm(i.expense_type)]
       : null
     return `Reembolso de despesa${tipo ? ` · ${tipo}` : ' financiada'}${
-      i.expense_description ? ` — ${i.expense_description}` : ''}`
+      i.expense_description ? ` — ${i.expense_description}` : ''}${childSuffix}`
   }
   if (installmentKind(i) === 'gps') {
-    return `Reembolso GPS${i.gps_competence ? ` · competência ${i.gps_competence}` : ''}`
+    return `Reembolso GPS${i.gps_competence ? ` · competência ${i.gps_competence}` : ''}${childSuffix}`
   }
   if (installmentKind(i) === 'excedente') return 'Excedente (sem comissão)'
-  const total = honorInstallments(c).length
-  return `Parcela ${i.installmentNumber ?? '—'}${total ? ` de ${total}` : ''} — honorários`
+  if (isResidualChildInstallment(i)) return `Parcela ${path} — honorários`
+  const total = honorInstallments(c).filter((x) => !isResidualChildInstallment(x)).length
+  return `Parcela ${path}${total ? ` de ${total}` : ''} — honorários`
 }

@@ -2,8 +2,10 @@
 // (app_cashflow_home), sem teto de 100 transações, e regra única de
 // previstas (próximos 30 dias) nas três telas: Fluxo, Contas a Receber
 // e dashboard.
+import { countableBalance, type InstallmentRow } from './contratos-synapse'
 
 export const FORECAST_STATUSES = ['Aberto', 'Parcial', 'Atrasada', 'Prorrogada', 'Estornado'] as const
+const FORECAST_STATUS_NORM = ['aberto', 'aberta', 'parcial', 'atrasada', 'atrasado', 'prorrogada', 'prorrogado', 'estornado', 'estornada']
 
 export interface CashflowDayPoint {
   date: string
@@ -56,9 +58,37 @@ export function forecastInstallmentBalance(
   installment: { status?: string | null; amount?: unknown; amountPaid?: unknown },
   contractStatus?: string | null,
 ): number {
-  if (!FORECAST_STATUSES.includes(installment.status as (typeof FORECAST_STATUSES)[number])) return 0
-  if (contractStatus === 'Cancelado') return 0
+  if (!FORECAST_STATUS_NORM.includes(String(installment.status ?? '').trim().toLowerCase())) return 0
+  if (String(contractStatus ?? '').trim().toLowerCase() === 'cancelado') return 0
   return Math.max(0, num(installment.amount) - num(installment.amountPaid))
+}
+
+/**
+ * Saldos previstos com contexto da árvore residual (1 -> 1.1 -> 1.1.1):
+ * só a folha ativa conta (countableBalance). Mãe Quitado desdobrada já
+ * sai pelo status; mãe Parcial pré-saneamento com filhas e irmã
+ * superada contam zero, sem duplicar a previsão. Linhas precisam
+ * trazer id, contract_id, parent_installment_id, installment_path e
+ * is_excess quando existirem.
+ */
+export function forecastInstallmentBalances<T extends {
+  id?: number | null; contract_id?: number | null; status?: string | null
+  amount?: number | null; amountPaid?: number | null
+  parent_installment_id?: number | null; installment_path?: string | null
+  is_excess?: boolean | null; kind?: string | null; type?: string | null
+  installmentNumber?: number | null; dueDate?: string | null
+}>(rows: T[], contractStatusOf?: (row: T) => string | null | undefined): Map<number, number> {
+  const out = new Map<number, number>()
+  for (const r of rows || []) {
+    if (r.id == null) continue
+    const cancelled = String(contractStatusOf?.(r) ?? '').trim().toLowerCase() === 'cancelado'
+    const eligible = FORECAST_STATUS_NORM.includes(
+      String(r.status ?? '').trim().toLowerCase())
+    out.set(Number(r.id), cancelled || !eligible
+      ? 0
+      : countableBalance(rows as InstallmentRow[], r as InstallmentRow))
+  }
+  return out
 }
 
 export const CASHFLOW_HOME_UNAVAILABLE_MESSAGE =

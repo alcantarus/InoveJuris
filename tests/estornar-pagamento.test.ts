@@ -8,7 +8,7 @@ import {
 const PAY_UUID = 'b5fe54c8-ab91-4284-b05f-10da225f22fe'
 const REVERSAL_UUID = 'beb963d6-410f-4e62-9fa1-ba3cbcf0bd2c'
 
-describe('estornar pagamento v2 (Fase 2 item 2.2)', () => {
+describe('estornar pagamento v2 (colapso nível a nível)', () => {
   it('monta argumentos sem conta de destino: volta para a conta original', () => {
     const args = buildEstornarPagamentoArgs({
       paymentId: PAY_UUID, reason: '  Pagamento devolvido  ', collapse: false,
@@ -21,6 +21,7 @@ describe('estornar pagamento v2 (Fase 2 item 2.2)', () => {
     expect(args.p_idempotency_key).toBe('chave-1')
     expect(args.p_environment).toBe('test')
     expect(args.p_organization_id).toBe('org-1')
+    expect(args.p_collapse).toBe(true)
     expect(args).not.toHaveProperty('p_account_id')
   })
 
@@ -53,7 +54,7 @@ describe('estornar pagamento v2 (Fase 2 item 2.2)', () => {
       success: true, reversal_payment_id: REVERSAL_UUID, transaction_id: 8,
       installment_id: 7, account_id: 3, amount: 1200, excess_amount: 200,
       collapsed_count: 0, new_received: 0, new_receivable: 1000,
-      new_status: 'Estornado', replayed: true,
+      installment_status: 'Estornado', replayed: true,
     })
     expect(parsed.ok).toBe(true)
     if (parsed.ok) {
@@ -68,5 +69,37 @@ describe('estornar pagamento v2 (Fase 2 item 2.2)', () => {
     expect(parseEstornarPagamentoResult({ success: false, error: 'Pagamento já estornado.' }))
       .toEqual({ ok: false, error: 'Pagamento já estornado.' })
     expect(parseEstornarPagamentoResult(null).ok).toBe(false)
+  })
+
+  it('colapso nível a nível: collapse legado ignorado, sempre true', () => {
+    for (const collapse of [true, false, undefined]) {
+      const args = buildEstornarPagamentoArgs({
+        paymentId: PAY_UUID, reason: 'Devolvido', collapse,
+        idempotencyKey: 'chave-9', environment: 'test', organizationId: 'org-1',
+      })
+      expect(args.p_collapse).toBe(true)
+    }
+    // Estornar o pagamento da 1.1 reabsorve a 1.1.1 (287) e a 1.1
+    // volta a dever 2500.
+    const parsed = parseEstornarPagamentoResult({
+      success: true, reversal_payment_id: REVERSAL_UUID, transaction_id: 9,
+      installment_id: 286, account_id: 3, amount: 500, excess_amount: 0,
+      collapsed_count: 1, reabsorbed_installment_ids: [287],
+      amount_paid: 0, new_received: 678.31, new_receivable: 2500,
+      installment_status: 'Estornado', new_status: 'Parcial',
+      balance: 2500, new_balance: 2500,
+      totals: { honorarios: 500, gps: 178.31, despesas: 0, excedente: 0, recebido: 678.31, a_receber: 2500 },
+      replayed: false,
+    })
+    expect(parsed.ok).toBe(true)
+    if (parsed.ok) {
+      expect(parsed.result.balanceAfter).toBe(2500)
+      expect(parsed.result.statusAfter).toBe('Estornado')
+      expect(parsed.result.newStatus).toBe('Estornado')
+      expect(parsed.result.collapsedCount).toBe(1)
+      expect(parsed.result.reabsorbedInstallmentIds).toEqual([287])
+      expect(parsed.result.totals?.recebido).toBe(678.31)
+      expect(parsed.result.totals?.aReceber).toBe(2500)
+    }
   })
 })

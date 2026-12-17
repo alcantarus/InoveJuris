@@ -11,7 +11,7 @@ import { partialKpiMessage } from '@/lib/truncation'
 import {
   cashflowHomeErrorMessage,
   cumulativeBalanceSeries,
-  forecastInstallmentBalance,
+  forecastInstallmentBalances,
   parseCashflowHome,
   parseCategoryTotals,
   type CashflowDayPoint,
@@ -179,7 +179,7 @@ export default function FluxoCaixaPage() {
               .limit(100),
             scoped(supabase.from('financial_categories').select('*')).order('name'),
             scoped(supabase.from('installments').select('*'))
-              .in('status', ['Aberto', 'Parcial', 'Atrasada', 'Prorrogada', 'Estornado'])
+              .in('status', ['Aberto', 'Aberta', 'Parcial', 'Atrasada', 'Atrasado', 'Prorrogada', 'Prorrogado', 'Estornado', 'Estornada'])
               .order('dueDate', { ascending: true }),
             organizationId
               ? supabase.rpc('app_cashflow_home', {
@@ -255,20 +255,22 @@ export default function FluxoCaixaPage() {
 
   // Previstas: mesma regra única da RPC (status elegível, janela de 30
   // dias, saldo nunca negativo) quando o cálculo cai para o navegador.
+  // Saldo só na folha ativa da árvore residual.
+  const installmentBalances = forecastInstallmentBalances(data.installments)
   const forecastFallback = (type: string) =>
     data.installments
       .filter((i) => {
         const due = String(i.dueDate || '').slice(0, 10)
         return i.type === type && due >= todayDate && due <= in30Days
       })
-      .reduce((acc, i) => acc + forecastInstallmentBalance(i), 0)
+      .reduce((acc, i) => acc + (installmentBalances.get(Number(i.id)) || 0), 0)
 
   const receitasPrevistas = home ? home.receitasPrevistas30d : forecastFallback('income')
   const despesasPrevistas = home ? home.saidasPrevistas30d : forecastFallback('expense')
 
   // Alertas reais das parcelas em aberto já consultadas.
   const openInstallments = data.installments
-    .map((i) => ({ ...i, due: String(i.dueDate || '').slice(0, 10), balance: forecastInstallmentBalance(i) }))
+    .map((i) => ({ ...i, due: String(i.dueDate || '').slice(0, 10), balance: installmentBalances.get(Number(i.id)) || 0 }))
     .filter((i) => i.balance > 0 && i.due !== '')
   const overdue = openInstallments.filter((i) => i.due < todayDate)
   const dueSoon = openInstallments.filter((i) => i.due >= todayDate && i.due <= in7Days)

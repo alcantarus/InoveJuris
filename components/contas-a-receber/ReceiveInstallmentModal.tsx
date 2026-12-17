@@ -18,6 +18,7 @@ import {
   parseReceberParcelaResult,
   RECEBER_V2_MISSING_MESSAGE,
 } from '@/lib/receber-parcela'
+import { nextChildPathLabel } from '@/lib/contratos-synapse'
 
 const PAYMENT_METHODS = [
   'Dinheiro',
@@ -108,11 +109,15 @@ export const ReceiveInstallmentModal = React.memo(function ReceiveInstallmentMod
     if (!isOpen || !installment?.id) return
     let cancelled = false
     ;(async () => {
-      const { data } = await supabase
+      const organizationId = getSessionOrganizationId()
+      let q = supabase
         .from('payments')
         .select('*, bank_accounts(name), financial_categories(name)')
         .eq('installment_id', installment.id)
+        .eq('environment', getAppEnv())
         .order('payment_date', { ascending: false })
+      if (organizationId) q = q.eq('organization_id', organizationId)
+      const { data } = await q
       if (!cancelled) setHistory(data || [])
     })()
     return () => { cancelled = true }
@@ -163,7 +168,7 @@ export const ReceiveInstallmentModal = React.memo(function ReceiveInstallmentMod
         parsed.result.excessAmount > 0
           ? 'Pagamento processado! Excedente registrado como parcela quitada vinculada.'
           : isPartial
-            ? 'Pagamento parcial processado com desdobramento!'
+            ? `Recebido parcial com desdobramento: saldo de ${formatCurrency(parsed.result.balanceAfter ?? (saldo - valor))} na parcela ${parsed.result.childInstallmentPath || nextChildPathLabel(installment)}.`
             : 'Pagamento processado com sucesso!'
       )
       onSuccess({ account, category, method, amount: valor, date: getTodayBR() })
@@ -211,6 +216,21 @@ export const ReceiveInstallmentModal = React.memo(function ReceiveInstallmentMod
               ))}
             </div>
           </FormSection>
+        )}
+
+        {Number(amount) > 0 && Number(amount) < saldo - 0.005 && (
+          <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs leading-relaxed text-blue-800">
+            Recebimento parcial: esta parcela fecha como <b>Desdobrada</b> e o saldo de{' '}
+            <b>{formatCurrency(saldo - Number(amount))}</b> nasce na parcela{' '}
+            <b>{nextChildPathLabel(installment)}</b> (folha), que passa a receber e prorrogar.
+          </div>
+        )}
+        {Number(amount) > saldo + 0.005 && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">
+            Valor acima do saldo: o excedente de{' '}
+            <b>{formatCurrency(Number(amount) - saldo)}</b> fica registrado como parcela
+            quitada vinculada, sem comissão.
+          </div>
         )}
 
         <FormSection title="Dados do recebimento" icon={<Wallet size={16} />}>

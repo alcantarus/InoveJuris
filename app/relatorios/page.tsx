@@ -393,7 +393,7 @@ setAReceberData([])
         typeLabel: item.type_label || installmentTypeLabel(item.installment_kind, item.expense_id),
         clientName: item.client_name || 'Cliente Avulso / Não informado',
         description: item.description || (item.installment_number
-          ? `Parcela ${item.installment_number}${item.process_number ? ` - Processo ${item.process_number}` : ''}`
+          ? `Parcela ${item.installment_path || item.installment_number}${item.process_number ? ` - Processo ${item.process_number}` : ''}`
           : 'Recebimento de Parcela'),
         accountName: item.account_name || 'Conta não informada',
         categoryName: item.category_name || 'Receitas de Contratos',
@@ -429,6 +429,9 @@ setAReceberData([])
         expense_id: item.expense_id, expense_type: item.expense_type,
         typeLabel: item.type_label || installmentTypeLabel(item.kind, item.expense_id),
         installmentNumber: item.installment_number, contract_id: item.contract_id,
+        installment_path: item.installment_path ?? null,
+        parent_installment_id: item.parent_installment_id ?? null,
+        is_excess: item.is_excess ?? null,
         contracts: { processNumber: item.process_number, status: item.contract_status,
           clients: { name: item.client_name, tags: item.client_tags } },
       })))

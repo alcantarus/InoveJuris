@@ -5,7 +5,7 @@ import DashboardLayout from '../dashboard-layout'
 import { ModuleHeader } from '@/components/ModuleHeader'
 import { Modal } from '@/components/Modal'
 import { KPICard } from '@/components/ui/KPICard'
-import { DollarSign, Search, Calendar, CalendarClock, CheckCircle2, Clock, AlertCircle, Plus, Receipt, Download, FileText, History, Eye, EyeOff, ArrowUp, ArrowDown, ChevronsUpDown, Layers, RotateCcw, GitMerge, Printer, X, Check } from 'lucide-react'
+import { DollarSign, Search, CalendarClock, CheckCircle2, Clock, AlertCircle, Plus, Receipt, Download, FileText, History, Eye, EyeOff, ArrowUp, ArrowDown, ChevronsUpDown, Layers, RotateCcw, Printer, X, Check } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useAuth } from '@/lib/auth'
 import { supabase, processContractCancellation } from '@/lib/supabase'
@@ -33,7 +33,14 @@ import {
   parseReceberParcelaResult,
   RECEBER_V2_MISSING_MESSAGE,
 } from '@/lib/receber-parcela'
-import { forecastInstallmentBalance, parseCashflowHome } from '@/lib/cashflow-home'
+import { forecastInstallmentBalances, parseCashflowHome } from '@/lib/cashflow-home'
+import {
+  canProrrogarInstallment, canReceiveInstallment, countableBalance,
+  installmentKind, installmentPathLabel, installmentTreeDepth, isDesdobrada,
+  isPaidInstallment as isPaidInstallmentRow, isResidualChildInstallment,
+  isVisibleInstallment, reversalMode, sortInstallmentTree, treeLeafFor,
+} from '@/lib/contratos-synapse'
+import { receivableKindLabel } from '@/lib/contas-receber-synapse'
 
 const PAYMENT_METHODS = [
   'Dinheiro',
@@ -214,12 +221,9 @@ export default function ContasAReceberPage() {
   const [receiptInitialKind, setReceiptInitialKind] = useState<'parcela' | 'titulo'>('parcela')
   const [receiptParcelaData, setReceiptParcelaData] = useState<ReceiptData | null>(null)
   const [receiptTituloData, setReceiptTituloData] = useState<ReceiptData | null>(null)
-  const [prorogueModalOpen, setProrogueModalOpen] = useState(false)
   const [reverseModalOpen, setReverseModalOpen] = useState(false)
-  const [collapseMode, setCollapseMode] = useState(false)
-  const [collapseCount, setCollapseCount] = useState(0)
   const [statementModalOpen, setStatementModalOpen] = useState(false)
-  const [adjustModalOpen, setAdjustModalOpen] = useState(false)
+  const [prorogueModalOpen, setProrogueModalOpen] = useState(false)
   const [reverseOpenToken, setReverseOpenToken] = useState(0)
   const [activeInstallment, setActiveInstallment] = useState<any>(null)
   const [lastPayment, setLastPayment] = useState<LastPaymentSelection>({ account: '', category: '', method: '' })
@@ -240,9 +244,8 @@ export default function ContasAReceberPage() {
   const [batchErrorCount, setBatchErrorCount] = useState(0)
   const batchProcessingRef = React.useRef(false)
   const [prorogueDate, setProrogueDate] = useState('')
-  const [adjustDate, setAdjustDate] = useState('')
-  const [adjustReason, setAdjustReason] = useState('')
-  const [adjustNotes, setAdjustNotes] = useState('')
+  const [prorogueReason, setProrogueReason] = useState('')
+  const [prorogueNotes, setProrogueNotes] = useState('')
   const [filterType, setFilterType] = useState('Todos') // 'Todos', 'Abertos', 'Quitados', 'Atrasados', 'Vence Hoje'
   const [groupByStatus, setGroupByStatus] = useState(true)
   const { user } = useAuth()
@@ -314,7 +317,7 @@ export default function ContasAReceberPage() {
 
     const headers = !selectedContract 
       ? ['Cliente', 'Processo', 'Valor Contrato', 'Recebido', 'A Receber', 'Próx. Vencimento', 'Situação']
-      : ['Parcela', 'Vencimento', 'Valor', 'Pago', 'Saldo', 'Status'];
+      : ['Parcela', 'Tipo', 'Vencimento', 'Valor', 'Pago', 'Saldo', 'Status'];
 
     const rows = !selectedContract
       ? dataToExport.map(c => [
@@ -327,12 +330,15 @@ export default function ContasAReceberPage() {
           c.contract_status || ''
         ])
       : dataToExport.map(i => [
-          i.installmentNumber,
+          getInstallmentLabel(i),
+          getInstallmentKindLabel(i),
           formatDate(i.dueDate),
           i.amount || 0,
           i.amountPaid || 0,
-          (i.amount || 0) - (i.amountPaid || 0),
-          i.status || ''
+          getInstallmentBalance(i),
+          isDesdobrada(installments, i)
+            ? `Desdobrada (saldo na ${getInstallmentLabel(treeLeafFor(installments, i))})`
+            : (i.status || '')
         ]);
 
     const csvContent = [
@@ -383,12 +389,12 @@ export default function ContasAReceberPage() {
   };
 
   const batchSaldo = (installment: any) =>
-    Number(installment?.amount || 0) - Number(installment?.amountPaid || 0)
+    installment ? countableBalance(installments, installment) : 0
 
   const openBatchWizard = () => {
     const eligible = selectedInstallments
       .map(id => installments.find(i => i.id === id))
-      .filter((i): i is any => Boolean(i) && isBatchEligible(i.status))
+      .filter((i): i is any => Boolean(i) && isBatchEligible(i))
 
     if (eligible.length === 0) {
       toast.error('Selecione ao menos uma parcela com saldo em aberto.')
@@ -499,36 +505,20 @@ export default function ContasAReceberPage() {
     setReceiveModalOpen(true)
   }
 
+  // Prorrogar é a única ação de nova data: fluxo com motivo/histórico,
+  // sem botão/modal duplicado de prorrogação simples.
   const openProrogueModal = (inst: any) => {
     setActiveInstallment(inst)
     setProrogueDate(inst.dueDate ? String(inst.dueDate).split('T')[0] : '')
+    setProrogueReason(inst.due_date_reason || '')
+    setProrogueNotes('')
     setProrogueModalOpen(true)
   }
 
-  const openAdjustModal = (inst: any) => {
-    setActiveInstallment(inst)
-    setAdjustDate(inst.dueDate ? String(inst.dueDate).split('T')[0] : '')
-    setAdjustReason(inst.due_date_reason || '')
-    setAdjustNotes('')
-    setAdjustModalOpen(true)
-  }
-
+  // Estorno por pagamento com colapso nível a nível: nó desdobrado
+  // sem descendente pago abre como Desfazer desdobramento.
   const openReverseModal = (inst: any) => {
-    // Parcela com filha não pode ser estornada isolada: o saldo ficaria órfão.
-    if (getChildren(inst).length > 0 && !canCollapse(inst)) {
-      toast.error('Estorne as subparcelas com valor pago antes de desfazer o desdobramento')
-      return
-    }
     setActiveInstallment(inst)
-    setCollapseMode(false)
-    setReverseOpenToken(token => token + 1)
-    setReverseModalOpen(true)
-  }
-
-  const openCollapseModal = (inst: any) => {
-    setActiveInstallment(inst)
-    setCollapseCount(getActiveDescendants(inst).length)
-    setCollapseMode(true)
     setReverseOpenToken(token => token + 1)
     setReverseModalOpen(true)
   }
@@ -539,12 +529,12 @@ export default function ContasAReceberPage() {
     )
   }
 
-  // Somente parcelas com saldo em aberto entram no recebimento em lote.
-  // Estornado continua elegível: o estorno desfaz o recebimento e devolve o
-  // título à condição de devedor (decisão de 26/11/2026).
-  const isBatchEligible = (status?: string) =>
-    !['quitado', 'cancelada', 'cancelado']
-      .includes((status || '').toLowerCase())
+  // Somente a folha ativa com saldo entra no recebimento em lote (mãe
+  // desdobrada e irmã superada fora). Estornado continua elegível: o
+  // estorno desfaz o recebimento e devolve o título à condição de
+  // devedor (decisão de 26/11/2026).
+  const isBatchEligible = (inst: any) =>
+    Boolean(inst) && canReceiveInstallment(installments, inst)
 
   // Regras compartilhadas entre a tabela (desktop) e os cards (mobile).
   const getContractRowStatus = (c: any) => {
@@ -621,89 +611,40 @@ export default function ContasAReceberPage() {
     const status = String(i.status || '').toLowerCase()
     // Estornado voltou a ser devedor: pode contar como atrasado.
     // Prorrogada continua fora de "vencido" (decisão de 26/11/2026).
-    const naoAtrasam = ['quitado', 'cancelada', 'cancelado', 'prorrogada', 'prorrogado']
-    const isLate = i.dueDate < todayBR && !naoAtrasam.includes(status)
+    const naoAtrasam = ['quitado', 'quitada', 'pago', 'paga', 'cancelada', 'cancelado', 'reabsorvida', 'prorrogada', 'prorrogado']
+    const isLate = i.dueDate < todayBR && !naoAtrasam.includes(status) &&
+      countableBalance(installments, i) > 0.005
     const daysLate = isLate ? Math.floor((new Date(todayBR).getTime() - new Date(i.dueDate).getTime()) / (1000 * 60 * 60 * 24)) : 0
     return { isLate, daysLate }
   }
 
-  // Quantidade original de parcelas do contrato. A subparcela residual nasce
-  // com numeração acima desse total (ex.: 5 originais + residual nº 6).
+  // Quantidade original de parcelas do contrato (rótulo "n de total").
   const contractInstallmentsCount = Number(
     selectedContract?.contracts?.installmentsCount ??
     selectedContract?.installmentsCount ??
     0
   )
 
-  // --- Árvore de parcelas: 1 -> 1.1 -> 1.1.1 --------------------------------
-  // Linhas novas trazem parent_installment_id + installment_path. O legado
-  // continua classificado pelo número antigo (sem backfill).
-  const getInstallmentLabel = (i: any) => {
-    const path = String(i?.installment_path || '').trim()
-    return path || String(i?.installmentNumber ?? i?.id ?? '')
+  // Árvore residual: rótulo pelo caminho (1, 1.1, 1.1.1); a lista traz
+  // mãe desdobrada, nós e folha — só Reabsorvida/Cancelada(o) fora.
+  const getInstallmentLabel = (i: any) => installmentPathLabel(i || {})
+
+  const getInstallmentKindLabel = (i: any) => receivableKindLabel(i)
+
+  const kindBadgeClass = (i: any) => {
+    const kind = installmentKind(i)
+    return kind === 'gps'
+      ? 'bg-cyan-100 text-cyan-700 border-cyan-200'
+      : kind === 'despesa'
+        ? 'bg-amber-100 text-amber-700 border-amber-200'
+        : kind === 'excedente'
+          ? 'bg-violet-100 text-violet-700 border-violet-200'
+          : 'bg-blue-100 text-blue-700 border-blue-200'
   }
 
-  const comparePaths = (a: string, b: string) => {
-    const sa = a.split('.').map(Number)
-    const sb = b.split('.').map(Number)
-    for (let k = 0; k < Math.min(sa.length, sb.length); k++) {
-      if (sa[k] !== sb[k]) return sa[k] - sb[k]
-    }
-    return sa.length - sb.length
-  }
-
-  const getTreeRootNumber = (i: any) => {
-    const path = String(i?.installment_path || '').trim()
-    if (path) return Number(path.split('.')[0]) || 0
-    return Number(i?.installmentNumber || 0)
-  }
-
-  const getChildren = (i: any) =>
-    installments.filter(
-      (x: any) =>
-        x.parent_installment_id != null &&
-        Number(x.parent_installment_id) === Number(i?.id)
-    )
-
-  // Descendentes ativos: ignoramos Reabsorvida/Cancelada, que não fazem mais
-  // parte da dívida nem da árvore exibida.
-  const getActiveDescendants = (i: any) => {
-    const found: any[] = []
-    const walk = (parentId: any) => {
-      for (const x of installments) {
-        if (x.parent_installment_id == null) continue
-        if (Number(x.parent_installment_id) !== Number(parentId)) continue
-        const s = String(x.status || '').toLowerCase()
-        if (s === 'reabsorvida' || s === 'cancelada' || s === 'cancelado') continue
-        found.push(x)
-        walk(x.id)
-      }
-    }
-    walk(i?.id)
-    return found
-  }
-
-  // Regra unificada: a mãe pode desfazer o desdobramento quando nenhum
-  // descendente ativo tiver valor pago. Folha Aberta ou Estornado, ambas com
-  // Pago = 0, são elegíveis — basta não haver dinheiro na subárvore.
-  const canCollapse = (i: any) => {
-    if (Number(i?.amountPaid || 0) <= 0) return false
-    const descendants = getActiveDescendants(i)
-    if (descendants.length === 0) return false
-    return !descendants.some((x: any) => Number(x.amountPaid || 0) > 0)
-  }
-
-  const getParentLabel = (i: any) => {
-    const parentId = i?.parent_installment_id
-    if (parentId != null) {
-      const parent = installments.find(
-        (x: any) => Number(x.id) === Number(parentId)
-      )
-      if (parent) return getInstallmentLabel(parent)
-    }
-    const path = String(i?.installment_path || '').trim()
-    return path.includes('.') ? path.slice(0, path.lastIndexOf('.')) : null
-  }
+  // Saldo exibido/contado: só a folha ativa; mãe desdobrada é zero
+  // (saldo na folha), mesmo com amountPaid menor que o amount.
+  const getInstallmentBalance = (i: any) => countableBalance(installments, i)
 
   // --- Recibos (parcela e quitação) ---------------------------------------
   const fetchReceiptClientDocument = async (contractId: any): Promise<string | undefined> => {
@@ -729,8 +670,8 @@ export default function ContasAReceberPage() {
 
   const receiptInstallmentLabel = (inst: any) => {
     const label = getInstallmentLabel(inst)
-    const isRoot = !String(label).includes('.')
-    return isRoot && contractInstallmentsCount > 0
+    return contractInstallmentsCount > 0 && installmentKind(inst) === 'honorarios' &&
+      !isResidualChildInstallment(inst)
       ? `${label}/${contractInstallmentsCount}`
       : label
   }
@@ -742,21 +683,23 @@ export default function ContasAReceberPage() {
     if (!selectedContract) return null
     const contractStatus = String(selectedContract.status || '').toLowerCase()
     if (contractStatus === 'cancelado' || contractStatus === 'cancelada') return null
-    const relevant = list.filter((x: any) => {
-      const s = String(x.status || '').toLowerCase()
-      return s !== 'cancelada' && s !== 'cancelado' && s !== 'reabsorvida'
-    })
+    const visible = list.filter((x: any) => isVisibleInstallment(x))
+    const honor = visible.filter((x: any) => installmentKind(x) === 'honorarios')
+    const relevant = honor.length > 0 ? honor : visible
     const receivedTotal = relevant.reduce(
-      (acc: number, x: any) => acc + Number(x.amountPaid || 0),
+      (acc: number, x: any) =>
+        acc + Math.min(Number(x.amountPaid || 0), Number(x.amount || 0)),
       0
     )
     const contractValue = Number(selectedContract.contractValue || 0)
-    const fullyPaid =
+    const semSaldoFolha = visible.every(
+      (x: any) => countableBalance(visible, x) <= 0.005)
+    const fullyPaid = semSaldoFolha && (
       contractValue > 0
         ? receivedTotal >= contractValue - 0.01
-        : relevant.length > 0 && relevant.every((x: any) => x.status === 'Quitado')
+        : relevant.length > 0 && relevant.every((x: any) => isPaidInstallmentRow(x)))
     if (!fullyPaid) return null
-    const paidCount = relevant.filter((x: any) => x.status === 'Quitado').length
+    const paidCount = relevant.filter((x: any) => isPaidInstallmentRow(x)).length
     return {
       kind: 'titulo',
       number: `2026-${1500 + Number(selectedContract.id || 0)}`,
@@ -766,7 +709,7 @@ export default function ContasAReceberPage() {
       processNumber: selectedContract.processNumber || undefined,
       installmentLabel:
         relevant.length > 0
-          ? `${paidCount}/${relevant.length} parcelas quitadas`
+          ? `${paidCount} parcelas quitadas`
           : 'Quitação total',
       amount: contractValue > 0 ? contractValue : receivedTotal,
       paymentDate: getTodayBR(),
@@ -806,82 +749,6 @@ export default function ContasAReceberPage() {
     setReceiptModalOpen(true)
   }
 
-  // Classifica a linha para a tela:
-  // - desdobrada: tem filha (saldo já transferido) ou, no legado, foi fechada
-  //   com pagamento parcial;
-  // - residual: é filha e é folha;
-  // - ativa: raiz sem filha e ainda em aberto.
-  const getInstallmentRole = (i: any) => {
-    const numero = Number(i.installmentNumber || 0)
-    const valor = Number(i.amount || 0)
-    const pago = Number(i.amountPaid || 0)
-    const status = String(i.status || '').toLowerCase()
-    const path = String(i.installment_path || '').trim()
-
-    const children = getChildren(i)
-    const hasChildren = children.length > 0
-    const isChild = i.parent_installment_id != null || path.includes('.')
-    const depth = path ? Math.max(0, path.split('.').length - 1) : 0
-
-    let isResidual = isChild && !hasChildren
-
-    // Fallback legado: sem vínculo/path, usa a numeração acima do total
-    // original. Quando o contrato não informa o total, compara o vencimento.
-    if (!path && i.parent_installment_id == null) {
-      isResidual = contractInstallmentsCount > 0 && numero > contractInstallmentsCount
-
-      if (contractInstallmentsCount === 0) {
-        const mesmas = installments.filter(
-          (x: any) =>
-            String(x.dueDate || '').slice(0, 10) ===
-            String(i.dueDate || '').slice(0, 10)
-        )
-        const origem = mesmas.reduce((menor: any, x: any) => {
-          const n = Number(x.installmentNumber || 0)
-          return !menor || n < Number(menor.installmentNumber || 0) ? x : menor
-        }, null)
-        if (origem && mesmas.length > 1) {
-          const numeroOrigem = Number(origem.installmentNumber || 0)
-          const valorOrigem = Number(origem.amount || 0)
-          isResidual = numero > numeroOrigem && valor < valorOrigem - 0.01
-        }
-      }
-    }
-
-    const isDesdobrada =
-      hasChildren ||
-      (!isResidual && status === 'quitado' && pago > 0 && pago < valor - 0.01)
-
-    const isAtiva =
-      !isResidual &&
-      !isDesdobrada &&
-      !['quitado', 'cancelada', 'cancelado'].includes(status)
-
-    const orderedChildren = [...children].sort((a: any, b: any) => {
-      const pa = String(a.installment_path || '').trim()
-      const pb = String(b.installment_path || '').trim()
-      if (pa || pb) {
-        if (!pa) return -1
-        if (!pb) return 1
-        return comparePaths(pa, pb)
-      }
-      return Number(a.installmentNumber || 0) - Number(b.installmentNumber || 0)
-    })
-    const firstChild = orderedChildren[0]
-
-    return {
-      isResidual,
-      isDesdobrada,
-      isAtiva,
-      isChild,
-      hasChildren,
-      depth,
-      parentLabel: getParentLabel(i),
-      childLabel: firstChild ? getInstallmentLabel(firstChild) : null,
-      canCollapse: canCollapse(i),
-    }
-  }
-
   const cancelBlocked = Boolean(selectedContract) && (
     selectedContract.status === 'Cancelado' ||
     isContractQuitado(selectedContract.status, selectedContract.contractValue, selectedContract.amountReceived) ||
@@ -890,7 +757,12 @@ export default function ContasAReceberPage() {
 
   const receivableKpis = React.useMemo(() => {
     const active = contracts.filter(c => c.contract_status !== 'Cancelado' && c.contract_status !== 'Quitado')
-    const receivedSelected = installments.reduce((acc, i) => acc + Number(i.amountPaid || 0), 0)
+    // Árvore visível: recebido soma o pago de cada nó; saldo só da folha.
+    const visible = installments.filter((i: any) => isVisibleInstallment(i))
+    const receivedSelected = visible.reduce(
+      (acc, i) => acc + Math.min(Number(i.amountPaid || 0), Number(i.amount || 0)), 0)
+    const openSelected = visible.reduce(
+      (acc, i) => acc + getInstallmentBalance(i), 0)
     return {
       totalToReceive: active.reduce((acc, c) => acc + getContractReceivable(c), 0),
       totalOverdue: active
@@ -898,14 +770,11 @@ export default function ContasAReceberPage() {
       totalReceived: !selectedContract
         ? contracts.reduce((acc, c) => acc + Number(c.amount_received || 0), 0)
         : receivedSelected,
-      // O campo amountReceivable gravado no contrato vem da soma de parcelas
-      // em aberto e duplica a dívida em cadeias legadas sem vínculo (parcela
-      // estornada reaberta + residual quitada). Usar valor do contrato menos
-      // o efetivamente recebido evita essa duplicidade.
       totalOpen: !selectedContract
         ? active.reduce((acc, c) => acc + getContractReceivable(c), 0)
-        : Math.max(0, Number(selectedContract.contractValue || 0) - receivedSelected),
+        : openSelected,
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contracts, installments, selectedContract, todayBR])
 
   const openContract = (c: any) => {
@@ -918,8 +787,6 @@ export default function ContasAReceberPage() {
       contractValue: c.contract_value,
       amountReceived: c.amount_received,
       amountReceivable: getContractReceivable(c),
-      // Necessário para identificar a subparcela residual (numeração acima do
-      // total original de parcelas).
       installmentsCount: c.contracts?.installmentsCount ?? c.installmentsCount ?? null
     })
   }
@@ -951,12 +818,16 @@ export default function ContasAReceberPage() {
     thirtyDaysFromNow.setDate(today.getDate() + 30);
     const thirtyDaysStr = thirtyDaysFromNow.toISOString().split('T')[0];
 
-    // Recebido este mês
-    const { data: paymentsData } = await supabase
+    // Recebido este mês, escopado por environment + organization da sessão
+    const orgIdMetrics = getSessionOrganizationId()
+    let paymentsQuery = supabase
       .from('payments')
       .select('id, amount, payment_date, description, type, installment_id, reverses_payment_id')
+      .eq('environment', getAppEnv())
       .gte('payment_date', firstDayOfMonth)
       .lte('payment_date', todayStr);
+    if (orgIdMetrics) paymentsQuery = paymentsQuery.eq('organization_id', orgIdMetrics)
+    const { data: paymentsData } = await paymentsQuery;
     
     // Recebimento estornado não compõe o caixa: descarta a reversão e o
     // pagamento original que ela desfez. O filtro por descrição permanece
@@ -982,13 +853,20 @@ export default function ContasAReceberPage() {
     if (home) {
       setForecast30d(home.receitasPrevistas30d)
     } else {
-      const { data: installmentsData } = await supabase
+      let forecastQuery = supabase
         .from('installments')
-        .select('amount, amountPaid, status')
+        .select('id, contract_id, installmentNumber, amount, amountPaid, status, kind, type, is_excess, parent_installment_id, installment_path')
+        .eq('environment', getAppEnv())
         .gte('dueDate', todayStr)
         .lte('dueDate', thirtyDaysStr)
-        .in('status', ['Aberto', 'Parcial', 'Atrasada', 'Prorrogada', 'Estornado']);
-      setForecast30d(installmentsData?.reduce((acc: number, i: any) => acc + forecastInstallmentBalance(i), 0) || 0)
+        .in('status', ['Aberto', 'Aberta', 'Parcial', 'Atrasada', 'Atrasado', 'Prorrogada', 'Prorrogado', 'Estornado', 'Estornada']);
+      if (orgIdMetrics) forecastQuery = forecastQuery.eq('organization_id', orgIdMetrics)
+      const { data: installmentsData } = await forecastQuery;
+      const forecastRows = (installmentsData || [])
+        .filter((i: any) => isVisibleInstallment(i))
+      const balances = forecastInstallmentBalances(forecastRows)
+      setForecast30d(forecastRows.reduce(
+        (acc: number, i: any) => acc + (balances.get(Number(i.id)) || 0), 0))
     }
   }, []);
 
@@ -1041,43 +919,28 @@ export default function ContasAReceberPage() {
 
   const fetchInstallmentsForContract = React.useCallback(async (contractId: number) => {
     setLoading(true)
-    const { data, error } = await supabase
+    await awaitSessionReady()
+    const organizationId = getSessionOrganizationId()
+    let query = supabase
       .from('installments')
       .select(`*`)
       .eq('contract_id', contractId)
+      .eq('environment', getAppEnv())
+    if (organizationId) query = query.eq('organization_id', organizationId)
+    const { data, error } = await query
+      .order('dueDate', { ascending: true })
       .order('installmentNumber', { ascending: true })
 
     if (error) {
       toast.error('Erro ao buscar parcelas')
       console.error(error)
     } else {
-      // Ordem da árvore: raiz por número, filhas logo após a mãe
-      // (1, 1.1, 1.1.1, 2, 2.1, 3). Linhas sem path caem na ordem antiga por
-      // vencimento, dentro da mesma raiz — compatível com o legado.
-      const ordered = [...(data || [])].sort((a: any, b: any) => {
-        const rootA = getTreeRootNumber(a)
-        const rootB = getTreeRootNumber(b)
-        if (rootA !== rootB) return rootA - rootB
-
-        const pathA = String(a.installment_path || '').trim()
-        const pathB = String(b.installment_path || '').trim()
-        if (pathA || pathB) {
-          if (!pathA) return -1
-          if (!pathB) return 1
-          const byPath = comparePaths(pathA, pathB)
-          if (byPath !== 0) return byPath
-        }
-
-        const dueA = String(a.dueDate || '').slice(0, 10)
-        const dueB = String(b.dueDate || '').slice(0, 10)
-        if (dueA !== dueB) return dueA.localeCompare(dueB)
-        return Number(a.installmentNumber || 0) - Number(b.installmentNumber || 0)
-      })
-      // Reabsorvida não participa mais da dívida nem da árvore exibida.
-      const visible = ordered.filter(
-        (a: any) => String(a.status || '').toLowerCase() !== 'reabsorvida'
-      )
+      // Árvore residual inteira na ordem 1, 1.1, 1.1.1, 2...; só
+      // Reabsorvida/Cancelada(o) fora de tela, saldo, seleção e recibo.
+      const visible = sortInstallmentTree(
+        (data || []).filter((i: any) => isVisibleInstallment(i)))
       setInstallments(visible)
+      setSelectedInstallments((prev) => prev.filter((id) => visible.some((v: any) => v.id === id)))
       // Se a chave de detalhe estava ligada na ultima visita, reabre o painel.
       if (readDetailPref()) {
         setSelectedReceivable((prev: any) =>
@@ -1099,6 +962,19 @@ export default function ContasAReceberPage() {
       if (selectedContract?.id) fetchInstallmentsForContract(selectedContract.id)
     }
   }, [selectedContract, fetchInstallmentsForContract])
+
+  // Atualização de parcela sempre escopada por environment + organization.
+  const updateInstallmentScoped = async (id: any, payload: any) => {
+    await awaitSessionReady()
+    const organizationId = getSessionOrganizationId()
+    let query = supabase
+      .from('installments')
+      .update(payload)
+      .eq('id', id)
+      .eq('environment', getAppEnv())
+    if (organizationId) query = query.eq('organization_id', organizationId)
+    return query
+  }
 
   const batchCurrentInstallment =
     batchQueue.length > 0
@@ -1517,10 +1393,10 @@ export default function ContasAReceberPage() {
                       <input 
                         type="checkbox" 
                         className="rounded border-slate-300 text-blue-600 focus:ring-blue-500" 
-                        checked={installments.some(i => isBatchEligible(i.status)) && selectedInstallments.length === installments.filter(i => isBatchEligible(i.status)).length}
+                        checked={installments.some(i => isBatchEligible(i)) && selectedInstallments.length === installments.filter(i => isBatchEligible(i)).length}
                         onChange={(e) => {
                           if (e.target.checked) {
-                            setSelectedInstallments(installments.filter(i => isBatchEligible(i.status)).map(i => i.id))
+                            setSelectedInstallments(installments.filter(i => isBatchEligible(i)).map(i => i.id))
                           } else {
                             setSelectedInstallments([])
                           }
@@ -1574,10 +1450,12 @@ export default function ContasAReceberPage() {
                     <tr><td colSpan={8} className="p-4 text-center">Carregando...</td></tr>
                   ) : installments.map((i, index) => {
                     const { isLate, daysLate } = getInstallmentFlags(i)
-                    const { isResidual, isDesdobrada, isAtiva, hasChildren, depth, parentLabel, childLabel, canCollapse } = getInstallmentRole(i)
                     const label = getInstallmentLabel(i)
-                    const estornoBloqueado = hasChildren && !canCollapse
-                    const estornoComColapso = hasChildren && canCollapse
+                    const desdobrada = isDesdobrada(installments, i)
+                    const folha = desdobrada ? treeLeafFor(installments, i) : i
+                    const podeReceber = canReceiveInstallment(installments, i)
+                    const modoEstorno = reversalMode(installments, i)
+                    const isClosed = !podeReceber
 
                     return (
                     <motion.tr 
@@ -1592,52 +1470,20 @@ export default function ContasAReceberPage() {
                           type="checkbox" 
                           className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 disabled:opacity-50" 
                           checked={selectedInstallments.includes(i.id)} 
-                          disabled={!isBatchEligible(i.status)}
+                          disabled={!isBatchEligible(i)}
                           onChange={() => toggleSelection(i.id)} 
                         />
                       </td>
                       <td className="p-4 font-medium text-slate-900">
                         <div className="flex flex-col">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span
-                              className={cn(
-                                "inline-flex items-center rounded-lg border px-2 py-1 font-semibold",
-                                depth === 0
-                                  ? "bg-slate-100 border-slate-200 text-slate-700"
-                                  : hasChildren
-                                    ? "bg-white border-violet-200 text-violet-700"
-                                    : "bg-sky-50 border-sky-200 text-sky-700"
-                              )}
-                              style={{ marginLeft: depth * 16 }}
-                              title={depth > 0 ? `Caminho: ${label}` : undefined}
-                            >
-                              {depth > 0 && <span className="mr-1 text-slate-300">└</span>}
+                          <div className="flex items-center gap-2 flex-wrap"
+                            style={{ marginLeft: `${Math.min(3, installmentTreeDepth(i)) * 14}px` }}>
+                            <span className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 px-2 py-1 font-semibold text-slate-700">
                               {label}
                             </span>
-                            {isDesdobrada && (
-                              <span
-                                className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-violet-100 text-violet-700 border border-violet-200"
-                                title="Parcela com subparcela: o saldo foi transferido para a próxima"
-                              >
-                                Desdobrada
-                              </span>
-                            )}
-                            {isResidual && (
-                              <span
-                                className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-sky-100 text-sky-700 border border-sky-200"
-                                title="Subparcela residual gerada pelo desdobramento de uma parcela parcial"
-                              >
-                                Residual
-                              </span>
-                            )}
-                            {isAtiva && (
-                              <span
-                                className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-700 border border-emerald-200"
-                                title="Parcela ativa, sem desdobramento"
-                              >
-                                Ativa
-                              </span>
-                            )}
+                            <span className={cn("px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border", kindBadgeClass(i))}>
+                              {getInstallmentKindLabel(i)}
+                            </span>
                             {isLate && (
                               <span className={cn("px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider", daysLate > 30 ? "bg-rose-600 text-white" : "bg-rose-100 text-rose-700")}>
                                 {daysLate} dias atraso
@@ -1645,11 +1491,12 @@ export default function ContasAReceberPage() {
                             )}
                           </div>
                           <span className="mt-1 text-[10px] text-slate-400">
-                            {parentLabel
-                              ? `saldo da parcela ${parentLabel}`
-                              : contractInstallmentsCount > 0
-                                ? `parcela original ${i.installmentNumber} de ${contractInstallmentsCount}`
-                                : 'parcela original'}
+                            {desdobrada
+                              ? `Desdobrada · saldo na ${getInstallmentLabel(folha)}`
+                              : installmentKind(i) === 'honorarios' && contractInstallmentsCount > 0 &&
+                                !isResidualChildInstallment(i)
+                                ? `parcela ${label} de ${contractInstallmentsCount} — honorários`
+                                : getInstallmentKindLabel(i)}
                           </span>
                         </div>
                       </td>
@@ -1657,7 +1504,7 @@ export default function ContasAReceberPage() {
                         <div className="flex flex-col">
                           <span>{formatDate(i.dueDate)}</span>
                           {i.original_due_date && String(i.original_due_date).split('T')[0] !== String(i.dueDate).split('T')[0] && (
-                            <span className="text-[10px] text-amber-700" title={i.due_date_reason ? `Motivo: ${i.due_date_reason}` : 'Data prevista ajustada'}>
+                            <span className="text-[10px] text-amber-700" title={i.due_date_reason ? `Motivo: ${i.due_date_reason}` : 'Parcela prorrogada'}>
                               Original: {formatDate(i.original_due_date)}
                             </span>
                           )}
@@ -1666,21 +1513,12 @@ export default function ContasAReceberPage() {
                       <td className="p-4 text-slate-900 font-medium">{formatCurrency(i.amount, isVisible('receivable_installment_value'))}</td>
                       <td className="p-4 text-slate-600">{formatCurrency(i.amountPaid || 0, isVisible('receivable_installment_paid'))}</td>
                       <td className="p-4 text-emerald-600 font-bold">
-                        {isDesdobrada ? (
-                          <span className="text-slate-400 font-normal" title={childLabel ? `Saldo na ${childLabel}` : 'Saldo transferido para a parcela residual'}>
-                            —
-                            <span className="block text-[9px] font-medium text-slate-400">
-                              {childLabel ? `saldo na ${childLabel}` : 'saldo na residual'}
-                            </span>
-                          </span>
-                        ) : (
-                          formatCurrency(i.status === 'Quitado' ? 0 : (i.amount - (i.amountPaid || 0)), isVisible('receivable_installment_balance'))
-                        )}
+                        {formatCurrency(getInstallmentBalance(i), isVisible('receivable_installment_balance'))}
                       </td>
                       <td className="p-4">
                         <StatusPill
-                          status={i.status}
-                          label={formatInstallmentStatus(i.status)}
+                          status={desdobrada ? 'prorrogada' : i.status}
+                          label={desdobrada ? 'Desdobrada' : formatInstallmentStatus(i.status)}
                           muted={i.status?.toLowerCase() === 'cancelada'}
                         />
                       </td>
@@ -1689,7 +1527,7 @@ export default function ContasAReceberPage() {
                           slug="receivables.update"
                           type="button"
                           className={BTN_OUTLINE}
-                          disabled={i.status === 'Quitado' || i.status?.toLowerCase() === 'cancelada'}
+                          disabled={isClosed}
                           onClick={() => openReceiveModal(i)}
                         >
                           <CheckCircle2 size={13} /> Receber
@@ -1698,16 +1536,7 @@ export default function ContasAReceberPage() {
                           slug="receivables.update"
                           type="button"
                           className={BTN_OUTLINE}
-                          disabled={i.status === 'Quitado' || i.status?.toLowerCase() === 'cancelada'}
-                          onClick={() => openAdjustModal(i)}
-                        >
-                          <Calendar size={13} /> Ajustar previsão
-                        </BtnAcao>
-                        <BtnAcao
-                          slug="receivables.update"
-                          type="button"
-                          className={BTN_OUTLINE}
-                          disabled={i.status === 'Quitado' || i.status?.toLowerCase() === 'cancelada'}
+                          disabled={!canProrrogarInstallment(installments, i)}
                           onClick={() => openProrogueModal(i)}
                         >
                           <Clock size={13} /> Prorrogar
@@ -1716,16 +1545,15 @@ export default function ContasAReceberPage() {
                           slug="receivables.update"
                           type="button"
                           className={BTN_OUTLINE}
-                          disabled={(i.status !== 'Quitado' && i.status !== 'Parcial') || Number(i.amountPaid || 0) <= 0 || estornoBloqueado}
-                          title={estornoBloqueado
-                            ? 'Estorne as subparcelas com valor pago antes de desfazer o desdobramento'
-                            : estornoComColapso
-                              ? 'Desfaz o desdobramento e reabsorve as subparcelas'
-                              : undefined}
-                          onClick={() => estornoComColapso ? openCollapseModal(i) : openReverseModal(i)}
+                          disabled={modoEstorno !== 'estornar' && modoEstorno !== 'desfazer'}
+                          title={modoEstorno === 'desfazer'
+                            ? 'Desfazer o desdobramento deste nível, estornando o pagamento'
+                            : modoEstorno === 'bloqueado'
+                              ? 'Estorne primeiro o nível da folha, um por vez'
+                              : 'Estornar um pagamento desta parcela'}
+                          onClick={() => openReverseModal(i)}
                         >
-                          {estornoComColapso ? <GitMerge size={13} /> : <RotateCcw size={13} />}
-                          {estornoComColapso ? 'Desfazer desdobramento' : 'Estornar'}
+                          <RotateCcw size={13} /> {modoEstorno === 'desfazer' ? 'Desfazer desdobramento' : 'Estornar'}
                         </BtnAcao>
                         <BtnAcao
                           slug="receivables.read"
@@ -1758,13 +1586,16 @@ export default function ContasAReceberPage() {
                   <div className="p-4 sm:p-8 text-center text-sm text-slate-500">Nenhuma parcela encontrada.</div>
                 ) : installments.map((i, index) => {
                   const { isLate, daysLate } = getInstallmentFlags(i)
-                  const { isResidual, isDesdobrada, isAtiva, hasChildren, depth, parentLabel, childLabel, canCollapse } = getInstallmentRole(i)
                   const label = getInstallmentLabel(i)
-                  const isCancelled = i.status?.toLowerCase() === 'cancelada'
-                  // Quitado bloqueia ações, mas NÃO deve riscar a linha: parcela
-                  // quitada é concluída, não cancelada.
-                  const isClosed = i.status === 'Quitado' || isCancelled
-                  const canReverse = (i.status === 'Quitado' || i.status === 'Parcial') && Number(i.amountPaid || 0) > 0 && (!hasChildren || canCollapse)
+                  const isCancelled = ['cancelada', 'cancelado'].includes(String(i.status || '').toLowerCase())
+                  // Quitada/paga bloqueia receber, mas NÃO risca a linha:
+                  // parcela quitada é concluída, não cancelada.
+                  const desdobrada = isDesdobrada(installments, i)
+                  const folha = desdobrada ? treeLeafFor(installments, i) : i
+                  const podeReceber = canReceiveInstallment(installments, i)
+                  const modoEstorno = reversalMode(installments, i)
+                  const isClosed = !podeReceber || isCancelled
+                  const canReverse = modoEstorno === 'estornar' || modoEstorno === 'desfazer'
                   const contractCancelled = selectedContract.status?.toLowerCase() === 'cancelado'
 
                   return (
@@ -1775,82 +1606,37 @@ export default function ContasAReceberPage() {
                       transition={{ delay: index * 0.05 }}
                       className={cn("p-3.5 space-y-2.5 sm:p-4 sm:space-y-3", (contractCancelled || isCancelled) && "bg-rose-50 line-through text-slate-400")}
                     >
-                      {depth > 0 && (
-                        <div className="flex flex-wrap items-center gap-1 text-[10px] text-slate-400">
-                          <span>Parcela</span>
-                          {label.split('.').map((_, idx, arr) => (
-                            <React.Fragment key={idx}>
-                              {idx > 0 && <span>›</span>}
-                              <span className={idx === arr.length - 1 ? 'font-semibold text-violet-700' : ''}>
-                                {arr.slice(0, idx + 1).join('.')}
-                              </span>
-                            </React.Fragment>
-                          ))}
-                        </div>
-                      )}
                       <div className="flex justify-between items-start gap-3">
                         <label className="flex min-h-[44px] min-w-0 flex-1 items-center gap-3">
                           <input
                             type="checkbox"
                             className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 disabled:opacity-50 h-5 w-5 shrink-0"
                             checked={selectedInstallments.includes(i.id)}
-                            disabled={!isBatchEligible(i.status)}
+                            disabled={!isBatchEligible(i)}
                             onChange={() => toggleSelection(i.id)}
                           />
                           <span className="min-w-0">
                             <span className="font-semibold text-slate-900 flex flex-wrap items-center gap-2">
-                              <span
-                                className={cn(
-                                  "inline-flex items-center rounded-lg border px-2 py-1",
-                                  depth === 0
-                                    ? "bg-slate-100 border-slate-200 text-slate-700"
-                                    : hasChildren
-                                      ? "bg-white border-violet-200 text-violet-700"
-                                      : "bg-sky-50 border-sky-200 text-sky-700"
-                                )}
-                                style={{ marginLeft: depth * 12 }}
-                                title={depth > 0 ? `Caminho: ${label}` : undefined}
-                              >
-                                {depth > 0 && <span className="mr-1 text-slate-300">└</span>}
+                              <span className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 px-2 py-1 text-slate-700">
                                 {label}
                               </span>
-                              {isDesdobrada && (
-                                <span
-                                  className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-violet-100 text-violet-700 border border-violet-200"
-                                  title="Parcela com subparcela: o saldo foi transferido para a próxima"
-                                >
-                                  Desdobrada
-                                </span>
-                              )}
-                              {isResidual && (
-                                <span
-                                  className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-sky-100 text-sky-700 border border-sky-200"
-                                  title="Subparcela residual gerada pelo desdobramento de uma parcela parcial"
-                                >
-                                  Residual
-                                </span>
-                              )}
-                              {isAtiva && (
-                                <span
-                                  className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-700 border border-emerald-200"
-                                  title="Parcela ativa, sem desdobramento"
-                                >
-                                  Ativa
-                                </span>
-                              )}
+                              <span className={cn("px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border", kindBadgeClass(i))}>
+                                {getInstallmentKindLabel(i)}
+                              </span>
                             </span>
                             <span className="block mt-1 text-[10px] text-slate-400">
-                              {parentLabel
-                                ? `saldo da parcela ${parentLabel}`
-                                : contractInstallmentsCount > 0
-                                  ? `parcela original ${i.installmentNumber} de ${contractInstallmentsCount}`
-                                  : 'parcela original'}
+                              {desdobrada
+                                ? `Desdobrada · saldo na ${getInstallmentLabel(folha)}`
+                                : installmentKind(i) === 'honorarios' && contractInstallmentsCount > 0 &&
+                                  !isResidualChildInstallment(i)
+                                  ? `parcela ${label} de ${contractInstallmentsCount} — honorários`
+                                  : getInstallmentKindLabel(i)}
                             </span>
                           </span>
                         </label>
                         <StatusPill
-                          status={i.status}
-                          label={formatInstallmentStatus(i.status)}
+                          status={desdobrada ? 'prorrogada' : i.status}
+                          label={desdobrada ? 'Desdobrada' : formatInstallmentStatus(i.status)}
                           muted={i.status?.toLowerCase() === 'cancelada'}
                         />
                       </div>
@@ -1864,7 +1650,7 @@ export default function ContasAReceberPage() {
                           </span>
                         )}
                         {i.original_due_date && String(i.original_due_date).split('T')[0] !== String(i.dueDate).split('T')[0] && (
-                          <div className="text-[10px] text-amber-700 mt-1" title={i.due_date_reason ? `Motivo: ${i.due_date_reason}` : 'Data prevista ajustada'}>
+                          <div className="text-[10px] text-amber-700 mt-1" title={i.due_date_reason ? `Motivo: ${i.due_date_reason}` : 'Parcela prorrogada'}>
                             Original: {formatDate(i.original_due_date)}
                           </div>
                         )}
@@ -1897,16 +1683,7 @@ export default function ContasAReceberPage() {
                             </button>
                           </div>
                           <div className="font-bold text-emerald-600 break-words">
-                            {isDesdobrada ? (
-                              <span className="text-slate-400 font-normal" title={childLabel ? `Saldo na ${childLabel}` : 'Saldo transferido para a parcela residual'}>
-                                —
-                                <span className="block text-[9px] font-medium text-slate-400">
-                                  {childLabel ? `saldo na ${childLabel}` : 'saldo na residual'}
-                                </span>
-                              </span>
-                            ) : (
-                              formatCurrency(i.status === 'Quitado' ? 0 : (i.amount - (i.amountPaid || 0)), isVisible('receivable_installment_balance'))
-                            )}
+                            {formatCurrency(getInstallmentBalance(i), isVisible('receivable_installment_balance'))}
                           </div>
                         </div>
                       </div>
@@ -1923,14 +1700,7 @@ export default function ContasAReceberPage() {
                           slug="receivables.update"
                           type="button"
                           className={`${BTN_TILE_INFO} min-h-[44px]`}
-                          disabled={isClosed}
-                          onClick={() => openAdjustModal(i)}
-                        ><Calendar size={14} />Ajustar previsão</BtnAcao>
-                        <BtnAcao
-                          slug="receivables.update"
-                          type="button"
-                          className={`${BTN_TILE_INFO} min-h-[44px]`}
-                          disabled={isClosed}
+                          disabled={!canProrrogarInstallment(installments, i)}
                           onClick={() => openProrogueModal(i)}
                         ><Clock size={14} />Prorrogar</BtnAcao>
                         <BtnAcao
@@ -1938,13 +1708,13 @@ export default function ContasAReceberPage() {
                           type="button"
                           className={`${BTN_TILE_DANGER} min-h-[44px]`}
                           disabled={!canReverse}
-                          title={hasChildren && !canCollapse
-                            ? 'Estorne as subparcelas com valor pago antes de desfazer o desdobramento'
-                            : hasChildren && canCollapse
-                              ? 'Desfaz o desdobramento e reabsorve as subparcelas'
-                              : undefined}
-                          onClick={() => hasChildren && canCollapse ? openCollapseModal(i) : openReverseModal(i)}
-                        >{hasChildren && canCollapse ? <GitMerge size={14} /> : <RotateCcw size={14} />}{hasChildren && canCollapse ? 'Desfazer desdobramento' : 'Estornar'}</BtnAcao>
+                          title={modoEstorno === 'desfazer'
+                            ? 'Desfazer o desdobramento deste nível, estornando o pagamento'
+                            : modoEstorno === 'bloqueado'
+                              ? 'Estorne primeiro o nível da folha, um por vez'
+                              : 'Estornar um pagamento desta parcela'}
+                          onClick={() => openReverseModal(i)}
+                        ><RotateCcw size={14} />{modoEstorno === 'desfazer' ? 'Desfazer desdobramento' : 'Estornar'}</BtnAcao>
                         <DetailSwitch
                           checked={selectedReceivable?.id === i.id}
                           onToggle={() => toggleReceivableDetail(i)}
@@ -1968,23 +1738,30 @@ export default function ContasAReceberPage() {
             {selectedReceivable && (() => {
               const rec = installments.find((x: any) => x.id === selectedReceivable.id) || selectedReceivable
               const label = getInstallmentLabel(rec)
-              const { hasChildren, canCollapse } = getInstallmentRole(rec)
-              const isCancelled = rec.status?.toLowerCase() === 'cancelada'
-              const isClosed = rec.status === 'Quitado' || isCancelled
-              const canReverse = (rec.status === 'Quitado' || rec.status === 'Parcial') && Number(rec.amountPaid || 0) > 0 && (!hasChildren || canCollapse)
+              const isCancelled = ['cancelada', 'cancelado'].includes(String(rec.status || '').toLowerCase())
+              const desdobrada = isDesdobrada(installments, rec)
+              const folha = desdobrada ? treeLeafFor(installments, rec) : rec
+              const podeReceber = canReceiveInstallment(installments, rec)
+              const modoEstorno = reversalMode(installments, rec)
+              const isClosed = !podeReceber || isCancelled
+              const canReverse = modoEstorno === 'estornar' || modoEstorno === 'desfazer'
               const clientName = selectedContract?.clients?.name || 'Cliente não informado'
               const initials = clientName.split(' ').filter(Boolean).map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()
-              const balance = rec.status === 'Quitado' ? 0 : Math.max(0, Number(rec.amount || 0) - Number(rec.amountPaid || 0))
+              const balance = getInstallmentBalance(rec)
               const tituloReceiptData = buildTituloReceiptData(installments)
               const detailFields = [
                 { label: 'Cliente', value: clientName },
                 { label: 'Descrição', value: rec.description || `Parcela ${label}` },
+                { label: 'Tipo', value: getInstallmentKindLabel(rec) },
                 { label: 'Vencimento', value: rec.dueDate ? formatDate(rec.dueDate) : '-' },
                 { label: 'Valor', value: formatCurrency(Number(rec.amount || 0), isVisible('receivable_installment_value')) },
                 { label: 'Recebido', value: formatCurrency(Number(rec.amountPaid || 0), isVisible('receivable_installment_paid')) },
                 { label: 'A Receber', value: formatCurrency(balance, isVisible('receivable_installment_balance')) },
+                ...(desdobrada
+                  ? [{ label: 'Saldo na folha', value: `Parcela ${getInstallmentLabel(folha)} · ${formatCurrency(getInstallmentBalance(folha), isVisible('receivable_installment_balance'))}` }]
+                  : []),
                 { label: 'Forma', value: rec.paymentMethod || rec.payment_method || '-' },
-                { label: 'Status', value: formatInstallmentStatus(rec.status) },
+                { label: 'Status', value: desdobrada ? 'Desdobrada' : formatInstallmentStatus(rec.status) },
               ]
 
               return (
@@ -2000,7 +1777,8 @@ export default function ContasAReceberPage() {
                         <p className="truncate text-[11px] text-slate-500">{clientName}</p>
                       </div>
                     </div>
-                    <StatusPill status={rec.status} label={formatInstallmentStatus(rec.status)} muted={isCancelled} />
+                    <StatusPill status={desdobrada ? 'prorrogada' : rec.status}
+                      label={desdobrada ? 'Desdobrada' : formatInstallmentStatus(rec.status)} muted={isCancelled} />
                   </div>
 
                   <dl className="grid grid-cols-2 gap-x-3 gap-y-3 px-3.5 py-3.5 sm:gap-x-8 sm:gap-y-4 sm:px-5 sm:py-5">
@@ -2043,16 +1821,18 @@ export default function ContasAReceberPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => hasChildren && canCollapse ? openCollapseModal(rec) : openReverseModal(rec)}
+                      onClick={() => openReverseModal(rec)}
                       disabled={!canReverse}
+                      title={modoEstorno === 'bloqueado'
+                        ? 'Estorne primeiro o nível da folha, um por vez' : undefined}
                       className={BTN_DANGER_SOFT}
                     >
-                      <RotateCcw size={13} /> Estornar
+                      <RotateCcw size={13} /> {modoEstorno === 'desfazer' ? 'Desfazer desdobramento' : 'Estornar'}
                     </button>
                     <button
                       type="button"
                       onClick={() => openProrogueModal(rec)}
-                      disabled={isClosed}
+                      disabled={!canProrrogarInstallment(installments, rec)}
                       className={BTN_OUTLINE}
                     >
                       <Clock size={13} /> Prorrogar
@@ -2296,74 +2076,7 @@ export default function ContasAReceberPage() {
           )}
         </Modal>
 
-        <Modal isOpen={prorogueModalOpen} onClose={() => setProrogueModalOpen(false)} title="Prorrogar Parcela" className="max-w-2xl">
-          {activeInstallment && (
-            <div className="space-y-4">
-              <div className="rounded-2xl border border-[#e3e8f2] bg-slate-50/60 p-4">
-                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Parcela</p>
-                <p className="mt-1 text-sm font-bold text-slate-900">{getInstallmentLabel(activeInstallment)}</p>
-                <p className="mt-0.5 truncate text-sm text-slate-500">{selectedContract?.clients?.name}</p>
-                {activeInstallment.original_due_date && String(activeInstallment.original_due_date).split('T')[0] !== String(activeInstallment.dueDate || '').split('T')[0] && (
-                  <p className="mt-2 text-xs text-slate-500">Data original: {formatDate(activeInstallment.original_due_date)}</p>
-                )}
-              </div>
-              <FormSection title="Nova data" icon={<CalendarClock size={16} />}>
-                <div>
-                  <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Nova Data de Vencimento</label>
-                  <input type="date" value={prorogueDate} onChange={(e) => setProrogueDate(e.target.value)} className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10" />
-                </div>
-              </FormSection>
-              <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-nowrap items-center justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
-                <button
-                  type="button"
-                  onClick={() => setProrogueModalOpen(false)}
-                  className={`${BTN_SECONDARY} min-h-[44px] sm:min-h-0`}
-                >
-                  <X size={16} />
-                  Cancelar
-                </button>
-                <BtnAcao slug="receivables.update" type="button" className={`${BTN_PRIMARY_FOOTER} min-h-[44px] sm:min-h-0`} disabled={!prorogueDate} onClick={async () => {
-                const basePayload: any = {
-                  dueDate: prorogueDate,
-                  status: 'Prorrogada',
-                }
-                if (!activeInstallment.original_due_date) {
-                  basePayload.original_due_date = activeInstallment.dueDate
-                }
-                const fullPayload: any = {
-                  ...basePayload,
-                  due_date_adjusted_at: new Date().toISOString(),
-                  due_date_adjusted_by: user?.id ?? null,
-                  due_date_reason: 'Prorrogação de vencimento'
-                }
-                let { error } = await supabase
-                  .from('installments')
-                  .update(fullPayload)
-                  .eq('id', activeInstallment.id)
-                if (error) {
-                  // Fallback se colunas de auditoria do ajuste ainda não existirem no banco
-                  ({ error } = await supabase
-                    .from('installments')
-                    .update(basePayload)
-                    .eq('id', activeInstallment.id))
-                }
-                if (error) {
-                  toast.error(error?.message || 'Erro ao prorrogar parcela')
-                  console.error('Erro ao prorrogar parcela:', error)
-                } else {
-                  toast.success('Parcela prorrogada com sucesso!')
-                  setProrogueModalOpen(false)
-                  if (selectedContract?.id) fetchInstallmentsForContract(selectedContract.id)
-                  fetchContracts()
-                  fetchDashboardMetrics()
-                }
-              }}><Check size={16} /> Salvar</BtnAcao>
-              </div>
-            </div>
-          )}
-        </Modal>
-
-        <Modal isOpen={adjustModalOpen} onClose={() => setAdjustModalOpen(false)} title="Ajustar previsão de recebimento" className="max-w-2xl">
+        <Modal isOpen={prorogueModalOpen} onClose={() => setProrogueModalOpen(false)} title="Prorrogar parcela" className="max-w-2xl">
           {activeInstallment && (
             <div className="space-y-4">
               <div className="relative overflow-hidden rounded-2xl border border-[#e3e8f2] bg-slate-50/60 p-4">
@@ -2371,22 +2084,22 @@ export default function ContasAReceberPage() {
                 <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Parcela {getInstallmentLabel(activeInstallment)}</p>
                 <p className="mt-1 truncate text-sm font-bold text-slate-900">{selectedContract?.clients?.name}</p>
                 <div className="mt-3 space-y-1 text-sm">
-                  <p><span className="text-slate-500">Data prevista atual:</span> <strong className="text-slate-700">{formatDate(activeInstallment.dueDate)}</strong></p>
+                  <p><span className="text-slate-500">Vencimento atual:</span> <strong className="text-slate-700">{formatDate(activeInstallment.dueDate)}</strong></p>
                   {activeInstallment.original_due_date && (
                     <p><span className="text-slate-500">Data original:</span> <strong className="text-slate-700">{formatDate(activeInstallment.original_due_date)}</strong></p>
                   )}
                 </div>
               </div>
 
-              <FormSection title="Ajuste de previsão" icon={<CalendarClock size={16} />}>
+              <FormSection title="Prorrogação" icon={<CalendarClock size={16} />}>
               <div>
-                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Nova data prevista de recebimento *</label>
-                <input type="date" value={adjustDate} onChange={(e) => setAdjustDate(e.target.value)} className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10" />
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Nova data de vencimento *</label>
+                <input type="date" value={prorogueDate} onChange={(e) => setProrogueDate(e.target.value)} className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10" />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Motivo do ajuste *</label>
-                <select value={adjustReason} onChange={(e) => setAdjustReason(e.target.value)} className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10">
+                <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Motivo da prorrogação *</label>
+                <select value={prorogueReason} onChange={(e) => setProrogueReason(e.target.value)} className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10">
                   <option value="">Selecione...</option>
                   <option value="Decisão judicial sem data precisa">Decisão judicial sem data precisa</option>
                   <option value="Aguardando deferimento/agenda do INSS">Aguardando deferimento/agenda do INSS</option>
@@ -2399,7 +2112,7 @@ export default function ContasAReceberPage() {
 
               <div>
                 <label className="mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Observação (opcional)</label>
-                <textarea value={adjustNotes} onChange={(e) => setAdjustNotes(e.target.value)} rows={3} className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10" placeholder="Detalhes do ajuste, nº do despacho, informação do INSS etc." />
+                <textarea value={prorogueNotes} onChange={(e) => setProrogueNotes(e.target.value)} rows={3} className="min-h-[44px] w-full min-w-0 rounded-xl border border-[#e3e8f2] bg-white px-4 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10" placeholder="Detalhes da prorrogação, nº do despacho, informação do INSS etc." />
               </div>
               </FormSection>
 
@@ -2419,22 +2132,16 @@ export default function ContasAReceberPage() {
                         due_date_adjusted_by: user?.id ?? null,
                         due_date_reason: 'Restaurada data original'
                       }
-                      let { error } = await supabase
-                        .from('installments')
-                        .update(fullPayload)
-                        .eq('id', activeInstallment.id)
+                      let { error } = await updateInstallmentScoped(activeInstallment.id, fullPayload)
                       if (error) {
-                        ({ error } = await supabase
-                          .from('installments')
-                          .update(basePayload)
-                          .eq('id', activeInstallment.id))
+                        ({ error } = await updateInstallmentScoped(activeInstallment.id, basePayload))
                       }
                       if (error) {
                         toast.error(error?.message || 'Erro ao restaurar data original')
                         console.error('Erro ao restaurar data original:', error)
                       } else {
                         toast.success('Data original restaurada')
-                        setAdjustModalOpen(false)
+                        setProrogueModalOpen(false)
                         if (selectedContract?.id) fetchInstallmentsForContract(selectedContract.id)
                         fetchContracts()
                         fetchDashboardMetrics()
@@ -2446,7 +2153,7 @@ export default function ContasAReceberPage() {
                 )}
                 <button
                   type="button"
-                  onClick={() => setAdjustModalOpen(false)}
+                  onClick={() => setProrogueModalOpen(false)}
                   className={`${BTN_SECONDARY} min-h-[44px] sm:min-h-0`}
                 >
                   <X size={16} />
@@ -2456,11 +2163,11 @@ export default function ContasAReceberPage() {
                   slug="receivables.update"
                   type="button"
                   className={`${BTN_PRIMARY_FOOTER} min-h-[44px] sm:min-h-0`}
-                  disabled={!adjustDate || !adjustReason}
+                  disabled={!prorogueDate || !prorogueReason}
                   onClick={async () => {
-                    const reason = adjustNotes.trim() ? `${adjustReason} - ${adjustNotes.trim()}` : adjustReason
+                    const reason = prorogueNotes.trim() ? `${prorogueReason} - ${prorogueNotes.trim()}` : prorogueReason
                     const basePayload: any = {
-                      dueDate: adjustDate,
+                      dueDate: prorogueDate,
                     }
                     if (!activeInstallment.original_due_date) {
                       basePayload.original_due_date = activeInstallment.dueDate
@@ -2471,23 +2178,17 @@ export default function ContasAReceberPage() {
                       due_date_adjusted_by: user?.id ?? null,
                       due_date_reason: reason
                     }
-                    let { error } = await supabase
-                      .from('installments')
-                      .update(fullPayload)
-                      .eq('id', activeInstallment.id)
+                    let { error } = await updateInstallmentScoped(activeInstallment.id, fullPayload)
                     if (error) {
                       // Fallback se colunas de auditoria do ajuste ainda não existirem no banco
-                      ({ error } = await supabase
-                        .from('installments')
-                        .update(basePayload)
-                        .eq('id', activeInstallment.id))
+                      ({ error } = await updateInstallmentScoped(activeInstallment.id, basePayload))
                     }
                     if (error) {
-                      toast.error(error?.message || 'Erro ao ajustar previsão')
-                      console.error('Erro ao ajustar previsão:', error)
+                      toast.error(error?.message || 'Erro ao prorrogar parcela')
+                      console.error('Erro ao prorrogar parcela:', error)
                     } else {
-                      toast.success('Previsão de recebimento atualizada')
-                      setAdjustModalOpen(false)
+                      toast.success('Parcela prorrogada')
+                      setProrogueModalOpen(false)
                       if (selectedContract?.id) fetchInstallmentsForContract(selectedContract.id)
                       fetchContracts()
                       fetchDashboardMetrics()
@@ -2504,15 +2205,13 @@ export default function ContasAReceberPage() {
 
         {activeInstallment && (
           <ReverseInstallmentModal
-            key={`${activeInstallment.id}-${collapseMode ? 'colapso' : 'estorno'}-${reverseOpenToken}`}
+            key={`${activeInstallment.id}-estorno-${reverseOpenToken}`}
             isOpen={reverseModalOpen}
-            onClose={() => { setReverseModalOpen(false); setCollapseMode(false); setCollapseCount(0) }}
+            onClose={() => setReverseModalOpen(false)}
             installmentId={activeInstallment.id}
-            installmentLabel={getInstallmentLabel(activeInstallment)}
+            installmentLabel={`Parcela ${getInstallmentLabel(activeInstallment)} · ${getInstallmentKindLabel(activeInstallment)}`}
             clientName={selectedContract?.clients?.name}
             bankAccounts={bankAccounts}
-            collapseMode={collapseMode}
-            collapseCount={collapseCount}
             userId={user?.id || null}
             onSuccess={() => {
               if (selectedContract?.id) fetchInstallmentsForContract(selectedContract.id)
