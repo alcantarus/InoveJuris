@@ -28,11 +28,21 @@ describe('chaves de Documentos gerados e versões de modelo', () => {
       environment: 'test' as const,
       organizationId: LEGADO_GOOGLE_ORGS.test,
     }
+    // Organizações do Al: Acervo sempre legado (Homologação/Produção
+    // exatas, sem árvore duplicada), mesmo com as chaves ligadas.
     expect(documentosGeradosRoute(scope, envGerados(`test:${scope.organizationId}`)))
-      .toBe('tenant')
+      .toBe('legado')
     expect(modelosVersoesRoute(scope, envGerados(`test:${scope.organizationId}`)))
       .toBe('legado')
     expect(modelosVersoesRoute(scope, envModelos(`test:${scope.organizationId}`)))
+      .toBe('legado')
+    // Outro escritório: cada chave vale só na rotina dela.
+    const outro = { environment: 'test' as const, organizationId: 'outro-escritorio' }
+    expect(documentosGeradosRoute(outro, envGerados('test:outro-escritorio')))
+      .toBe('tenant')
+    expect(modelosVersoesRoute(outro, envGerados('test:outro-escritorio')))
+      .toBe('bloqueado')
+    expect(modelosVersoesRoute(outro, envModelos('test:outro-escritorio')))
       .toBe('tenant')
     expect(documentosGeradosRoute(
       { environment: 'production', organizationId: scope.organizationId },

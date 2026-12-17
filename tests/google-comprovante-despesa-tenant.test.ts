@@ -11,11 +11,11 @@ const env = (v?: string) =>
   ({ GOOGLE_TENANT_COMPROVANTE_DESPESA: v } as unknown as NodeJS.ProcessEnv)
 
 describe('chave do comprovante de despesa por tenant', () => {
-  it('tenant listado usa a conexão dele, por ambiente exato', () => {
+  it('organização do Al grava legado mesmo listada (Produção exata, sem duplicar)', () => {
     const e = env(`test:${LEGADO_GOOGLE_ORGS.test}`)
     expect(comprovanteDespesaRoute(
       { environment: 'test', organizationId: LEGADO_GOOGLE_ORGS.test }, e
-    )).toBe('tenant')
+    )).toBe('legado')
     // Mesma organização em produção não herda a chave de homologação.
     expect(comprovanteDespesaRoute(
       { environment: 'production', organizationId: LEGADO_GOOGLE_ORGS.test }, e

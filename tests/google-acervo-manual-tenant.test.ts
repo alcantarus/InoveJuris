@@ -3,19 +3,21 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   acervoManualDocType, acervoManualRoute, comprovanteDespesaRoute,
-  isGoogleTenantFileMarker, isLegacyGoogleRoutineFile, LEGADO_GOOGLE_ORGS,
+  documentosGeradosRoute, isGoogleTenantFileMarker,
+  isLegacyGoogleRoutineFile, LEGADO_GOOGLE_ORGS,
+  marketingAcervoRoute, modelosVersoesRoute,
 } from '@/lib/google/routine-switch'
-import { tenantAcervoSegments } from '@/lib/files/path'
+import { folderPath, tenantAcervoSegments } from '@/lib/files/path'
 
 const env = (v?: string) =>
   ({ GOOGLE_TENANT_ACERVO_MANUAL: v } as unknown as NodeJS.ProcessEnv)
 
 describe('chave do Acervo manual por tenant', () => {
-  it('tenant listado usa a conexão dele, por ambiente exato', () => {
+  it('organização do Al grava legado mesmo listada (Produção exata, sem duplicar)', () => {
     const e = env(`test:${LEGADO_GOOGLE_ORGS.test}`)
     expect(acervoManualRoute(
       { environment: 'test', organizationId: LEGADO_GOOGLE_ORGS.test }, e
-    )).toBe('tenant')
+    )).toBe('legado')
     expect(acervoManualRoute(
       { environment: 'production', organizationId: LEGADO_GOOGLE_ORGS.test }, e
     )).toBe('bloqueado')
@@ -41,8 +43,7 @@ describe('chave do Acervo manual por tenant', () => {
       GOOGLE_TENANT_ACERVO_MANUAL: `test:${LEGADO_GOOGLE_ORGS.test}`,
     } as unknown as NodeJS.ProcessEnv
     const scope = { environment: 'test' as const, organizationId: LEGADO_GOOGLE_ORGS.test }
-    expect(acervoManualRoute(scope, e)).toBe('tenant')
-    // Ligar o Acervo manual não liga o comprovante, e vice-versa.
+    expect(acervoManualRoute(scope, e)).toBe('legado')
     expect(comprovanteDespesaRoute(scope, e)).toBe('legado')
   })
 })
@@ -114,5 +115,74 @@ describe('rota de arquivos — Acervo manual migrado', () => {
     expect(byId).toContain('isGoogleTenantFileMarker(row.document_type)')
     expect(byId).toContain('isLegacyGoogleRoutineFile(row.document_type)')
     expect(byId).toContain('getGoogleAccessToken(scopeFromSessionContext(ctx))')
+  })
+})
+
+describe('todas as rotinas do Acervo voltam ao caminho que funcionava (Al)', () => {
+  it('manual, comprovante, Marketing, gerados e modelos: legado mesmo com chaves ligadas', () => {
+    const e = {
+      GOOGLE_TENANT_ACERVO_MANUAL:
+        `production:${LEGADO_GOOGLE_ORGS.production},test:${LEGADO_GOOGLE_ORGS.test}`,
+      GOOGLE_TENANT_COMPROVANTE_DESPESA:
+        `production:${LEGADO_GOOGLE_ORGS.production},test:${LEGADO_GOOGLE_ORGS.test}`,
+      GOOGLE_TENANT_DOCUMENTOS_GERADOS:
+        `production:${LEGADO_GOOGLE_ORGS.production},test:${LEGADO_GOOGLE_ORGS.test}`,
+      GOOGLE_TENANT_MODELOS_VERSOES:
+        `production:${LEGADO_GOOGLE_ORGS.production},test:${LEGADO_GOOGLE_ORGS.test}`,
+    } as unknown as NodeJS.ProcessEnv
+    for (const route of [
+      acervoManualRoute, comprovanteDespesaRoute, marketingAcervoRoute,
+      documentosGeradosRoute, modelosVersoesRoute,
+    ]) {
+      expect(route(
+        { environment: 'production', organizationId: LEGADO_GOOGLE_ORGS.production }, e
+      )).toBe('legado')
+      expect(route(
+        { environment: 'test', organizationId: LEGADO_GOOGLE_ORGS.test }, e
+      )).toBe('legado')
+    }
+  })
+
+  it('anexo de cliente cai em Produção/Clientes/<Cliente>/Anexos, nunca Produção (1)', () => {
+    expect(folderPath({
+      organizationName: 'Alcântara Advocacia',
+      organizationId: LEGADO_GOOGLE_ORGS.production,
+      environment: 'production',
+      module: 'clientes',
+      clientName: 'Maria Silva',
+      clientId: 42,
+    })).toEqual([
+      'Acervo', 'Alcântara Advocacia', 'Produção',
+      'Clientes', 'Maria Silva (42)', 'Anexos',
+    ])
+  })
+})
+
+describe('Marketing volta ao caminho que funcionava (organizações do Al)', () => {
+  it('produção e homologação do Al gravam legado mesmo com a chave tenant ligada', () => {
+    const e = env(
+      `production:${LEGADO_GOOGLE_ORGS.production},test:${LEGADO_GOOGLE_ORGS.test}`
+    )
+    expect(marketingAcervoRoute(
+      { environment: 'production', organizationId: LEGADO_GOOGLE_ORGS.production }, e
+    )).toBe('legado')
+    expect(marketingAcervoRoute(
+      { environment: 'test', organizationId: LEGADO_GOOGLE_ORGS.test }, e
+    )).toBe('legado')
+  })
+
+  it('outro escritório: tenant só com chave, senão bloqueado (nunca conta do Al)', () => {
+    const scope = { environment: 'production' as const, organizationId: 'outro-escritorio' }
+    expect(marketingAcervoRoute(scope, env('production:outro-escritorio'))).toBe('tenant')
+    expect(marketingAcervoRoute(scope, env())).toBe('bloqueado')
+  })
+
+  it('caminho legado do Marketing é o canônico Produção/Marketing', () => {
+    expect(folderPath({
+      organizationName: 'Alcântara Advocacia',
+      organizationId: LEGADO_GOOGLE_ORGS.production,
+      environment: 'production',
+      module: 'marketing',
+    })).toEqual(['Acervo', 'Alcântara Advocacia', 'Produção', 'Marketing'])
   })
 })

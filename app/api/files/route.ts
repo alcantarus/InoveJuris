@@ -23,7 +23,7 @@ import {
 import {
   ACERVO_MANUAL_PURPOSE, acervoManualDocType, acervoManualRoute,
   COMPROVANTE_DESPESA_DOC_TYPE_LEGADO, COMPROVANTE_DESPESA_DOC_TYPE_TENANT,
-  COMPROVANTE_DESPESA_PURPOSE, comprovanteDespesaRoute,
+  COMPROVANTE_DESPESA_PURPOSE, comprovanteDespesaRoute, marketingAcervoRoute,
   MSG_ACERVO_MANUAL_SEM_CONEXAO, MSG_COMPROVANTE_SEM_CONEXAO,
 } from '@/lib/google/routine-switch'
 
@@ -178,7 +178,9 @@ export async function POST(request: Request) {
     const rota = ehComprovanteDespesa
       ? comprovanteDespesaRoute(escopoRotina)
       : ehAcervoManual
-        ? acervoManualRoute(escopoRotina)
+        ? modulo === 'marketing'
+          ? marketingAcervoRoute(escopoRotina)
+          : acervoManualRoute(escopoRotina)
         : 'legado'
     const msgSemConexao = ehComprovanteDespesa
       ? MSG_COMPROVANTE_SEM_CONEXAO

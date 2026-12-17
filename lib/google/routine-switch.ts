@@ -14,14 +14,22 @@
  *   GOOGLE_TENANT_BACKUP=test:<organization_id>,production:<organization_id>
  *
  * Regras sem exceção:
- * - tenant listado usa SOMENTE a conexão Google dele (environment +
- *   organization_id da sessão); sem conexão, falha fechada;
- * - tenant não listado só usa o caminho legado se for uma das organizações
- *   do Al (reserva temporária do plano); qualquer outro escritório falha
- *   fechado — nunca grava na conta Google do Al;
- * - tirar o tenant da variável volta a rotina ao legado (só Al) sem deploy
- *   de código; arquivos já gravados na conexão nova continuam acessíveis
- *   pelo marcador no índice `files` (document_type), independente da chave.
+ * - ACERVO (manual/clientes, Marketing, comprovante, documentos gerados e
+ *   versões de modelo): nas organizações do Al grava SEMPRE pelo caminho
+ *   legado, que enxerga a árvore já existente
+ *   `Acervo/<organização>/Produção|Homologação/...`. A conexão nova
+ *   (drive.file) não vê pasta criada pelo cliente antigo e criava árvore
+ *   duplicada (`Produção (1)/...`) — simplificação pedida por Al em
+ *   2026-12-17: nome do ambiente exato, sem duplicar. As chaves
+ *   GOOGLE_TENANT_* do Acervo valem só para outro escritório;
+ * - outro escritório listado usa SOMENTE a conexão Google dele
+ *   (environment + organization_id da sessão); sem conexão ou sem chave,
+ *   falha fechada — nunca grava na conta Google do Al;
+ * - Backup não é Acervo e segue a chave própria (organizações do Al
+ *   listadas usam a conexão nova);
+ * - arquivos já gravados na conexão nova continuam acessíveis pelo
+ *   marcador no índice `files` (document_type), independente da rota de
+ *   gravação atual.
  */
 
 export type GoogleRoutineEnvironment = 'production' | 'test'
@@ -87,32 +95,54 @@ function googleRoutineRoute(
   return 'bloqueado'
 }
 
+/**
+ * Rota de gravação do Acervo: organizações do Al sempre no legado (que
+ * reaproveita `Produção`/`Homologação` já existentes, sem `Produção (1)`);
+ * outro escritório só na conexão própria dele, atrás da chave da rotina.
+ */
+function acervoRoute(
+  scope: GoogleRoutineScope,
+  valorChave: string | undefined
+): GoogleRoutineRoute {
+  if (LEGADO_GOOGLE_ORGS[scope.environment] === scope.organizationId) {
+    return 'legado'
+  }
+  return googleRoutineRoute(scope, valorChave)
+}
+
 export function comprovanteDespesaRoute(
   scope: GoogleRoutineScope,
   env: NodeJS.ProcessEnv = process.env
 ): ComprovanteDespesaRoute {
-  return googleRoutineRoute(scope, env.GOOGLE_TENANT_COMPROVANTE_DESPESA)
+  return acervoRoute(scope, env.GOOGLE_TENANT_COMPROVANTE_DESPESA)
 }
 
 export function acervoManualRoute(
   scope: GoogleRoutineScope,
   env: NodeJS.ProcessEnv = process.env
 ): GoogleRoutineRoute {
-  return googleRoutineRoute(scope, env.GOOGLE_TENANT_ACERVO_MANUAL)
+  return acervoRoute(scope, env.GOOGLE_TENANT_ACERVO_MANUAL)
+}
+
+export function marketingAcervoRoute(
+  scope: GoogleRoutineScope,
+  env: NodeJS.ProcessEnv = process.env
+): GoogleRoutineRoute {
+  return acervoRoute(scope, env.GOOGLE_TENANT_ACERVO_MANUAL)
 }
 
 export function documentosGeradosRoute(
   scope: GoogleRoutineScope,
   env: NodeJS.ProcessEnv = process.env
 ): GoogleRoutineRoute {
-  return googleRoutineRoute(scope, env.GOOGLE_TENANT_DOCUMENTOS_GERADOS)
+  return acervoRoute(scope, env.GOOGLE_TENANT_DOCUMENTOS_GERADOS)
 }
 
 export function modelosVersoesRoute(
   scope: GoogleRoutineScope,
   env: NodeJS.ProcessEnv = process.env
 ): GoogleRoutineRoute {
-  return googleRoutineRoute(scope, env.GOOGLE_TENANT_MODELOS_VERSOES)
+  return acervoRoute(scope, env.GOOGLE_TENANT_MODELOS_VERSOES)
 }
 
 export function backupRoute(
