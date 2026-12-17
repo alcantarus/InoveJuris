@@ -192,7 +192,7 @@ export function ContratosSynapse() {
         <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#6f83a0]">
           InoveJuris <span className="text-blue-600">/ Contratos</span>
         </div>
-        <h1 className="mt-1 text-[28px] font-extrabold tracking-tight text-[#16263f] sm:text-[30px]">
+        <h1 className="mt-1 text-[24px] font-extrabold tracking-tight text-[#16263f] sm:text-[30px]">
           Contratos
         </h1>
         <p className="mt-1 max-w-[640px] text-[13px] text-[#6f83a0]">
@@ -229,7 +229,7 @@ export function ContratosSynapse() {
         </Note>
       )}
 
-      <section className="rounded-3xl bg-gradient-to-r from-blue-600 to-cyan-500 p-5 text-white shadow-[0_6px_20px_rgba(20,35,70,.06)] sm:p-6">
+      <section className="rounded-3xl bg-gradient-to-r from-blue-600 to-cyan-500 p-4 text-white shadow-[0_6px_20px_rgba(20,35,70,.06)] sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="text-xl font-extrabold tracking-tight">Carteira de contratos</h2>
@@ -279,9 +279,9 @@ export function ContratosSynapse() {
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Alertas">
         {alerts.map((a) => (
           <button key={a.title} type="button" onClick={a.action}
-            className={`${CARD} relative overflow-hidden p-4 text-left transition hover:bg-[#f6faff]`}>
+            className={`${CARD} relative overflow-hidden p-3.5 text-left transition hover:bg-[#f6faff]`}>
             <span className={`absolute inset-x-0 top-0 h-[3px] ${a.tone}`} aria-hidden="true" />
-            <span className="block text-[22px] font-extrabold text-[#16263f]">{a.n}</span>
+            <span className="block text-[18px] font-extrabold text-[#16263f]">{a.n}</span>
             <span className="mt-0.5 block text-[12.5px] font-bold text-[#16263f]">{a.title}</span>
             <span className="block text-[11.5px] text-[#6f83a0]">{a.desc}</span>
           </button>

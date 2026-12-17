@@ -280,18 +280,18 @@ function AuroraMesh() {
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_12%_20%,rgba(8,47,73,.9),transparent_45%),linear-gradient(135deg,#04172e_0%,#062849_55%,#031528_100%)]" />
 
         {/* Painel de marca / mensagem institucional */}
-        <section className="relative z-10 flex min-h-[248px] w-full shrink-0 flex-col justify-center px-6 py-9 text-white sm:px-10 lg:min-h-dvh lg:w-[50%] lg:px-14 lg:py-16 xl:px-20">
+        <section className="relative z-10 flex min-h-[168px] w-full shrink-0 flex-col justify-center px-5 py-6 text-white sm:px-10 lg:min-h-dvh lg:w-[50%] lg:px-14 lg:py-16 xl:px-20">
           <AuroraMesh />
           <div className="relative z-10 mx-auto w-full max-w-md">
             <div className="flex items-center gap-3">
               <SynapseMark />
               <div className="leading-none">
-                <span className="block text-[26px] font-extrabold tracking-tight sm:text-[30px]">InoveJuris<sup className="ml-0.5 align-super text-[9px]">®</sup></span>
+                <span className="block text-[22px] font-extrabold tracking-tight sm:text-[30px]">InoveJuris<sup className="ml-0.5 align-super text-[9px]">®</sup></span>
                 <span className="mt-1.5 block text-[11px] font-semibold uppercase tracking-[0.42em] text-cyan-200">SYNAPSE</span>
               </div>
             </div>
 
-            <div className="mt-10 max-w-xs sm:mt-14 lg:mt-20">
+            <div className="mt-5 max-w-xs sm:mt-14 lg:mt-20">
               <p className="text-[10px] font-bold uppercase leading-[1.9] tracking-[0.22em] text-cyan-100/90 sm:text-[11px]">
                 A plataforma jurídica inteligente para a sua operação
               </p>
@@ -301,11 +301,11 @@ function AuroraMesh() {
         </section>
 
         {/* Painel claro amplo com borda esquerda curva (sem cartão isolado). */}
-        <section className="relative z-10 flex w-full flex-1 items-center justify-center rounded-t-[54px] bg-gradient-to-br from-[#f8fcff] via-[#eff6ff] to-[#e4f0fb] px-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-10 shadow-[0_-18px_60px_-30px_rgba(2,20,40,.65)] sm:px-10 sm:py-12 lg:-ml-[2rem] lg:min-h-dvh lg:w-[54%] lg:rounded-l-[136px] lg:rounded-tr-none lg:px-14 lg:py-16 xl:px-20">
+        <section className="relative z-10 flex w-full flex-1 items-center justify-center rounded-t-[36px] bg-gradient-to-br from-[#f8fcff] via-[#eff6ff] to-[#e4f0fb] px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 shadow-[0_-18px_60px_-30px_rgba(2,20,40,.65)] sm:px-10 sm:py-12 lg:-ml-[2rem] lg:min-h-dvh lg:w-[54%] lg:rounded-l-[136px] lg:rounded-tr-none lg:px-14 lg:py-16 xl:px-20">
           <div className="w-full max-w-[520px]">
-            <div aria-hidden="true" className="mb-7 h-1 w-14 rounded-full bg-cyan-500 shadow-[0_0_12px_rgba(6,182,212,.45)]" />
+            <div aria-hidden="true" className="mb-4 h-1 w-14 rounded-full bg-cyan-500 shadow-[0_0_12px_rgba(6,182,212,.45)]" />
 
-            <h2 className="text-[28px] font-extrabold leading-tight tracking-tight text-slate-900 sm:text-[34px]">
+            <h2 className="text-[24px] font-extrabold leading-tight tracking-tight text-slate-900 sm:text-[34px]">
               {loginStep === 'credentials' ? 'Acesse sua conta' : 'Selecione a empresa'}
             </h2>
             <p className="mt-2.5 max-w-md text-sm leading-relaxed text-slate-500">
@@ -457,7 +457,7 @@ function AuroraMesh() {
                   initial={{ opacity: 0, x: 16 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: -16 }}
-                  className="mt-8 space-y-3"
+                  className="mt-5 space-y-3"
                 >
                   {(() => {
                     const producao = organizations.filter((org) => !org.is_demo)
@@ -473,13 +473,13 @@ function AuroraMesh() {
                           aria-pressed={ativa}
                           aria-label={`${org.name} — ${org.is_demo ? 'Homologação' : 'Produção'}`}
                           className={cn(
-                            'flex min-h-[84px] w-full items-center gap-4 rounded-2xl border p-4 text-left shadow-sm transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-400/40',
+                            'flex min-h-[68px] w-full items-center gap-3 rounded-2xl border p-3 text-left shadow-sm transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-400/40',
                             ativa
                               ? 'border-cyan-500 bg-white ring-2 ring-cyan-300/50'
                               : 'border-slate-200 bg-white/90 hover:border-cyan-300 hover:shadow-md'
                           )}
                         >
-                          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-slate-100 text-blue-700" aria-hidden="true">
+                          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-blue-700" aria-hidden="true">
                             <BriefcaseBusiness size={21} />
                           </span>
                           <span className="min-w-0 flex-1">

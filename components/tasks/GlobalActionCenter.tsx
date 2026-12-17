@@ -109,7 +109,7 @@ export default function GlobalActionCenter() {
         slug="tasks.create"
         type="button"
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-[max(1rem,env(safe-area-inset-left))] grid h-14 w-14 place-items-center sm:left-auto sm:right-6 lg:bottom-6 bg-gradient-to-r from-blue-600 to-cyan-500 text-white rounded-full shadow-lg hover:from-blue-700 hover:to-cyan-600 transition-all z-50 group disabled:opacity-40 disabled:cursor-not-allowed"
+        className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-[max(0.75rem,env(safe-area-inset-left))] grid h-11 w-11 sm:h-14 sm:w-14 place-items-center sm:left-auto sm:right-6 lg:bottom-6 bg-gradient-to-r from-blue-600 to-cyan-500 text-white rounded-full shadow-lg hover:from-blue-700 hover:to-cyan-600 transition-all z-50 group disabled:opacity-40 disabled:cursor-not-allowed"
         title="Novo Compromisso"
       >
         <Plus size={24} className="group-hover:rotate-90 transition-transform" />

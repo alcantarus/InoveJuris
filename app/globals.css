@@ -599,3 +599,41 @@ img, svg, video, canvas {
     border-bottom: 1px solid #fdba74;
   }
 }
+
+/* ================= ESCALA MOBILE SYNAPSE (prints iPhone 2026-12-16) =================
+   Viewport já é device-width/initial-scale=1 (sem zoom forçado). O problema
+   era escala: fonte base 16px + respiro desktop faziam cards/fonte enormes
+   no iPhone. Abaixo de md, a escala tipográfica Synapse (corpo 12-14px) e o
+   espaçamento compactam via variáveis do Tailwind v4 — vale para TODAS as
+   telas sem reescrever classe por classe. Desktop/tablet largo intactos.
+   Toque continua >=44px (piso acima) e campo continua 16px (sem zoom iOS). */
+@media (max-width: 767px) {
+  :root {
+    --spacing: 0.21875rem;
+    --text-xs: 0.6875rem;
+    --text-xs--line-height: 1rem;
+    --text-sm: 0.8125rem;
+    --text-sm--line-height: 1.125rem;
+    --text-base: 0.875rem;
+    --text-base--line-height: 1.25rem;
+    --text-lg: 1rem;
+    --text-lg--line-height: 1.375rem;
+    --text-xl: 1.125rem;
+    --text-xl--line-height: 1.5rem;
+    --text-2xl: 1.3125rem;
+    --text-2xl--line-height: 1.625rem;
+    --text-3xl: 1.5rem;
+    --text-3xl--line-height: 1.875rem;
+    --text-4xl: 1.75rem;
+    --text-4xl--line-height: 2.125rem;
+    --text-5xl: 2rem;
+    --text-5xl--line-height: 2.375rem;
+  }
+  body { font-size: 14px; line-height: 1.45; }
+  /* Títulos arbitrários text-[28px]+ não encolhem pela variável: teto mobile. */
+  main h1 { font-size: min(1.5rem, 6.4vw) !important; line-height: 1.15 !important; }
+  [role='dialog'] h2 { font-size: min(1.375rem, 6vw) !important; line-height: 1.15 !important; }
+  /* Faixa de abas: primeira aba nunca nasce cortada; encaixe suave ao rolar. */
+  .ij-tabbar { scroll-padding-inline: 0.75rem; scroll-snap-type: x proximity; }
+  .ij-tabbar > * { scroll-snap-align: start; }
+}

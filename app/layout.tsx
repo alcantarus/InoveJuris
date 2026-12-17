@@ -61,6 +61,7 @@ export const viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
+  // Zoom do usuário nunca é bloqueado.
 }
 
 export const dynamic = 'force-dynamic';

@@ -215,7 +215,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
     <>
       {/* Mobile Header */}
       <div className={cn(
-        "lg:hidden fixed top-0 left-0 right-0 h-[calc(4rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] border-b z-50 flex items-center gap-2 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] justify-between transition-colors",
+        "lg:hidden fixed top-0 left-0 right-0 h-[calc(3.5rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] border-b z-50 flex items-center gap-2 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] justify-between transition-colors",
         isProduction ? "bg-white border-slate-200" : "bg-amber-50 border-amber-200"
       )}>
         <div className="flex min-w-0 items-center gap-2">
@@ -226,9 +226,9 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
             <Scale size={20} />
           </div>
           <div className="flex flex-col">
-            <span className="truncate font-bold text-lg text-slate-800 leading-none">InoveJuris</span>
+            <span className="truncate font-bold text-base text-slate-800 leading-none">InoveJuris</span>
             <span className={cn(
-              "text-[10px] font-bold uppercase tracking-tighter mt-0.5",
+              "whitespace-nowrap text-[9px] font-bold uppercase tracking-[0.08em] mt-0.5",
               isProduction ? "text-cyan-600" : "text-amber-600"
             )}>
               {envName}
@@ -290,7 +290,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
 
       {/* Sidebar Container */}
       <aside className={cn(
-        "fixed left-0 bottom-0 top-[calc(4rem+env(safe-area-inset-top))] w-[min(16rem,85vw)] bg-white border-r border-slate-200 z-40 transition-all duration-300 ease-in-out lg:top-0",
+        "fixed left-0 bottom-0 top-[calc(3.5rem+env(safe-area-inset-top))] w-[min(16rem,85vw)] bg-white border-r border-slate-200 z-40 transition-all duration-300 ease-in-out lg:top-0",
         // A gaveta do mobile sempre ocupa a largura cheia; o recolhimento vale
         // apenas no desktop.
         isOpen ? "lg:w-64" : "lg:w-20",
@@ -446,11 +446,11 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
               {/* Header */}
               <div className="relative shrink-0 overflow-hidden bg-gradient-to-r from-blue-600 to-cyan-500">
                 <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-white/50 sm:hidden" aria-hidden="true" />
-                <div className="relative z-10 flex items-center justify-between gap-3 px-5 py-6 sm:px-8 sm:py-8">
+                <div className="relative z-10 flex items-center justify-between gap-3 px-4 py-4 sm:px-8 sm:py-8">
                   <div className="flex min-w-0 items-center">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <h2 className="text-3xl font-extrabold leading-none tracking-tight text-white sm:text-4xl">
+                        <h2 className="text-2xl font-extrabold leading-none tracking-tight text-white sm:text-4xl">
                           Inove<span className="text-cyan-100">Juris</span>
                         </h2>
                         <span className="rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-bold tracking-wide text-white ring-1 ring-white/30">
@@ -478,7 +478,7 @@ export function Sidebar({ collapsed, onToggleCollapsed }: SidebarProps = {}) {
               </div>
 
               {/* Content */}
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#f3f7fb] p-4 sm:p-6">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#f3f7fb] p-3 sm:p-6">
                 {/* License */}
                 <div className="rounded-[18px] border border-[#e3e8f2] bg-white p-4 shadow-[0_10px_30px_-18px_rgba(20,35,70,.25)] sm:p-5">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

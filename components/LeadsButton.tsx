@@ -25,12 +25,12 @@ export function LeadsButton() {
     <Link
       href={canAccessLeads ? "/leads" : "#"}
       className={cn(
-        "fixed bottom-[max(5rem,calc(env(safe-area-inset-bottom)+4.5rem))] right-[max(1rem,env(safe-area-inset-right))] z-50 grid h-12 w-12 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 p-3 text-white shadow-lg shadow-blue-600/30 transition-all hover:scale-105 hover:brightness-110 sm:bottom-24 sm:right-6 sm:h-14 sm:w-14",
+        "fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] right-[max(0.75rem,env(safe-area-inset-right))] z-40 grid h-11 w-11 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 p-3 text-white shadow-lg shadow-blue-600/30 transition-all hover:scale-105 hover:brightness-110 sm:bottom-24 sm:right-6 sm:h-14 sm:w-14",
         !canAccessLeads && "opacity-50 pointer-events-none cursor-not-allowed grayscale"
       )}
       title={canAccessLeads ? "Gestão de Leads" : "Permissão negada"}
     >
-      <MessageSquare size={24} />
+      <MessageSquare size={20} />
     </Link>
   )
 }

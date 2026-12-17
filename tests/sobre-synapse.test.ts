@@ -33,7 +33,7 @@ describe('modal Sobre Synapse', () => {
   it('logomarca aparece uma vez, só em Licenciado para', () => {
     expect(about.match(/office_logo/g)).toHaveLength(1)
     expect(about.slice(0, about.indexOf('{/* Content */}'))).not.toContain('office_logo')
-    expect(about).toContain('text-3xl font-extrabold leading-none tracking-tight text-white sm:text-4xl')
+    expect(about).toContain('text-2xl font-extrabold leading-none tracking-tight text-white sm:text-4xl')
   })
 
   it('dados e links do suporte permanecem os mesmos', () => {
