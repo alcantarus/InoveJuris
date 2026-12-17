@@ -5,6 +5,7 @@ import {
   comprovanteDespesaRoute, LEGADO_GOOGLE_ORGS,
   parseGoogleTenantRoutineSwitch,
 } from '@/lib/google/routine-switch'
+import { organizationFolder, tenantAcervoSegments } from '@/lib/files/path'
 
 const env = (v?: string) =>
   ({ GOOGLE_TENANT_COMPROVANTE_DESPESA: v } as unknown as NodeJS.ProcessEnv)
@@ -50,6 +51,52 @@ describe('chave do comprovante de despesa por tenant', () => {
   })
 })
 
+describe('pasta do comprovante na conta do escritório', () => {
+  it('homologação usa nome da organização + Homologação, nunca test', () => {
+    expect(tenantAcervoSegments({
+      organizationName: 'Alcântara Advocacia',
+      organizationId: LEGADO_GOOGLE_ORGS.test,
+      environment: 'test',
+      module: 'contratos',
+      clientName: 'Maria Silva',
+      clientId: 42,
+    })).toEqual([
+      'Alcântara Advocacia (cf4c416b)',
+      'Homologação',
+      'Contratos',
+      'Maria Silva (42)',
+    ])
+  })
+
+  it('produção usa nome da organização + Produção', () => {
+    expect(tenantAcervoSegments({
+      organizationName: 'Alcântara Advocacia',
+      organizationId: LEGADO_GOOGLE_ORGS.production,
+      environment: 'production',
+      module: 'contratos',
+      clientName: 'Maria Silva',
+      clientId: 42,
+    })).toEqual([
+      'Alcântara Advocacia (eaf29983)',
+      'Produção',
+      'Contratos',
+      'Maria Silva (42)',
+    ])
+  })
+
+  it('nome limpo, homônima separada pelo trecho do id e sem nome legível', () => {
+    expect(organizationFolder(' Escritório / Central ', 'aaaaaaaa-bbbb'))
+      .toBe('Escritório - Central (aaaaaaaa)')
+    expect(organizationFolder('Escritório Central', 'bbbbbbbb-cccc'))
+      .toBe('Escritório Central (bbbbbbbb)')
+    expect(organizationFolder('', 'cccccccc-dddd'))
+      .toBe('Organização sem nome (cccccccc)')
+    expect(() => tenantAcervoSegments({
+      organizationName: 'X', organizationId: 'org-1', environment: 'staging',
+    })).toThrow('environment inválido')
+  })
+})
+
 describe('rota de arquivos — só o comprovante migra', () => {
   const route = readFileSync(join(process.cwd(), 'app/api/files/route.ts'), 'utf8')
   const byId = readFileSync(join(process.cwd(), 'app/api/files/[id]/route.ts'), 'utf8')
@@ -61,6 +108,9 @@ describe('rota de arquivos — só o comprovante migra', () => {
     expect(route).toContain('COMPROVANTE_DESPESA_DOC_TYPE_TENANT')
     expect(route).toContain('getGoogleAccessToken(scope)')
     expect(route).toContain("rota === 'bloqueado'")
+    expect(route).toContain(".select('id, name')")
+    expect(route).toContain('tenantAcervoSegments({')
+    expect(route).not.toContain('segmentos = [ctx.environment')
   })
 
   it('download/exclusão seguem o marcador e conferem ambiente', () => {

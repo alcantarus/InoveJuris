@@ -157,6 +157,7 @@ export const saveGeneratedToAcervo: SaveToAcervoFn = async (input) => {
   const admin = createServiceRoleClient()
   const token = await getAccessToken(config)
   const segments = folderPath({
+    organizationName: input.organizationName,
     organizationId: input.organizationId,
     environment: input.environment,
     module: 'documentos',

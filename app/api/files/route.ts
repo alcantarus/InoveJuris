@@ -11,7 +11,7 @@ import {
   getFileMetadata,
 } from '@/lib/files/drive'
 import {
-  clientFolder, folderPath, moduleFolder, safeFileName, sanitizeFileNameInput,
+  folderPath, safeFileName, sanitizeFileNameInput, tenantAcervoSegments,
 } from '@/lib/files/path'
 import {
   ensureDefaultGoogleFolders, getGoogleAccessToken, getGoogleConnectionStatus,
@@ -124,7 +124,7 @@ export async function POST(request: Request) {
     const admin = createServiceRoleClient()
     const { data: org, error: orgErr } = await admin
       .from('organizations')
-      .select('id')
+      .select('id, name')
       .eq('id', ctx.organizationId)
       .maybeSingle()
     if (orgErr || !org) return fail('Organização não encontrada.', 404)
@@ -149,7 +149,8 @@ export async function POST(request: Request) {
     // Tenant com a chave ligada grava SOMENTE na conta Google dele;
     // desligada, o legado só vale para as organizações do Al; outro
     // escritório falha fechado. As demais rotinas (Acervo, Documentos,
-    // Marketing) seguem no caminho atual, sem mudança nesta fase.
+    // Marketing) seguem na conta atual nesta fase, mas já gravam na
+    // mesma árvore legível organização/ambiente.
     let token: string
     let rootFolderId: string
     let segmentos: string[]
@@ -180,14 +181,23 @@ export async function POST(request: Request) {
         if (!status.acervoFolderId) return fail(MSG_COMPROVANTE_SEM_CONEXAO, 409)
         token = await getGoogleAccessToken(scope)
         rootFolderId = status.acervoFolderId
-        segmentos = [ctx.environment, moduleFolder(modulo)]
-        if (cliente) segmentos.push(clientFolder(cliente.name, cliente.id))
+        // Padrão único do Acervo: nome da organização (+ trecho curto do
+        // id contra homônimas) e ambiente legível. Nada de pasta "test".
+        segmentos = tenantAcervoSegments({
+          organizationName: typeof org.name === 'string' ? org.name : null,
+          organizationId: ctx.organizationId,
+          environment: ctx.environment,
+          module: modulo,
+          clientName: cliente?.name,
+          clientId: cliente?.id,
+        })
       } else {
         const config = driveConfigFromEnv()
         if (!config) return fail('Armazenamento no Drive não configurado.', 503)
         token = await getAccessToken(config)
         rootFolderId = config.rootFolderId
         segmentos = folderPath({
+          organizationName: typeof org.name === 'string' ? org.name : null,
           organizationId: ctx.organizationId,
           environment: ctx.environment,
           module: modulo,
@@ -201,6 +211,7 @@ export async function POST(request: Request) {
       token = await getAccessToken(config)
       rootFolderId = config.rootFolderId
       segmentos = folderPath({
+        organizationName: typeof org.name === 'string' ? org.name : null,
         organizationId: ctx.organizationId,
         environment: ctx.environment,
         module: modulo,
