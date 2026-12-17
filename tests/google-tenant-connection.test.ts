@@ -87,7 +87,7 @@ function linhaConectada(scope = scopeA, sub = 'sub-a', email = 'a@exemplo.com') 
     acervo_folder_id: 'pasta-acervo-a',
     acervo_folder_name: 'InoveJuris/Acervo',
     backup_folder_id: 'pasta-backup-a',
-    backup_folder_name: 'InoveJuris/Backup',
+    backup_folder_name: 'InoveJuris/Backups',
     status: 'connected',
     connected_by: 1,
     connected_at: '2026-12-17T00:00:00.000Z',
@@ -325,9 +325,15 @@ describe('conectar, trocar, testar, desconectar, pastas', () => {
     expect(row.acervo_folder_id).toBeNull()
   })
 
-  it('pastas padrão InoveJuris/Acervo e InoveJuris/Backup são criadas', async () => {
+  it('pastas padrão InoveJuris/Acervo e InoveJuris/Backups são criadas', async () => {
     const client = fakeClient()
-    client.rows.set(`test:${ORG_A}`, linhaConectada())
+    const linha = linhaConectada()
+    linha.acervo_folder_id = null
+    linha.acervo_folder_name = null
+    linha.backup_folder_id = null
+    linha.backup_folder_name = null
+    client.rows.set(`test:${ORG_A}`, linha)
+    const criadas: string[] = []
     let seq = 0
     const fetchFn = async (url: any, init: any) => {
       const u = String(url)
@@ -339,6 +345,7 @@ describe('conectar, trocar, testar, desconectar, pastas', () => {
       }
       if (u.includes('/drive/v3/files')) {
         seq += 1
+        criadas.push(JSON.parse(init.body).name)
         return jsonResponse({ id: `pasta-criada-${seq}`, name: 'x' })
       }
       throw new Error(`fetch inesperado: ${u}`)
@@ -347,10 +354,67 @@ describe('conectar, trocar, testar, desconectar, pastas', () => {
       client, env, fetchFn: fetchFn as any, audit: async () => undefined,
     })
     expect(status.acervoFolderName).toBe('InoveJuris/Acervo')
-    expect(status.backupFolderName).toBe('InoveJuris/Backup')
+    expect(status.backupFolderName).toBe('InoveJuris/Backups')
     expect(status.acervoFolderId).toBeTruthy()
     expect(status.backupFolderId).toBeTruthy()
     expect(status.acervoFolderId).not.toBe(status.backupFolderId)
+    expect(criadas).toContain('Backups')
+    expect(criadas).not.toContain('Backup')
+  })
+
+  it('preserva pasta escolhida e migra só o antigo padrão singular para Backups existente', async () => {
+    const client = fakeClient()
+    const linha = linhaConectada()
+    linha.acervo_folder_id = 'acervo-escolhido'
+    linha.acervo_folder_name = 'Acervo do escritório'
+    linha.backup_folder_id = 'backup-singular-antigo'
+    linha.backup_folder_name = 'InoveJuris/Backup'
+    client.rows.set(`test:${ORG_A}`, linha)
+    const fetchFn = async (url: any, init: any) => {
+      const u = decodeURIComponent(String(url))
+      if (u.includes('oauth2.googleapis.com/token')) {
+        return jsonResponse({ access_token: 'token-teste' })
+      }
+      if (u.includes('/drive/v3/files?') && (!init || init.method === 'GET')) {
+        if (u.includes("name = 'InoveJuris'")) return jsonResponse({ files: [{ id: 'raiz', name: 'InoveJuris' }] })
+        if (u.includes("name = 'Backups'")) return jsonResponse({ files: [{ id: 'backups-existente', name: 'Backups' }] })
+        return jsonResponse({ files: [] })
+      }
+      throw new Error(`não deveria criar pasta: ${u}`)
+    }
+    const status = await ensureDefaultGoogleFolders(scopeA, 1, {
+      client, env, fetchFn: fetchFn as any, audit: async () => undefined,
+    })
+    expect(status.acervoFolderId).toBe('acervo-escolhido')
+    expect(status.acervoFolderName).toBe('Acervo do escritório')
+    expect(status.backupFolderId).toBe('backups-existente')
+    expect(status.backupFolderName).toBe('InoveJuris/Backups')
+  })
+
+  it('usar padrão numa pasta não toca a outra escolhida', async () => {
+    const client = fakeClient()
+    const linha = linhaConectada()
+    linha.acervo_folder_id = 'acervo-escolhido'
+    linha.acervo_folder_name = 'Acervo do escritório'
+    linha.backup_folder_id = 'backup-escolhido'
+    linha.backup_folder_name = 'Backups do escritório'
+    client.rows.set(`test:${ORG_A}`, linha)
+    const fetchFn = async (url: any, init: any) => {
+      const u = decodeURIComponent(String(url))
+      if (u.includes('oauth2.googleapis.com/token')) return jsonResponse({ access_token: 'token-teste' })
+      if (u.includes('/drive/v3/files?') && (!init || init.method === 'GET')) {
+        if (u.includes("name = 'InoveJuris'")) return jsonResponse({ files: [{ id: 'raiz', name: 'InoveJuris' }] })
+        if (u.includes("name = 'Backups'")) return jsonResponse({ files: [{ id: 'backups-padrao', name: 'Backups' }] })
+        return jsonResponse({ files: [] })
+      }
+      throw new Error(`não deveria criar pasta: ${u}`)
+    }
+    const status = await ensureDefaultGoogleFolders(scopeA, 1, {
+      client, env, fetchFn: fetchFn as any, audit: async () => undefined,
+    }, 'backup')
+    expect(status.backupFolderId).toBe('backups-padrao')
+    expect(status.acervoFolderId).toBe('acervo-escolhido')
+    expect(status.acervoFolderName).toBe('Acervo do escritório')
   })
 
   it('URL de autorização: offline, consent e escopos mínimos', () => {

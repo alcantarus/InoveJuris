@@ -3,6 +3,7 @@
 // com fetch. Tudo roda no servidor; nenhuma credencial vai ao navegador.
 
 import { createSign } from 'node:crypto'
+import { organizationFolderCollision } from './path'
 
 export interface DriveConfig {
   clientEmail: string
@@ -134,13 +135,19 @@ async function driveJson(url: string, token: string, f: typeof fetch, init: Requ
   return json
 }
 
-/** Reaproveita a pasta se já existir com o mesmo nome sob o pai; senão cria. */
-export async function ensureFolder(
+interface DriveFolderRef {
+  id: string
+  name?: string
+  createdTime?: string
+  appProperties?: Record<string, string>
+}
+
+async function listFoldersByName(
   parentId: string,
   name: string,
   token: string,
   d?: Partial<DriveDeps>
-): Promise<string> {
+): Promise<DriveFolderRef[]> {
   const { fetch: f, apiUrl } = deps(d)
   const q = [
     "mimeType = 'application/vnd.google-apps.folder'",
@@ -149,17 +156,126 @@ export async function ensureFolder(
     'trashed = false',
   ].join(' and ')
   const found = await driveJson(
-    `${apiUrl}/files?q=${encodeURIComponent(q)}&fields=files(id,name)&spaces=drive&pageSize=1`,
+    `${apiUrl}/files?q=${encodeURIComponent(q)}&fields=files(id,name,createdTime,appProperties)&spaces=drive&pageSize=100&orderBy=createdTime`,
     token, f
   )
-  if (found?.files?.length) return String(found.files[0].id)
+  return Array.isArray(found?.files) ? found.files : []
+}
 
+async function createFolder(
+  parentId: string,
+  name: string,
+  token: string,
+  d?: Partial<DriveDeps>,
+  appProperties?: Record<string, string>
+): Promise<string> {
+  const { fetch: f, apiUrl } = deps(d)
   const created = await driveJson(`${apiUrl}/files?fields=id`, token, f, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, mimeType: 'application/vnd.google-apps.folder', parents: [parentId] }),
+    body: JSON.stringify({
+      name,
+      mimeType: 'application/vnd.google-apps.folder',
+      parents: [parentId],
+      ...(appProperties ? { appProperties } : {}),
+    }),
   })
   return String(created.id)
+}
+
+/** Reaproveita a pasta se já existir com o mesmo nome sob o pai; senão cria. */
+export async function ensureFolder(
+  parentId: string,
+  name: string,
+  token: string,
+  d?: Partial<DriveDeps>
+): Promise<string> {
+  const found = await listFoldersByName(parentId, name, token, d)
+  if (found.length) return String(found[0].id)
+  return createFolder(parentId, name, token, d)
+}
+
+export const ORGANIZATION_FOLDER_PROPERTY = 'inovejurisOrganizationId'
+
+/**
+ * Resolve a pasta da organização sem duplicar nome no Drive.
+ *
+ * 1. Pasta com o nome exato marcada para esta organização: reaproveita.
+ * 2. Pasta com o nome exato ainda sem marca (a que já existia, ex.:
+ *    `InoveJuris Demonstração`): reaproveita e marca com o organization_id
+ *    em appProperties, para a colisão futura ser comprovável.
+ * 3. Sem pasta com o nome exato: cria com o nome exato, já marcada.
+ * 4. Sufixo com trecho do id SOMENTE se toda pasta com o nome exato estiver
+ *    marcada como de outra organização na mesma conta.
+ *
+ * Arquivo já gravado numa pasta com sufixo de uma rodada anterior não é
+ * movido nem apagado: continua baixável pelo índice `files`
+ * (drive_file_id/drive_folder_id), não pelo caminho.
+ */
+export async function ensureOrganizationFolder(
+  parentId: string,
+  organizationName: string,
+  organizationId: string,
+  token: string,
+  d?: Partial<DriveDeps>
+): Promise<{ folderId: string; folderName: string; collision: boolean }> {
+  const marker = { [ORGANIZATION_FOLDER_PROPERTY]: organizationId }
+  const exact = await listFoldersByName(parentId, organizationName, token, d)
+  const own = exact.find(
+    (folder) => folder.appProperties?.[ORGANIZATION_FOLDER_PROPERTY] === organizationId
+  )
+  if (own) return { folderId: String(own.id), folderName: organizationName, collision: false }
+
+  const unmarked = exact.find(
+    (folder) => !folder.appProperties?.[ORGANIZATION_FOLDER_PROPERTY]
+  )
+  if (unmarked) {
+    // Adota a pasta existente. Marcar é o que prova a posse nas próximas
+    // gravações; se o Drive recusar a marcação (ex.: pasta fora do alcance
+    // de escrita do escopo), a pasta continua sendo reaproveitada — nunca
+    // nasce uma segunda com sufixo por causa disso.
+    const { fetch: f, apiUrl } = deps(d)
+    await driveJson(`${apiUrl}/files/${encodeURIComponent(String(unmarked.id))}?fields=id`, token, f, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ appProperties: marker }),
+    }).catch(() => undefined)
+    return { folderId: String(unmarked.id), folderName: organizationName, collision: false }
+  }
+
+  if (!exact.length) {
+    const folderId = await createFolder(parentId, organizationName, token, d, marker)
+    return { folderId, folderName: organizationName, collision: false }
+  }
+
+  // Colisão comprovada: o nome exato pertence a outra organização.
+  for (const idLength of [8, 12, 32]) {
+    const collisionName = organizationFolderCollision(organizationName, organizationId, idLength)
+    const candidates = await listFoldersByName(parentId, collisionName, token, d)
+    const ownCollision = candidates.find(
+      (folder) => folder.appProperties?.[ORGANIZATION_FOLDER_PROPERTY] === organizationId
+    )
+    if (ownCollision) {
+      return { folderId: String(ownCollision.id), folderName: collisionName, collision: true }
+    }
+    const freeCollision = candidates.find(
+      (folder) => !folder.appProperties?.[ORGANIZATION_FOLDER_PROPERTY]
+    )
+    if (freeCollision) {
+      return { folderId: String(freeCollision.id), folderName: collisionName, collision: true }
+    }
+    if (!candidates.length) {
+      const folderId = await createFolder(parentId, collisionName, token, d, marker)
+      return { folderId, folderName: collisionName, collision: true }
+    }
+  }
+  throw new Error('Acervo: não foi possível separar a pasta da organização no Drive.')
+}
+
+export interface EnsureFolderPathOptions {
+  /** Índice do segmento que é a pasta da organização dentro de `segments`. */
+  organizationSegmentIndex?: number
+  organizationId?: string
 }
 
 /** Garante a árvore inteira e devolve a pasta final. */
@@ -167,13 +283,25 @@ export async function ensureFolderPath(
   config: DriveConfig,
   segments: string[],
   token: string,
-  d?: Partial<DriveDeps>
+  d?: Partial<DriveDeps>,
+  options?: EnsureFolderPathOptions
 ): Promise<{ folderId: string; path: string }> {
   let parent = config.rootFolderId
-  for (const segment of segments) {
-    parent = await ensureFolder(parent, segment, token, d)
+  const resolved: string[] = []
+  for (let index = 0; index < segments.length; index += 1) {
+    const segment = segments[index]
+    if (options?.organizationId && options.organizationSegmentIndex === index) {
+      const organization = await ensureOrganizationFolder(
+        parent, segment, options.organizationId, token, d
+      )
+      parent = organization.folderId
+      resolved.push(organization.folderName)
+    } else {
+      parent = await ensureFolder(parent, segment, token, d)
+      resolved.push(segment)
+    }
   }
-  return { folderId: parent, path: segments.join('/') }
+  return { folderId: parent, path: resolved.join('/') }
 }
 
 /**

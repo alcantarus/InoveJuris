@@ -18,7 +18,7 @@ describe('padrão único de gravação no Acervo', () => {
     expect(folderPath(base)).toEqual(['Acervo', ...tenantAcervoSegments(base)])
     expect(folderPath(base)).toEqual([
       'Acervo',
-      'Alcântara Advocacia (cf4c416b)',
+      'Alcântara Advocacia',
       'Homologação',
       'Documentos',
       'Maria Silva (7)',
@@ -39,6 +39,10 @@ describe('padrão único de gravação no Acervo', () => {
         expect(chamada, arquivo).toContain('organizationName:')
       }
       expect(fonte, arquivo).not.toContain("segmentos = [ctx.environment")
+      // Sem a identidade da organização, a resolução da pasta não sabe
+      // reaproveitar a existente nem provar colisão: sufixo voltaria.
+      expect(fonte, arquivo).toContain('organizationSegmentIndex:')
+      expect(fonte, arquivo).toContain('organizationId:')
     }
   })
 
@@ -51,5 +55,70 @@ describe('padrão único de gravação no Acervo', () => {
     expect(modelo).toContain('downloadFromDrive(file.drive_file_id, token)')
     expect(modelo).toContain('file.organization_id !== input.organizationId')
     expect(modelo).toContain('file.environment !== input.environment')
+  })
+})
+
+describe('árvore completa do Drive: Acervo e Backups', () => {
+  it('Backups é plural em integração, Backup web, agente local e tela', () => {
+    const fontes = [
+      'lib/google/connection.ts',
+      'lib/google-drive.ts',
+      'components/settings/GoogleIntegrationSection.tsx',
+      'components/settings/BackupCenterTab.tsx',
+    ]
+    for (const arquivo of fontes) {
+      const fonte = read(arquivo)
+      expect(fonte, arquivo).toContain('InoveJuris/Backups')
+      expect(fonte, arquivo).not.toContain("findOrCreateFolder(scope, 'Backup'")
+    }
+    // O singular só pode aparecer como reconhecimento do padrão antigo
+    // a migrar, nunca como pasta nova criada.
+    const conexao = read('lib/google/connection.ts')
+    expect(conexao).toContain("escolhida.name === 'InoveJuris/Backup'")
+    expect(conexao).toContain("nome: 'Backups'")
+  })
+
+  it('módulos do Acervo têm nome legível e Documentos tem Modelos', () => {
+    for (const modulo of ['clientes', 'documentos', 'marketing', 'contratos']) {
+      const caminho = folderPath({
+        organizationName: 'Alcântara Advocacia',
+        organizationId: 'cf4c416b-f28b-4c1e-b4dc-a5f723f09ecd',
+        environment: 'production',
+        module: modulo,
+      })
+      expect(caminho.slice(0, 3)).toEqual([
+        'Acervo',
+        'Alcântara Advocacia',
+        'Produção',
+      ])
+      expect(caminho[3]).toBe(modulo[0].toUpperCase() + modulo.slice(1))
+    }
+    expect(read('lib/documents/template-versions.ts')).toContain("'Modelos'")
+  })
+
+  it('templates de Marketing gravam no Acervo, Supabase só é reserva', () => {
+    // MarketingTab sobe a arte com uploadStorageFile('marketing'); o
+    // storage-client manda ao Acervo (módulo marketing) e só cai no
+    // Supabase Storage quando o Drive não está configurado (503).
+    const cliente = read('lib/storage-client.ts')
+    expect(cliente).toContain("marketing: 'marketing'")
+    expect(cliente).toContain('uploadAoAcervo')
+    expect(cliente).toContain('Acervo primeiro; Supabase quando o Drive não está configurado')
+    expect(read('components/settings/MarketingTab.tsx')).toContain("uploadStorageFile('marketing'")
+    // Sem cliente: a arte cai direto na pasta Marketing do ambiente.
+    expect(folderPath({
+      organizationName: 'Alcântara Advocacia',
+      organizationId: 'eaf29983-1998-40a4-bd07-03ea09b4adfa',
+      environment: 'production',
+      module: 'marketing',
+    })).toEqual(['Acervo', 'Alcântara Advocacia', 'Produção', 'Marketing'])
+    // A tela de Armazenamento mostra a árvore canônica, sem subpastas inventadas.
+    const tela = read('components/settings/StorageTab.tsx')
+    for (const nome of ['Produção', 'Homologação', 'Marketing', 'Backups']) {
+      expect(tela).toContain(nome)
+    }
+    for (const inventada of ['Artes', 'Campanhas', 'Materiais', 'Gerados', 'Assinados']) {
+      expect(tela).not.toContain(`nome: '${inventada}'`)
+    }
   })
 })

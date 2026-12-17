@@ -111,7 +111,10 @@ export const saveTemplateFileToAcervo: SaveTemplateFileFn = async (input) => {
     }),
     'Modelos',
   ]
-  const { folderId } = await ensureFolderPath(config, segments, token)
+  const { folderId } = await ensureFolderPath(config, segments, token, undefined, {
+    organizationSegmentIndex: 1,
+    organizationId: input.organizationId,
+  })
   const fileName = `${sanitizeSegment(input.templateName, 90)} - v${input.version}.docx`
   const uploaded = await uploadToDrive(
     { folderId, name: fileName, mime: DOCX_MIME, buffer: input.buffer },

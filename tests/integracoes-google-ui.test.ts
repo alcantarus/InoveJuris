@@ -76,7 +76,7 @@ describe('integrações Google — UI', () => {
       'Acervo dos clientes',
       'Backup do sistema',
       'Meu Drive › InoveJuris › Acervo',
-      'Meu Drive › InoveJuris › Backup',
+      'Meu Drive › InoveJuris › Backups',
       'Abrir no Drive',
       'Usar pasta padrão',
       'Alterar pasta',

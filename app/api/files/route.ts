@@ -181,8 +181,9 @@ export async function POST(request: Request) {
         if (!status.acervoFolderId) return fail(MSG_COMPROVANTE_SEM_CONEXAO, 409)
         token = await getGoogleAccessToken(scope)
         rootFolderId = status.acervoFolderId
-        // Padrão único do Acervo: nome da organização (+ trecho curto do
-        // id contra homônimas) e ambiente legível. Nada de pasta "test".
+        // Padrão único do Acervo: nome exato da organização e ambiente
+        // legível. Nada de pasta "test" nem de sufixo com id sem colisão
+        // comprovada com outra organização na mesma conta.
         segmentos = tenantAcervoSegments({
           organizationName: typeof org.name === 'string' ? org.name : null,
           organizationId: ctx.organizationId,
@@ -231,7 +232,19 @@ export async function POST(request: Request) {
       // Id gerado no servidor: o cliente não escolhe o registro nem o caminho.
       const fileId = randomUUID()
       const finalName = safeFileName(nome, fileId)
-      const { folderId } = await ensureFolderPath({ clientEmail: '', privateKey: '', rootFolderId }, segmentos, token)
+      const { folderId } = await ensureFolderPath(
+        { clientEmail: '', privateKey: '', rootFolderId },
+        segmentos,
+        token,
+        undefined,
+        {
+          // Na conta do escritório a raiz já é a pasta Acervo (organização
+          // é o 1º segmento); na legada a raiz é InoveJuris e Acervo vem
+          // antes da organização.
+          organizationSegmentIndex: storageRoute === 'tenant' ? 0 : 1,
+          organizationId: ctx.organizationId,
+        }
+      )
       const uploadUrl = await createResumableSession(
         {
           folderId, name: finalName, mime, size,

@@ -29,29 +29,31 @@ interface NoPasta {
   filhos?: NoPasta[]
 }
 
+const MODULOS_ACERVO: NoPasta[] = [
+  { nome: 'Clientes', tom: 'mod', filhos: [{ nome: 'Cliente (ID)' }] },
+  { nome: 'Documentos', tom: 'mod', filhos: [{ nome: 'Cliente (ID)' }, { nome: 'Modelos' }] },
+  { nome: 'Contratos', tom: 'mod', filhos: [{ nome: 'Cliente (ID)' }] },
+  // Templates/imagens de Marketing (artes dos cards) gravam aqui pelo
+  // uploadStorageFile('marketing') -> /api/files, módulo marketing.
+  { nome: 'Marketing', tom: 'mod' },
+]
+
+const AMBIENTES_ACERVO: NoPasta[] = [
+  { nome: 'Produção', filhos: MODULOS_ACERVO },
+  { nome: 'Homologação', filhos: MODULOS_ACERVO },
+]
+
 const ARVORE: NoPasta[] = [
   {
-    nome: 'Acervo', contagem: 2,
+    nome: 'InoveJuris',
     filhos: [
       {
-        nome: 'Alcantara Advocacia', tom: 'org', contagem: 3,
+        nome: 'Acervo',
         filhos: [
-          {
-            nome: 'Clientes', tom: 'mod', contagem: 1,
-            filhos: [{ nome: 'Cliente (ID)', contagem: 1, filhos: [{ nome: 'Procurações' }, { nome: 'Contratos' }, { nome: 'Outros' }] }],
-          },
-          { nome: 'Marketing', tom: 'mod', contagem: 3, filhos: [{ nome: 'Artes' }, { nome: 'Campanhas' }, { nome: 'Materiais' }] },
-          { nome: 'Documentos', tom: 'mod', contagem: 3, filhos: [{ nome: 'Modelos' }, { nome: 'Gerados' }, { nome: 'Assinados' }] },
+          { nome: 'Nome da organização', tom: 'org', filhos: AMBIENTES_ACERVO },
         ],
       },
-      {
-        nome: 'InoveJuris Demonstração', tom: 'org', contagem: 3,
-        filhos: [
-          { nome: 'Clientes', tom: 'mod' },
-          { nome: 'Marketing', tom: 'mod' },
-          { nome: 'Documentos', tom: 'mod' },
-        ],
-      },
+      { nome: 'Backups' },
     ],
   },
 ]
@@ -115,18 +117,20 @@ export function StorageTab() {
   // cuida da própria casa.
   const arvoreVisivel: NoPasta[] = status?.organization
     ? [{
-        nome: 'Acervo',
-        filhos: [{
-          nome: status.organization.name,
-          tom: 'org',
-          filhos: ARVORE[0]?.filhos?.find((f) => f.nome === status.organization?.name)?.filhos || [
-            { nome: 'Clientes', tom: 'mod' },
-            { nome: 'Marketing', tom: 'mod' },
-            { nome: 'Documentos', tom: 'mod' },
-          ],
-        }],
+        nome: 'InoveJuris',
+        filhos: [
+          {
+            nome: 'Acervo',
+            filhos: [{
+              nome: status.organization.name,
+              tom: 'org',
+              filhos: AMBIENTES_ACERVO,
+            }],
+          },
+          { nome: 'Backups' },
+        ],
       }]
-    : []
+    : ARVORE
 
   return (
     <div className="space-y-4">
@@ -186,13 +190,13 @@ export function StorageTab() {
           <h3 className="text-sm font-bold text-slate-900">Onde cada arquivo fica</h3>
           <div className="mt-3 overflow-hidden rounded-xl border border-[#eef3fa] bg-white">
             <div className="flex items-center gap-2 border-b border-[#eef3fa] bg-[#f9fbfe] px-3 py-2 text-[11px] font-semibold text-slate-500">
-              <span className="font-bold text-slate-700">Acervo</span><span>/ InoveJuris</span>
+              <span className="font-bold text-slate-700">InoveJuris</span><span>/ Acervo e Backups</span>
             </div>
             <div className="max-h-[300px] overflow-auto p-1.5">
               {arvoreVisivel.map((no) => <Pasta key={no.nome} no={no} nivel={0} />)}
             </div>
           </div>
-          <p className="mt-2 text-[11px] text-slate-500">A Demonstração é uma organização única, irmã das demais. Não há nível de ambiente: a organização já define o ambiente.</p>
+          <p className="mt-2 text-[11px] text-slate-500">Produção e Homologação nunca dividem pasta. Templates de Marketing ficam em Marketing; backup fica fora do Acervo, em Backups.</p>
         </div>
 
         <div className="rounded-2xl border border-[#e3e8f2] bg-white p-3.5 sm:p-5">

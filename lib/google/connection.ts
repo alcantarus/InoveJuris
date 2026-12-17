@@ -115,7 +115,7 @@ export function googleFolderPublic(
   kind: 'acervo' | 'backup'
 ): GoogleFolderPublic | null {
   if (!id) return null
-  const padrao = kind === 'acervo' ? 'InoveJuris/Acervo' : 'InoveJuris/Backup'
+  const padrao = kind === 'acervo' ? 'InoveJuris/Acervo' : 'InoveJuris/Backups'
   const rotulo = name || padrao
   return {
     id,
@@ -1030,28 +1030,47 @@ async function findOrCreateFolder(
 
 /**
  * Pastas padrão criadas pelo app na conta do escritório:
- * InoveJuris/Acervo e InoveJuris/Backup (escopo drive.file enxerga o
- * que o próprio app criou). Idempotente: reaproveita as que já existem.
+ * InoveJuris/Acervo e InoveJuris/Backups (plural, o nome histórico da
+ * pasta de backup; escopo drive.file enxerga o que o próprio app criou).
+ * Idempotente: reaproveita as que já existem — inclusive uma Backups já
+ * existente na conta. Pasta escolhida pelo escritório é preservada: sem
+ * `onlyKind`, só preenche o que falta (e migra o antigo padrão singular
+ * InoveJuris/Backup para Backups, sem apagar a pasta antiga); com
+ * `onlyKind`, só aquela pasta volta ao padrão e a outra não é tocada.
  */
 export async function ensureDefaultGoogleFolders(
   scopeInput: GoogleTenantScope,
   actorId: number,
-  deps: GoogleConnectionDeps = {}
+  deps: GoogleConnectionDeps = {},
+  onlyKind?: 'acervo' | 'backup'
 ): Promise<GoogleConnectionPublic> {
   const scope = assertScope(scopeInput)
+  const atual = await getGoogleConnectionStatus(scope, deps)
+  const padroes = {
+    acervo: { nome: 'Acervo', caminho: 'InoveJuris/Acervo' },
+    backup: { nome: 'Backups', caminho: 'InoveJuris/Backups' },
+  } as const
+  const escolhidas = {
+    acervo: { id: atual.acervoFolderId, name: atual.acervoFolderName },
+    backup: { id: atual.backupFolderId, name: atual.backupFolderName },
+  }
+  const alvos = (['acervo', 'backup'] as const).filter((kind) => {
+    if (onlyKind) return kind === onlyKind
+    const escolhida = escolhidas[kind]
+    if (!escolhida.id) return true
+    // Antigo padrão singular: aponta para Backups. Qualquer outra pasta
+    // já escolhida fica exatamente como está.
+    return kind === 'backup' && escolhida.name === 'InoveJuris/Backup'
+  })
+  if (alvos.length === 0) return atual
   const root = await findOrCreateFolder(scope, 'InoveJuris', null, deps)
-  const acervo = await findOrCreateFolder(scope, 'Acervo', root.id, deps)
-  const backup = await findOrCreateFolder(scope, 'Backup', root.id, deps)
-  await updateRow(
-    scope,
-    {
-      acervo_folder_id: acervo.id,
-      acervo_folder_name: 'InoveJuris/Acervo',
-      backup_folder_id: backup.id,
-      backup_folder_name: 'InoveJuris/Backup',
-    },
-    deps
-  )
+  const patch: Record<string, unknown> = {}
+  for (const kind of alvos) {
+    const pasta = await findOrCreateFolder(scope, padroes[kind].nome, root.id, deps)
+    patch[`${kind}_folder_id`] = pasta.id
+    patch[`${kind}_folder_name`] = padroes[kind].caminho
+  }
+  await updateRow(scope, patch, deps)
   await audit(deps, {
     action: 'GOOGLE_TENANT_FOLDERS',
     resource: GOOGLE_TENANT_TABLE,
@@ -1059,7 +1078,7 @@ export async function ensureDefaultGoogleFolders(
     environment: scope.environment,
     organizationId: scope.organizationId,
     ok: true,
-    meta: { padrao: true },
+    meta: { padrao: true, kinds: alvos },
   })
   return getGoogleConnectionStatus(scope, deps)
 }

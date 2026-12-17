@@ -48,8 +48,9 @@ export async function GET() {
 
 /**
  * Define as pastas no servidor. Contrato da tela:
- * - { action: 'ensure-default' }: cria/reaproveita InoveJuris/Acervo e
- *   InoveJuris/Backup na conta conectada (criadas pelo app, drive.file);
+ * - { action: 'ensure-default', kind? }: cria/reaproveita
+ *   InoveJuris/Acervo e InoveJuris/Backups (plural) na conta conectada;
+ *   com kind, só aquela pasta volta ao padrão e a outra escolhida fica;
  * - { acervoFolderId?, backupFolderId? }: aponta pastas existentes,
  *   conferidas no Drive da conta conectada antes de gravar (id puro ou
  *   link do Drive colado).
@@ -86,8 +87,10 @@ export async function POST(request: Request) {
       extrairIdPastaDrive(body?.backupFolderId) ??
       (body?.kind === 'backup' ? idLegado ?? undefined : undefined)
 
+    const kindPadrao =
+      body?.kind === 'acervo' || body?.kind === 'backup' ? body.kind : undefined
     const status = querPadrao
-      ? await ensureDefaultGoogleFolders(scope, ctx.userId)
+      ? await ensureDefaultGoogleFolders(scope, ctx.userId, {}, kindPadrao)
       : await setGoogleFolders(
           scope,
           {

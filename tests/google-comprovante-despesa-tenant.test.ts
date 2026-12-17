@@ -5,7 +5,7 @@ import {
   comprovanteDespesaRoute, LEGADO_GOOGLE_ORGS,
   parseGoogleTenantRoutineSwitch,
 } from '@/lib/google/routine-switch'
-import { organizationFolder, tenantAcervoSegments } from '@/lib/files/path'
+import { organizationFolder, organizationFolderCollision, tenantAcervoSegments } from '@/lib/files/path'
 
 const env = (v?: string) =>
   ({ GOOGLE_TENANT_COMPROVANTE_DESPESA: v } as unknown as NodeJS.ProcessEnv)
@@ -61,7 +61,7 @@ describe('pasta do comprovante na conta do escritório', () => {
       clientName: 'Maria Silva',
       clientId: 42,
     })).toEqual([
-      'Alcântara Advocacia (cf4c416b)',
+      'Alcântara Advocacia',
       'Homologação',
       'Contratos',
       'Maria Silva (42)',
@@ -77,20 +77,24 @@ describe('pasta do comprovante na conta do escritório', () => {
       clientName: 'Maria Silva',
       clientId: 42,
     })).toEqual([
-      'Alcântara Advocacia (eaf29983)',
+      'Alcântara Advocacia',
       'Produção',
       'Contratos',
       'Maria Silva (42)',
     ])
   })
 
-  it('nome limpo, homônima separada pelo trecho do id e sem nome legível', () => {
+  it('nome exato sem sufixo; sufixo só no desempate de colisão comprovada', () => {
     expect(organizationFolder(' Escritório / Central ', 'aaaaaaaa-bbbb'))
-      .toBe('Escritório - Central (aaaaaaaa)')
+      .toBe('Escritório - Central')
+    // Homônimas têm o mesmo nome canônico: quem separa é a marca da pasta
+    // no Drive, não um sufixo preventivo no caminho.
     expect(organizationFolder('Escritório Central', 'bbbbbbbb-cccc'))
-      .toBe('Escritório Central (bbbbbbbb)')
+      .toBe('Escritório Central')
     expect(organizationFolder('', 'cccccccc-dddd'))
-      .toBe('Organização sem nome (cccccccc)')
+      .toBe('Organização sem nome')
+    expect(organizationFolderCollision('Escritório Central', 'bbbbbbbb-cccc'))
+      .toBe('Escritório Central (bbbbbbbb)')
     expect(() => tenantAcervoSegments({
       organizationName: 'X', organizationId: 'org-1', environment: 'staging',
     })).toThrow('environment inválido')

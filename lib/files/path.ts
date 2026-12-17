@@ -35,22 +35,42 @@ export function clientFolder(name: string, clientId: number | string): string {
   return `${sanitizeSegment(name, 70)} (${sanitizeSegment(String(clientId), 20)})`
 }
 
+function validarOrganizationId(organizationId: string): string {
+  const id = String(organizationId ?? '').trim()
+  if (!/^[A-Za-z0-9][A-Za-z0-9-]{0,63}$/.test(id)) {
+    throw new Error('Acervo: organization_id inválido para montar a pasta da organização.')
+  }
+  return id
+}
+
 /**
- * Pasta legível da organização na conta Google do próprio escritório.
- * O nome é o que a pessoa vê; o trecho curto do id evita misturar duas
- * organizações homônimas se a mesma conta Google for conectada a ambas.
+ * Pasta canônica da organização: somente o nome exato (limpo para o Drive),
+ * sem trecho de id. Se já existir `Acervo/InoveJuris Demonstração`, ela é
+ * reaproveitada; criar também `InoveJuris Demonstração (cf4c416b)` duplicaria
+ * a organização aos olhos de quem usa o Drive.
  */
 export function organizationFolder(
   name: string | null | undefined,
   organizationId: string
 ): string {
-  const id = String(organizationId ?? '').trim()
-  if (!/^[A-Za-z0-9][A-Za-z0-9-]{0,63}$/.test(id)) {
-    throw new Error('Acervo: organization_id inválido para montar a pasta da organização.')
-  }
+  validarOrganizationId(organizationId)
   const nome = sanitizeSegment(String(name ?? ''), 70)
-  const legivel = nome === 'sem-nome' ? 'Organização sem nome' : nome
-  return `${legivel} (${id.slice(0, 8)})`
+  return nome === 'sem-nome' ? 'Organização sem nome' : nome
+}
+
+/**
+ * Nome de desempate, usado somente quando a pasta com o nome exato já existe
+ * na mesma conta e está comprovadamente marcada como de OUTRA organização.
+ * Nunca é o caminho canônico nem nasce por precaução.
+ */
+export function organizationFolderCollision(
+  name: string | null | undefined,
+  organizationId: string,
+  idLength = 8
+): string {
+  const id = validarOrganizationId(organizationId)
+  const trecho = id.replace(/-/g, '').slice(0, Math.max(8, idLength))
+  return `${organizationFolder(name, id)} (${trecho})`
 }
 
 /** Rótulo legível do ambiente; código interno nunca vira nome de pasta. */
@@ -90,10 +110,12 @@ export function tenantAcervoSegments(parts: {
 /**
  * Caminho canônico de TODA gravação nova no Acervo, na conta legada ou na
  * conta do escritório:
- * `Acervo/<Nome da organização (trecho do id)>/Produção|Homologação/...`.
+ * `Acervo/<Nome da organização>/Produção|Homologação/...`.
  *
- * O nome é o que a pessoa reconhece no Drive; o trecho curto do id separa
- * organizações homônimas e o ambiente legível separa produção de
+ * O nome exato é o que a pessoa reconhece no Drive e a pasta existente com
+ * esse nome é reaproveitada. Trecho de id só aparece no desempate de uma
+ * colisão comprovada com outra organização na mesma conta (ver
+ * `ensureOrganizationFolder`). O ambiente legível separa produção de
  * homologação. Nunca gravar pasta com organization_id cru nem com os
  * códigos internos `production`/`test`.
  *

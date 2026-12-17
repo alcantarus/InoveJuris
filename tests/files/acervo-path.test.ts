@@ -14,10 +14,10 @@ describe('padrão legível de pastas do Acervo', () => {
         clientName: 'Maria Silva',
         clientId: 7,
       })
-    ).toEqual(['Acervo', 'Escritório Demo (11111111)', 'Produção', 'Documentos', 'Maria Silva (7)'])
+    ).toEqual(['Acervo', 'Escritório Demo', 'Produção', 'Documentos', 'Maria Silva (7)'])
     expect(
       folderPath({ organizationName: 'Escritório Demo', organizationId: ORG, environment: 'test', module: 'documentos' })
-    ).toEqual(['Acervo', 'Escritório Demo (11111111)', 'Homologação', 'Documentos'])
+    ).toEqual(['Acervo', 'Escritório Demo', 'Homologação', 'Documentos'])
   })
 
   it('produção e homologação da mesma org não dividem pasta', () => {

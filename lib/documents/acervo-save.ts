@@ -164,7 +164,10 @@ export const saveGeneratedToAcervo: SaveToAcervoFn = async (input) => {
     clientName: input.clientName,
     clientId: input.clientId,
   })
-  const { folderId } = await ensureFolderPath(config, segments, token)
+  const { folderId } = await ensureFolderPath(config, segments, token, undefined, {
+    organizationSegmentIndex: 1,
+    organizationId: input.organizationId,
+  })
 
   const uploaded = await uploadToDrive(
     { folderId, name: input.fileName, mime: input.mime, buffer: input.buffer },

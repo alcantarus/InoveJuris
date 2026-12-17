@@ -122,7 +122,8 @@ describe('disconnect e folders: mesmo contrato dos dois lados', () => {
   })
 
   it('pastas: padrão e custom no formato do servidor, com tolerância legada', () => {
-    expect(secao).toContain("{ action: 'ensure-default' }")
+    expect(secao).toContain("action: 'ensure-default'")
+    expect(secao).toContain("kind: meta.kind")
     expect(secao).toContain("'acervoFolderId' : 'backupFolderId'")
     expect(secao).not.toContain("mode: 'default'")
     expect(foldersRoute).toContain("body?.action === 'ensure-default'")

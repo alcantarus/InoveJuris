@@ -104,7 +104,7 @@ const PASTAS: { kind: TipoPasta; titulo: string; descricao: string; padrao: stri
     kind: 'backup',
     titulo: 'Backup do sistema',
     descricao: 'Cópia dos dados deste escritório.',
-    padrao: 'Meu Drive › InoveJuris › Backup',
+    padrao: 'Meu Drive › InoveJuris › Backups',
   },
 ];
 
@@ -157,7 +157,7 @@ function normalizarPasta(valor: unknown): PastaGoogle | undefined {
       p.is_default === true ||
       p.default === true ||
       name === 'InoveJuris/Acervo' ||
-      name === 'InoveJuris/Backup',
+      name === 'InoveJuris/Backups',
   };
 }
 
@@ -880,7 +880,7 @@ export function GoogleIntegrationSection() {
                                 type="button"
                                 disabled={acao !== null}
                                 onClick={() =>
-                                  void salvarPasta(meta.kind, { action: 'ensure-default' })
+                                  void salvarPasta(meta.kind, { action: 'ensure-default', kind: meta.kind })
                                 }
                                 className={`${BTN_OUTLINE} ${TOQUE} w-full min-[480px]:w-auto`}
                               >
@@ -1143,7 +1143,10 @@ export function GoogleIntegrationSection() {
               type="button"
               disabled={acao !== null}
               onClick={() =>
-                void salvarPasta(pastaEditandoMeta.kind, { action: 'ensure-default' })
+                void salvarPasta(pastaEditandoMeta.kind, {
+                    action: 'ensure-default',
+                    kind: pastaEditandoMeta.kind,
+                  })
               }
               className={`${BTN_OUTLINE} ${TOQUE} w-full justify-start text-left`}
             >
