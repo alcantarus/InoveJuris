@@ -167,6 +167,7 @@ export async function uploadReceiptToAcervo(input: {
     body: JSON.stringify({
       action: 'upload_session',
       module: 'contratos',
+      purpose: 'comprovante_despesa',
       name: file.name,
       mime: file.type || 'application/octet-stream',
       size: file.size,
@@ -203,6 +204,8 @@ export async function uploadReceiptToAcervo(input: {
     body: JSON.stringify({
       action: 'complete',
       module: 'contratos',
+      purpose: 'comprovante_despesa',
+      storage_route: session.storage_route,
       file_id: session.file_id,
       drive_file_id: driveFile.id,
       folder_id: session.folder_id,

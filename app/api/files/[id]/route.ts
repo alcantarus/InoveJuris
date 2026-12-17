@@ -3,6 +3,13 @@ import { authErrorResponse, requireSessionContext, serverCan } from '@/lib/serve
 import { createServiceRoleClient } from '@/lib/supabase-service'
 import { UUID_RE } from '@/lib/multiarea'
 import { driveConfigFromEnv, downloadFromDrive, getAccessToken, trashOnDrive } from '@/lib/files/drive'
+import {
+  getGoogleAccessToken, GoogleConnectionError, scopeFromSessionContext,
+} from '@/lib/google/connection'
+import {
+  COMPROVANTE_DESPESA_DOC_TYPE_TENANT, LEGADO_GOOGLE_ORGS,
+  MSG_COMPROVANTE_SEM_CONEXAO,
+} from '@/lib/google/routine-switch'
 
 export const runtime = 'nodejs'
 
@@ -11,6 +18,7 @@ interface FileRow {
   organization_id: string
   environment: string
   module: string
+  document_type: string | null
   name: string
   mime: string
   size: number
@@ -23,6 +31,7 @@ const MODULE_PERMISSION: Record<string, string> = {
   clientes: 'clients',
   documentos: 'documents',
   marketing: 'documents',
+  contratos: 'contracts',
 }
 
 function fail(error: string, status = 400) {
@@ -79,7 +88,7 @@ async function carregarAutorizado(
   const admin = createServiceRoleClient()
   const { data, error } = await admin
     .from('files')
-    .select('id, organization_id, environment, module, name, mime, size, drive_file_id, drive_folder_id, status')
+    .select('id, organization_id, environment, module, document_type, name, mime, size, drive_file_id, drive_folder_id, status')
     .eq('id', id)
     .maybeSingle()
   if (error) return fail('Não foi possível consultar o arquivo.', 500)
@@ -89,6 +98,7 @@ async function carregarAutorizado(
   // O contexto operacional é a organização da sessão: não há vazamento entre
   // organizações nem por id adivinhado.
   if (row.organization_id !== ctx.organizationId) return fail('Arquivo não encontrado.', 404)
+  if (row.environment !== ctx.environment) return fail('Arquivo não encontrado.', 404)
   if (row.status !== 'active') return fail('Arquivo não está disponível.', 410)
 
   const perm = permissionFor(row.module, action)
@@ -97,16 +107,39 @@ async function carregarAutorizado(
   return { ctx, row }
 }
 
+/**
+ * Token certo para ESTE arquivo: comprovante gravado na conta do
+ * escritório (marcador no índice) usa a conexão do tenant, mesmo se a
+ * chave de migração voltar ao legado depois. Comprovante legado só é
+ * acessível nas organizações do Al. Demais módulos: caminho atual.
+ */
+async function tokenDoArquivo(
+  ctx: Awaited<ReturnType<typeof requireSessionContext>>,
+  row: FileRow
+): Promise<string | NextResponse> {
+  if (row.document_type === COMPROVANTE_DESPESA_DOC_TYPE_TENANT) {
+    return getGoogleAccessToken(scopeFromSessionContext(ctx))
+  }
+  if (
+    row.module === 'contratos' &&
+    LEGADO_GOOGLE_ORGS[row.environment as 'production' | 'test'] !== row.organization_id
+  ) {
+    return fail(MSG_COMPROVANTE_SEM_CONEXAO, 409)
+  }
+  const config = driveConfigFromEnv()
+  if (!config) return fail('Armazenamento no Drive não configurado.', 503)
+  return getAccessToken(config)
+}
+
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params
     const result = await carregarAutorizado(id, 'read')
     if (result instanceof NextResponse) return result
-    const { row } = result
+    const { ctx, row } = result
 
-    const config = driveConfigFromEnv()
-    if (!config) return fail('Armazenamento no Drive não configurado.', 503)
-    const token = await getAccessToken(config)
+    const token = await tokenDoArquivo(ctx, row)
+    if (token instanceof NextResponse) return token
     const range = request.headers.get('range') || undefined
     const driveRes = await downloadFromDrive(row.drive_file_id, token, range)
 
@@ -126,6 +159,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   } catch (error) {
     const authResponse = authErrorResponse(error)
     if (authResponse) return authResponse
+    if (error instanceof GoogleConnectionError) return fail(error.message, error.status)
     console.error('[files/get]', error instanceof Error ? error.message : 'erro')
     return fail('Falha ao baixar o arquivo.', 500)
   }
@@ -138,9 +172,8 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
     if (result instanceof NextResponse) return result
     const { ctx, row } = result
 
-    const config = driveConfigFromEnv()
-    if (!config) return fail('Armazenamento no Drive não configurado.', 503)
-    const token = await getAccessToken(config)
+    const token = await tokenDoArquivo(ctx, row)
+    if (token instanceof NextResponse) return token
 
     // Primeiro a lixeira do Drive (reversível por 30 dias), depois o índice.
     await trashOnDrive(row.drive_file_id, token)
@@ -153,6 +186,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
       .update({ status: 'deleted', deleted_at: new Date().toISOString() })
       .eq('id', row.id)
       .eq('organization_id', ctx.organizationId)
+      .eq('environment', ctx.environment)
       .eq('status', 'active')
     if (error) return fail('Arquivo enviado à lixeira, mas o índice não foi atualizado.', 500)
 
@@ -160,6 +194,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   } catch (error) {
     const authResponse = authErrorResponse(error)
     if (authResponse) return authResponse
+    if (error instanceof GoogleConnectionError) return fail(error.message, error.status)
     console.error('[files/delete]', error instanceof Error ? error.message : 'erro')
     return fail('Falha ao excluir o arquivo.', 500)
   }

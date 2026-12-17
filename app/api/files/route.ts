@@ -10,7 +10,18 @@ import {
   getAccessToken,
   getFileMetadata,
 } from '@/lib/files/drive'
-import { folderPath, safeFileName, sanitizeFileNameInput } from '@/lib/files/path'
+import {
+  clientFolder, folderPath, moduleFolder, safeFileName, sanitizeFileNameInput,
+} from '@/lib/files/path'
+import {
+  ensureDefaultGoogleFolders, getGoogleAccessToken, getGoogleConnectionStatus,
+  GoogleConnectionError, scopeFromSessionContext,
+} from '@/lib/google/connection'
+import {
+  COMPROVANTE_DESPESA_DOC_TYPE_LEGADO, COMPROVANTE_DESPESA_DOC_TYPE_TENANT,
+  COMPROVANTE_DESPESA_PURPOSE, comprovanteDespesaRoute,
+  MSG_COMPROVANTE_SEM_CONEXAO,
+} from '@/lib/google/routine-switch'
 
 export const runtime = 'nodejs'
 
@@ -104,10 +115,12 @@ export async function POST(request: Request) {
       : await serverCan(ctx, `${prefixo}.create`)
     if (!permitido) return fail('Acesso negado.', 403)
 
-    const config = driveConfigFromEnv()
-    if (!config) return fail('Armazenamento no Drive não configurado.', 503)
-
     if (!ctx.organizationId) return fail('Organização ativa não identificada na sessão.', 403)
+    const purpose = typeof body.purpose === 'string' ? body.purpose : ''
+    const ehComprovanteDespesa = purpose === COMPROVANTE_DESPESA_PURPOSE
+    if (ehComprovanteDespesa && modulo !== 'contratos') {
+      return fail('Finalidade inválida para este módulo.')
+    }
     const admin = createServiceRoleClient()
     const { data: org, error: orgErr } = await admin
       .from('organizations')
@@ -132,14 +145,69 @@ export async function POST(request: Request) {
       cliente = { id: Number(data.id), name: String(data.name) }
     }
 
-    const token = await getAccessToken(config)
-    const segmentos = folderPath({
-      organizationId: ctx.organizationId,
-      environment: ctx.environment,
-      module: modulo,
-      clientName: cliente?.name,
-      clientId: cliente?.id,
-    })
+    // Primeira rotina migrada: comprovante de despesa financiada.
+    // Tenant com a chave ligada grava SOMENTE na conta Google dele;
+    // desligada, o legado só vale para as organizações do Al; outro
+    // escritório falha fechado. As demais rotinas (Acervo, Documentos,
+    // Marketing) seguem no caminho atual, sem mudança nesta fase.
+    let token: string
+    let rootFolderId: string
+    let segmentos: string[]
+    let storageRoute: 'tenant' | 'legado' = 'legado'
+    if (ehComprovanteDespesa) {
+      const rota = comprovanteDespesaRoute({
+        environment: ctx.environment,
+        organizationId: ctx.organizationId,
+      })
+      if (rota === 'bloqueado') return fail(MSG_COMPROVANTE_SEM_CONEXAO, 409)
+      storageRoute = rota
+      if (
+        typeof body.storage_route === 'string' && body.storage_route &&
+        body.storage_route !== storageRoute
+      ) {
+        return fail(
+          'A forma de gravar o comprovante mudou durante o envio. Tente de novo — nada foi gravado.',
+          409
+        )
+      }
+      if (rota === 'tenant') {
+        const scope = scopeFromSessionContext(ctx)
+        let status = await getGoogleConnectionStatus(scope)
+        if (!status.connected) return fail(MSG_COMPROVANTE_SEM_CONEXAO, 409)
+        if (!status.acervoFolderId) {
+          status = await ensureDefaultGoogleFolders(scope, ctx.userId)
+        }
+        if (!status.acervoFolderId) return fail(MSG_COMPROVANTE_SEM_CONEXAO, 409)
+        token = await getGoogleAccessToken(scope)
+        rootFolderId = status.acervoFolderId
+        segmentos = [ctx.environment, moduleFolder(modulo)]
+        if (cliente) segmentos.push(clientFolder(cliente.name, cliente.id))
+      } else {
+        const config = driveConfigFromEnv()
+        if (!config) return fail('Armazenamento no Drive não configurado.', 503)
+        token = await getAccessToken(config)
+        rootFolderId = config.rootFolderId
+        segmentos = folderPath({
+          organizationId: ctx.organizationId,
+          environment: ctx.environment,
+          module: modulo,
+          clientName: cliente?.name,
+          clientId: cliente?.id,
+        })
+      }
+    } else {
+      const config = driveConfigFromEnv()
+      if (!config) return fail('Armazenamento no Drive não configurado.', 503)
+      token = await getAccessToken(config)
+      rootFolderId = config.rootFolderId
+      segmentos = folderPath({
+        organizationId: ctx.organizationId,
+        environment: ctx.environment,
+        module: modulo,
+        clientName: cliente?.name,
+        clientId: cliente?.id,
+      })
+    }
 
     if (action === 'upload_session') {
       const nome = sanitizeFileNameInput(typeof body.name === 'string' ? body.name : '')
@@ -152,7 +220,7 @@ export async function POST(request: Request) {
       // Id gerado no servidor: o cliente não escolhe o registro nem o caminho.
       const fileId = randomUUID()
       const finalName = safeFileName(nome, fileId)
-      const { folderId } = await ensureFolderPath(config, segmentos, token)
+      const { folderId } = await ensureFolderPath({ clientEmail: '', privateKey: '', rootFolderId }, segmentos, token)
       const uploadUrl = await createResumableSession(
         {
           folderId, name: finalName, mime, size,
@@ -167,6 +235,7 @@ export async function POST(request: Request) {
         folder_id: folderId,
         final_name: finalName,
         upload_url: uploadUrl,
+        storage_route: storageRoute,
       })
     }
 
@@ -201,7 +270,13 @@ export async function POST(request: Request) {
       organization_id: ctx.organizationId,
       environment: ctx.environment,
       module: modulo,
-      document_type: typeof body.document_type === 'string' ? body.document_type.slice(0, 60) : null,
+      // Marcador da origem: comprovante gravado na conta do escritório
+      // continua baixável mesmo se a chave voltar ao legado depois.
+      document_type: ehComprovanteDespesa
+        ? (storageRoute === 'tenant'
+          ? COMPROVANTE_DESPESA_DOC_TYPE_TENANT
+          : COMPROVANTE_DESPESA_DOC_TYPE_LEGADO)
+        : (typeof body.document_type === 'string' ? body.document_type.slice(0, 60) : null),
       client_id: cliente?.id ?? null,
       name: sanitizeFileNameInput(typeof body.name === 'string' ? body.name : '') || String(meta.name || 'arquivo'),
       mime: String(meta.mimeType || body.mime || 'application/octet-stream'),
@@ -217,6 +292,9 @@ export async function POST(request: Request) {
   } catch (error) {
     const authResponse = authErrorResponse(error)
     if (authResponse) return authResponse
+    if (error instanceof GoogleConnectionError) {
+      return fail(error.message, error.status)
+    }
     console.error('[files/post]', error instanceof Error ? error.message : 'erro')
     return fail('Falha ao processar o arquivo.', 500)
   }
