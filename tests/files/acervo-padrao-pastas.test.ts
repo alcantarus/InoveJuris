@@ -96,6 +96,62 @@ describe('árvore completa do Drive: Acervo e Backups', () => {
     expect(read('lib/documents/template-versions.ts')).toContain("'Modelos'")
   })
 
+  it('matriz completa: produção e homologação × todos os módulos', () => {
+    const esperado: Record<string, string> = {
+      clientes: 'Clientes',
+      documentos: 'Documentos',
+      contratos: 'Contratos',
+      marketing: 'Marketing',
+    }
+    for (const [environment, rotulo] of [['production', 'Produção'], ['test', 'Homologação']] as const) {
+      for (const [modulo, pasta] of Object.entries(esperado)) {
+        const caminho = folderPath({
+          organizationName: 'InoveJuris Demonstração',
+          organizationId: 'cf4c416b-f28b-4c1e-b4dc-a5f723f09ecd',
+          environment,
+          module: modulo,
+          clientName: modulo === 'marketing' ? undefined : 'Maria Silva',
+          clientId: modulo === 'marketing' ? undefined : 7,
+        })
+        expect(caminho.slice(0, 4)).toEqual(['Acervo', 'InoveJuris Demonstração', rotulo, pasta])
+        expect(caminho.join('/')).not.toMatch(/\b(production|test)\b/)
+        expect(caminho.join('/')).not.toContain('cf4c416b')
+      }
+    }
+    // Comprovante de despesa: Contratos/<cliente>, nos dois ambientes.
+    for (const [environment, rotulo] of [['production', 'Produção'], ['test', 'Homologação']] as const) {
+      expect(tenantAcervoSegments({
+        organizationName: 'Alcântara Advocacia',
+        organizationId: 'eaf29983-1998-40a4-bd07-03ea09b4adfa',
+        environment,
+        module: 'contratos',
+        clientName: 'Maria Silva',
+        clientId: 7,
+      })).toEqual(['Alcântara Advocacia', rotulo, 'Contratos', 'Maria Silva (7)'])
+    }
+  })
+
+  it('modelo do fluxo antigo também cai em Documentos/Modelos', () => {
+    const cliente = read('lib/storage-client.ts')
+    expect(cliente).toContain("templates: 'documentos'")
+    expect(cliente).toContain("bucket === 'templates' ? 'modelo'")
+    const rota = read('app/api/files/route.ts')
+    expect(rota).toContain("body.document_type === 'modelo'")
+    expect(rota).toContain("segmentos = [...segmentos, 'Modelos']")
+    // Versões do editor já nasciam em Modelos; os dois caminhos convergem.
+    expect(read('lib/documents/template-versions.ts')).toContain("'Modelos'")
+  })
+
+  it('chunk não escolhe pasta e agente local usa Backups plural', () => {
+    const chunk = read('app/api/files/chunk/route.ts')
+    expect(chunk).not.toContain('folderPath')
+    expect(chunk).not.toContain('ensureFolder')
+    expect(chunk).toContain("alvo.pathname.startsWith('/upload/drive/v3/files')")
+    const agente = read('local-agent.js')
+    expect(agente).toContain("process.env.GOOGLE_DRIVE_BACKUP_FOLDER || 'InoveJuris/Backups'")
+    expect(agente).not.toContain("'InoveJuris/Backup'")
+  })
+
   it('templates de Marketing gravam no Acervo, Supabase só é reserva', () => {
     // MarketingTab sobe a arte com uploadStorageFile('marketing'); o
     // storage-client manda ao Acervo (módulo marketing) e só cai no

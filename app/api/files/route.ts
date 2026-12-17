@@ -221,6 +221,15 @@ export async function POST(request: Request) {
       })
     }
 
+    // Modelo sem cliente tem casa própria na árvore canônica:
+    // Documentos/Modelos (fluxo antigo e versões do editor convergem).
+    if (
+      modulo === 'documentos' && !cliente &&
+      typeof body.document_type === 'string' && body.document_type === 'modelo'
+    ) {
+      segmentos = [...segmentos, 'Modelos']
+    }
+
     if (action === 'upload_session') {
       const nome = sanitizeFileNameInput(typeof body.name === 'string' ? body.name : '')
       if (!nome) return fail('Nome do arquivo inválido.')

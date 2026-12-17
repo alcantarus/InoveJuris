@@ -45,6 +45,9 @@ async function uploadAoAcervo(
   options: { clientId?: string } = {}
 ): Promise<string | null> {
   const modulo = MODULO_POR_BUCKET[bucket]
+  // Modelo do fluxo antigo também é modelo: no Acervo cai em
+  // Documentos/Modelos, igual às versões do editor (nunca solto em Documentos).
+  const documentType = bucket === 'templates' ? 'modelo' : undefined
   const clientId = options.clientId ? Number(options.clientId) : undefined
   const clienteValido = Number.isInteger(clientId) && Number(clientId) > 0 ? clientId : undefined
 
@@ -55,6 +58,7 @@ async function uploadAoAcervo(
     body: JSON.stringify({
       action: 'upload_session',
       module: modulo,
+      document_type: documentType,
       client_id: clienteValido,
       name: file.name,
       mime: file.type || 'application/octet-stream',
@@ -89,6 +93,7 @@ async function uploadAoAcervo(
     body: JSON.stringify({
       action: 'complete',
       module: modulo,
+      document_type: documentType,
       client_id: clienteValido,
       file_id: sessao.file_id,
       folder_id: sessao.folder_id,

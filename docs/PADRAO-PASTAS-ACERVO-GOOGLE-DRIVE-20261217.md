@@ -85,3 +85,24 @@ pasta, e isso não toca a outra pasta (Acervo × Backups).
 `GOOGLE_DRIVE_BACKUP_FOLDER`, quando definida, continua sendo a escolha
 explícita do Backup web/agente local e pode apontar para outro caminho;
 sem ela, o padrão dos dois é `InoveJuris/Backups`.
+
+## Conferência código × árvore (2026-12-17, após Al refazer as pastas)
+
+Matriz conferida em teste: Produção e Homologação × Clientes, Documentos,
+Contratos e Marketing, mais comprovante de despesa em Contratos/Cliente,
+documento gerado em Documentos/Cliente, modelos em Documentos/Modelos,
+integração criando só `InoveJuris/Acervo` + `InoveJuris/Backups`, Backup
+web e agente local em `InoveJuris/Backups`, chunk sem escolher pasta.
+
+Divergência encontrada e corrigida nesta conferência: modelo enviado pelo
+fluxo antigo (`uploadStorageFile('templates')`) caía solto em `Documentos`;
+agora `lib/storage-client.ts` marca `document_type='modelo'` e
+`app/api/files/route.ts` acrescenta `Modelos`, convergindo com as versões
+do editor.
+
+Condições que o código pressupõe e a tela de Armazenamento mostra: a raiz
+legada `GOOGLE_DRIVE_ROOT_FOLDER_ID` é a pasta `InoveJuris` (o caminho novo
+acrescenta `Acervo/...` abaixo dela); `GOOGLE_DRIVE_BACKUP_FOLDER`, se
+definida, é escolha explícita e pode divergir do padrão. Não há gravador
+de Acervo do módulo Processos hoje (o rótulo existe em `lib/files/path.ts`,
+mas nenhuma rota aceita o módulo).
