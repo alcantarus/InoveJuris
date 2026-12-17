@@ -272,6 +272,11 @@ export interface StatementEntry {
 export interface ContractStatement {
   entries: StatementEntry[]
   totalReceived: number
+  grossReceived: number
+  totalReversed: number
+  openBalance: number
+  contractTotal: number
+  progressPercent: number
   paidInstallmentsCount: number
 }
 
@@ -358,10 +363,25 @@ export function buildContractStatement(
   entries.sort((a, b) =>
     String(b.payment_date || '').localeCompare(String(a.payment_date || '')))
 
+  const grossReceived = entries.filter((e) => !e.isReversal)
+    .reduce((acc, e) => acc + Number(e.amount || 0), 0)
+  const totalReversed = entries.filter((e) => e.isReversal)
+    .reduce((acc, e) => acc + Number(e.amount || 0), 0)
+  const totalReceived = grossReceived - totalReversed
+  // Saldo em aberto só das folhas ativas (árvore residual): mãe/nó
+  // desdobrado não duplica. Excedente fora do total do contrato.
+  const openBalance = visible.reduce(
+    (acc, i) => acc + receivableBalance(visible, i), 0)
+  const contractTotal = Math.max(0, totalReceived + openBalance)
   return {
     entries,
-    totalReceived: entries.reduce(
-      (acc, e) => acc + (e.isReversal ? -1 : 1) * Number(e.amount || 0), 0),
+    totalReceived,
+    grossReceived,
+    totalReversed,
+    openBalance,
+    contractTotal,
+    progressPercent: contractTotal > 0.005
+      ? Math.min(100, Math.max(0, (totalReceived / contractTotal) * 100)) : 0,
     paidInstallmentsCount: countPaidInstallments(visible),
   }
 }

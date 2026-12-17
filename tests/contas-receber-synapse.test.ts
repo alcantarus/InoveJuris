@@ -156,6 +156,12 @@ describe('contas-receber-synapse', () => {
     expect(countPaidInstallments(installments.filter(
       (i) => i.environment === 'test' && i.organization_id === 'org-1'))).toBe(3)
     expect(st.entries.find((e) => e.id === 'pgps')?.kindLabel).toBe('Reembolso GPS')
+    // KPIs do extrato Synapse: saldo só da folha 1.1.1, progresso sobre o total.
+    expect(st.grossReceived).toBeCloseTo(1178.31, 2)
+    expect(st.totalReversed).toBe(0)
+    expect(st.openBalance).toBeCloseTo(2000, 2)
+    expect(st.contractTotal).toBeCloseTo(3178.31, 2)
+    expect(st.progressPercent).toBeCloseTo(37.07, 1)
   })
 
   it('extrato: quitada sem histórico gera o pago do nó, nunca o amount da mãe', () => {

@@ -99,7 +99,7 @@ describe('árvore residual + Prorrogar único — telas', () => {
     expect(src).toContain(".eq('environment', environment)")
     expect(src).toContain(".eq('organization_id', organizationId)")
     expect(src).toContain('buildContractStatement')
-    expect(src).toContain('Parcelas Pagas')
+    expect(src).toContain('Parcelas pagas')
     expect(src).toContain('installmentPathLabel')
   })
 
