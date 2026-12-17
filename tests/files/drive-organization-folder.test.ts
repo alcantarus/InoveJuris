@@ -5,6 +5,8 @@ import {
   ensureFolderPath,
   ensureOrganizationFolder,
   folderNameKey,
+  listDriveChildren,
+  renameDriveFile,
   FOLDER_MARKER_PROPERTY,
   ORGANIZATION_FOLDER_PROPERTY,
 } from '@/lib/files/drive'
@@ -66,7 +68,8 @@ function driveFake(iniciais: PastaFake[], invisiveis: string[] = []) {
       return json({
         id: pasta.id, name: pasta.name, parents: pasta.parents,
         trashed: Boolean(pasta.trashed),
-        mimeType: 'application/vnd.google-apps.folder',
+        mimeType: pasta.mimeType || 'application/vnd.google-apps.folder',
+        appProperties: pasta.appProperties,
       })
     }
     if (method === 'POST') {
@@ -87,8 +90,16 @@ function driveFake(iniciais: PastaFake[], invisiveis: string[] = []) {
       if (pasta && body?.appProperties) {
         pasta.appProperties = { ...pasta.appProperties, ...body.appProperties }
       }
+      if (pasta && typeof body?.name === 'string') pasta.name = body.name
       if (pasta && body?.trashed === true) pasta.trashed = true
-      return json({ id })
+      return json({
+        id,
+        name: pasta?.name,
+        parents: pasta?.parents,
+        trashed: Boolean(pasta?.trashed),
+        mimeType: 'application/vnd.google-apps.folder',
+        appProperties: pasta?.appProperties,
+      })
     }
     throw new Error(`método inesperado ${method}`)
   })
@@ -274,5 +285,108 @@ describe('duplicação "Produção (1)" de 17/12/2026', () => {
       'Produção'
     )
     expect(escolhida?.id).toBe('a')
+  })
+})
+
+describe('pasta de ambiente exata — prevenção de duplicada', () => {
+  it('marcador de outro escopo falha fechado: não adota nem cria duplicada', async () => {
+    const fake = driveFake([
+      { id: 'outro-escopo', name: 'Produção', parents: ['org'],
+        appProperties: { [FOLDER_MARKER_PROPERTY]: 'marcador-de-outro' } },
+    ])
+    await expect(
+      ensureFolder('org', 'Produção', 'token', fake.deps, { markerValue: 'k' })
+    ).rejects.toMatchObject({ code: 'folder_marker_conflict' })
+    expect(fake.chamadas.filter((c) => c.method === 'POST')).toHaveLength(0)
+    expect(fake.pastas).toHaveLength(1)
+  })
+
+  it('variante normalizada escolhida é renomeada para o nome exato', async () => {
+    const fake = driveFake([
+      { id: 'sem-acento', name: 'Producao', parents: ['org'] },
+    ])
+    const id = await ensureFolder('org', 'Produção', 'token', fake.deps, { markerValue: 'k' })
+    expect(id).toBe('sem-acento')
+    expect(fake.pastas[0].name).toBe('Produção')
+    expect(fake.chamadas.filter((c) => c.method === 'POST')).toHaveLength(0)
+    expect(
+      fake.chamadas.some((c) => c.method === 'PATCH' && c.body?.name === 'Produção')
+    ).toBe(true)
+  })
+
+  it('cache com nome variante renomeia para exato antes de usar', async () => {
+    const fake = driveFake([
+      { id: 'org', name: 'Alcântara Advocacia', parents: ['acervo'],
+        appProperties: { [ORGANIZATION_FOLDER_PROPERTY]: OUTRA } },
+      { id: 'prod', name: 'Producao', parents: ['org'] },
+    ])
+    let leituras = 0
+    const folderCache = {
+      get: async () => {
+        leituras += 1
+        return leituras % 2 === 1 ? 'org' : 'prod'
+      },
+      put: async () => undefined,
+    }
+    const resolvido = await ensureFolderPath(
+      { clientEmail: '', privateKey: '', rootFolderId: 'acervo' },
+      ['Alcântara Advocacia', 'Produção'],
+      'token', fake.deps,
+      { organizationSegmentIndex: 0, organizationId: OUTRA, folderCache }
+    )
+    expect(resolvido.folderId).toBe('prod')
+    expect(resolvido.folderIds).toEqual(['org', 'prod'])
+    expect(fake.pastas.find((p) => p.id === 'prod')?.name).toBe('Produção')
+    expect(fake.chamadas.filter((c) => c.method === 'POST')).toHaveLength(0)
+  })
+
+  it('cache da organização com sufixo de colisão é preservado', async () => {
+    const fake = driveFake([
+      { id: 'org', name: 'Alcântara Advocacia (eaf29983)', parents: ['acervo'],
+        appProperties: { [ORGANIZATION_FOLDER_PROPERTY]: OUTRA } },
+      { id: 'prod', name: 'Produção', parents: ['org'] },
+    ])
+    let leituras = 0
+    const folderCache = {
+      get: async () => {
+        leituras += 1
+        return leituras % 2 === 1 ? 'org' : 'prod'
+      },
+      put: async () => undefined,
+    }
+    const resolvido = await ensureFolderPath(
+      { clientEmail: '', privateKey: '', rootFolderId: 'acervo' },
+      ['Alcântara Advocacia', 'Produção'],
+      'token', fake.deps,
+      { organizationSegmentIndex: 0, organizationId: OUTRA, folderCache }
+    )
+    expect(resolvido.folderId).toBe('prod')
+    expect(fake.pastas.find((p) => p.id === 'org')?.name)
+      .toBe('Alcântara Advocacia (eaf29983)')
+  })
+
+  it('listDriveChildren pagina e renameDriveFile confere o nome exato', async () => {
+    const paginas = [
+      { files: [{ id: 'a', name: 'A', mimeType: 'application/pdf', parents: ['pai'] }], nextPageToken: 'p2' },
+      { files: [{ id: 'b', name: 'B', mimeType: 'application/vnd.google-apps.folder', parents: ['pai'] }] },
+    ]
+    let chamada = 0
+    const fetchFake = vi.fn(async (url: string, init: RequestInit = {}) => {
+      const json = (valor: unknown) => ({
+        ok: true, status: 200, json: async () => valor,
+        headers: { get: () => null },
+      })
+      if ((init.method || 'GET') === 'PATCH') {
+        return json({ id: 'a', name: 'Produção (legado arquivado 2026-12-17)', parents: ['pai'], trashed: false })
+      }
+      return json(paginas[chamada++])
+    })
+    const deps = { fetch: fetchFake as unknown as typeof fetch, apiUrl: 'https://drive.test/v3' }
+    const filhos = await listDriveChildren('pai', 'token', deps)
+    expect(filhos.map((f) => f.id)).toEqual(['a', 'b'])
+    const renomeado = await renameDriveFile(
+      'a', 'Produção (legado arquivado 2026-12-17)', 'token', deps
+    )
+    expect(renomeado.name).toBe('Produção (legado arquivado 2026-12-17)')
   })
 })

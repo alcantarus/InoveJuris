@@ -163,8 +163,24 @@ export function folderNameKey(name: string): string {
     .trim()
 }
 
+export const DRIVE_FOLDER_MIME_TYPE = 'application/vnd.google-apps.folder'
+
+/** Filho direto de uma pasta, com os metadados que a resolução usa. */
+export interface DriveChild {
+  id: string
+  name?: string
+  mimeType?: string
+  parents?: string[]
+  trashed?: boolean
+  appProperties?: Record<string, string>
+  createdTime?: string
+  size?: string
+}
+
 /**
- * Lista TODAS as pastas filhas visíveis ao token, sem filtrar por nome.
+ * Lista TODOS os filhos diretos visíveis ao token (pastas e arquivos),
+ * paginado, sem filtrar por nome. É a base do inventário recursivo da
+ * finalização da pasta de ambiente e da resolução de pastas abaixo.
  * Com o escopo drive.file o Google só devolve o que o próprio app criou
  * (ou o que foi aberto com ele): pasta criada pelo cliente OAuth legado
  * ou à mão no Drive simplesmente não aparece aqui — é a causa da
@@ -173,30 +189,99 @@ export function folderNameKey(name: string): string {
  * normalizado > mais antiga) e o cache de IDs por escopo
  * (lib/google/folder-cache.ts) evita depender desta busca a cada upload.
  */
-async function listChildFolders(
+export async function listDriveChildren(
   parentId: string,
   token: string,
   d?: Partial<DriveDeps>
-): Promise<DriveFolderRef[]> {
+): Promise<DriveChild[]> {
   const { fetch: f, apiUrl } = deps(d)
   const q = [
-    "mimeType = 'application/vnd.google-apps.folder'",
     `'${escapeQueryValue(parentId)}' in parents`,
     'trashed = false',
   ].join(' and ')
-  const out: DriveFolderRef[] = []
+  const out: DriveChild[] = []
   let pageToken = ''
   do {
     const url =
       `${apiUrl}/files?q=${encodeURIComponent(q)}` +
-      `&fields=nextPageToken,files(id,name,createdTime,appProperties,parents,trashed,mimeType)` +
+      `&fields=nextPageToken,files(id,name,createdTime,appProperties,parents,trashed,mimeType,size)` +
       `&spaces=drive&pageSize=1000&orderBy=createdTime` +
       (pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : '')
     const found = await driveJson(url, token, f)
     if (Array.isArray(found?.files)) out.push(...found.files)
     pageToken = typeof found?.nextPageToken === 'string' ? found.nextPageToken : ''
   } while (pageToken)
-  return out
+  return out.filter((filho) => filho.id && !filho.trashed)
+}
+
+/** Só as pastas filhas visíveis ao token, sem filtrar por nome. */
+async function listChildFolders(
+  parentId: string,
+  token: string,
+  d?: Partial<DriveDeps>
+): Promise<DriveFolderRef[]> {
+  const filhos = await listDriveChildren(parentId, token, d)
+  // A API real sempre devolve mimeType (campo pedido); ausente só em
+  // resposta parcial, tratada como pasta para não duplicar a existente.
+  return filhos.filter(
+    (filho) => !filho.mimeType || filho.mimeType === DRIVE_FOLDER_MIME_TYPE
+  )
+}
+
+/**
+ * Renomeia um arquivo/pasta e confere o nome devolvido pelo Drive.
+ * Nome que não volta exatamente como pedido (NFC) é falha, nunca
+ * sucesso silencioso: a pasta de ambiente tem de se chamar exatamente
+ * Produção/Homologação (ou o nome de arquivo legado, na finalização).
+ */
+export async function renameDriveFile(
+  fileId: string,
+  name: string,
+  token: string,
+  d?: Partial<DriveDeps>
+): Promise<DriveChild> {
+  const { fetch: f, apiUrl } = deps(d)
+  const nomeExato = name.normalize('NFC')
+  const atualizado = await driveJson(
+    `${apiUrl}/files/${encodeURIComponent(fileId)}?fields=id,name,mimeType,parents,trashed,appProperties`,
+    token,
+    f,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: nomeExato }),
+    }
+  )
+  if (
+    !atualizado?.id ||
+    String(atualizado.id) !== fileId ||
+    String(atualizado.name ?? '').normalize('NFC') !== nomeExato ||
+    atualizado.trashed
+  ) {
+    throw new Error(
+      'Drive: a renomeação não foi confirmada com o nome exato esperado.'
+    )
+  }
+  return atualizado as DriveChild
+}
+
+/**
+ * Pasta visível com o nome esperado, mas marcada para OUTRO escopo
+ * (outro ambiente/organização/rotina). Adotar essa pasta misturaria
+ * escopos; criar outra com o mesmo nome faria nascer a duplicada
+ * "Produção (1)". A única saída segura é falhar fechado e deixar a
+ * finalização/diagnóstico resolver — nunca gravar no escuro.
+ */
+export class DriveFolderMarkerConflictError extends Error {
+  code = 'folder_marker_conflict'
+  constructor(folderName: string) {
+    super(
+      `Acervo: já existe uma pasta "${folderName}" neste local, mas ela ` +
+        'pertence a outro ambiente/organização. Nada foi gravado nela ' +
+        'nem uma segunda pasta com o mesmo nome foi criada.'
+    )
+    this.name = 'DriveFolderMarkerConflictError'
+  }
 }
 
 function ordenarPastas(pastas: DriveFolderRef[]): DriveFolderRef[] {
@@ -300,9 +385,45 @@ export interface EnsureFolderOptions {
 }
 
 /**
+ * Pasta escolhida com nome variante (acento/caixa/Unicode/espaço) é
+ * renomeada para o nome exato e conferida antes do uso: no Drive da
+ * pessoa tem de aparecer exatamente Produção/Homologação, nunca
+ * "Producao". Nome sem relação com o esperado (pasta renomeada à mão,
+ * achada pelo marcador) fica como está — renomear à força apagaria uma
+ * escolha visível de quem usa o Drive. Falha ao renomear a variante
+ * falha fechado, em vez de gravar numa pasta com nome errado.
+ */
+async function garantirNomeExato(
+  pasta: DriveFolderRef,
+  name: string,
+  token: string,
+  d?: Partial<DriveDeps>
+): Promise<void> {
+  const atual = String(pasta.name ?? '')
+  if (atual.normalize('NFC') === name.normalize('NFC')) return
+  if (folderNameKey(atual) !== folderNameKey(name)) return
+  await renameDriveFile(String(pasta.id), name, token, d)
+  const meta = await getFileMetadata(String(pasta.id), token, d)
+  if (
+    !meta ||
+    meta.trashed ||
+    String(meta.name ?? '').normalize('NFC') !== name.normalize('NFC')
+  ) {
+    throw new Error(
+      `Drive: a pasta "${name}" não ficou com o nome exato esperado. ` +
+        'Nada foi gravado nela.'
+    )
+  }
+}
+
+/**
  * Reaproveita a pasta visível sob o pai (marcador/nome normalizado) ou
  * cria uma só. Nunca cria segunda pasta com o mesmo nome normalizado
- * quando uma visível já existe — inclusive variante de acento/caixa.
+ * quando uma visível já existe — inclusive variante de acento/caixa,
+ * que é renomeada para o nome exato. Se a pasta com esse nome está
+ * marcada para outro escopo e nenhuma tem o marcador esperado, falha
+ * fechado (DriveFolderMarkerConflictError) em vez de adotar a pasta
+ * alheia ou criar a duplicada.
  */
 export async function ensureFolder(
   parentId: string,
@@ -315,6 +436,22 @@ export async function ensureFolder(
   const trava = `${parentId}:${markerValue || folderNameKey(name)}`
   return comTravaDePasta(trava, async () => {
     const existentes = await listChildFolders(parentId, token, d)
+    if (markerValue) {
+      const marcada = chooseFolder(existentes, name, markerValue)
+      const temMarcadorEsperado =
+        marcada?.appProperties?.[FOLDER_MARKER_PROPERTY] === markerValue
+      if (!temMarcadorEsperado) {
+        const chave = folderNameKey(name)
+        const deOutroEscopo = existentes.some(
+          (pasta) =>
+            !pasta.trashed &&
+            folderNameKey(String(pasta.name ?? '')) === chave &&
+            pasta.appProperties?.[FOLDER_MARKER_PROPERTY] &&
+            pasta.appProperties[FOLDER_MARKER_PROPERTY] !== markerValue
+        )
+        if (deOutroEscopo) throw new DriveFolderMarkerConflictError(name)
+      }
+    }
     const escolhida = chooseFolder(existentes, name, markerValue)
     if (escolhida) {
       if (
@@ -323,6 +460,7 @@ export async function ensureFolder(
       ) {
         await marcarPasta(String(escolhida.id), { [FOLDER_MARKER_PROPERTY]: markerValue }, token, d)
       }
+      await garantirNomeExato(escolhida, name, token, d)
       return String(escolhida.id)
     }
     const criada = await createFolder(
@@ -336,6 +474,7 @@ export async function ensureFolder(
       const canonica = chooseFolder(depois, name, markerValue)
       if (canonica && String(canonica.id) !== criada) {
         await trashOnDrive(criada, token, d).catch(() => undefined)
+        await garantirNomeExato(canonica, name, token, d)
         return String(canonica.id)
       }
     }
@@ -468,53 +607,112 @@ export interface EnsureFolderPathOptions {
   folderCache?: FolderIdCache
 }
 
-function marcadorDoSegmento(seed: string, segments: string[], index: number): string {
+/**
+ * Marcador determinístico (appProperties) e chave de cache do segmento
+ * `index` do caminho. Exportado para a finalização da pasta de ambiente
+ * reconhecer a pasta canônica tenant sem criar nada no preview.
+ */
+export function folderPathMarker(
+  seed: string,
+  segments: string[],
+  index: number
+): string {
   const caminho = segments.slice(0, index + 1).map(folderNameKey).join('/')
   return createHash('sha256').update(`${seed}/${caminho}`).digest('hex').slice(0, 40)
 }
 
+const marcadorDoSegmento = folderPathMarker
+
+/**
+ * ID cacheado só vale conferido no Drive: existe, é pasta, fora da
+ * lixeira, pai esperado, marcador (quando presente) do escopo certo e
+ * nome exato — variante de acento/caixa é renomeada para o nome exato
+ * e conferida antes do uso, para a pasta visível ser exatamente
+ * Produção/Homologação. O segmento da organização é a exceção: nome
+ * com sufixo de colisão comprovada (ou renomeado) é preservado, só a
+ * posse (marcador de organização, quando presente) é conferida.
+ * Nome sem relação com o segmento invalida o cache e a resolução
+ * normal decide de novo.
+ */
 async function pastaCacheadaValida(
   folderId: string,
   parentId: string,
+  segment: string,
+  ehSegmentoOrganizacao: boolean,
+  organizationId: string | undefined,
+  markerValue: string,
   token: string,
   d?: Partial<DriveDeps>
 ): Promise<boolean> {
   try {
     const meta = await getFileMetadata(folderId, token, d)
-    return Boolean(
-      meta &&
-      !meta.trashed &&
-      meta.mimeType === 'application/vnd.google-apps.folder' &&
-      Array.isArray(meta.parents) &&
-      meta.parents.includes(parentId)
+    if (
+      !meta ||
+      meta.trashed ||
+      meta.mimeType !== DRIVE_FOLDER_MIME_TYPE ||
+      !Array.isArray(meta.parents) ||
+      !meta.parents.includes(parentId)
+    ) {
+      return false
+    }
+    if (ehSegmentoOrganizacao) {
+      const dona = meta.appProperties?.[ORGANIZATION_FOLDER_PROPERTY]
+      return !dona || !organizationId || dona === organizationId
+    }
+    const marcador = meta.appProperties?.[FOLDER_MARKER_PROPERTY]
+    if (marcador && marcador !== markerValue) return false
+    const nomeAtual = String(meta.name ?? '')
+    if (nomeAtual.normalize('NFC') === segment.normalize('NFC')) return true
+    if (folderNameKey(nomeAtual) !== folderNameKey(segment)) return false
+    await garantirNomeExato(
+      { id: folderId, name: nomeAtual },
+      segment,
+      token,
+      d
     )
+    return true
   } catch {
     return false
   }
 }
 
-/** Garante a árvore inteira e devolve a pasta final. */
+/**
+ * Garante a árvore inteira e devolve a pasta final, com o ID de cada
+ * segmento (folderIds, na mesma ordem) para quem precisa conferir o
+ * pai exato da pasta final — ex.: a finalização da pasta de ambiente.
+ */
 export async function ensureFolderPath(
   config: DriveConfig,
   segments: string[],
   token: string,
   d?: Partial<DriveDeps>,
   options?: EnsureFolderPathOptions
-): Promise<{ folderId: string; path: string }> {
+): Promise<{ folderId: string; path: string; folderIds: string[] }> {
   const seed =
     options?.markerSeed ||
     `acervo:${options?.organizationId || 'sem-organizacao'}:${config.rootFolderId}`
   let parent = config.rootFolderId
   const resolved: string[] = []
+  const folderIds: string[] = []
   for (let index = 0; index < segments.length; index += 1) {
     const segment = segments[index]
     const pathKey = marcadorDoSegmento(seed, segments, index)
+    const ehOrganizacao = Boolean(
+      options?.organizationId && options.organizationSegmentIndex === index
+    )
     const cacheado = options?.folderCache
       ? await options.folderCache.get(pathKey).catch(() => null)
       : null
-    if (cacheado && (await pastaCacheadaValida(cacheado, parent, token, d))) {
+    if (
+      cacheado &&
+      (await pastaCacheadaValida(
+        cacheado, parent, segment, ehOrganizacao,
+        options?.organizationId, pathKey, token, d
+      ))
+    ) {
       parent = cacheado
       resolved.push(segment)
+      folderIds.push(cacheado)
       continue
     }
     let folderId: string
@@ -535,8 +733,9 @@ export async function ensureFolderPath(
     }
     parent = folderId
     resolved.push(folderName)
+    folderIds.push(folderId)
   }
-  return { folderId: parent, path: resolved.join('/') }
+  return { folderId: parent, path: resolved.join('/'), folderIds }
 }
 
 /**
@@ -588,10 +787,10 @@ export async function getFileMetadata(
   fileId: string,
   token: string,
   d?: Partial<DriveDeps>
-): Promise<{ id: string; name?: string; size?: string; mimeType?: string; md5Checksum?: string; parents?: string[]; trashed?: boolean; webViewLink?: string }> {
+): Promise<{ id: string; name?: string; size?: string; mimeType?: string; md5Checksum?: string; parents?: string[]; trashed?: boolean; webViewLink?: string; appProperties?: Record<string, string> }> {
   const { fetch: f, apiUrl } = deps(d)
   return driveJson(
-    `${apiUrl}/files/${encodeURIComponent(fileId)}?fields=id,name,size,mimeType,md5Checksum,parents,trashed,webViewLink`,
+    `${apiUrl}/files/${encodeURIComponent(fileId)}?fields=id,name,size,mimeType,md5Checksum,parents,trashed,webViewLink,appProperties`,
     token,
     f
   )

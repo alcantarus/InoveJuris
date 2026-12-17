@@ -123,6 +123,231 @@ function objeto(valor: unknown): Record<string, unknown> {
     : {};
 }
 
+/**
+ * Finalização da pasta do ambiente (contrato do servidor em
+ * POST /migrate-acervo com finalize_environment_folder): o objetivo é
+ * sobrar UMA pasta com o nome exato do ambiente — "Produção" ou
+ * "Homologação", nunca "Produção (1)". A pasta legada invisível para
+ * esta conexão (permissão do Google é por arquivo criado pelo app) só
+ * é arquivada/renomeada depois da migração verificada.
+ */
+type EstadoFinalizacao = 'preview' | 'pendente' | 'bloqueada' | 'concluida';
+
+interface FinalizacaoAcervo {
+  estado: EstadoFinalizacao | 'desconhecido';
+  ambientePasta?: string;
+  pastaCanonicaNome?: string;
+  pastaCanonicaExiste?: boolean;
+  pastasLegadas: number;
+  pastasLegadasNomes: string[];
+  pastasLegadasRenomeadas: number;
+  arquivosLegadosRestantes: number;
+  arquivosSemIndice: number;
+  arquivosTenantNaLegada: number;
+  rotinasTenant: number;
+  rotinasTenantNomes: string[];
+  motivo?: string;
+  nomeArquivoLegado?: string;
+}
+
+interface ResultadoMigracao {
+  migraveis: number;
+  migrados: number;
+  restantes: number;
+  pulados: number;
+  falhas: number;
+  conferido: boolean;
+  finalizacao: FinalizacaoAcervo | null;
+}
+
+/** Teto de segurança de chamadas de execução (um lote de 20 por chamada). */
+const MAX_LOTES_FINALIZACAO = 25;
+
+/** "production"/"test" viram o nome exato da pasta; nome já pronto passa. */
+function nomeAmbienteDe(valor: unknown): string | undefined {
+  const bruto = texto(valor);
+  if (!bruto) return undefined;
+  const chave = bruto.toLowerCase();
+  if (chave === 'production' || chave === 'producao' || chave === 'produção') return 'Produção';
+  if (chave === 'test' || chave === 'teste' || chave === 'homologacao' || chave === 'homologação') {
+    return 'Homologação';
+  }
+  return bruto;
+}
+
+/** Campo de contagem do servidor pode vir número ou lista (de nomes/objetos). */
+function contagemENomes(valor: unknown): { total: number; nomes: string[] } {
+  if (Array.isArray(valor)) {
+    const nomes = valor
+      .map((item) => {
+        if (typeof item === 'string') return texto(item);
+        const o = objeto(item);
+        return texto(o.name) ?? texto(o.nome) ?? texto(o.rotina) ?? texto(o.label);
+      })
+      .filter((nome): nome is string => Boolean(nome));
+    return { total: valor.length, nomes };
+  }
+  return { total: numero(valor) ?? 0, nomes: [] };
+}
+
+function normalizarFinalizacao(valor: unknown): FinalizacaoAcervo | null {
+  const f = objeto(valor);
+  if (!Object.keys(f).length) return null;
+  const estadoBruto = (texto(f.estado) ?? texto(f.state) ?? '').toLowerCase();
+  const estado: FinalizacaoAcervo['estado'] =
+    estadoBruto === 'preview' ||
+    estadoBruto === 'pendente' ||
+    estadoBruto === 'bloqueada' ||
+    estadoBruto === 'concluida' ||
+    estadoBruto === 'concluída'
+      ? estadoBruto === 'concluída'
+        ? 'concluida'
+        : (estadoBruto as EstadoFinalizacao)
+      : 'desconhecido';
+  const legadas = contagemENomes(f.pastasLegadas ?? f.pastas_legadas);
+  const rotinas = contagemENomes(f.rotinasTenant ?? f.rotinas_tenant);
+  return {
+    estado,
+    ambientePasta: nomeAmbienteDe(f.ambientePasta ?? f.ambiente_pasta ?? f.ambiente),
+    pastaCanonicaNome: texto(f.pastaCanonicaNome) ?? texto(f.pasta_canonica_nome),
+    pastaCanonicaExiste:
+      typeof f.pastaCanonicaExiste === 'boolean'
+        ? f.pastaCanonicaExiste
+        : typeof f.pasta_canonica_existe === 'boolean'
+          ? f.pasta_canonica_existe
+          : undefined,
+    pastasLegadas: legadas.total,
+    pastasLegadasNomes: legadas.nomes,
+    pastasLegadasRenomeadas:
+      contagemENomes(f.pastasLegadasRenomeadas ?? f.pastas_legadas_renomeadas).total,
+    arquivosLegadosRestantes:
+      numero(f.arquivosLegadosRestantes) ?? numero(f.arquivos_legados_restantes) ?? 0,
+    arquivosSemIndice: numero(f.arquivosSemIndice) ?? numero(f.arquivos_sem_indice) ?? 0,
+    arquivosTenantNaLegada:
+      numero(f.arquivosTenantNaLegada) ?? numero(f.arquivos_tenant_na_legada) ?? 0,
+    rotinasTenant: rotinas.total,
+    rotinasTenantNomes: rotinas.nomes,
+    motivo: texto(f.motivo) ?? texto(f.reason) ?? texto(f.code),
+    nomeArquivoLegado: texto(f.nomeArquivoLegado) ?? texto(f.nome_arquivo_legado),
+  };
+}
+
+function normalizarMigracao(payload: unknown, migradosAcumulados?: number): ResultadoMigracao {
+  const d = objeto(payload);
+  return {
+    migraveis: numero(d.migraveis) ?? 0,
+    migrados: migradosAcumulados ?? numero(d.migrados) ?? 0,
+    restantes: numero(d.restantes) ?? 0,
+    pulados: Array.isArray(d.pulados) ? d.pulados.length : (numero(d.pulados) ?? 0),
+    falhas: Array.isArray(d.falhas) ? d.falhas.length : (numero(d.falhas) ?? 0),
+    conferido: true,
+    finalizacao: normalizarFinalizacao(d.finalizacao),
+  };
+}
+
+/**
+ * Motivo da finalização bloqueada é código estável do servidor: a tela
+ * traduz para a providência, sem expor nome de cliente nem código cru
+ * como única explicação.
+ */
+function motivoFinalizacaoLegivel(motivo?: string): string {
+  if (!motivo) {
+    return 'A finalização está bloqueada por uma verificação de segurança. Confira os arquivos antigos e tente de novo; se continuar, peça suporte.';
+  }
+  if (motivo.includes(' ')) return motivo;
+  const chave = motivo.toLowerCase().replaceAll('-', '_');
+  const mapa: Record<string, string> = {
+    arquivos_sem_indice:
+      'Há arquivos sem índice na pasta legada. Para arquivá-los junto, marque a caixa de confirmação nesta tela — nada é apagado.',
+    sem_indice:
+      'Há arquivos sem índice na pasta legada. Para arquivá-los junto, marque a caixa de confirmação nesta tela — nada é apagado.',
+    arquivos_sem_indice_sem_confirmacao:
+      'Há arquivos sem índice na pasta legada. Para arquivá-los junto, marque a caixa de confirmação nesta tela — nada é apagado.',
+    confirmacao_arquivar_restantes_necessaria:
+      'Há arquivos sem índice na pasta legada. Para arquivá-los junto, marque a caixa de confirmação nesta tela — nada é apagado.',
+    pasta_canonica_ausente:
+      'A pasta com o nome exato do ambiente ainda não foi localizada. Use “Usar pasta padrão” no Acervo, confira de novo e tente outra vez.',
+    canonica_nao_encontrada:
+      'A pasta com o nome exato do ambiente ainda não foi localizada. Use “Usar pasta padrão” no Acervo, confira de novo e tente outra vez.',
+    colisao_nome:
+      'Já existe uma pasta com o nome exato do ambiente que esta conexão não reconhece. Confira no Drive qual é a pasta certa antes de continuar — nada foi movido.',
+    nome_canonico_ocupado:
+      'Já existe uma pasta com o nome exato do ambiente que esta conexão não reconhece. Confira no Drive qual é a pasta certa antes de continuar — nada foi movido.',
+    pastas_legadas_multiplas:
+      'Há mais de uma pasta legada para este ambiente. Confira no Drive e tente de novo; se continuar, peça suporte antes de renomear qualquer pasta na mão.',
+    multiplas_pastas_legadas:
+      'Há mais de uma pasta legada para este ambiente. Confira no Drive e tente de novo; se continuar, peça suporte antes de renomear qualquer pasta na mão.',
+    arquivos_tenant_na_legada:
+      'Ainda há arquivos deste escritório dentro da pasta legada. Migre os arquivos antigos primeiro e confira de novo.',
+    arquivo_tenant_na_legada:
+      'Ainda há arquivos deste escritório dentro da pasta legada. Migre os arquivos antigos primeiro e confira de novo.',
+    rotinas_tenant_ativas:
+      'Alguma rotina deste escritório ainda aponta para a pasta legada. Confira as pastas do Acervo e do Backup acima, ajuste para a pasta padrão e tente de novo.',
+    tenant_ainda_usa_legada:
+      'Alguma rotina deste escritório ainda aponta para a pasta legada. Confira as pastas do Acervo e do Backup acima, ajuste para a pasta padrão e tente de novo.',
+    sem_permissao:
+      'Esta conexão não tem permissão para mexer em todas as pastas envolvidas. Reconecte a conta Google do escritório e tente de novo.',
+    permissao_insuficiente:
+      'Esta conexão não tem permissão para mexer em todas as pastas envolvidas. Reconecte a conta Google do escritório e tente de novo.',
+    google_desconectado:
+      'A conta Google não está conectada. Conecte a conta do escritório e tente de novo.',
+    conta_desconectada:
+      'A conta Google não está conectada. Conecte a conta do escritório e tente de novo.',
+    precisa_reconectar:
+      'O Google pediu para conectar de novo. Reconecte a conta do escritório e tente outra vez.',
+    ambiente_divergente:
+      'A pasta encontrada é de outro ambiente. Confira se você está no ambiente certo (Produção ou Homologação) e tente de novo — nada foi movido.',
+    escopo_invalido:
+      'Esta finalização não vale para este escritório ou ambiente. Confira o escritório e o ambiente da sessão e tente de novo.',
+    organizacao_nao_legada:
+      'Este escritório não tem pasta legada para finalizar. Confira os arquivos antigos; se a pasta duplicada continuar no Drive, peça suporte.',
+    copia_nao_verificada:
+      'Uma cópia não passou na verificação, então o original foi mantido. Tente de novo; se repetir, peça suporte.',
+    falha_verificacao:
+      'Uma cópia não passou na verificação, então o original foi mantido. Tente de novo; se repetir, peça suporte.',
+    original_nao_foi_para_lixeira:
+      'Um original verificado não foi para a lixeira do Drive. Nada foi apagado; tente de novo e, se repetir, peça suporte.',
+    arquivos_restantes_sem_confirmacao:
+      'Há arquivos restantes na pasta legada. Para arquivá-los junto, marque a caixa de confirmação nesta tela — nada é apagado.',
+    arquivo_tenant_na_pasta_legada:
+      'Ainda há arquivo deste escritório dentro da pasta legada. Nada foi renomeado; peça suporte antes de mexer na pasta.',
+    candidato_legado_na_pasta_legada:
+      'Ainda há arquivo antigo aguardando migração dentro da pasta legada. Migre e confira de novo.',
+    rotinas_nao_tenant:
+      'Alguma rotina ainda grava pelo caminho antigo. A finalização só continua quando todas gravarem na conta do escritório.',
+    migracao_restante:
+      'Ainda há arquivos antigos para migrar. Continue a migração em lotes e confira de novo.',
+    migracao_incompleta:
+      'A migração ainda não zerou. Confira pulados e falhas antes de arquivar a pasta legada.',
+    inventario_incompleto:
+      'O inventário da pasta legada não terminou com segurança. Nada foi renomeado; tente de novo ou peça suporte.',
+    falha_inspecao_drive:
+      'Não foi possível inspecionar as pastas no Drive. Nada foi renomeado; confira a conexão e tente de novo.',
+    pasta_canonica_marcador_divergente:
+      'A pasta com nome do ambiente pertence a outro escopo. Nada foi adotado nem duplicado; peça suporte.',
+    pasta_canonica_nome_variante:
+      'A pasta do escritório está com nome variante. A execução corrige para o nome exato do ambiente.',
+    falha_garantir_pasta_canonica:
+      'Não foi possível garantir a pasta do escritório com nome exato. Nada foi arquivado; confira a pasta Acervo e tente de novo.',
+    pasta_acervo_tenant_ausente:
+      'A pasta Acervo do escritório ainda não está definida. Use a pasta padrão e confira de novo.',
+    sem_conexao_tenant:
+      'A conta Google do escritório não está conectada. Conecte e tente de novo.',
+    confirmacao_finalizacao_ausente:
+      'A confirmação da finalização não foi enviada. Abra a confirmação e confirme explicitamente.',
+    renomeacao_falhou:
+      'A pasta legada não pôde ser renomeada para arquivo. Nada foi apagado; tente de novo.',
+    verificacao_final_falhou:
+      'A verificação final ainda encontrou divergência. Nada foi apagado; confira de novo antes de concluir.',
+    limite_atingido:
+      'O limite de lotes desta rodada foi atingido. Confira o progresso e continue de onde parou.',
+  };
+  return (
+    mapa[chave] ??
+    `A finalização parou numa verificação de segurança (${motivo}). Nada foi apagado: confira os arquivos antigos e tente de novo; se continuar, peça suporte informando esse código.`
+  );
+}
+
 /** Aceita o payload direto ou embrulhado em data/connection/status. */
 function desembrulhar(payload: unknown): Record<string, unknown> {
   const raiz = objeto(payload);
@@ -353,14 +578,15 @@ export function GoogleIntegrationSection() {
   const [carregandoOpcoes, setCarregandoOpcoes] = useState(false);
   const [pastaEscolhida, setPastaEscolhida] = useState('');
   const [pastaManual, setPastaManual] = useState('');
-  const [migracao, setMigracao] = useState<{
-    migraveis: number;
+  const [migracao, setMigracao] = useState<ResultadoMigracao | null>(null);
+  const [confirmarFinalizar, setConfirmarFinalizar] = useState(false);
+  const [arquivarSemIndice, setArquivarSemIndice] = useState(false);
+  const [progressoFinalizacao, setProgressoFinalizacao] = useState<{
     migrados: number;
     restantes: number;
-    pulados: number;
-    falhas: number;
-    conferido: boolean;
+    lote: number;
   } | null>(null);
+  const [avisoFinalizacao, setAvisoFinalizacao] = useState<string | null>(null);
   const retornoTratado = useRef(false);
 
   const carregar = useCallback(async () => {
@@ -479,43 +705,153 @@ export function GoogleIntegrationSection() {
 
   // Arquivos gravados antes da conexão do escritório ficam numa árvore
   // que esta conexão não enxerga (permissão do Google é por arquivo
-  // criado pelo app). Conferir só conta; migrar copia p/ a árvore
-  // canônica, confere e só então atualiza o índice. Original fica.
-  const migrarAcervo = async (executar: boolean) => {
-    setAcao(executar ? 'migrar-acervo' : 'conferir-acervo');
+  // criado pelo app) — é assim que nasce a pasta duplicada. Conferir é
+  // o preview da finalização (dry_run + finalize_environment_folder):
+  // só conta e mostra as pastas, sem mover nada. Executar migra em
+  // lotes de 20, um por chamada, repetindo até concluir/bloquear.
+  const conferirAcervo = async (): Promise<ResultadoMigracao | null> => {
+    setAcao('conferir-acervo');
     try {
-      const { ok, payload } = executar
-        ? await chamarApi('/migrate-acervo', {
-            method: 'POST',
-            body: JSON.stringify({ dry_run: false, limit: 20, trash_originals: false }),
-          })
-        : await chamarApi('/migrate-acervo');
+      const { ok, payload } = await chamarApi('/migrate-acervo', {
+        method: 'POST',
+        body: JSON.stringify({
+          dry_run: true,
+          limit: 20,
+          finalize_environment_folder: true,
+        }),
+      });
       if (!ok) {
         throw new Error(
           mensagemErro(payload, 'Não foi possível conferir os arquivos antigos do Acervo.'),
         );
       }
-      const d = objeto(payload);
-      const resultado = {
-        migraveis: numero(d.migraveis) ?? 0,
-        migrados: numero(d.migrados) ?? 0,
-        restantes: numero(d.restantes) ?? 0,
-        pulados: Array.isArray(d.pulados) ? d.pulados.length : 0,
-        falhas: Array.isArray(d.falhas) ? d.falhas.length : 0,
-        conferido: true,
-      };
+      const resultado = normalizarMigracao(payload);
       setMigracao(resultado);
-      if (executar) {
-        toast.success(
-          resultado.migrados > 0
-            ? `${resultado.migrados} arquivo(s) migrado(s) para a pasta do escritório.`
-            : 'Nenhum arquivo precisou ser migrado.',
-        );
+      setProgressoFinalizacao(null);
+      if (resultado.finalizacao?.estado === 'bloqueada') {
+        setAvisoFinalizacao(motivoFinalizacaoLegivel(resultado.finalizacao.motivo));
+      } else {
+        setAvisoFinalizacao(null);
       }
+      if ((resultado.finalizacao?.arquivosSemIndice ?? 0) === 0) {
+        setArquivarSemIndice(false);
+      }
+      return resultado;
     } catch (e) {
       toast.error(
-        e instanceof Error ? e.message : 'Não foi possível migrar os arquivos antigos.',
+        e instanceof Error ? e.message : 'Não foi possível conferir os arquivos antigos.',
       );
+      return null;
+    } finally {
+      setAcao(null);
+    }
+  };
+
+  // Nome exato da pasta do ambiente: o servidor manda no preview; antes
+  // dele, vale o ambiente da sessão. Sem saber, a tela fala genérico.
+  const nomeAmbienteSessao =
+    user?.environment === 'production' || user?.selectedEnv === 'production'
+      ? 'Produção'
+      : user?.environment === 'test' || user?.selectedEnv === 'test'
+        ? 'Homologação'
+        : null;
+  const finalizacao = migracao?.finalizacao ?? null;
+  const nomeAmbiente =
+    finalizacao?.pastaCanonicaNome ?? finalizacao?.ambientePasta ?? nomeAmbienteSessao;
+  const rotuloFinalizar = nomeAmbiente
+    ? `Deixar só a pasta ${nomeAmbiente}`
+    : 'Deixar só a pasta do ambiente';
+  const mensagemPronto = nomeAmbiente
+    ? `Pronto: ficou só a pasta ${nomeAmbiente}.`
+    : 'Pronto: ficou só a pasta do ambiente.';
+
+  // Abrir a confirmação sempre com preview fresco: a caixa dos arquivos
+  // sem índice e as contagens precisam refletir o Drive de agora.
+  const abrirConfirmacaoFinalizacao = async () => {
+    const resultado = await conferirAcervo();
+    if (!resultado) return;
+    if (resultado.finalizacao?.estado === 'concluida') {
+      toast.success(mensagemPronto);
+      return;
+    }
+    setConfirmarFinalizar(true);
+  };
+
+  const executarFinalizacao = async () => {
+    const semIndice = finalizacao?.arquivosSemIndice ?? 0;
+    if (semIndice > 0 && !arquivarSemIndice) return;
+    setAcao('finalizar-acervo');
+    setAvisoFinalizacao(null);
+    let migradosTotal = 0;
+    try {
+      for (let lote = 1; lote <= MAX_LOTES_FINALIZACAO; lote += 1) {
+        const { ok, payload } = await chamarApi('/migrate-acervo', {
+          method: 'POST',
+          body: JSON.stringify({
+            dry_run: false,
+            limit: 20,
+            finalize_environment_folder: true,
+            confirm_finalize: true,
+            ...(arquivarSemIndice ? { confirm_archive_remaining: true } : {}),
+          }),
+        });
+        if (!ok) {
+          throw new Error(
+            mensagemErro(payload, 'Não foi possível finalizar a pasta do ambiente.'),
+          );
+        }
+        const parcial = objeto(payload);
+        migradosTotal += numero(parcial.migrados) ?? 0;
+        const resultado = normalizarMigracao(payload, migradosTotal);
+        const restantes =
+          resultado.finalizacao?.arquivosLegadosRestantes ?? resultado.restantes;
+        setMigracao(resultado);
+        setProgressoFinalizacao({ migrados: migradosTotal, restantes, lote });
+
+        // Para na hora em falha/pulado: nada de seguir migrando por cima
+        // de um arquivo que não foi identificado ou não verificou.
+        if (resultado.falhas > 0 || resultado.pulados > 0) {
+          const aviso = `A migração parou no lote ${lote}: ${resultado.falhas} com falha e ${resultado.pulados} pulado(s) por falta de identificação. Nada foi apagado — confira os arquivos antigos e tente de novo.`;
+          setAvisoFinalizacao(aviso);
+          toast.error(aviso);
+          return;
+        }
+        if (!resultado.finalizacao) {
+          const aviso =
+            'O servidor migrou um lote, mas não confirmou a finalização da pasta. Confira os arquivos antigos antes de continuar.';
+          setAvisoFinalizacao(aviso);
+          toast.error(aviso);
+          return;
+        }
+        if (resultado.finalizacao.estado === 'concluida') {
+          setConfirmarFinalizar(false);
+          const nomeFinal =
+            resultado.finalizacao.pastaCanonicaNome ??
+            resultado.finalizacao.ambientePasta ??
+            nomeAmbiente;
+          toast.success(
+            nomeFinal
+              ? `Pronto: ficou só a pasta ${nomeFinal}.`
+              : 'Pronto: ficou só a pasta do ambiente.',
+          );
+          return;
+        }
+        if (resultado.finalizacao.estado === 'bloqueada') {
+          const aviso = motivoFinalizacaoLegivel(resultado.finalizacao.motivo);
+          setAvisoFinalizacao(aviso);
+          toast.error(aviso);
+          return;
+        }
+        // pendente/preview: próximo lote.
+      }
+      const aviso = `Foram ${MAX_LOTES_FINALIZACAO} lotes nesta rodada e ainda restam arquivos. Nada foi apagado: confirme de novo para continuar de onde parou.`;
+      setAvisoFinalizacao(aviso);
+      toast.warning(aviso);
+    } catch (e) {
+      const aviso =
+        e instanceof Error ? e.message : 'Não foi possível finalizar a pasta do ambiente.';
+      setAvisoFinalizacao(aviso);
+      toast.error(aviso);
     } finally {
       setAcao(null);
     }
@@ -984,45 +1320,164 @@ export function GoogleIntegrationSection() {
                   <p className="text-sm font-bold text-[#16263f]">Arquivos antigos do Acervo</p>
                   <p className="mt-0.5 text-[13px] leading-relaxed text-[#6f83a0]">
                     Arquivo gravado antes desta conexão pode estar numa pasta que ela não
-                    enxerga — é assim que nasce pasta duplicada no Drive. Confira quantos são
-                    e migre para a pasta canônica do escritório; o original não é apagado.
+                    enxerga — é assim que nasce pasta duplicada no Drive. O objetivo aqui é
+                    deixar{' '}
+                    <strong className="text-[#16263f]">
+                      uma única pasta com o nome exato do ambiente
+                      {nomeAmbiente ? ` — “${nomeAmbiente}”` : ''}, nunca com sufixo como
+                      “(1)”
+                    </strong>
+                    . A pasta legada só é arquivada (renomeada) depois da migração
+                    verificada, e nada é apagado definitivamente.
                   </p>
-                  {migracao?.conferido && (
-                    <p className="mt-2 text-[13px] font-semibold text-[#16263f]">
-                      {migracao.migrados > 0
-                        ? `${migracao.migrados} migrado(s). `
-                        : ''}
-                      {migracao.restantes > 0
-                        ? `${migracao.restantes} ainda aguardando migração.`
-                        : migracao.migraveis === 0
-                          ? 'Nenhum arquivo antigo aguardando migração.'
-                          : 'Migração em dia.'}
-                      {migracao.pulados > 0 ? ` ${migracao.pulados} pulado(s) por falta de identificação.` : ''}
-                      {migracao.falhas > 0 ? ` ${migracao.falhas} com falha — tente de novo.` : ''}
+
+                  {finalizacao?.estado === 'concluida' ? (
+                    <p
+                      role="status"
+                      className="mt-3 flex items-start gap-2 rounded-[12px] border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-[13px] font-bold leading-relaxed text-emerald-800"
+                    >
+                      <CheckCircle2
+                        className="mt-0.5 h-4 w-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span className="min-w-0 break-words">{mensagemPronto}</span>
+                    </p>
+                  ) : migracao?.conferido ? (
+                    <div className="mt-3 space-y-3">
+                      <p className="text-[13px] font-semibold leading-relaxed text-[#16263f]">
+                        {migracao.migrados > 0 ? `${migracao.migrados} migrado(s). ` : ''}
+                        {migracao.restantes > 0
+                          ? `${migracao.restantes} ainda aguardando migração.`
+                          : migracao.migraveis === 0
+                            ? 'Nenhum arquivo antigo aguardando migração.'
+                            : 'Migração em dia.'}
+                        {migracao.pulados > 0
+                          ? ` ${migracao.pulados} pulado(s) por falta de identificação.`
+                          : ''}
+                        {migracao.falhas > 0
+                          ? ` ${migracao.falhas} com falha — tente de novo.`
+                          : ''}
+                      </p>
+                      {finalizacao && (
+                        <dl className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2">
+                          <div className="min-w-0 rounded-[12px] border border-[#eef2f8] bg-white px-3.5 py-2.5">
+                            <dt className={ROTULO}>Pasta que fica</dt>
+                            <dd className="mt-1 break-words text-[13px] font-bold text-[#16263f]">
+                              {finalizacao.pastaCanonicaNome ??
+                                nomeAmbiente ??
+                                'Pasta do ambiente'}
+                              {finalizacao.pastaCanonicaExiste === true
+                                ? ' (já existe)'
+                                : finalizacao.pastaCanonicaExiste === false
+                                  ? ' (será criada com esse nome exato)'
+                                  : ''}
+                            </dd>
+                          </div>
+                          <div className="min-w-0 rounded-[12px] border border-[#eef2f8] bg-white px-3.5 py-2.5">
+                            <dt className={ROTULO}>Pastas legadas</dt>
+                            <dd className="mt-1 break-words text-[13px] font-bold text-[#16263f]">
+                              {finalizacao.pastasLegadas}
+                              {finalizacao.pastasLegadasNomes.length
+                                ? ` — ${finalizacao.pastasLegadasNomes.join(', ')}`
+                                : ''}
+                              {finalizacao.pastasLegadasRenomeadas > 0
+                                ? ` · ${finalizacao.pastasLegadasRenomeadas} já renomeada(s) para arquivo`
+                                : ''}
+                            </dd>
+                          </div>
+                          <div className="min-w-0 rounded-[12px] border border-[#eef2f8] bg-white px-3.5 py-2.5">
+                            <dt className={ROTULO}>Arquivos na pasta legada</dt>
+                            <dd className="mt-1 break-words text-[13px] font-bold text-[#16263f]">
+                              {finalizacao.arquivosLegadosRestantes} restante(s)
+                              {finalizacao.arquivosSemIndice > 0
+                                ? ` · ${finalizacao.arquivosSemIndice} sem índice`
+                                : ''}
+                              {finalizacao.arquivosTenantNaLegada > 0
+                                ? ` · ${finalizacao.arquivosTenantNaLegada} deste escritório`
+                                : ''}
+                            </dd>
+                          </div>
+                          <div className="min-w-0 rounded-[12px] border border-[#eef2f8] bg-white px-3.5 py-2.5">
+                            <dt className={ROTULO}>Rotinas na pasta legada</dt>
+                            <dd className="mt-1 break-words text-[13px] font-bold text-[#16263f]">
+                              {finalizacao.rotinasTenant === 0
+                                ? 'Nenhuma'
+                                : `${finalizacao.rotinasTenant}${
+                                    finalizacao.rotinasTenantNomes.length
+                                      ? ` — ${finalizacao.rotinasTenantNomes.join(', ')}`
+                                      : ''
+                                  }`}
+                            </dd>
+                          </div>
+                        </dl>
+                      )}
+                      {finalizacao?.nomeArquivoLegado && (
+                        <p className="break-words text-[12px] leading-relaxed text-[#6f83a0]">
+                          Depois da migração verificada, a pasta legada é renomeada para “
+                          {finalizacao.nomeArquivoLegado}” e fica arquivada — sem apagar
+                          nada.
+                        </p>
+                      )}
+                    </div>
+                  ) : null}
+
+                  {progressoFinalizacao && acao === 'finalizar-acervo' && (
+                    <p
+                      role="status"
+                      aria-live="polite"
+                      className="mt-3 flex items-start gap-2 rounded-[12px] border border-[#c9d8ef] bg-[#edf5ff] px-3.5 py-3 text-[13px] font-semibold leading-relaxed text-[#16263f]"
+                    >
+                      <Loader2
+                        className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-[#2563eb]"
+                        aria-hidden="true"
+                      />
+                      <span className="min-w-0 break-words">
+                        Migrando em lotes… {progressoFinalizacao.migrados} migrado(s),{' '}
+                        {progressoFinalizacao.restantes} restante(s) (lote{' '}
+                        {progressoFinalizacao.lote} de até {MAX_LOTES_FINALIZACAO}).
+                      </span>
                     </p>
                   )}
+
+                  {avisoFinalizacao && finalizacao?.estado !== 'concluida' && (
+                    <p
+                      role="alert"
+                      className="mt-3 flex items-start gap-2 rounded-[12px] border border-amber-200 bg-amber-50 px-3.5 py-3 text-[13px] font-semibold leading-relaxed text-amber-900"
+                    >
+                      <AlertTriangle
+                        className="mt-0.5 h-4 w-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span className="min-w-0 break-words">{avisoFinalizacao}</span>
+                    </p>
+                  )}
+
                   <div className="mt-3 flex flex-col gap-2 min-[480px]:flex-row min-[480px]:flex-wrap">
                     <button
                       type="button"
                       disabled={acao !== null}
-                      onClick={() => void migrarAcervo(false)}
+                      onClick={() => void conferirAcervo()}
                       className={`${BTN_OUTLINE} ${TOQUE} w-full min-[480px]:w-auto`}
                     >
                       {acao === 'conferir-acervo' ? (
                         <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                       ) : null}
-                      Conferir arquivos antigos
+                      {acao === 'conferir-acervo'
+                        ? 'Conferindo…'
+                        : 'Conferir arquivos antigos'}
                     </button>
                     <button
                       type="button"
-                      disabled={acao !== null || (migracao?.conferido === true && migracao.restantes === 0 && migracao.migraveis === 0)}
-                      onClick={() => void migrarAcervo(true)}
-                      className={`${BTN_PRIMARY} ${TOQUE} w-full min-[480px]:w-auto`}
+                      disabled={acao !== null || finalizacao?.estado === 'concluida'}
+                      onClick={() => void abrirConfirmacaoFinalizacao()}
+                      className={`${BTN_PRIMARY} ${TOQUE} w-full whitespace-normal text-center leading-snug min-[480px]:w-auto`}
                     >
-                      {acao === 'migrar-acervo' ? (
-                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                      ) : null}
-                      Migrar para a pasta do escritório
+                      {acao === 'finalizar-acervo' ? (
+                        <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <FolderOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      )}
+                      {acao === 'finalizar-acervo' ? 'Migrando…' : rotuloFinalizar}
                     </button>
                   </div>
                 </div>
@@ -1221,6 +1676,177 @@ export function GoogleIntegrationSection() {
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
               Ir para o Google
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Confirmar finalização: deixar só a pasta exata do ambiente */}
+      <Modal
+        isOpen={confirmarFinalizar}
+        onClose={() => setConfirmarFinalizar(false)}
+        title={nomeAmbiente ? `Deixar só a pasta ${nomeAmbiente}?` : 'Deixar só a pasta do ambiente?'}
+        className="max-w-lg"
+      >
+        <div
+          className="space-y-4"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && acao !== 'finalizar-acervo') {
+              setConfirmarFinalizar(false);
+            }
+          }}
+        >
+          <p className="break-words text-sm leading-relaxed text-[#556a80]">
+            O objetivo é sobrar{' '}
+            <strong className="text-[#16263f]">
+              uma única pasta com o nome exato do ambiente
+              {nomeAmbiente ? ` — “${nomeAmbiente}”` : ''}
+            </strong>
+            , sem duplicada e sem sufixo como “(1)”.
+          </p>
+          <ul className="space-y-2 text-[13px] leading-relaxed text-[#6f83a0]">
+            <li className="flex gap-2">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#2563eb]" aria-hidden="true" />
+              <span className="min-w-0 break-words">
+                Os arquivos migram em lotes de até 20 para a pasta{' '}
+                {nomeAmbiente ? `“${nomeAmbiente}”` : 'do ambiente'}, repetindo até
+                terminar — você acompanha migrados e restantes na tela.
+              </span>
+            </li>
+            <li className="flex gap-2">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#2563eb]" aria-hidden="true" />
+              <span className="min-w-0 break-words">
+                Cada original só vai para a lixeira do Drive depois que a cópia é
+                verificada. Se algo falhar ou for pulado, a migração para na hora.
+              </span>
+            </li>
+            <li className="flex gap-2">
+              <Archive className="mt-0.5 h-4 w-4 shrink-0 text-[#2563eb]" aria-hidden="true" />
+              <span className="min-w-0 break-words">
+                No fim, a pasta legada é renomeada para arquivo
+                {finalizacao?.nomeArquivoLegado
+                  ? ` (“${finalizacao.nomeArquivoLegado}”)`
+                  : ''}
+                {' '}e a pasta que fica mantém o nome exato
+                {nomeAmbiente ? ` “${nomeAmbiente}”` : ' do ambiente'}. Nada é apagado
+                definitivamente.
+              </span>
+            </li>
+          </ul>
+
+          {finalizacao && (
+            <p className="break-words rounded-[12px] border border-[#eef2f8] bg-[#f9fbfe] px-3.5 py-3 text-[13px] leading-relaxed text-[#556a80]">
+              Conferido agora: {finalizacao.pastasLegadas} pasta(s) legada(s),{' '}
+              {finalizacao.arquivosLegadosRestantes} arquivo(s) restante(s) nela,{' '}
+              {finalizacao.rotinasTenant} rotina(s) apontando para a legada e a pasta{' '}
+              {finalizacao.pastaCanonicaNome ?? nomeAmbiente ?? 'do ambiente'}{' '}
+              {finalizacao.pastaCanonicaExiste === true
+                ? 'já existe'
+                : finalizacao.pastaCanonicaExiste === false
+                  ? 'será criada com o nome exato'
+                  : 'é a que fica'}
+              .
+            </p>
+          )}
+
+          {finalizacao?.estado === 'bloqueada' &&
+            finalizacao.arquivosSemIndice === 0 && (
+              <p
+                role="alert"
+                className="flex items-start gap-2 rounded-[12px] border border-amber-200 bg-amber-50 px-3.5 py-3 text-[13px] font-semibold leading-relaxed text-amber-900"
+              >
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="min-w-0 break-words">
+                  {motivoFinalizacaoLegivel(finalizacao.motivo)}
+                </span>
+              </p>
+            )}
+
+          {(finalizacao?.arquivosSemIndice ?? 0) > 0 && (
+            <div className="space-y-3 rounded-[12px] border border-amber-200 bg-amber-50 px-3.5 py-3">
+              <p role="alert" className="flex items-start gap-2 text-[13px] font-semibold leading-relaxed text-amber-900">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="min-w-0 break-words">
+                  Há {finalizacao?.arquivosSemIndice} arquivo(s) sem índice na pasta
+                  legada: o sistema não sabe de quem são, então eles não migram para a
+                  pasta {nomeAmbiente ? `“${nomeAmbiente}”` : 'do ambiente'}. Sem a sua
+                  confirmação abaixo, a finalização não arquiva a pasta legada.
+                </span>
+              </p>
+              <label className="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-[12px] border border-amber-300 bg-white px-3.5 py-3 text-[13px] font-semibold leading-relaxed text-[#16263f]">
+                <input
+                  type="checkbox"
+                  checked={arquivarSemIndice}
+                  disabled={acao !== null}
+                  onChange={(e) => setArquivarSemIndice(e.target.checked)}
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-blue-600"
+                />
+                <span className="min-w-0 break-words">
+                  Arquivar também os arquivos sem índice na pasta legada, sem apagar
+                </span>
+              </label>
+            </div>
+          )}
+
+          {progressoFinalizacao && acao === 'finalizar-acervo' && (
+            <p
+              role="status"
+              aria-live="polite"
+              className="flex items-start gap-2 rounded-[12px] border border-[#c9d8ef] bg-[#edf5ff] px-3.5 py-3 text-[13px] font-semibold leading-relaxed text-[#16263f]"
+            >
+              <Loader2
+                className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-[#2563eb]"
+                aria-hidden="true"
+              />
+              <span className="min-w-0 break-words">
+                Migrando em lotes… {progressoFinalizacao.migrados} migrado(s),{' '}
+                {progressoFinalizacao.restantes} restante(s) (lote{' '}
+                {progressoFinalizacao.lote} de até {MAX_LOTES_FINALIZACAO}).
+              </span>
+            </p>
+          )}
+
+          {avisoFinalizacao && acao === null && finalizacao?.estado !== 'bloqueada' && (
+            <p
+              role="alert"
+              className="flex items-start gap-2 rounded-[12px] border border-amber-200 bg-amber-50 px-3.5 py-3 text-[13px] font-semibold leading-relaxed text-amber-900"
+            >
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 break-words">{avisoFinalizacao}</span>
+            </p>
+          )}
+
+          <div className="flex flex-col-reverse gap-2 pt-1 min-[480px]:flex-row min-[480px]:justify-end">
+            <button
+              type="button"
+              autoFocus
+              onClick={() => setConfirmarFinalizar(false)}
+              className={`${BTN_SECONDARY} ${TOQUE} w-full whitespace-normal text-center leading-snug min-[480px]:w-auto`}
+            >
+              {acao === 'finalizar-acervo' ? 'Fechar (continua migrando)' : 'Cancelar'}
+            </button>
+            <button
+              type="button"
+              disabled={
+                acao !== null ||
+                finalizacao?.estado === 'concluida' ||
+                (finalizacao?.estado === 'bloqueada' &&
+                  finalizacao.arquivosSemIndice === 0) ||
+                ((finalizacao?.arquivosSemIndice ?? 0) > 0 && !arquivarSemIndice)
+              }
+              onClick={() => void executarFinalizacao()}
+              className={`${BTN_PRIMARY} ${TOQUE} w-full whitespace-normal text-center leading-snug min-[480px]:w-auto`}
+            >
+              {acao === 'finalizar-acervo' ? (
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+              ) : (
+                <FolderOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+              )}
+              {acao === 'finalizar-acervo'
+                ? 'Migrando…'
+                : nomeAmbiente
+                  ? `Sim, deixar só a pasta ${nomeAmbiente}`
+                  : 'Sim, deixar só a pasta do ambiente'}
             </button>
           </div>
         </div>

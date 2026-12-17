@@ -9,6 +9,11 @@ import {
   type AcervoMigrationDeps,
 } from '@/lib/google/acervo-migration'
 import { LEGADO_GOOGLE_ORGS } from '@/lib/google/routine-switch'
+import {
+  folderPathMarker,
+  FOLDER_MARKER_PROPERTY,
+  ORGANIZATION_FOLDER_PROPERTY,
+} from '@/lib/files/drive'
 
 const ORG = LEGADO_GOOGLE_ORGS.test
 const ENV = 'test' as const
@@ -108,11 +113,39 @@ function baseTables(files: Row[]): Record<string, Row[]> {
   }
 }
 
+type DriveNode = {
+  id: string
+  name: string
+  mimeType: string
+  parents: string[]
+  trashed?: boolean
+  appProperties?: Record<string, string>
+}
+const PASTA = 'application/vnd.google-apps.folder'
+const ENV_MARKER = folderPathMarker(
+  `tenant:${ENV}:${ORG}`,
+  ['InoveJuris Demonstração', 'Homologação'],
+  1
+)
+
 function fakeDeps(
   tables: Record<string, Row[]>,
   events: string[] = []
-): Required<Omit<AcervoMigrationDeps, 'client'>> & { client: any } {
+): Required<Omit<AcervoMigrationDeps, 'client'>> & {
+  client: any
+  driveNodes: Map<string, DriveNode>
+} {
+  const driveNodes = new Map<string, DriveNode>([
+    ['raiz-legada', { id: 'raiz-legada', name: 'InoveJuris', mimeType: PASTA, parents: [] }],
+    ['acervo-legado', { id: 'acervo-legado', name: 'Acervo', mimeType: PASTA, parents: ['raiz-legada'] }],
+    ['org-legada', { id: 'org-legada', name: 'InoveJuris Demonstração', mimeType: PASTA, parents: ['acervo-legado'] }],
+    ['env-legada', { id: 'env-legada', name: 'Homologação', mimeType: PASTA, parents: ['org-legada'] }],
+    ['acervo-tenant', { id: 'acervo-tenant', name: 'Acervo', mimeType: PASTA, parents: ['raiz-tenant'] }],
+    ['org-tenant', { id: 'org-tenant', name: 'InoveJuris Demonstração', mimeType: PASTA, parents: ['acervo-tenant'], appProperties: { [ORGANIZATION_FOLDER_PROPERTY]: ORG } }],
+    ['env-tenant', { id: 'env-tenant', name: 'Homologação', mimeType: PASTA, parents: ['org-tenant'], appProperties: { [FOLDER_MARKER_PROPERTY]: ENV_MARKER } }],
+  ])
   return {
+    driveNodes,
     client: fakeSupabase(tables, events),
     getStatus: vi.fn(async () => ({
       connected: true,
@@ -144,7 +177,16 @@ function fakeDeps(
     getLegacyToken: vi.fn(async () => 'token-legado'),
     ensureFolderPath: vi.fn(async (_config: any, segments: string[]) => {
       events.push(`pasta:${segments.join('/')}`)
-      return { folderId: 'pasta-tenant', path: segments.join('/') }
+      if (segments.length === 2) {
+        if (!driveNodes.has('org-tenant')) {
+          driveNodes.set('org-tenant', { id: 'org-tenant', name: segments[0], mimeType: PASTA, parents: ['acervo-tenant'], appProperties: { [ORGANIZATION_FOLDER_PROPERTY]: ORG } })
+        }
+        if (!driveNodes.has('env-tenant')) {
+          driveNodes.set('env-tenant', { id: 'env-tenant', name: segments[1], mimeType: PASTA, parents: ['org-tenant'], appProperties: { [FOLDER_MARKER_PROPERTY]: ENV_MARKER } })
+        }
+        return { folderId: 'env-tenant', path: segments.join('/'), folderIds: ['org-tenant', 'env-tenant'] }
+      }
+      return { folderId: 'pasta-tenant', path: segments.join('/'), folderIds: segments.map((_, i) => `seg-${i}`) }
     }) as any,
     downloadFromDrive: vi.fn(async (fileId: string, token: string) => {
       events.push(`download:${fileId}:${token}`)
@@ -159,6 +201,14 @@ function fakeDeps(
     }) as any,
     getFileMetadata: vi.fn(async (fileId: string, token: string) => {
       events.push(`meta:${fileId}:${token}`)
+      const node = driveNodes.get(fileId)
+      if (node) {
+        return {
+          id: node.id, name: node.name, size: '10', mimeType: node.mimeType,
+          parents: node.parents, trashed: Boolean(node.trashed),
+          appProperties: node.appProperties,
+        }
+      }
       if (token === 'token-legado') {
         return {
           id: fileId,
@@ -180,7 +230,31 @@ function fakeDeps(
     }),
     trashOnDrive: vi.fn(async (fileId: string, token: string) => {
       events.push(`trash:${fileId}:${token}`)
+      const node = driveNodes.get(fileId)
+      if (node) node.trashed = true
     }),
+    listDriveChildren: vi.fn(async (parentId: string, _token: string) =>
+      [...driveNodes.values()]
+        .filter((n) => !n.trashed && n.parents.includes(parentId))
+        .map((n) => ({ ...n }))
+    ),
+    renameDriveFile: vi.fn(async (fileId: string, name: string, token: string) => {
+      events.push(`rename:${fileId}:${token}`)
+      const node = driveNodes.get(fileId)
+      if (!node) throw new Error('não existe')
+      node.name = name
+      return { ...node }
+    }),
+    env: {},
+    routineRoutes: vi.fn(() => ({
+      acervoManual: 'tenant' as const,
+      comprovanteDespesa: 'tenant' as const,
+      documentosGerados: 'tenant' as const,
+      modelosVersoes: 'tenant' as const,
+    })),
+    now: () => new Date('2026-12-17T19:43:00Z'),
+    getCachedFolder: vi.fn(async () => null),
+    putCachedFolder: vi.fn(async () => undefined),
   }
 }
 
@@ -428,11 +502,321 @@ describe('rota migrate-acervo', () => {
     expect(route).toContain("requireGoogleContext('connect')")
     expect(route).toContain("dryRun: body?.dry_run !== false")
     expect(route).toContain("trashOriginals: body?.trash_originals === true")
+    expect(route).toContain("finalizeEnvironmentFolder: body?.finalize_environment_folder === true")
+    expect(route).toContain("confirmFinalize: body?.confirm_finalize === true")
+    expect(route).toContain("confirmArchiveRemaining: body?.confirm_archive_remaining === true")
+    expect(route).toContain('40,')
     expect(route).toContain("'Cache-Control': 'no-store'")
   })
 
   it('GET é dry-run de leitura do escopo da sessão', () => {
     expect(route).toContain("requireGoogleContext('read')")
     expect(route).toContain('dryRun: true')
+  })
+})
+
+describe('finalização da pasta de ambiente exata', () => {
+  const finalizar = {
+    ...input,
+    finalizeEnvironmentFolder: true,
+  }
+  const tenantRow = () =>
+    fileRow({ document_type: 'acervo_manual_google_tenant', drive_file_id: 'tenant-1' })
+
+  it('preview é somente leitura: conta, inspeciona e não escreve nada', async () => {
+    const tables = baseTables([fileRow()])
+    const deps = fakeDeps(tables)
+    deps.driveNodes.set('sem-indice', {
+      id: 'sem-indice', name: 'solto.pdf', mimeType: 'application/pdf',
+      parents: ['env-legada'],
+    })
+    const r = await migrateAcervoLegadoParaTenant(
+      { ...finalizar, dryRun: true },
+      deps
+    )
+    expect(r.finalizacao).toMatchObject({
+      estado: 'preview',
+      ambientePasta: 'Homologação',
+      pastaCanonicaNome: 'Homologação',
+      pastaCanonicaExiste: true,
+      pastasLegadas: 1,
+      pastasLegadasRenomeadas: 0,
+      arquivosLegadosRestantes: 1,
+      arquivosSemIndice: 1,
+      arquivosTenantNaLegada: 0,
+      rotinasTenant: true,
+      motivo: 'migracao_restante',
+      nomeArquivoLegado: 'Homologação (legado arquivado 2026-12-17)',
+    })
+    expect(deps.renameDriveFile).not.toHaveBeenCalled()
+    expect(deps.uploadToDrive).not.toHaveBeenCalled()
+    expect(deps.downloadFromDrive).not.toHaveBeenCalled()
+    expect(deps.trashOnDrive).not.toHaveBeenCalled()
+    expect(deps.ensureFolderPath).not.toHaveBeenCalled()
+    expect(deps.ensureFolders).not.toHaveBeenCalled()
+    expect(deps.driveNodes.get('env-legada')?.name).toBe('Homologação')
+    expect(tables.files[0].drive_file_id).toBe('legado-1')
+  })
+
+  it('preview sem canônica reporta ausente sem criar pasta', async () => {
+    const tables = baseTables([tenantRow()])
+    const deps = fakeDeps(tables)
+    deps.driveNodes.delete('env-tenant')
+    deps.driveNodes.delete('org-tenant')
+    const r = await migrateAcervoLegadoParaTenant(
+      { ...finalizar, dryRun: true },
+      deps
+    )
+    expect(r.finalizacao).toMatchObject({
+      estado: 'preview',
+      pastaCanonicaExiste: false,
+      pastaCanonicaNome: null,
+      motivo: 'pasta_canonica_ausente',
+    })
+    expect(deps.ensureFolderPath).not.toHaveBeenCalled()
+    expect(deps.driveNodes.has('env-tenant')).toBe(false)
+  })
+
+  it('execução sem confirm_finalize bloqueia sem migrar nem renomear', async () => {
+    const tables = baseTables([fileRow()])
+    const deps = fakeDeps(tables)
+    const r = await migrateAcervoLegadoParaTenant(
+      { ...finalizar, dryRun: false },
+      deps
+    )
+    expect(r.migrados).toBe(0)
+    expect(r.finalizacao).toMatchObject({
+      estado: 'bloqueada',
+      motivo: 'confirmacao_finalizacao_ausente',
+    })
+    expect(deps.uploadToDrive).not.toHaveBeenCalled()
+    expect(deps.renameDriveFile).not.toHaveBeenCalled()
+  })
+
+  it('lote com restante volta pendente, originais na lixeira, sem renomear', async () => {
+    const tables = baseTables(
+      Array.from({ length: 25 }, (_, i) =>
+        fileRow({ id: `file-${i}`, drive_file_id: `legado-${i}` })
+      )
+    )
+    const deps = fakeDeps(tables)
+    let n = 0
+    deps.uploadToDrive = vi.fn(async (inputUp: any) => ({
+      id: `novo-${n++}`,
+      name: inputUp.name,
+      size: String(BYTES.length),
+    })) as any
+    const r = await migrateAcervoLegadoParaTenant(
+      { ...finalizar, dryRun: false, confirmFinalize: true, limit: 999 },
+      deps
+    )
+    expect(r.limit).toBe(20)
+    expect(r.migrados).toBe(20)
+    expect(r.restantes).toBe(5)
+    expect(r.finalizacao).toMatchObject({
+      estado: 'pendente',
+      motivo: 'migracao_restante',
+      pastasLegadas: 1,
+      pastasLegadasRenomeadas: 0,
+    })
+    // trashOriginals forçado na finalização, só após cópia verificada.
+    expect(deps.trashOnDrive).toHaveBeenCalledTimes(20)
+    expect(deps.renameDriveFile).not.toHaveBeenCalled()
+    expect(deps.driveNodes.get('env-legada')?.name).toBe('Homologação')
+  })
+
+  it('migração zerada renomeia a legada e conclui; retry é idempotente', async () => {
+    const tables = baseTables([tenantRow()])
+    const deps = fakeDeps(tables)
+    const r = await migrateAcervoLegadoParaTenant(
+      { ...finalizar, dryRun: false, confirmFinalize: true },
+      deps
+    )
+    expect(r.finalizacao).toMatchObject({
+      estado: 'concluida',
+      motivo: null,
+      pastaCanonicaNome: 'Homologação',
+      pastaCanonicaExiste: true,
+      pastasLegadas: 1,
+      pastasLegadasRenomeadas: 1,
+      nomeArquivoLegado: 'Homologação (legado arquivado 2026-12-17)',
+    })
+    expect(deps.renameDriveFile).toHaveBeenCalledWith(
+      'env-legada',
+      'Homologação (legado arquivado 2026-12-17)',
+      'token-legado'
+    )
+    expect(deps.driveNodes.get('env-legada')?.name)
+      .toBe('Homologação (legado arquivado 2026-12-17)')
+    expect(deps.driveNodes.get('env-tenant')?.name).toBe('Homologação')
+
+    const retry = await migrateAcervoLegadoParaTenant(
+      { ...finalizar, dryRun: false, confirmFinalize: true },
+      deps
+    )
+    expect(retry.finalizacao).toMatchObject({
+      estado: 'concluida',
+      motivo: null,
+      pastasLegadas: 0,
+      pastasLegadasRenomeadas: 0,
+      nomeArquivoLegado: null,
+    })
+    expect(deps.renameDriveFile).toHaveBeenCalledTimes(1)
+  })
+
+  it('sem índice: sem confirmação bloqueia; com confirmação arquiva preservando', async () => {
+    const tables = baseTables([tenantRow()])
+    const deps = fakeDeps(tables)
+    deps.driveNodes.set('sub-legada', {
+      id: 'sub-legada', name: 'Clientes', mimeType: PASTA, parents: ['env-legada'],
+    })
+    deps.driveNodes.set('sem-indice', {
+      id: 'sem-indice', name: 'solto.pdf', mimeType: 'application/pdf',
+      parents: ['sub-legada'],
+    })
+    const bloqueada = await migrateAcervoLegadoParaTenant(
+      { ...finalizar, dryRun: false, confirmFinalize: true },
+      deps
+    )
+    expect(bloqueada.finalizacao).toMatchObject({
+      estado: 'bloqueada',
+      motivo: 'arquivos_restantes_sem_confirmacao',
+      arquivosLegadosRestantes: 1,
+      arquivosSemIndice: 1,
+    })
+    expect(deps.renameDriveFile).not.toHaveBeenCalled()
+
+    const concluida = await migrateAcervoLegadoParaTenant(
+      {
+        ...finalizar,
+        dryRun: false,
+        confirmFinalize: true,
+        confirmArchiveRemaining: true,
+      },
+      deps
+    )
+    expect(concluida.finalizacao?.estado).toBe('concluida')
+    // Preservado dentro da pasta arquivada, nunca apagado/lixeira.
+    expect(deps.driveNodes.get('sem-indice')?.parents).toEqual(['sub-legada'])
+    expect(deps.driveNodes.get('sem-indice')?.trashed).toBeFalsy()
+    expect(deps.trashOnDrive).not.toHaveBeenCalled()
+  })
+
+  it('arquivo tenant dentro da legada bloqueia mesmo com confirmação', async () => {
+    const tables = baseTables([
+      fileRow({
+        document_type: 'acervo_manual_google_tenant',
+        drive_file_id: 'tenant-na-legada',
+      }),
+    ])
+    const deps = fakeDeps(tables)
+    deps.driveNodes.set('tenant-na-legada', {
+      id: 'tenant-na-legada', name: 'novo.pdf', mimeType: 'application/pdf',
+      parents: ['env-legada'],
+    })
+    const r = await migrateAcervoLegadoParaTenant(
+      {
+        ...finalizar,
+        dryRun: false,
+        confirmFinalize: true,
+        confirmArchiveRemaining: true,
+      },
+      deps
+    )
+    expect(r.finalizacao).toMatchObject({
+      estado: 'bloqueada',
+      motivo: 'arquivo_tenant_na_pasta_legada',
+      arquivosTenantNaLegada: 1,
+    })
+    expect(deps.renameDriveFile).not.toHaveBeenCalled()
+  })
+
+  it('rotina ainda legada bloqueia a renomeação', async () => {
+    const tables = baseTables([tenantRow()])
+    const deps = fakeDeps(tables)
+    deps.routineRoutes = vi.fn(() => ({
+      acervoManual: 'tenant' as const,
+      comprovanteDespesa: 'tenant' as const,
+      documentosGerados: 'legado' as const,
+      modelosVersoes: 'tenant' as const,
+    }))
+    const r = await migrateAcervoLegadoParaTenant(
+      { ...finalizar, dryRun: false, confirmFinalize: true },
+      deps
+    )
+    expect(r.finalizacao).toMatchObject({
+      estado: 'bloqueada',
+      motivo: 'rotinas_nao_tenant',
+      rotinasTenant: false,
+    })
+    expect(deps.renameDriveFile).not.toHaveBeenCalled()
+  })
+
+  it('pulado na migração bloqueia com migracao_incompleta', async () => {
+    const tables = baseTables([fileRow({ client_id: 999 })])
+    const deps = fakeDeps(tables)
+    const r = await migrateAcervoLegadoParaTenant(
+      { ...finalizar, dryRun: false, confirmFinalize: true },
+      deps
+    )
+    expect(r.finalizacao).toMatchObject({
+      estado: 'bloqueada',
+      motivo: 'migracao_incompleta',
+    })
+    expect(deps.renameDriveFile).not.toHaveBeenCalled()
+  })
+
+  it('todas as legadas duplicadas são renomeadas; colisão ganha sufixo de hora', async () => {
+    const tables = baseTables([tenantRow()])
+    const deps = fakeDeps(tables)
+    deps.driveNodes.set('acervo-legado-2', {
+      id: 'acervo-legado-2', name: 'Acervo', mimeType: PASTA, parents: ['raiz-legada'],
+    })
+    deps.driveNodes.set('org-legada-2', {
+      id: 'org-legada-2', name: 'InoveJuris Demonstração', mimeType: PASTA,
+      parents: ['acervo-legado-2'],
+    })
+    deps.driveNodes.set('env-legada-2', {
+      id: 'env-legada-2', name: 'homologacao', mimeType: PASTA,
+      parents: ['org-legada-2'],
+    })
+    deps.driveNodes.set('arquivo-antigo', {
+      id: 'arquivo-antigo',
+      name: 'Homologação (legado arquivado 2026-12-17)',
+      mimeType: PASTA,
+      parents: ['org-legada'],
+    })
+    const r = await migrateAcervoLegadoParaTenant(
+      { ...finalizar, dryRun: false, confirmFinalize: true },
+      deps
+    )
+    expect(r.finalizacao).toMatchObject({
+      estado: 'concluida',
+      pastasLegadas: 2,
+      pastasLegadasRenomeadas: 2,
+    })
+    expect(deps.driveNodes.get('env-legada')?.name)
+      .toBe('Homologação (legado arquivado 2026-12-17 16-43)')
+    expect(deps.driveNodes.get('env-legada-2')?.name)
+      .toBe('Homologação (legado arquivado 2026-12-17)')
+  })
+
+  it('canônica ausente é garantida na execução antes de renomear', async () => {
+    const tables = baseTables([tenantRow()])
+    const deps = fakeDeps(tables)
+    deps.driveNodes.delete('env-tenant')
+    deps.driveNodes.delete('org-tenant')
+    const r = await migrateAcervoLegadoParaTenant(
+      { ...finalizar, dryRun: false, confirmFinalize: true },
+      deps
+    )
+    expect(r.finalizacao).toMatchObject({
+      estado: 'concluida',
+      pastaCanonicaExiste: true,
+      pastaCanonicaNome: 'Homologação',
+    })
+    expect(deps.driveNodes.get('env-tenant')?.name).toBe('Homologação')
+    expect(deps.driveNodes.get('env-legada')?.name)
+      .toBe('Homologação (legado arquivado 2026-12-17)')
   })
 })
