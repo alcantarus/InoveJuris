@@ -1,5 +1,4 @@
 @echo off
-rem Mantem o agente local de backup do InoveJuris rodando.
-rem Usado pelo atalho manual e pela tarefa de logon do Windows.
-cd /d "C:\InoveTecnologia\InoveJuris"
-"C:\Program Files\nodejs\node.exe" local-agent.js >> "C:\Backups\agent.log" 2>&1
+rem Sobe o agente local de backup do InoveJuris em segundo plano (sem janela
+rem segurando o prompt) e volta na hora. Status/parar/logs: agente-backup.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0agente-backup.ps1" Start
