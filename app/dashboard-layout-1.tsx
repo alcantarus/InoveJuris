@@ -38,7 +38,6 @@ export default function DashboardLayout({
     if (!user) return null
     const requiredPermission = PERMISSION_MAP[pathname] || Object.entries(PERMISSION_MAP).find(([path]) => pathname.startsWith(path) && path !== '/')?.[1]
     const current = requiredPermission ? (user as unknown as Record<string, unknown>)[requiredPermission] : undefined
-    console.log('DashboardLayout: pathname:', pathname, 'requiredPermission:', requiredPermission, 'user permission:', current);
     if (requiredPermission && current === false) {
       return false
     }

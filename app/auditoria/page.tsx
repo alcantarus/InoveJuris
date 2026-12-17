@@ -128,11 +128,6 @@ export default function AuditoriaPage() {
       }
 
       const { data, error } = await query
-      
-      console.log('DEBUG: Audit Logs fetched:', data?.length);
-      if (data && data.length > 0) {
-        console.log('DEBUG: First log environment:', data[0].environment);
-      }
 
       if (error) {
         console.error('Error fetching audit logs:', error)

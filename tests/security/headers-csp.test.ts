@@ -31,11 +31,41 @@ describe('M2 headers/CSP (condicional ao config oficial)', () => {
     'Strict-Transport-Security',
   ]
 
-  it('config oficial, se presente, declara CSP report-only e headers', () => {
+  it('config oficial, se presente, declara os headers estaticos', () => {
     if (!configPath) return // coberto pelo teste do documento abaixo
     const source = readFileSync(configPath, 'utf8')
-    for (const token of [...required, 'Report-Only']) {
+    for (const token of [
+      'X-Frame-Options',
+      'X-Content-Type-Options',
+      'nosniff',
+      'Referrer-Policy',
+      'strict-origin-when-cross-origin',
+      'Strict-Transport-Security',
+      'poweredByHeader: false',
+    ]) {
       expect(source, `${path.basename(configPath)} sem ${token}`).toContain(token)
+    }
+  })
+
+  it('CSP e declarada no config ou no middleware, com nonce e bloqueios', () => {
+    const candidates = [
+      configPath,
+      path.join(root, 'middleware.ts'),
+    ].filter((candidate): candidate is string => Boolean(candidate && existsSync(candidate)))
+    const declaresCsp = /(key:\s*['"]Content-Security-Policy['"]|set\(['"]Content-Security-Policy['"])/
+    const cspPath = candidates.find((candidate) => declaresCsp.test(readFileSync(candidate, 'utf8')))
+    expect(cspPath, 'nenhum arquivo declara Content-Security-Policy').toBeTruthy()
+    const source = readFileSync(cspPath!, 'utf8')
+    for (const token of [
+      "default-src 'self'",
+      "frame-ancestors 'none'",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      'connect-src',
+      'nonce-',
+    ]) {
+      expect(source, `${path.basename(cspPath!)} sem ${token}`).toContain(token)
     }
   })
 

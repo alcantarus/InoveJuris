@@ -306,7 +306,6 @@ export function BirthdayChecker({ className = '' }: { className?: string }) {
                             exit={{ opacity: 0, height: 0, marginBottom: 0, scale: 0.9 }}
                             className="group flex items-center justify-between p-4 bg-white border border-slate-200 rounded-xl hover:border-blue-300 hover:shadow-md transition-all overflow-hidden cursor-pointer"
                             onClick={() => {
-                              console.log('Clicou em Gerar Card para:', client.name);
                               setSelectedClient(client);
                             }}
                           >

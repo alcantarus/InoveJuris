@@ -26,7 +26,6 @@ export default function NotificationsPage() {
     
     if (error) console.error('Error fetching notifications:', error)
     else {
-      console.log('Full notification data:', data)
       // Filtra notificações lidas em memória, similar à lógica de aniversariantes
       setNotifications((data || []).filter((n: any) => !n.is_read))
     }
@@ -62,8 +61,6 @@ export default function NotificationsPage() {
   const markAsRead = async (id: number) => {
     if (!user?.id) return;
     
-    console.log('[Notifications] Marking as read:', id);
-    
     try {
       const { error } = await supabase
         .from('notifications')
@@ -84,8 +81,6 @@ export default function NotificationsPage() {
 
   const deleteNotification = async (id: number) => {
     if (!user?.id) return;
-    
-    console.log('[Notifications] Deleting notification:', id);
     
     try {
       const { error } = await supabase
@@ -128,8 +123,6 @@ export default function NotificationsPage() {
       return
     }
     
-    console.log('[Notifications] Sending test notification for user:', user.id);
-    
     try {
       const { error } = await supabase
         .from('notifications')
@@ -146,7 +139,6 @@ export default function NotificationsPage() {
         console.error('[Notifications] Supabase error:', error);
         alert('Erro ao enviar notificação de teste: ' + error.message);
       } else {
-        console.log('[Notifications] Test notification sent successfully');
         fetchNotifications();
         alert('Notificação de teste enviada com sucesso!');
       }
