@@ -7,8 +7,8 @@ import {
   getGoogleAccessToken, GoogleConnectionError, scopeFromSessionContext,
 } from '@/lib/google/connection'
 import {
-  COMPROVANTE_DESPESA_DOC_TYPE_TENANT, LEGADO_GOOGLE_ORGS,
-  MSG_COMPROVANTE_SEM_CONEXAO,
+  isGoogleTenantFileMarker, isLegacyGoogleRoutineFile, LEGADO_GOOGLE_ORGS,
+  MSG_ACERVO_MANUAL_SEM_CONEXAO,
 } from '@/lib/google/routine-switch'
 
 export const runtime = 'nodejs'
@@ -108,23 +108,25 @@ async function carregarAutorizado(
 }
 
 /**
- * Token certo para ESTE arquivo: comprovante gravado na conta do
- * escritório (marcador no índice) usa a conexão do tenant, mesmo se a
- * chave de migração voltar ao legado depois. Comprovante legado só é
- * acessível nas organizações do Al. Demais módulos: caminho atual.
+ * Token certo para ESTE arquivo: comprovante/Acervo manual gravado na
+ * conta do escritório (marcador no índice) usa a conexão do tenant,
+ * mesmo se a chave de migração voltar ao legado depois. Arquivo dessas
+ * rotinas gravado no legado só é acessível nas organizações do Al —
+ * outro escritório nunca lê da conta do Al. Rotinas ainda não migradas
+ * (documento gerado etc.) seguem o caminho atual até a vez delas.
  */
 async function tokenDoArquivo(
   ctx: Awaited<ReturnType<typeof requireSessionContext>>,
   row: FileRow
 ): Promise<string | NextResponse> {
-  if (row.document_type === COMPROVANTE_DESPESA_DOC_TYPE_TENANT) {
+  if (isGoogleTenantFileMarker(row.document_type)) {
     return getGoogleAccessToken(scopeFromSessionContext(ctx))
   }
   if (
-    row.module === 'contratos' &&
+    (row.module === 'contratos' || isLegacyGoogleRoutineFile(row.document_type)) &&
     LEGADO_GOOGLE_ORGS[row.environment as 'production' | 'test'] !== row.organization_id
   ) {
-    return fail(MSG_COMPROVANTE_SEM_CONEXAO, 409)
+    return fail(MSG_ACERVO_MANUAL_SEM_CONEXAO, 409)
   }
   const config = driveConfigFromEnv()
   if (!config) return fail('Armazenamento no Drive não configurado.', 503)

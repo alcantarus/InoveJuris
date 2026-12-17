@@ -57,6 +57,7 @@ async function uploadAoAcervo(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       action: 'upload_session',
+      purpose: 'acervo_manual',
       module: modulo,
       document_type: documentType,
       client_id: clienteValido,
@@ -65,6 +66,8 @@ async function uploadAoAcervo(
       size: file.size,
     }),
   })
+  // 503 só acontece no legado do Al sem Drive configurado (reserva
+  // Supabase). Tenant sem conexão recebe 409 e NÃO cai para reserva.
   if (sessaoRes.status === 503) return null
   const sessao = await sessaoRes.json().catch(() => ({}))
   if (!sessaoRes.ok) throw new Error(sessao?.error || 'Falha ao iniciar o envio.')
@@ -92,6 +95,8 @@ async function uploadAoAcervo(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       action: 'complete',
+      purpose: 'acervo_manual',
+      storage_route: sessao.storage_route,
       module: modulo,
       document_type: documentType,
       client_id: clienteValido,

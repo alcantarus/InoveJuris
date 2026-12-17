@@ -1,10 +1,12 @@
 /**
  * Chave de migração rotina por rotina para a conexão Google do escritório.
  *
- * Primeira rotina migrada: comprovante de despesa financiada.
+ * Rotinas migradas: comprovante de despesa financiada e Acervo manual
+ * (Clientes, Documentos/modelos do fluxo antigo e Marketing).
  *
  * Ativação por tenant em variável do servidor, formato:
  *   GOOGLE_TENANT_COMPROVANTE_DESPESA=test:<organization_id>,production:<organization_id>
+ *   GOOGLE_TENANT_ACERVO_MANUAL=test:<organization_id>,production:<organization_id>
  *
  * Regras sem exceção:
  * - tenant listado usa SOMENTE a conexão Google dele (environment +
@@ -35,7 +37,14 @@ export const LEGADO_GOOGLE_ORGS: Record<GoogleRoutineEnvironment, string> = {
   test: 'cf4c416b-f28b-4c1e-b4dc-a5f723f09ecd',
 }
 
-export type ComprovanteDespesaRoute = 'tenant' | 'legado' | 'bloqueado'
+export const ACERVO_MANUAL_PURPOSE = 'acervo_manual'
+export const ACERVO_MANUAL_DOC_TYPE_LEGADO = 'acervo_manual'
+export const ACERVO_MANUAL_DOC_TYPE_TENANT = 'acervo_manual_google_tenant'
+export const MODELO_DOC_TYPE_LEGADO = 'modelo'
+export const MODELO_DOC_TYPE_TENANT = 'modelo_google_tenant'
+
+export type GoogleRoutineRoute = 'tenant' | 'legado' | 'bloqueado'
+export type ComprovanteDespesaRoute = GoogleRoutineRoute
 
 /** Lê a lista `environment:organization_id` separada por vírgulas. */
 export function parseGoogleTenantRoutineSwitch(
@@ -54,13 +63,11 @@ export function parseGoogleTenantRoutineSwitch(
   return out
 }
 
-export function comprovanteDespesaRoute(
+function googleRoutineRoute(
   scope: GoogleRoutineScope,
-  env: NodeJS.ProcessEnv = process.env
-): ComprovanteDespesaRoute {
-  const ativos = parseGoogleTenantRoutineSwitch(
-    env.GOOGLE_TENANT_COMPROVANTE_DESPESA
-  )
+  valorChave: string | undefined
+): GoogleRoutineRoute {
+  const ativos = parseGoogleTenantRoutineSwitch(valorChave)
   if (ativos.has(`${scope.environment}:${scope.organizationId}`)) {
     return 'tenant'
   }
@@ -70,7 +77,56 @@ export function comprovanteDespesaRoute(
   return 'bloqueado'
 }
 
+export function comprovanteDespesaRoute(
+  scope: GoogleRoutineScope,
+  env: NodeJS.ProcessEnv = process.env
+): ComprovanteDespesaRoute {
+  return googleRoutineRoute(scope, env.GOOGLE_TENANT_COMPROVANTE_DESPESA)
+}
+
+export function acervoManualRoute(
+  scope: GoogleRoutineScope,
+  env: NodeJS.ProcessEnv = process.env
+): GoogleRoutineRoute {
+  return googleRoutineRoute(scope, env.GOOGLE_TENANT_ACERVO_MANUAL)
+}
+
+/**
+ * Marcador gravado em files.document_type. Modelo preserva a identidade
+ * 'modelo' com sufixo tenant; os demais uploads manuais viram
+ * acervo_manual[_google_tenant]. Nunca aceitar marcador vindo do navegador.
+ */
+export function acervoManualDocType(
+  documentType: unknown,
+  route: 'tenant' | 'legado'
+): string {
+  if (documentType === MODELO_DOC_TYPE_LEGADO) {
+    return route === 'tenant' ? MODELO_DOC_TYPE_TENANT : MODELO_DOC_TYPE_LEGADO
+  }
+  return route === 'tenant'
+    ? ACERVO_MANUAL_DOC_TYPE_TENANT
+    : ACERVO_MANUAL_DOC_TYPE_LEGADO
+}
+
+export function isGoogleTenantFileMarker(documentType: string | null | undefined): boolean {
+  return documentType === COMPROVANTE_DESPESA_DOC_TYPE_TENANT ||
+    documentType === ACERVO_MANUAL_DOC_TYPE_TENANT ||
+    documentType === MODELO_DOC_TYPE_TENANT
+}
+
+/** Arquivo manual/comprovante gravado no legado: só organizações do Al. */
+export function isLegacyGoogleRoutineFile(documentType: string | null | undefined): boolean {
+  return documentType === COMPROVANTE_DESPESA_DOC_TYPE_LEGADO ||
+    documentType === ACERVO_MANUAL_DOC_TYPE_LEGADO ||
+    documentType === MODELO_DOC_TYPE_LEGADO
+}
+
 export const MSG_COMPROVANTE_SEM_CONEXAO =
   'O comprovante desta despesa grava na conta Google do escritório, que ' +
+  'ainda não está conectada. Conecte em Configurações › Integrações › ' +
+  'Google e tente de novo — nada foi gravado.'
+
+export const MSG_ACERVO_MANUAL_SEM_CONEXAO =
+  'Este arquivo do Acervo grava na conta Google do escritório, que ' +
   'ainda não está conectada. Conecte em Configurações › Integrações › ' +
   'Google e tente de novo — nada foi gravado.'

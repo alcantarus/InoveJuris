@@ -101,7 +101,7 @@ describe('pasta do comprovante na conta do escritório', () => {
   })
 })
 
-describe('rota de arquivos — só o comprovante migra', () => {
+describe('rota de arquivos — comprovante migrado', () => {
   const route = readFileSync(join(process.cwd(), 'app/api/files/route.ts'), 'utf8')
   const byId = readFileSync(join(process.cwd(), 'app/api/files/[id]/route.ts'), 'utf8')
   const despesas = readFileSync(join(process.cwd(), 'lib/despesas-financiadas.ts'), 'utf8')
@@ -118,7 +118,7 @@ describe('rota de arquivos — só o comprovante migra', () => {
   })
 
   it('download/exclusão seguem o marcador e conferem ambiente', () => {
-    expect(byId).toContain('COMPROVANTE_DESPESA_DOC_TYPE_TENANT')
+    expect(byId).toContain('isGoogleTenantFileMarker(row.document_type)')
     expect(byId).toContain('getGoogleAccessToken(scopeFromSessionContext(ctx))')
     expect(byId).toContain('row.environment !== ctx.environment')
     expect(byId).toContain("contratos: 'contracts'")

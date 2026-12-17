@@ -18,9 +18,10 @@ import {
   GoogleConnectionError, scopeFromSessionContext,
 } from '@/lib/google/connection'
 import {
+  ACERVO_MANUAL_PURPOSE, acervoManualDocType, acervoManualRoute,
   COMPROVANTE_DESPESA_DOC_TYPE_LEGADO, COMPROVANTE_DESPESA_DOC_TYPE_TENANT,
   COMPROVANTE_DESPESA_PURPOSE, comprovanteDespesaRoute,
-  MSG_COMPROVANTE_SEM_CONEXAO,
+  MSG_ACERVO_MANUAL_SEM_CONEXAO, MSG_COMPROVANTE_SEM_CONEXAO,
 } from '@/lib/google/routine-switch'
 
 export const runtime = 'nodejs'
@@ -118,8 +119,19 @@ export async function POST(request: Request) {
     if (!ctx.organizationId) return fail('Organização ativa não identificada na sessão.', 403)
     const purpose = typeof body.purpose === 'string' ? body.purpose : ''
     const ehComprovanteDespesa = purpose === COMPROVANTE_DESPESA_PURPOSE
+    // Acervo manual é todo upload desta rota fora do comprovante:
+    // Clientes, Documentos/modelos do fluxo antigo e Marketing. A
+    // finalidade explícita vem do storage-client; chamada antiga sem
+    // finalidade não pode contornar a chave e cair no legado.
+    const ehAcervoManual = !ehComprovanteDespesa && modulo !== 'contratos'
     if (ehComprovanteDespesa && modulo !== 'contratos') {
       return fail('Finalidade inválida para este módulo.')
+    }
+    if (purpose === ACERVO_MANUAL_PURPOSE && !ehAcervoManual) {
+      return fail('Finalidade inválida para este módulo.')
+    }
+    if (purpose && !ehComprovanteDespesa && purpose !== ACERVO_MANUAL_PURPOSE) {
+      return fail('Finalidade inválida.')
     }
     const admin = createServiceRoleClient()
     const { data: org, error: orgErr } = await admin
@@ -145,67 +157,61 @@ export async function POST(request: Request) {
       cliente = { id: Number(data.id), name: String(data.name) }
     }
 
-    // Primeira rotina migrada: comprovante de despesa financiada.
-    // Tenant com a chave ligada grava SOMENTE na conta Google dele;
+    // Rotinas migradas: comprovante de despesa e Acervo manual. Tenant
+    // com a chave da rotina ligada grava SOMENTE na conta Google dele;
     // desligada, o legado só vale para as organizações do Al; outro
-    // escritório falha fechado. As demais rotinas (Acervo, Documentos,
-    // Marketing) seguem na conta atual nesta fase, mas já gravam na
-    // mesma árvore legível organização/ambiente.
+    // escritório falha fechado (409, nunca 503 — 503 faria o
+    // storage-client cair para o Supabase). Documentos gerados, versões
+    // do editor e Backup ainda não usam esta rota/chave.
     let token: string
     let rootFolderId: string
     let segmentos: string[]
     let storageRoute: 'tenant' | 'legado' = 'legado'
-    if (ehComprovanteDespesa) {
-      const rota = comprovanteDespesaRoute({
-        environment: ctx.environment,
+    const escopoRotina = {
+      environment: ctx.environment,
+      organizationId: ctx.organizationId,
+    }
+    const rota = ehComprovanteDespesa
+      ? comprovanteDespesaRoute(escopoRotina)
+      : ehAcervoManual
+        ? acervoManualRoute(escopoRotina)
+        : 'legado'
+    const msgSemConexao = ehComprovanteDespesa
+      ? MSG_COMPROVANTE_SEM_CONEXAO
+      : MSG_ACERVO_MANUAL_SEM_CONEXAO
+    if (rota === 'bloqueado') return fail(msgSemConexao, 409)
+    storageRoute = rota
+    if (
+      (ehComprovanteDespesa || ehAcervoManual) &&
+      typeof body.storage_route === 'string' && body.storage_route &&
+      body.storage_route !== storageRoute
+    ) {
+      return fail(
+        'A forma de gravar o arquivo mudou durante o envio. Tente de novo — nada foi gravado.',
+        409
+      )
+    }
+    if (rota === 'tenant') {
+      const scope = scopeFromSessionContext(ctx)
+      let status = await getGoogleConnectionStatus(scope)
+      if (!status.connected) return fail(msgSemConexao, 409)
+      if (!status.acervoFolderId) {
+        status = await ensureDefaultGoogleFolders(scope, ctx.userId)
+      }
+      if (!status.acervoFolderId) return fail(msgSemConexao, 409)
+      token = await getGoogleAccessToken(scope)
+      rootFolderId = status.acervoFolderId
+      // Padrão único do Acervo: nome exato da organização e ambiente
+      // legível. Nada de pasta "test" nem de sufixo com id sem colisão
+      // comprovada com outra organização na mesma conta.
+      segmentos = tenantAcervoSegments({
+        organizationName: typeof org.name === 'string' ? org.name : null,
         organizationId: ctx.organizationId,
+        environment: ctx.environment,
+        module: modulo,
+        clientName: cliente?.name,
+        clientId: cliente?.id,
       })
-      if (rota === 'bloqueado') return fail(MSG_COMPROVANTE_SEM_CONEXAO, 409)
-      storageRoute = rota
-      if (
-        typeof body.storage_route === 'string' && body.storage_route &&
-        body.storage_route !== storageRoute
-      ) {
-        return fail(
-          'A forma de gravar o comprovante mudou durante o envio. Tente de novo — nada foi gravado.',
-          409
-        )
-      }
-      if (rota === 'tenant') {
-        const scope = scopeFromSessionContext(ctx)
-        let status = await getGoogleConnectionStatus(scope)
-        if (!status.connected) return fail(MSG_COMPROVANTE_SEM_CONEXAO, 409)
-        if (!status.acervoFolderId) {
-          status = await ensureDefaultGoogleFolders(scope, ctx.userId)
-        }
-        if (!status.acervoFolderId) return fail(MSG_COMPROVANTE_SEM_CONEXAO, 409)
-        token = await getGoogleAccessToken(scope)
-        rootFolderId = status.acervoFolderId
-        // Padrão único do Acervo: nome exato da organização e ambiente
-        // legível. Nada de pasta "test" nem de sufixo com id sem colisão
-        // comprovada com outra organização na mesma conta.
-        segmentos = tenantAcervoSegments({
-          organizationName: typeof org.name === 'string' ? org.name : null,
-          organizationId: ctx.organizationId,
-          environment: ctx.environment,
-          module: modulo,
-          clientName: cliente?.name,
-          clientId: cliente?.id,
-        })
-      } else {
-        const config = driveConfigFromEnv()
-        if (!config) return fail('Armazenamento no Drive não configurado.', 503)
-        token = await getAccessToken(config)
-        rootFolderId = config.rootFolderId
-        segmentos = folderPath({
-          organizationName: typeof org.name === 'string' ? org.name : null,
-          organizationId: ctx.organizationId,
-          environment: ctx.environment,
-          module: modulo,
-          clientName: cliente?.name,
-          clientId: cliente?.id,
-        })
-      }
     } else {
       const config = driveConfigFromEnv()
       if (!config) return fail('Armazenamento no Drive não configurado.', 503)
@@ -303,13 +309,16 @@ export async function POST(request: Request) {
       organization_id: ctx.organizationId,
       environment: ctx.environment,
       module: modulo,
-      // Marcador da origem: comprovante gravado na conta do escritório
+      // Marcador da origem: arquivo gravado na conta do escritório
       // continua baixável mesmo se a chave voltar ao legado depois.
+      // Marcador nunca vem do navegador (evita forjar origem tenant).
       document_type: ehComprovanteDespesa
         ? (storageRoute === 'tenant'
           ? COMPROVANTE_DESPESA_DOC_TYPE_TENANT
           : COMPROVANTE_DESPESA_DOC_TYPE_LEGADO)
-        : (typeof body.document_type === 'string' ? body.document_type.slice(0, 60) : null),
+        : ehAcervoManual
+          ? acervoManualDocType(body.document_type, storageRoute)
+          : null,
       client_id: cliente?.id ?? null,
       name: sanitizeFileNameInput(typeof body.name === 'string' ? body.name : '') || String(meta.name || 'arquivo'),
       mime: String(meta.mimeType || body.mime || 'application/octet-stream'),
