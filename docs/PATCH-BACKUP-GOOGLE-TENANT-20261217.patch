@@ -12,7 +12,7 @@ index 033d2ec..70eb770 100644
    for (const org of escopos) {
      let query = supabase
        .from('system_settings')
-@@ -1272,698 +1273,82 @@ async function agendarBackups() {
+@@ -1272,698 +1273,92 @@ async function agendarBackups() {
  }
  
  // ---------------------------------------------------------------------------
@@ -45,17 +45,17 @@ index 033d2ec..70eb770 100644
 +    'https://www.inovejuris.com.br'
 +).replace(/\/+$/, '');
  
--function lerValorConfiguracao(value) {
--  if (!value) return {};
--  if (typeof value === 'string') {
--    try {
--      return JSON.parse(value);
--    } catch {
--      return {};
--    }
--  }
--  return typeof value === 'object' ? value : {};
--}
+ function lerValorConfiguracao(value) {
+   if (!value) return {};
+   if (typeof value === 'string') {
+     try {
+       return JSON.parse(value);
+     } catch {
+       return {};
+     }
+   }
+   return typeof value === 'object' ? value : {};
+ }
 -
 -function escaparConsulta(valor) {
 -  return String(valor).replace(/\\/g, '\\\\').replace(/'/g, "\\'");

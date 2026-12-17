@@ -39,6 +39,12 @@ describe('conjunto de arquivos do backup do agente local', () => {
     expect(agent).toContain('validarCarimboUnicoArquivos(arquivos, carimbo)')
   })
 
+  it('lerValorConfiguracao existe para preferências, config, pedidos e kit', () => {
+    expect(agent).toContain('function lerValorConfiguracao(value) {')
+    expect(agent).toContain('...lerValorConfiguracao(data[0].value)')
+    expect(agent).toContain('const pedido = lerValorConfiguracao(row.value)')
+  })
+
   it('retry reaproveita o carimbo do pedido, mesmo virando o minuto', () => {
     expect(agent).toContain('const carimboPedido = carimboInicioBackup({')
     expect(agent).toContain('carimbo_backup: carimboPedido')

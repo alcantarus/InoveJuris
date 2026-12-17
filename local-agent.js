@@ -574,6 +574,18 @@ function normalizarAmbiente(value) {
   return defaultEnvironment;
 }
 
+function lerValorConfiguracao(value) {
+  if (!value) return {};
+  if (typeof value === 'string') {
+    try {
+      return JSON.parse(value);
+    } catch {
+      return {};
+    }
+  }
+  return typeof value === 'object' ? value : {};
+}
+
 function booleano(value, fallback) {
   return typeof value === 'boolean' ? value : fallback;
 }
