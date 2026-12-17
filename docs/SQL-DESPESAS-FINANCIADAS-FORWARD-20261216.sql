@@ -458,17 +458,23 @@ begin
    where id = v_expense_id;
 
   -- Financiado automático; contrato quitado reabre porque nasceu parcela
-  -- em aberto. financed_by existente nunca é sobrescrito.
+  -- em aberto. financed_by existente nunca é sobrescrito. O marcador
+  -- transacional abaixo é a única exceção aceita pela trava viva de
+  -- status (SQL-DESPESA-CONTRATO-QUITADO-*-20261217): environment +
+  -- organization_id + contrato + despesa + parcela recém-criadas, apagado
+  -- logo depois do UPDATE. Nenhuma parcela paga é tocada.
   v_financed_by := case p_advanced_by
     when 'escritorio' then 'Escritório — adianta despesas'
     when 'cliente' then 'Cliente adianta despesas'
     else btrim(p_advanced_by_name) || ' adianta despesas' end;
+  perform set_config('app.despesa_financiada_reabertura', p_environment || '|' || p_organization_id::text || '|' || p_contract_id::text || '|' || v_expense_id::text || '|' || v_installment_id::text, true); -- despesa-contrato-quitado-20261217
   update public.contracts set
     "isFinanced" = true,
     financed_by = coalesce(nullif(btrim(coalesce(financed_by,'')),''), v_financed_by),
     status = case when status = 'Quitado' then 'Aberto' else status end
    where id = p_contract_id and environment = p_environment
      and organization_id = p_organization_id;
+  perform set_config('app.despesa_financiada_reabertura', '', true);
 
   insert into public.contract_gps_events (
     contract_id, environment, organization_id, type, description, metadata, created_by)
@@ -479,7 +485,7 @@ begin
                        'installment_id', v_installment_id,
                        'installment_number', v_number,
                        'type', p_type, 'amount', p_amount,
-                       'advanced_by', p_advanced_by),
+                       'advanced_by', p_advanced_by, 'reabertura_despesa_quitado', (v_contract.status = 'Quitado')),
     v_actor);
 
   v_result := jsonb_build_object('success', true, 'expense_id', v_expense_id,
