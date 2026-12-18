@@ -1770,6 +1770,7 @@ async function executarBinario(bin, args, timeout = 30 * 60 * 1000) {
     const { stdout, stderr } = await execFileAsync(bin, args, {
       timeout,
       maxBuffer: 32 * 1024 * 1024,
+      windowsHide: true,
     });
     return { ok: true, stdout, stderr };
   } catch (error) {
@@ -1959,6 +1960,7 @@ async function verificarZip(arquivo) {
       {
         timeout: 120000,
         maxBuffer: 1024 * 1024,
+        windowsHide: true,
         env: { ...process.env, BACKUP_ZIP_PATH: arquivo },
       }
     );

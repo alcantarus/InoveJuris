@@ -1,0 +1,153 @@
+diff --git a/scripts/agente-backup.ps1 b/scripts/agente-backup.ps1
+index ee0bac8..cb02f7e 100644
+--- a/scripts/agente-backup.ps1
++++ b/scripts/agente-backup.ps1
+@@ -13,6 +13,9 @@
+ #   redirecionados para .local-agent\logs\ dentro da pasta do projeto.
+ # - Install cria, para o usuario atual (sem admin), uma tarefa agendada de
+ #   logon + um watchdog a cada 5 minutos que ressuscita o agente se ele cair.
++#   As tarefas chamam wscript.exe (sem console) -> VBS oculto -> PowerShell
++#   oculto. Chamar powershell.exe direto da tarefa alocava uma janela preta
++#   por um instante a cada watchdog, mesmo com -WindowStyle Hidden.
+ # - Stop grava uma trava de "parado manualmente": o watchdog respeita a trava
+ #   e nao ressuscita o agente ate o proximo Start/Restart.
+ # - Nenhum segredo e lido ou gravado aqui; o agente le o .env.local sozinho.
+@@ -256,15 +259,20 @@ function Show-Logs {
+ 
+ function Install-Autostart {
+   Ensure-Dirs
+-  $powershellExe = Join-Path $PSHOME 'powershell.exe'
+-  if (-not (Test-Path $powershellExe)) {
+-    $powershellExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
++  # wscript.exe nao aloca console: e ele quem a tarefa agendada chama, para
++  # nao piscar janela preta na tela. O VBS sobe o PowerShell com janela 0.
++  $wscriptExe = Join-Path $env:SystemRoot 'System32\wscript.exe'
++  if (-not (Test-Path $wscriptExe)) { throw "wscript.exe nao encontrado: $wscriptExe" }
++  $startVbs = Join-Path $ScriptDir 'start-local-agent-hidden.vbs'
++  $watchdogVbs = Join-Path $ScriptDir 'run-watchdog-hidden.vbs'
++  foreach ($vbs in @($startVbs, $watchdogVbs)) {
++    if (-not (Test-Path $vbs)) { throw "Lancador oculto nao encontrado: $vbs" }
+   }
+   $userId = "$env:USERDOMAIN\$env:USERNAME"
+   $principal = New-ScheduledTaskPrincipal -UserId $userId -LogonType Interactive -RunLevel Limited
+ 
+-  $startArgs = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$ManagerScript`" Start"
+-  $startAction = New-ScheduledTaskAction -Execute $powershellExe -Argument $startArgs -WorkingDirectory $ProjectDir
++  $startArgs = "//B //NoLogo `"$startVbs`""
++  $startAction = New-ScheduledTaskAction -Execute $wscriptExe -Argument $startArgs -WorkingDirectory $ProjectDir
+   $logonTrigger = New-ScheduledTaskTrigger -AtLogOn -User $userId
+   $logonSettings = New-ScheduledTaskSettingsSet `
+     -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable `
+@@ -274,8 +282,8 @@ function Install-Autostart {
+     -Principal $principal -Settings $logonSettings -Force | Out-Null
+   Write-Host "Tarefa de logon instalada: $LogonTaskName (sobe o agente oculto ao entrar no Windows, sem admin)."
+ 
+-  $watchdogArgs = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$ManagerScript`" Watchdog"
+-  $watchdogAction = New-ScheduledTaskAction -Execute $powershellExe -Argument $watchdogArgs -WorkingDirectory $ProjectDir
++  $watchdogArgs = "//B //NoLogo `"$watchdogVbs`""
++  $watchdogAction = New-ScheduledTaskAction -Execute $wscriptExe -Argument $watchdogArgs -WorkingDirectory $ProjectDir
+   $watchdogTrigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) `
+     -RepetitionInterval (New-TimeSpan -Minutes 5) -RepetitionDuration (New-TimeSpan -Days 3650)
+   $watchdogSettings = New-ScheduledTaskSettingsSet `
+diff --git a/scripts/install-agente-backup.ps1 b/scripts/install-agente-backup.ps1
+index 373a439..f36eef1 100644
+--- a/scripts/install-agente-backup.ps1
++++ b/scripts/install-agente-backup.ps1
+@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
+ $manager = Join-Path $PSScriptRoot 'agente-backup.ps1'
+ 
+ foreach ($step in @('Install', 'Start', 'Status')) {
+-  & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $manager $step
++  & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File $manager $step
+   if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+ }
+ exit 0
+diff --git a/scripts/watchdog-agente-backup.ps1 b/scripts/watchdog-agente-backup.ps1
+index b63bf25..47e39b1 100644
+--- a/scripts/watchdog-agente-backup.ps1
++++ b/scripts/watchdog-agente-backup.ps1
+@@ -7,6 +7,9 @@ param(
+   [switch]$RestartIfStale
+ )
+ 
+-$manager = Join-Path $PSScriptRoot 'agente-backup.ps1'
+-& powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File $manager Watchdog
+-exit $LASTEXITCODE
++# Delega pelo lancador VBS oculto (wscript nao aloca console), para o
++# watchdog nunca piscar janela preta na tela.
++$vbs = Join-Path $PSScriptRoot 'run-watchdog-hidden.vbs'
++$wscript = Join-Path $env:SystemRoot 'System32\wscript.exe'
++$proc = Start-Process -FilePath $wscript -ArgumentList @('//B', '//NoLogo', "`"$vbs`"") -WindowStyle Hidden -Wait -PassThru
++exit $proc.ExitCode
+diff --git a/scripts/start-local-agent.cmd b/scripts/start-local-agent.cmd
+index 7428038..504c5af 100644
+--- a/scripts/start-local-agent.cmd
++++ b/scripts/start-local-agent.cmd
+@@ -1,4 +1,4 @@
+ @echo off
+ rem Sobe o agente local de backup do InoveJuris em segundo plano (sem janela
+ rem segurando o prompt) e volta na hora. Status/parar/logs: agente-backup.ps1
+-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0agente-backup.ps1" Start
++wscript.exe //B //NoLogo "%~dp0start-local-agent-hidden.vbs"
+diff --git a/local-agent.js b/local-agent.js
+index db788c7..8582237 100644
+--- a/local-agent.js
++++ b/local-agent.js
+@@ -1770,6 +1770,7 @@ async function executarBinario(bin, args, timeout = 30 * 60 * 1000) {
+     const { stdout, stderr } = await execFileAsync(bin, args, {
+       timeout,
+       maxBuffer: 32 * 1024 * 1024,
++      windowsHide: true,
+     });
+     return { ok: true, stdout, stderr };
+   } catch (error) {
+@@ -1959,6 +1960,7 @@ async function verificarZip(arquivo) {
+       {
+         timeout: 120000,
+         maxBuffer: 1024 * 1024,
++        windowsHide: true,
+         env: { ...process.env, BACKUP_ZIP_PATH: arquivo },
+       }
+     );
+diff --git a/tests/backup/agente-background.test.ts b/tests/backup/agente-background.test.ts
+index 304a101..e2caf5c 100644
+--- a/tests/backup/agente-background.test.ts
++++ b/tests/backup/agente-background.test.ts
+@@ -6,6 +6,8 @@ const install = readFileSync('scripts/install-agente-backup.ps1', 'utf8')
+ const watchdog = readFileSync('scripts/watchdog-agente-backup.ps1', 'utf8')
+ const startCmd = readFileSync('scripts/start-local-agent.cmd', 'utf8')
+ const startVbs = readFileSync('scripts/start-local-agent-hidden.vbs', 'utf8')
++const watchdogVbs = readFileSync('scripts/run-watchdog-hidden.vbs', 'utf8')
++const localAgent = readFileSync('local-agent.js', 'utf8')
+ const gitignore = readFileSync('.gitignore', 'utf8')
+ 
+ describe('agente de backup em segundo plano (Windows, sem admin)', () => {
+@@ -58,9 +60,26 @@ describe('agente de backup em segundo plano (Windows, sem admin)', () => {
+     expect(install).toContain("agente-backup.ps1")
+     expect(install).toContain("'Install', 'Start', 'Status'")
+     expect(install).toContain('-File $manager $step')
+-    expect(watchdog).toContain('-File $manager Watchdog')
+-    expect(startCmd).toContain('agente-backup.ps1" Start')
++    expect(watchdog).toContain('run-watchdog-hidden.vbs')
++    expect(startCmd).toContain('start-local-agent-hidden.vbs')
+     expect(startVbs).toContain('agente-backup.ps1"" Start')
+     expect(startVbs).toContain('sh.Run cmd, 0, False')
++    expect(watchdogVbs).toContain('sh.Run cmd, 0, False')
++  })
++
++  it('tarefas agendadas chamam wscript oculto, nunca powershell direto (sem piscar janela preta)', () => {
++    expect(manager).toContain("Join-Path $env:SystemRoot 'System32\\wscript.exe'")
++    expect(manager).toContain("'start-local-agent-hidden.vbs'")
++    expect(manager).toContain("'run-watchdog-hidden.vbs'")
++    expect(manager).toContain('//B //NoLogo')
++    expect(manager).toContain('-Execute $wscriptExe')
++    expect(manager).not.toContain('-Execute $powershellExe')
++    expect(install).toContain('-WindowStyle Hidden -File $manager $step')
++  })
++
++  it('processos filhos do agente nascem ocultos (windowsHide)', () => {
++    const ocorrencias = localAgent.match(/windowsHide: true/g) ?? []
++    // pg_dump com progresso + executarBinario + verificacao de ZIP
++    expect(ocorrencias.length).toBeGreaterThanOrEqual(3)
+   })
+ })

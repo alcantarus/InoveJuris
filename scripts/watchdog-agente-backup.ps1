@@ -7,6 +7,9 @@ param(
   [switch]$RestartIfStale
 )
 
-$manager = Join-Path $PSScriptRoot 'agente-backup.ps1'
-& powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File $manager Watchdog
-exit $LASTEXITCODE
+# Delega pelo lancador VBS oculto (wscript nao aloca console), para o
+# watchdog nunca piscar janela preta na tela.
+$vbs = Join-Path $PSScriptRoot 'run-watchdog-hidden.vbs'
+$wscript = Join-Path $env:SystemRoot 'System32\wscript.exe'
+$proc = Start-Process -FilePath $wscript -ArgumentList @('//B', '//NoLogo', "`"$vbs`"") -WindowStyle Hidden -Wait -PassThru
+exit $proc.ExitCode

@@ -13,6 +13,9 @@
 #   redirecionados para .local-agent\logs\ dentro da pasta do projeto.
 # - Install cria, para o usuario atual (sem admin), uma tarefa agendada de
 #   logon + um watchdog a cada 5 minutos que ressuscita o agente se ele cair.
+#   As tarefas chamam wscript.exe (sem console) -> VBS oculto -> PowerShell
+#   oculto. Chamar powershell.exe direto da tarefa alocava uma janela preta
+#   por um instante a cada watchdog, mesmo com -WindowStyle Hidden.
 # - Stop grava uma trava de "parado manualmente": o watchdog respeita a trava
 #   e nao ressuscita o agente ate o proximo Start/Restart.
 # - Nenhum segredo e lido ou gravado aqui; o agente le o .env.local sozinho.
@@ -256,15 +259,20 @@ function Show-Logs {
 
 function Install-Autostart {
   Ensure-Dirs
-  $powershellExe = Join-Path $PSHOME 'powershell.exe'
-  if (-not (Test-Path $powershellExe)) {
-    $powershellExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+  # wscript.exe nao aloca console: e ele quem a tarefa agendada chama, para
+  # nao piscar janela preta na tela. O VBS sobe o PowerShell com janela 0.
+  $wscriptExe = Join-Path $env:SystemRoot 'System32\wscript.exe'
+  if (-not (Test-Path $wscriptExe)) { throw "wscript.exe nao encontrado: $wscriptExe" }
+  $startVbs = Join-Path $ScriptDir 'start-local-agent-hidden.vbs'
+  $watchdogVbs = Join-Path $ScriptDir 'run-watchdog-hidden.vbs'
+  foreach ($vbs in @($startVbs, $watchdogVbs)) {
+    if (-not (Test-Path $vbs)) { throw "Lancador oculto nao encontrado: $vbs" }
   }
   $userId = "$env:USERDOMAIN\$env:USERNAME"
   $principal = New-ScheduledTaskPrincipal -UserId $userId -LogonType Interactive -RunLevel Limited
 
-  $startArgs = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$ManagerScript`" Start"
-  $startAction = New-ScheduledTaskAction -Execute $powershellExe -Argument $startArgs -WorkingDirectory $ProjectDir
+  $startArgs = "//B //NoLogo `"$startVbs`""
+  $startAction = New-ScheduledTaskAction -Execute $wscriptExe -Argument $startArgs -WorkingDirectory $ProjectDir
   $logonTrigger = New-ScheduledTaskTrigger -AtLogOn -User $userId
   $logonSettings = New-ScheduledTaskSettingsSet `
     -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable `
@@ -274,8 +282,8 @@ function Install-Autostart {
     -Principal $principal -Settings $logonSettings -Force | Out-Null
   Write-Host "Tarefa de logon instalada: $LogonTaskName (sobe o agente oculto ao entrar no Windows, sem admin)."
 
-  $watchdogArgs = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$ManagerScript`" Watchdog"
-  $watchdogAction = New-ScheduledTaskAction -Execute $powershellExe -Argument $watchdogArgs -WorkingDirectory $ProjectDir
+  $watchdogArgs = "//B //NoLogo `"$watchdogVbs`""
+  $watchdogAction = New-ScheduledTaskAction -Execute $wscriptExe -Argument $watchdogArgs -WorkingDirectory $ProjectDir
   $watchdogTrigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) `
     -RepetitionInterval (New-TimeSpan -Minutes 5) -RepetitionDuration (New-TimeSpan -Days 3650)
   $watchdogSettings = New-ScheduledTaskSettingsSet `

@@ -6,6 +6,8 @@ const install = readFileSync('scripts/install-agente-backup.ps1', 'utf8')
 const watchdog = readFileSync('scripts/watchdog-agente-backup.ps1', 'utf8')
 const startCmd = readFileSync('scripts/start-local-agent.cmd', 'utf8')
 const startVbs = readFileSync('scripts/start-local-agent-hidden.vbs', 'utf8')
+const watchdogVbs = readFileSync('scripts/run-watchdog-hidden.vbs', 'utf8')
+const localAgent = readFileSync('local-agent.js', 'utf8')
 const gitignore = readFileSync('.gitignore', 'utf8')
 
 describe('agente de backup em segundo plano (Windows, sem admin)', () => {
@@ -58,9 +60,26 @@ describe('agente de backup em segundo plano (Windows, sem admin)', () => {
     expect(install).toContain("agente-backup.ps1")
     expect(install).toContain("'Install', 'Start', 'Status'")
     expect(install).toContain('-File $manager $step')
-    expect(watchdog).toContain('-File $manager Watchdog')
-    expect(startCmd).toContain('agente-backup.ps1" Start')
+    expect(watchdog).toContain('run-watchdog-hidden.vbs')
+    expect(startCmd).toContain('start-local-agent-hidden.vbs')
     expect(startVbs).toContain('agente-backup.ps1"" Start')
     expect(startVbs).toContain('sh.Run cmd, 0, False')
+    expect(watchdogVbs).toContain('sh.Run cmd, 0, False')
+  })
+
+  it('tarefas agendadas chamam wscript oculto, nunca powershell direto (sem piscar janela preta)', () => {
+    expect(manager).toContain("Join-Path $env:SystemRoot 'System32\\wscript.exe'")
+    expect(manager).toContain("'start-local-agent-hidden.vbs'")
+    expect(manager).toContain("'run-watchdog-hidden.vbs'")
+    expect(manager).toContain('//B //NoLogo')
+    expect(manager).toContain('-Execute $wscriptExe')
+    expect(manager).not.toContain('-Execute $powershellExe')
+    expect(install).toContain('-WindowStyle Hidden -File $manager $step')
+  })
+
+  it('processos filhos do agente nascem ocultos (windowsHide)', () => {
+    const ocorrencias = localAgent.match(/windowsHide: true/g) ?? []
+    // pg_dump com progresso + executarBinario + verificacao de ZIP
+    expect(ocorrencias.length).toBeGreaterThanOrEqual(3)
   })
 })
