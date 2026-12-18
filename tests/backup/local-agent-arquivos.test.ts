@@ -56,3 +56,18 @@ describe('conjunto de arquivos do backup do agente local', () => {
     expect(agent).toContain('return db - da || b.localeCompare(a)')
   })
 })
+
+describe('catálogo de backups do agente local', () => {
+  it('falha antes do manifesto registra nome pretendido e nenhum destino inventado', () => {
+    expect(agent).toContain('const nomePretendido =')
+    expect(agent).toContain('nomeArquivoBackup(\'completo\', extensaoPretendida, carimbo, true)')
+    expect(agent).toContain('const temArquivoLocal = arquivos.some')
+    expect(agent).toContain("...(temArquivoLocal ? ['local'] : [])")
+    expect(agent).not.toContain("destinations: ['local', ...(destinoDrive ? ['google_drive'] : [])]")
+  })
+
+  it('upload recusado fecha o stream e não vaza descritor até EMFILE', () => {
+    expect(agent).toContain('corpo.destroy();')
+    expect(agent).toContain('terminava em EMFILE no pg_dump seguinte')
+  })
+})

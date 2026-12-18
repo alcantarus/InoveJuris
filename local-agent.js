@@ -1336,32 +1336,38 @@ async function enviarArquivoSessaoDrive(uploadUrl, arquivo, nome, onProgress) {
       onProgress(enviados);
     });
   }
-  const res = await fetch(uploadUrl, {
-    method: 'PUT',
-    headers: {
-      'Content-Type': nome.endsWith('.json')
-        ? 'application/json'
-        : nome.endsWith('.zip')
-          ? 'application/zip'
-          : 'application/octet-stream',
-      'Content-Length': String(tamanho),
-    },
-    body: corpo,
-    duplex: 'half',
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.id) {
-    throw new Error(
-      (data.error && data.error.message) ||
-        `Falha no upload ao Drive (HTTP ${res.status}).`
-    );
+  try {
+    const res = await fetch(uploadUrl, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': nome.endsWith('.json')
+          ? 'application/json'
+          : nome.endsWith('.zip')
+            ? 'application/zip'
+            : 'application/octet-stream',
+        'Content-Length': String(tamanho),
+      },
+      body: corpo,
+      duplex: 'half',
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.id) {
+      throw new Error(
+        (data.error && data.error.message) ||
+          `Falha no upload ao Drive (HTTP ${res.status}).`
+      );
+    }
+    return {
+      id: String(data.id),
+      link: data.webViewLink,
+      size: Number(data.size) || tamanho,
+      md5Checksum: data.md5Checksum,
+    };
+  } finally {
+    // Sem destruir, upload recusado/interrompido deixa o descritor aberto;
+    // repetido a cada ciclo, isso terminava em EMFILE no pg_dump seguinte.
+    corpo.destroy();
   }
-  return {
-    id: String(data.id),
-    link: data.webViewLink,
-    size: Number(data.size) || tamanho,
-    md5Checksum: data.md5Checksum,
-  };
 }
 
 async function enviarArquivosParaDrive(
@@ -2570,6 +2576,16 @@ async function executarBackupAgora(
   const incluirBanco = opcoes.mode !== 'storage';
   const incluirStorage =
     opcoes.mode !== 'banco' && opcoes.include_storage !== false;
+  const extensaoPretendida =
+    (process.env.BACKUP_FORMAT || 'custom').toLowerCase() === 'plain'
+      ? 'sql'
+      : 'dump';
+  // Nome pretendido do artefato principal. Se falhar antes do manifesto,
+  // catálogo e log mostram qual backup falhou, sem inventar tamanho/SHA.
+  const nomePretendido =
+    opcoes.mode === 'storage'
+      ? nomeArquivoBackup('storage', 'zip', carimbo, true)
+      : nomeArquivoBackup('completo', extensaoPretendida, carimbo, true);
 
   const reportar = (stage, percent, detail) => {
     if (typeof progressCb !== 'function') return;
@@ -3113,10 +3129,17 @@ async function executarBackupAgora(
     }
 
     const destinoDrive = Boolean(resultado.drive?.uploaded);
+    const temArquivoLocal = arquivos.some((arquivo) => {
+      try {
+        return fs.statSync(arquivo).size > 0;
+      } catch {
+        return false;
+      }
+    });
     const extras = {
       file_name:
         resultado.manifesto?.files?.[0]?.name ||
-        (arquivos[0] ? path.basename(arquivos[0]) : null),
+        (arquivos[0] ? path.basename(arquivos[0]) : nomePretendido),
       format: resultado.manifesto?.format || null,
       mode: opcoes.mode,
       size_bytes: resultado.manifesto?.files?.[0]?.size || null,
@@ -3135,14 +3158,17 @@ async function executarBackupAgora(
       storage_files: resultado.manifesto?.storage?.files || 0,
       storage_bytes: resultado.manifesto?.storage?.bytes || 0,
       complete: resultado.complete,
-      integrity_verified: Boolean(
-        resultado.manifesto?.integrity?.verified ?? resultado.integrity?.ok
-      ),
+      integrity_verified:
+        resultado.status === 'SUCCESS' &&
+        Boolean(resultado.manifesto?.integrity?.verified ?? resultado.integrity?.ok),
       integrity_checked_at:
         resultado.manifesto?.integrity?.checked_at ||
         resultado.integrity?.checked_at ||
         null,
-      destinations: ['local', ...(destinoDrive ? ['google_drive'] : [])],
+      destinations: [
+        ...(temArquivoLocal ? ['local'] : []),
+        ...(destinoDrive ? ['google_drive'] : []),
+      ],
       drive_verified:
         destinoDrive && resultado.drive?.md5_verified === true
           ? true

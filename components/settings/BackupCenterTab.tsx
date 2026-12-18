@@ -316,11 +316,52 @@ function HistoryIntegrity({ item }: { item: HistoryItem }) {
     return <span className="text-emerald-700 font-semibold">SHA-256 OK</span>
   }
   if (item.sha256) {
-    return <span className="text-slate-600">SHA-256</span>
+    return <span className="text-slate-600">SHA-256 registrado</span>
+  }
+  if (String(item.status || '').toLowerCase() === 'error') {
+    return <span className="text-red-700 font-semibold">Não gerado</span>
   }
   return (
     <span className="text-slate-400" title="Sem SHA-256 registrado (nada para verificar)">
-      -
+      Não informado
+    </span>
+  )
+}
+
+function historyTypeLabel(item: HistoryItem) {
+  return TYPE_LABELS[String(item.type || '').toLowerCase()] || item.type || 'Não informado'
+}
+
+function historySizeLabel(item: HistoryItem) {
+  if (item.size_bytes) return fmtBytes(item.size_bytes)
+  return String(item.status || '').toLowerCase() === 'error'
+    ? 'Não gerado'
+    : 'Não informado'
+}
+
+function historyDestinationsLabel(item: HistoryItem) {
+  if (Array.isArray(item.destinations) && item.destinations.length) {
+    return item.destinations
+      .map((d) => (d === 'google_drive' ? 'Drive' : d === 'local' ? 'Local' : d))
+      .join(' + ')
+  }
+  return String(item.status || '').toLowerCase() === 'error'
+    ? 'Nenhum'
+    : 'Não informado'
+}
+
+function HistoryFileName({ item }: { item: HistoryItem }) {
+  const failed = String(item.status || '').toLowerCase() === 'error'
+  return (
+    <span className="block min-w-0">
+      <span className="block break-all font-mono text-xs font-semibold text-slate-800">
+        {item.file_name || 'Arquivo não registrado'}
+      </span>
+      {failed && item.message && (
+        <span className="mt-1 block break-words font-sans text-xs font-medium text-red-700">
+          Falha: {item.message}
+        </span>
+      )}
     </span>
   )
 }
@@ -1048,18 +1089,15 @@ export function BackupCenterTab() {
     <div className="divide-y divide-slate-100 md:hidden">
       {history.slice(0, limit).map((item, index) => (
         <div key={item.id || `${item.file_name}-${index}`} className="space-y-2 px-1 py-3">
-          <p className="break-all font-mono text-xs font-semibold text-slate-800">{item.file_name || '-'}</p>
+          <HistoryFileName item={item} />
           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+            <HistoryStatusPill item={item} />
             <Pill tone={item.type === 'manual' ? 'slate' : 'blue'}>
-              {TYPE_LABELS[String(item.type || '').toLowerCase()] || item.type || '-'}
+              {historyTypeLabel(item)}
             </Pill>
-            <span>{fmtBytes(item.size_bytes)}</span>
-            <span>{item.integrity_verified ? 'SHA-256 OK' : item.sha256 ? 'SHA-256' : 'Sem integridade'}</span>
-            <span>
-              {Array.isArray(item.destinations) && item.destinations.length
-                ? item.destinations.map((d) => (d === 'google_drive' ? 'Drive' : d === 'local' ? 'Local' : d)).join(' + ')
-                : '-'}
-            </span>
+            <span>{historySizeLabel(item)}</span>
+            <HistoryIntegrity item={item} />
+            <span>{historyDestinationsLabel(item)}</span>
           </div>
         </div>
       ))}
@@ -1083,29 +1121,22 @@ export function BackupCenterTab() {
         <tbody className="divide-y divide-slate-100">
           {history.slice(0, limit).map((item, index) => (
             <tr key={item.id || `${item.file_name}-${index}`}>
-              <td className="px-3 py-2 font-mono text-xs">{item.file_name || '-'}</td>
               <td className="px-3 py-2">
-                <Pill tone={item.type === 'manual' ? 'slate' : 'blue'}>
-                  {TYPE_LABELS[String(item.type || '').toLowerCase()] || item.type || '-'}
-                </Pill>
+                <HistoryFileName item={item} />
               </td>
-              <td className="px-3 py-2">{fmtBytes(item.size_bytes)}</td>
               <td className="px-3 py-2">
-                {item.integrity_verified ? (
-                  <span className="text-emerald-700 font-semibold">SHA-256 OK</span>
-                ) : item.sha256 ? (
-                  <span className="text-slate-600">SHA-256</span>
-                ) : (
-                  <span className="text-slate-400">-</span>
-                )}
+                <div className="flex flex-wrap gap-1.5">
+                  <HistoryStatusPill item={item} />
+                  <Pill tone={item.type === 'manual' ? 'slate' : 'blue'}>
+                    {historyTypeLabel(item)}
+                  </Pill>
+                </div>
               </td>
-              <td className="px-3 py-2 text-xs">
-                {Array.isArray(item.destinations) && item.destinations.length
-                  ? item.destinations
-                      .map((d) => (d === 'google_drive' ? 'Drive' : d === 'local' ? 'Local' : d))
-                      .join(' + ')
-                  : '-'}
+              <td className="px-3 py-2">{historySizeLabel(item)}</td>
+              <td className="px-3 py-2">
+                <HistoryIntegrity item={item} />
               </td>
+              <td className="px-3 py-2 text-xs">{historyDestinationsLabel(item)}</td>
             </tr>
           ))}
           {history.length === 0 && (
@@ -2623,13 +2654,11 @@ export function BackupCenterTab() {
             {filteredHistory.map((item, index) => (
               <div key={item.id || `${item.file_name}-${index}`} className="p-4 space-y-2">
                 <div className="flex items-start justify-between gap-2">
-                  <span className="font-mono text-xs break-all" title={item.file_name || ''}>
-                    {item.file_name || '-'}
-                  </span>
+                  <HistoryFileName item={item} />
                   <div className="flex flex-wrap justify-end gap-1.5">
                     <HistoryStatusPill item={item} />
                     <Pill tone={item.type === 'manual' ? 'slate' : 'blue'}>
-                      {TYPE_LABELS[String(item.type || '').toLowerCase()] || item.type || '-'}
+                      {historyTypeLabel(item)}
                     </Pill>
                   </div>
                 </div>
@@ -2637,7 +2666,7 @@ export function BackupCenterTab() {
                 <div className="grid grid-cols-3 gap-2 text-xs [&>div]:min-w-0 [&_div]:break-words">
                   <div>
                     <div className="text-[10px] uppercase tracking-wide text-slate-400">Tamanho</div>
-                    <div className="font-medium text-slate-700">{fmtBytes(item.size_bytes)}</div>
+                    <div className="font-medium text-slate-700">{historySizeLabel(item)}</div>
                   </div>
                   <div>
                     <div className="text-[10px] uppercase tracking-wide text-slate-400">Integridade</div>
@@ -2648,13 +2677,7 @@ export function BackupCenterTab() {
                   <div>
                     <div className="text-[10px] uppercase tracking-wide text-slate-400">Destinos</div>
                     <div className="font-medium text-slate-700">
-                      {Array.isArray(item.destinations) && item.destinations.length
-                        ? item.destinations
-                            .map((d) =>
-                              d === 'google_drive' ? 'Drive' : d === 'local' ? 'Local' : d
-                            )
-                            .join(' + ')
-                        : '-'}
+                      {historyDestinationsLabel(item)}
                     </div>
                   </div>
                 </div>
@@ -2712,11 +2735,8 @@ export function BackupCenterTab() {
               <tbody className="divide-y divide-slate-100">
                 {filteredHistory.map((item, index) => (
                   <tr key={item.id || `${item.file_name}-${index}`}>
-                    <td
-                      className="px-4 py-3 font-mono text-xs whitespace-nowrap"
-                      title={item.file_name || ''}
-                    >
-                      {item.file_name || '-'}
+                    <td className="px-4 py-3 min-w-[260px]">
+                      <HistoryFileName item={item} />
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">{fmtDate(item.created_at)}</td>
                     <td className="px-4 py-3 whitespace-nowrap">
@@ -2724,21 +2744,15 @@ export function BackupCenterTab() {
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
                       <Pill tone={item.type === 'manual' ? 'slate' : 'blue'}>
-                        {TYPE_LABELS[String(item.type || '').toLowerCase()] || item.type || '-'}
+                        {historyTypeLabel(item)}
                       </Pill>
                     </td>
-                    <td className="px-4 py-3 whitespace-nowrap">{fmtBytes(item.size_bytes)}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">{historySizeLabel(item)}</td>
                     <td className="px-4 py-3 whitespace-nowrap">
                       <HistoryIntegrity item={item} />
                     </td>
                     <td className="px-4 py-3 text-xs whitespace-nowrap">
-                      {Array.isArray(item.destinations) && item.destinations.length
-                        ? item.destinations
-                            .map((d) =>
-                              d === 'google_drive' ? 'Drive' : d === 'local' ? 'Local' : d
-                            )
-                            .join(' + ')
-                        : '-'}
+                      {historyDestinationsLabel(item)}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
                       {item.drive_link && (
