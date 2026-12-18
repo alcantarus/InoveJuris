@@ -1,0 +1,1159 @@
+diff --git a/local-agent.js b/local-agent.js
+index c2c0c44..6deb302 100644
+--- a/local-agent.js
++++ b/local-agent.js
+@@ -1511,32 +1511,201 @@ async function gravarResumoSyncDrive(environment, organizationId, resumo) {
+   }
+ }
+ 
+-function escopoDoManifestoLocal(pasta, carimbo) {
++const REGEX_ARTEFATO_BACKUP_ENC =
++  /^backup-\d{2}-\d{2}-\d{4}-\d{2}-\d{2}-(completo\.(dump|sql)|globais\.sql|storage\.zip)\.enc$/;
++const REGEX_ARTEFATO_BACKUP_TEXTO_PURO =
++  /^backup-\d{2}-\d{2}-\d{4}-\d{2}-\d{2}-(completo\.(dump|sql)|globais\.sql|storage\.zip)$/;
++const REGEX_ARTEFATO_BACKUP_PARCIAL =
++  /^backup-\d{2}-\d{2}-\d{4}-\d{2}-\d{2}-(completo\.(dump|sql)|globais\.sql|storage\.zip|manifesto\.json)(\.enc)?\.partial$/;
++
++/**
++ * Um conjunto só existe para a reconciliação se estiver completo e íntegro
++ * no disco: manifesto presente e legível, `expected_files` batendo quando
++ * informado, todo artefato listado no manifesto presente com o tamanho
++ * gravado, storage sem ser placeholder vazio criptografado e nenhum
++ * `.partial`/texto puro/artefato solto do mesmo carimbo. Arquivo órfão ou
++ * conjunto divergente nunca ganha escopo "default": entra em divergentes
++ * com o motivo e não sobe para o Drive.
++ */
++function validarConjuntoBackupLocal(pasta, carimbo, nomesDoConjunto) {
++  const nomeManifesto = `backup-${carimbo}-manifesto.json`;
++  const nomes = Array.isArray(nomesDoConjunto) ? nomesDoConjunto : [];
++  const divergencias = [];
++  const resultado = (ok, manifesto, escopo, nomesValidos) => ({
++    ok,
++    carimbo,
++    nomeManifesto,
++    manifesto: manifesto || null,
++    escopo: escopo || null,
++    nomes: nomesValidos || [],
++    divergencias,
++  });
++
++  const parciais = nomes.filter((nome) => nome.endsWith('.partial'));
++  if (parciais.length) {
++    divergencias.push({ motivo: 'arquivo_parcial_presente', arquivos: parciais });
++  }
++  const textosPuros = nomes.filter((nome) =>
++    REGEX_ARTEFATO_BACKUP_TEXTO_PURO.test(nome)
++  );
++  if (textosPuros.length) {
++    divergencias.push({
++      motivo: 'artefato_texto_puro_presente',
++      arquivos: textosPuros,
++    });
++  }
++
++  if (!nomes.includes(nomeManifesto)) {
++    divergencias.push({ motivo: 'manifesto_ausente' });
++    return resultado(false, null, null, []);
++  }
++
++  let manifesto;
+   try {
+-    const manifesto = JSON.parse(
+-      fs.readFileSync(path.join(pasta, `backup-${carimbo}-manifesto.json`), 'utf8')
+-    );
+-    return {
+-      environment:
+-        manifesto.environment === 'test' ? 'test' : 'production',
++    const caminhoManifesto = path.join(pasta, nomeManifesto);
++    if (!fs.statSync(caminhoManifesto).size) {
++      divergencias.push({ name: nomeManifesto, motivo: 'arquivo_vazio_nao_enviado' });
++      return resultado(false, null, null, []);
++    }
++    manifesto = JSON.parse(fs.readFileSync(caminhoManifesto, 'utf8'));
++  } catch (error) {
++    divergencias.push({
++      name: nomeManifesto,
++      motivo: 'manifesto_ilegivel',
++      detalhe: error.message,
++    });
++    return resultado(false, null, null, []);
++  }
++  if (!manifesto || typeof manifesto !== 'object' || Array.isArray(manifesto)) {
++    divergencias.push({ name: nomeManifesto, motivo: 'manifesto_ilegivel' });
++    return resultado(false, null, null, []);
++  }
++
++  if (
++    (manifesto.environment !== 'production' && manifesto.environment !== 'test') ||
++    (manifesto.organization_id !== null &&
++      manifesto.organization_id !== undefined &&
++      typeof manifesto.organization_id !== 'string')
++  ) {
++    divergencias.push({
++      name: nomeManifesto,
++      motivo: 'escopo_invalido_no_manifesto',
++      environment: manifesto.environment || null,
++    });
++  }
++
++  const listados = Array.isArray(manifesto.files) ? manifesto.files : null;
++  if (!listados || !listados.length) {
++    divergencias.push({ name: nomeManifesto, motivo: 'manifesto_sem_artefatos' });
++  }
++
++  const nomesListados = [];
++  for (const item of listados || []) {
++    const nome = item && typeof item.name === 'string' ? item.name : '';
++    if (
++      !REGEX_ARTEFATO_BACKUP_ENC.test(nome) ||
++      carimboDeNomeBackup(nome) !== carimbo ||
++      nomesListados.includes(nome)
++    ) {
++      divergencias.push({
++        name: nome || nomeManifesto,
++        motivo: 'artefato_invalido_no_manifesto',
++      });
++      continue;
++    }
++    nomesListados.push(nome);
++
++    let tamanhoLocal = null;
++    try {
++      tamanhoLocal = fs.statSync(path.join(pasta, nome)).size;
++    } catch {
++      divergencias.push({ name: nome, motivo: 'artefato_ausente' });
++      continue;
++    }
++    if (!tamanhoLocal) {
++      divergencias.push({
++        name: nome,
++        local_size: 0,
++        motivo: 'arquivo_vazio_nao_enviado',
++      });
++      continue;
++    }
++    const tamanhoManifesto = Number(item.size);
++    if (!Number.isFinite(tamanhoManifesto) || tamanhoManifesto <= 0) {
++      divergencias.push({
++        name: nome,
++        local_size: tamanhoLocal,
++        motivo: 'tamanho_nao_informado_no_manifesto',
++      });
++    } else if (tamanhoManifesto !== tamanhoLocal) {
++      divergencias.push({
++        name: nome,
++        local_size: tamanhoLocal,
++        manifesto_size: tamanhoManifesto,
++        motivo: 'tamanho_divergente_do_manifesto',
++      });
++    }
++    if (/storage\.zip\.enc$/.test(nome)) {
++      const plaintextSize = Number(item.plaintext_size);
++      // Placeholder: ZIP de 0 byte criptografado vira um .enc pequeno
++      // (ex.: 296 bytes) com plaintext_size 0. Storage real pequeno passa
++      // pelo plaintext_size > 0 gravado no manifesto.
++      if (!(tamanhoLocal > 1024 || plaintextSize > 0)) {
++        divergencias.push({
++          name: nome,
++          local_size: tamanhoLocal,
++          plaintext_size: Number.isFinite(plaintextSize) ? plaintextSize : null,
++          motivo: 'storage_placeholder_vazio',
++        });
++      }
++    }
++  }
++
++  if (manifesto.expected_files !== undefined && manifesto.expected_files !== null) {
++    const expectedFiles = Number(manifesto.expected_files);
++    if (!Number.isInteger(expectedFiles) || expectedFiles !== nomesListados.length + 1) {
++      divergencias.push({
++        name: nomeManifesto,
++        expected_files: manifesto.expected_files,
++        arquivos_listados: nomesListados.length + 1,
++        motivo: 'expected_files_divergente',
++      });
++    }
++  }
++
++  const foraDoManifesto = nomes.filter(
++    (nome) => REGEX_ARTEFATO_BACKUP_ENC.test(nome) && !nomesListados.includes(nome)
++  );
++  if (foraDoManifesto.length) {
++    divergencias.push({
++      motivo: 'artefato_fora_do_manifesto',
++      arquivos: foraDoManifesto,
++    });
++  }
++
++  if (divergencias.length) return resultado(false, manifesto, null, []);
++  return resultado(
++    true,
++    manifesto,
++    {
++      environment: manifesto.environment,
+       organizationId:
+         typeof manifesto.organization_id === 'string' && manifesto.organization_id
+           ? manifesto.organization_id
+-          : process.env.BACKUP_ORGANIZATION_ID || null,
+-    };
+-  } catch {
+-    return {
+-      environment: defaultEnvironment,
+-      organizationId: process.env.BACKUP_ORGANIZATION_ID || null,
+-    };
+-  }
++          : null,
++    },
++    [...nomesListados, nomeManifesto]
++  );
+ }
+ 
+ /**
+- * Reconciliacao local x Drive via broker: agrupa pelo escopo gravado no
+- * manifesto de cada carimbo (nunca mistura producao/homologacao nem
+- * organizacoes), lista a pasta Backups da conta resolvida no servidor e
+- * envia só os faltantes da janela de 8 dias, com conferencia de MD5.
++ * Reconciliacao local x Drive via broker: só considera conjunto completo e
++ * íntegro validado pelo manifesto (ver validarConjuntoBackupLocal), agrupa
++ * pelo escopo gravado nesse manifesto (nunca mistura producao/homologacao
++ * nem organizacoes, nunca usa escopo default para órfão), lista a pasta
++ * Backups da conta resolvida no servidor e envia só os faltantes da janela
++ * de 8 dias, com conferencia de MD5. Incompleto/divergente entra em
++ * divergentes com o motivo e nunca sobe.
+  */
+ async function sincronizarBackupsLocaisDrive(origem = 'periodico') {
+   if (sincronizandoDrive || backupEmAndamento) return null;
+@@ -1553,6 +1722,8 @@ async function sincronizarBackupsLocaisDrive(origem = 'periodico') {
+     janela_dias: 8,
+     locais: 0,
+     na_janela: 0,
++    conjuntos_validos: 0,
++    conjuntos_divergentes: 0,
+     no_drive: 0,
+     enviados: [],
+     divergentes: [],
+@@ -1567,39 +1738,75 @@ async function sincronizarBackupsLocaisDrive(origem = 'periodico') {
+     }
+ 
+     const limiteData = Date.now() - resumo.janela_dias * 24 * 60 * 60 * 1000;
+-    const nomesLocais = fs
+-      .readdirSync(pasta)
+-      .filter((nome) => {
+-        const carimbo = carimboDeNomeBackup(nome);
+-        if (!carimbo) return false;
+-        if (!/^backup-.*-(completo\.(dump|sql)|globais\.sql|storage\.zip)\.enc$/.test(nome) && !nome.endsWith('-manifesto.json')) {
+-          return false;
+-        }
+-        const data = dataDoCarimbo(carimbo);
+-        return data && data.getTime() >= limiteData;
+-      })
+-      // Mais novo primeiro: com teto por ciclo, o conjunto recente nunca
+-      // fica atras da fila de atrasados antigos (17-12 04-30 so subiu no
+-      // dia seguinte). Atrasados continuam subindo nos ciclos seguintes.
+-      .sort((a, b) => {
+-        const da = dataDoCarimbo(carimboDeNomeBackup(a))?.getTime() || 0;
+-        const db = dataDoCarimbo(carimboDeNomeBackup(b))?.getTime() || 0;
+-        return db - da || b.localeCompare(a);
+-      });
+-    resumo.locais = nomesLocais.length;
+-    resumo.na_janela = nomesLocais.length;
+-    if (!nomesLocais.length) {
++    // Conjuntos por carimbo, incluindo .partial e texto puro: eles não sobem,
++    // mas precisam aparecer para invalidar o conjunto a que pertencem.
++    const conjuntosPorCarimbo = new Map();
++    let totalLocais = 0;
++    for (const nome of fs.readdirSync(pasta)) {
++      const carimbo = carimboDeNomeBackup(nome);
++      if (!carimbo) continue;
++      const ehArtefatoOuManifesto =
++        REGEX_ARTEFATO_BACKUP_ENC.test(nome) || nome.endsWith('-manifesto.json');
++      if (
++        !ehArtefatoOuManifesto &&
++        !REGEX_ARTEFATO_BACKUP_TEXTO_PURO.test(nome) &&
++        !REGEX_ARTEFATO_BACKUP_PARCIAL.test(nome)
++      ) {
++        continue;
++      }
++      const data = dataDoCarimbo(carimbo);
++      if (!data || data.getTime() < limiteData) continue;
++      if (ehArtefatoOuManifesto) totalLocais += 1;
++      if (!conjuntosPorCarimbo.has(carimbo)) conjuntosPorCarimbo.set(carimbo, []);
++      conjuntosPorCarimbo.get(carimbo).push(nome);
++    }
++    resumo.locais = totalLocais;
++    resumo.na_janela = totalLocais;
++    if (!conjuntosPorCarimbo.size) {
+       console.log('[sync-drive] Nenhum backup local na janela de sincronizacao.');
+       return resumo;
+     }
+ 
++    // Mais novo primeiro: com teto por ciclo, o conjunto recente nunca
++    // fica atras da fila de atrasados antigos (17-12 04-30 so subiu no
++    // dia seguinte). Atrasados continuam subindo nos ciclos seguintes.
++    const carimbosOrdenados = [...conjuntosPorCarimbo.keys()].sort((a, b) => {
++      const da = dataDoCarimbo(a)?.getTime() || 0;
++      const db = dataDoCarimbo(b)?.getTime() || 0;
++      return db - da || b.localeCompare(a);
++    });
++
+     const grupos = new Map();
+-    for (const nome of nomesLocais) {
+-      const carimbo = carimboDeNomeBackup(nome);
+-      const escopo = escopoDoManifestoLocal(pasta, carimbo);
++    for (const carimbo of carimbosOrdenados) {
++      const conjunto = validarConjuntoBackupLocal(
++        pasta,
++        carimbo,
++        conjuntosPorCarimbo.get(carimbo)
++      );
++      if (!conjunto.ok) {
++        resumo.conjuntos_divergentes += 1;
++        for (const divergencia of conjunto.divergencias) {
++          resumo.divergentes.push({
++            name: divergencia.name || conjunto.nomeManifesto,
++            carimbo,
++            ...divergencia,
++          });
++        }
++        continue;
++      }
++      resumo.conjuntos_validos += 1;
++      const escopo = conjunto.escopo;
+       const chave = `${escopo.environment}|${escopo.organizationId || 'legado-global'}`;
+-      if (!grupos.has(chave)) grupos.set(chave, { ...escopo, nomes: [] });
+-      grupos.get(chave).nomes.push(nome);
++      if (!grupos.has(chave)) grupos.set(chave, { ...escopo, conjuntos: [] });
++      grupos.get(chave).conjuntos.push(conjunto);
++    }
++
++    if (!grupos.size) {
++      console.log(
++        `[sync-drive] Nenhum conjunto completo e integro na janela (${origem}): ${resumo.locais} local(is), ${resumo.divergentes.length} divergente(s); nada enviado.`
++      );
++      await gravarResumoSyncDrive(defaultEnvironment, null, resumo);
++      return resumo;
+     }
+ 
+     const MAX_ENVIO_POR_CICLO = 50;
+@@ -1622,44 +1829,89 @@ async function sincronizarBackupsLocaisDrive(origem = 'periodico') {
+       resumo.login_drive = true;
+       const porNome = new Map();
+       for (const arquivo of lista.files || []) {
+-        if (arquivo && arquivo.name && !porNome.has(arquivo.name)) {
+-          porNome.set(arquivo.name, arquivo);
+-        }
++        if (!arquivo || !arquivo.name) continue;
++        if (!porNome.has(arquivo.name)) porNome.set(arquivo.name, []);
++        porNome.get(arquivo.name).push(arquivo);
+       }
+ 
+-      const faltantes = [];
+-      for (const nome of grupo.nomes) {
+-        const caminho = path.join(pasta, nome);
+-        let tamanhoLocal = null;
+-        try {
+-          tamanhoLocal = fs.statSync(caminho).size;
+-        } catch {
+-          continue;
+-        }
+-        if (!tamanhoLocal) {
+-          resumo.divergentes.push({ name: nome, local_size: 0, motivo: 'arquivo_vazio_nao_enviado' });
+-          continue;
+-        }
+-        const remoto = porNome.get(nome);
+-        if (remoto) {
+-          resumo.no_drive += 1;
+-          if (remoto.size && Number(remoto.size) !== tamanhoLocal) {
++      // Faltantes por conjunto: se qualquer arquivo do conjunto já está no
++      // Drive com tamanho divergente, o conjunto inteiro é divergente e
++      // nenhum arquivo dele sobe neste ciclo.
++      const faltantesPorConjunto = [];
++      for (const conjunto of grupo.conjuntos) {
++        const faltantes = [];
++        let divergenteNoDrive = false;
++        for (const nome of conjunto.nomes) {
++          let tamanhoLocal = null;
++          try {
++            tamanhoLocal = fs.statSync(path.join(pasta, nome)).size;
++          } catch {
++            divergenteNoDrive = true;
+             resumo.divergentes.push({
+               name: nome,
+-              local_size: tamanhoLocal,
+-              drive_size: Number(remoto.size),
++              carimbo: conjunto.carimbo,
++              motivo: 'artefato_ausente',
+             });
++            continue;
+           }
+-          continue;
++          if (!tamanhoLocal) {
++            divergenteNoDrive = true;
++            resumo.divergentes.push({
++              name: nome,
++              carimbo: conjunto.carimbo,
++              local_size: 0,
++              motivo: 'arquivo_vazio_nao_enviado',
++            });
++            continue;
++          }
++          const remotos = porNome.get(nome) || [];
++          // Duplicado válido no Drive conta; zerado/divergente sem nenhum
++          // correspondente do tamanho local barra o conjunto inteiro.
++          const remoto =
++            remotos.find(
++              (arquivo) =>
++                arquivo.size !== undefined &&
++                arquivo.size !== null &&
++                Number(arquivo.size) === tamanhoLocal
++            ) || remotos[0];
++          if (remoto) {
++            if (
++              remoto.size !== undefined &&
++              remoto.size !== null &&
++              Number(remoto.size) !== tamanhoLocal
++            ) {
++              divergenteNoDrive = true;
++              resumo.divergentes.push({
++                name: nome,
++                carimbo: conjunto.carimbo,
++                local_size: tamanhoLocal,
++                drive_size: Number(remoto.size),
++                motivo: 'tamanho_divergente_no_drive',
++              });
++            } else {
++              resumo.no_drive += 1;
++            }
++            continue;
++          }
++          faltantes.push(nome);
++        }
++        if (!divergenteNoDrive && faltantes.length) {
++          faltantesPorConjunto.push(faltantes);
+         }
+-        faltantes.push(nome);
+       }
+ 
+-      const lote = faltantes.slice(
+-        0,
+-        Math.max(0, MAX_ENVIO_POR_CICLO - resumo.enviados.length - resumo.falhas.length)
+-      );
+-      if (lote.length < faltantes.length) resumo.motivo = 'limite_do_ciclo';
++      // Lote por conjunto inteiro: o teto do ciclo nunca parte um conjunto.
++      const lote = [];
++      let restante =
++        MAX_ENVIO_POR_CICLO - resumo.enviados.length - resumo.falhas.length;
++      for (const faltantes of faltantesPorConjunto) {
++        if (faltantes.length > restante) {
++          resumo.motivo = 'limite_do_ciclo';
++          continue;
++        }
++        lote.push(...faltantes);
++        restante -= faltantes.length;
++      }
+       if (!lote.length) continue;
+ 
+       try {
+@@ -2091,11 +2343,26 @@ function criarZipStorage(arquivos, destino, onProgress) {
+       }
+     };
+ 
++    const apagarParcial = () => {
++      try { fs.unlinkSync(destinoTmp); } catch {}
++    };
+     const fail = (error) => {
+       if (settled) return;
+       settled = true;
+-      try { fs.unlinkSync(destinoTmp); } catch {}
+-      reject(error);
++      try { archive.destroy(); } catch {}
++      if (output.closed) {
++        apagarParcial();
++        reject(error);
++        return;
++      }
++      // Windows: apagar o .partial com o stream ainda aberto falha
++      // (arquivo em uso) e o placeholder de 0 byte ficava no disco.
++      // Destrói o stream e só apaga/rejeita depois do 'close'.
++      output.once('close', () => {
++        apagarParcial();
++        reject(error);
++      });
++      output.destroy();
+     };
+ 
+     output.on('close', () => {
+@@ -2103,12 +2370,14 @@ function criarZipStorage(arquivos, destino, onProgress) {
+       settled = true;
+       try {
+         if (incluidos === 0 || archive.pointer() === 0) {
+-          try { fs.unlinkSync(destinoTmp); } catch {}
++          apagarParcial();
+           reject(new Error('Storage: nenhum arquivo foi incluído no ZIP.'));
+           return;
+         }
+         fs.renameSync(destinoTmp, destino);
+       } catch (error) {
++        // Stream já fechado aqui: o .partial pode ser apagado no Windows.
++        apagarParcial();
+         reject(error);
+         return;
+       }
+@@ -3878,8 +4147,11 @@ function sanitizarManifestoParaKit(manifesto) {
+  */
+ /**
+  * Fecha a lacuna de backups antigos: qualquer artefato em texto puro que ainda
+- * esteja no disco do agente e criptografado e apagado. Manifestos legados sao
+- * reescritos sem caminhos do Storage e com os metadados da nova criptografia.
++ * esteja no disco do agente e criptografado e apagado. Plaintext de 0 byte
++ * nunca e criptografado: placeholder (e o .enc vazio dele) e removido e o
++ * manifesto nao e reescrito como verificado se artefato esperado faltar ou
++ * for placeholder. Manifestos legados sao reescritos sem caminhos do
++ * Storage e com os metadados da nova criptografia.
+  * Roda antes de agendar/processar qualquer backup, para nao competir com um
+  * pg_dump em andamento.
+  */
+@@ -3898,79 +4170,207 @@ async function migrarBackupsLegados() {
+ 
+   if (!keyring.configured) {
+     const temPlaintext = nomes.some((nome) =>
+-      /^backup-.*-(completo\.(dump|sql)|globais\.sql|storage\.zip)$/.test(nome)
++      REGEX_ARTEFATO_BACKUP_TEXTO_PURO.test(nome)
+     );
+     if (temPlaintext) {
+       console.error(
+         'ATENCAO LGPD: existem backups em texto puro no disco, mas a chave nao esta configurada. Rode "node scripts/backup-key.js init".'
+       );
+     }
+-    return;
++    // Sem chave ainda dá para remover placeholder de 0 byte e rebaixar
++    // manifesto que se diz verificado sem artefato; texto puro real fica
++    // intocado e o conjunto não é marcado verificado.
+   }
+ 
++  // Placeholder: arquivo vazio ou .enc cujo cabeçalho diz plaintext de
++  // 0 byte (ZIP vazio criptografado pela migração antiga, ex.: 296 bytes).
++  const ehPlaceholderEnc = (enc) => {
++    try {
++      if (!fs.statSync(enc).size) return true;
++      return Number(lerCabecalhoCripto(enc).header.size) === 0;
++    } catch {
++      return false;
++    }
++  };
++  const encComPlaintextReal = (enc) => {
++    try {
++      return Number(lerCabecalhoCripto(enc).header.size) > 0;
++    } catch {
++      return false;
++    }
++  };
++
+   for (const carimbo of carimbos) {
++    const manifestoPath = path.join(pasta, `backup-${carimbo}-manifesto.json`);
++    let atual = null;
++    let manifestoIlegivel = false;
++    if (fs.existsSync(manifestoPath)) {
++      try {
++        atual = JSON.parse(fs.readFileSync(manifestoPath, 'utf8'));
++        if (!atual || typeof atual !== 'object' || Array.isArray(atual)) {
++          atual = null;
++          manifestoIlegivel = true;
++        }
++      } catch {
++        manifestoIlegivel = true;
++      }
++    }
++    const storageAtual =
++      atual && atual.storage && typeof atual.storage === 'object'
++        ? atual.storage
++        : null;
++
++    // Artefatos que o manifesto espera: lista dele (nome puro vira .enc) e
++    // storage declarado como presente. Placeholder fora do esperado é só
++    // removido; placeholder esperado impede o "verificado".
++    const esperados = new Set();
++    if (atual && Array.isArray(atual.files)) {
++      for (const item of atual.files) {
++        const nome = item && typeof item.name === 'string' ? item.name : '';
++        const normalizado = REGEX_ARTEFATO_BACKUP_ENC.test(nome)
++          ? nome
++          : REGEX_ARTEFATO_BACKUP_TEXTO_PURO.test(nome)
++            ? `${nome}.enc`
++            : null;
++        if (normalizado && carimboDeNomeBackup(normalizado) === carimbo) {
++          esperados.add(normalizado);
++        }
++      }
++    }
++    if (
++      storageAtual &&
++      !storageAtual.skipped &&
++      (Number(storageAtual.files) > 0 ||
++        Number(storageAtual.zip_size) > 0 ||
++        Number(storageAtual.bytes) > 0)
++    ) {
++      esperados.add(`backup-${carimbo}-storage.zip.enc`);
++    }
++    const ehEsperado = (nomeEnc) => esperados.size === 0 || esperados.has(nomeEnc);
++
++    const problemas = [];
++    if (manifestoIlegivel) problemas.push('manifesto_ilegivel');
+     const migrados = [];
++
+     for (const [tipo, extensao] of [
+       ['completo', 'dump'],
+       ['completo', 'sql'],
+       ['globais', 'sql'],
+       ['storage', 'zip'],
+     ]) {
+-      const plain = path.join(pasta, `backup-${carimbo}-${tipo}.${extensao}`);
++      const nomePlain = `backup-${carimbo}-${tipo}.${extensao}`;
++      const nomeEnc = `${nomePlain}.enc`;
++      const plain = path.join(pasta, nomePlain);
+       const enc = `${plain}.enc`;
+-      if (!fs.existsSync(plain)) {
+-        if (fs.existsSync(enc)) migrados.push(enc);
+-        continue;
++      const plainExiste = fs.existsSync(plain);
++      const encExiste = fs.existsSync(enc);
++
++      if (fs.existsSync(`${plain}.partial`) || fs.existsSync(`${enc}.partial`)) {
++        if (ehEsperado(nomeEnc)) {
++          problemas.push(`${nomeEnc}: arquivo_parcial_presente`);
++        }
+       }
+ 
+       try {
+-        if (!fs.existsSync(enc) || fs.statSync(enc).size === 0) {
++        if (plainExiste && fs.statSync(plain).size === 0) {
++          // Plaintext de 0 byte nunca é criptografado: é placeholder de
++          // ZIP/dump que falhou. Remove ele e o .enc placeholder dele.
++          fs.unlinkSync(plain);
+           console.log(
+-            `[LGPD] Criptografando backup legado: ${path.basename(plain)}`
++            `[LGPD] Placeholder vazio removido sem criptografar: ${nomePlain}`
++          );
++          if (encExiste && ehPlaceholderEnc(enc)) {
++            fs.unlinkSync(enc);
++            console.log(`[LGPD] Placeholder criptografado removido: ${nomeEnc}`);
++            if (ehEsperado(nomeEnc)) {
++              problemas.push(`${nomeEnc}: plaintext_vazio_placeholder_removido`);
++            }
++          } else if (encExiste && encComPlaintextReal(enc)) {
++            migrados.push(enc);
++          } else if (ehEsperado(nomeEnc)) {
++            problemas.push(`${nomeEnc}: plaintext_vazio_placeholder_removido`);
++          }
++          continue;
++        }
++
++        if (!plainExiste) {
++          if (!encExiste) continue;
++          if (ehPlaceholderEnc(enc)) {
++            fs.unlinkSync(enc);
++            console.log(`[LGPD] Placeholder criptografado removido: ${nomeEnc}`);
++            if (ehEsperado(nomeEnc)) {
++              problemas.push(`${nomeEnc}: placeholder_vazio_removido`);
++            }
++            continue;
++          }
++          if (!encComPlaintextReal(enc)) {
++            if (ehEsperado(nomeEnc)) {
++              problemas.push(`${nomeEnc}: cabecalho_criptografado_invalido`);
++            }
++            continue;
++          }
++          migrados.push(enc);
++          continue;
++        }
++
++        // Texto puro real (> 0 byte): criptografa ou confere o .enc real.
++        if (!keyring.configured) {
++          throw new Error(
++            'Criptografia nao configurada; o texto puro foi mantido.'
+           );
++        }
++        if (!encExiste || fs.statSync(enc).size === 0 || ehPlaceholderEnc(enc)) {
++          if (encExiste && ehPlaceholderEnc(enc)) {
++            fs.unlinkSync(enc);
++            console.log(
++              `[LGPD] Placeholder criptografado removido para migrar o texto puro real: ${nomeEnc}`
++            );
++          }
++          console.log(`[LGPD] Criptografando backup legado: ${nomePlain}`);
+           await criptografarArquivo(plain, enc, {
+             keyring,
+-            name: path.basename(plain),
++            name: nomePlain,
+           });
++          if (!encComPlaintextReal(enc)) {
++            throw new Error(
++              `Arquivo ${nomeEnc} gerado sem conteudo; o texto puro foi mantido.`
++            );
++          }
+         } else {
+           const tipoIntegridade =
+             extensao === 'zip'
+               ? 'zip'
+               : extensao === 'dump'
+-              ? 'dump-custom'
+-              : 'sql';
++                ? 'dump-custom'
++                : 'sql';
+           const check = await verificarIntegridadeCripto(
+             enc,
+             tipoIntegridade,
+             keyring
+           );
+-          if (!check.ok) {
++          if (!check.ok || !(Number(check.plaintext_size) > 0)) {
+             throw new Error(
+-              `Arquivo ${path.basename(enc)} nao passou na verificacao; o texto puro foi mantido.`
++              `Arquivo ${nomeEnc} nao passou na verificacao; o texto puro foi mantido.`
+             );
+           }
+         }
+         fs.unlinkSync(plain);
+         migrados.push(enc);
+       } catch (error) {
+-        console.error(
+-          `[LGPD] Falha ao migrar ${path.basename(plain)}: ${error.message}`
+-        );
++        console.error(`[LGPD] Falha ao migrar ${nomePlain}: ${error.message}`);
++        if (ehEsperado(nomeEnc)) problemas.push(`${nomeEnc}: ${error.message}`);
+       }
+     }
+ 
+-    const manifestoPath = path.join(
+-      pasta,
+-      `backup-${carimbo}-manifesto.json`
+-    );
+     if (!fs.existsSync(manifestoPath)) continue;
++    if (!atual) {
++      console.error(
++        `[LGPD] Manifesto ilegivel nao reescrito como verificado: ${path.basename(manifestoPath)}`
++      );
++      continue;
++    }
+ 
+     try {
+-      const atual = JSON.parse(fs.readFileSync(manifestoPath, 'utf8'));
+-      const storageAtual =
+-        atual.storage && typeof atual.storage === 'object'
+-          ? atual.storage
+-          : null;
+       const jaSeguro =
+         Number(atual.version) >= BACKUP_VERSION &&
+         atual.encryption?.enabled === true &&
+@@ -3983,12 +4383,109 @@ async function migrarBackupsLegados() {
+         Number(atual.version) >= BACKUP_VERSION &&
+         atual.encryption?.enabled === true &&
+         !('database' in atual);
+-      if (jaSeguro || semNadaSensivel) continue;
++
++      const nomesMigrados = migrados.map((arquivo) => path.basename(arquivo));
++      const faltantes = [...esperados].filter(
++        (nome) => !nomesMigrados.includes(nome)
++      );
++      for (const faltante of faltantes) {
++        if (!problemas.some((problema) => problema.startsWith(`${faltante}:`))) {
++          problemas.push(`${faltante}: artefato_esperado_ausente`);
++        }
++      }
++      const expectedOriginal = Number(atual.expected_files);
++      const temExpectedOriginal =
++        Number.isInteger(expectedOriginal) && expectedOriginal > 0;
++      if (
++        temExpectedOriginal &&
++        expectedOriginal !== nomesMigrados.length + 1
++      ) {
++        problemas.push(
++          `expected_files_divergente: esperado ${expectedOriginal}, presentes ${nomesMigrados.length + 1}`
++        );
++      }
++      if (!keyring.configured && !jaSeguro && !semNadaSensivel) {
++        problemas.push('chave_criptografia_nao_configurada');
++      }
++
++      // Verificado só com todo artefato esperado presente, sem placeholder
++      // e sem problema: faltou artefato, o manifesto sai (ou volta a)
++      // não verificado, preservando expected_files para a reconciliação
++      // continuar barrando o conjunto incompleto.
++      const integro =
++        problemas.length === 0 && faltantes.length === 0 && migrados.length > 0;
++      const expectedPreservado = temExpectedOriginal
++        ? expectedOriginal
++        : Math.max(
++            esperados.size ? esperados.size + 1 : 0,
++            nomesMigrados.length + 1
++          );
++
++      if ((jaSeguro || semNadaSensivel) && integro) continue;
++
++      if (jaSeguro || semNadaSensivel) {
++        const storageRebaixado = storageAtual
++          ? {
++              ...storageAtual,
++              encrypted: nomesMigrados.some((nome) =>
++                /storage\.zip\.enc$/.test(nome)
++              ),
++              integrity: 'unverified',
++            }
++          : atual.storage || null;
++        if (storageRebaixado && typeof storageRebaixado === 'object') {
++          delete storageRebaixado.entries;
++          delete storageRebaixado.missing;
++        }
++        const rebaixado = {
++          ...atual,
++          expected_files: expectedPreservado,
++          encryption: atual.encryption
++            ? {
++                ...atual.encryption,
++                files: (Array.isArray(atual.encryption.files)
++                  ? atual.encryption.files
++                  : []
++                ).filter((file) => nomesMigrados.includes(file?.name)),
++              }
++            : atual.encryption || null,
++          integrity: {
++            ...(atual.integrity || {}),
++            verified: false,
++            checked_at: new Date().toISOString(),
++            files: (Array.isArray(atual.integrity?.files)
++              ? atual.integrity.files
++              : []
++            )
++              .filter((file) => nomesMigrados.includes(file?.name))
++              .map((file) => ({ ...file, ok: false })),
++          },
++          files: (Array.isArray(atual.files) ? atual.files : [])
++            .filter((file) => nomesMigrados.includes(file?.name))
++            .map((file) => ({ ...file, integrity: 'unverified' })),
++          storage: storageRebaixado,
++          warnings: [
++            ...(Array.isArray(atual.warnings) ? atual.warnings : []),
++            `Migracao LGPD: conjunto nao verificado (${problemas.join('; ') || 'artefato esperado ausente ou placeholder'}).`,
++          ],
++        };
++        fs.writeFileSync(manifestoPath, JSON.stringify(rebaixado, null, 2));
++        console.log(
++          `[LGPD] Manifesto rebaixado para nao verificado: ${path.basename(manifestoPath)} (${problemas.join('; ')})`
++        );
++        continue;
++      }
+ 
+       const files = [];
+       const integrityFiles = [];
+       for (const enc of migrados) {
+         const { header } = lerCabecalhoCripto(enc);
++        if (!(Number(header.size) > 0)) {
++          problemas.push(
++            `${path.basename(enc)}: plaintext_vazio_placeholder_removido`
++          );
++          continue;
++        }
+         const info = {
+           name: path.basename(enc),
+           size: fs.statSync(enc).size,
+@@ -4002,37 +4499,39 @@ async function migrarBackupsLegados() {
+             salt: header.salt,
+             version: header.v,
+           },
+-          integrity: 'verified',
++          integrity: integro ? 'verified' : 'unverified',
+         };
+         files.push(info);
+         integrityFiles.push({
+           ...info,
+-          ok: true,
++          ok: integro,
+           checks: [
+             { check: 'encryption_header', ok: true },
+             { check: 'sha256_ciphertext', ok: true },
+-            { check: 'decrypt', ok: true },
++            { check: 'decrypt', ok: integro },
+           ],
+         });
+       }
++      const integroFinal = integro && files.length === migrados.length;
+ 
++      const storageMigrado = nomesMigrados.some((nome) =>
++        /storage\.zip\.enc$/.test(nome)
++      );
+       const storageSeguro = storageAtual
+         ? {
+             files: storageAtual.files || 0,
+             bytes: storageAtual.bytes || 0,
+             zip_size: storageAtual.zip_size || null,
+             skipped: Boolean(storageAtual.skipped),
+-            encrypted: migrados.some((arquivo) =>
+-              /storage\.zip\.enc$/.test(arquivo)
+-            ),
++            encrypted: storageMigrado,
+             missing_files: storageAtual.missing_files || 0,
+             entries_total: storageAtual.entries_total || 0,
+             entries_truncated: Boolean(storageAtual.entries_truncated),
+-            integrity: 'verified',
++            integrity:
++              integroFinal && storageMigrado ? 'verified' : 'unverified',
+           }
+         : null;
+ 
+-      const temArquivos = files.length > 0;
+       const novo = {
+         version: BACKUP_VERSION,
+         created_at: atual.created_at || new Date().toISOString(),
+@@ -4043,9 +4542,9 @@ async function migrarBackupsLegados() {
+         mode: atual.mode || 'completo',
+         origin: 'migracao-lgpd',
+         encryption: {
+-          enabled: true,
++          enabled: files.length > 0,
+           algorithm: BACKUP_CRYPTO_ALG,
+-          key_id: keyring.activeKeyId,
++          key_id: files.length > 0 ? keyring.activeKeyId : null,
+           files: files.map((file) => ({
+             name: file.name,
+             key_id: file.encryption.key_id,
+@@ -4053,19 +4552,25 @@ async function migrarBackupsLegados() {
+           })),
+         },
+         integrity: {
+-          verified: temArquivos,
++          verified: integroFinal,
+           checked_at: new Date().toISOString(),
+           files: integrityFiles,
+         },
+         files,
++        expected_files: expectedPreservado,
+         storage: storageSeguro,
+         warnings: [
+           'Manifesto legado migrado para o formato criptografado; caminhos do Storage removidos.',
++          ...(integroFinal
++            ? []
++            : [`Conjunto nao verificado: ${problemas.join('; ')}`]),
+         ],
+       };
+ 
+       fs.writeFileSync(manifestoPath, JSON.stringify(novo, null, 2));
+-      console.log(`[LGPD] Manifesto reescrito: ${path.basename(manifestoPath)}`);
++      console.log(
++        `[LGPD] Manifesto reescrito ${integroFinal ? 'verificado' : 'NAO verificado'}: ${path.basename(manifestoPath)}`
++      );
+     } catch (error) {
+       console.error(
+         `[LGPD] Falha ao sanitizar ${path.basename(manifestoPath)}: ${error.message}`
+@@ -4073,7 +4578,6 @@ async function migrarBackupsLegados() {
+     }
+   }
+ }
+-
+ async function processarSolicitacaoKit() {
+   if (processandoKit || backupEmAndamento) return;
+   processandoKit = true;
+diff --git a/tests/backup/local-agent-arquivos.test.ts b/tests/backup/local-agent-arquivos.test.ts
+index 4477d61..cd129f6 100644
+--- a/tests/backup/local-agent-arquivos.test.ts
++++ b/tests/backup/local-agent-arquivos.test.ts
+@@ -1,7 +1,9 @@
+-import { readFileSync } from 'node:fs'
+-import { describe, expect, it } from 'vitest'
++import * as fs from 'node:fs'
++import { tmpdir } from 'node:os'
++import * as path from 'node:path'
++import { afterEach, describe, expect, it } from 'vitest'
+ 
+-const agent = readFileSync('local-agent.js', 'utf8')
++const agent = fs.readFileSync('local-agent.js', 'utf8')
+ 
+ describe('conjunto de arquivos do backup do agente local', () => {
+   it('completo com Storage são 4 arquivos: dump, globais, storage e manifesto', () => {
+@@ -71,3 +73,186 @@ describe('catálogo de backups do agente local', () => {
+     expect(agent).toContain('terminava em EMFILE no pg_dump seguinte')
+   })
+ })
++
++type ValidacaoConjunto = {
++  ok: boolean
++  nomes: string[]
++  escopo: { environment: string; organizationId: string | null } | null
++  divergencias: Array<{ motivo: string }>
++}
++
++// O agente não é importável (sobe o processo ao carregar), então o validador
++// de conjunto é extraído do fonte e exercitado com arquivos reais.
++function carregarValidadorConjunto() {
++  const ini = agent.indexOf('const REGEX_ARTEFATO_BACKUP_ENC')
++  const fim = agent.indexOf('async function sincronizarBackupsLocaisDrive')
++  expect(ini).toBeGreaterThan(-1)
++  expect(fim).toBeGreaterThan(ini)
++  const carimboDeNomeBackup = (nome: string) =>
++    nome.match(/^backup-(\d{2}-\d{2}-\d{4}-\d{2}-\d{2})-/)?.[1] ?? null
++  const factory = new Function(
++    'fs',
++    'path',
++    'carimboDeNomeBackup',
++    `${agent.slice(ini, fim)}\nreturn validarConjuntoBackupLocal`
++  ) as (
++    fsModule: typeof fs,
++    pathModule: typeof path,
++    carimboFn: typeof carimboDeNomeBackup
++  ) => (pasta: string, carimbo: string, nomes: string[]) => ValidacaoConjunto
++  return factory(fs, path, carimboDeNomeBackup)
++}
++
++describe('reconciliação só considera conjunto completo e íntegro', () => {
++  const validar = carregarValidadorConjunto()
++  const carimbo = '18-12-2026-16-36'
++  const pastas: string[] = []
++
++  afterEach(() => {
++    for (const pasta of pastas.splice(0)) {
++      fs.rmSync(pasta, { recursive: true, force: true })
++    }
++  })
++
++  function montarConjunto(opcoes: {
++    storageBytes?: number
++    storagePlaintext?: number
++    expectedFiles?: number
++    tamanhoDumpManifesto?: number
++    omitir?: string[]
++    extras?: Record<string, number>
++    semManifesto?: boolean
++  } = {}) {
++    const pasta = fs.mkdtempSync(path.join(tmpdir(), 'inovejuris-conjunto-'))
++    pastas.push(pasta)
++    const artefatos = [
++      { name: `backup-${carimbo}-completo.dump.enc`, size: 4096, plaintext_size: 8192 },
++      { name: `backup-${carimbo}-globais.sql.enc`, size: 1024, plaintext_size: 2048 },
++      {
++        name: `backup-${carimbo}-storage.zip.enc`,
++        size: opcoes.storageBytes ?? 8192,
++        plaintext_size: opcoes.storagePlaintext ?? 16384,
++      },
++    ]
++    for (const artefato of artefatos) {
++      if (opcoes.omitir?.includes(artefato.name)) continue
++      fs.writeFileSync(path.join(pasta, artefato.name), Buffer.alloc(artefato.size, 1))
++    }
++    for (const [nome, tamanho] of Object.entries(opcoes.extras ?? {})) {
++      fs.writeFileSync(path.join(pasta, nome), Buffer.alloc(tamanho, 1))
++    }
++    if (!opcoes.semManifesto) {
++      const files = artefatos.map((artefato) =>
++        artefato.name.includes('completo') && opcoes.tamanhoDumpManifesto
++          ? { ...artefato, size: opcoes.tamanhoDumpManifesto }
++          : artefato
++      )
++      fs.writeFileSync(
++        path.join(pasta, `backup-${carimbo}-manifesto.json`),
++        JSON.stringify({
++          environment: 'production',
++          organization_id: 'org-teste',
++          files,
++          expected_files: opcoes.expectedFiles ?? files.length + 1,
++        })
++      )
++    }
++    return () => validar(pasta, carimbo, fs.readdirSync(pasta))
++  }
++
++  it('conjunto completo de 4 arquivos valida com escopo do manifesto', () => {
++    const resultado = montarConjunto()()
++    expect(resultado.ok).toBe(true)
++    expect(resultado.nomes).toHaveLength(4)
++    expect(resultado.escopo).toEqual({
++      environment: 'production',
++      organizationId: 'org-teste',
++    })
++  })
++
++  it('dump órfão sem manifesto é divergente e nunca ganha escopo default', () => {
++    const resultado = montarConjunto({
++      semManifesto: true,
++      omitir: [
++        `backup-${carimbo}-globais.sql.enc`,
++        `backup-${carimbo}-storage.zip.enc`,
++      ],
++    })()
++    expect(resultado.ok).toBe(false)
++    expect(resultado.nomes).toEqual([])
++    expect(resultado.escopo).toBeNull()
++    expect(resultado.divergencias.map((d) => d.motivo)).toContain('manifesto_ausente')
++    expect(agent).not.toContain('escopoDoManifestoLocal')
++  })
++
++  it('storage placeholder de 296 bytes com plaintext 0 é divergente', () => {
++    const resultado = montarConjunto({ storageBytes: 296, storagePlaintext: 0 })()
++    expect(resultado.ok).toBe(false)
++    expect(resultado.divergencias.map((d) => d.motivo)).toContain(
++      'storage_placeholder_vazio'
++    )
++  })
++
++  it('storage pequeno real com plaintext maior que zero valida', () => {
++    const resultado = montarConjunto({ storageBytes: 800, storagePlaintext: 500 })()
++    expect(resultado.ok).toBe(true)
++  })
++
++  it('.partial do mesmo carimbo invalida o conjunto', () => {
++    const resultado = montarConjunto({
++      extras: { [`backup-${carimbo}-storage.zip.partial`]: 0 },
++    })()
++    expect(resultado.ok).toBe(false)
++    expect(resultado.divergencias.map((d) => d.motivo)).toContain(
++      'arquivo_parcial_presente'
++    )
++  })
++
++  it('artefato ausente, tamanho divergente e expected_files divergente barram', () => {
++    const ausente = montarConjunto({
++      omitir: [`backup-${carimbo}-globais.sql.enc`],
++    })()
++    expect(ausente.divergencias.map((d) => d.motivo)).toContain('artefato_ausente')
++
++    const tamanho = montarConjunto({ tamanhoDumpManifesto: 9999 })()
++    expect(tamanho.divergencias.map((d) => d.motivo)).toContain(
++      'tamanho_divergente_do_manifesto'
++    )
++
++    const esperado = montarConjunto({ expectedFiles: 5 })()
++    expect(esperado.divergencias.map((d) => d.motivo)).toContain(
++      'expected_files_divergente'
++    )
++  })
++
++  it('artefato solto fora do manifesto invalida o conjunto', () => {
++    const resultado = montarConjunto({
++      extras: { [`backup-${carimbo}-completo.sql.enc`]: 2048 },
++    })()
++    expect(resultado.ok).toBe(false)
++    expect(resultado.divergencias.map((d) => d.motivo)).toContain(
++      'artefato_fora_do_manifesto'
++    )
++  })
++})
++
++describe('migração LGPD e ZIP do Storage sem placeholder', () => {
++  it('plaintext de 0 byte não é criptografado e placeholder é removido', () => {
++    expect(agent).toContain('Placeholder vazio removido sem criptografar')
++    expect(agent).toContain('plaintext_vazio_placeholder_removido')
++    expect(agent).toContain('placeholder_vazio_removido')
++  })
++
++  it('manifesto só sai verificado com o conjunto íntegro', () => {
++    expect(agent).toContain('verified: integroFinal')
++    expect(agent).toContain('Manifesto rebaixado para nao verificado')
++    expect(agent).toContain('artefato_esperado_ausente')
++    expect(agent).not.toContain('verified: temArquivos')
++  })
++
++  it('falha do ZIP apaga o .partial só depois de fechar o stream', () => {
++    expect(agent).toContain("output.once('close'")
++    expect(agent).toContain('output.destroy()')
++    expect(agent).toContain('Windows: apagar o .partial com o stream ainda aberto')
++  })
++})
