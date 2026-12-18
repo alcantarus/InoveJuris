@@ -50,4 +50,9 @@ describe('conjunto de arquivos do backup do agente local', () => {
     expect(agent).toContain('carimbo_backup: carimboPedido')
     expect(agent).toContain('requested_at: requestedAt')
   })
+
+  it('reconciliação envia o conjunto mais novo primeiro, sem ficar atrás dos atrasados', () => {
+    expect(agent).toContain('Mais novo primeiro')
+    expect(agent).toContain('return db - da || b.localeCompare(a)')
+  })
 })

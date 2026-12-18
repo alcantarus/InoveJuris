@@ -1572,7 +1572,14 @@ async function sincronizarBackupsLocaisDrive(origem = 'periodico') {
         const data = dataDoCarimbo(carimbo);
         return data && data.getTime() >= limiteData;
       })
-      .sort();
+      // Mais novo primeiro: com teto por ciclo, o conjunto recente nunca
+      // fica atras da fila de atrasados antigos (17-12 04-30 so subiu no
+      // dia seguinte). Atrasados continuam subindo nos ciclos seguintes.
+      .sort((a, b) => {
+        const da = dataDoCarimbo(carimboDeNomeBackup(a))?.getTime() || 0;
+        const db = dataDoCarimbo(carimboDeNomeBackup(b))?.getTime() || 0;
+        return db - da || b.localeCompare(a);
+      });
     resumo.locais = nomesLocais.length;
     resumo.na_janela = nomesLocais.length;
     if (!nomesLocais.length) {
